@@ -8,7 +8,7 @@ from auth_support import token_for
 from conftest import TestingSessionLocal
 from httpx import AsyncClient
 
-from app.domains.auth.models import User, UserRole, display_name, name_from_email
+from app.domains.auth.models import User, UserRole, display_name
 from app.domains.network.models import Connection
 from app.domains.social import news
 from app.domains.social.models import NewsItem, Post
@@ -139,17 +139,10 @@ async def test_unconfirmed_and_hidden_items_stay_out(client: AsyncClient):
 # ── names ───────────────────────────────────────────────────────────────────
 
 
-def test_name_from_email():
-    assert name_from_email("jane.doe+jobs@x.org") == "Jane Doe"
-    assert name_from_email("j_smith42@x.org") == "Smith"
-    assert name_from_email("123@x.org") is None
-    assert name_from_email("workos-abc@users.remoteaiplatform.invalid") is None
-
-
 def test_display_name_replaces_placeholder():
-    assert display_name(User(full_name="Member", email="ana.ruiz@x.org")) == "Remote professional"
+    assert display_name(User(full_name="Member", email="ana.ruiz@x.org")) == "Name not set"
     assert display_name(User(full_name="Real Name", email="ana.ruiz@x.org")) == "Real Name"
-    assert display_name(User(full_name="Member", email="7@x.org")) == "Remote professional"
+    assert display_name(User(full_name="Member", email="7@x.org")) == "Name not set"
 
 
 @pytest.mark.asyncio
@@ -157,7 +150,7 @@ async def test_feed_shows_names_not_member(client: AsyncClient):
     author = await make_user("Member", email="sam.okafor@x.org")
     await post(author, "hello")
     body = (await client.get("/api/v1/social/stream")).json()
-    assert body["items"][0]["post"]["author"]["full_name"] == "Remote professional"
+    assert body["items"][0]["post"]["author"]["full_name"] == "Name not set"
 
 
 @pytest.mark.asyncio

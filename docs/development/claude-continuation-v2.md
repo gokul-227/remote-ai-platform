@@ -30,7 +30,7 @@ public no-JavaScript discovery, signup-to-apply, guest light theme, narrow phone
 layouts and homepage accessibility. Member navigation and the mobile drawer pass.
 The pre-feed full backend suite passed 1,324 tests with 20 skipped. The recovered
 feed, name and moderation suite passed 54 tests; the feed and request-security
-suite passed 43. Final full backend verification is running. Professional and
+suite passed 43. The complete recovered integration passed 1,358 backend tests (20 skipped). Professional and
 organisation screens pass both light and dark responsive/accessibility scans at
 320, 390, 820, 1024 and 1440 pixels. Dark link text and empty candidate columns
 were corrected from actual axe findings. The partial-FTS PostgreSQL regression

@@ -221,7 +221,7 @@ export function Feed() {
         ))}
       </div>
       {view === "foryou" ? (
-        <ForYouStream />
+        <ForYouStream key={user?.id ?? "guest"} />
       ) : view === "web" ? (
         <ExternalReading />
       ) : (
