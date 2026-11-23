@@ -12,7 +12,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.domains.auth import workos_client
-from app.domains.auth.models import DeletedIdentity, User, UserIdentity, UserRole, identity_hash
+from app.domains.auth.models import (
+    DeletedIdentity,
+    User,
+    UserIdentity,
+    UserRole,
+    identity_hash,
+    is_placeholder_name,
+    name_from_email,
+)
 from app.domains.auth.repository import UserRepository
 from app.domains.auth.schemas import UserCreate
 from app.domains.auth.supabase_auth import SupabaseIdentity
@@ -167,6 +175,8 @@ class AuthService:
         if linked is not None:
             user = await self.user_repo.get_by_id(linked.user_id)
             if user is not None:
+                if is_placeholder_name(user.full_name):
+                    await _fill_placeholder_name(user, identity)
                 return user
         prefill: dict[str, str] = {}
         if identity.verify_email_with_provider:
@@ -220,6 +230,29 @@ class AuthService:
         )
         await db.flush()
         return user
+
+
+# Subjects already looked up in this process (so a nameless profile costs one
+# WorkOS call per process, not one per request).
+_NAME_LOOKUPS_TRIED: set[str] = set()
+
+
+async def _fill_placeholder_name(user: User, identity: SupabaseIdentity) -> None:
+    """An account still called "Member": take the provider's name (WorkOS
+    first/last name) or, failing that, one from the email. Only ever fills a
+    placeholder; a name the person set is never changed."""
+    name: str | None = None
+    if identity.user_id in _NAME_LOOKUPS_TRIED:
+        return
+    _NAME_LOOKUPS_TRIED.add(identity.user_id)
+    if identity.provider == "workos" and workos_client.is_configured():
+        try:
+            name = _profile_prefill(await workos_client.get_user(identity.user_id)).get("full_name")
+        except Exception as exc:  # noqa: BLE001 - best effort; sign-in must not fail on this
+            logger.info("WorkOS profile lookup for display name failed", error=type(exc).__name__)
+    name = name or name_from_email(user.email or "")
+    if name:
+        user.full_name = name
 
 
 def _security_alert(title: str, user_id: object) -> None:

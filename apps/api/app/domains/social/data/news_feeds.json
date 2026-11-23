@@ -1,0 +1,1138 @@
+{
+ "_comment": "Curated public RSS/Atom feeds for NEWS_FEEDS. Checked live 2026-11-23 with scripts/measure_news_volume.py; dead feeds and feeds whose robots.txt disallows us (e.g. Lobsters, The Register, HBR, Changelog) were removed. Add a feed: label + url (+ optional homepage, interval in minutes). Removing a line does not delete the stored feed row; disable it from the console. GitHub release feeds (github.com/*/releases.atom) are not used: github.com robots.txt disallows *.atom for crawlers.",
+ "feeds": {
+  "engineering": [
+   {
+    "label": "GitHub Blog",
+    "url": "https://github.blog/feed/"
+   },
+   {
+    "label": "Stripe Blog",
+    "url": "https://stripe.com/blog/feed.rss"
+   },
+   {
+    "label": "Cloudflare Blog",
+    "url": "https://blog.cloudflare.com/rss/"
+   },
+   {
+    "label": "Netflix TechBlog",
+    "url": "https://netflixtechblog.com/feed"
+   },
+   {
+    "label": "Airbnb Engineering",
+    "url": "https://medium.com/feed/airbnb-engineering"
+   },
+   {
+    "label": "Spotify Engineering",
+    "url": "https://engineering.atspotify.com/feed/"
+   },
+   {
+    "label": "Dropbox Tech",
+    "url": "https://dropbox.tech/feed"
+   },
+   {
+    "label": "Slack Engineering",
+    "url": "https://slack.engineering/feed/"
+   },
+   {
+    "label": "Shopify Engineering",
+    "url": "https://shopify.engineering/blog.atom"
+   },
+   {
+    "label": "Engineering at Meta",
+    "url": "https://engineering.fb.com/feed/"
+   },
+   {
+    "label": "Google Developers Blog",
+    "url": "https://developers.googleblog.com/feeds/posts/default"
+   },
+   {
+    "label": "Google Research",
+    "url": "https://research.google/blog/rss/"
+   },
+   {
+    "label": "AWS News Blog",
+    "url": "https://aws.amazon.com/blogs/aws/feed/"
+   },
+   {
+    "label": "AWS Architecture Blog",
+    "url": "https://aws.amazon.com/blogs/architecture/feed/"
+   },
+   {
+    "label": "AWS Compute Blog",
+    "url": "https://aws.amazon.com/blogs/compute/feed/"
+   },
+   {
+    "label": "AWS Machine Learning Blog",
+    "url": "https://aws.amazon.com/blogs/machine-learning/feed/"
+   },
+   {
+    "label": "AWS Developer Tools",
+    "url": "https://aws.amazon.com/blogs/developer/feed/"
+   },
+   {
+    "label": "AWS Database Blog",
+    "url": "https://aws.amazon.com/blogs/database/feed/"
+   },
+   {
+    "label": "AWS Security Blog",
+    "url": "https://aws.amazon.com/blogs/security/feed/"
+   },
+   {
+    "label": "AWS Containers",
+    "url": "https://aws.amazon.com/blogs/containers/feed/"
+   },
+   {
+    "label": "AWS Big Data",
+    "url": "https://aws.amazon.com/blogs/big-data/feed/"
+   },
+   {
+    "label": "Microsoft DevBlogs",
+    "url": "https://devblogs.microsoft.com/feed/"
+   },
+   {
+    "label": "Google Cloud Blog",
+    "url": "https://cloudblog.withgoogle.com/rss/"
+   },
+   {
+    "label": "Discord Blog",
+    "url": "https://discord.com/blog/rss.xml"
+   },
+   {
+    "label": "Pinterest Engineering",
+    "url": "https://medium.com/feed/pinterest-engineering"
+   },
+   {
+    "label": "Lyft Engineering",
+    "url": "https://eng.lyft.com/feed"
+   },
+   {
+    "label": "Etsy Code as Craft",
+    "url": "https://www.etsy.com/codeascraft/rss"
+   },
+   {
+    "label": "Vercel Blog",
+    "url": "https://vercel.com/atom"
+   },
+   {
+    "label": "Fly.io Blog",
+    "url": "https://fly.io/blog/feed.xml"
+   },
+   {
+    "label": "Heroku Blog",
+    "url": "https://blog.heroku.com/feed"
+   },
+   {
+    "label": "DigitalOcean Blog",
+    "url": "https://www.digitalocean.com/blog/rss"
+   },
+   {
+    "label": "Mozilla Hacks",
+    "url": "https://hacks.mozilla.org/feed/"
+   },
+   {
+    "label": "Mozilla Blog",
+    "url": "https://blog.mozilla.org/en/feed/"
+   },
+   {
+    "label": "Chromium Blog",
+    "url": "https://blog.chromium.org/feeds/posts/default"
+   },
+   {
+    "label": "Chrome for Developers",
+    "url": "https://developer.chrome.com/static/blog/feed.xml"
+   },
+   {
+    "label": "Docker Blog",
+    "url": "https://www.docker.com/blog/feed/"
+   },
+   {
+    "label": "Kubernetes Blog",
+    "url": "https://kubernetes.io/feed.xml"
+   },
+   {
+    "label": "CNCF Blog",
+    "url": "https://www.cncf.io/feed/"
+   },
+   {
+    "label": "HashiCorp Blog",
+    "url": "https://www.hashicorp.com/blog/feed.xml"
+   },
+   {
+    "label": "GitLab Blog",
+    "url": "https://about.gitlab.com/atom.xml"
+   },
+   {
+    "label": "JetBrains Blog",
+    "url": "https://blog.jetbrains.com/feed/"
+   },
+   {
+    "label": "Grafana Labs Blog",
+    "url": "https://grafana.com/blog/index.xml"
+   },
+   {
+    "label": "Datadog Blog",
+    "url": "https://www.datadoghq.com/blog/index.xml"
+   },
+   {
+    "label": "Elastic Blog",
+    "url": "https://www.elastic.co/blog/feed"
+   },
+   {
+    "label": "MongoDB Blog",
+    "url": "https://www.mongodb.com/blog/rss"
+   },
+   {
+    "label": "PostgreSQL News",
+    "url": "https://www.postgresql.org/news.rss"
+   },
+   {
+    "label": "Planet PostgreSQL",
+    "url": "https://planet.postgresql.org/rss20.xml"
+   },
+   {
+    "label": "Supabase Blog",
+    "url": "https://supabase.com/rss.xml"
+   },
+   {
+    "label": "Tailscale Blog",
+    "url": "https://tailscale.com/blog/index.xml"
+   },
+   {
+    "label": "Sentry Blog",
+    "url": "https://blog.sentry.io/feed.xml"
+   },
+   {
+    "label": "PlanetScale Blog",
+    "url": "https://planetscale.com/blog/feed.atom"
+   },
+   {
+    "label": "Twilio Blog",
+    "url": "https://www.twilio.com/en-us/blog/feed"
+   },
+   {
+    "label": "37signals Dev",
+    "url": "https://dev.37signals.com/feed/posts.xml"
+   },
+   {
+    "label": "Toptal Engineering",
+    "url": "https://www.toptal.com/developers/blog.rss"
+   },
+   {
+    "label": "InfoQ",
+    "url": "https://feed.infoq.com/"
+   },
+   {
+    "label": "The New Stack",
+    "url": "https://thenewstack.io/feed/"
+   },
+   {
+    "label": "SD Times",
+    "url": "https://sdtimes.com/feed/"
+   },
+   {
+    "label": "DZone",
+    "url": "https://feeds.dzone.com/home"
+   },
+   {
+    "label": "Martin Fowler",
+    "url": "https://martinfowler.com/feed.atom"
+   },
+   {
+    "label": "Coding Horror",
+    "url": "https://blog.codinghorror.com/rss/"
+   },
+   {
+    "label": "Julia Evans",
+    "url": "https://jvns.ca/atom.xml"
+   },
+   {
+    "label": "Simon Willison",
+    "url": "https://simonwillison.net/atom/everything/"
+   },
+   {
+    "label": "Dan Luu",
+    "url": "https://danluu.com/atom.xml"
+   },
+   {
+    "label": "The Pragmatic Engineer",
+    "url": "https://newsletter.pragmaticengineer.com/feed"
+   },
+   {
+    "label": "CSS-Tricks",
+    "url": "https://css-tricks.com/feed/"
+   },
+   {
+    "label": "Smashing Magazine",
+    "url": "https://www.smashingmagazine.com/feed/"
+   },
+   {
+    "label": "A List Apart",
+    "url": "https://alistapart.com/main/feed/"
+   },
+   {
+    "label": "freeCodeCamp News",
+    "url": "https://www.freecodecamp.org/news/rss/"
+   },
+   {
+    "label": "Stack Overflow Blog",
+    "url": "https://stackoverflow.blog/feed/"
+   },
+   {
+    "label": "Charity Majors",
+    "url": "https://charity.wtf/feed/"
+   },
+   {
+    "label": "Irrational Exuberance",
+    "url": "https://lethain.com/feeds/"
+   },
+   {
+    "label": "Tidy First",
+    "url": "https://tidyfirst.substack.com/feed"
+   },
+   {
+    "label": "LeadDev",
+    "url": "https://leaddev.com/feed"
+   },
+   {
+    "label": "Figma Blog",
+    "url": "https://www.figma.com/blog/feed/atom.xml"
+   },
+   {
+    "label": "Linear Blog",
+    "url": "https://linear.app/rss/blog.xml"
+   },
+   {
+    "label": "Zalando Engineering",
+    "url": "https://engineering.zalando.com/atom.xml"
+   },
+   {
+    "label": "Booking.com Tech",
+    "url": "https://medium.com/feed/booking-com-development"
+   },
+   {
+    "label": "Instacart Tech",
+    "url": "https://tech.instacart.com/feed"
+   },
+   {
+    "label": "Grab Tech",
+    "url": "https://engineering.grab.com/feed.xml"
+   },
+   {
+    "label": "Wise Engineering",
+    "url": "https://medium.com/feed/wise-engineering"
+   },
+   {
+    "label": "Intercom Blog",
+    "url": "https://www.intercom.com/blog/feed/"
+   },
+   {
+    "label": "Yelp Engineering",
+    "url": "https://engineeringblog.yelp.com/feed.xml"
+   },
+   {
+    "label": "SoundCloud Backstage",
+    "url": "https://developers.soundcloud.com/blog.rss"
+   },
+   {
+    "label": "Trivago Tech",
+    "url": "https://tech.trivago.com/index.xml"
+   },
+   {
+    "label": "Palantir Blog",
+    "url": "https://blog.palantir.com/feed"
+   },
+   {
+    "label": "Fastly Blog",
+    "url": "https://www.fastly.com/blog_rss.xml"
+   },
+   {
+    "label": "Snyk Blog",
+    "url": "https://snyk.io/blog/feed/"
+   },
+   {
+    "label": "CircleCI Blog",
+    "url": "https://circleci.com/blog/feed.xml"
+   },
+   {
+    "label": "Neon Blog",
+    "url": "https://neon.tech/blog/rss.xml"
+   },
+   {
+    "label": "Timescale Blog",
+    "url": "https://www.timescale.com/blog/rss/"
+   },
+   {
+    "label": "ClickHouse Blog",
+    "url": "https://clickhouse.com/rss.xml"
+   },
+   {
+    "label": "Confluent Blog",
+    "url": "https://www.confluent.io/rss.xml"
+   },
+   {
+    "label": "Databricks Blog",
+    "url": "https://www.databricks.com/feed"
+   },
+   {
+    "label": "dbt Blog",
+    "url": "https://www.getdbt.com/blog/rss.xml"
+   },
+   {
+    "label": "PostHog Blog",
+    "url": "https://posthog.com/rss.xml"
+   },
+   {
+    "label": "Prisma Blog",
+    "url": "https://www.prisma.io/blog/rss.xml"
+   },
+   {
+    "label": "Mux Blog",
+    "url": "https://www.mux.com/blog/rss.xml"
+   },
+   {
+    "label": "Honeycomb Blog",
+    "url": "https://www.honeycomb.io/feed"
+   },
+   {
+    "label": "New Relic Blog",
+    "url": "https://newrelic.com/blog/feed"
+   },
+   {
+    "label": "Okta Developer",
+    "url": "https://developer.okta.com/feed.xml"
+   },
+   {
+    "label": "Auth0 Blog",
+    "url": "https://auth0.com/blog/rss.xml"
+   },
+   {
+    "label": "1Password Blog",
+    "url": "https://blog.1password.com/index.xml"
+   },
+   {
+    "label": "Brave Blog",
+    "url": "https://brave.com/blog/index.xml"
+   },
+   {
+    "label": "DuckDuckGo Blog",
+    "url": "https://spreadprivacy.com/rss/"
+   },
+   {
+    "label": "Signal Blog",
+    "url": "https://signal.org/blog/rss.xml"
+   },
+   {
+    "label": "Wikimedia Diff",
+    "url": "https://diff.wikimedia.org/feed/"
+   },
+   {
+    "label": "Ubuntu Blog",
+    "url": "https://ubuntu.com/blog/feed"
+   },
+   {
+    "label": "Red Hat Developer",
+    "url": "https://developers.redhat.com/blog/feed"
+   },
+   {
+    "label": "LWN.net",
+    "url": "https://lwn.net/headlines/rss"
+   },
+   {
+    "label": "Phoronix",
+    "url": "https://www.phoronix.com/rss.php"
+   },
+   {
+    "label": "Planet Mozilla",
+    "url": "https://planet.mozilla.org/rss20.xml"
+   },
+   {
+    "label": "Planet GNOME",
+    "url": "https://planet.gnome.org/rss20.xml"
+   },
+   {
+    "label": "Planet KDE",
+    "url": "https://planet.kde.org/index.xml"
+   },
+   {
+    "label": "Planet Debian",
+    "url": "https://planet.debian.org/rss20.xml"
+   },
+   {
+    "label": "Planet Python",
+    "url": "https://planetpython.org/rss20.xml"
+   },
+   {
+    "label": "Planet Clojure",
+    "url": "http://planet.clojure.in/atom.xml"
+   },
+   {
+    "label": "Planet Haskell",
+    "url": "https://planet.haskell.org/rss20.xml"
+   },
+   {
+    "label": "Planet Gentoo",
+    "url": "https://planet.gentoo.org/rss20.xml"
+   },
+   {
+    "label": "Planet Emacslife",
+    "url": "https://planet.emacslife.com/atom.xml"
+   }
+  ],
+  "languages": [
+   {
+    "label": "Real Python",
+    "url": "https://realpython.com/atom.xml"
+   },
+   {
+    "label": "Python Insider",
+    "url": "https://pythoninsider.blogspot.com/feeds/posts/default"
+   },
+   {
+    "label": "Rust Blog",
+    "url": "https://blog.rust-lang.org/feed.xml"
+   },
+   {
+    "label": "This Week in Rust",
+    "url": "https://this-week-in-rust.org/atom.xml"
+   },
+   {
+    "label": "Go Blog",
+    "url": "https://go.dev/blog/feed.atom"
+   },
+   {
+    "label": "Node.js Blog",
+    "url": "https://nodejs.org/en/feed/blog.xml"
+   },
+   {
+    "label": "React Blog",
+    "url": "https://react.dev/rss.xml"
+   },
+   {
+    "label": "TypeScript Blog",
+    "url": "https://devblogs.microsoft.com/typescript/feed/"
+   },
+   {
+    "label": ".NET Blog",
+    "url": "https://devblogs.microsoft.com/dotnet/feed/"
+   },
+   {
+    "label": "Deno Blog",
+    "url": "https://deno.com/feed"
+   },
+   {
+    "label": "Bun Blog",
+    "url": "https://bun.sh/rss.xml"
+   },
+   {
+    "label": "Svelte Blog",
+    "url": "https://svelte.dev/blog/rss.xml"
+   },
+   {
+    "label": "Vue.js Blog",
+    "url": "https://blog.vuejs.org/feed.rss"
+   },
+   {
+    "label": "Angular Blog",
+    "url": "https://blog.angular.dev/feed"
+   },
+   {
+    "label": "Kotlin Blog",
+    "url": "https://blog.jetbrains.com/kotlin/feed/"
+   },
+   {
+    "label": "Swift.org",
+    "url": "https://www.swift.org/atom.xml"
+   },
+   {
+    "label": "Android Developers",
+    "url": "https://android-developers.googleblog.com/feeds/posts/default"
+   },
+   {
+    "label": "Inside Java",
+    "url": "https://inside.java/feed.xml"
+   },
+   {
+    "label": "Ruby on Rails",
+    "url": "https://rubyonrails.org/feed.xml"
+   },
+   {
+    "label": "Laravel News",
+    "url": "https://feed.laravel-news.com/"
+   },
+   {
+    "label": "Django News",
+    "url": "https://www.djangoproject.com/rss/weblog/"
+   },
+   {
+    "label": "PHP.net",
+    "url": "https://www.php.net/feed.atom"
+   },
+   {
+    "label": "Elixir Lang",
+    "url": "https://elixir-lang.org/atom.xml"
+   },
+   {
+    "label": "Julia Blog",
+    "url": "https://julialang.org/feed.xml"
+   },
+   {
+    "label": "Dart Blog",
+    "url": "https://medium.com/feed/dartlang"
+   },
+   {
+    "label": "Flutter Blog",
+    "url": "https://medium.com/feed/flutter"
+   },
+   {
+    "label": "Astro Blog",
+    "url": "https://astro.build/rss.xml"
+   },
+   {
+    "label": "Tailwind CSS Blog",
+    "url": "https://tailwindcss.com/feeds/feed.xml"
+   },
+   {
+    "label": "Next.js Blog",
+    "url": "https://nextjs.org/feed.xml"
+   },
+   {
+    "label": "Python Software Foundation",
+    "url": "https://pyfound.blogspot.com/feeds/posts/default"
+   },
+   {
+    "label": "JavaScript Weekly",
+    "url": "https://cprss.s3.amazonaws.com/javascriptweekly.com.xml"
+   },
+   {
+    "label": "Golang Weekly",
+    "url": "https://cprss.s3.amazonaws.com/golangweekly.com.xml"
+   },
+   {
+    "label": "Node Weekly",
+    "url": "https://cprss.s3.amazonaws.com/nodeweekly.com.xml"
+   },
+   {
+    "label": "Frontend Focus",
+    "url": "https://cprss.s3.amazonaws.com/frontendfoc.us.xml"
+   },
+   {
+    "label": "Ruby Weekly",
+    "url": "https://cprss.s3.amazonaws.com/rubyweekly.com.xml"
+   },
+   {
+    "label": "Postgres Weekly",
+    "url": "https://cprss.s3.amazonaws.com/postgresweekly.com.xml"
+   }
+  ],
+  "ai": [
+   {
+    "label": "OpenAI News",
+    "url": "https://openai.com/news/rss.xml"
+   },
+   {
+    "label": "Hugging Face Blog",
+    "url": "https://huggingface.co/blog/feed.xml"
+   },
+   {
+    "label": "Google DeepMind",
+    "url": "https://deepmind.google/blog/rss.xml"
+   },
+   {
+    "label": "NVIDIA Technical Blog",
+    "url": "https://developer.nvidia.com/blog/feed"
+   },
+   {
+    "label": "Towards Data Science",
+    "url": "https://towardsdatascience.com/feed"
+   },
+   {
+    "label": "KDnuggets",
+    "url": "https://www.kdnuggets.com/feed"
+   },
+   {
+    "label": "MIT Technology Review",
+    "url": "https://www.technologyreview.com/feed/"
+   },
+   {
+    "label": "The Gradient",
+    "url": "https://thegradient.pub/rss/"
+   },
+   {
+    "label": "Lil'Log",
+    "url": "https://lilianweng.github.io/index.xml"
+   },
+   {
+    "label": "Sebastian Raschka",
+    "url": "https://magazine.sebastianraschka.com/feed"
+   },
+   {
+    "label": "Import AI",
+    "url": "https://importai.substack.com/feed"
+   },
+   {
+    "label": "Interconnects",
+    "url": "https://www.interconnects.ai/feed"
+   },
+   {
+    "label": "One Useful Thing",
+    "url": "https://www.oneusefulthing.org/feed"
+   },
+   {
+    "label": "BAIR Blog",
+    "url": "https://bair.berkeley.edu/blog/feed.xml"
+   },
+   {
+    "label": "Machine Learning Mastery",
+    "url": "https://machinelearningmastery.com/feed/"
+   },
+   {
+    "label": "Analytics Vidhya",
+    "url": "https://www.analyticsvidhya.com/feed/"
+   },
+   {
+    "label": "MarkTechPost",
+    "url": "https://www.marktechpost.com/feed/"
+   },
+   {
+    "label": "Microsoft Research",
+    "url": "https://www.microsoft.com/en-us/research/feed/"
+   },
+   {
+    "label": "Apple Machine Learning",
+    "url": "https://machinelearning.apple.com/rss.xml"
+   }
+  ],
+  "research": [
+   {
+    "label": "arXiv cs.AI",
+    "url": "https://rss.arxiv.org/rss/cs.AI",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.LG",
+    "url": "https://rss.arxiv.org/rss/cs.LG",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.CL",
+    "url": "https://rss.arxiv.org/rss/cs.CL",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.CV",
+    "url": "https://rss.arxiv.org/rss/cs.CV",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.SE",
+    "url": "https://rss.arxiv.org/rss/cs.SE",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.CR",
+    "url": "https://rss.arxiv.org/rss/cs.CR",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.DC",
+    "url": "https://rss.arxiv.org/rss/cs.DC",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.HC",
+    "url": "https://rss.arxiv.org/rss/cs.HC",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.RO",
+    "url": "https://rss.arxiv.org/rss/cs.RO",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.IR",
+    "url": "https://rss.arxiv.org/rss/cs.IR",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.NI",
+    "url": "https://rss.arxiv.org/rss/cs.NI",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.DB",
+    "url": "https://rss.arxiv.org/rss/cs.DB",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.PL",
+    "url": "https://rss.arxiv.org/rss/cs.PL",
+    "interval": 360
+   },
+   {
+    "label": "arXiv cs.CY",
+    "url": "https://rss.arxiv.org/rss/cs.CY",
+    "interval": 360
+   },
+   {
+    "label": "arXiv stat.ML",
+    "url": "https://rss.arxiv.org/rss/stat.ML",
+    "interval": 360
+   }
+  ],
+  "news": [
+   {
+    "label": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index"
+   },
+   {
+    "label": "The Verge",
+    "url": "https://www.theverge.com/rss/index.xml"
+   },
+   {
+    "label": "TechCrunch",
+    "url": "https://techcrunch.com/feed/"
+   },
+   {
+    "label": "Wired",
+    "url": "https://www.wired.com/feed/rss"
+   },
+   {
+    "label": "Engadget",
+    "url": "https://www.engadget.com/rss.xml"
+   },
+   {
+    "label": "VentureBeat",
+    "url": "https://venturebeat.com/feed/"
+   },
+   {
+    "label": "ZDNET",
+    "url": "https://www.zdnet.com/news/rss.xml"
+   },
+   {
+    "label": "Slashdot",
+    "url": "https://rss.slashdot.org/Slashdot/slashdotMain"
+   },
+   {
+    "label": "Rest of World",
+    "url": "https://restofworld.org/feed/latest/"
+   },
+   {
+    "label": "404 Media",
+    "url": "https://www.404media.co/rss/"
+   },
+   {
+    "label": "GeekWire",
+    "url": "https://www.geekwire.com/feed/"
+   },
+   {
+    "label": "Inc42",
+    "url": "https://inc42.com/feed/"
+   },
+   {
+    "label": "YourStory",
+    "url": "https://yourstory.com/feed"
+   },
+   {
+    "label": "TechCabal",
+    "url": "https://techcabal.com/feed/"
+   },
+   {
+    "label": "The Next Web",
+    "url": "https://thenextweb.com/feed"
+   }
+  ],
+  "security": [
+   {
+    "label": "Krebs on Security",
+    "url": "https://krebsonsecurity.com/feed/"
+   },
+   {
+    "label": "Schneier on Security",
+    "url": "https://www.schneier.com/feed/atom/"
+   },
+   {
+    "label": "BleepingComputer",
+    "url": "https://www.bleepingcomputer.com/feed/"
+   },
+   {
+    "label": "The Hacker News",
+    "url": "https://feeds.feedburner.com/TheHackersNews"
+   },
+   {
+    "label": "Troy Hunt",
+    "url": "https://www.troyhunt.com/rss/"
+   },
+   {
+    "label": "Dark Reading",
+    "url": "https://www.darkreading.com/rss.xml"
+   },
+   {
+    "label": "SecurityWeek",
+    "url": "https://www.securityweek.com/feed/"
+   },
+   {
+    "label": "Google Project Zero",
+    "url": "https://googleprojectzero.blogspot.com/feeds/posts/default"
+   },
+   {
+    "label": "PortSwigger Research",
+    "url": "https://portswigger.net/research/rss"
+   },
+   {
+    "label": "CISA Advisories",
+    "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+   },
+   {
+    "label": "Trail of Bits",
+    "url": "https://blog.trailofbits.com/feed/"
+   }
+  ],
+  "remote": [
+   {
+    "label": "Buffer Resources",
+    "url": "https://buffer.com/resources/rss/"
+   },
+   {
+    "label": "Automattic",
+    "url": "https://automattic.com/feed/"
+   },
+   {
+    "label": "Zapier Blog",
+    "url": "https://zapier.com/blog/feeds/latest/"
+   },
+   {
+    "label": "Owl Labs Blog",
+    "url": "https://owllabs.com/blog/rss.xml"
+   },
+   {
+    "label": "Deel Blog",
+    "url": "https://www.deel.com/blog/rss.xml"
+   },
+   {
+    "label": "Remotive Blog",
+    "url": "https://remotive.com/blog/feed"
+   },
+   {
+    "label": "Toggl Blog",
+    "url": "https://toggl.com/blog/feed/"
+   },
+   {
+    "label": "Jason Fried",
+    "url": "https://world.hey.com/jason/feed.atom"
+   },
+   {
+    "label": "DHH",
+    "url": "https://world.hey.com/dhh/feed.atom"
+   },
+   {
+    "label": "Running Remote",
+    "url": "https://runningremote.com/feed/"
+   },
+   {
+    "label": "Nomad Capitalist",
+    "url": "https://nomadcapitalist.com/feed/"
+   }
+  ],
+  "careers": [
+   {
+    "label": "Ask a Manager",
+    "url": "https://www.askamanager.org/feed"
+   },
+   {
+    "label": "Cal Newport",
+    "url": "https://calnewport.com/feed/"
+   },
+   {
+    "label": "Seth's Blog",
+    "url": "https://seths.blog/feed/"
+   },
+   {
+    "label": "Lifehacker",
+    "url": "https://lifehacker.com/feed/rss"
+   },
+   {
+    "label": "Ness Labs",
+    "url": "https://nesslabs.com/feed"
+   },
+   {
+    "label": "Farnam Street",
+    "url": "https://fs.blog/feed/"
+   },
+   {
+    "label": "Kalzumeus",
+    "url": "https://www.kalzumeus.com/feed/"
+   },
+   {
+    "label": "Lenny's Newsletter",
+    "url": "https://www.lennysnewsletter.com/feed"
+   },
+   {
+    "label": "Refactoring",
+    "url": "https://refactoring.fm/feed"
+   },
+   {
+    "label": "Josh Bersin",
+    "url": "https://joshbersin.com/feed/"
+   },
+   {
+    "label": "Workable Resources",
+    "url": "https://resources.workable.com/feed"
+   },
+   {
+    "label": "Glassdoor Blog",
+    "url": "https://www.glassdoor.com/blog/feed/"
+   },
+   {
+    "label": "Indeed Hiring Lab",
+    "url": "https://www.hiringlab.org/feed/"
+   },
+   {
+    "label": "Fast Company",
+    "url": "https://www.fastcompany.com/latest/rss"
+   }
+  ],
+  "podcasts": [
+   {
+    "label": "Syntax",
+    "url": "https://feed.syntax.fm/rss",
+    "interval": 360
+   },
+   {
+    "label": "Software Engineering Daily",
+    "url": "https://softwareengineeringdaily.com/feed/podcast/",
+    "interval": 360
+   },
+   {
+    "label": "Talk Python To Me",
+    "url": "https://talkpython.fm/episodes/rss",
+    "interval": 360
+   },
+   {
+    "label": "Python Bytes",
+    "url": "https://pythonbytes.fm/episodes/rss",
+    "interval": 360
+   },
+   {
+    "label": "CoRecursive",
+    "url": "https://corecursive.com/feed",
+    "interval": 360
+   },
+   {
+    "label": "Darknet Diaries",
+    "url": "https://feeds.megaphone.fm/darknetdiaries",
+    "interval": 360
+   },
+   {
+    "label": "Lex Fridman Podcast",
+    "url": "https://lexfridman.com/feed/podcast/",
+    "interval": 360
+   },
+   {
+    "label": "Latent Space",
+    "url": "https://www.latent.space/feed",
+    "interval": 360
+   },
+   {
+    "label": "Software Engineering Radio",
+    "url": "https://seradio.libsyn.com/rss",
+    "interval": 360
+   },
+   {
+    "label": "Developer Tea",
+    "url": "https://feeds.simplecast.com/dLRotFGk",
+    "interval": 360
+   },
+   {
+    "label": "Hanselminutes",
+    "url": "https://feeds.simplecast.com/gvtxUiIf",
+    "interval": 360
+   },
+   {
+    "label": "Risky Business",
+    "url": "https://risky.biz/feeds/risky-business/",
+    "interval": 360
+   },
+   {
+    "label": "Security Now",
+    "url": "https://feeds.twit.tv/sn.xml",
+    "interval": 360
+   },
+   {
+    "label": "Accidental Tech Podcast",
+    "url": "https://atp.fm/rss",
+    "interval": 360
+   },
+   {
+    "label": "a16z Podcast",
+    "url": "https://feeds.simplecast.com/JGE3yC0V",
+    "interval": 360
+   },
+   {
+    "label": "TWIML AI Podcast",
+    "url": "https://feeds.megaphone.fm/MLN2155636147",
+    "interval": 360
+   },
+   {
+    "label": "Kubernetes Podcast",
+    "url": "https://kubernetespodcast.com/feeds/audio.xml",
+    "interval": 360
+   },
+   {
+    "label": "Twenty Minute VC",
+    "url": "https://thetwentyminutevc.libsyn.com/rss",
+    "interval": 360
+   }
+  ]
+ },
+ "github_releases": [],
+ "mastodon": {
+  "instances": [
+   "mastodon.social",
+   "fosstodon.org",
+   "hachyderm.io"
+  ],
+  "hashtags": [
+   "remotework",
+   "remote",
+   "wfh",
+   "programming",
+   "python",
+   "rust",
+   "golang",
+   "javascript",
+   "typescript",
+   "webdev",
+   "devops",
+   "kubernetes",
+   "ai",
+   "machinelearning",
+   "llm",
+   "opensource",
+   "linux",
+   "infosec",
+   "career",
+   "ux",
+   "datascience",
+   "postgresql",
+   "selfhosted",
+   "accessibility",
+   "android",
+   "ios",
+   "java",
+   "kotlin",
+   "php",
+   "ruby",
+   "elixir",
+   "react",
+   "css",
+   "docker",
+   "cloud",
+   "sre",
+   "startups",
+   "productivity",
+   "digitalnomad",
+   "softwareengineering"
+  ]
+ }
+}

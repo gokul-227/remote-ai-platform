@@ -170,3 +170,38 @@ class UserIdentity(Base):
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+# ── display names ───────────────────────────────────────────────────────────
+# "Member" is the placeholder an account gets when the sign-in provider gave no
+# name (e.g. a WorkOS email-code sign-up). Shown to others it reads as if the
+# person had no name, so it is replaced: by the provider's first/last name
+# when there is one, otherwise by a name derived from the email local part.
+
+PLACEHOLDER_NAMES = frozenset({"", "member"})
+
+
+def is_placeholder_name(name: str | None) -> bool:
+    return (name or "").strip().lower() in PLACEHOLDER_NAMES
+
+
+def name_from_email(email: str) -> str | None:
+    """'jane.doe+jobs@x.org' -> 'Jane Doe'. None for synthetic addresses or
+    local parts with nothing name-like in them."""
+    import re
+
+    if not email or "@" not in email or email.endswith(".invalid"):
+        return None
+    local = email.split("@", 1)[0].split("+", 1)[0]
+    parts = [re.sub(r"\d+$", "", p) for p in re.split(r"[._\-]+", local)]
+    parts = [p for p in parts if len(p) >= 2 and p.isalpha()]
+    if not parts:
+        return None
+    return " ".join(p.capitalize() for p in parts[:3])[:255]
+
+
+def display_name(user: "User") -> str:
+    """The name shown to other people."""
+    if not is_placeholder_name(user.full_name):
+        return user.full_name.strip()
+    return name_from_email(user.email or "") or "Member"
