@@ -401,6 +401,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     ) : null;
   const activeTab = r === "notifications" ? "Notifications" : section;
   const home = !!user && section === "Home" && r !== "notifications";
+  // Guests' tabs share one area, so the route decides which one is current.
+  const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
     <div className="rap-app">
       <header className="rap-top">
@@ -430,8 +432,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             <button
               key={p}
               title={l}
-              aria-current={activeTab === area ? "page" : undefined}
-              className={activeTab === area ? "active" : ""}
+              aria-current={isActive(p, area) ? "page" : undefined}
+              className={isActive(p, area) ? "active" : ""}
               onClick={() => {
                 if (area !== "Notifications") choose(area);
                 go(p);
@@ -498,8 +500,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             {tabs.map(([p, l, i, area]) => (
               <button
                 key={p}
-                aria-current={activeTab === area ? "page" : undefined}
-                className={activeTab === area ? "active" : ""}
+                aria-current={isActive(p, area) ? "page" : undefined}
+                className={isActive(p, area) ? "active" : ""}
                 onClick={() => {
                   if (area !== "Notifications") choose(area);
                   go(p);
@@ -656,7 +658,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         ).map(([p, l, i, area]) => (
           <button
             key={p}
-            aria-current={activeTab === area ? "page" : undefined}
+            aria-current={isActive(p, area) ? "page" : undefined}
             onClick={() => {
               if (area !== "Notifications") choose(area);
               go(p);
