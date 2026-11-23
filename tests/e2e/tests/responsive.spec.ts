@@ -120,6 +120,15 @@ test("organisation screens fit every size and pass WCAG AA scans", async ({ page
   await check(page, ORGANISATION, { axe: true });
 });
 
+for (const as of ["professional", "organisation"] as const) {
+  test(`${as} screens fit dark theme and pass WCAG AA scans`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signUp(page, { as, name: `Dark ${as}`, email: unique(`dark-${as}`) });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await check(page, as === "professional" ? PROFESSIONAL : ORGANISATION, { axe: true });
+  });
+}
+
 test("every section stays reachable on a phone through the menu drawer", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Resp Nav", email: unique("resp-nav") });
   for (const [width, height] of [
