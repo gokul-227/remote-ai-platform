@@ -1730,3 +1730,96 @@ html {
   color: var(--rap-primary-text);
   box-shadow: var(--rap-shadow-1);
 }
+
+/* Browser: tab strip, top sites (Brave-style). */
+.rap-browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 6px 0;
+  background: var(--rap-surface-2);
+  overflow-x: auto;
+}
+.rap-browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 200px;
+  min-width: 120px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-browser-tab:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-browser-tab.active {
+  background: var(--rap-surface-subtle);
+  color: var(--rap-text);
+}
+.rap-browser-new {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+}
+.rap-browser-new:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-top-sites {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.rap-top-site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--rap-radius-lg);
+  min-width: 0;
+}
+.rap-top-site:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-top-site > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 24px;
+  font-weight: 700;
+}
+.rap-top-site small {
+  max-width: 100%;
+  color: var(--rap-text-2);
+}
+
+/* Meetings agenda: time column (Zoom-style). */
+.rap-meeting-time {
+  display: flex;
+  flex-direction: column;
+  width: 76px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-meeting-time b {
+  font-size: 15px;
+  color: var(--rap-text);
+}
+@media (max-width: 560px) {
+  .rap-meeting-time {
+    flex-direction: row;
+    gap: 6px;
+    width: 100%;
+  }
+}
