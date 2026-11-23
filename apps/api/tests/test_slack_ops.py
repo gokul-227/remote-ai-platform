@@ -454,6 +454,14 @@ LISTS = {
     "/admin/audit-events": [{"action": "admin.user.role"}],
     "/admin/contracts": [{"id": U}],
     "/admin/assistant-actions": [{"tool": "t"}],
+    "/admin/operations/projects": [{"id": U, "status": "ACTIVE", "title": "P"}],
+    "/admin/deploy/status": {
+        "containers": [
+            {"name": "api", "status": "healthy", "git_sha": "abc1234def"},
+            {"name": "worker", "status": "unhealthy", "detail": "0/1 fresh heartbeats"},
+        ]
+    },
+    "/health/version": {"git_sha": "abc1234def", "version": "1", "environment": "test"},
 }
 
 CASES = [
@@ -536,6 +544,14 @@ CASES = [
     "integrations",
     "audit admin.",
     "security",
+    "deploy status",
+    "kpis",
+    "deploy",
+    f"projects status {U} review stuck",
+    "sources permission remotive on ok",
+    "sources validate greenhouse",
+    f"incidents note {U} rolled back",
+    f"announce restore {U}",
 ]
 
 
