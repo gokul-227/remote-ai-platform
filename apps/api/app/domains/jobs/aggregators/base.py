@@ -1,5 +1,8 @@
+import asyncio
 import hashlib
 import html
+import logging
+import random
 import re
 import unicodedata
 from abc import ABC, abstractmethod
@@ -8,6 +11,9 @@ from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import httpx
+from pydantic import ValidationError
 
 from app.domains.jobs.schemas import JobPostCreate
 
@@ -165,6 +171,75 @@ class SourceDisabledError(Exception):
     """The source is intentionally not configured (e.g. missing API key)."""
 
 
+logger = logging.getLogger("jobs.aggregators")
+
+# Transport errors worth another attempt: the connection dropped mid-response
+# (RemoteProtocolError), timed out or could not be opened.
+TRANSIENT_ERRORS: tuple[type[Exception], ...] = (
+    httpx.RemoteProtocolError,
+    httpx.TimeoutException,
+    httpx.ConnectError,
+    httpx.ReadError,
+    httpx.WriteError,
+    httpx.PoolTimeout,
+)
+RETRY_STATUSES = {429, 502, 503, 504}
+# Attempts per request, and the longest single wait (Retry-After above it is capped).
+RETRY_ATTEMPTS = 4
+RETRY_MAX_WAIT_SECONDS = 60.0
+RETRY_BASE_SECONDS = 2.0
+# Module-level so tests can make waits instant.
+_sleep = asyncio.sleep
+
+
+def retry_after_seconds(value: str | None) -> float | None:
+    """Seconds from a Retry-After header (delta-seconds or HTTP date)."""
+    if not value:
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return float(value)
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return max(0.0, (when - datetime.now(UTC)).total_seconds())
+
+
+async def request_with_retry(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    attempts: int = RETRY_ATTEMPTS,
+    sleep: Any = None,
+    **kwargs: Any,
+) -> httpx.Response:
+    """One HTTP request with retries: 429/502/503/504 wait for Retry-After (else
+    exponential backoff with jitter, capped at RETRY_MAX_WAIT_SECONDS) and transient
+    transport errors back off the same way. Raises the last error (raise_for_status
+    for statuses) when every attempt failed; other statuses are returned as is."""
+    sleep = sleep or _sleep
+    for attempt in range(1, attempts + 1):
+        backoff = min(RETRY_MAX_WAIT_SECONDS, RETRY_BASE_SECONDS * 2 ** (attempt - 1))
+        backoff += random.uniform(0, 1)  # noqa: S311 - jitter, not crypto
+        try:
+            response = await client.request(method, url, **kwargs)
+        except TRANSIENT_ERRORS:
+            if attempt == attempts:
+                raise
+            await sleep(backoff)
+            continue
+        if response.status_code in RETRY_STATUSES and attempt < attempts:
+            hinted = retry_after_seconds(response.headers.get("retry-after"))
+            await sleep(min(RETRY_MAX_WAIT_SECONDS, hinted if hinted is not None else backoff))
+            continue
+        return response
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def require_list(payload: object, key: str | None = None) -> list:
     """The feed's job list, or SourceFetchError when the payload has an unexpected
     shape. A missing key is a malformed feed, not zero jobs."""
@@ -212,6 +287,64 @@ class BaseAggregator(ABC):
         # Set when this run finished a complete sweep of the source that started at
         # this time: postings not seen since then are gone.
         self.sweep_started: datetime | None = None
+        # Records the source sent that failed validation (skipped, never fatal),
+        # per offending field.
+        self.invalid_records = 0
+        self.invalid_fields: dict[str, int] = {}
+        # Set when a page failed after retries but earlier pages were kept: the
+        # redacted error category. The checkpoint resumes at the failed page.
+        self.partial_error: str | None = None
+
+    def build(self, **fields: Any) -> JobPostCreate | None:
+        """JobPostCreate(**fields), or None (counted and logged by field) when the
+        record fails validation: one bad record never fails the run."""
+        try:
+            return JobPostCreate(**fields)
+        except ValidationError as exc:
+            self.note_invalid(exc)
+            return None
+
+    def note_invalid(self, exc: Exception) -> None:
+        self.invalid_records += 1
+        names = (
+            [".".join(str(p) for p in e.get("loc", ())) or "record" for e in exc.errors()]
+            if isinstance(exc, ValidationError)
+            else [type(exc).__name__]
+        )
+        for name in names:
+            self.invalid_fields[name] = self.invalid_fields.get(name, 0) + 1
+        if self.invalid_records <= 5:
+            logger.warning(
+                "%s: skipped an invalid record (fields: %s)", self.source_name, ", ".join(names)
+            )
+
+    def safe_parse(self, parse: Any, item: Any) -> JobPostCreate | None:
+        """parse(item), skipping (and counting) a record whose shape breaks the parser."""
+        try:
+            job: JobPostCreate | None = parse(item)
+            return job
+        except (ValidationError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            self.note_invalid(exc)
+            return None
+
+    def page_failed(self, exc: Exception, fetched: int) -> None:
+        """A page failed after retries. With nothing fetched the run fails
+        (SourceFetchError); otherwise the jobs fetched so far are kept and the
+        caller checkpoints at the failed page."""
+        category = (
+            f"HTTP {exc.response.status_code}"
+            if isinstance(exc, httpx.HTTPStatusError)
+            else str(exc) if isinstance(exc, SourceFetchError) else type(exc).__name__
+        )
+        if not fetched:
+            raise SourceFetchError(category) from exc
+        self.partial_error = category
+        logger.warning(
+            "%s: page failed (%s); keeping %d jobs and the checkpoint",
+            self.source_name,
+            category,
+            fetched,
+        )
 
     def out_of_time(self) -> bool:
         import time

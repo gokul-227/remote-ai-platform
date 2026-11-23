@@ -1492,9 +1492,11 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^(24h|3d|7d|30d|90d)$
+            pattern: ^(24h|3d|7d|30d|90d|day|week|month|any)$
           - type: 'null'
+          description: 'Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any'
           title: Posted Within
+        description: 'Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any'
       - name: min_salary
         in: query
         required: false
@@ -1713,6 +1715,119 @@ paths:
           description: Only verified companies
           title: Verified
         description: Only verified companies
+      - name: city
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: City names (any of; case-insensitive)
+          title: City
+        description: City names (any of; case-insensitive)
+      - name: title
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: Text in the job title (any of)
+          title: Title
+        description: Text in the job title (any of)
+      - name: near_lat
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 90
+            minimum: -90
+          - type: 'null'
+          description: Radius search centre latitude
+          title: Near Lat
+        description: Radius search centre latitude
+      - name: near_lng
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 180
+            minimum: -180
+          - type: 'null'
+          description: Radius search centre longitude
+          title: Near Lng
+        description: Radius search centre longitude
+      - name: radius_km
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 500
+            exclusiveMinimum: 0
+          - type: 'null'
+          description: Radius in km (jobs with coordinates only)
+          title: Radius Km
+        description: Radius in km (jobs with coordinates only)
+      - name: min_salary_yearly
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+          description: Annualised pay at least this, in salary_currency (default USD); never converted
+          title: Min Salary Yearly
+        description: Annualised pay at least this, in salary_currency (default USD); never converted
+      - name: benefits
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+          title: Benefits
+        description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+      - name: easy_apply
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only jobs you apply to in-app
+          title: Easy Apply
+        description: Only jobs you apply to in-app
+      - name: few_applicants
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Fewer than 10 applications received here
+          title: Few Applicants
+        description: Fewer than 10 applications received here
+      - name: in_network
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Employer has one of your connections (signed in only)
+          title: In Network
+        description: Employer has one of your connections (signed in only)
       - name: sort
         in: query
         required: false
@@ -1804,6 +1919,8 @@ paths:
         Counts per filter value for the current search. Each facet is counted
         with every other filter applied, so its own alternatives stay visible.
       operationId: job_facets_api_v1_jobs_facets_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: query
         in: query
@@ -1878,9 +1995,11 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^(24h|3d|7d|30d|90d)$
+            pattern: ^(24h|3d|7d|30d|90d|day|week|month|any)$
           - type: 'null'
+          description: 'Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any'
           title: Posted Within
+        description: 'Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any'
       - name: min_salary
         in: query
         required: false
@@ -2099,6 +2218,119 @@ paths:
           description: Only verified companies
           title: Verified
         description: Only verified companies
+      - name: city
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: City names (any of; case-insensitive)
+          title: City
+        description: City names (any of; case-insensitive)
+      - name: title
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: Text in the job title (any of)
+          title: Title
+        description: Text in the job title (any of)
+      - name: near_lat
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 90
+            minimum: -90
+          - type: 'null'
+          description: Radius search centre latitude
+          title: Near Lat
+        description: Radius search centre latitude
+      - name: near_lng
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 180
+            minimum: -180
+          - type: 'null'
+          description: Radius search centre longitude
+          title: Near Lng
+        description: Radius search centre longitude
+      - name: radius_km
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 500
+            exclusiveMinimum: 0
+          - type: 'null'
+          description: Radius in km (jobs with coordinates only)
+          title: Radius Km
+        description: Radius in km (jobs with coordinates only)
+      - name: min_salary_yearly
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+          description: Annualised pay at least this, in salary_currency (default USD); never converted
+          title: Min Salary Yearly
+        description: Annualised pay at least this, in salary_currency (default USD); never converted
+      - name: benefits
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+          title: Benefits
+        description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+      - name: easy_apply
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only jobs you apply to in-app
+          title: Easy Apply
+        description: Only jobs you apply to in-app
+      - name: few_applicants
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Fewer than 10 applications received here
+          title: Few Applicants
+        description: Fewer than 10 applications received here
+      - name: in_network
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Employer has one of your connections (signed in only)
+          title: In Network
+        description: Employer has one of your connections (signed in only)
       - name: sort
         in: query
         required: false
@@ -18875,6 +19107,50 @@ components:
           - type: string
           - type: 'null'
           title: Language
+        city:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: City
+        latitude:
+          anyOf:
+          - type: number
+            maximum: 90.0
+            minimum: -90.0
+          - type: 'null'
+          title: Latitude
+        longitude:
+          anyOf:
+          - type: number
+            maximum: 180.0
+            minimum: -180.0
+          - type: 'null'
+          title: Longitude
+        salary_min_yearly:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Salary Min Yearly
+        salary_max_yearly:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Salary Max Yearly
+        benefits:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Benefits
+        derived_fields:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Derived Fields
         title:
           type: string
           maxLength: 255
@@ -19059,6 +19335,50 @@ components:
           - type: string
           - type: 'null'
           title: Language
+        city:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: City
+        latitude:
+          anyOf:
+          - type: number
+            maximum: 90.0
+            minimum: -90.0
+          - type: 'null'
+          title: Latitude
+        longitude:
+          anyOf:
+          - type: number
+            maximum: 180.0
+            minimum: -180.0
+          - type: 'null'
+          title: Longitude
+        salary_min_yearly:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Salary Min Yearly
+        salary_max_yearly:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Salary Max Yearly
+        benefits:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Benefits
+        derived_fields:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Derived Fields
         title:
           type: string
           maxLength: 255
@@ -19196,6 +19516,10 @@ components:
           type: string
           format: date-time
           title: Updated At
+        applicant_count:
+          type: integer
+          title: Applicant Count
+          default: 0
         promotions:
           items:
             type: string
