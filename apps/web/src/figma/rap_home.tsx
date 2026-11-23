@@ -1031,19 +1031,26 @@ export function Settings({ initial }: { initial?: string } = {}) {
                   >
                     Download my data
                   </Btn>
-                  {user?.role !== "ADMIN" && (
-                    <Btn
-                      v="gray"
-                      onClick={() => {
-                        setDelText("");
-                        setDelOpen(true);
-                      }}
-                    >
-                      Delete my account
-                    </Btn>
-                  )}
                 </div>
               </div>
+              {user?.role !== "ADMIN" && (
+                <div className="rap-danger-card mt-6">
+                  <h3>Delete account</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Permanently delete your account and everything in it. This can’t be undone.
+                  </p>
+                  <Btn
+                    v="danger"
+                    c="mt-3"
+                    onClick={() => {
+                      setDelText("");
+                      setDelOpen(true);
+                    }}
+                  >
+                    Delete my account
+                  </Btn>
+                </div>
+              )}
               <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Delete your account?">
                 <p className="text-sm text-slate-600">
                   This permanently deletes your account, profile, resume, applications, posts and messages you sent. It
