@@ -146,8 +146,8 @@ CATALOG: tuple[CatalogItem, ...] = (
     {
         "slug": "premium_monthly",
         "name": "Premium (monthly)",
-        "description": "Five times the free AI allowance, profile insights, a Premium badge and "
-        "a priority applicant flag employers can see.",
+        "description": "Five times the free weekly AI calls, unlimited job applications, profile "
+        "insights, a Premium badge and a priority applicant flag employers can see.",
         "audience": "member",
         "mode": "subscription",
         "price_cents": 900,
@@ -158,6 +158,7 @@ CATALOG: tuple[CatalogItem, ...] = (
         "trial_days": 7,
         "grants": {
             "ai_allowance_multiplier": 5,
+            "unlimited_applications": True,
             "profile_insights": True,
             "premium_badge": True,
             "priority_applicant": True,
@@ -176,6 +177,7 @@ CATALOG: tuple[CatalogItem, ...] = (
         "sort_order": 90,
         "grants": {
             "ai_allowance_multiplier": 5,
+            "unlimited_applications": True,
             "profile_insights": True,
             "premium_badge": True,
             "priority_applicant": True,
@@ -340,7 +342,7 @@ CATALOG: tuple[CatalogItem, ...] = (
     {
         "slug": "ai_pack_5",
         "name": "AI credits (€5)",
-        "description": "200,000 extra AI tokens for the assistant, resume and cover-letter tools, used after your monthly allowance. Valid for 12 months.",
+        "description": "200,000 extra AI tokens for the assistant, AI resume, cover letters and every other AI action, used after your free weekly AI calls. Valid for 12 months.",
         "audience": "member",
         "mode": "payment",
         "price_cents": 500,
@@ -353,7 +355,7 @@ CATALOG: tuple[CatalogItem, ...] = (
     {
         "slug": "ai_pack_10",
         "name": "AI credits (€10)",
-        "description": "450,000 extra AI tokens for the assistant, resume and cover-letter tools, used after your monthly allowance. Valid for 12 months.",
+        "description": "450,000 extra AI tokens for the assistant, AI resume, cover letters and every other AI action, used after your free weekly AI calls. Valid for 12 months.",
         "audience": "member",
         "mode": "payment",
         "price_cents": 1000,
@@ -366,7 +368,7 @@ CATALOG: tuple[CatalogItem, ...] = (
     {
         "slug": "ai_pack_25",
         "name": "AI credits (€25)",
-        "description": "1,200,000 extra AI tokens for the assistant, resume and cover-letter tools, used after your monthly allowance. Valid for 12 months.",
+        "description": "1,200,000 extra AI tokens for the assistant, AI resume, cover letters and every other AI action, used after your free weekly AI calls. Valid for 12 months.",
         "audience": "member",
         "mode": "payment",
         "price_cents": 2500,
@@ -375,6 +377,19 @@ CATALOG: tuple[CatalogItem, ...] = (
         "target": None,
         "sort_order": 182,
         "grants": {"ai_tokens": 1200000},
+    },
+    {
+        "slug": "apply_pack_20",
+        "name": "Apply pack (20)",
+        "description": "Twenty more job applications after your 30 free applications a week. Valid for 12 months.",
+        "audience": "member",
+        "mode": "payment",
+        "price_cents": 499,
+        "billing_interval": "one_time",
+        "duration_days": 365,
+        "target": None,
+        "sort_order": 185,
+        "grants": {"application_credits": 20},
     },
     {
         "slug": "verified_badge",

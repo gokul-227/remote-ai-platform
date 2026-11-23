@@ -12,6 +12,7 @@ import { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { takeReturnTo } from "./live";
 import * as workos from "@/lib/workos";
+import { OAuthIcon } from "./oauth_icons";
 
 const OAUTH_LABELS: [OAuthProvider, string][] = [
   ["google", "Google"],
@@ -290,9 +291,12 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                           ([id, label]) => (
                             <button
                               key={id}
+                              type="button"
                               onClick={() => oauth(id)}
-                              className="rounded-lg border border-slate-300 py-3 text-sm font-semibold hover:bg-slate-50"
+                              aria-label={`Continue with ${label}`}
+                              className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-3 text-sm font-semibold text-[#1c1e21] hover:bg-slate-50"
                             >
+                              <OAuthIcon provider={id} />
                               {label}
                             </button>
                           ),

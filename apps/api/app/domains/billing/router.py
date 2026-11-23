@@ -198,6 +198,7 @@ async def _balances(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Any]:
         "featured_job_credits": await grants.balance(db, user_id, "featured_job_credits"),
         "ad_balance_cents": await grants.balance(db, user_id, "ad_balance_cents"),
         "ai_tokens": await grants.balance(db, user_id, "ai_tokens"),
+        "application_credits": await grants.balance(db, user_id, "application_credits"),
         "proposals": await placements.proposals_status(db, user_id),
         "messaging": await placements.messaging_status(db, user_id),
     }
@@ -371,11 +372,22 @@ async def candidate_search(
     if q:
         like = f"%{q}%"
         stmt = stmt.where(EngineerProfile.headline.ilike(like) | EngineerProfile.primary_role.ilike(like))
-    rows = (await db.scalars(stmt.order_by(EngineerProfile.updated_at.desc()).limit(limit))).all()
+    from app.domains.auth.display import display_name
+
+    rows = (
+        await db.execute(
+            stmt.add_columns(User.full_name)
+            .join(User, User.id == EngineerProfile.user_id)
+            .order_by(EngineerProfile.updated_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    pairs: list[Any] = list(rows)
     return [
-        {"id": str(p.id), "user_id": str(p.user_id), "headline": p.headline, "primary_role": p.primary_role,
+        {"id": str(p.id), "user_id": str(p.user_id), "display_name": display_name(name),
+         "headline": p.headline, "primary_role": p.primary_role,
          "location": p.location, "years_of_experience": p.years_of_experience}
-        for p in rows
+        for p, name in pairs
     ]
 
 

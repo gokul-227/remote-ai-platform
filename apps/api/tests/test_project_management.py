@@ -127,6 +127,10 @@ async def test_ai_project_manager_reports_are_generated_and_persisted(client: As
 
     from app.agents.llm_client import LLMClient
     monkeypatch.setattr(LLMClient, "complete_structured_json", fake_completion)
+    # Two AI reports in one go: more than the free weekly AI call.
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 10)
 
     registered = await client.post("/api/v1/auth/register", json={
         "email": "ai-manager@example.com", "password": "secure-pass", "full_name": "AI Manager Owner", "role": "COMPANY",

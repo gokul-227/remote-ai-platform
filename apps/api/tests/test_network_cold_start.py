@@ -117,7 +117,7 @@ async def test_invite_link_flow(client: AsyncClient):
         assert row.token_hash != token  # only the hash is stored
 
     resolved = await client.get(f"/api/v1/invites/resolve/{token}")
-    assert resolved.json() == {"inviter": {"full_name": "Inviter", "headline": "Inviter headline"}}
+    assert resolved.json() == {"inviter": {"full_name": "Inviter", "display_name": "Inviter", "headline": "Inviter headline"}}
     assert (await client.post(f"/api/v1/invites/accept/{token}", headers=_h(inviter))).status_code == 400
 
     accepted = await client.post(f"/api/v1/invites/accept/{token}", headers=_h(joiner))
@@ -152,3 +152,44 @@ async def test_invites_are_rate_limited_and_blocks_apply(client: AsyncClient):
     assert (await client.post("/api/v1/invites", headers=_h(inviter))).status_code == 429
     assert (await client.post(f"/api/v1/invites/accept/{tokens[0]}", headers=_h(blocker))).status_code == 403
     assert (await client.get("/api/v1/invites/resolve/not-a-token")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_people_you_may_know_mutuals_company_location_and_real_names(client: AsyncClient):
+    """The free directory: LinkedIn-style suggestions with real display names."""
+    async with TestingSessionLocal() as db:
+        me = await _user(db, "Me")
+        friend = await _user(db, "Friend")
+        mutual = await _user(db, "Grace Hopper")
+        ex_colleague = await _user(db, "Alan Turing")
+        neighbour = await _user(db, "Katherine Johnson")
+        placeholder = await _user(db, "Member")
+        await db.execute(
+            EngineerProfile.__table__.update()
+            .where(EngineerProfile.user_id == me.id)
+            .values(previous_companies=["Acme Labs"], location="Berlin, Germany")
+        )
+        await db.execute(
+            EngineerProfile.__table__.update()
+            .where(EngineerProfile.user_id == ex_colleague.id)
+            .values(previous_companies=["acme labs", "Other"])
+        )
+        await db.execute(
+            EngineerProfile.__table__.update()
+            .where(EngineerProfile.user_id.in_([neighbour.id, placeholder.id]))
+            .values(location="Berlin, Germany")
+        )
+        db.add_all([
+            Connection(sender_id=me.id, receiver_id=friend.id, status="ACCEPTED"),
+            Connection(sender_id=friend.id, receiver_id=mutual.id, status="ACCEPTED"),
+            Connection(sender_id=placeholder.id, receiver_id=friend.id, status="ACCEPTED"),
+        ])
+        await db.commit()
+    out = (await client.get("/api/v1/connections/suggestions", headers=_h(me))).json()
+    got = {p["display_name"]: p for p in out}
+    assert list(got) == ["Grace Hopper", "Alan Turing", "Katherine Johnson"]
+    assert got["Grace Hopper"]["reasons"] == ["1 mutual connection"]
+    assert got["Alan Turing"]["reasons"] == ["Also worked at acme labs"]
+    assert got["Katherine Johnson"]["reasons"] == ["Based in Berlin, Germany"]
+    assert "Member" not in got
+    assert "Friend" not in got  # placeholder names and existing connections

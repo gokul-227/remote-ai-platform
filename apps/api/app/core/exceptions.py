@@ -70,13 +70,39 @@ AuthorizationError = ForbiddenException
 DuplicateError = ConflictException
 
 
+class PaymentRequired(PlatformException):
+    """402 with an upgrade link: a free allowance is used up."""
+
+    def __init__(self, message: str, upgrade_url: str, code: str = "PAYMENT_REQUIRED"):
+        super().__init__(message, status.HTTP_402_PAYMENT_REQUIRED, code)
+        self.upgrade_url = upgrade_url
+
+
+def payment_required_response(message: str, upgrade_url: str, code: str) -> JSONResponse:
+    """`detail` and `error` carry the message (the web client reads either);
+    `upgrade_url` is where the upgrade prompt links."""
+    return JSONResponse(
+        status_code=status.HTTP_402_PAYMENT_REQUIRED,
+        content={
+            "success": False,
+            "error": message,
+            "detail": message,
+            "code": code,
+            "upgrade_url": upgrade_url,
+        },
+    )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
-    from app.agents.llm_client import AIProviderError, AIQuotaExceededError
+    from app.agents.llm_client import AIPaymentRequiredError, AIProviderError, AIQuotaExceededError
 
     @app.exception_handler(AIProviderError)
     async def ai_provider_exception_handler(request: Request, exc: AIProviderError):
-        # Quota exhaustion is the user's limit (429); anything else means every
-        # provider failed (503). Provider error text is never sent to clients.
+        # The member's weekly AI calls are used up: 402 with an upgrade link.
+        # The platform's daily cap is 429; anything else means every provider
+        # failed (503). Provider error text is never sent to clients.
+        if isinstance(exc, AIPaymentRequiredError):
+            return payment_required_response(str(exc), exc.upgrade_url, "AI_ALLOWANCE_USED")
         if isinstance(exc, AIQuotaExceededError):
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -92,6 +118,8 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(PlatformException)
     async def platform_exception_handler(request: Request, exc: PlatformException):
+        if isinstance(exc, PaymentRequired):
+            return payment_required_response(exc.message, exc.upgrade_url, exc.code)
         logger.warning("Domain exception", message=exc.message, code=exc.code)
         return JSONResponse(
             status_code=exc.status_code,

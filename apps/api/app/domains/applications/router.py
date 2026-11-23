@@ -101,6 +101,18 @@ async def list_applications(
     return [{"application": application, "job": job} for application, job in result.all()]
 
 
+@router.get("/me/allowance")
+async def my_application_allowance(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Free applications left this week (rolling 7 days), Apply pack credits and
+    whether Premium removes the limit; drives the remaining-count indicator."""
+    from app.domains.billing.applications import application_status
+
+    return await application_status(db, current_user.id)
+
+
 @router.post("/jobs/{job_id}", status_code=status.HTTP_201_CREATED)
 async def apply_to_job(
     job_id: uuid.UUID,
@@ -128,9 +140,10 @@ async def apply_to_job(
     )
     if existing:
         raise HTTPException(status_code=409, detail="Application already exists")
-    if settings.BILLING_ENABLED and (job.job_type or "").lower() == "freelance":
+    is_freelance = (job.job_type or "").lower() == "freelance"
+    if settings.BILLING_ENABLED and is_freelance:
         # Proposals on freelance projects use proposal credits (a generous free
-        # monthly allowance, then packs). Job applications are always free.
+        # monthly allowance, then packs).
         from app.domains.billing.placements import spend_proposal
 
         if await spend_proposal(db, current_user.id) is None:
@@ -139,6 +152,12 @@ async def apply_to_job(
                 detail="You've used this month's free proposals. They reset on the 1st, "
                 "or you can add proposal credits in Settings > Billing.",
             )
+    elif not is_freelance:
+        # Job applications: 30 free per rolling 7 days, then Premium or an
+        # Apply pack (402 with an upgrade link). app/domains/billing/applications.py
+        from app.domains.billing.applications import spend_application
+
+        await spend_application(db, current_user.id)
     application = JobApplication(
         user_id=current_user.id, job_id=job_id, status="SUBMITTED", cover_note=data.cover_note
     )

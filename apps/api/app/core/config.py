@@ -288,6 +288,11 @@ class Settings(BaseSettings):
     # Token allowances (prompt + completion). Checked before each call, so a
     # user can overshoot by at most one request.
     AI_FREE_MONTHLY_TOKENS: int = 20_000
+    # AI is a paid feature: a member gets this many AI calls (assistant, AI
+    # resume, cover letter, any AI action) per rolling 7 days. Premium
+    # multiplies it (ai_allowance_multiplier, 5x); AI credit packs pay for
+    # calls beyond it. Staff are unlimited.
+    AI_FREE_CALLS_PER_WEEK: int = 1
     AI_PRO_MONTHLY_TOKENS: int = 50_000
     # Platform-wide cap per UTC day, protecting the providers' free quotas.
     AI_GLOBAL_DAILY_TOKENS: int = 300_000
@@ -542,6 +547,9 @@ class Settings(BaseSettings):
     BILLING_FREE_TEAM_SEATS: int = 3
     BILLING_REFERRAL_MAX_ATTEMPTS: int = 8
     BILLING_FREE_PROPOSALS_MONTHLY: int = 20
+    # Job applications free per rolling 7 days; beyond it Premium (no limit)
+    # or an Apply pack credit is needed. Enforced only while BILLING_ENABLED.
+    BILLING_FREE_APPLICATIONS_WEEKLY: int = 30
     BILLING_SPONSORED_DEFAULT_CPC_CENTS: int = 50
     BILLING_REFERRAL_CREDIT_CENTS: int = 1000
     BILLING_MESSAGE_REFUND_DAYS: int = 14
