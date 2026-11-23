@@ -42,8 +42,8 @@ export const errText = (e: unknown) =>
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <section>
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
+      <div className="module-head">
+        <h2>{title}</h2>
         {action}
       </div>
       {children}
@@ -73,8 +73,21 @@ export function State({
         )}
       </div>
     );
-  if (loading) return <p className="muted">Loading…</p>;
-  if (empty) return <p className="muted">Nothing here.</p>;
+  if (loading)
+    return (
+      <div className="card module-state muted" role="status">
+        Loading…
+      </div>
+    );
+  if (empty)
+    return (
+      <div className="card module-state">
+        <h3>Nothing to review yet</h3>
+        <p className="muted">
+          Records will appear here when available. Check the current filters or choose another view from the navigation.
+        </p>
+      </div>
+    );
   return null;
 }
 

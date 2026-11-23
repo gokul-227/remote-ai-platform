@@ -7,6 +7,7 @@
 /* Colours come from the shared tokens (tools/brand/tokens.json -> brand-tokens.css), the
    same palette as the web app; only the module accents are console-specific. */
 :root {
+  --rap-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color-scheme: light;
   --bg: var(--rap-bg);
   --panel: var(--rap-surface);
@@ -155,7 +156,7 @@ h3 {
   flex-shrink: 0;
 }
 :root[data-theme="dark"] .logo {
-  background: #ffffff;
+  background: var(--rap-white);
   padding: 3px 6px;
 }
 .top-search {
@@ -234,7 +235,7 @@ h3 {
   border-radius: 9999px;
   border: 0;
   background: var(--brand);
-  color: #fff;
+  color: var(--rap-on-primary);
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -254,25 +255,25 @@ h3 {
   background: var(--chip);
 }
 .env.production {
-  background: #ffe1e5;
-  color: #b0122e;
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
 }
 .env.development,
 .env.preview {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
 }
 .env.mismatch {
   background: var(--danger);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 :root[data-theme="dark"] .env.production {
-  background: #4a1d24;
-  color: #ffb3bf;
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
 }
 :root[data-theme="dark"] .env.development {
-  background: #4a3510;
-  color: #fde68a;
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
 }
 .account-menu {
   position: absolute;
@@ -388,7 +389,7 @@ h3 {
 }
 .nav-section.current > .nav-head .nav-icon {
   background: var(--accent);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .nav-group {
   padding: 2px 0 6px 42px;
@@ -448,7 +449,7 @@ h3 {
   display: grid;
   place-items: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--rap-on-primary);
   flex-shrink: 0;
 }
 .crumb {
@@ -483,7 +484,7 @@ h3 {
 }
 .envbar.mismatch {
   background: var(--danger);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 
 /* ── Dashboard KPI cards ─────────────────────────────────── */
@@ -500,7 +501,7 @@ h3 {
   margin: 0;
   text-decoration: none;
   color: var(--text);
-  border-top: 3px solid var(--accent);
+  border-top: 0;
 }
 .kpi:hover {
   background: color-mix(in srgb, var(--accent) 5%, var(--panel));
@@ -525,7 +526,7 @@ h3 {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: #0006;
+  background: var(--rap-scrim);
   display: flex;
   justify-content: flex-end;
 }
@@ -563,16 +564,26 @@ h3 {
 }
 
 /* ── Content building blocks (used by every module) ──────── */
-section > .row:first-child h2 {
-  font-size: 24px !important;
+.module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.module-head h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 28px;
   font-weight: 700;
 }
 .card {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 0;
+  border-radius: 8px;
   padding: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   box-shadow: var(--shadow);
   overflow-x: auto;
 }
@@ -603,6 +614,7 @@ table {
 th,
 td {
   text-align: left;
+  height: 48px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
@@ -610,6 +622,7 @@ td {
 }
 th {
   color: var(--muted);
+  height: 40px;
   font-weight: 600;
   font-size: 12px;
   background: var(--surface-2);
@@ -634,16 +647,22 @@ tbody tr:hover td {
   border: 0;
   background: var(--chip);
   padding: 8px 16px;
-  border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
+  min-height: 36px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
 }
 .btn:hover {
   filter: brightness(0.95);
 }
 .btn.primary {
   background: var(--brand);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .btn.primary:hover {
   background: var(--brand-hover);
@@ -651,7 +670,7 @@ tbody tr:hover td {
 }
 .btn.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -671,34 +690,34 @@ label {
 .pill {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
   background: var(--chip);
 }
 .pill.red {
-  background: #ffe1e5;
-  color: #b0122e;
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
 }
 .pill.green {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--rap-success-soft);
+  color: var(--rap-success-text);
 }
 .pill.amber {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
 }
 :root[data-theme="dark"] .pill.red {
-  background: #4a1d24;
-  color: #ffb3bf;
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
 }
 :root[data-theme="dark"] .pill.green {
-  background: #173b26;
-  color: #9be7b4;
+  background: var(--rap-success-soft);
+  color: var(--rap-success-text);
 }
 :root[data-theme="dark"] .pill.amber {
-  background: #4a3510;
-  color: #fde68a;
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
 }
 .muted {
   color: var(--muted);
@@ -728,16 +747,16 @@ label {
   background: var(--brand-soft);
 }
 .thread li.internal {
-  background: #fff7d6;
+  background: var(--rap-warning-soft);
 }
 :root[data-theme="dark"] .thread li.internal {
-  background: #3d3315;
+  background: var(--rap-warning-soft);
 }
 .dialog {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: #0008;
+  background: var(--rap-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -749,7 +768,7 @@ label {
   padding: 20px;
   width: 100%;
   max-width: 460px;
-  box-shadow: 0 20px 60px #0004;
+  box-shadow: 0 20px 60px var(--rap-scrim);
 }
 pre {
   white-space: pre-wrap;
@@ -839,7 +858,7 @@ code {
 }
 .nav-section.current > .nav-head .nav-icon {
   background: var(--brand);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .nav-section.current > .nav-head {
   background: var(--brand-soft);
@@ -852,9 +871,7 @@ code {
   padding: 12px 16px;
   border-radius: 8px;
   background: var(--panel);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.12),
-    0 0 0 1px rgb(0 0 0 / 0.03);
+  box-shadow: var(--rap-shadow-1);
 }
 .page-icon {
   border-radius: 50%;
@@ -870,4 +887,16 @@ code {
 }
 .crumb span:last-of-type::after {
   content: "";
+}
+
+/* Shared feedback keeps loading and empty module pages on the same surface. */
+.module-state {
+  padding: 24px 16px;
+}
+.module-state h3 {
+  margin: 0 0 6px;
+}
+.module-state p {
+  margin: 0;
+  max-width: 560px;
 }

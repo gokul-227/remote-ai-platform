@@ -1,0 +1,407 @@
+import { useState, type FormEvent } from "react";
+import api, { extractErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { Btn, Ic, Modal, Notice, Tag } from "./rap_kit";
+import { goRoute, rememberReturnTo, safeHref, useApi } from "./live";
+
+type Event = {
+  id: string;
+  title: string;
+  description: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  timezone: string;
+  location: string | null;
+  online_url: string | null;
+  capacity: number | null;
+  is_cancelled: boolean;
+  group_id: string | null;
+  organizer_id: string;
+  organizer_name: string;
+  going: number;
+  interested: number;
+  my_rsvp: "going" | "interested" | null;
+  is_full: boolean;
+};
+type Draft = {
+  title: string;
+  description: string;
+  starts_at: string;
+  ends_at: string;
+  location: string;
+  online_url: string;
+  capacity: string;
+  group_id: string;
+};
+type Group = { id: string; name: string; is_private: boolean };
+const localDate = (value: string) => {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const blank = (): Draft => ({
+  title: "",
+  description: "",
+  starts_at: "",
+  ends_at: "",
+  location: "",
+  online_url: "",
+  capacity: "",
+  group_id: "",
+});
+const dateLabel = (value: string) =>
+  new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+export function Events() {
+  const { user } = useAuth();
+  const [when, setWhen] = useState("upcoming");
+  const [query, setQuery] = useState("");
+  const list = useApi<Event[]>("/events", { when, limit: 100 });
+  const groups = useApi<{ groups: Group[] }>(user ? "/groups/me/joined" : null);
+  const [editing, setEditing] = useState<Event | null>(null);
+  const [draft, setDraft] = useState<Draft>(blank);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const signIn = () => {
+    rememberReturnTo("events");
+    goRoute("register");
+  };
+  const create = () => {
+    if (!user) {
+      signIn();
+      return;
+    }
+    setEditing(null);
+    setDraft(blank());
+    setError("");
+    setOpen(true);
+  };
+  const edit = (event: Event) => {
+    setEditing(event);
+    setError("");
+    setOpen(true);
+    setDraft({
+      title: event.title,
+      description: event.description || "",
+      starts_at: localDate(event.starts_at),
+      ends_at: event.ends_at ? localDate(event.ends_at) : "",
+      location: event.location || "",
+      online_url: event.online_url || "",
+      capacity: event.capacity?.toString() || "",
+      group_id: event.group_id || "",
+    });
+  };
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!draft.location.trim() && !draft.online_url.trim()) {
+      setError("Add a place or an online link.");
+      return;
+    }
+    if (draft.ends_at && new Date(draft.ends_at) <= new Date(draft.starts_at)) {
+      setError("The event must end after it starts.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const data = {
+        title: draft.title.trim(),
+        description: draft.description.trim() || null,
+        starts_at: new Date(draft.starts_at).toISOString(),
+        ends_at: draft.ends_at ? new Date(draft.ends_at).toISOString() : null,
+        location: draft.location.trim() || null,
+        online_url: draft.online_url.trim() || null,
+        capacity: draft.capacity ? Number(draft.capacity) : null,
+      };
+      if (editing) await api.patch(`/events/${editing.id}`, data);
+      else await api.post("/events", { ...data, timezone: deviceZone, group_id: draft.group_id || null });
+      setOpen(false);
+      setNotice(editing ? "Event updated." : "Event created. You are on the guest list.");
+      list.reload();
+    } catch (e) {
+      setError(extractErrorMessage(e, "Couldn't save the event."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const rsvp = async (event: Event, status: "going" | "interested") => {
+    if (!user) {
+      signIn();
+      return;
+    }
+    try {
+      await api.put(`/events/${event.id}/rsvp`, { status: event.my_rsvp === status ? "none" : status });
+      list.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "Couldn't update your RSVP."));
+    }
+  };
+  const cancel = async (event: Event) => {
+    try {
+      await api.patch(`/events/${event.id}`, { is_cancelled: !event.is_cancelled });
+      setWhen("mine");
+      list.reload();
+      setNotice(event.is_cancelled ? "Event restored." : "Event cancelled. Existing RSVPs are retained.");
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "Couldn't update the event."));
+    }
+  };
+  const rows = (list.data || []).filter((event) =>
+    `${event.title} ${event.organizer_name} ${event.location || ""}`.toLowerCase().includes(query.toLowerCase()),
+  );
+  return (
+    <div className="v2-page">
+      <header className="v2-page-head">
+        <div>
+          <h1>Events</h1>
+          <p>Meet your community, learn together and host your next session.</p>
+        </div>
+        <Btn icon="plus" onClick={create}>
+          {user ? "Create event" : "Sign up to host"}
+        </Btn>
+      </header>
+      {notice && <Notice text={notice} onDismiss={() => setNotice("")} />}
+      <div className="rap-panel mb-4 flex flex-wrap items-center gap-3 p-4">
+        <div className="flex flex-1 flex-wrap gap-2" role="group" aria-label="Event views">
+          {[["upcoming", "Upcoming"], ["past", "Past"], ...(user ? [["mine", "My events"]] : [])].map(
+            ([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={when === value}
+                onClick={() => setWhen(value)}
+                className={
+                  when === value
+                    ? "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white"
+                    : "rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700"
+                }
+              >
+                {label}
+              </button>
+            ),
+          )}
+        </div>
+        <input
+          aria-label="Search events"
+          placeholder="Search events"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-w-0 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm"
+        />
+      </div>
+      {!!list.error && (
+        <div role="alert" className="rap-panel p-5">
+          Couldn&apos;t load events.{" "}
+          <button className="font-semibold text-link" onClick={list.reload}>
+            Retry
+          </button>
+        </div>
+      )}
+      {list.loading && !list.data && (
+        <p role="status" className="rap-panel p-6">
+          Loading events…
+        </p>
+      )}
+      {!list.loading && !list.error && !rows.length && (
+        <section className="rap-panel v2-empty">
+          <Ic n="calendar" s={36} />
+          <h2>
+            {query
+              ? "No matching events"
+              : when === "mine"
+                ? "Your next event starts here"
+                : "Bring your community together"}
+          </h2>
+          <p>
+            {query
+              ? "Try another title, host or location."
+              : "Host a meetup or an online session. Community events will appear here."}
+          </p>
+          <Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>
+        </section>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {rows.map((event) => {
+          const date = new Date(event.starts_at);
+          const owner = user?.id === event.organizer_id;
+          const href = safeHref(event.online_url);
+          return (
+            <article key={event.id} className="rap-panel overflow-hidden">
+              <div className="flex gap-4 border-b border-slate-200 p-5">
+                <div
+                  aria-hidden="true"
+                  className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-soft text-link"
+                >
+                  <span className="text-xs font-bold uppercase">
+                    {date.toLocaleString(undefined, { month: "short" })}
+                  </span>
+                  <b className="text-2xl">{date.getDate()}</b>
+                </div>
+                <div className="min-w-0">
+                  <div className="mb-1 flex flex-wrap gap-2">
+                    {event.is_cancelled && <Tag v="red">Cancelled</Tag>}
+                    {event.is_full && !event.is_cancelled && <Tag v="gray">Full</Tag>}
+                    {event.group_id && <Tag v="gray">Community event</Tag>}
+                  </div>
+                  <h2 className="text-lg font-bold">{event.title}</h2>
+                  <p className="mt-1 text-sm text-slate-500">Hosted by {event.organizer_name}</p>
+                </div>
+              </div>
+              <div className="space-y-3 p-5">
+                <p className="text-sm font-semibold">
+                  {dateLabel(event.starts_at)}
+                  {event.ends_at ? ` – ${dateLabel(event.ends_at)}` : ""}
+                </p>
+                <p className="text-sm text-slate-500">{event.location || "Online event"}</p>
+                {event.description && (
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{event.description}</p>
+                )}
+                <p className="text-xs text-slate-500">
+                  {event.going} going · {event.interested} interested
+                  {event.capacity ? ` · ${event.capacity} places` : ""}
+                </p>
+                {href && !event.is_cancelled && (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-sm font-semibold text-link"
+                  >
+                    Open event link ↗
+                  </a>
+                )}
+              </div>
+              <footer className="flex flex-wrap gap-2 border-t border-slate-200 p-4">
+                <Btn
+                  sm
+                  v={event.my_rsvp === "going" ? "primary" : "outline"}
+                  disabled={event.is_cancelled || (event.is_full && event.my_rsvp !== "going")}
+                  onClick={() => rsvp(event, "going")}
+                >
+                  {event.my_rsvp === "going" ? "Going ✓" : "Going"}
+                </Btn>
+                <Btn
+                  sm
+                  v={event.my_rsvp === "interested" ? "soft" : "ghost"}
+                  disabled={event.is_cancelled}
+                  onClick={() => rsvp(event, "interested")}
+                >
+                  {event.my_rsvp === "interested" ? "Interested ✓" : "Interested"}
+                </Btn>
+                {owner && (
+                  <>
+                    <Btn sm v="ghost" onClick={() => edit(event)}>
+                      Edit event
+                    </Btn>
+                    <Btn sm v="ghost" onClick={() => cancel(event)}>
+                      {event.is_cancelled ? "Restore event" : "Cancel event"}
+                    </Btn>
+                  </>
+                )}
+              </footer>
+            </article>
+          );
+        })}
+      </div>
+      <Modal open={open} title={editing ? "Edit event" : "Create event"} onClose={() => !busy && setOpen(false)}>
+        <form onSubmit={save} className="space-y-4">
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <label className="v2-field">
+            Event title
+            <input
+              required
+              minLength={3}
+              maxLength={200}
+              value={draft.title}
+              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            />
+          </label>
+          <label className="v2-field">
+            Description
+            <textarea
+              maxLength={10000}
+              rows={3}
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="v2-field">
+              Starts
+              <input
+                required
+                type="datetime-local"
+                value={draft.starts_at}
+                onChange={(e) => setDraft({ ...draft, starts_at: e.target.value })}
+              />
+            </label>
+            <label className="v2-field">
+              Ends (optional)
+              <input
+                type="datetime-local"
+                value={draft.ends_at}
+                onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">Times are shown in your device timezone: {deviceZone}.</p>
+          <label className="v2-field">
+            Place
+            <input
+              maxLength={300}
+              placeholder="City or venue"
+              value={draft.location}
+              onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+            />
+          </label>
+          <label className="v2-field">
+            Online link
+            <input
+              type="url"
+              placeholder="https://"
+              value={draft.online_url}
+              onChange={(e) => setDraft({ ...draft, online_url: e.target.value })}
+            />
+          </label>
+          <label className="v2-field">
+            Capacity (optional)
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              value={draft.capacity}
+              onChange={(e) => setDraft({ ...draft, capacity: e.target.value })}
+            />
+          </label>
+          {!editing && !!groups.data?.groups?.length && (
+            <label className="v2-field">
+              Community
+              <select value={draft.group_id} onChange={(e) => setDraft({ ...draft, group_id: e.target.value })}>
+                <option value="">Public event</option>
+                {groups.data.groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                    {group.is_private ? " (members only)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-full bg-brand px-5 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            {busy ? "Saving…" : editing ? "Save event" : "Create event"}
+          </button>
+        </form>
+      </Modal>
+    </div>
+  );
+}

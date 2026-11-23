@@ -1174,6 +1174,7 @@ export function Security() {
   const trust = useApi<any>(user ? `/trust/scores/${user.id}` : null);
   const ver = useApi<any[]>(user ? `/trust/verifications/${user.id}` : null);
   const [notice, setNotice] = useState("");
+  const [find, setFind] = useState("");
   const TYPES = [
     ["IDENTITY", "Identity", "Confirm who you are with a government ID"],
     ["GITHUB", "GitHub", "Link your GitHub account and public work"],
@@ -1215,6 +1216,33 @@ export function Security() {
         <h1 className="text-2xl font-bold">Security and trust</h1>
         <p className="text-sm text-slate-500">Protect your account and build trust with verified credentials</p>
       </div>
+      <Card c="mb-4">
+        <h2>Find a security setting</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">
+          Manage verification, review account protection and end active sessions.
+        </p>
+        <input
+          aria-label="Search security settings"
+          placeholder="Search security settings"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
+        />
+        <div className="rap-setting-tiles">
+          <button onClick={() => setFind("verifications")}>
+            <Ic n="shieldcheck" s={20} />
+            <span>Verifications</span>
+          </button>
+          <button onClick={() => setFind("signed in")}>
+            <Ic n="lock" s={20} />
+            <span>Active sessions</span>
+          </button>
+          <button onClick={() => setFind("")}>
+            <Ic n="settings" s={20} />
+            <span>All security settings</span>
+          </button>
+        </div>
+      </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           ["Trust score", trust.data ? `${Math.round(trust.data.overall_score)} / 100` : "—", "shieldcheck"],
@@ -1231,89 +1259,112 @@ export function Security() {
           </Card>
         ))}
       </div>
+      {!!find &&
+        ![
+          "verifications identity github linkedin skills",
+          "where you are signed in sessions device logout",
+          "how trust is calculated score reviews",
+          "how we protect you protection payments audit password",
+        ].some((section) => section.includes(find.toLowerCase())) && (
+          <Card c="mb-4">
+            <h2>No matching settings</h2>
+            <p className="mt-1 text-sm text-slate-500">Try verification, sessions or trust.</p>
+            <Btn c="mt-3" onClick={() => setFind("")}>
+              Clear search
+            </Btn>
+          </Card>
+        )}
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <Card c="rounded-xl" p="p-5">
-          <h2 className="mb-2 text-[17px] font-bold">Verifications</h2>
-          {TYPES.map(([k, l, d]) => {
-            const st = status(k);
-            return (
-              <div key={k} className="flex items-center gap-3 border-t border-slate-100 py-3">
-                <div className="flex-1">
-                  <p className="font-semibold">{l}</p>
-                  <p className="text-sm text-slate-500">{d}</p>
+        <div hidden={!!find && !"verifications identity github linkedin skills".includes(find.toLowerCase())}>
+          <Card p="p-4">
+            <h2 className="mb-2 text-[17px] font-bold">Verifications</h2>
+            {TYPES.map(([k, l, d]) => {
+              const st = status(k);
+              return (
+                <div key={k} className="flex items-center gap-3 border-t border-slate-100 py-3">
+                  <div className="flex-1">
+                    <p className="font-semibold">{l}</p>
+                    <p className="text-sm text-slate-500">{d}</p>
+                  </div>
+                  {st ? (
+                    <Tag v={st === "VERIFIED" ? "green" : "gray"}>{st.charAt(0) + st.slice(1).toLowerCase()}</Tag>
+                  ) : (
+                    <Btn v="outline" sm onClick={() => request(k)}>
+                      Request
+                    </Btn>
+                  )}
                 </div>
-                {st ? (
-                  <Tag v={st === "VERIFIED" ? "green" : "gray"}>{st.charAt(0) + st.slice(1).toLowerCase()}</Tag>
-                ) : (
-                  <Btn v="outline" sm onClick={() => request(k)}>
-                    Request
-                  </Btn>
-                )}
+              );
+            })}
+          </Card>
+        </div>
+        <div hidden={!!find && !"where you are signed in sessions device logout".includes(find.toLowerCase())}>
+          <Card p="p-4">
+            <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
+            <div className="flex items-center gap-3 border-t border-slate-100 py-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
+                <Ic n="lock" s={18} />
+              </span>
+              <div className="flex-1">
+                <p className="font-semibold">This browser</p>
+                <p className="text-sm text-slate-500">{user.email}</p>
               </div>
-            );
-          })}
-        </Card>
-        <Card c="rounded-xl" p="p-5">
-          <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
-          <div className="flex items-center gap-3 border-t border-slate-100 py-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
-              <Ic n="lock" s={18} />
-            </span>
-            <div className="flex-1">
-              <p className="font-semibold">This browser</p>
-              <p className="text-sm text-slate-500">{user.email}</p>
+              <Tag v="blue">This device</Tag>
             </div>
-            <Tag v="blue">This device</Tag>
-          </div>
-          <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
-            Signed in somewhere you don’t recognise? End every session at once.
-          </p>
-          <Btn v="outline" c="mt-3" onClick={signOutAll}>
-            Sign out everywhere
-          </Btn>
-        </Card>
-        <Card c="rounded-xl" p="p-5">
-          <h2 className="mb-2 text-[17px] font-bold">How trust is calculated</h2>
-          {(trust.data?.score_breakdown?.factors ?? []).map((f: any) => (
-            <div key={f.category} className="flex justify-between border-t border-slate-100 py-3 text-sm">
-              <span className="font-medium">
-                {f.category}
-                <span className="block text-xs font-normal text-slate-500">{f.detail}</span>
-              </span>
-              <span className="text-slate-500">
-                {f.points} / {f.max}
-              </span>
-            </div>
-          ))}
-          {!(trust.data?.score_breakdown?.factors ?? []).length && (
-            <p className="text-sm text-slate-500">
-              Your trust score builds as you complete verifications and deliver reviewed work.
+            <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
+              Signed in somewhere you don’t recognise? End every session at once.
             </p>
-          )}
-        </Card>
-        <Card c="rounded-xl" p="p-5">
-          <h2 className="mb-2 text-[17px] font-bold">How we protect you</h2>
-          {[
-            [
-              "No payments through the platform yet",
-              "Remote AI doesn’t hold or transfer money. Agree terms in a signed contract before any work or payment.",
-              "wallet",
-            ],
-            ["Audit logging", "Sensitive admin actions are recorded.", "history"],
-            ["Verified profiles", "Request identity and skill verification above.", "shieldcheck"],
-            ["Passwordless sign-in", "Email codes and SSO — no password to leak.", "lock"],
-          ].map((x: any) => (
-            <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
-                <Ic n={x[2]} s={18} />
-              </span>
-              <div>
-                <p className="font-semibold">{x[0]}</p>
-                <p className="text-sm text-slate-500">{x[1]}</p>
+            <Btn v="outline" c="mt-3" onClick={signOutAll}>
+              Sign out everywhere
+            </Btn>
+          </Card>
+        </div>
+        <div hidden={!!find && !"how trust is calculated score reviews".includes(find.toLowerCase())}>
+          <Card p="p-4">
+            <h2 className="mb-2 text-[17px] font-bold">How trust is calculated</h2>
+            {(trust.data?.score_breakdown?.factors ?? []).map((f: any) => (
+              <div key={f.category} className="flex justify-between border-t border-slate-100 py-3 text-sm">
+                <span className="font-medium">
+                  {f.category}
+                  <span className="block text-xs font-normal text-slate-500">{f.detail}</span>
+                </span>
+                <span className="text-slate-500">
+                  {f.points} / {f.max}
+                </span>
               </div>
-            </div>
-          ))}
-        </Card>
+            ))}
+            {!(trust.data?.score_breakdown?.factors ?? []).length && (
+              <p className="text-sm text-slate-500">
+                Your trust score builds as you complete verifications and deliver reviewed work.
+              </p>
+            )}
+          </Card>
+        </div>
+        <div hidden={!!find && !"how we protect you protection payments audit password".includes(find.toLowerCase())}>
+          <Card p="p-4">
+            <h2 className="mb-2 text-[17px] font-bold">How we protect you</h2>
+            {[
+              [
+                "No payments through the platform yet",
+                "Remote AI doesn’t hold or transfer money. Agree terms in a signed contract before any work or payment.",
+                "wallet",
+              ],
+              ["Audit logging", "Sensitive admin actions are recorded.", "history"],
+              ["Verified profiles", "Request identity and skill verification above.", "shieldcheck"],
+              ["Passwordless sign-in", "Email codes and SSO — no password to leak.", "lock"],
+            ].map((x: any) => (
+              <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
+                  <Ic n={x[2]} s={18} />
+                </span>
+                <div>
+                  <p className="font-semibold">{x[0]}</p>
+                  <p className="text-sm text-slate-500">{x[1]}</p>
+                </div>
+              </div>
+            ))}
+          </Card>
+        </div>
       </div>
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </Wrap>

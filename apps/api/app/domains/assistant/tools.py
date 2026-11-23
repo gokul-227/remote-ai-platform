@@ -133,7 +133,7 @@ SCREENS: dict[str, str] = {
     "suggestions": "suggested connections", "engineers": "people directory", "companies": "company pages",
     "coprofile": "my company page",
     # Collaboration
-    "channels": "channels", "groups": "communities", "meetings": "meetings", "calls": "calls",
+    "channels": "channels", "groups": "communities", "events": "community events", "meetings": "meetings", "calls": "calls",
     # Jobs
     "jobs": "job search", "recs": "AI-matched jobs", "saved": "saved jobs", "applications": "applications",
     "onboarding": "job preferences", "dash": "career insights", "postjob": "post a job",

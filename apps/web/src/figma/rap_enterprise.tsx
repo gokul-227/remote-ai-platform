@@ -1,6 +1,6 @@
 import { HELP_FAQ } from "./legal_content";
 import { useState, useEffect, type ReactNode } from "react";
-import { Ic, Btn, Modal, TableScroll } from "./rap_kit";
+import { Ic, Btn, Card, Modal, TableScroll } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute } from "./live";
@@ -210,23 +210,50 @@ export function HelpCenter() {
   const results = articles.filter((a) => a.join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
     <Page title="Help center" sub="Answers for your account, your opportunities and your work.">
-      <div className="v2-toolbar">
+      <Card c="mb-4">
+        <h2>Find the answer you need</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">Search guidance or choose a frequently visited setting.</p>
         <input
+          className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
           aria-label="Search help articles"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search help articles"
         />
-      </div>
-      <div className="v2-help-list">
-        {results.map(([title, body]) => (
-          <details key={title} className="border-b border-slate-200">
-            <summary className="cursor-pointer py-3 font-semibold">{title}</summary>
-            <p className="pb-3 text-slate-600">{body}</p>
-          </details>
-        ))}
-        {!results.length && <Empty />}
-      </div>
+        <div className="rap-setting-tiles">
+          <button onClick={() => go("settings")}>
+            <Ic n="settings" s={20} />
+            <span>Account preferences</span>
+          </button>
+          <button onClick={() => go("security")}>
+            <Ic n="lock" s={20} />
+            <span>Security and trust</span>
+          </button>
+          <button onClick={() => go("support")}>
+            <Ic n="chat" s={20} />
+            <span>Support tickets</span>
+          </button>
+        </div>
+      </Card>
+      <Card>
+        <h2 className="mb-2">Help articles</h2>
+        <div className="v2-help-list">
+          {results.map(([title, body]) => (
+            <details key={title} className="border-b border-slate-200">
+              <summary className="cursor-pointer py-3 font-semibold">{title}</summary>
+              <p className="pb-3 text-slate-600">{body}</p>
+            </details>
+          ))}
+          {!results.length && (
+            <div className="py-4">
+              <p className="text-sm text-slate-500">No matching articles. Try a different search or contact support.</p>
+              <Btn c="mt-3" onClick={() => setQ("")}>
+                Clear search
+              </Btn>
+            </div>
+          )}
+        </div>
+      </Card>
       <div className="v2-section mt-6">
         <h2>Manage your account</h2>
         <div className="v2-row-actions">

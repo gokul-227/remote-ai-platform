@@ -4,7 +4,7 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { PROMOTION_LABELS, formatPrice, priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
 import { goRoute, useApi } from "./live";
-import { Btn, cx } from "./rap_kit";
+import { Btn, Card, cx } from "./rap_kit";
 import { BrandingEditor, ReferralBox } from "./rap_billing_extras";
 
 type Entitlement = { id: string; key: string; quantity: number; subject_id: string | null; expires_at: string | null };
@@ -168,6 +168,7 @@ export function BillingPanel() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [job, setJob] = useState("");
+  const [find, setFind] = useState("");
   const wanted = requestedPlan();
   if (me.loading || cat.loading) return <p className="text-sm text-slate-500">Loading billing…</p>;
   const enabled = !!cat.data?.enabled;
@@ -190,23 +191,42 @@ export function BillingPanel() {
     });
   if (!enabled)
     return (
-      <div>
-        <h2>Billing</h2>
+      <Card>
+        <h2>Billing &amp; plans</h2>
         <p className="mt-3 text-sm text-slate-600" role="status">
           Paid features are coming soon. Nothing can be bought or charged yet.
         </p>
         <p className="mt-2">
           <UpgradeLink text="See what's planned" />
         </p>
-      </div>
+        <div className="rap-setting-tiles">
+          <a href="#settings">
+            <span>Account preferences</span>
+          </a>
+          <a href="#help">
+            <span>Understand plans and allowances</span>
+          </a>
+        </div>
+      </Card>
     );
   const data = me.data;
   const featuredItem = wanted ? items.find((i) => i.slug === wanted) : undefined;
   const ordered = featuredItem ? [featuredItem, ...items.filter((i) => i !== featuredItem)] : items;
   return (
     <div className="rap-billing space-y-4">
+      <Card>
+        <h2>Find a billing setting</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">Manage plans, allowances and invoices.</p>
+        <input
+          aria-label="Search billing settings"
+          placeholder="Search billing settings"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
+        />
+      </Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2>Billing</h2>
+        <h2>Billing &amp; plans</h2>
         {data?.has_customer && (
           <Btn
             sm
@@ -229,7 +249,10 @@ export function BillingPanel() {
         </p>
       )}
 
-      <section>
+      <section
+        hidden={!!find && !"plans subscriptions renew free".includes(find.toLowerCase())}
+        className="rounded-lg bg-surface p-4 shadow-sm"
+      >
         <h3 className="font-semibold">Your plans</h3>
         {data?.subscriptions.length ? (
           <ul className="mt-2 space-y-1 text-sm">
@@ -249,7 +272,10 @@ export function BillingPanel() {
       </section>
 
       {data && (
-        <section>
+        <section
+          hidden={!!find && !"balances allowance credits tokens usage".includes(find.toLowerCase())}
+          className="rounded-lg bg-surface p-4 shadow-sm"
+        >
           <h3 className="font-semibold">Balances</h3>
           <ul className="rap-stat-grid mt-2">
             {(
@@ -275,7 +301,10 @@ export function BillingPanel() {
         </section>
       )}
 
-      <section>
+      <section
+        hidden={!!find && !"buy prices plans purchase".includes(find.toLowerCase())}
+        className="rounded-lg bg-surface p-4 shadow-sm"
+      >
         <h3 className="font-semibold">Buy</h3>
         <p className="text-xs text-slate-500">
           {cat.data?.tax_calculated
@@ -315,7 +344,10 @@ export function BillingPanel() {
         </ul>
       </section>
 
-      <section>
+      <section
+        hidden={!!find && !"invoices receipts download".includes(find.toLowerCase())}
+        className="rounded-lg bg-surface p-4 shadow-sm"
+      >
         <h3 className="font-semibold">Invoices</h3>
         {data?.invoices.length ? (
           <table className="v2-table mt-2">
@@ -350,7 +382,10 @@ export function BillingPanel() {
       </section>
 
       {!!data?.purchases.length && (
-        <section>
+        <section
+          hidden={!!find && !"purchases payments history".includes(find.toLowerCase())}
+          className="rounded-lg bg-surface p-4 shadow-sm"
+        >
           <h3 className="font-semibold">Purchases</h3>
           <ul className="mt-2 space-y-1 text-sm">
             {data.purchases.map((p) => (

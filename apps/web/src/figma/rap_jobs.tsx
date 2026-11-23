@@ -1176,7 +1176,23 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
                 </div>
               ))}
               {!inv.length && (
-                <p className="border-t border-slate-100 p-4 text-sm text-slate-500">No pending invitations.</p>
+                <div className="border-t border-slate-100 p-4">
+                  <div className="v2-empty">
+                    <Ic n="users" s={36} c="mx-auto text-slate-400" />
+                    <h2>You&apos;re all caught up</h2>
+                    <p className="my-3 text-sm text-slate-500">
+                      New connection invitations will appear here. Meet professionals who share your interests and grow
+                      your network at your own pace.
+                    </p>
+                    <Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>
+                  </div>
+                  <div className="border-t border-slate-100 pt-4">
+                    <h3 className="font-semibold">Make a meaningful introduction</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Start with colleagues and people you know, or join a community around the work you care about.
+                    </p>
+                  </div>
+                </div>
               )}
             </Card>
           )}
