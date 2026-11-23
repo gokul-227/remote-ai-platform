@@ -13,6 +13,7 @@ from sqlalchemy import (
     Select,
     String,
     Text,
+    and_,
     case,
     cast,
     delete,
@@ -42,7 +43,17 @@ JOB_FTS_EXPR = (
 
 
 # Search-filter columns derived on import (derive.py); stored as derived.
-FILTER_COLUMNS = (*STATED_FIELDS, "region", "tz_min", "tz_max")
+FILTER_COLUMNS = (
+    *STATED_FIELDS,
+    "region",
+    "tz_min",
+    "tz_max",
+    "latitude",
+    "longitude",
+    "salary_min_yearly",
+    "salary_max_yearly",
+    "derived_fields",
+)
 
 
 def slugify(text: str) -> str:
@@ -534,11 +545,19 @@ class JobRepository:
             if needles:
                 stmt = stmt.where(or_(*(func.lower(JobPost.location).contains(n) for n in needles)))
 
+        # One workplace definition for results and facets (J1): the stated or
+        # derived workplace_type, else "remote" for rows only flagged is_remote.
+        # The legacy is_remote flag is this same dimension, so the workplace facet
+        # leaves it out exactly like the workplace filter.
         workplace = _as_list(want("workplace"))
         if workplace:
-            stmt = stmt.where(JobPost.workplace_type.in_(workplace))
+            stmt = stmt.where(WORKPLACE_EXPR.in_(workplace))
         elif f.get("is_remote") is not None and skip_facet != "workplace":
-            stmt = stmt.where(JobPost.is_remote == f["is_remote"])
+            stmt = stmt.where(
+                WORKPLACE_EXPR == "remote"
+                if f["is_remote"]
+                else or_(WORKPLACE_EXPR.is_(None), WORKPLACE_EXPR != "remote")
+            )
 
         if types := _as_list(want("job_type")):
             stmt = stmt.where(func.lower(JobPost.job_type).in_([t.lower() for t in types]))
@@ -565,6 +584,45 @@ class JobRepository:
 
         if sources := _as_list(want("source")):
             stmt = stmt.where(func.upper(JobPost.source).in_([s.upper() for s in sources]))
+
+        if cities := _as_list(want("city")):
+            stmt = stmt.where(func.lower(JobPost.city).in_([c.strip().lower() for c in cities]))
+
+        if titles := [t.strip().lower() for t in _as_list(f.get("title")) if t.strip()]:
+            # Substring of the title (trigram index ix_trgm_job_posts_title).
+            stmt = stmt.where(
+                or_(*(func.lower(JobPost.title).contains(_like_safe(t)) for t in titles[:5]))
+            )
+
+        lat, lng, radius = f.get("near_lat"), f.get("near_lng"), f.get("radius_km")
+        if lat is not None and lng is not None and radius is not None:
+            stmt = stmt.where(*_within_radius(float(lat), float(lng), float(radius)))
+
+        if yearly_min := (None if skip_facet == "salary_yearly" else f.get("min_salary_yearly")):
+            # Annualised pay in the posting's own currency: never converted.
+            stmt = stmt.where(
+                func.upper(JobPost.currency) == (f.get("salary_currency") or "USD").upper(),
+                JobPost.salary_max_yearly >= yearly_min,
+            )
+
+        if benefit_codes := _as_list(want("benefits")):
+            if self._pg():
+                stmt = stmt.where(
+                    JobPost.benefits.op("?|")(cast(literal(benefit_codes), ARRAY(String)))
+                )
+            else:
+                stmt = stmt.where(
+                    or_(*[cast(JobPost.benefits, Text).ilike(f'%"{b}"%') for b in benefit_codes])
+                )
+
+        if want("easy_apply"):
+            stmt = stmt.where(JobPost.source == "DIRECT")
+
+        if want("few_applicants"):
+            stmt = stmt.where(JobPost.applicant_count < FEW_APPLICANTS)
+
+        if want("in_network") and f.get("network_user_id") is not None:
+            stmt = stmt.where(JobPost.company_id.in_(network_company_ids(f["network_user_id"])))
 
         if days := POSTED_WITHIN.get(want("posted_within") or ""):
             stmt = stmt.where(JobPost.posted_at >= datetime.now(UTC) - timedelta(days=days))
@@ -733,7 +791,10 @@ class JobRepository:
             elif facet in FLAG_FACETS:
                 out.update(await self._facets_one_scan(filters, [], [facet], skip=facet))
         out["skills"] = await self._skill_facet(filters)
-        ordered = {k: out[k] for k in (*FACET_COLUMNS, *FLAG_FACETS, "skills") if k in out}
+        out["benefits"] = await self._array_facet(filters, "benefits")
+        ordered = {
+            k: out[k] for k in (*FACET_COLUMNS, *FLAG_FACETS, "skills", "benefits") if k in out
+        }
         return ordered
 
     async def _facets_one_scan(
@@ -741,31 +802,15 @@ class JobRepository:
     ) -> dict[str, list[dict[str, Any]]]:
         """One pass over the matching rows: GROUPING SETS over `columns` (top
         FACET_LIMIT per column) and, in the grand-total row, the flag counts."""
-        now = datetime.now(UTC)
-        cond: dict[str, list[tuple[Any, Any]]] = {
-            "posted_within": [
-                (key, JobPost.posted_at >= now - timedelta(days=days))
-                for key, days in POSTED_WITHIN.items()
-            ],
-            "has_salary": [
-                (True, or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)))
-            ],
-            "apply": [
-                ("platform", JobPost.source == "DIRECT"),
-                ("external", JobPost.source != "DIRECT"),
-            ],
-            "visa_sponsorship": [
-                (True, JobPost.visa_sponsorship.is_(True)),
-                (False, JobPost.visa_sponsorship.is_(False)),
-            ],
-        }
+        cond = flag_conditions(filters)
+        flags = [f for f in flags if f in cond]
         flag_cols = [
             (facet, value, func.count().filter(c).label(f"f{i}_{j}"))
             for i, facet in enumerate(flags)
             for j, (value, c) in enumerate(cond[facet])
         ]
-        cols = [FACET_COLUMNS[f] for f in columns]
-        labels = [c.label(f"c{i}") for i, c in enumerate(cols)]
+        cols: list[Any] = [FACET_COLUMNS[f] for f in columns]
+        labels: list[Any] = [c.label(f"c{i}") for i, c in enumerate(cols)]
         group = func.grouping(*cols).label("g") if cols else literal(0).label("g")
         inner = self._filtered(
             select(*labels, group, func.count().label("n"), *[fc for _, _, fc in flag_cols]).select_from(JobPost),
@@ -833,25 +878,10 @@ class JobRepository:
             )
             rows: Any = (await self.db.execute(stmt)).all()
             out[facet] = [{"value": v, "count": int(n or 0)} for v, n in rows]
-        now = datetime.now(UTC)
-        base = self._filtered(
-            select(func.count()).select_from(JobPost), skip_facet="posted_within", **filters
-        )
-        posted = []
-        for key, days in POSTED_WITHIN.items():
-            n = await self.db.scalar(base.where(JobPost.posted_at >= now - timedelta(days=days)))
-            posted.append({"value": key, "count": int(n or 0)})
-        out["posted_within"] = posted
-        flags: list[tuple[str, Any, Any]] = [
-            (
-                "has_salary",
-                True,
-                or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)),
-            ),
-            ("apply", "platform", JobPost.source == "DIRECT"),
-            ("apply", "external", JobPost.source != "DIRECT"),
-            ("visa_sponsorship", True, JobPost.visa_sponsorship.is_(True)),
-            ("visa_sponsorship", False, JobPost.visa_sponsorship.is_(False)),
+        flags = [
+            (facet, value, c)
+            for facet, pairs in flag_conditions(filters).items()
+            for value, c in pairs
         ]
         for facet, value, cond in flags:
             q = self._filtered(
@@ -860,14 +890,21 @@ class JobRepository:
             n = await self.db.scalar(q.where(cond))
             out.setdefault(facet, []).append({"value": value, "count": int(n or 0)})
         out["skills"] = await self._skill_facet(filters)
+        out["benefits"] = await self._array_facet(filters, "benefits")
         return out
 
     async def _skill_facet(self, filters: dict[str, Any]) -> list[dict[str, Any]]:
+        return await self._array_facet(filters, "skills")
+
+    async def _array_facet(self, filters: dict[str, Any], name: str) -> list[dict[str, Any]]:
+        """Top values of a JSON array column (skills, benefits) among matches,
+        with that facet's own filter left out."""
+        column = getattr(JobPost, name)
         if self._pg():
             sub = self._keyword_window(
-                self._filtered(select(JobPost.skills), skip_facet="skills", **filters), filters, "skills"
+                self._filtered(select(column.label("arr")), skip_facet=name, **filters).where(column.is_not(None)), filters, name
             ).subquery()
-            elem = func.jsonb_array_elements_text(sub.c.skills).table_valued("value").alias("s")
+            elem = func.jsonb_array_elements_text(sub.c.arr).table_valued("value").alias("s")
             stmt = (
                 select(elem.c.value, func.count())
                 .select_from(sub)
@@ -878,11 +915,11 @@ class JobRepository:
             )
             skill_rows: Any = (await self.db.execute(stmt)).all()
             return [{"value": v, "count": int(n or 0)} for v, n in skill_rows]
-        stmt = self._filtered(select(JobPost.skills), skip_facet="skills", **filters).limit(5000)
+        stmt = self._filtered(select(column), skip_facet=name, **filters).limit(5000)
         counts: dict[str, int] = {}
         all_skills: Any = (await self.db.execute(stmt)).all()
-        for (skills,) in all_skills:
-            for s in skills or []:
+        for (values,) in all_skills:
+            for s in values or []:
                 counts[s] = counts.get(s, 0) + 1
         ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:FACET_LIMIT]
         return [{"value": v, "count": n} for v, n in ranked]
@@ -1259,10 +1296,20 @@ def keyword_terms(query: str) -> list[str]:
 
 
 POSTED_WITHIN = {"24h": 1, "3d": 3, "7d": 7, "30d": 30, "90d": 90}
+# LinkedIn-style names accepted as input (facets report the canonical keys).
+POSTED_WITHIN_ALIASES = {"day": "24h", "week": "7d", "month": "30d", "any": None}
+FEW_APPLICANTS = 10
+# Yearly-pay facet buckets (in the filter's salary_currency, default USD).
+SALARY_YEARLY_BUCKETS = (40_000, 60_000, 80_000, 100_000, 120_000, 150_000, 200_000)
 TZ_OVERLAP_HOURS = 3
 FACET_LIMIT = 30
+# Must stay identical to the expression index ix_job_posts_live_workplace_eff (081).
+WORKPLACE_EXPR = literal_column(
+    "coalesce(job_posts.workplace_type, CASE WHEN job_posts.is_remote THEN 'remote' END)",
+    String,
+)
 FACET_COLUMNS = {
-    "workplace": JobPost.workplace_type,
+    "workplace": WORKPLACE_EXPR,
     "job_type": JobPost.job_type,
     "seniority": JobPost.seniority,
     "country": JobPost.country_code,
@@ -1272,15 +1319,27 @@ FACET_COLUMNS = {
     "language": JobPost.language,
     "source": JobPost.source,
     "company": JobPost.company_name,
+    "city": JobPost.city,
 }
 # Facets counted as on/off flags, not GROUP BY values.
-FLAG_FACETS = ("posted_within", "has_salary", "apply", "visa_sponsorship")
+FLAG_FACETS = (
+    "posted_within",
+    "has_salary",
+    "apply",
+    "visa_sponsorship",
+    "easy_apply",
+    "few_applicants",
+    "salary_yearly",
+    "in_network",
+)
 
 
 def _active_facets(filters: dict[str, Any]) -> list[str]:
     """Facets whose own filter is set (their counts need that filter left out).
     workplace also covers is_remote, which skip_facet="workplace" drops too."""
     out = [f for f in (*FACET_COLUMNS, *FLAG_FACETS) if filters.get(f) not in (None, "", [])]
+    if filters.get("min_salary_yearly"):
+        out.append("salary_yearly")
     if "workplace" not in out and filters.get("is_remote") is not None:
         out.insert(0, "workplace")
     return out
@@ -1292,5 +1351,88 @@ FILTER_KEYS = frozenset(
         "max_salary", "salary_currency", "salary_period", "source", "company_id", "location",
         "workplace", "seniority", "country", "region", "industry", "job_function", "language",
         "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "verified", "posted_since", "employer",
+        "city", "title", "near_lat", "near_lng", "radius_km", "min_salary_yearly", "benefits",
+        "easy_apply", "few_applicants", "in_network", "network_user_id",
     }
 )  # fmt: skip
+
+
+def _like_safe(term: str) -> str:
+    return term.replace("%", "").replace("_", " ")[:80]
+
+
+EARTH_KM = 6371.0
+
+
+def _within_radius(lat: float, lng: float, radius_km: float) -> tuple[Any, ...]:
+    """Bounding box (index ix_job_posts_live_geo) plus the exact great-circle
+    distance (spherical law of cosines, clamped for acos)."""
+    import math
+
+    dlat = radius_km / 111.045
+    dlng = radius_km / max(0.01, 111.045 * math.cos(math.radians(lat)))
+    rad = math.radians
+    cos_angle = func.sin(rad(lat)) * func.sin(func.radians(JobPost.latitude)) + func.cos(
+        rad(lat)
+    ) * func.cos(func.radians(JobPost.latitude)) * func.cos(
+        func.radians(JobPost.longitude) - rad(lng)
+    )
+    return (
+        JobPost.latitude.between(lat - dlat, lat + dlat),
+        JobPost.longitude.between(lng - dlng, lng + dlng),
+        func.least(1.0, func.greatest(-1.0, cos_angle)) >= math.cos(radius_km / EARTH_KM),
+    )
+
+
+def network_company_ids(user_id: uuid.UUID) -> Any:
+    """Company profiles owned by, or with a member who is, an accepted connection
+    of `user_id` ("in your network")."""
+    from app.domains.companies.models import CompanyProfile, OrganisationMember
+    from app.domains.network.models import Connection
+
+    connected = select(
+        case((Connection.sender_id == user_id, Connection.receiver_id), else_=Connection.sender_id)
+    ).where(
+        Connection.status == "ACCEPTED",
+        or_(Connection.sender_id == user_id, Connection.receiver_id == user_id),
+    )
+    owned = select(CompanyProfile.id).where(CompanyProfile.user_id.in_(connected))
+    member = select(OrganisationMember.company_id).where(OrganisationMember.user_id.in_(connected))
+    return owned.union(member)
+
+
+def flag_conditions(filters: dict[str, Any]) -> dict[str, list[tuple[Any, Any]]]:
+    """Facets counted as on/off conditions: facet -> [(value, SQL condition)]."""
+    now = datetime.now(UTC)
+    currency = (filters.get("salary_currency") or "USD").upper()
+    out: dict[str, list[tuple[Any, Any]]] = {
+        "posted_within": [
+            (key, JobPost.posted_at >= now - timedelta(days=days))
+            for key, days in POSTED_WITHIN.items()
+        ],
+        "has_salary": [
+            (True, or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)))
+        ],
+        "apply": [
+            ("platform", JobPost.source == "DIRECT"),
+            ("external", JobPost.source != "DIRECT"),
+        ],
+        "visa_sponsorship": [
+            (True, JobPost.visa_sponsorship.is_(True)),
+            (False, JobPost.visa_sponsorship.is_(False)),
+        ],
+        "easy_apply": [(True, JobPost.source == "DIRECT")],
+        "few_applicants": [(True, JobPost.applicant_count < FEW_APPLICANTS)],
+        "salary_yearly": [
+            (
+                f"{currency} {n // 1000}k+",
+                and_(func.upper(JobPost.currency) == currency, JobPost.salary_max_yearly >= n),
+            )
+            for n in SALARY_YEARLY_BUCKETS
+        ],
+    }
+    if filters.get("network_user_id") is not None:
+        out["in_network"] = [
+            (True, JobPost.company_id.in_(network_company_ids(filters["network_user_id"])))
+        ]
+    return out

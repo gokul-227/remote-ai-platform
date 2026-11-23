@@ -6,7 +6,18 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, SmallInteger, String, Text, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -90,6 +101,23 @@ class JobPost(Base):
     job_function: Mapped[str | None] = mapped_column(String(24), nullable=True)
     visa_sponsorship: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    # Migration 081: city and coordinates (where a source gives them), pay
+    # annualised in the posting's currency, benefit codes, which filter fields came
+    # from text heuristics, and applications received here (under-10 filter).
+    city: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    salary_min_yearly: Mapped[float | None] = mapped_column(Float, nullable=True)
+    salary_max_yearly: Mapped[float | None] = mapped_column(Float, nullable=True)
+    benefits: Mapped[list[str] | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
+    )
+    derived_fields: Mapped[list[str] | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
+    )
+    applicant_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     # Version of derive.py rules applied; the backfill task re-derives older rows.
     derived_version: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
 

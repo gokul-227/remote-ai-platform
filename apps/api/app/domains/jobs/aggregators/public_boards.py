@@ -58,6 +58,17 @@ def _workplace(value: object) -> str | None:
     return {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "inoffice": "onsite"}.get(key)
 
 
+def _coord(coords: tuple[object, object] | None, i: int, bound: float) -> float | None:
+    """(lat, lng)[i] as a float within ±bound; None when missing or invalid."""
+    if not coords:
+        return None
+    try:
+        value = float(str(coords[i]))
+    except (TypeError, ValueError, IndexError):
+        return None
+    return value if -bound <= value <= bound and value == value else None
+
+
 class _Board(BaseAggregator):
     """Shared helpers: build a job, fetch many company boards concurrently."""
 
@@ -106,6 +117,9 @@ class _Board(BaseAggregator):
         tags: list[str] | None = None,
         posted_at: object = None,
         workplace: str | None = None,
+        city: str | None = None,
+        coords: tuple[object, object] | None = None,
+        country_code: str | None = None,
     ) -> JobPostCreate | None:
         title = self.clean_text(title)
         if not title:
@@ -135,6 +149,10 @@ class _Board(BaseAggregator):
             currency=(currency or "USD")[:3],
             posted_at=parse_posted_at(posted_at),
             workplace_type=_workplace(workplace),
+            city=self.clean_text(city)[:80] or None,
+            latitude=_coord(coords, 0, 90),
+            longitude=_coord(coords, 1, 180),
+            country_code=country_code,
         )
 
     async def _many(self, boards: list[str], fetch, limit: int) -> list[JobPostCreate]:

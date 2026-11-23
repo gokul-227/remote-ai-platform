@@ -95,6 +95,24 @@ export const LANGUAGES = opts([
   ["it", "Italian"],
   ["pl", "Polish"],
 ]);
+export const BENEFITS = opts([
+  ["health_insurance", "Medical insurance"],
+  ["dental", "Dental insurance"],
+  ["vision", "Vision insurance"],
+  ["retirement", "401(k) / pension"],
+  ["equity", "Equity"],
+  ["bonus", "Bonus"],
+  ["paid_time_off", "Paid time off"],
+  ["parental_leave", "Parental leave"],
+  ["learning_budget", "Learning budget"],
+  ["home_office_budget", "Home-office budget"],
+  ["flexible_hours", "Flexible hours"],
+  ["four_day_week", "4-day week"],
+  ["wellness", "Wellness"],
+  ["relocation", "Relocation support"],
+]);
+/** Yearly-pay thresholds (in salary_currency; matches the API's salary_yearly facet). */
+export const SALARY_YEARLY = [40000, 60000, 80000, 100000, 120000, 150000, 200000];
 export const SORTS = opts([
   ["recent", "Most recent"],
   ["relevant", "Most relevant"],
@@ -122,6 +140,9 @@ export const LIST_KEYS = [
   "company",
   "skills",
   "source",
+  "city",
+  "title",
+  "benefits",
 ] as const;
 /** Single-value filters. */
 export const SCALAR_KEYS = [
@@ -137,6 +158,13 @@ export const SCALAR_KEYS = [
   "visa_sponsorship",
   "tz",
   "verified",
+  "min_salary_yearly",
+  "easy_apply",
+  "few_applicants",
+  "in_network",
+  "near_lat",
+  "near_lng",
+  "radius_km",
   "sort",
 ] as const;
 
@@ -186,7 +214,7 @@ export function toApiParams(f: Filters): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = {};
   for (const k of SCALAR_KEYS) if (f[k]) out[k] = f[k] as string;
   for (const k of LIST_KEYS) if (f[k]?.length) out[k] = f[k] as string[];
-  if (!(out.min_salary || out.max_salary)) {
+  if (!(out.min_salary || out.max_salary || out.min_salary_yearly)) {
     delete out.salary_currency;
     delete out.salary_period;
   }
@@ -233,6 +261,7 @@ const CATALOG: Partial<Record<ListKey | ScalarKey, Option[]>> = {
   job_function: FUNCTIONS,
   language: LANGUAGES,
   posted_within: POSTED,
+  benefits: BENEFITS,
 };
 
 export function labelOf(key: ListKey | ScalarKey, value: string): string {
@@ -249,7 +278,12 @@ export function chips(f: Filters): Chip[] {
       out.push({
         key: k,
         value: v,
-        label: k === "skills" || k === "company" || k === "country" || k === "source" ? v : labelOf(k, v),
+        label:
+          k === "skills" || k === "company" || k === "country" || k === "source" || k === "city"
+            ? v
+            : k === "title"
+              ? `Title: ${v}`
+              : labelOf(k, v),
         remove: (x) => toggle(x, k, v),
       });
   const scalar = (k: ScalarKey, label: string) =>
@@ -275,6 +309,19 @@ export function chips(f: Filters): Chip[] {
     scalar("visa_sponsorship", f.visa_sponsorship === "true" ? "Visa sponsorship" : "No visa sponsorship");
   if (f.tz) scalar("tz", `Overlaps UTC${Number(f.tz) >= 0 ? "+" : ""}${f.tz}`);
   scalar("verified", "Verified companies");
+  if (f.min_salary_yearly)
+    scalar("min_salary_yearly", `${f.salary_currency ?? "USD"} ${Math.round(Number(f.min_salary_yearly) / 1000)}k+ /yr`);
+  scalar("easy_apply", "Easy Apply");
+  scalar("few_applicants", "Under 10 applicants");
+  scalar("in_network", "In your network");
+  if (f.near_lat && f.near_lng)
+    out.push({
+      key: "radius_km",
+      value: f.radius_km ?? "25",
+      label: `Within ${f.radius_km ?? "25"} km`,
+      remove: (x) =>
+        withValue(withValue(withValue(x, "near_lat", undefined), "near_lng", undefined), "radius_km", undefined),
+    });
   return out;
 }
 
