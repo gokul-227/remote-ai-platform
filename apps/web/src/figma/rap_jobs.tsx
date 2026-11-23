@@ -211,7 +211,7 @@ export function Jobs() {
         </div>
       </div>
       <div className="mx-auto flex max-w-[1400px] items-start gap-4 px-4 py-4">
-        <div className={cx("md:w-72 md:shrink-0 xl:sticky xl:top-4 xl:block", !panelOpen && "md:hidden")}>
+        <div>
           <JobFilterPanel
             value={filters}
             onChange={setFilters}
