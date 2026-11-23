@@ -665,23 +665,49 @@ export function Profile() {
         <Card c="rounded-lg p-10 text-center text-slate-500">Loading your profile…</Card>
       </div>
     );
-  if (!p)
+  if (!p) {
+    const who = user?.full_name || "Your name";
+    const build = () => goRoute("onboarding");
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-10">
-        <Card c="rounded-lg p-10 text-center">
-          <h2>You don’t have a profile yet</h2>
-          <p className="mt-2 text-slate-500">Create your professional profile so companies can find you.</p>
-          <Btn
-            c="mt-4"
-            onClick={() => {
-              goRoute("onboarding");
-            }}
-          >
-            Build my profile
-          </Btn>
+      <div className="mx-auto max-w-[880px] space-y-3 py-2">
+        <Card p={false} c="overflow-hidden">
+          <div className="h-[120px] bg-gradient-to-r from-[var(--rap-primary)] to-[var(--rap-primary-hover)]" />
+          <div className="px-6 pb-6">
+            <div className="-mt-14 mb-3">
+              <span className="inline-block rounded-full border-4 border-surface">
+                <Av name={who} s={120} />
+              </span>
+            </div>
+            <h1 className="!text-2xl">{who}</h1>
+            <p className="mt-1 text-slate-500">Add a headline so people know what you do</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Btn onClick={build}>Build my profile</Btn>
+              <Btn v="outline" onClick={build}>
+                Import from résumé
+              </Btn>
+            </div>
+          </div>
         </Card>
+        {[
+          ["About", "Write a short summary of your experience and what you want next."],
+          ["Experience", "Add the roles you have held so companies can see your background."],
+          ["Skills", "List the skills you want to be found for."],
+        ].map(([title, text]) => (
+          <Card key={title} c="p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="!text-xl">{title}</h2>
+                <p className="mt-1 text-sm text-slate-500">{text}</p>
+              </div>
+              <Btn v="outline" sm icon="plus" onClick={build}>
+                Add
+              </Btn>
+            </div>
+          </Card>
+        ))}
       </div>
     );
+  }
   const name = p.full_name || user?.full_name || "Your name";
   const startEdit = () => {
     setF({
