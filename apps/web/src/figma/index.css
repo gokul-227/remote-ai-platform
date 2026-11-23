@@ -16,8 +16,8 @@
   --rap-primary-hover: #0759d6;
   --rap-primary-pressed: #064bb5;
   --rap-primary-2: #5b9dff;
-  --rap-primary-text: #0b63ce;
-  --rap-primary-soft: #e7f0ff;
+  --rap-primary-text: #1464d8;
+  --rap-primary-soft: #e7f3ff;
   --rap-primary-border: #bfd4ff;
   --rap-on-primary: #ffffff;
   --rap-focus: #1877f2;
@@ -32,7 +32,7 @@
   --rap-overlay: #ffffffb8;
   --rap-scrim: #00000059;
   /* Text */
-  --rap-text: #1c1e21;
+  --rap-text: #050505;
   --rap-text-2: #65676b;
   --rap-text-3: #6a6d71;
   --rap-text-inverse: #ffffff;
@@ -49,6 +49,8 @@
   --rap-warning-border: #f5d48a;
   --rap-warning-text: #7a5200;
   --rap-danger: #e41e3f;
+  --rap-danger-fill: #c62828;
+  --rap-success-fill: #1f7a35;
   --rap-danger-soft: #fdecec;
   --rap-danger-border: #f3b4b4;
   --rap-danger-text: #b3261e;
@@ -66,6 +68,9 @@
   --rap-code-text: #e2e8f0;
   --rap-code-inline: #eef2f7;
   /* Shape */
+  --rap-topbar: 56px;
+  --rap-fab-safe: 88px;
+  --rap-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --rap-radius-sm: 8px;
   --rap-radius-lg: 12px;
   --rap-shadow-1: 0 1px 2px #0000001a;
@@ -117,7 +122,7 @@
   --rap-primary-pressed: #1a63d8;
   --rap-primary-2: #5aa7ff;
   --rap-primary-text: #5aa7ff;
-  --rap-primary-soft: #1c2b41;
+  --rap-primary-soft: #263951;
   --rap-primary-border: #2d4a73;
   --rap-focus: #5aa7ff;
   --rap-bg: #18191a;
@@ -159,6 +164,7 @@
   --rap-shadow-2: 0 4px 12px #00000080;
   --rap-shadow-3: 0 12px 40px #000000a6;
   --rap-shadow-primary: 0 6px 20px #00000080;
+  --rap-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b0b3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 
   /* Status hues used by Tailwind classes, toned for a dark surface. */
   --color-red-50: var(--rap-danger-soft);
@@ -220,6 +226,18 @@
     color: var(--rap-text);
     background-color: transparent;
     border-color: var(--rap-border-strong);
+  }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: var(--rap-chevron);
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  select[multiple] {
+    background-image: none;
+    padding-right: 8px;
   }
   select option {
     background: var(--rap-surface);
@@ -326,7 +344,7 @@ p {
   border-radius: 5px;
 }
 .rap-top {
-  height: 64px;
+  height: var(--rap-topbar);
   background: var(--rap-surface);
   position: fixed;
   inset: 0 0 auto;
@@ -380,7 +398,7 @@ p {
 .rap-sidebar {
   position: fixed;
   left: 0;
-  top: 64px;
+  top: var(--rap-topbar);
   bottom: 0;
   width: 280px;
   padding: 20px 12px;
@@ -457,7 +475,7 @@ p {
   margin-top: 7px;
 }
 .rap-main {
-  padding: 64px 0 0 280px;
+  padding: var(--rap-topbar) 0 0 280px;
   min-height: 100vh;
 }
 .rap-content {
@@ -479,7 +497,7 @@ p {
 .rap-right {
   position: fixed;
   right: 0;
-  top: 64px;
+  top: var(--rap-topbar);
   bottom: 0;
   width: 280px;
   padding: 28px 18px;
@@ -543,7 +561,7 @@ p {
 .rap-menu {
   position: absolute;
   right: 18px;
-  top: 74px;
+  top: calc(var(--rap-topbar) + 8px);
   width: 370px;
   max-height: calc(100vh - 94px);
   overflow: auto;
@@ -1644,4 +1662,121 @@ p {
 }
 .rap-create-tile:hover {
   background: var(--rap-surface-hover);
+}
+
+/* Shell polish from the reference spec: one-line composer actions on phones (M1),
+   quiet rail scrollbars (L2), a safe zone so the assistant button never covers
+   content (L4), a stable gutter (M3) and a readable footer logo in dark mode (D1). */
+html {
+  scrollbar-gutter: stable;
+}
+.rap-sidebar,
+.rap-right {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.rap-sidebar:hover,
+.rap-right:hover {
+  scrollbar-color: var(--rap-border-strong) transparent;
+}
+.rap-content {
+  padding-bottom: calc(var(--rap-fab-safe) + 16px);
+}
+.rap-composer-actions {
+  display: flex;
+}
+.rap-composer-actions > * {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .rap-composer-actions > * {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+}
+[data-theme="dark"] .rap-logo-img {
+  filter: brightness(0) invert(0.9);
+}
+[data-theme="dark"] .rap-top img[src="/brand-mark.svg"] {
+  background: var(--rap-text);
+  border-radius: 10px;
+}
+
+/* Feed: skeletons, carousel and person cards. */
+.rap-skel {
+  background: linear-gradient(90deg, var(--rap-surface-2) 25%, var(--rap-surface-3) 50%, var(--rap-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: rap-shimmer 1.2s infinite linear;
+}
+@keyframes rap-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.rap-carousel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 180px;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+}
+.rap-person-card {
+  position: relative;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 16px 12px 12px;
+  border: 1px solid var(--rap-border);
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-surface);
+}
+.rap-person-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--rap-surface-2);
+}
+.rap-feed-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rap-feed-toolbar select,
+.rap-feed-toolbar input {
+  height: 36px;
+  border-radius: var(--rap-radius-sm);
+  background-color: var(--rap-surface-2);
+  border: 0;
+  padding-left: 12px;
+  font-size: 14px;
+}
+.rap-segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--rap-surface-3);
+}
+.rap-segmented button {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+}
+.rap-segmented button[aria-selected="true"] {
+  background: var(--rap-surface);
+  color: var(--rap-primary-text);
+  box-shadow: var(--rap-shadow-1);
 }

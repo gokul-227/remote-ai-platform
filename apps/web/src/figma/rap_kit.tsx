@@ -171,10 +171,11 @@ export function Btn({
     outline: "border border-brand text-link hover:bg-brand-soft",
     ghost: "text-slate-600 hover:bg-slate-100",
     gray: "bg-slate-100 text-slate-800 hover:bg-slate-200",
-    dark: "bg-black text-white hover:bg-slate-800",
-    green: "bg-success text-white hover:bg-success",
+    soft: "bg-brand-soft text-link hover:brightness-95",
+    dark: "bg-[var(--rap-text)] text-[var(--rap-surface)] hover:opacity-90",
+    green: "bg-[var(--rap-success-fill)] text-white hover:opacity-90",
     greenOutline: "border border-success text-success hover:bg-success-soft",
-    danger: "bg-red-600 text-white hover:bg-red-700",
+    danger: "bg-[var(--rap-danger-fill)] text-white hover:opacity-90",
     line: "border border-slate-300 text-slate-700 hover:bg-slate-50",
   };
   return (
