@@ -73,13 +73,16 @@ health_gate() {
 roll_out() {
   local sha=$1
   set_tag "$sha" || return $?
-  compose pull "${APP_SERVICES[@]}" job-cache || return $?
+  # SKIP_PULL=1: images were loaded onto the VM directly (ops/deploy/manual-deploy.sh).
+  if [ "${SKIP_PULL:-0}" != "1" ]; then
+    compose pull "${APP_SERVICES[@]}" job-cache || return $?
+  fi
   # Public query caches have an independent eviction policy from the broker.
   compose up -d --no-deps job-cache || return $?
   compose run --rm --no-deps api alembic upgrade head || return $?
   compose up -d --no-deps --remove-orphans "${APP_SERVICES[@]}" || return $?
   if [ "$(env_get EDGE_ENABLED)" = "true" ]; then
-    compose pull caddy || return $?
+    [ "${SKIP_PULL:-0}" = "1" ] || compose pull caddy || return $?
     compose up -d --no-deps caddy || return $?
   fi
 }

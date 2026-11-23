@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Manual production deploy without GitHub Actions (used while Actions minutes are
+# exhausted). Builds the web, admin and api images locally for linux/arm64 (the VM is aarch64),
+# streams them to the VM with `docker save | docker load`, copies the compose/
+# deploy files, and runs infra/docker/deploy.sh with SKIP_PULL=1 so the health
+# gate and automatic rollback behave exactly as in CI.
+#
+#   VM_HOST=<vm ip> ops/deploy/manual-deploy.sh            # deploy HEAD (must be pushed to origin/prod)
+#
+# Public build values come from GitHub repo variables; the browser error DSN from
+# Infisical (INFISICAL_PROJECT_ID). Nothing secret is printed.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+: "${VM_HOST:?set VM_HOST}"; : "${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"
+KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"; TARGET="${VM_USER:-opc}@$VM_HOST"
+REGISTRY=${RAP_REGISTRY:-ghcr.io/gokul-227/remote-ai-platform}
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "working tree has uncommitted changes" >&2; exit 1; }
+SHA=$(git rev-parse HEAD)
+[ "${ALLOW_UNPUSHED:-0}" = "1" ] || [ "$(git rev-parse origin/prod)" = "$SHA" ] \
+  || { echo "HEAD $SHA is not origin/prod; push first (or ALLOW_UNPUSHED=1)" >&2; exit 1; }
+BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+var() { gh variable get "$1" 2>/dev/null || true; }
+AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
+DSN=$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)
+args=(--platform linux/arm64
+  --build-arg "GIT_SHA=$SHA" --build-arg NEXT_PUBLIC_DEPLOY_ENV=production
+  --build-arg "NEXT_PUBLIC_AUTH_PROVIDER=${AUTH_PROVIDER:-workos}"
+  --build-arg "NEXT_PUBLIC_SITE_URL=$SITE" --build-arg "NEXT_PUBLIC_API_URL=$API"
+  --build-arg "NEXT_PUBLIC_SENTRY_DSN=$DSN" --build-arg "NEXT_PUBLIC_BUILD_SHA=$SHA"
+  --build-arg "NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME" --build-arg "NEXT_PUBLIC_DEPLOYMENT_ID=manual-$BUILD_TIME")
+build() { # name context dockerfile target
+  local t=(); [ -n "$4" ] && t=(--target "$4")
+  echo "== building $1"
+  docker build "${args[@]}" "${t[@]}" -f "$3" -t "$REGISTRY-$1:$SHA" "$2"
+}
+build web . apps/web/Dockerfile runner
+build admin . apps/admin/Dockerfile ""
+build api apps/api apps/api/Dockerfile production
+echo "== shipping images to the VM"
+docker save "$REGISTRY-web:$SHA" "$REGISTRY-admin:$SHA" "$REGISTRY-api:$SHA" \
+  | gzip -1 | ssh -i "$KEY" "$TARGET" 'gunzip | docker load' | tail -4
+ssh -i "$KEY" "$TARGET" 'mkdir -p /opt/rap/repo/infra/docker/postgres'
+scp -q -i "$KEY" infra/docker/docker-compose.prod.yml infra/docker/Caddyfile infra/docker/deploy.sh "$TARGET:/opt/rap/repo/infra/docker/"
+scp -q -i "$KEY" infra/docker/postgres/postgresql.conf infra/docker/postgres/01-extensions.sql "$TARGET:/opt/rap/repo/infra/docker/postgres/"
+echo "== deploying $SHA"
+ssh -i "$KEY" "$TARGET" "cd /opt/rap/repo/infra/docker && SKIP_PULL=1 bash deploy.sh $SHA"
+curl -s -A rap-deploy-smoke/1.0 "$SITE/api/version" | grep -q "$SHA" && echo "live: $SHA"
