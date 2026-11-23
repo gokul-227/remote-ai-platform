@@ -1893,3 +1893,9 @@ html {
   height: 100%;
   background: var(--rap-primary);
 }
+
+.rap-person-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}

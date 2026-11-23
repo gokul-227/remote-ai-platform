@@ -35,9 +35,17 @@ export function PostSkeleton({ n = 2 }: { n?: number }) {
 }
 
 /** Horizontal "People you may know" carousel shown inside the feed. */
-export function PeopleCarousel({ onNotice }: { onNotice: (m: string) => void }) {
+export function PeopleCarousel({
+  onNotice,
+  grid = false,
+  limit = 10,
+}: {
+  onNotice: (m: string) => void;
+  grid?: boolean;
+  limit?: number;
+}) {
   const { user } = useAuth();
-  const list = useApi<Suggestion[]>(user ? "/connections/suggestions" : null, { limit: 10 });
+  const list = useApi<Suggestion[]>(user ? "/connections/suggestions" : null, { limit });
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const [gone, setGone] = useState<Record<string, boolean>>({});
   const people = (Array.isArray(list.data) ? list.data : []).filter((p) => !gone[p.id]);
@@ -55,11 +63,13 @@ export function PeopleCarousel({ onNotice }: { onNotice: (m: string) => void }) 
     <section aria-label="People you may know" className="rap-panel p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3>People you may know</h3>
-        <button className="text-sm font-semibold text-link" onClick={() => goRoute("suggestions")}>
-          See all
-        </button>
+        {!grid && (
+          <button className="text-sm font-semibold text-link" onClick={() => goRoute("suggestions")}>
+            See all
+          </button>
+        )}
       </div>
-      <div className="rap-carousel">
+      <div className={grid ? "rap-person-grid" : "rap-carousel"}>
         {list.loading && !list.data
           ? Array.from({ length: 3 }, (_, i) => <div key={i} className="rap-person-card rap-skel h-52" />)
           : people.map((p) => (
