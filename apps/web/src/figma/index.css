@@ -2231,3 +2231,213 @@ html {
   flex-direction: column;
   min-height: 0;
 }
+
+/* ══ Visual layer v3 (2026-11-23): decisive Facebook/LinkedIn look. Last in file so it wins. ══ */
+/* Cards: borderless, soft shadow, 8px radius (Facebook card). */
+.rap-panel,
+.rap-profile-card,
+.rap-reading-card {
+  border: 0;
+  border-radius: 8px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.03);
+}
+:root[data-theme="dark"] .rap-panel,
+:root[data-theme="dark"] .rap-profile-card,
+:root[data-theme="dark"] .rap-reading-card,
+.dark .rap-panel,
+.dark .rap-reading-card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.rap-panel:has(> .rap-reading-source):hover,
+.rap-reading-card:hover {
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.04);
+}
+
+/* Left rail: flat on the canvas, Facebook-style rows with round icon chips. */
+.rap-sidebar {
+  background: transparent;
+  border-right: 0;
+  padding: 16px 8px;
+}
+.rap-sidebar .rap-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+.rap-sidebar .rap-nav:hover {
+  background: var(--rap-surface-3, rgb(0 0 0 / 0.05));
+}
+.rap-sidebar .rap-nav.selected {
+  background: var(--rap-surface);
+  color: var(--rap-primary-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.rap-sidebar .rap-nav-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--rap-surface-2);
+  color: var(--rap-primary-text);
+}
+.rap-sidebar .rap-nav.selected .rap-nav-icon {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-sidebar .rap-nav-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.rap-tree-group h4 {
+  margin: 16px 8px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rap-text-3);
+}
+.rap-tree-group + .rap-tree-group {
+  border-top: 1px solid var(--rap-border);
+  margin-top: 8px;
+}
+
+/* Profile card: LinkedIn-style cover band + avatar. */
+.rap-profile-card {
+  overflow: hidden;
+  background: var(--rap-surface);
+  margin: 0 0 12px;
+  position: relative;
+}
+.rap-profile-card::before {
+  content: "";
+  display: block;
+  height: 56px;
+  background: linear-gradient(120deg, var(--rap-primary), var(--rap-primary-hover));
+}
+.rap-profile-identity {
+  margin-top: -28px;
+}
+.rap-profile-initial {
+  border: 3px solid var(--rap-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+/* Feed column: Facebook width, centred between the rails. */
+.rap-main-feed .rap-content {
+  max-width: 680px;
+  padding: 20px 16px 64px;
+}
+
+/* Reading cards: clear hierarchy. */
+.rap-reading-card {
+  padding: 14px 16px 6px;
+  gap: 10px;
+}
+.rap-reading-source a,
+.rap-reading-source b {
+  font-size: 15px;
+}
+.rap-source-mark {
+  background: linear-gradient(135deg, var(--rap-primary), var(--rap-primary-hover));
+  color: var(--rap-on-primary);
+  font-size: 14px;
+}
+.rap-reading-body h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.rap-reading-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rap-reading-image {
+  border-radius: 0;
+  max-height: 360px;
+}
+.rap-reading-footer {
+  border-top: 1px solid var(--rap-border);
+  margin: 4px -4px 0;
+  padding: 4px 0;
+  display: flex;
+  gap: 4px;
+}
+.rap-reading-footer > a,
+.rap-reading-footer > button {
+  flex: 1;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--rap-text-2);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.rap-reading-footer > a:hover,
+.rap-reading-footer > button:hover {
+  background: var(--rap-surface-2);
+  color: var(--rap-text);
+}
+
+/* Top bar: stronger active tab like Facebook. */
+.rap-top {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+
+/* Right rail cards. */
+.rap-right .rap-panel,
+.rap-right section {
+  border-radius: 8px;
+}
+
+/* Content screens (jobs, network, work…): consistent page heading + card spacing. */
+.rap-content > div > h1:first-child,
+.rap-content h1.rap-page-title {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+.rap-content .rap-panel + .rap-panel {
+  margin-top: 12px;
+}
+
+/* Assistant sheet: compact composer, never stretched buttons. */
+.rap-dock-panel form {
+  align-items: center;
+}
+.rap-dock-panel form > button {
+  height: 40px;
+  flex-shrink: 0;
+}
+/* While the assistant sheet is open, keep content clear of it on wide screens. */
+@media (min-width: 1280px) {
+  body:has(.rap-dock-panel) .rap-main {
+    padding-right: 400px;
+  }
+}
+/* Per-screen grids inside the content area: Facebook canvas, not slate boxes. */
+.rap-content .bg-slate-100 {
+  background: transparent;
+}
