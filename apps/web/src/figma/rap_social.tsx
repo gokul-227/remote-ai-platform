@@ -33,7 +33,7 @@ export function Feed() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("latest");
-  const [view, setView] = useState<"foryou" | "members" | "web">("foryou");
+  const [view] = useState<"foryou" | "members" | "web">("foryou");
   const feed = useApi<any>(
     view !== "members" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
     {
@@ -364,19 +364,6 @@ export function Feed() {
           </div>
         </div>
       )}
-      <div role="tablist" aria-label="Feed source" className="rap-segmented">
-        {(
-          [
-            ["foryou", "For you"],
-            ["members", "Member posts"],
-            ["web", "From around the web"],
-          ] as const
-        ).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
       {view === "foryou" ? (
         <ForYouStream key={`${user?.id ?? "guest"}:${streamVersion}`} renderPost={renderPost} />
       ) : view === "web" ? (
