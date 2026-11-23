@@ -195,7 +195,7 @@ def name_from_email(email: str) -> str | None:
     local = email.split("@", 1)[0].split("+", 1)[0]
     parts = [re.sub(r"\d+$", "", p) for p in re.split(r"[._\-]+", local)]
     parts = [p for p in parts if len(p) >= 2 and p.isalpha()]
-    if not parts:
+    if not parts or sum(len(p) for p in parts) < 3:
         return None
     return " ".join(p.capitalize() for p in parts[:3])[:255]
 
