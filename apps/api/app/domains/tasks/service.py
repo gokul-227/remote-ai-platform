@@ -397,7 +397,7 @@ class TaskService:
                 JobSource(
                     name=src.name,
                     cron=src.cron,
-                    max_per_run=50,
+                    max_per_run=src.max_per_run,
                     rate_limit_per_minute=10,
                     permission_confirmed=src.permission_default,
                 )

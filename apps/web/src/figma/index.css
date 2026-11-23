@@ -613,7 +613,7 @@ p {
   padding: 5px 10px;
   color: var(--rap-success-text);
   background: var(--rap-success-soft);
-  var(--rap-surface)-space: nowrap;
+  white-space: nowrap;
 }
 .v2-status.warning {
   background: var(--rap-warning-soft);
@@ -712,7 +712,7 @@ p {
   background-color: var(--rap-primary-soft);
   color: var(--rap-text);
 }
-.rap-content .bg-gradient-to-br.text-var(--rap-on-primary) {
+.rap-content .bg-gradient-to-br.text-white {
   color: var(--rap-primary-text);
 }
 .rap-content div:has(> table) {
@@ -1284,7 +1284,7 @@ p {
 .rap-primary button span {
   font-size: 11px;
   font-weight: 500;
-  var(--rap-surface)-space: nowrap;
+  white-space: nowrap;
 }
 .rap-primary button.active {
   color: var(--rap-primary-text);

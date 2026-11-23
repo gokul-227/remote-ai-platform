@@ -17,6 +17,7 @@ from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.jobs.derive import (
+    BENEFITS,
     EMPLOYMENT_TYPES,
     INDUSTRIES,
     JOB_FUNCTIONS,
@@ -26,7 +27,7 @@ from app.domains.jobs.derive import (
     WORKPLACE_TYPES,
 )
 from app.domains.jobs.models import JobPost
-from app.domains.jobs.repository import JobRepository, job_cursor
+from app.domains.jobs.repository import POSTED_WITHIN_ALIASES, JobRepository, job_cursor
 from app.domains.jobs.schemas import (
     JobAvailability,
     JobEmployer,
@@ -72,7 +73,11 @@ def job_search_query(
     job_type: list[str] | None = Query(None, description=", ".join(EMPLOYMENT_TYPES)),
     experience_level: str | None = Query(None, description="Legacy: junior, mid, senior, lead"),
     seniority: list[str] | None = Query(None, description=", ".join(SENIORITY_LEVELS)),
-    posted_within: str | None = Query(None, pattern="^(24h|3d|7d|30d|90d)$"),
+    posted_within: str | None = Query(
+        None,
+        pattern="^(24h|3d|7d|30d|90d|day|week|month|any)$",
+        description="Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any",
+    ),
     min_salary: float | None = Query(None, ge=0),
     max_salary: float | None = Query(None, ge=0),
     salary_currency: str | None = Query(
@@ -111,6 +116,26 @@ def job_search_query(
         None, ge=-12, le=14, description="Your UTC offset: jobs whose hours overlap within 3h"
     ),
     verified: bool | None = Query(None, description="Only verified companies"),
+    city: list[str] | None = Query(None, description="City names (any of; case-insensitive)"),
+    title: list[str] | None = Query(None, description="Text in the job title (any of)"),
+    near_lat: float | None = Query(None, ge=-90, le=90, description="Radius search centre latitude"),
+    near_lng: float | None = Query(None, ge=-180, le=180, description="Radius search centre longitude"),
+    radius_km: float | None = Query(
+        None, gt=0, le=500, description="Radius in km (jobs with coordinates only)"
+    ),
+    min_salary_yearly: float | None = Query(
+        None,
+        ge=0,
+        description="Annualised pay at least this, in salary_currency (default USD); never converted",
+    ),
+    benefits: list[str] | None = Query(None, description=", ".join(BENEFITS)),
+    easy_apply: bool | None = Query(None, description="Only jobs you apply to in-app"),
+    few_applicants: bool | None = Query(
+        None, description="Fewer than 10 applications received here"
+    ),
+    in_network: bool | None = Query(
+        None, description="Employer has one of your connections (signed in only)"
+    ),
     sort: str = Query("recent", pattern="^(recent|relevant|salary)$"),
     skip: int = Query(
         0, ge=0, le=settings.JOB_LIST_MAX_SKIP, description="Offset; deeper pages use `after`"
@@ -133,6 +158,12 @@ def job_search_query(
         )
     if min_salary is not None and max_salary is not None and min_salary > max_salary:
         raise HTTPException(status_code=422, detail="min_salary is greater than max_salary")
+    if (near_lat is None) != (near_lng is None) or (radius_km is not None and near_lat is None):
+        raise HTTPException(
+            status_code=422, detail="near_lat, near_lng and radius_km go together"
+        )
+    if near_lat is not None and radius_km is None:
+        radius_km = 25.0
     places = _clean(workplace, WORKPLACE_TYPES)
     return JobSearchQuery(
         query=query.strip() if query and query.strip() else None,
@@ -142,7 +173,9 @@ def job_search_query(
         job_type=_clean([t.lower() for t in job_type or []], EMPLOYMENT_TYPES),
         experience_level=experience_level,
         seniority=_clean(seniority, SENIORITY_LEVELS),
-        posted_within=posted_within,
+        posted_within=POSTED_WITHIN_ALIASES.get(posted_within, posted_within)
+        if posted_within
+        else None,
         min_salary=min_salary,
         max_salary=max_salary,
         salary_currency=salary_currency.upper() if salary_currency else None,
@@ -163,11 +196,31 @@ def job_search_query(
         visa_sponsorship=visa_sponsorship,
         tz=tz,
         verified=verified or None,
+        city=_clean(city),
+        title=_clean(title),
+        near_lat=near_lat,
+        near_lng=near_lng,
+        radius_km=radius_km,
+        min_salary_yearly=min_salary_yearly,
+        benefits=_clean(benefits, BENEFITS),
+        easy_apply=easy_apply or None,
+        few_applicants=few_applicants or None,
+        in_network=in_network or None,
         sort=sort,
         skip=skip,
         limit=limit,
         after=after,
     )
+
+
+def with_network_user(query: JobSearchQuery, user: User | None) -> JobSearchQuery:
+    """`in_network` needs the signed-in member; the user id joins the query (and
+    its cache key) only when that filter is used, so shared caches stay shared."""
+    if not query.in_network:
+        return query
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in to filter by your network")
+    return query.model_copy(update={"network_user_id": user.id})
 
 
 def job_read_headers(response: Response) -> None:
@@ -200,6 +253,7 @@ async def list_jobs(
     The total number of matches is returned in the X-Total-Count header.
     """
     job_read_headers(response)
+    search_params = with_network_user(search_params, current_user)
     raw_jobs, total = await service.search_jobs_cached(search_params)
     response.headers["X-Total-Count"] = str(total)
     if search_params.query and total >= settings.JOB_KEYWORD_COUNT_CAP:
@@ -224,9 +278,11 @@ async def _with_promotions(db: AsyncSession, jobs: list[JobPostResponse]) -> lis
 async def job_facets(
     search_params: JobSearchQuery = Depends(job_search_query),
     service: JobService = Depends(get_job_service),
+    current_user: User | None = Depends(get_optional_user),
 ) -> JobFacets:
     """Counts per filter value for the current search. Each facet is counted
     with every other filter applied, so its own alternatives stay visible."""
+    search_params = with_network_user(search_params, current_user)
     return JobFacets.model_validate(await service.facets_cached(search_params))
 
 

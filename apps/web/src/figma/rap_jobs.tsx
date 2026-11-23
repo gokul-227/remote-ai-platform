@@ -16,7 +16,7 @@ import {
   type Filters,
 } from "@/lib/jobFilters";
 import { useAuth } from "@/lib/auth";
-import { UpgradeLink, PromotionChip, PaidPlacements } from "./rap_billing";
+import { UpgradeLink, PromotionChip, PaidPlacements, ApplicationsLeft, paymentRequired } from "./rap_billing";
 import { CompanyBranding, OpenToOpportunitiesBanner } from "./rap_billing_extras";
 import {
   useApi,
@@ -67,6 +67,7 @@ export function Jobs() {
   const [step, setStep] = useState(0);
   const [note, setNote] = useState("");
   const [notice, setNotice] = useState("");
+  const [applyLimit, setApplyLimit] = useState(false);
   const PAGE = 25;
   const [page, setPage] = useState(0);
   // Easy Apply = jobs posted directly on the platform; filtered server-side so it covers every page.
@@ -131,6 +132,7 @@ export function Jobs() {
       appsQ.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn't submit your application."));
+      if (paymentRequired(e)) setApplyLimit(true);
     }
     setApply(false);
   };
@@ -497,6 +499,7 @@ export function Jobs() {
               </div>
             </div>
             <p className="text-sm text-slate-500">The company sees your profile and contact email.</p>
+            <ApplicationsLeft />
           </div>
         )}
         {step === 1 && (
@@ -560,6 +563,11 @@ export function Jobs() {
           )}
         </div>
       </Modal>
+      {applyLimit && (
+        <div className="mx-auto max-w-[1400px] px-4 py-2" data-testid="apply-upgrade">
+          <ApplicationsLeft />
+        </div>
+      )}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>
   );
@@ -577,9 +585,11 @@ export function Profile() {
   const conns = useApi<any[]>(user ? "/connections" : null, { status: "ACCEPTED", limit: 200 });
   const reviews = useApi<any[]>(user ? `/trust/reviews/${user.id}` : null);
   const people = useApi<any[]>("/engineers", { limit: 8 });
-  const aiUse = useApi<{ used_this_month: number; monthly_allowance: number | null }>(
-    user ? "/auth/me/ai-usage" : null,
-  );
+  const aiUse = useApi<{
+    calls_used_this_week: number;
+    weekly_call_allowance: number | null;
+    pack_tokens_remaining: number;
+  }>(user ? "/auth/me/ai-usage" : null);
   const [editing, setEditing] = useState(false);
   const [f, setF] = useState<any>({});
   const [busy, setBusy] = useState("");
@@ -834,14 +844,16 @@ export function Profile() {
                 Edit profile
               </Btn>
             </div>
-            {aiUse.data?.monthly_allowance != null && (
-              <p className="mt-2 text-xs text-slate-500">
-                AI allowance: {aiUse.data.used_this_month.toLocaleString()} of{" "}
-                {aiUse.data.monthly_allowance.toLocaleString()} tokens used this month
-                {aiUse.data.used_this_month >= aiUse.data.monthly_allowance && (
+            {aiUse.data?.weekly_call_allowance != null && (
+              <p className="mt-2 text-xs text-slate-500" data-testid="ai-calls-left">
+                AI calls this week: {aiUse.data.calls_used_this_week} of {aiUse.data.weekly_call_allowance} used
+                {aiUse.data.pack_tokens_remaining > 0 &&
+                  ` · ${aiUse.data.pack_tokens_remaining.toLocaleString()} AI credit tokens left`}
+                {aiUse.data.calls_used_this_week >= aiUse.data.weekly_call_allowance && (
                   <>
                     {" "}
-                    · <UpgradeLink text="Get more AI" plan="premium_monthly" />
+                    · <UpgradeLink text="Upgrade to Premium" plan="premium_monthly" /> ·{" "}
+                    <UpgradeLink text="Buy AI credits" plan="ai_pack_5" />
                   </>
                 )}
               </p>

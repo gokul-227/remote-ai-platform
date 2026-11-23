@@ -21,7 +21,7 @@ SHA=$(git rev-parse HEAD)
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
-DSN=$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)
+DSN="${WEB_SENTRY_DSN:-$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)}"
 args=(--platform linux/arm64
   --build-arg "GIT_SHA=$SHA" --build-arg NEXT_PUBLIC_DEPLOY_ENV=production
   --build-arg "NEXT_PUBLIC_AUTH_PROVIDER=${AUTH_PROVIDER:-workos}"
@@ -29,9 +29,10 @@ args=(--platform linux/arm64
   --build-arg "NEXT_PUBLIC_SENTRY_DSN=$DSN" --build-arg "NEXT_PUBLIC_BUILD_SHA=$SHA"
   --build-arg "NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME" --build-arg "NEXT_PUBLIC_DEPLOYMENT_ID=manual-$BUILD_TIME")
 build() { # name context dockerfile target
-  local t=(); [ -n "$4" ] && t=(--target "$4")
+  local build_args=("${args[@]}" -f "$3" -t "$REGISTRY-$1:$SHA")
+  if [ -n "$4" ]; then build_args+=(--target "$4"); fi
   echo "== building $1"
-  docker build "${args[@]}" "${t[@]}" -f "$3" -t "$REGISTRY-$1:$SHA" "$2"
+  docker build "${build_args[@]}" "$2"
 }
 build web . apps/web/Dockerfile runner
 build admin . apps/admin/Dockerfile ""

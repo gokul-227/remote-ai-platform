@@ -320,17 +320,26 @@ def _day_slot() -> str:
 # ── external reading ("From around the web") ────────────────────────────────
 
 
-async def import_news_async(run_id: uuid.UUID, source: str, fetch: Any = None) -> dict[str, Any]:
-    from app.domains.social.news import import_news
+async def import_news_async(
+    run_id: uuid.UUID, source: str, fetch: Any = None, limit: int | None = None, delay: float | None = None
+) -> dict[str, Any]:
+    from app.domains.social.news import HOST_DELAY_S, import_news
+    from app.domains.tasks.models import JobImportCheckpoint
 
     factory = runtime.session_factory()
 
     async def work() -> dict[str, Any]:
         async with factory() as db:
-            stats = await import_news(db, source, fetch)
+            cp = await db.get(JobImportCheckpoint, source)
+            cursor = dict((cp.cursor or {}).get("resume") or {}) if cp else {}
+            stats = await import_news(
+                db, source, fetch, limit=limit, cursor=cursor,
+                delay=HOST_DELAY_S if delay is None else delay,
+            )
+        resume = stats.pop("cursor", {})
         async with factory() as db:
             await TaskService(db).record_import(
-                source, run_id, ok=True, error=None, cursor={"last_stats": stats}
+                source, run_id, ok=True, error=None, cursor={"last_stats": stats, "resume": resume}
             )
         return stats
 
@@ -343,9 +352,34 @@ async def import_news_async(run_id: uuid.UUID, source: str, fetch: Any = None) -
     return result
 
 
-@shared_task(name="news.import_source")
-def import_news_task(run_id: str, source: str, **_: Any) -> dict[str, Any]:
-    return runtime.run(import_news_async(_uuid(run_id), source))
+@shared_task(name="news.import_source", soft_time_limit=1700, time_limit=1800)
+def import_news_task(run_id: str, source: str, limit: int | None = None, **_: Any) -> dict[str, Any]:
+    return runtime.run(import_news_async(_uuid(run_id), source, limit=limit))
+
+
+@shared_task(name="news.purge_expired")
+def purge_expired_news() -> dict[str, Any]:
+    """Nightly: external posts older than 30 days are deleted. Member posts
+    (`posts`) are never removed automatically."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.social.news import prune
+
+        async with runtime.session_factory()() as db:
+            return {"purged": await prune(db)}
+
+    return runtime.run(go())
+
+
+@shared_task(name="auth.backfill_display_names")
+def backfill_display_names() -> dict[str, Any]:
+    async def go() -> dict[str, Any]:
+        from app.domains.auth.names import backfill_workos_names
+
+        async with runtime.session_factory()() as db:
+            return await backfill_workos_names(db)
+
+    return runtime.run(go())
 
 
 # ── outbox and notifications ────────────────────────────────────────────────

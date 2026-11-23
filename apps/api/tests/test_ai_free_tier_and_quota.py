@@ -103,11 +103,11 @@ async def _engineer(client: AsyncClient) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_usage_is_attributed_and_monthly_allowance_enforced(client: AsyncClient, auto_chain, monkeypatch):
+async def test_usage_is_attributed_and_weekly_calls_enforced(client: AsyncClient, auto_chain, monkeypatch):
     import litellm
 
     monkeypatch.setattr(settings, "GROQ_API_KEY", "k")
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 150)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
     monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 50)
 
     async def ok(**kwargs):
@@ -120,15 +120,44 @@ async def test_usage_is_attributed_and_monthly_allowance_enforced(client: AsyncC
 
     assert (await client.post("/api/v1/engineers/me/ai-enhance", headers=headers)).status_code == 200
     usage = (await client.get("/api/v1/auth/me/ai-usage", headers=headers)).json()
-    assert usage == {"used_this_month": 100, "monthly_allowance": 150}
+    assert usage["calls_used_this_week"] == 1
+    assert usage["weekly_call_allowance"] == 1
+    assert usage["calls_remaining_this_week"] == 0
+    assert usage["used_this_month"] == 100
 
-    assert (await client.post("/api/v1/engineers/me/ai-enhance", headers=headers)).status_code == 200
     blocked = await client.post("/api/v1/engineers/me/ai-enhance", headers=headers)
-    assert blocked.status_code == 429
-    assert "allowance" in blocked.json()["error"]
+    assert blocked.status_code == 402
+    body = blocked.json()
+    assert "free AI call" in body["error"]
+    assert body["detail"] == body["error"]
+    assert body["upgrade_url"] == "/pricing?feature=ai"
+    assert body["code"] == "AI_ALLOWANCE_USED"
 
     # Another user's allowance is independent.
     assert (await client.post("/api/v1/engineers/me/ai-enhance", headers=other)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_failed_calls_do_not_use_the_weekly_call(client: AsyncClient, auto_chain, monkeypatch):
+    import litellm
+
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "k")
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
+    state = {"fail": True}
+
+    async def flaky(**kwargs):
+        if state["fail"]:
+            raise RuntimeError("503 provider down")
+        return _fake_response(tokens=100)
+
+    monkeypatch.setattr(litellm, "acompletion", flaky)
+    monkeypatch.setattr(litellm, "completion_cost", lambda completion_response: 0)
+    headers = await _engineer(client)
+    down = await client.post("/api/v1/engineers/me/ai-enhance", headers=headers)
+    assert down.status_code == 503
+    assert "provider down" not in down.text  # provider error text never reaches clients
+    state["fail"] = False
+    assert (await client.post("/api/v1/engineers/me/ai-enhance", headers=headers)).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -241,60 +270,51 @@ async def test_a_call_in_flight_counts_against_the_allowance(auto_chain, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_admission_counts_the_reservation_not_just_past_usage(auto_chain, monkeypatch):
-    """AI-02: one token below the cap used to admit a whole further call."""
+async def test_admission_counts_calls_in_flight(auto_chain, monkeypatch):
+    """AI-02 for weekly calls: a reserved call counts before it settles."""
     from conftest import TestingSessionLocal
 
     from app.services.ai import metering
 
     monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 1000)
-    monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 400)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 2)
     async with TestingSessionLocal() as db:
         metering.set_ai_actor(uuid.uuid4(), db)
         first = await metering.reserve_ai_tokens()
+        await metering.reserve_ai_tokens()  # still in flight
+        with pytest.raises(metering.AIAllowanceExhausted):
+            await metering.reserve_ai_tokens()
         await metering.settle_ai_tokens(first, status="SUCCESS", total_tokens=599)
-        # 599 used + 400 reserved = 999 <= 1000: fits exactly under the cap.
-        second = await metering.reserve_ai_tokens()
-        await metering.settle_ai_tokens(second, status="SUCCESS", total_tokens=400)
-        # 999 used: one token below the cap, but the next call needs 400.
-        with pytest.raises(metering.AIQuotaExceeded):
-            await metering.reserve_ai_tokens()
-        assert (await metering.usage_summary(metering.current_ai_actor()))["used_this_month"] == 999
-
-
-@pytest.mark.asyncio
-async def test_usage_above_the_estimate_is_recorded_in_full_and_blocks_the_next_call(auto_chain, monkeypatch):
-    from conftest import TestingSessionLocal
-
-    from app.services.ai import metering
-
-    monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 1000)
-    monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 100)
-    async with TestingSessionLocal() as db:
-        metering.set_ai_actor(uuid.uuid4(), db)
-        rid = await metering.reserve_ai_tokens()
-        await metering.settle_ai_tokens(rid, status="SUCCESS", total_tokens=1200)  # far above the estimate
         summary = await metering.usage_summary(metering.current_ai_actor())
-        assert summary["used_this_month"] == 1200  # the overshoot is visible, not hidden
-        with pytest.raises(metering.AIQuotaExceeded):
-            await metering.reserve_ai_tokens()
+        assert summary["calls_used_this_week"] == 2
+        assert summary["calls_remaining_this_week"] == 0
 
 
 @pytest.mark.asyncio
-async def test_an_unsettled_reservation_keeps_counting(auto_chain, monkeypatch):
-    """A process that dies mid-call never settles; its estimate stays counted."""
+async def test_platform_work_never_uses_the_members_calls(auto_chain, monkeypatch):
     from conftest import TestingSessionLocal
 
     from app.services.ai import metering
 
     monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 250)
-    monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 100)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
     async with TestingSessionLocal() as db:
         metering.set_ai_actor(uuid.uuid4(), db)
-        await metering.reserve_ai_tokens()  # crashed, never settled
-        await metering.reserve_ai_tokens()  # crashed, never settled
-        with pytest.raises(metering.AIQuotaExceeded):
+        for _ in range(3):
+            await metering.reserve_ai_tokens(bill_user=False)
+        await metering.reserve_ai_tokens()  # the member's own call is still free
+
+
+@pytest.mark.asyncio
+async def test_staff_are_unlimited(auto_chain, monkeypatch):
+    from conftest import TestingSessionLocal
+
+    from app.services.ai import metering
+
+    monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
+    async with TestingSessionLocal() as db:
+        metering.set_ai_actor(uuid.uuid4(), db, unlimited=True)
+        for _ in range(3):
             await metering.reserve_ai_tokens()
+        assert (await metering.usage_summary(metering.current_ai_actor()))["weekly_call_allowance"] is None

@@ -170,3 +170,23 @@ class UserIdentity(Base):
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+# ── display names ───────────────────────────────────────────────────────────
+# "Member" is the placeholder an account gets when the sign-in provider gave no
+# name (e.g. a WorkOS email-code sign-up). Shown to others it reads as if the
+# person had no name, so it is replaced: by the provider's first/last name
+# when there is one; otherwise the UI asks the member to add their name.
+
+PLACEHOLDER_NAMES = frozenset({"", "member"})
+
+
+def is_placeholder_name(name: str | None) -> bool:
+    return (name or "").strip().lower() in PLACEHOLDER_NAMES
+
+
+def display_name(user: "User") -> str:
+    """The name shown to other people."""
+    if not is_placeholder_name(user.full_name):
+        return user.full_name.strip()
+    return "Name not set"

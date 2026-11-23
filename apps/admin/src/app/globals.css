@@ -50,16 +50,36 @@
   --accent-slate: #94a3b8;
   --accent-amber: #fbbf24;
 }
-.accent-blue { --accent: var(--accent-blue); }
-.accent-indigo { --accent: var(--accent-indigo); }
-.accent-red { --accent: var(--accent-red); }
-.accent-teal { --accent: var(--accent-teal); }
-.accent-violet { --accent: var(--accent-violet); }
-.accent-green { --accent: var(--accent-green); }
-.accent-orange { --accent: var(--accent-orange); }
-.accent-pink { --accent: var(--accent-pink); }
-.accent-slate { --accent: var(--accent-slate); }
-.accent-amber { --accent: var(--accent-amber); }
+.accent-blue {
+  --accent: var(--accent-blue);
+}
+.accent-indigo {
+  --accent: var(--accent-indigo);
+}
+.accent-red {
+  --accent: var(--accent-red);
+}
+.accent-teal {
+  --accent: var(--accent-teal);
+}
+.accent-violet {
+  --accent: var(--accent-violet);
+}
+.accent-green {
+  --accent: var(--accent-green);
+}
+.accent-orange {
+  --accent: var(--accent-orange);
+}
+.accent-pink {
+  --accent: var(--accent-pink);
+}
+.accent-slate {
+  --accent: var(--accent-slate);
+}
+.accent-amber {
+  --accent: var(--accent-amber);
+}
 * {
   box-sizing: border-box;
 }
@@ -443,7 +463,9 @@ h3 {
   content: "›";
   margin-left: 6px;
 }
-.crumb b {
+.crumb h1 {
+  margin: 0;
+  font-size: inherit;
   color: var(--text);
 }
 .foot {
@@ -741,7 +763,6 @@ code {
   padding: 1px 6px;
   border-radius: 4px;
 }
-
 
 /* Tablet (~820): the left nav folds behind a toggle above the page. */
 @media (max-width: 1000px) {

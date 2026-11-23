@@ -348,16 +348,19 @@ async def test_cursor_feeds_follow_opaque_cursor_once_and_respect_limit(monkeypa
 
 
 @pytest.mark.asyncio
-async def test_repeated_cursor_is_a_failure_not_an_infinite_fetch(monkeypatch):
-    from app.domains.jobs.aggregators.base import SourceFetchError
-
+async def test_repeated_cursor_stops_the_walk_and_keeps_pages(monkeypatch):
     def handler(request):
         return httpx.Response(200, json={"jobs": [{"title": "T"}], "nextCursor": "same"})
 
     real = httpx.AsyncClient
     monkeypatch.setattr(pb.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
-    with pytest.raises(SourceFetchError, match="repeated"):
-        await pb.HimalayasAggregator().fetch_jobs(limit=100)
+    agg = pb.HimalayasAggregator()
+    await agg.fetch_jobs(limit=100)
+    assert agg.partial_error
+    assert "repeated" in agg.partial_error
+    # "T" is shorter than the title minimum: skipped and counted, never fatal.
+    assert agg.invalid_records == 2
+    assert agg.invalid_fields == {"title": 2}
 
 
 @pytest.mark.asyncio

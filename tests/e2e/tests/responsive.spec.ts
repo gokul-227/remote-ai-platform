@@ -88,7 +88,9 @@ async function check(page: Page, routes: string[], opts: { prefix?: string; axe?
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
           .analyze();
         for (const v of res.violations.filter((x) => x.impact === "serious" || x.impact === "critical")) {
-          problems.push(`${route}@${width}: ${v.id} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")}`);
+          problems.push(
+            `${route}@${width}: ${v.id} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")} ${v.nodes[0]?.failureSummary ?? ""}`,
+          );
         }
       }
     }
@@ -119,6 +121,15 @@ test("organisation screens fit every size and pass WCAG AA scans", async ({ page
   await signUp(page, { as: "organisation", name: "Resp Org", email: unique("resp-org") });
   await check(page, ORGANISATION, { axe: true });
 });
+
+for (const as of ["professional", "organisation"] as const) {
+  test(`${as} screens fit dark theme and pass WCAG AA scans`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signUp(page, { as, name: `Dark ${as}`, email: unique(`dark-${as}`) });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await check(page, as === "professional" ? PROFESSIONAL : ORGANISATION, { axe: true });
+  });
+}
 
 test("every section stays reachable on a phone through the menu drawer", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Resp Nav", email: unique("resp-nav") });

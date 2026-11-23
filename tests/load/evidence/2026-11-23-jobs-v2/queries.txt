@@ -1,0 +1,26 @@
+list newest p1                                    1.4 ms
+list newest skip=10000                           11.2 ms
+list newest skip=100000                         106.5 ms
+list keyset after 100k rows                       1.3 ms
+count default                                   392.4 ms
+list country=DE                                   1.2 ms
+list seniority+function                           2.0 ms
+list skills=Rust                                  1.0 ms
+list has_salary sort=salary                       1.2 ms
+keyword python                                    1.9 ms
+keyword "product manager" relevant            25463.5 ms
+count keyword python                             45.2 ms
+employer page list                              340.0 ms
+facets default                                 2674.0 ms
+facets country=DE                              2536.1 ms
+facets keyword python                           758.8 ms
+landing stats keyword python                    215.9 ms
+employers top 500                               345.3 ms
+employer_by_slug                                453.4 ms
+sitemap chunk skip=0                              7.7 ms
+sitemap chunk skip=2M                           411.8 ms
+sitemap count                                   326.2 ms
+job detail by id                                  0.8 ms
+retention batch (5000, rolled back):
+  select ids                                     11.2 ms
+  select + delete                               145.4 ms

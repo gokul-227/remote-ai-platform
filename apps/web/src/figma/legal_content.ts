@@ -187,7 +187,7 @@ export const TERMS: Section[] = [
   {
     h: "The Service",
     body: [
-      "Remote AI Platform lets professionals build profiles, find and apply for remote work and collaborate, and lets organisations post jobs, review candidates and manage work. Searching, viewing and applying for jobs is free. Some optional features are paid; see Paid services below and our pricing page. We may change, add or remove features over time; if we remove a feature you rely on, we will try to give reasonable notice.",
+      "Remote AI Platform lets professionals build profiles, find and apply for remote work and collaborate, and lets organisations post jobs, review candidates and manage work. Searching and viewing jobs is free, and so are your first 30 job applications in any 7 days. Some features are paid; see Paid services below and our pricing page. We may change, add or remove features over time; if we remove a feature you rely on, we will try to give reasonable notice.",
     ],
   },
   {
@@ -238,7 +238,7 @@ export const TERMS: Section[] = [
   {
     h: "Paid services",
     body: [
-      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services: subscriptions (for example Premium, Freelancer Plus, Hire and Hire Pro), one-off purchases (for example Featured jobs, Urgent badges, profile boosts) and credits (for example job, messaging, proposal and AI credits, and a prepaid balance for sponsored jobs). Current prices and what each includes are on our pricing page. Core features (searching, viewing and applying for jobs) are never paid.",
+      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services: subscriptions (for example Premium, Freelancer Plus, Hire and Hire Pro), one-off purchases (for example Featured jobs, Urgent badges, profile boosts) and credits (for example job, messaging, proposal and AI credits, and a prepaid balance for sponsored jobs). Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need Premium (no weekly limit while subscribed) or an Apply pack (20 more applications, valid for 12 months). AI features (the assistant, AI resume help, cover letters and any other AI action) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need Premium (5 a week) or AI credits. Calls that fail because our AI providers are unavailable are not counted.",
       [
         "Prices are in euros and are the final amount you pay, including any VAT that applies; the pricing page and checkout show the amount before you pay. Payments are handled by our payment processor, and you receive a receipt or invoice by email; subscription invoices can also be downloaded in Settings > Billing.",
         "Subscriptions renew automatically at the end of each billing period (monthly or yearly) at the price shown when you subscribed, until you cancel. You can cancel at any time in Settings > Billing; cancelling stops the next renewal and you keep access until the end of the period you paid for. We will tell you before any price change applies to your subscription, and you can cancel before it does.",
@@ -727,7 +727,7 @@ export const ABOUT: Section[] = [
         "Privacy: you control your profile visibility and your data, and we never sell it.",
         "Fairness: people make hiring decisions, not algorithms.",
       ],
-      "Searching, viewing and applying for jobs on Remote AI Platform is free; optional paid features are listed on our pricing page.",
+      "Searching and viewing jobs on Remote AI Platform is free, as are 30 job applications in any 7 days; paid features are listed on our pricing page.",
     ],
   },
   { h: "Contact", body: [`Questions, press or partnerships: ${CONTACT_EMAIL}.`] },
@@ -813,7 +813,7 @@ export const HELP_FAQ: [string, string][] = [
   ],
   [
     "Are there paid plans?",
-    "Job search, viewing jobs and applying are free. Optional paid features for members and employers are listed on the pricing page; prices shown are the final amount you pay.",
+    "Job search and viewing jobs are free, and so are 30 job applications in any 7 days. Paid features for members and employers are listed on the pricing page; prices shown are the final amount you pay.",
   ],
 ];
 

@@ -791,7 +791,11 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
     } catch (e) {
       const s = statusOf(e);
       const fallback =
-        s === 429 ? "You’ve reached the AI allowance for now." : "The assistant is unavailable right now.";
+        s === 402
+          ? "You’ve used your free AI call for this week. Upgrade to Premium or buy AI credits."
+          : s === 429
+            ? "AI has reached today’s platform limit. Please try again tomorrow."
+            : "The assistant is unavailable right now.";
       setTurns((t) => [...t, { role: "assistant", text: extractErrorMessage(e, fallback) }]);
     } finally {
       setBusy(false);
@@ -898,9 +902,13 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
           <Btn icon="spark">Send</Btn>
         </form>
         <p className="text-xs text-slate-500">
-          AI answers can be wrong. Uses your monthly AI allowance.{" "}
-          {turns.some((t) => t.role === "assistant" && /allowance/i.test(t.text)) && (
-            <UpgradeLink text="Get more AI" plan="ai_pack_5" />
+          AI answers can be wrong. Each message uses one of your weekly AI calls.{" "}
+          {turns.some((t) => t.role === "assistant" && /AI call|AI credits|allowance/i.test(t.text)) && (
+            <>
+              <UpgradeLink text="Upgrade to Premium" plan="premium_monthly" />
+              {" · "}
+              <UpgradeLink text="Buy AI credits" plan="ai_pack_5" />
+            </>
           )}
         </p>
       </Card>

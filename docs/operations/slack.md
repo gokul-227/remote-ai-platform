@@ -58,6 +58,11 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap companies list [query]` | Company directory |  |  |
 | `/rap contracts list [status]` | Freelancing contracts |  |  |
 | `/rap deploy status` | Live git SHA (`/api/version`) and container health; read-only |  | `deploy` |
+| `/rap feed block <domain> [reason]` | Block a domain and purge its posts | yes |  |
+| `/rap feed hide <item id> [reason]` | Hide an external feed post |  |  |
+| `/rap feed reported` | External posts members reported |  |  |
+| `/rap feed stats` | External post volume |  |  |
+| `/rap feed unhide <item id>` | Show a hidden external feed post |  |  |
 | `/rap flags list` | Feature flags and overrides |  |  |
 | `/rap flags set <name> <on\|off\|default> [reason]` | Override a feature flag | yes |  |
 | `/rap imports deadletters` | Open dead letters |  | `tasks deadletters` |

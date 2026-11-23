@@ -7,6 +7,7 @@ their role choice, and session revocation.
 """
 
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
@@ -54,8 +55,9 @@ async def logout_all_sessions(
 
 
 @router.get("/me/ai-usage")
-async def my_ai_usage(current_user: User = Depends(get_current_user)) -> dict[str, int | None]:
-    """This month's AI token use and allowance (null allowance = unlimited)."""
+async def my_ai_usage(current_user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """AI calls used this week and the weekly allowance (null = unlimited), AI
+    credit pack tokens left, and this month's tokens for reference."""
     actor = current_ai_actor()
     assert actor is not None  # set by get_current_user
     return await usage_summary(actor)

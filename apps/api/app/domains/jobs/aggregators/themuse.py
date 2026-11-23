@@ -60,7 +60,7 @@ class TheMuseAggregator(BaseAggregator):
 
                     skills = self.extract_skills(f"{title} {description}")
 
-                    job = JobPostCreate(
+                    job = self.build(
                         title=title,
                         description=description or title,
                         company_name=company,
@@ -74,7 +74,8 @@ class TheMuseAggregator(BaseAggregator):
                         source=self.source_name,
                         posted_at=parse_posted_at(item.get("publication_date")),
                     )
-                    jobs.append(job)
+                    if job:
+                        jobs.append(job)
 
         except SourceFetchError:
             raise

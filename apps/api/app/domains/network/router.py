@@ -7,7 +7,7 @@ from typing import Any
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -15,6 +15,7 @@ from app.core.database import AsyncSessionFactory, get_db
 from app.core.feature_flags import is_feature_enabled
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import authenticate_bearer_token, get_current_user
+from app.domains.auth.display import display_name, has_real_name
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.files.attachments import accessible_file
@@ -66,6 +67,7 @@ async def user_summaries(db: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUI
         uid: {
             "id": uid,
             "full_name": name,
+            "display_name": display_name(name),
             "avatar_url": avatar,
             "role": role.value if hasattr(role, "value") else role,
             "engineer_profile_id": profile_id,
@@ -695,6 +697,10 @@ async def websocket_messages(
 
 
 # ── Cold start: suggestions from on-platform signals, personal invite links ──
+# The member directory is free for everyone, shown as LinkedIn-style "People
+# you may know": mutual connections, same organisation or company, shared
+# skills, public groups and location. The advanced candidate search stays paid
+# (candidate_search entitlement, /billing/candidates).
 # No contact-book uploads and no imported graphs. Suggestions use only what
 # members chose to make visible: public profiles, public groups and shared
 # organisations. Blocked pairs, existing connections or requests (any status),
@@ -703,7 +709,7 @@ async def websocket_messages(
 SUGGESTION_POOL = 500
 
 
-@router.get("/connections/suggestions", summary="People you may know (on-platform signals only)")
+@router.get("/connections/suggestions", summary="People you may know (free; on-platform signals only)")
 async def connection_suggestions(
     limit: int = Query(10, ge=1, le=30),
     current_user: User = Depends(get_current_user),
@@ -794,6 +800,54 @@ async def connection_suggestions(
                 score[uid] += min(len(shared), 5)
                 reasons[uid].append("Shared skills: " + ", ".join(shared[:3]))
 
+    # Mutual connections (accepted on both sides), LinkedIn-style.
+    def _peers(of: Any) -> Any:
+        return select(
+            case((Connection.sender_id.in_(of), Connection.receiver_id), else_=Connection.sender_id)
+        ).where(
+            Connection.status == "ACCEPTED",
+            or_(Connection.sender_id.in_(of), Connection.receiver_id.in_(of)),
+        )
+
+    my_peers: set[uuid.UUID] = set((await db.execute(_peers([me]))).scalars()) - {me}
+    if my_peers:
+        mutual: dict[uuid.UUID, int] = defaultdict(int)
+        for a, b in (await db.execute(
+            select(Connection.sender_id, Connection.receiver_id).where(
+                Connection.status == "ACCEPTED",
+                or_(Connection.sender_id.in_(my_peers), Connection.receiver_id.in_(my_peers)),
+            ).limit(SUGGESTION_POOL * 4)
+        )).all():
+            other = b if a in my_peers else a
+            if other not in excluded and other not in my_peers:
+                mutual[other] += 1
+        for uid, n in mutual.items():
+            score[uid] += 4 * min(n, 5)
+            reasons[uid].insert(0, f"{n} mutual connection{'s' if n != 1 else ''}")
+
+    # Same company (current or previous employer on the profile) and location.
+    mine = (await db.execute(
+        select(EngineerProfile.previous_companies, EngineerProfile.location).where(EngineerProfile.user_id == me)
+    )).first()
+    my_companies = {str(c).strip().lower() for c in ((mine[0] if mine else None) or []) if str(c).strip()}
+    my_location = ((mine[1] if mine else None) or "").strip().lower()
+    if my_companies or my_location:
+        for uid, companies, location in (await db.execute(
+            select(EngineerProfile.user_id, EngineerProfile.previous_companies, EngineerProfile.location)
+            .where(EngineerProfile.is_public.is_(True))
+            .order_by(EngineerProfile.updated_at.desc())
+            .limit(SUGGESTION_POOL)
+        )).all():
+            if uid in excluded:
+                continue
+            same = sorted(my_companies & {str(c).strip().lower() for c in (companies or [])})
+            if same:
+                score[uid] += 3
+                reasons[uid].append(f"Also worked at {next(c for c in companies if str(c).strip().lower() == same[0])}")
+            if my_location and (location or "").strip().lower() == my_location:
+                score[uid] += 1
+                reasons[uid].append(f"Based in {(location or '').strip()}")
+
     # Applying to the same roles only strengthens an existing signal and is
     # never shown as a reason: who applied where stays private.
     if score:
@@ -820,9 +874,12 @@ async def connection_suggestions(
             )
         )).scalars()
     )
-    ranked = sorted((u for u in score if u in visible), key=lambda u: (-score[u], str(u)))[:limit]
+    ranked = sorted((u for u in score if u in visible), key=lambda u: (-score[u], str(u)))
     people = await user_summaries(db, set(ranked))
-    return [{**people[u], "reasons": reasons[u][:3]} for u in ranked if u in people]
+    # Suggestions show real names: accounts still on the "Member" placeholder
+    # are left out rather than shown as anonymous cards.
+    named = [u for u in ranked if u in people and has_real_name(people[u]["full_name"])][:limit]
+    return [{**people[u], "reasons": reasons[u][:3]} for u in named]
 
 
 INVITE_TTL_DAYS = 30
@@ -917,7 +974,13 @@ async def resolve_invite(token: str, db: AsyncSession = Depends(get_db)) -> dict
     if invite is None:
         raise HTTPException(status_code=404, detail="This invite link is no longer valid.")
     person = (await user_summaries(db, {invite.inviter_id})).get(invite.inviter_id) or {}
-    return {"inviter": {"full_name": person.get("full_name"), "headline": person.get("headline")}}
+    return {
+        "inviter": {
+            "full_name": person.get("full_name"),
+            "display_name": person.get("display_name"),
+            "headline": person.get("headline"),
+        }
+    }
 
 
 @router.post("/invites/accept/{token}", status_code=status.HTTP_201_CREATED, summary="Use an invite link")
