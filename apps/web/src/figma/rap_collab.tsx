@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, safeHref, timeAgo, statusOf, displayName } from "./live";
+import { useApi, safeHref, timeAgo, statusOf, displayName, goRoute } from "./live";
 
 /* Collaboration screens: meetings, support, the assistant and milestone
    deliverables. All data is live; links from users go through safeHref and
@@ -91,7 +91,19 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const { user } = useAuth();
   const [past, setPast] = useState(calls);
   const q = useApi<Meeting[]>(user ? "/meetings" : null, { include_past: past });
-  const [open, setOpen] = useState(false);
+  // A channel "Huddle" hands off here and opens the instant-call dialog.
+  const [open, setOpen] = useState(() => {
+    try {
+      return calls && !!sessionStorage.getItem("rap-huddle");
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("rap-huddle");
+    } catch {}
+  }, []);
   const [msg, setMsg] = useState("");
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     try {
@@ -133,9 +145,19 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       }
     >
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-      <label className="mb-3 flex items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" checked={past} onChange={(e) => setPast(e.target.checked)} /> Show past meetings
-      </label>
+      {/* Zoom-style tabs: upcoming agenda, or everything including previous meetings. */}
+      <div role="tablist" aria-label="Meetings" className="rap-segmented mb-4">
+        {(
+          [
+            [false, "Upcoming"],
+            [true, "Upcoming and previous"],
+          ] as const
+        ).map(([v, label]) => (
+          <button key={label} role="tab" aria-selected={past === v} onClick={() => setPast(v)}>
+            {label}
+          </button>
+        ))}
+      </div>
       {!!q.error && !q.data ? (
         <Failed retry={q.reload} />
       ) : q.loading && !q.data ? (
@@ -144,100 +166,120 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
         <Empty icon="calendar" title="No meetings yet" text="Schedule one with a connection or a contract partner." />
       ) : (
         <div className="grid gap-3">
-          {rows.map((m) => {
+          {rows.map((m, i) => {
             const mine = m.organizer_id === user?.id;
             const me = m.participants.find((p) => p.user_id === user?.id);
+            const day = new Date(m.starts_at).toLocaleDateString(undefined, {
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+            });
+            const prevDay =
+              i > 0
+                ? new Date(rows[i - 1].starts_at).toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "short",
+                    day: "numeric",
+                  })
+                : "";
             return (
-              <Card key={m.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold">{m.title}</h3>
-                      <Tag t={PHASE_TONE[m.phase]}>{human(m.phase)}</Tag>
-                      {m.provider === "EXTERNAL" && <Tag>External link</Tag>}
+              <div key={m.id}>
+                {day !== prevDay && <h3 className="mb-2 mt-2 text-sm font-semibold text-slate-500">{day}</h3>}
+                <Card>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="rap-meeting-time" aria-hidden>
+                      <b>{new Date(m.starts_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</b>
+                      <span>{new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</span>
                     </div>
-                    <p className="text-sm text-slate-600">
-                      {fmt(m.starts_at)} – {new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}
-                    </p>
-                    <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
-                      {m.participants.map((p) => (
-                        <li key={p.user_id}>
-                          {displayName(p)} ({human(p.response)})
-                          {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                            <button
-                              className="ml-1 text-xs text-red-600 underline"
-                              aria-label={`Remove ${p.full_name || "member"} from ${m.title}`}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold">{m.title}</h3>
+                        <Tag t={PHASE_TONE[m.phase]}>{human(m.phase)}</Tag>
+                        {m.provider === "EXTERNAL" && <Tag>External link</Tag>}
+                      </div>
+                      <p className="text-sm text-slate-600">
+                        {fmt(m.starts_at)} – {new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}
+                      </p>
+                      <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
+                        {m.participants.map((p) => (
+                          <li key={p.user_id}>
+                            {displayName(p)} ({human(p.response)})
+                            {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                              <button
+                                className="ml-1 text-xs text-red-600 underline"
+                                aria-label={`Remove ${p.full_name || "member"} from ${m.title}`}
+                                onClick={() =>
+                                  act(
+                                    () => api.delete(`/meetings/${m.id}/participants/${p.user_id}`),
+                                    "Participant removed.",
+                                  )
+                                }
+                              >
+                                remove
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      {m.agenda && <p className="mt-2 whitespace-pre-line text-sm">{m.agenda}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
+                        <Btn sm icon="video" onClick={() => join(m)}>
+                          Join
+                        </Btn>
+                      )}
+                      {me && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                        <>
+                          {me.response !== "ACCEPTED" && (
+                            <Btn
+                              sm
+                              v="line"
                               onClick={() =>
                                 act(
-                                  () => api.delete(`/meetings/${m.id}/participants/${p.user_id}`),
-                                  "Participant removed.",
+                                  () => api.post(`/meetings/${m.id}/respond`, { response: "ACCEPTED" }),
+                                  "You accepted the meeting.",
                                 )
                               }
                             >
-                              remove
-                            </button>
+                              Accept
+                            </Btn>
                           )}
-                        </li>
-                      ))}
-                    </ul>
-                    {m.agenda && <p className="mt-2 whitespace-pre-line text-sm">{m.agenda}</p>}
+                          {me.response !== "DECLINED" && (
+                            <Btn
+                              sm
+                              v="ghost"
+                              onClick={() =>
+                                act(
+                                  () => api.post(`/meetings/${m.id}/respond`, { response: "DECLINED" }),
+                                  "You declined the meeting.",
+                                )
+                              }
+                            >
+                              Decline
+                            </Btn>
+                          )}
+                        </>
+                      )}
+                      {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                        <Btn
+                          sm
+                          v="ghost"
+                          onClick={() => act(() => api.post(`/meetings/${m.id}/cancel`), "Meeting cancelled.")}
+                        >
+                          Cancel
+                        </Btn>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
-                      <Btn sm icon="video" onClick={() => join(m)}>
-                        Join
-                      </Btn>
-                    )}
-                    {me && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                      <>
-                        {me.response !== "ACCEPTED" && (
-                          <Btn
-                            sm
-                            v="line"
-                            onClick={() =>
-                              act(
-                                () => api.post(`/meetings/${m.id}/respond`, { response: "ACCEPTED" }),
-                                "You accepted the meeting.",
-                              )
-                            }
-                          >
-                            Accept
-                          </Btn>
-                        )}
-                        {me.response !== "DECLINED" && (
-                          <Btn
-                            sm
-                            v="ghost"
-                            onClick={() =>
-                              act(
-                                () => api.post(`/meetings/${m.id}/respond`, { response: "DECLINED" }),
-                                "You declined the meeting.",
-                              )
-                            }
-                          >
-                            Decline
-                          </Btn>
-                        )}
-                      </>
-                    )}
-                    {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                      <Btn
-                        sm
-                        v="ghost"
-                        onClick={() => act(() => api.post(`/meetings/${m.id}/cancel`), "Meeting cancelled.")}
-                      >
-                        Cancel
-                      </Btn>
-                    )}
-                  </div>
-                </div>
-                {["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                  <MeetingAdmission meeting={m} host={mine} onReload={q.reload} />
-                )}
-                {m.phase === "UPCOMING" && (
-                  <p className="mt-2 text-xs text-slate-500">The join button appears 15 minutes before the start.</p>
-                )}
-              </Card>
+                  {["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                    <MeetingAdmission meeting={m} host={mine} onReload={q.reload} />
+                  )}
+                  {m.phase === "UPCOMING" && (
+                    <p className="mt-2 text-xs text-slate-500">The join button appears 15 minutes before the start.</p>
+                  )}
+                </Card>
+              </div>
             );
           })}
         </div>
@@ -271,7 +313,13 @@ function ScheduleMeeting({
 }) {
   const { user } = useAuth();
   const conns = useApi<any[]>(open && user ? "/connections" : null, { status: "ACCEPTED", limit: 200 });
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(() => {
+    try {
+      return sessionStorage.getItem("rap-huddle") ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [agenda, setAgenda] = useState("");
   const [when, setWhen] = useState("");
   const [mins, setMins] = useState("30");
@@ -1386,6 +1434,19 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
           <Btn sm v="ghost" onClick={mute}>
             {channel.muted ? "Unmute" : "Mute"}
           </Btn>
+          <Btn
+            sm
+            v="soft"
+            icon="phone"
+            onClick={() => {
+              try {
+                sessionStorage.setItem("rap-huddle", `Huddle: #${channel.name}`);
+              } catch {}
+              goRoute("calls");
+            }}
+          >
+            Huddle
+          </Btn>
         </div>
       </div>
       <div className="mb-3 flex gap-3">
@@ -2275,55 +2336,125 @@ export function CallRoom({ meeting, onLeave }: { meeting: Meeting; onLeave: () =
 
 /* ---------------- Web browser ---------------- */
 
+type BrowserTab = { id: number; stack: string[]; pos: number };
+const RECENT_KEY = "rap-browser-recent";
+const readRecent = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+};
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+};
+
+/** Brave-style in-app browser: a tab strip, toolbar with a pill omnibox, a
+ * shields panel that states the protections in force, and a new-tab page with
+ * recently visited sites. Pages load in a sandboxed, no-referrer frame. */
 export function Browser() {
+  const [tabs, setTabs] = useState<BrowserTab[]>([{ id: 1, stack: [], pos: -1 }]);
+  const [active, setActive] = useState(1);
   const [address, setAddress] = useState("");
-  const [stack, setStack] = useState<string[]>([]);
-  const [pos, setPos] = useState(-1);
-  const [src, setSrc] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const frame = useRef<HTMLIFrameElement>(null);
-  const current = pos >= 0 ? stack[pos] : "";
-  const load = (raw: string, push = true) => {
+  const [shields, setShields] = useState(false);
+  const [reloads, setReloads] = useState(0);
+  const [recent, setRecent] = useState<string[]>(readRecent);
+  const tab = tabs.find((t) => t.id === active) ?? tabs[0];
+  const current = tab.pos >= 0 ? tab.stack[tab.pos] : "";
+  const update = (fn: (t: BrowserTab) => BrowserTab) => setTabs((ts) => ts.map((t) => (t.id === tab.id ? fn(t) : t)));
+  const load = (raw: string) => {
     setErr("");
     const url = demoUrl(raw);
     if (!url) {
       setErr("Only public websites can be opened. Enter an HTTPS address without credentials.");
       return;
     }
-    setBusy(false);
     setAddress(url);
-    setSrc(url);
-    if (push) {
-      setStack((s) => [...s.slice(0, pos + 1), url]);
-      setPos(pos + 1);
-    }
+    update((t) => ({ ...t, stack: [...t.stack.slice(0, t.pos + 1), url], pos: t.pos + 1 }));
+    const next = [url, ...recent.filter((r) => r !== url)].slice(0, 8);
+    setRecent(next);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {}
   };
   const step = (d: number) => {
-    const n = pos + d;
-    if (n < 0 || n >= stack.length) return;
-    setPos(n);
-    void load(stack[n], false);
+    const n = tab.pos + d;
+    if (n < 0 || n >= tab.stack.length) return;
+    update((t) => ({ ...t, pos: n }));
+    setAddress(tab.stack[n]);
+  };
+  const newTab = () => {
+    const id = Math.max(...tabs.map((t) => t.id)) + 1;
+    setTabs((ts) => [...ts, { id, stack: [], pos: -1 }]);
+    setActive(id);
+    setAddress("");
+  };
+  const closeTab = (id: number) => {
+    if (tabs.length === 1) {
+      setTabs([{ id, stack: [], pos: -1 }]);
+      setAddress("");
+      return;
+    }
+    const rest = tabs.filter((t) => t.id !== id);
+    setTabs(rest);
+    if (id === active) {
+      const t = rest[rest.length - 1];
+      setActive(t.id);
+      setAddress(t.pos >= 0 ? t.stack[t.pos] : "");
+    }
   };
   const tool = "grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-40";
   return (
     <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-surface">
+      <div className="rap-browser overflow-hidden rounded-xl border border-slate-200 bg-surface">
+        <div role="tablist" aria-label="Browser tabs" className="rap-browser-tabs">
+          {tabs.map((t) => {
+            const u = t.pos >= 0 ? t.stack[t.pos] : "";
+            return (
+              <div key={t.id} className={cx("rap-browser-tab", t.id === tab.id && "active")}>
+                <button
+                  role="tab"
+                  aria-selected={t.id === tab.id}
+                  className="min-w-0 flex-1 truncate text-left"
+                  onClick={() => {
+                    setActive(t.id);
+                    setAddress(u);
+                  }}
+                >
+                  <Ic n="globe" s={14} c="mr-1.5 inline" />
+                  {u ? hostOf(u) : "New tab"}
+                </button>
+                <button aria-label={`Close ${u ? hostOf(u) : "new tab"}`} onClick={() => closeTab(t.id)}>
+                  <Ic n="x" s={12} />
+                </button>
+              </div>
+            );
+          })}
+          <button aria-label="New tab" className="rap-browser-new" onClick={newTab}>
+            <Ic n="plus" s={16} />
+          </button>
+        </div>
         <form
           className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 p-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (address.trim()) void load(address.trim());
+            if (address.trim()) load(address.trim());
           }}
         >
-          <button type="button" className={tool} aria-label="Back" disabled={pos <= 0} onClick={() => step(-1)}>
+          <button type="button" className={tool} aria-label="Back" disabled={tab.pos <= 0} onClick={() => step(-1)}>
             ‹
           </button>
           <button
             type="button"
             className={tool}
             aria-label="Forward"
-            disabled={pos >= stack.length - 1}
+            disabled={tab.pos >= tab.stack.length - 1}
             onClick={() => step(1)}
           >
             ›
@@ -2333,23 +2464,35 @@ export function Browser() {
             className={tool}
             aria-label="Reload"
             disabled={!current}
-            onClick={() => load(current, false)}
+            onClick={() => setReloads((n) => n + 1)}
           >
             ↻
           </button>
-          <input
-            aria-label="Address"
-            className={`${inputCls} flex-1 rounded-full`}
-            placeholder="Enter a web address, for example example.com"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 ring-1 ring-slate-200">
+            <Ic n="lock" s={14} c="text-slate-500" />
+            <input
+              aria-label="Address"
+              className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
+              placeholder="Enter a web address, for example example.com"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label="Shields"
+            aria-expanded={shields}
+            className={cx(tool, shields && "bg-brand-soft text-link")}
+            onClick={() => setShields(!shields)}
+          >
+            <Ic n="shield" s={18} />
+          </button>
           <button
             type="submit"
-            disabled={busy || !address.trim()}
+            disabled={!address.trim()}
             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
-            {busy ? "Loading…" : "Go"}
+            Go
           </button>
           {current && (
             <a
@@ -2362,34 +2505,68 @@ export function Browser() {
             </a>
           )}
         </form>
+        {shields && (
+          <section aria-label="Shields" className="border-b border-slate-200 bg-surface p-4 text-sm">
+            <p className="mb-2 font-semibold">Protections for {current ? hostOf(current) : "every tab"}</p>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {[
+                ["Sandboxed page", "No access to your account, cookies or this app."],
+                ["No referrer", "Sites don’t see which page you came from."],
+                ["HTTPS only", "Plain HTTP and addresses with credentials are refused."],
+                ["Public sites only", "Local and private network addresses are blocked."],
+              ].map(([t, d]) => (
+                <li key={t} className="flex gap-2">
+                  <Ic n="check" s={16} c="mt-0.5 text-success" />
+                  <span>
+                    <b className="block">{t}</b>
+                    <span className="text-slate-500">{d}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {err && (
           <p role="alert" className="border-b border-slate-200 bg-red-50 px-4 py-2 text-sm text-red-700">
             {err}
           </p>
         )}
-        {src && (
+        {current && (
           <p className="border-b border-slate-200 px-4 py-2 text-sm text-slate-600">
             If this site blocks embedding or needs sign-in, use Open in new tab. The preview respects the site’s
             security settings.
           </p>
         )}
-        {src ? (
+        {current ? (
           <iframe
-            ref={frame}
-            key={src}
+            key={`${tab.id}:${tab.pos}:${reloads}`}
             title="Web page"
-            src={src}
+            src={current}
             sandbox="allow-scripts allow-forms allow-popups"
             referrerPolicy="no-referrer"
             className="h-[70vh] w-full bg-surface"
           />
         ) : (
           <div className="p-6">
-            <Empty
-              icon="globe"
-              title="Start browsing"
-              text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
-            />
+            {recent.length ? (
+              <section aria-label="Recently visited" className="mx-auto max-w-2xl">
+                <h3 className="mb-3 text-center">Recently visited</h3>
+                <div className="rap-top-sites">
+                  {recent.map((u) => (
+                    <button key={u} onClick={() => load(u)} className="rap-top-site">
+                      <span aria-hidden>{hostOf(u).slice(0, 1).toUpperCase()}</span>
+                      <small className="truncate">{hostOf(u)}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <Empty
+                icon="globe"
+                title="Start browsing"
+                text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
+              />
+            )}
           </div>
         )}
       </div>
