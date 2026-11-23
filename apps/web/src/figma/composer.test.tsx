@@ -34,7 +34,10 @@ describe("Composer", () => {
     expect(container.querySelector("em")?.textContent).toBe("there");
     expect(container.querySelector("li")?.textContent).toBe("one");
     expect(container.querySelector("pre")?.textContent).toBe("code()");
-    expect(screen.getByRole("link", { name: "ok" })).toHaveAttribute("href", expect.stringMatching(/^https:\/\/a\.example/));
+    expect(screen.getByRole("link", { name: "ok" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^https:\/\/a\.example/),
+    );
     expect(screen.queryByRole("link", { name: "bad" })).toBeNull();
     expect(container.querySelector("b")).toBeNull();
   });

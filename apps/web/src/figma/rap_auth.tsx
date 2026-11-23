@@ -294,7 +294,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                               type="button"
                               onClick={() => oauth(id)}
                               aria-label={`Continue with ${label}`}
-                              className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-3 text-sm font-semibold text-[#1c1e21] hover:bg-slate-50"
+                              className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface py-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
                             >
                               <OAuthIcon provider={id} />
                               {label}
