@@ -41,6 +41,7 @@ from app.domains.auth.repository import UserRepository
 from app.domains.auth.retention import records_to_keep
 from app.domains.auth.schemas import UserResponse
 from app.domains.jobs.models import JobPost
+from app.domains.jobs.repository import live_job_conditions
 from app.services.ai.models import AIUsageLog
 
 router = APIRouter(prefix="/admin", tags=["Admin Operations"])
@@ -114,7 +115,7 @@ async def get_dashboard_kpis(
         "users": await one(count(User)),
         "signups_24h": await one(count(User, User.created_at >= day)),
         "signups_7d": await one(count(User, User.created_at >= week)),
-        "jobs_live": await one(count(JobPost, JobPost.is_active.is_(True))),
+        "jobs_live": await one(count(JobPost, *live_job_conditions())),
         "imports_ok_24h": await one(count(TaskRun, *imports, TaskRun.status == "SUCCEEDED")),
         "imports_failed_24h": await one(
             count(TaskRun, *imports, TaskRun.status.in_(["DEAD", "RETRYING", "FAILED"]))
