@@ -2447,3 +2447,43 @@ html {
 .rap-content .bg-slate-100 {
   background: transparent;
 }
+
+/* Shared kit (v3): one card and one page header for every screen. */
+.rap-card {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.03);
+}
+.rap-page-head,
+.v2-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 18px 24px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.03);
+}
+.rap-page-head h1,
+.v2-page-head h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--rap-text);
+}
+.rap-page-head p,
+.v2-page-head p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--rap-text-3);
+}
+.rap-page-head > div:last-child:not(:first-child) {
+  display: flex;
+  gap: 8px;
+}

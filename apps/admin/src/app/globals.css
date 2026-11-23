@@ -823,3 +823,25 @@ code {
 .linkish:hover {
   text-decoration: underline;
 }
+
+/* v3: Facebook-like console chrome. One icon style everywhere, unsquashed logo. */
+.logo img {
+  height: 32px;
+  width: auto;
+  display: block;
+}
+.nav-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--brand);
+  background: var(--surface-2);
+}
+.nav-section.current > .nav-head .nav-icon {
+  background: var(--brand);
+  color: #fff;
+}
+.nav-section.current > .nav-head {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
