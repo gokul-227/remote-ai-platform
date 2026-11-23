@@ -6,7 +6,8 @@ Portal. This is separate from marketplace money movement (escrow, Connect payout
 
 Code: `apps/api/app/domains/billing/` (catalogue, models, grants, placements, service, routers),
 `apps/api/app/services/billing/stripe_gateway.py` (the only module that calls Stripe for billing),
-`apps/api/app/scripts/stripe_sync.py`, migration `078_billing_catalog`. Web: `/pricing`
+`apps/api/app/scripts/stripe_sync.py`, `apps/api/app/scripts/billing_smoke.py` (read-only production check),
+migrations `078_billing_catalog` and `081_monetize_v2` (Apply pack, weekly AI calls). Web: `/pricing`
 (`apps/web/src/app/pricing`), Settings > Billing and `#billing` (`apps/web/src/figma/rap_billing.tsx`).
 Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 
@@ -22,6 +23,8 @@ Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 | `BILLING_FREE_TEAM_SEATS` | 3 | Organisation members (besides the owner) included free; Extra team seat adds one each. |
 | `BILLING_REFERRAL_MAX_ATTEMPTS` | 8 | Retries of a failed referral credit before it stops and alerts. |
 | `BILLING_FREE_PROPOSALS_MONTHLY` | 20 | Free proposals on freelance projects per month. |
+| `BILLING_FREE_APPLICATIONS_WEEKLY` | 30 | Free job applications per rolling 7 days; beyond it Premium or an Apply pack (402 with `upgrade_url`). |
+| `AI_FREE_CALLS_PER_WEEK` | 1 | Free AI calls per rolling 7 days (any AI action); Premium x5, then AI credits (402 with `upgrade_url`). Applies even with billing off. |
 | `BILLING_SPONSORED_DEFAULT_CPC_CENTS` | 50 | Default max cost per click for sponsored jobs. |
 | `BILLING_REFERRAL_CREDIT_CENTS` | 1000 | Give/get referral credit (Stripe customer balance). |
 | `BILLING_MESSAGE_REFUND_DAYS` | 14 | A messaging credit comes back if there is no reply in this many days. |
@@ -51,16 +54,37 @@ existing subscribers keep their price until it is changed in Stripe.
 | `candidate_database` | 149 / month | Candidate search only |
 | `extra_seat` | 39 / month (quantity) | Team seats |
 | `employer_branding` | 49 / month | Branding entitlement (cover video, testimonials, labelled hub highlight) |
-| `premium_monthly` | 9 / month, 7-day trial once per member | 5x AI allowance, profile insights, Premium badge, priority applicant flag |
+| `premium_monthly` | 9 / month, 7-day trial once per member | 5x weekly AI calls, unlimited job applications, profile insights, Premium badge, priority applicant flag |
 | `premium_yearly` | 79 / year | Same as Premium |
 | `freelancer_plus` | 12 / month | Promoted profile, +80 proposals a month |
 | `proposal_pack_20` / `_80` | 6 / 19 | Proposal credits (12 months) |
 | `profile_boost` | 5 | "Promoted" placement in people search for 7 days |
-| `ai_pack_5/10/25` | 5 / 10 / 25 | 200k / 450k / 1.2M AI tokens used after the monthly allowance (12 months) |
+| `ai_pack_5/10/25` | 5 / 10 / 25 | 200k / 450k / 1.2M AI tokens, paying for AI calls after the free weekly calls (12 months) |
+| `apply_pack_20` | 4.99 | 20 job applications beyond the 30 free a week (12 months) |
 | `verified_badge` | 19, **disabled** | Listed as "not available yet" until a verification provider is chosen |
 
-Free stays real: job search, viewing and applying, posting jobs, profiles, messaging connections, the
-monthly AI allowance (`AI_FREE_MONTHLY_TOKENS`) and 20 freelance proposals a month never need payment.
+Free (owner decision, Nov 2026, replacing the earlier "applying is never paid" rule): job search and
+viewing, 30 job applications a week, posting jobs, profiles, messaging connections, the member directory
+("People you may know"), 1 AI call a week and 20 freelance proposals a month.
+
+- **AI is paid.** Every AI action (assistant, AI resume parsing and review, cover letters drafted by the
+  assistant, quality checks) uses one call of `AI_FREE_CALLS_PER_WEEK` (rolling 7 days, counted in
+  `ai_usage_logs.billing_source = 'weekly'`). Premium multiplies it by 5 (`ai_allowance_multiplier`).
+  Beyond it a call runs only if AI credit tokens cover the reservation, and its real tokens are taken from
+  the packs (`billing_source = 'pack'`). Otherwise the API answers **402** `{detail, code:
+  "AI_ALLOWANCE_USED", upgrade_url: "/pricing?feature=ai"}`. Calls that fail on every provider are not
+  counted; platform work (job enrichment when a job is posted) is `platform` and never uses a member's
+  calls. The platform cap `AI_GLOBAL_DAILY_TOKENS` still answers 429. Capacity and provider limits:
+  [free-tier limits](free-tier-limits.md#ai-providers-can-the-free-chain-carry-the-load).
+- **Applications.** The first `BILLING_FREE_APPLICATIONS_WEEKLY` (30) job applications in a rolling 7 days
+  are free; then Premium (`unlimited_applications` or `premium_badge`) removes the limit, or one Apply
+  pack credit (`application_credits`) is spent per application; otherwise **402** `{code:
+  "APPLICATION_LIMIT", upgrade_url: "/pricing?feature=applications"}`. Invitations and freelance proposals
+  do not count. `GET /applications/me/allowance` drives the "N of 30 free applications left" indicator.
+  Enforced only while `BILLING_ENABLED`.
+- **Directory.** `GET /connections/suggestions` (free): mutual connections, same organisation or previous
+  company, shared skills, public groups and location, with `display_name`; accounts still on the "Member"
+  placeholder name are not suggested. The advanced candidate search (`/billing/candidates`) stays paid.
 
 ## How it works
 
@@ -134,9 +158,14 @@ monthly AI allowance (`AI_FREE_MONTHLY_TOKENS`) and 20 freelance proposals a mon
    only. If it created the endpoint, reveal its signing secret in the Stripe dashboard, put it in Infisical
    as `STRIPE_WEBHOOK_SECRET`, re-render the env and restart the API.
 7. Flip `BILLING_ENABLED=true` (if not already) and restart. Check `/pricing` shows Buy buttons.
-8. Smoke test with a real card on the cheapest item (`profile_boost` or `ai_pack_5`), check Settings >
+8. Read-only check (never charges): `python -m app.scripts.billing_smoke` (or `--from-catalog` without a
+   database). It lists `rap_*` products, checks every active plan's lookup key resolves to a price with the
+   right amount and interval, and that the webhook endpoint is enabled with the billing events. Exit 0 = OK.
+   On 23 Nov 2026 it passed for all 24 products and the webhook; only `rap_apply_pack_20` was missing, as
+   expected until `stripe_sync` runs after migration `081_monetize_v2`.
+9. Smoke test with a real card on the cheapest item (`profile_boost` or `ai_pack_5`), check Settings >
    Billing and the console (Purchases, Revenue), then refund it from the console.
-9. Turn on Stripe emails for successful payments and refunds (Settings > Customer emails).
+10. Turn on Stripe emails for successful payments and refunds (Settings > Customer emails).
 
 To turn billing off again set `BILLING_ENABLED=false` and restart: nothing new can be bought; existing
 subscriptions keep billing in Stripe until cancelled there.
