@@ -1823,3 +1823,73 @@ html {
     width: 100%;
   }
 }
+
+/* Contracts: vertical milestone stepper (Upwork-style). */
+.rap-stepper {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.rap-stepper::before {
+  content: "";
+  position: absolute;
+  left: 38px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--rap-border);
+}
+.rap-step {
+  position: relative;
+  background: var(--rap-surface);
+}
+.rap-step.is-paid,
+.rap-step.is-approved {
+  border-color: var(--rap-success-text);
+}
+
+/* Settings and billing as cards of rows; destructive actions in a red card. */
+.rap-billing > section,
+.rap-danger-card {
+  border: 1px solid var(--rap-border);
+  border-radius: var(--rap-radius-lg);
+  padding: 16px;
+  background: var(--rap-surface);
+}
+.rap-danger-card {
+  border-color: var(--rap-danger-border);
+}
+.rap-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.rap-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface-subtle);
+}
+.rap-stat > span:first-child {
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-stat b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.rap-meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rap-surface-3);
+  overflow: hidden;
+}
+.rap-meter i {
+  display: block;
+  height: 100%;
+  background: var(--rap-primary);
+}

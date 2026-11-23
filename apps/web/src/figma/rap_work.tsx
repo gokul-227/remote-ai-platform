@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { MyBilling } from "./rap_billing";
 import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName } from "./live";
 import {
   Ic,
@@ -28,7 +29,7 @@ export function Work() {
   // Live: contract / freelance roles from /jobs, real saved jobs, proposals submitted as applications.
   const { user } = useAuth();
   const eng = isMember(user);
-  const [tab, setTab] = useState("Best Matches");
+  const [tab, setTab] = useState("Best matches");
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [sel, setSel] = useState<any>(null);
@@ -64,7 +65,7 @@ export function Work() {
   });
   const list = tab.startsWith("Saved")
     ? WORK.filter((w) => saved.has(w.id))
-    : tab === "Most Recent"
+    : tab === "Most recent"
       ? [...WORK].sort((a, b) => +new Date(b.raw.posted_at) - +new Date(a.raw.posted_at))
       : [...WORK].sort((a, b) => (score[b.id] ?? -1) - (score[a.id] ?? -1));
   const toggle = async (id: string) => {
@@ -116,10 +117,10 @@ export function Work() {
           <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-300 px-4">
             <Ic n="search" c="text-slate-500" />
             <input
-              aria-label="Search for jobs"
+              aria-label="Search for projects"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search for jobs"
+              placeholder="Search for projects"
               className="min-w-0 flex-1 outline-none"
             />
           </div>
@@ -130,7 +131,7 @@ export function Work() {
         <div className="mt-5 grid gap-8 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
             <Tabs
-              items={["Best Matches", "Most Recent", "Saved Jobs " + WORK.filter((w) => saved.has(w.id)).length]}
+              items={["Best matches", "Most recent", "Saved projects " + WORK.filter((w) => saved.has(w.id)).length]}
               v={tab}
               set={setTab}
             />
@@ -148,7 +149,7 @@ export function Work() {
                   <p className="text-xs text-slate-500">{w.tm}</p>
                   {eng && (
                     <button
-                      aria-label={saved.has(w.id) ? "Unsave job" : "Save job"}
+                      aria-label={saved.has(w.id) ? "Unsave project" : "Save project"}
                       onClick={(e) => {
                         e.stopPropagation();
                         toggle(w.id);
@@ -195,6 +196,7 @@ export function Work() {
             )}
           </div>
           <aside className="hidden space-y-4 lg:block">
+            {eng && <ProposalCredits />}
             {eng && prof.data && (
               <Card c="rounded-lg">
                 <div className="flex items-center gap-3">
@@ -416,7 +418,7 @@ export function Talent() {
   return (
     <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
-        <h1 className="text-3xl font-light">Find talent</h1>
+        <h1>Find talent</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -649,7 +651,7 @@ export function Contracts() {
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-3xl font-light">Contracts</h1>
+          <h1>Contracts</h1>
           {isMember(user) && (
             <Btn v="primary" icon="plus" onClick={() => setOffer(true)}>
               Send offer
@@ -678,13 +680,13 @@ export function Contracts() {
                   cur?.id === c.id && "bg-slate-50",
                 )}
               >
-                <Lg name={other?.full_name || c.title} s={44} r={8} />
+                <Lg name={other ? displayName(other) : c.title} s={44} r={8} />
                 <div className="flex-1">
                   <p className="font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
                   <p className="text-sm text-slate-500">
-                    {other?.full_name || "—"} - {c.status.charAt(0) + c.status.slice(1).toLowerCase()}
+                    {other ? displayName(other) : "—"} - {c.status.charAt(0) + c.status.slice(1).toLowerCase()}
                   </p>
                 </div>
                 <div className="hidden w-48 md:block">
@@ -712,7 +714,7 @@ export function Contracts() {
                 </Tag>
                 <h2 className="mt-2 text-2xl font-semibold">{cur.title}</h2>
                 <p className="text-sm text-slate-500">
-                  {isClient ? `Professional ${cur.worker?.full_name || ""}` : `Client ${cur.client?.full_name || ""}`}
+                  {isClient ? `Professional ${displayName(cur.worker)}` : `Client ${displayName(cur.client)}`}
                   {cur.start_date ? ` - Started ${new Date(cur.start_date).toLocaleDateString()}` : ""}
                 </p>
               </div>
@@ -778,66 +780,72 @@ export function Contracts() {
                       )}
                     </div>
                   )}
-                  {(cur.milestones || []).map((m: any, i: number) => {
-                    const label = MS_LABEL[m.status] || m.status;
-                    const pct =
-                      { PENDING: 0, IN_PROGRESS: 40, DELIVERED: 70, APPROVED: 90, PAID: 100 }[m.status as string] ?? 0;
-                    const live = cur.status === "ACTIVE";
-                    return (
-                      <div
-                        key={m.id}
-                        className="mb-3 flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 p-4"
-                      >
-                        <span
+                  <ol className="rap-stepper" aria-label="Milestones">
+                    {(cur.milestones || []).map((m: any, i: number) => {
+                      const label = MS_LABEL[m.status] || m.status;
+                      const pct =
+                        { PENDING: 0, IN_PROGRESS: 40, DELIVERED: 70, APPROVED: 90, PAID: 100 }[m.status as string] ??
+                        0;
+                      const live = cur.status === "ACTIVE";
+                      return (
+                        <li
+                          key={m.id}
                           className={cx(
-                            "flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold",
-                            m.status === "PAID"
-                              ? "bg-emerald-100 text-emerald-700"
-                              : m.status === "DELIVERED"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-slate-100 text-slate-500",
+                            "rap-step mb-3 flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 p-4",
+                            `is-${String(m.status).toLowerCase()}`,
                           )}
                         >
-                          {m.status === "PAID" ? <Ic n="check" s={16} /> : i + 1}
-                        </span>
-                        <div className="min-w-[200px] flex-1">
-                          <p className="font-semibold">{m.title}</p>
-                          <div className="mt-1 max-w-xs">
-                            <Bar v={pct} c={m.status === "PAID" ? "bg-emerald-500" : "bg-amber-500"} />
+                          <span
+                            className={cx(
+                              "flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold",
+                              m.status === "PAID"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : m.status === "DELIVERED"
+                                  ? "bg-amber-100 text-amber-700"
+                                  : "bg-slate-100 text-slate-500",
+                            )}
+                          >
+                            {m.status === "PAID" ? <Ic n="check" s={16} /> : i + 1}
+                          </span>
+                          <div className="min-w-[200px] flex-1">
+                            <p className="font-semibold">{m.title}</p>
+                            <div className="mt-1 max-w-xs">
+                              <Bar v={pct} c={m.status === "PAID" ? "bg-emerald-500" : "bg-amber-500"} />
+                            </div>
+                            {m.due_date && (
+                              <p className="mt-1 text-xs text-slate-500">
+                                Due {new Date(m.due_date).toLocaleDateString()}
+                              </p>
+                            )}
                           </div>
-                          {m.due_date && (
-                            <p className="mt-1 text-xs text-slate-500">
-                              Due {new Date(m.due_date).toLocaleDateString()}
-                            </p>
+                          <Tag t={m.status === "PAID" ? "primary" : m.status === "DELIVERED" ? "amber" : "gray"}>
+                            {label}
+                          </Tag>
+                          <p className="w-20 text-right font-semibold">{money(m.amount, cur.currency)}</p>
+                          {live && !isClient && m.status === "PENDING" && (
+                            <Btn v="outline" sm onClick={() => setMs(m, "IN_PROGRESS", "Milestone started")}>
+                              Start
+                            </Btn>
                           )}
-                        </div>
-                        <Tag t={m.status === "PAID" ? "primary" : m.status === "DELIVERED" ? "amber" : "gray"}>
-                          {label}
-                        </Tag>
-                        <p className="w-20 text-right font-semibold">{money(m.amount, cur.currency)}</p>
-                        {live && !isClient && m.status === "PENDING" && (
-                          <Btn v="outline" sm onClick={() => setMs(m, "IN_PROGRESS", "Milestone started")}>
-                            Start
-                          </Btn>
-                        )}
-                        {live && !isClient && m.status === "IN_PROGRESS" && (
-                          <Btn v="primary" sm onClick={() => setMs(m, "DELIVERED", "Delivered for review")}>
-                            Submit for review
-                          </Btn>
-                        )}
-                        {live && isClient && m.status === "DELIVERED" && (
-                          <>
-                            <Btn v="line" sm onClick={() => setMs(m, "IN_PROGRESS", "Changes requested")}>
-                              Request changes
+                          {live && !isClient && m.status === "IN_PROGRESS" && (
+                            <Btn v="primary" sm onClick={() => setMs(m, "DELIVERED", "Delivered for review")}>
+                              Submit for review
                             </Btn>
-                            <Btn v="primary" sm onClick={() => setMs(m, "APPROVED", "Milestone approved")}>
-                              Approve
-                            </Btn>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
+                          )}
+                          {live && isClient && m.status === "DELIVERED" && (
+                            <>
+                              <Btn v="line" sm onClick={() => setMs(m, "IN_PROGRESS", "Changes requested")}>
+                                Request changes
+                              </Btn>
+                              <Btn v="primary" sm onClick={() => setMs(m, "APPROVED", "Milestone approved")}>
+                                Approve
+                              </Btn>
+                            </>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
                   {!(cur.milestones || []).length && (
                     <p className="text-sm text-slate-500">This contract has no milestones.</p>
                   )}
@@ -1001,7 +1009,7 @@ function PaymentsView({ company }: { company: boolean }) {
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-3xl font-light">{company ? "Payments and escrow" : "Earnings and payments"}</h1>
+          <h1>{company ? "Payments and escrow" : "Earnings and payments"}</h1>
         </div>
         <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
           {stats.map((s: any) => (
@@ -1176,7 +1184,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4">
-          <h1 className="text-3xl font-light">Proposals &amp; offers</h1>
+          <h1>Proposals &amp; offers</h1>
           <p className="text-sm text-slate-500">
             Respond to task offers, track the offers you’ve sent, submit work for review and build your reputation.
           </p>
@@ -1497,5 +1505,34 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>
+  );
+}
+
+/** Upwork-style credits card: proposals left this month, from /billing/me. */
+function ProposalCredits() {
+  const me = useApi<MyBilling>("/billing/me");
+  const p = me.data?.balances?.proposals;
+  if (!p) return null;
+  const used = Math.max(0, p.included_monthly - p.monthly_remaining);
+  return (
+    <Card c="rounded-lg">
+      <p className="text-sm text-slate-500">Proposal credits</p>
+      <p className="text-2xl font-bold tabular-nums">{p.available}</p>
+      <p className="text-xs text-slate-500">
+        {p.monthly_remaining} of {p.included_monthly} monthly left
+        {p.pack_remaining ? ` · ${p.pack_remaining} from packs` : ""}
+      </p>
+      <div className="mt-2">
+        <Bar v={p.included_monthly ? (used / p.included_monthly) * 100 : 0} c="bg-brand" />
+      </div>
+      <div className="mt-3 flex gap-3 text-sm font-semibold">
+        <button className="text-link" onClick={() => goRoute("billing")}>
+          View details
+        </button>
+        <button className="text-link" onClick={() => goRoute("billing")}>
+          Buy more
+        </button>
+      </div>
+    </Card>
   );
 }
