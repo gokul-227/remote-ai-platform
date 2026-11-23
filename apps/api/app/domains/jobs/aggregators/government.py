@@ -44,6 +44,7 @@ from app.domains.jobs.aggregators import robots
 from app.domains.jobs.aggregators.base import (
     SourceDisabledError,
     SourceFetchError,
+    request_with_retry,
     require_list,
 )
 from app.domains.jobs.aggregators.public_boards import _Board
@@ -120,13 +121,15 @@ class BundesagenturAggregator(_Board):
         out: list[JobPostCreate] = []
         seen: set[str] = set()
         requests = 0
-        try:
-            async with _client(headers={"X-API-Key": settings.BUNDESAGENTUR_API_KEY}) as c:
-                while queue and requests < settings.BUNDESAGENTUR_MAX_PAGES:
-                    if len(out) >= limit or self.out_of_time():
-                        break
-                    part = queue[0]
-                    r = await c.get(
+        async with _client(headers={"X-API-Key": settings.BUNDESAGENTUR_API_KEY}) as c:
+            while queue and requests < settings.BUNDESAGENTUR_MAX_PAGES:
+                if len(out) >= limit or self.out_of_time():
+                    break
+                part = queue[0]
+                try:
+                    r = await request_with_retry(
+                        c,
+                        "GET",
                         self.url,
                         params={"angebotsart": 1, "size": self.PAGE, "page": page, **part},
                     )
@@ -136,29 +139,35 @@ class BundesagenturAggregator(_Board):
                     items = payload.get("stellenangebote") or payload.get("ergebnisliste") or []
                     if not isinstance(items, list):
                         raise SourceFetchError("payload is not a list")
-                    for it in items:
-                        ref = str(it.get("refnr") or it.get("referenznummer") or "")
-                        if ref in seen:
-                            continue
-                        seen.add(ref)
-                        job = self._from(it)
-                        if job:
-                            out.append(job)
+                except Exception as exc:
+                    # Keep what was read; the checkpoint resumes at this page.
+                    self.page_failed(exc, len(out))
+                    break
+                for it in items:
+                    if not isinstance(it, dict):
+                        self.note_invalid(TypeError("record"))
+                        continue
+                    ref = str(it.get("refnr") or it.get("referenznummer") or "")
+                    if ref in seen:
+                        continue
+                    seen.add(ref)
+                    job = self.safe_parse(self._from, it)
+                    if job:
+                        out.append(job)
+                try:
                     total = int(payload.get("maxErgebnisse") or 0)
-                    if page == 1 and total > self.CAP:
-                        children = self._children(part, payload.get("facetten"))
-                        if children:
-                            queue[0:1] = children
-                            continue
-                    if len(items) < self.PAGE or page * self.PAGE >= min(total, self.CAP):
-                        queue.pop(0)
-                        page = 1
-                    else:
-                        page += 1
-        except (SourceFetchError, SourceDisabledError):
-            raise
-        except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
+                except (TypeError, ValueError):
+                    total = 0
+                if page == 1 and total > self.CAP:
+                    children = self._children(part, payload.get("facetten"))
+                    if children:
+                        queue[0:1] = children
+                        continue
+                if len(items) < self.PAGE or page * self.PAGE >= min(total, self.CAP):
+                    queue.pop(0)
+                    page = 1
+                else:
+                    page += 1
         if queue:
             self.next_cursor = {"queue": queue, "page": page, "sweep_started": started_raw}
         else:
@@ -226,18 +235,21 @@ class JobTechAggregator(_Board):
         out: list[JobPostCreate] = []
         seen: set[str] = set()
         requests = 0
-        try:
-            async with _client(headers={"Accept": "application/json"}) as c:
-                while windows and requests < settings.JOBTECH_MAX_PAGES:
-                    if len(out) >= limit or self.out_of_time():
-                        break
-                    after, before = windows[0]
-                    a = datetime.strptime(after, self.FMT)
-                    b = datetime.strptime(before, self.FMT)
-                    offset = 0
-                    split = False
-                    while offset <= self.CAP:
-                        r = await c.get(
+        failed = False
+        async with _client(headers={"Accept": "application/json"}) as c:
+            while windows and requests < settings.JOBTECH_MAX_PAGES and not failed:
+                if len(out) >= limit or self.out_of_time():
+                    break
+                after, before = windows[0]
+                a = datetime.strptime(after, self.FMT)
+                b = datetime.strptime(before, self.FMT)
+                offset = 0
+                split = False
+                while offset <= self.CAP:
+                    try:
+                        r = await request_with_retry(
+                            c,
+                            "GET",
                             self.url,
                             params={
                                 "published-after": after,
@@ -252,32 +264,36 @@ class JobTechAggregator(_Board):
                         payload = r.json()
                         hits = require_list(payload, "hits")
                         total = int((payload.get("total") or {}).get("value") or 0)
-                        if (
+                    except Exception as exc:
+                        # Keep what was read; the window is read again next run.
+                        self.page_failed(exc, len(out))
+                        failed = True
+                        break
+                    if (
                             offset == 0
-                            and total > self.CAP + self.PAGE
-                            and b - a > timedelta(hours=1)
-                        ):
-                            mid = (a + (b - a) / 2).strftime(self.FMT)
-                            windows[0:1] = [[mid, before], [after, mid]]
-                            split = True
-                            break
-                        for it in hits:
-                            key = str(it.get("id"))
-                            if key in seen:
-                                continue
-                            seen.add(key)
-                            job = self._from(it)
-                            if job:
-                                out.append(job)
-                        offset += self.PAGE
-                        if len(hits) < self.PAGE or offset >= total:
-                            break
-                    if not split:
-                        windows.pop(0)
-        except SourceFetchError:
-            raise
-        except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
+                        and total > self.CAP + self.PAGE
+                        and b - a > timedelta(hours=1)
+                    ):
+                        mid = (a + (b - a) / 2).strftime(self.FMT)
+                        windows[0:1] = [[mid, before], [after, mid]]
+                        split = True
+                        break
+                    for it in hits:
+                        if not isinstance(it, dict):
+                            self.note_invalid(TypeError("record"))
+                            continue
+                        key = str(it.get("id"))
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        job = self.safe_parse(self._from, it)
+                        if job:
+                            out.append(job)
+                    offset += self.PAGE
+                    if len(hits) < self.PAGE or offset >= total:
+                        break
+                if not split and not failed:
+                    windows.pop(0)
         if windows:
             self.next_cursor = {"windows": windows, "sweep_started": started_raw}
         else:
@@ -339,37 +355,44 @@ class NAVAggregator(_Board):
             page_id, walk_started, done_raw = None, now.isoformat(), None
         latest: dict[str, dict[str, Any]] = {}
         caught_up = False
-        try:
-            async with _client() as c:
+        async with _client() as c:
+            try:
                 auth = {"Authorization": f"Bearer {await self._token(c)}"}
-                url = f"{self.base}/api/v1/feed/{page_id}" if page_id else f"{self.base}/api/v1/feed"
-                for _ in range(settings.NAV_MAX_PAGES):
-                    r = await c.get(url, headers=auth)
+            except Exception as exc:
+                self.page_failed(exc, 0)
+            url = f"{self.base}/api/v1/feed/{page_id}" if page_id else f"{self.base}/api/v1/feed"
+            for _ in range(settings.NAV_MAX_PAGES):
+                try:
+                    r = await request_with_retry(c, "GET", url, headers=auth)
                     r.raise_for_status()
                     feed = r.json()
-                    for it in require_list(feed, "items"):
-                        entry = it.get("_feed_entry") or {}
-                        key = str(entry.get("uuid") or it.get("id") or "")
-                        if key:
-                            latest.pop(key, None)  # the latest entry of an ad wins
-                            latest[key] = it
-                    page_id = feed.get("id") or page_id
-                    nxt = feed.get("next_id")
-                    if not nxt:
-                        caught_up = True
-                        break
-                    page_id = nxt
-                    url = f"{self.base}/api/v1/feed/{nxt}"
-                    if self.out_of_time() or len(latest) >= limit:
-                        break
-        except SourceFetchError:
-            raise
-        except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
+                    items = require_list(feed, "items")
+                except Exception as exc:
+                    # Keep the pages read; the checkpoint resumes at this page.
+                    self.page_failed(exc, len(latest))
+                    break
+                for it in items:
+                    if not isinstance(it, dict):
+                        self.note_invalid(TypeError("record"))
+                        continue
+                    entry = it.get("_feed_entry") or {}
+                    key = str(entry.get("uuid") or it.get("id") or "")
+                    if key:
+                        latest.pop(key, None)  # the latest entry of an ad wins
+                        latest[key] = it
+                page_id = feed.get("id") or page_id
+                nxt = feed.get("next_id")
+                if not nxt:
+                    caught_up = True
+                    break
+                page_id = nxt
+                url = f"{self.base}/api/v1/feed/{nxt}"
+                if self.out_of_time() or len(latest) >= limit:
+                    break
         out: list[JobPostCreate] = []
         for key, it in latest.items():
             if (it.get("_feed_entry") or {}).get("status") == "ACTIVE":
-                job = self._from(it)
+                job = self.safe_parse(self._from, it)
                 if job:
                     out.append(job)
             else:
@@ -432,6 +455,7 @@ class FranceTravailAggregator(_Incremental):
         started = datetime.now(UTC)
         fmt = "%Y-%m-%dT%H:%M:%SZ"
         out: list[JobPostCreate] = []
+        parts: list[dict[str, str]] = [{}]
         try:
             async with _client() as c:
                 t = await c.post(
@@ -448,14 +472,15 @@ class FranceTravailAggregator(_Incremental):
                 auth = {"Authorization": f"Bearer {t.json()['access_token']}"}
                 # One query reaches 3,150 results (range <= 3149): a busier window
                 # is read per département instead.
-                parts: list[dict[str, str]] = [{}]
                 requests = 0
                 while parts and requests < settings.FRANCE_TRAVAIL_MAX_PAGES:
                     part = parts.pop(0)
                     for page in range(21):
                         if len(out) >= limit or self.out_of_time():
                             break
-                        r = await c.get(
+                        r = await request_with_retry(
+                            c,
+                            "GET",
                             self.url,
                             headers=auth,
                             params={
@@ -476,16 +501,22 @@ class FranceTravailAggregator(_Incremental):
                             break
                         items = require_list(r.json(), "resultats")
                         for it in items:
-                            job = self._from(it)
+                            job = self.safe_parse(self._from, it)
                             if job:
                                 out.append(job)
                         if len(items) < 150:
                             break
-        except (SourceFetchError, SourceDisabledError):
+        except SourceDisabledError:
             raise
         except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
-        if not parts and not self.out_of_time() and len(out) < limit:
+            # Keep what was read; the window is not advanced, so it is read again.
+            self.page_failed(exc, len(out))
+        if (
+            self.partial_error is None
+            and not parts
+            and not self.out_of_time()
+            and len(out) < limit
+        ):
             self.mark(started)  # else the next run reads the same window again
         return out[:limit]
 
