@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Av, Btn, Card, Tag } from "./rap_kit";
+import { Av, Btn, Card } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, displayName } from "./live";
@@ -34,30 +34,37 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
     <Card c="rounded-lg" p={false}>
       <p className="p-4 font-bold">People you may know</p>
       {list.loading && !list.data && <p className="border-t border-slate-100 p-4 text-sm text-slate-500">Loading…</p>}
-      {people.map((p) => (
-        <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-          <Av name={displayName(p)} s={48} />
-          <div className="min-w-0 flex-1">
-            <button
-              className="font-bold hover:underline"
-              onClick={() => p.engineer_profile_id && goRoute(`engineer/${encodeURIComponent(p.engineer_profile_id)}`)}
-            >
-              {displayName(p)}
-            </button>
-            {p.headline && <p className="truncate text-sm text-slate-500">{p.headline}</p>}
-            <div className="mt-1 flex flex-wrap gap-1">
-              {p.reasons.map((r) => (
-                <Tag key={r} v="gray">
-                  {r}
-                </Tag>
-              ))}
-            </div>
-          </div>
-          <Btn v={sent[p.id] ? "gray" : "outline"} sm onClick={() => !sent[p.id] && connect(p.id)}>
-            {sent[p.id] ? "Requested" : "Connect"}
-          </Btn>
+      {people.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 border-t border-slate-100 p-4 sm:grid-cols-3 xl:grid-cols-4">
+          {people.map((p) => {
+            const open = () =>
+              p.engineer_profile_id && goRoute(`engineer/${encodeURIComponent(p.engineer_profile_id)}`);
+            return (
+              <article
+                key={p.id}
+                className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-surface text-center"
+              >
+                <div className="h-14 bg-gradient-to-r from-[var(--rap-primary-soft)] to-[var(--rap-surface-3)]" />
+                <button onClick={open} className="-mt-10 self-center rounded-full border-4 border-surface">
+                  <Av name={displayName(p)} s={80} />
+                </button>
+                <div className="flex flex-1 flex-col px-3 pb-3 pt-2">
+                  <button className="font-semibold leading-tight hover:underline" onClick={open}>
+                    {displayName(p)}
+                  </button>
+                  {p.headline && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{p.headline}</p>}
+                  {p.reasons[0] && <p className="mt-2 text-xs text-slate-500">{p.reasons[0]}</p>}
+                  <div className="mt-auto pt-3">
+                    <Btn full v={sent[p.id] ? "gray" : "outline"} sm onClick={() => !sent[p.id] && connect(p.id)}>
+                      {sent[p.id] ? "Requested" : "Connect"}
+                    </Btn>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      ))}
+      )}
       {!list.loading && !people.length && (
         <div className="border-t border-slate-100 p-4 text-sm text-slate-500">
           <p>
