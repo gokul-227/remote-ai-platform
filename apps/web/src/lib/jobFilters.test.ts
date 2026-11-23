@@ -5,7 +5,6 @@ import {
   clearAll,
   describe as describeFilters,
   facetCount,
-  filterEnabled,
   parseFilters,
   toApiParams,
   toQueryString,
@@ -61,11 +60,17 @@ describe("job filter URL state", () => {
     expect(facetCount(facets, "has_salary", true)).toBe(3);
     expect(facetCount(undefined, "workplace", "remote")).toBeUndefined();
   });
-  it("keeps not-yet-supported filters in the URL but out of API calls until flagged on", () => {
-    const f = parseFilters("title=Designer&few_applicants=true&workplace=remote");
-    expect(toApiParams(f)).toEqual({ workplace: ["remote"] });
-    expect(filterEnabled("title", "title,benefits")).toBe(true);
-    expect(filterEnabled("in_network", "all")).toBe(true);
-    expect(filterEnabled("in_network", "")).toBe(false);
+  it("sends title, benefits, applicant-count and network filters to /jobs", () => {
+    const f = parseFilters("title=Designer&benefits=medical&few_applicants=true&in_network=true&workplace=remote");
+    expect(toApiParams(f)).toEqual({
+      few_applicants: "true",
+      in_network: "true",
+      workplace: ["remote"],
+      title: ["Designer"],
+      benefits: ["medical"],
+    });
+    expect(chips(f).map((c) => c.label)).toEqual(
+      expect.arrayContaining(["Designer", "Medical insurance", "Under 10 applicants", "In your network"]),
+    );
   });
 });
