@@ -190,22 +190,24 @@ select:focus-visible {
   outline: 3px solid var(--rap-focus);
   outline-offset: 3px;
 }
-h1 {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.5px;
-}
-h2 {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.2px;
-}
-h3 {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
+/* In the base layer so a component's own text-* utility wins (Facebook scale: 24 / 20 / 17). */
+@layer base {
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.3px;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
 }
 p {
   line-height: 1.5;
@@ -2587,18 +2589,6 @@ body[class] {
   font-size: 15px;
   line-height: 1.34;
   color: var(--rap-text);
-}
-.rap-content h1 {
-  font-size: 24px;
-  font-weight: 700;
-}
-.rap-content h2 {
-  font-size: 20px;
-  font-weight: 700;
-}
-.rap-content h3 {
-  font-size: 17px;
-  font-weight: 600;
 }
 
 /* Tighter spacing everywhere (Facebook uses 16 px gutters). */
