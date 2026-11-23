@@ -7,6 +7,7 @@ from auth_support import token_for
 from conftest import TestingSessionLocal
 from httpx import AsyncClient
 
+from app.core.config import settings
 from app.domains.auth.models import User, UserRole
 
 
@@ -104,10 +105,11 @@ async def test_usage_page_reports_counts_and_limits_to_staff_only(client: AsyncC
     member = await _headers(UserRole.ENGINEER)
     assert (await client.get("/api/v1/admin/usage", headers=member)).status_code == 403
     body = (await client.get("/api/v1/admin/usage", headers=admin)).json()
-    assert body["limits"]["database_bytes"] == 500 * 1024 * 1024
+    assert body["limits"]["database_bytes"] == settings.COST_DB_LIMIT_MB * 1024 * 1024
     assert body["users_total"] >= 2
     assert isinstance(body["jobs_by_source"], dict)
-    assert "Resend (all emails incl. sign-in codes)" in body["dashboards"]
+    assert "Brevo (all emails incl. sign-in codes)" in body["dashboards"]
+    assert not any(x in " ".join(body["dashboards"]) for x in ("Supabase", "Render", "Upstash", "Sentry"))
 
 
 @pytest.mark.asyncio

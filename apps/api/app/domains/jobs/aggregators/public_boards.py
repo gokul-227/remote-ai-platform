@@ -15,6 +15,7 @@ import re
 from datetime import UTC, datetime
 
 import httpx
+from pydantic import ValidationError
 
 from app.core.config import settings
 from app.domains.jobs.aggregators import robots
@@ -23,6 +24,8 @@ from app.domains.jobs.aggregators.base import (
     BaseAggregator,
     SourceDisabledError,
     SourceFetchError,
+    fetch_reason,
+    get_with_retry,
     parse_posted_at,
     require_list,
 )
@@ -54,7 +57,9 @@ def _shard(boards: list[str], now: datetime | None = None) -> list[str]:
 def _workplace(value: object) -> str | None:
     """A board's structured workplace type (Lever/Ashby workplaceType)."""
     key = str(value or "").lower().replace("-", "").replace("_", "").replace(" ", "")
-    return {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "inoffice": "onsite"}.get(key)
+    return {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "inoffice": "onsite"}.get(
+        key
+    )
 
 
 class _Board(BaseAggregator):
@@ -117,24 +122,32 @@ class _Board(BaseAggregator):
         location = self.clean_text(location) or "Not specified"
         low, high, currency = salary
         # Column limits (VARCHAR 255): multi-city locations can be far longer.
-        return JobPostCreate(
-            title=title[:255],
-            description=description,
-            company_name=(self.clean_text(company) or "Unknown Company")[:255],
-            location=location if len(location) <= 255 else location[:252].rsplit(",", 1)[0] + "…",
-            is_remote=_remote(location, title) if remote is None else remote,
-            job_type=self.normalize_job_type(job_type),
-            skills=self.extract_skills(f"{title} {' '.join(tags or [])} {description}"),
-            external_id=f"{self.source_name.lower()}_{ext_id}"[:255],
-            external_url=url,
-            source=self.source_name,
-            salary_min=low,
-            salary_max=high,
-            salary_period="year" if low or high else None,
-            currency=(currency or "USD")[:3],
-            posted_at=parse_posted_at(posted_at),
-            workplace_type=_workplace(workplace),
-        )
+        try:
+            return JobPostCreate(
+                title=title[:255],
+                description=description,
+                company_name=(self.clean_text(company) or "Unknown Company")[:255],
+                location=location
+                if len(location) <= 255
+                else location[:252].rsplit(",", 1)[0] + "…",
+                is_remote=_remote(location, title) if remote is None else remote,
+                job_type=self.normalize_job_type(job_type),
+                skills=self.extract_skills(f"{title} {' '.join(tags or [])} {description}"),
+                external_id=f"{self.source_name.lower()}_{ext_id}"[:255],
+                external_url=url,
+                source=self.source_name,
+                salary_min=low,
+                salary_max=high,
+                salary_period="year" if low or high else None,
+                currency=(currency or "USD")[:3],
+                posted_at=parse_posted_at(posted_at),
+                workplace_type=_workplace(workplace),
+            )
+        except ValidationError:
+            # One malformed posting (e.g. a one-letter title) is skipped and
+            # counted; it never fails the whole source.
+            self.invalid += 1
+            return None
 
     async def _many(self, boards: list[str], fetch, limit: int) -> list[JobPostCreate]:
         """Fetch boards concurrently; one bad board never fails the whole source."""
@@ -247,7 +260,9 @@ class LeverAggregator(_Board):
                     description=it.get("descriptionPlain") or it.get("description") or "",
                     location=cat.get("location"),
                     job_type=cat.get("commitment"),
-                    remote=(it.get("workplaceType") == "remote") if it.get("workplaceType") else None,
+                    remote=(it.get("workplaceType") == "remote")
+                    if it.get("workplaceType")
+                    else None,
                     workplace=it.get("workplaceType"),
                     tags=[cat.get("team") or ""],
                     posted_at=it.get("createdAt"),
@@ -462,8 +477,12 @@ async def _cursor_jobs(url: str, limit: int, page_size: int) -> list[dict]:
                 params: dict[str, str | int] = {size_key: min(page_size, limit)}
                 if cursor:
                     params["cursor"] = cursor
-                response = await client.get(url, params=params)
-                response.raise_for_status()
+                try:
+                    response = await get_with_retry(client, url, params=params)
+                except Exception:
+                    if items:  # keep the pages already read; the feed is newest first
+                        break
+                    raise
                 payload = response.json()
                 batch = require_list(payload, "jobs")
                 if not batch:
@@ -479,7 +498,7 @@ async def _cursor_jobs(url: str, limit: int, page_size: int) -> list[dict]:
     except SourceFetchError:
         raise
     except Exception as exc:
-        raise SourceFetchError(type(exc).__name__) from exc
+        raise SourceFetchError(fetch_reason(exc)) from exc
     return items[:limit]
 
 

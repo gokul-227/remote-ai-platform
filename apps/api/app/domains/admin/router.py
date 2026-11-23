@@ -73,6 +73,69 @@ async def get_platform_stats(
     return await service.get_platform_stats()
 
 
+@router.get("/kpis")
+async def get_dashboard_kpis(
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Dashboard KPI cards: users, sign-ups, live jobs, imports, revenue,
+    subscriptions, posts and AI usage. Each figure is independent: one failing
+    probe returns null for that card instead of failing the page."""
+    from datetime import timedelta
+
+    from app.domains.billing.models import Invoice, Purchase, Subscription
+    from app.domains.social.models import Post
+    from app.domains.tasks.models import TaskRun
+    from app.domains.tasks.service import TASK_IMPORT_SOURCE
+
+    now = datetime.now(UTC)
+    day, week, month = now - timedelta(days=1), now - timedelta(days=7), now - timedelta(days=30)
+
+    async def one(stmt) -> int | None:  # noqa: ANN001
+        try:
+            return int(await db.scalar(stmt) or 0)
+        except Exception:
+            await db.rollback()
+            return None
+
+    def count(model, *where) -> object:  # noqa: ANN001
+        return select(func.count()).select_from(model).where(*where)
+
+    imports = (TaskRun.task_name == TASK_IMPORT_SOURCE, TaskRun.created_at >= day)
+    purchases = await one(
+        select(func.coalesce(func.sum(Purchase.amount_total), 0)).where(
+            Purchase.paid_at >= month, Purchase.status.in_(["paid", "partially_refunded"])
+        )
+    )
+    invoices = await one(
+        select(func.coalesce(func.sum(Invoice.amount_paid), 0)).where(Invoice.created_at >= month)
+    )
+    return {
+        "users": await one(count(User)),
+        "signups_24h": await one(count(User, User.created_at >= day)),
+        "signups_7d": await one(count(User, User.created_at >= week)),
+        "jobs_live": await one(count(JobPost, JobPost.is_active.is_(True))),
+        "imports_ok_24h": await one(count(TaskRun, *imports, TaskRun.status == "SUCCEEDED")),
+        "imports_failed_24h": await one(
+            count(TaskRun, *imports, TaskRun.status.in_(["DEAD", "RETRYING", "FAILED"]))
+        ),
+        "revenue_30d_cents": (
+            None if purchases is None or invoices is None else purchases + invoices
+        ),
+        "subscriptions_active": await one(
+            count(Subscription, Subscription.status.in_(["active", "trialing"]))
+        ),
+        "posts": await one(count(Post)),
+        "posts_24h": await one(count(Post, Post.created_at >= day)),
+        "ai_tokens_24h": await one(
+            select(func.coalesce(func.sum(AIUsageLog.total_tokens), 0)).where(
+                AIUsageLog.created_at >= day
+            )
+        ),
+        "ai_calls_24h": await one(count(AIUsageLog, AIUsageLog.created_at >= day)),
+    }
+
+
 @router.get("/sync-logs", response_model=list[ApiSyncLogResponse])
 async def get_sync_logs(
     limit: int = Query(50, ge=1, le=200),
@@ -583,13 +646,13 @@ async def _check_minio() -> ServiceHealthStatus:
         # connection room to actually succeed.
         await asyncio.wait_for(asyncio.to_thread(_storage_ping), timeout=8.0)
         return ServiceHealthStatus(
-            service=f"Object Storage ({settings.STORAGE_PROVIDER.upper()})",
+            service=_storage_label(),
             status="OPERATIONAL",
             latency_ms=round((time.monotonic() - started) * 1000, 1),
         )
     except Exception:
         return ServiceHealthStatus(
-            service=f"Object Storage ({settings.STORAGE_PROVIDER.upper()})",
+            service=_storage_label(),
             status="DOWN",
             latency_ms=round((time.monotonic() - started) * 1000, 1),
         )
@@ -617,12 +680,140 @@ async def _check_supabase_auth() -> ServiceHealthStatus:
         )
 
 
+async def _check_brevo() -> ServiceHealthStatus:
+    """Brevo's account endpoint with the API key; DISABLED when email is not Brevo."""
+    started = time.monotonic()
+    name = "Brevo (email)"
+    if not settings.BREVO_API_KEY:
+        return ServiceHealthStatus(service=name, status="DISABLED", latency_ms=0.0)
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as client:
+            resp = await client.get(
+                "https://api.brevo.com/v3/account", headers={"api-key": settings.BREVO_API_KEY}
+            )
+        status_ = "OPERATIONAL" if resp.status_code == 200 else "DOWN"
+    except Exception:
+        status_ = "DOWN"
+    return ServiceHealthStatus(
+        service=name, status=status_, latency_ms=round((time.monotonic() - started) * 1000, 1)
+    )
+
+
+def _storage_label() -> str:
+    if settings.OCI_S3_ENDPOINT:
+        return "Oracle Object Storage"
+    return f"Object Storage ({settings.STORAGE_PROVIDER.upper()})"
+
+
+async def _check_workos_auth() -> ServiceHealthStatus:
+    """WorkOS AuthKit's JWKS: what the API needs to verify staff and member sign-ins."""
+    started = time.monotonic()
+    name = "WorkOS AuthKit"
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as client:
+            resp = await client.get(settings.WORKOS_JWKS_URL)
+        healthy = resp.status_code == 200 and bool(resp.json().get("keys"))
+        status_ = "OPERATIONAL" if healthy else "DOWN"
+    except Exception:
+        status_ = "DOWN"
+    return ServiceHealthStatus(
+        service=name, status=status_, latency_ms=round((time.monotonic() - started) * 1000, 1)
+    )
+
+
+# Containers of the production compose stack the API can reach on the internal
+# network (infra/docker/docker-compose.prod.yml). Worker and scheduler have no
+# HTTP port: their PostgreSQL heartbeats stand in for a probe.
+DEPLOY_PROBES: tuple[tuple[str, str], ...] = (
+    ("web", "http://web:3000/api/version"),
+    ("admin", "http://admin:8080/"),
+    ("caddy", "http://caddy:80/"),
+)
+
+
+@router.get("/deploy/status")
+async def get_deploy_status(
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Read-only deploy view: the live git SHAs (API and web) and per-container
+    health. Used by `/rap deploy status` and the console's System status."""
+    from app.domains.tasks.service import TaskService
+
+    async def probe(name: str, url: str) -> dict:
+        started = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=2.0, follow_redirects=False) as client:
+                resp = await client.get(url)
+            body: dict = {}
+            if "json" in resp.headers.get("content-type", ""):
+                try:
+                    body = resp.json() if isinstance(resp.json(), dict) else {}
+                except ValueError:
+                    body = {}
+            healthy = resp.status_code < 500
+            return {
+                "name": name,
+                "status": "healthy" if healthy else "unhealthy",
+                "detail": f"HTTP {resp.status_code}",
+                "git_sha": body.get("git_sha") or body.get("sha") or body.get("commit"),
+                "latency_ms": round((time.monotonic() - started) * 1000, 1),
+            }
+        except Exception as exc:
+            return {
+                "name": name,
+                "status": "unreachable",
+                "detail": type(exc).__name__,
+                "git_sha": None,
+                "latency_ms": round((time.monotonic() - started) * 1000, 1),
+            }
+
+    pg, rd, *http = await asyncio.gather(
+        asyncio.wait_for(_check_postgres(db), timeout=3.0),
+        asyncio.wait_for(_check_redis(), timeout=3.0),
+        *(probe(n, u) for n, u in DEPLOY_PROBES),
+        return_exceptions=True,
+    )
+    containers: list[dict] = [
+        {
+            "name": "api",
+            "status": "healthy",
+            "detail": "answering this request",
+            "git_sha": settings.GIT_SHA,
+        },
+    ]
+    for name, res in (("postgres", pg), ("redis", rd)):
+        ok = isinstance(res, ServiceHealthStatus) and res.status == "OPERATIONAL"
+        containers.append({"name": name, "status": "healthy" if ok else "unhealthy"})
+    containers += [r for r in http if isinstance(r, dict)]
+    try:
+        liveness = await TaskService(db).liveness()
+    except Exception:
+        liveness = {}
+    for kind in ("worker", "scheduler"):
+        live = liveness.get(kind) or {}
+        fresh = int(live.get("fresh", 0) or 0)
+        containers.append(
+            {
+                "name": kind,
+                "status": "healthy" if fresh else ("unhealthy" if live.get("count") else "unknown"),
+                "detail": f"{fresh}/{live.get('count', 0)} fresh heartbeats",
+            }
+        )
+    return {
+        "environment": settings.APP_ENV,
+        "containers": containers,
+        "healthy": all(c["status"] == "healthy" for c in containers),
+        "checked_at": datetime.now(UTC).isoformat(),
+    }
+
+
 @router.get("/health/details", response_model=SystemHealthDetailResponse)
 async def get_system_health_details(
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> SystemHealthDetailResponse:
-    """Detailed health check for all core platform subsystems (Postgres, Redis, object storage, Supabase Auth).
+    """Detailed health check for the core subsystems (Postgres, Redis, object storage, sign-in).
 
     Each subsystem is checked directly (a real Postgres query, a real Redis PING,
     a real S3 list-buckets call, a real Supabase Auth health call) rather than reported
@@ -632,9 +823,19 @@ async def get_system_health_details(
     checks = [
         ("PostgreSQL Database Pool", _check_postgres(db)),
         ("Redis Cache & Session Broker", _check_redis()),
-        ("MinIO Object Storage S3", _check_minio()),
-        ("Supabase Auth", _check_supabase_auth()),
+        ("Object Storage", _check_minio()),
+        ("Brevo (email)", _check_brevo()),
     ]
+    # Sign-in: WorkOS AuthKit. Supabase is checked only while it is still the
+    # primary provider; once WorkOS is primary it is not part of the stack.
+    if settings.workos_enabled:
+        checks.append(("WorkOS AuthKit", _check_workos_auth()))
+    if (
+        settings.AUTH_ACCEPT_SUPABASE
+        and settings.SUPABASE_URL
+        and settings.AUTH_PRIMARY_PROVIDER != "workos"
+    ):
+        checks.append(("Supabase Auth", _check_supabase_auth()))
     # Belt-and-suspenders cap on top of each check's own internal timeout —
     # a slow/misbehaving dependency should never be able to push this
     # admin-only diagnostics endpoint anywhere near the frontend's request
@@ -649,9 +850,11 @@ async def get_system_health_details(
         else ServiceHealthStatus(service=name, status="DOWN", latency_ms=3000.0)
         for (name, _), r in zip(checks, results, strict=False)
     ]
+    # A provider that is deliberately not configured reports DISABLED and does
+    # not count against the overall status.
     overall_status = (
         "OPERATIONAL"
-        if all(s.status in ("OPERATIONAL", "UNKNOWN") for s in services)
+        if all(s.status in ("OPERATIONAL", "UNKNOWN", "DISABLED") for s in services)
         else "DEGRADED"
     )
 

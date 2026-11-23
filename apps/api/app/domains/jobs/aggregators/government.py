@@ -44,6 +44,8 @@ from app.domains.jobs.aggregators import robots
 from app.domains.jobs.aggregators.base import (
     SourceDisabledError,
     SourceFetchError,
+    fetch_reason,
+    get_with_retry,
     require_list,
 )
 from app.domains.jobs.aggregators.public_boards import _Board
@@ -126,12 +128,12 @@ class BundesagenturAggregator(_Board):
                     if len(out) >= limit or self.out_of_time():
                         break
                     part = queue[0]
-                    r = await c.get(
+                    r = await get_with_retry(
+                        c,
                         self.url,
                         params={"angebotsart": 1, "size": self.PAGE, "page": page, **part},
                     )
                     requests += 1
-                    r.raise_for_status()
                     payload = r.json()
                     items = payload.get("stellenangebote") or payload.get("ergebnisliste") or []
                     if not isinstance(items, list):
@@ -158,7 +160,10 @@ class BundesagenturAggregator(_Board):
         except (SourceFetchError, SourceDisabledError):
             raise
         except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
+            if not out:
+                raise SourceFetchError(fetch_reason(exc)) from exc
+            # Keep the pages already read; the checkpoint resumes the sweep.
+            self.partial_error = fetch_reason(exc)
         if queue:
             self.next_cursor = {"queue": queue, "page": page, "sweep_started": started_raw}
         else:
@@ -237,7 +242,8 @@ class JobTechAggregator(_Board):
                     offset = 0
                     split = False
                     while offset <= self.CAP:
-                        r = await c.get(
+                        r = await get_with_retry(
+                            c,
                             self.url,
                             params={
                                 "published-after": after,
@@ -248,7 +254,6 @@ class JobTechAggregator(_Board):
                             },
                         )
                         requests += 1
-                        r.raise_for_status()
                         payload = r.json()
                         hits = require_list(payload, "hits")
                         total = int((payload.get("total") or {}).get("value") or 0)
@@ -277,7 +282,10 @@ class JobTechAggregator(_Board):
         except SourceFetchError:
             raise
         except Exception as exc:
-            raise SourceFetchError(type(exc).__name__) from exc
+            if not out:
+                raise SourceFetchError(fetch_reason(exc)) from exc
+            # Keep the windows already read; the checkpoint resumes the sweep.
+            self.partial_error = fetch_reason(exc)
         if windows:
             self.next_cursor = {"windows": windows, "sweep_started": started_raw}
         else:
@@ -342,7 +350,9 @@ class NAVAggregator(_Board):
         try:
             async with _client() as c:
                 auth = {"Authorization": f"Bearer {await self._token(c)}"}
-                url = f"{self.base}/api/v1/feed/{page_id}" if page_id else f"{self.base}/api/v1/feed"
+                url = (
+                    f"{self.base}/api/v1/feed/{page_id}" if page_id else f"{self.base}/api/v1/feed"
+                )
                 for _ in range(settings.NAV_MAX_PAGES):
                     r = await c.get(url, headers=auth)
                     r.raise_for_status()
