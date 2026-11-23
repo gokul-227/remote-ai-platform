@@ -10,14 +10,15 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.database import get_db
-from app.domains.auth.dependencies import get_current_user, require_role
-from app.domains.auth.models import User, UserRole
+from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
+from app.domains.auth.models import User, UserRole, display_name
 from app.domains.network.models import Connection
 from app.domains.social.models import Post, PostComment, PostLike
 from app.domains.social.schemas import (
@@ -40,7 +41,7 @@ router = APIRouter(prefix="/social", tags=["Social Feed"])
 def _author_summary(user: User) -> AuthorSummary:
     return AuthorSummary(
         id=user.id,
-        full_name=user.full_name,
+        full_name=display_name(user),
         avatar_url=user.avatar_url,
         role=user.role.value if hasattr(user.role, "value") else str(user.role),
     )
@@ -521,7 +522,6 @@ async def list_external(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     from app.domains.social.models import NewsItem
-    from app.domains.social.news import SOURCES_BY_NAME
     from app.domains.tasks.models import JobSource
 
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -538,7 +538,13 @@ async def list_external(
     )
     if source:
         allowed &= {source.upper()}
-    filters: list[ColumnElement[bool]] = [NewsItem.source.in_(allowed or {"-"})]
+    from datetime import UTC, datetime, timedelta
+
+    filters: list[ColumnElement[bool]] = [
+        NewsItem.source.in_(allowed or {"-"}),
+        NewsItem.hidden_at.is_(None),
+        NewsItem.published_at >= datetime.now(UTC) - timedelta(days=30),
+    ]
     total = await db.scalar(select(func.count(NewsItem.id)).where(*filters)) or 0
     rows = (
         await db.execute(
@@ -549,25 +555,9 @@ async def list_external(
             .limit(page_size)
         )
     ).scalars().all()
-    items = []
-    for r in rows:
-        src = SOURCES_BY_NAME.get(r.source)
-        items.append(
-            {
-                "id": r.id,
-                "title": r.title,
-                "excerpt": r.excerpt,
-                "url": r.url,
-                "discussion_url": r.discussion_url,
-                "tags": r.tags or [],
-                "published_at": r.published_at,
-                "source": {
-                    "name": r.source,
-                    "label": src.label if src else r.source,
-                    "homepage": src.homepage if src else None,
-                },
-            }
-        )
+    from app.domains.social.stream import external_out
+
+    items = [external_out(r) for r in rows]
     return {
         "items": items,
         "total": total,
@@ -592,3 +582,134 @@ async def remove_external(
 
     await db.execute(delete(NewsItem).where(NewsItem.id == item_id))
     await db.commit()
+
+
+class ExternalReportIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+REPORTS_TO_AUTO_HIDE = 3
+
+
+@router.post(
+    "/external/{item_id}/report",
+    status_code=status.HTTP_201_CREATED,
+    summary="Report an external item (spam, misleading, offensive)",
+)
+async def report_external(
+    item_id: uuid.UUID,
+    body: ExternalReportIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """One report per member and item. Three reports hide the item until staff
+    review it (unhide in the console or `/rap feed unhide`)."""
+    from datetime import UTC, datetime
+
+    from app.domains.social.models import NewsItem, NewsReport
+
+    item = await db.get(NewsItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    try:
+        async with db.begin_nested():
+            db.add(NewsReport(item_id=item_id, reporter_id=current_user.id, reason=body.reason.strip()))
+    except IntegrityError:
+        return {"reported": True, "duplicate": True}
+    await db.execute(
+        update(NewsItem).where(NewsItem.id == item_id).values(report_count=NewsItem.report_count + 1)
+    )
+    await db.refresh(item, ["report_count", "hidden_at"])
+    if item.report_count >= REPORTS_TO_AUTO_HIDE and item.hidden_at is None:
+        item.hidden_at = datetime.now(UTC)
+        item.hidden_reason = "Hidden automatically after member reports; awaiting review"
+    await db.commit()
+    return {"reported": True, "duplicate": False}
+
+
+# ── "For you" stream (app/domains/social/stream.py) ─────────────────────────
+
+
+@router.get("/stream", summary="Home feed: network, topics, trending external posts and jobs (infinite scroll)")
+async def get_stream(
+    response: Response,
+    cursor: str | None = Query(default=None, max_length=600),
+    limit: int = Query(default=20, ge=1, le=50),
+    current_user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Never empty. Signed in: personalised; anonymous: the public stream."""
+    return await _stream(response, cursor, limit, current_user, db)
+
+
+@router.get("/stream/public", summary="Public home feed for visitors (no sign-in)")
+async def get_public_stream(
+    response: Response,
+    cursor: str | None = Query(default=None, max_length=600),
+    limit: int = Query(default=20, ge=1, le=50),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    return await _stream(response, cursor, limit, None, db)
+
+
+async def _stream(
+    response: Response, cursor: str | None, limit: int, user: User | None, db: AsyncSession
+) -> dict[str, Any]:
+    from app.domains.social.stream import Stream
+
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    viewer = user.id if user else uuid.UUID(int=0)
+
+    async def enrich(posts: list[Post]) -> list[PostResponse]:
+        return await _enrich_posts(posts, viewer, db)
+
+    try:
+        return await Stream(db, user).page(cursor, limit, enrich)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid cursor") from exc
+
+
+class TopicsIn(BaseModel):
+    topics: list[str] = Field(default_factory=list, max_length=30)
+
+
+def _clean_topics(raw: list[str]) -> list[str]:
+    out: list[str] = []
+    for t in raw:
+        tag = str(t).strip().lower().lstrip("#").replace(" ", "")[:40]
+        if tag and tag not in out:
+            out.append(tag)
+    return out
+
+
+@router.get("/topics", summary="Topics I follow in the feed")
+async def get_topics(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.domains.social.models import FeedTopicFollow
+
+    rows = (
+        await db.execute(
+            select(FeedTopicFollow.topic)
+            .where(FeedTopicFollow.user_id == current_user.id)
+            .order_by(FeedTopicFollow.topic)
+        )
+    ).scalars().all()
+    return {"topics": list(rows)}
+
+
+@router.put("/topics", summary="Replace the topics I follow")
+async def put_topics(
+    body: TopicsIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.domains.social.models import FeedTopicFollow
+
+    topics = _clean_topics(body.topics)
+    await db.execute(delete(FeedTopicFollow).where(FeedTopicFollow.user_id == current_user.id))
+    for t in topics:
+        db.add(FeedTopicFollow(user_id=current_user.id, topic=t))
+    await db.commit()
+    return {"topics": sorted(topics)}

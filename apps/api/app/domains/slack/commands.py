@@ -351,6 +351,39 @@ async def jobs_unhide(ctx: Ctx, args: list[str]) -> str:
     return await _job_active(ctx, args, True)
 
 
+FEED_KEYS = ["id", "title", "report_count", "hidden_reason"]
+
+
+@command("feed hide", "<item id> [reason]", "Hide an external feed post", min_args=1)
+async def feed_hide(ctx: Ctx, args: list[str]) -> str:
+    iid = _uuid(args[0], "item id")
+    await ctx.api.post(f"/admin/feed/items/{iid}/hide", {"reason": reason(args, 1)})
+    return f":see_no_evil: Feed item {iid} hidden."
+
+
+@command("feed unhide", "<item id>", "Show a hidden external feed post", min_args=1)
+async def feed_unhide(ctx: Ctx, args: list[str]) -> str:
+    iid = _uuid(args[0], "item id")
+    await ctx.api.post(f"/admin/feed/items/{iid}/unhide", {})
+    return f":white_check_mark: Feed item {iid} shown."
+
+
+@command("feed reported", "", "External posts members reported")
+async def feed_reported(ctx: Ctx, args: list[str]) -> str:
+    return rows(await ctx.api.get("/admin/feed/items", reported="true", limit=25), FEED_KEYS, "Reported feed posts")
+
+
+@command("feed block", "<domain> [reason]", "Block a domain and purge its posts", confirm=True, min_args=1)
+async def feed_block(ctx: Ctx, args: list[str]) -> str:
+    out = await ctx.api.post("/admin/feed/blocks", {"domain": args[0], "reason": reason(args, 1)})
+    return f":no_entry: {out.get('domain')} blocked; {out.get('purged', 0)} posts removed."
+
+
+@command("feed stats", "", "External post volume")
+async def feed_stats(ctx: Ctx, args: list[str]) -> str:
+    return obj(await ctx.api.get("/admin/feed/stats"), "Feed", ["total", "last_24h", "hidden", "feeds_enabled"])
+
+
 @command("jobs delete", "<job id>", "Delete a listing", confirm=True, min_args=1)
 async def jobs_delete(ctx: Ctx, args: list[str]) -> str:
     jid = _uuid(args[0], "job id")

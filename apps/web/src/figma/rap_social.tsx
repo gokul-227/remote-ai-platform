@@ -3,6 +3,7 @@ import { PrivateGroupAccess } from "./PrivateGroupAccess";
 import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
 import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
+import { ForYouStream } from "./ForYouStream";
 import { useState, useEffect } from "react";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -29,9 +30,9 @@ export function Feed() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("latest");
-  const [view, setView] = useState<"members" | "web">("members");
+  const [view, setView] = useState<"foryou" | "members" | "web">("foryou");
   const feed = useApi<any>(
-    view === "web" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
+    view !== "members" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
     {
       page,
       page_size: 20,
@@ -196,6 +197,7 @@ export function Feed() {
       <div role="tablist" aria-label="Feed source" className="flex gap-2 text-sm">
         {(
           [
+            ["foryou", "For you"],
             ["members", "Member posts"],
             ["web", "From around the web"],
           ] as const
@@ -215,7 +217,9 @@ export function Feed() {
           </button>
         ))}
       </div>
-      {view === "web" ? (
+      {view === "foryou" ? (
+        <ForYouStream />
+      ) : view === "web" ? (
         <ExternalReading />
       ) : (
         <>
