@@ -5,6 +5,7 @@ import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
 import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
+import { ForYouStream } from "./ForYouStream";
 import { useState, useEffect } from "react";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -27,13 +28,14 @@ export function Feed() {
   const me = user ? displayName(user) : "You";
   const first = me.split(" ")[0];
   const [page, setPage] = useState(1);
+  const [streamVersion, setStreamVersion] = useState(0);
   const [scope, setScope] = useState("connections");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("latest");
-  const [view, setView] = useState<"members" | "web">("members");
+  const [view, setView] = useState<"foryou" | "members" | "web">("foryou");
   const feed = useApi<any>(
-    view === "web" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
+    view !== "members" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
     {
       page,
       page_size: 20,
@@ -136,6 +138,7 @@ export function Feed() {
           visibility: audience === "Connections" ? "CONNECTIONS" : "PUBLIC",
         });
         feed.reload();
+        setStreamVersion((v) => v + 1);
       }
       setCompose(false);
     } catch (e) {
@@ -161,6 +164,160 @@ export function Feed() {
     setReport(null);
   };
   const sorted = posts;
+  const renderPost = (raw: any, idx = -1) => {
+    const p = { ...raw, ...(local[raw.id] || {}) };
+    if (p.hidden) return null;
+
+    const by = displayName(p.author);
+    const mine = p.author_id === user?.id;
+    return (
+      <div key={p.id} className="space-y-4">
+        {user && !quiet && idx === 2 && <PeopleCarousel onNotice={setNotice} />}
+        {idx === 5 && <JobsForYou />}
+        <article className="rap-panel overflow-hidden">
+          <header className="flex items-start gap-3 p-5 pb-3">
+            <Av name={by} s={44} />
+            <div className="flex-1 min-w-0">
+              <b className="font-semibold">{by}</b>
+              {p.author?.headline && <p className="text-xs text-slate-500 truncate">{p.author.headline}</p>}
+              <p className="text-xs text-slate-500 mt-1">
+                {timeAgo(p.created_at)} ·{" "}
+                <Ic n={p.visibility === "CONNECTIONS" ? "users" : "globe"} s={11} c="inline" />
+              </p>
+            </div>
+            {user && (
+              <details className="relative">
+                <summary aria-label={"Post options for " + by} className="list-none cursor-pointer text-slate-500 p-2">
+                  <Ic n="more" />
+                </summary>
+                <div className="absolute right-0 top-9 z-10 w-48 rounded-lg bg-surface border border-slate-200 shadow-lg p-2">
+                  {mine && (
+                    <>
+                      <button
+                        className="rap-nav"
+                        onClick={() => {
+                          setEdit(p.id);
+                          setDraft(p.content);
+                          setAudience(p.visibility === "CONNECTIONS" ? "Connections" : "Public");
+                          setCompose(true);
+                        }}
+                      >
+                        Edit post
+                      </button>
+                      <button className="rap-nav" onClick={() => remove(p.id)}>
+                        Delete post
+                      </button>
+                    </>
+                  )}
+                  {!mine && (
+                    <button className="rap-nav" onClick={() => setReport(p.id)}>
+                      Report post
+                    </button>
+                  )}
+                  <button className="rap-nav" onClick={() => patch(p.id, { hidden: true })}>
+                    Hide from my feed
+                  </button>
+                </div>
+              </details>
+            )}
+          </header>
+          <p className="px-5 pb-5 whitespace-pre-line leading-7">{p.content}</p>
+          {p.link_url && (
+            <a
+              href={safeHref(p.link_url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mx-5 mb-4 block rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-link"
+            >
+              {p.link_preview_title || p.link_url}
+            </a>
+          )}
+          {p.visibility === "PUBLIC" && (
+            <details className="mx-5 mb-2 text-sm">
+              <summary className="cursor-pointer font-semibold text-slate-500">Share</summary>
+              <div className="mt-2">
+                <ShareButtons
+                  url={`${window.location.origin}/posts/${p.id}`}
+                  title={`${by} on Remote AI Platform`}
+                  label="Share post"
+                />
+              </div>
+            </details>
+          )}
+          <div className="mx-5 flex items-center justify-between border-b border-slate-200 py-3 text-sm text-slate-500">
+            <span className="flex items-center gap-2">
+              <span className="rounded-full bg-brand p-1 text-white">
+                <Ic n="thumb" s={11} />
+              </span>
+              {p.like_count}
+            </span>
+            <button onClick={() => openComments(p.id)}>{p.comment_count} comments</button>
+          </div>
+          <div className="flex p-2 px-4">
+            <button
+              onClick={() => like(p)}
+              className={cx(
+                "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm hover:bg-slate-100",
+                p.liked_by_me ? "text-link" : "text-slate-500",
+              )}
+            >
+              <Ic n="thumb" s={19} />
+              {p.liked_by_me ? (REACTION_LABEL[p.my_reaction] ?? "Liked") : "Like"}
+            </button>
+            <select
+              aria-label="Choose a reaction"
+              value={p.my_reaction ?? ""}
+              onChange={(e) => react(p, e.target.value)}
+              className="rounded-lg bg-transparent px-1 text-sm text-slate-500 hover:bg-slate-100"
+            >
+              <option value="">React…</option>
+              {Object.entries(REACTION_LABEL).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => openComments(p.id)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm text-slate-500 hover:bg-slate-100"
+            >
+              <Ic n="comment" s={19} />
+              Comment
+            </button>
+          </div>
+          {comment === p.id && (
+            <div className="p-5 pt-1 space-y-4">
+              {(comments[p.id] || []).map((c: any) => (
+                <div key={c.id} className="flex gap-2">
+                  <Av name={displayName(c.author)} s={32} />
+                  <div className="rounded-2xl bg-slate-100 px-4 py-2">
+                    <b className="text-xs">{displayName(c.author)}</b>
+                    <MessageText text={c.content || ""} c="text-sm" />
+                  </div>
+                </div>
+              ))}
+              {user && (
+                <div className="flex gap-2">
+                  <Av name={me} s={32} />
+                  <div className="min-w-0 flex-1">
+                    <Composer
+                      compact
+                      label="Write a comment"
+                      placeholder="Write a comment…"
+                      value={txt}
+                      onChange={setTxt}
+                      onSend={() => sendComment(p)}
+                      sendLabel="Send comment"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </article>
+      </div>
+    );
+  };
   return (
     <div className="space-y-5">
       {user && (
@@ -210,6 +367,7 @@ export function Feed() {
       <div role="tablist" aria-label="Feed source" className="rap-segmented">
         {(
           [
+            ["foryou", "For you"],
             ["members", "Member posts"],
             ["web", "From around the web"],
           ] as const
@@ -219,7 +377,9 @@ export function Feed() {
           </button>
         ))}
       </div>
-      {view === "web" ? (
+      {view === "foryou" ? (
+        <ForYouStream key={`${user?.id ?? "guest"}:${streamVersion}`} renderPost={renderPost} />
+      ) : view === "web" ? (
         <ExternalReading />
       ) : (
         <>
@@ -309,160 +469,7 @@ export function Feed() {
             </div>
           )}
           {user && quiet && <PeopleCarousel onNotice={setNotice} />}
-          {sorted.map((p: any, idx: number) => {
-            const by = displayName(p.author);
-            const mine = p.author_id === user?.id;
-            return (
-              <div key={p.id} className="space-y-4">
-                {user && !quiet && idx === 2 && <PeopleCarousel onNotice={setNotice} />}
-                {idx === 5 && <JobsForYou />}
-                <article className="rap-panel overflow-hidden">
-                  <header className="flex items-start gap-3 p-5 pb-3">
-                    <Av name={by} s={44} />
-                    <div className="flex-1 min-w-0">
-                      <b className="font-semibold">{by}</b>
-                      {p.author?.headline && <p className="text-xs text-slate-500 truncate">{p.author.headline}</p>}
-                      <p className="text-xs text-slate-500 mt-1">
-                        {timeAgo(p.created_at)} ·{" "}
-                        <Ic n={p.visibility === "CONNECTIONS" ? "users" : "globe"} s={11} c="inline" />
-                      </p>
-                    </div>
-                    {user && (
-                      <details className="relative">
-                        <summary
-                          aria-label={"Post options for " + by}
-                          className="list-none cursor-pointer text-slate-500 p-2"
-                        >
-                          <Ic n="more" />
-                        </summary>
-                        <div className="absolute right-0 top-9 z-10 w-48 rounded-lg bg-surface border border-slate-200 shadow-lg p-2">
-                          {mine && (
-                            <>
-                              <button
-                                className="rap-nav"
-                                onClick={() => {
-                                  setEdit(p.id);
-                                  setDraft(p.content);
-                                  setAudience(p.visibility === "CONNECTIONS" ? "Connections" : "Public");
-                                  setCompose(true);
-                                }}
-                              >
-                                Edit post
-                              </button>
-                              <button className="rap-nav" onClick={() => remove(p.id)}>
-                                Delete post
-                              </button>
-                            </>
-                          )}
-                          {!mine && (
-                            <button className="rap-nav" onClick={() => setReport(p.id)}>
-                              Report post
-                            </button>
-                          )}
-                          <button className="rap-nav" onClick={() => patch(p.id, { hidden: true })}>
-                            Hide from my feed
-                          </button>
-                        </div>
-                      </details>
-                    )}
-                  </header>
-                  <p className="px-5 pb-5 whitespace-pre-line leading-7">{p.content}</p>
-                  {p.link_url && (
-                    <a
-                      href={safeHref(p.link_url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mx-5 mb-4 block rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-link"
-                    >
-                      {p.link_preview_title || p.link_url}
-                    </a>
-                  )}
-                  {p.visibility === "PUBLIC" && (
-                    <details className="mx-5 mb-2 text-sm">
-                      <summary className="cursor-pointer font-semibold text-slate-500">Share</summary>
-                      <div className="mt-2">
-                        <ShareButtons
-                          url={`${window.location.origin}/posts/${p.id}`}
-                          title={`${by} on Remote AI Platform`}
-                          label="Share post"
-                        />
-                      </div>
-                    </details>
-                  )}
-                  <div className="mx-5 flex items-center justify-between border-b border-slate-200 py-3 text-sm text-slate-500">
-                    <span className="flex items-center gap-2">
-                      <span className="rounded-full bg-brand p-1 text-white">
-                        <Ic n="thumb" s={11} />
-                      </span>
-                      {p.like_count}
-                    </span>
-                    <button onClick={() => openComments(p.id)}>{p.comment_count} comments</button>
-                  </div>
-                  <div className="flex p-2 px-4">
-                    <button
-                      onClick={() => like(p)}
-                      className={cx(
-                        "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm hover:bg-slate-100",
-                        p.liked_by_me ? "text-link" : "text-slate-500",
-                      )}
-                    >
-                      <Ic n="thumb" s={19} />
-                      {p.liked_by_me ? (REACTION_LABEL[p.my_reaction] ?? "Liked") : "Like"}
-                    </button>
-                    <select
-                      aria-label="Choose a reaction"
-                      value={p.my_reaction ?? ""}
-                      onChange={(e) => react(p, e.target.value)}
-                      className="rounded-lg bg-transparent px-1 text-sm text-slate-500 hover:bg-slate-100"
-                    >
-                      <option value="">React…</option>
-                      {Object.entries(REACTION_LABEL).map(([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      onClick={() => openComments(p.id)}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm text-slate-500 hover:bg-slate-100"
-                    >
-                      <Ic n="comment" s={19} />
-                      Comment
-                    </button>
-                  </div>
-                  {comment === p.id && (
-                    <div className="p-5 pt-1 space-y-4">
-                      {(comments[p.id] || []).map((c: any) => (
-                        <div key={c.id} className="flex gap-2">
-                          <Av name={displayName(c.author)} s={32} />
-                          <div className="rounded-2xl bg-slate-100 px-4 py-2">
-                            <b className="text-xs">{displayName(c.author)}</b>
-                            <MessageText text={c.content || ""} c="text-sm" />
-                          </div>
-                        </div>
-                      ))}
-                      {user && (
-                        <div className="flex gap-2">
-                          <Av name={me} s={32} />
-                          <div className="min-w-0 flex-1">
-                            <Composer
-                              compact
-                              label="Write a comment"
-                              placeholder="Write a comment…"
-                              value={txt}
-                              onChange={setTxt}
-                              onSend={() => sendComment(p)}
-                              sendLabel="Send comment"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </article>
-              </div>
-            );
-          })}
+          {sorted.map((p: any, idx: number) => renderPost(p, idx))}
           {quiet && fallbackReady && !fallbackPosts.length && (
             <>
               <JobsForYou />

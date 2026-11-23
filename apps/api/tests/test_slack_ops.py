@@ -462,6 +462,7 @@ LISTS = {
         ]
     },
     "/health/version": {"git_sha": "abc1234def", "version": "1", "environment": "test"},
+    "/admin/feed/items": [{"id": U, "title": "t", "report_count": 3}],
 }
 
 CASES = [
@@ -484,6 +485,11 @@ CASES = [
     "jobs search dev",
     "jobs hidden",
     f"jobs hide {U}",
+    f"feed hide {U} spam link",
+    f"feed unhide {U}",
+    "feed reported",
+    "feed block spam.example junk",
+    "feed stats",
     f"jobs unhide {U}",
     f"jobs delete {U}",
     "contracts list active",

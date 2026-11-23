@@ -44,6 +44,7 @@ from app.core.database import get_db
 from app.core.feature_flags import is_feature_enabled
 from app.core.logging import get_logger
 from app.domains.auth.dependencies import get_current_user
+from app.domains.auth.display import display_name
 from app.domains.auth.models import User, UserRole
 from app.domains.engineers.models import EngineerProfile
 from app.domains.network.models import (
@@ -411,6 +412,7 @@ async def _matches(db: AsyncSession, me: uuid.UUID, emails: list[str]) -> list[d
             "_email": email.lower(),
             "id": uid,
             "full_name": name,
+            "display_name": display_name(name),
             "avatar_url": avatar,
             "engineer_profile_id": pid,
             "headline": headline,

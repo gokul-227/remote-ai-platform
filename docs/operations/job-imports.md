@@ -91,16 +91,36 @@ SELECT source, origin, status, count(*), sum(job_count) FROM job_source_boards G
 | ADZUNA | A commercial licence from Adzuna (`ADZUNA_LICENSE_CONFIRMED=true`) plus `ADZUNA_APP_ID`/`ADZUNA_APP_KEY` in Infisical. |
 | WORKINGNOMADS | Written redistribution permission (`WORKINGNOMADS_PERMISSION_CONFIRMED=true`). |
 | FRANCETRAVAIL | Free partner account: `FRANCE_TRAVAIL_CLIENT_ID`/`FRANCE_TRAVAIL_CLIENT_SECRET`. Busy windows are read per département (one query reaches 3,150 results). |
-| USAJOBS | `USAJOBS_AUTH_KEY`; up to `USAJOBS_MAX_PAGES` (100) pages per run. |
+| USAJOBS | Keys are set in production. `USAJOBS_USER_AGENT` must be the email address the key was requested with (USAJOBS rejects other agents). Every open announcement, 500 per page, up to `USAJOBS_MAX_PAGES` (100) pages per run. |
 | CAREERJET | Affiliate `CAREERJET_API_KEY`; up to `CAREERJET_MAX_PAGES` (20) per locale. |
 
 Attribution: every listing links to the original posting. JobTech data is CC0;
 NAV and Bundesagentur listings link to arbeidsplassen.no / arbeitsagentur.de.
 
+## Bad records, rate limits and dropped connections
+
+* **Invalid records** (a field the schema rejects, e.g. a one-letter title, or a
+  record whose shape breaks the parser) are skipped and counted per field
+  (`BaseAggregator.build` / `safe_parse`). The run's sync log notes
+  `N invalid record(s) skipped (title=3, ...)`; the run still succeeds.
+* **429 / 502 / 503 / 504 and transient transport errors** (`RemoteProtocolError`,
+  timeouts, connect/read errors) are retried by `request_with_retry`: 4 attempts,
+  `Retry-After` honoured (capped at 60 s), otherwise exponential backoff with
+  jitter. Used by Bundesagentur, JobTech, NAV, France Travail, USAJOBS,
+  Himalayas and Jobicy.
+* **A page that still fails** keeps every job fetched before it and checkpoints at
+  that page (Bundesagentur: partition + page; JobTech: the window; NAV: the
+  page id; France Travail: the window is not advanced). The run is SUCCESS with
+  `partial run: <category>` in the sync log, so it does not alert Slack; a
+  partial sweep never expires unseen jobs. Only a failure before any job was
+  fetched is a FAILED run.
+
 ## When something goes wrong
 
 * A failed run posts to `#job-imports`; the checkpoint is unchanged, so the next
   slot retries the same work.
+* Many `partial run` notes in a row for one source: it is throttling us; raise
+  its cron gap in the console.
 * A run that hits the hard time limit is retried by Celery; lower
   `JOB_IMPORT_FETCH_BUDGET_SECONDS` if saving regularly takes more than ~30 min.
 * A source answering 429/5xx: pause it in the console or raise its cron gap.
