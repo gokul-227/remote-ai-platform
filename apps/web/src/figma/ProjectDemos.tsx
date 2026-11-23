@@ -27,7 +27,7 @@ interface Demo {
   environment: string | null;
   review_note: string | null;
 }
-const field = "rounded border border-slate-300 bg-white p-2 text-sm";
+const field = "rounded border border-slate-300 bg-surface p-2 text-sm";
 const button = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 
 /** Can be mounted as a route or inside a project workspace. */
@@ -300,7 +300,7 @@ function DemoCard({
         </button>
       )}
       {link && demo.status !== "WITHDRAWN" && (
-        <a className="block text-blue-700 underline" href={link} target="_blank" rel="noopener noreferrer">
+        <a className="block text-link underline" href={link} target="_blank" rel="noopener noreferrer">
           Open demo in new tab
         </a>
       )}

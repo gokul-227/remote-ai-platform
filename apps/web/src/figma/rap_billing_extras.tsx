@@ -79,7 +79,7 @@ export function ReferralBox({ code, creditCents }: { code: string; creditCents: 
         Share link: <span data-testid="share-link">{link}</span>{" "}
         <button
           type="button"
-          className="text-brand underline"
+          className="text-link underline"
           onClick={() => void navigator.clipboard?.writeText(link).then(() => setMsg("Link copied."))}
         >
           Copy
@@ -229,7 +229,7 @@ export function CompanyBranding({ companyId }: { companyId: string }) {
   return (
     <section className="mt-4" data-testid="company-branding">
       {video && (
-        <a className="text-brand underline" href={video} target="_blank" rel="noopener noreferrer">
+        <a className="text-link underline" href={video} target="_blank" rel="noopener noreferrer">
           Watch our company video
         </a>
       )}

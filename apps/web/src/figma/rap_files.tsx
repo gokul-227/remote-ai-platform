@@ -94,7 +94,7 @@ function NavButton({
       aria-current={view === k ? "page" : undefined}
       className={cx(
         "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm",
-        view === k ? "bg-brand-soft font-semibold text-brand" : "text-slate-700 hover:bg-slate-100",
+        view === k ? "bg-brand-soft font-semibold text-link" : "text-slate-700 hover:bg-slate-100",
       )}
     >
       <Ic n={icon} s={16} />
@@ -302,7 +302,7 @@ export function Files() {
                   aria-label="Folder path"
                   className="flex flex-1 flex-wrap items-center gap-1 text-lg font-semibold"
                 >
-                  <button type="button" className={cx(folder.length && "text-brand")} onClick={() => setFolder([])}>
+                  <button type="button" className={cx(folder.length && "text-link")} onClick={() => setFolder([])}>
                     {folder.length ? ([...VIEWS, ...TYPE_VIEWS].find((v) => v.key === view)?.label ?? "Files") : title}
                   </button>
                   {folder.map((c, i) => (
@@ -310,7 +310,7 @@ export function Files() {
                       <span className="text-slate-400">/</span>
                       <button
                         type="button"
-                        className={cx(i < folder.length - 1 && "text-brand")}
+                        className={cx(i < folder.length - 1 && "text-link")}
                         onClick={() => setFolder(folder.slice(0, i + 1))}
                       >
                         {c.name}
@@ -589,7 +589,7 @@ function Details({ node, onClose, onChanged }: { node: Node; onClose: () => void
                 {editable && v.version !== node.current_version && (
                   <button
                     type="button"
-                    className="text-brand"
+                    className="text-link"
                     onClick={() =>
                       run(
                         () => api.post(`/files/${node.id}/versions/${v.version}/restore`),
@@ -645,7 +645,7 @@ function Details({ node, onClose, onChanged }: { node: Node; onClose: () => void
                       Anyone with the link · <Tag>viewer</Tag>{" "}
                       <button
                         type="button"
-                        className="text-brand"
+                        className="text-link"
                         onClick={() => void navigator.clipboard?.writeText(linkUrl(s.token!))}
                       >
                         Copy link

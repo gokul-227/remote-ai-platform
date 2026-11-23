@@ -104,7 +104,7 @@ export function PaidPlacements() {
 export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?: string }) {
   return (
     <a
-      className="text-sm font-semibold text-brand underline"
+      className="text-sm font-semibold text-link underline"
       href={plan ? `/#billing?plan=${encodeURIComponent(plan)}` : "/pricing"}
     >
       {text}
@@ -273,7 +273,7 @@ export function BillingPanel() {
               <li key={i.id}>
                 {date(i.created_at)} · {formatPrice(i.amount_paid, i.currency)}{" "}
                 {i.invoice_pdf && (
-                  <a className="text-brand underline" href={i.invoice_pdf} rel="noopener noreferrer" target="_blank">
+                  <a className="text-link underline" href={i.invoice_pdf} rel="noopener noreferrer" target="_blank">
                     Download PDF
                   </a>
                 )}

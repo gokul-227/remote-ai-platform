@@ -36,6 +36,20 @@ class SupabaseIdentity:
     session_id: str | None = None
     # WorkOS access tokens carry no verified email: ask the WorkOS API on first sign-in.
     verify_email_with_provider: bool = False
+    # The person's name as the provider holds it (Supabase user_metadata), so
+    # new accounts show a real name instead of the "Member" placeholder.
+    display_name: str | None = None
+
+
+def _metadata_name(payload: dict) -> str | None:
+    meta = payload.get("user_metadata")
+    if not isinstance(meta, dict):
+        return None
+    for key in ("full_name", "name"):
+        value = meta.get(key)
+        if isinstance(value, str) and value.strip():
+            return " ".join(value.split())[:255]
+    return None
 
 
 def _get_jwks_client() -> PyJWKClient:
@@ -123,7 +137,12 @@ def verify_supabase_token(token: str) -> SupabaseIdentity:
     sub = payload.get("sub")
     if not sub:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    return SupabaseIdentity(user_id=sub, email=payload.get("email"), issued_at=payload.get("iat"))
+    return SupabaseIdentity(
+        user_id=sub,
+        email=payload.get("email"),
+        issued_at=payload.get("iat"),
+        display_name=_metadata_name(payload),
+    )
 
 
 def _validate_claims(payload: dict) -> None:
