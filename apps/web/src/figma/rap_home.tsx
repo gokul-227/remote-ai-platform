@@ -37,12 +37,12 @@ function Empty({
 
 function Page({ title, sub, act, children, w }: { title: string; sub?: string; act?: any; children: any; w?: string }) {
   return (
-    <div className="bg-slate-100 py-6">
-      <div className={cx("mx-auto px-4", w || "max-w-[1200px]")}>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="py-2">
+      <div className={cx("mx-auto", w || "max-w-[1200px]")}>
+        <div className="rap-page-head">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-            {sub && <p className="text-sm text-slate-500">{sub}</p>}
+            <h1>{title}</h1>
+            {sub && <p>{sub}</p>}
           </div>
           <div className="flex gap-2">{act}</div>
         </div>

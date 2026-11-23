@@ -122,8 +122,7 @@ export function Av({ name, s = 40, dot, ring }: { name: string; s?: number; dot?
     <div className="relative shrink-0" style={{ width: s, height: s }}>
       <div
         className={cx(
-          "flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br font-bold text-white",
-          grad(name),
+          "flex h-full w-full items-center justify-center rounded-full bg-brand-soft font-semibold text-link",
           ring && "ring-2 ring-brand ring-offset-2",
         )}
         style={{ fontSize: s * 0.36 }}
@@ -139,8 +138,8 @@ export function Av({ name, s = 40, dot, ring }: { name: string; s?: number; dot?
 export function Lg({ name, s = 48, r = 8 }: { name: string; s?: number; r?: number }) {
   return (
     <div
-      className={cx("flex shrink-0 items-center justify-center bg-gradient-to-br font-black text-white", grad(name))}
-      style={{ width: s, height: s, borderRadius: r, fontSize: s * 0.36 }}
+      className="flex shrink-0 items-center justify-center border border-slate-200 bg-surface font-bold text-slate-600"
+      style={{ width: s, height: s, borderRadius: Math.min(r, 6), fontSize: s * 0.34 }}
     >
       {name.slice(0, 2).toUpperCase()}
     </div>
@@ -166,10 +165,10 @@ export function Btn({
   disabled?: boolean;
   c?: string;
 }) {
-  const base = "inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors";
+  const base = "inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors";
   const vs: Record<string, string> = {
     primary: "bg-brand text-white hover:bg-brand-hover",
-    outline: "border border-brand text-link hover:bg-brand-soft",
+    outline: "border border-brand text-link hover:bg-brand-soft hover:shadow-[inset_0_0_0_1px_var(--rap-primary)]",
     ghost: "text-slate-600 hover:bg-slate-100",
     gray: "bg-slate-100 text-slate-800 hover:bg-slate-200",
     soft: "bg-brand-soft text-link hover:brightness-95",
@@ -200,15 +199,7 @@ export function Btn({
 /** `p`: true = default padding, false = none, or a padding class such as "p-5". */
 export function Card({ children, c = "", p = true }: { children: ReactNode; c?: string; p?: boolean | string }) {
   return (
-    <div
-      className={cx(
-        "rounded-xl border border-slate-200 bg-surface shadow-[var(--rap-shadow-1)]",
-        typeof p === "string" ? p : p && "p-4",
-        c,
-      )}
-    >
-      {children}
-    </div>
+    <div className={cx("rap-card rounded-lg bg-surface", typeof p === "string" ? p : p && "p-4", c)}>{children}</div>
   );
 }
 /** Colour via `t` (or the `v` alias some screens use). */
@@ -349,10 +340,10 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={cx("max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl outline-none", w)}
+        className={cx("max-h-[90vh] w-full overflow-y-auto rounded-xl bg-surface p-0 shadow-2xl outline-none", w)}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface px-5 py-3">
           <h3 id={titleId} className="text-xl font-bold">
             {title}
           </h3>
@@ -360,7 +351,7 @@ export function Modal({
             <Ic n="x" />
           </button>
         </div>
-        {children}
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );
