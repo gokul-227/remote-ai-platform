@@ -2100,7 +2100,7 @@ function VideoTile({ stream, name, muted }: { stream: MediaStream | null; name: 
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
   }, [stream]);
   return (
-    <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-900">
+    <div className="relative aspect-video overflow-hidden rounded-xl bg-[var(--rap-code-bg)]">
       <video ref={ref} autoPlay playsInline muted={muted} className="h-full w-full object-cover" />
       <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs text-white">{name}</span>
     </div>

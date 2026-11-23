@@ -222,7 +222,7 @@ export function Tag({ children, t, v }: { children: ReactNode; t?: string; v?: s
     amber: "bg-amber-50 text-amber-700",
     red: "bg-red-50 text-red-700",
     indigo: "bg-accent-soft text-accent",
-    dark: "bg-slate-900 text-white",
+    dark: "bg-[var(--rap-text)] text-[var(--rap-surface)]",
   };
   return (
     <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", m[tone] ?? m.gray)}>

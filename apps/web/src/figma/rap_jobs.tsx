@@ -1,10 +1,11 @@
-import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
+import { InviteBanner, InviteLink } from "./NetworkColdStart";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
+import { PeopleCarousel } from "./FeedCards";
 import {
   describe as describeFilters,
   parseFilters,
@@ -676,7 +677,7 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-48 bg-gradient-to-r from-slate-900 via-brand to-accent" />
+            <div className="h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rounded-full border-4 border-surface bg-surface">
@@ -1046,7 +1047,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
         </Card>
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
-          {view === "invitations" && (
+          {(view === "invitations" || inv.length > 0) && (
             <Card c="rounded-lg" p={false}>
               <div className="flex items-center justify-between p-4">
                 <p className="font-bold">Invitations ({inv.length})</p>
@@ -1099,7 +1100,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
               </div>
             </Card>
           )}
-          {view === "connections" && user && <PeopleYouMayKnow onNotice={setNotice} />}
+          {view === "connections" && user && <PeopleCarousel grid limit={12} onNotice={setNotice} />}
           {view === "connections" && accepted.length > 0 && (
             <Card c="rounded-lg" p={false}>
               <p className="p-4 font-bold">Your connections ({accepted.length})</p>
@@ -1245,7 +1246,7 @@ export function Company() {
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-40 bg-gradient-to-r from-slate-800 via-brand to-cyan-500" />
+            <div className="h-40 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-cyan-500" />
             <div className="px-6 pb-2">
               <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />
