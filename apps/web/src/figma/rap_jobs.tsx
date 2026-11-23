@@ -66,6 +66,14 @@ export function Jobs() {
   const [apply, setApply] = useState(false);
   const [step, setStep] = useState(0);
   const [note, setNote] = useState("");
+  // Screening answers (question id -> text) and attached file ids for this application.
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [attachIds, setAttachIds] = useState<string[]>([]);
+  const myFilesQ = useApi<{ id: string; name: string; kind: string; mime: string | null }[]>(apply ? "/files" : null, {
+    view: "mine",
+    sort: "updated",
+    limit: 50,
+  });
   const [notice, setNotice] = useState("");
   const [applyLimit, setApplyLimit] = useState(false);
   const PAGE = 25;
@@ -124,11 +132,21 @@ export function Jobs() {
     setApply(true);
     setStep(0);
     setNote("");
+    setAnswers({});
+    setAttachIds([]);
   };
+  const questions: { id: string; question: string; required?: boolean }[] = sel?.raw?.screening_questions ?? [];
+  const missingRequired = questions.some((q) => q.required !== false && !(answers[q.id] ?? "").trim());
   const submit = async () => {
     if (!sel) return;
     try {
-      await api.post(`/applications/jobs/${sel.id}`, { cover_note: note.trim() || undefined });
+      await api.post(`/applications/jobs/${sel.id}`, {
+        cover_note: note.trim() || undefined,
+        answers: Object.entries(answers)
+          .filter(([, a]) => a.trim())
+          .map(([question_id, answer]) => ({ question_id, answer: answer.trim() })),
+        attachment_ids: attachIds,
+      });
       setNotice("Application sent to " + sel.co);
       appsQ.reload();
     } catch (e) {
@@ -521,6 +539,42 @@ export function Jobs() {
         )}
         {step === 2 && (
           <div className="space-y-3">
+            {questions.map((q) => (
+              <Field key={q.id} label={`${q.question}${q.required === false ? " (optional)" : ""}`}>
+                <textarea
+                  rows={2}
+                  maxLength={2000}
+                  value={answers[q.id] ?? ""}
+                  onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                  className={cx(inputCls, "h-auto py-2")}
+                  aria-required={q.required !== false}
+                />
+              </Field>
+            ))}
+            <Field label="Attach files (optional, up to 3)">
+              <div className="space-y-1" data-testid="apply-attachments">
+                {(myFilesQ.data ?? [])
+                  .filter((f) => f.kind === "file")
+                  .slice(0, 20)
+                  .map((f) => {
+                    const on = attachIds.includes(f.id);
+                    return (
+                      <label key={f.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          disabled={!on && attachIds.length >= 3}
+                          onChange={() => setAttachIds((ids) => (on ? ids.filter((x) => x !== f.id) : [...ids, f.id]))}
+                        />
+                        <span className="truncate">{f.name}</span>
+                      </label>
+                    );
+                  })}
+                {!myFilesQ.loading && !(myFilesQ.data ?? []).some((f) => f.kind === "file") && (
+                  <p className="text-sm text-slate-500">Upload a CV or portfolio in Files to attach it here.</p>
+                )}
+              </div>
+            </Field>
             <Field label="Cover note (optional)">
               <textarea
                 rows={4}
@@ -540,6 +594,13 @@ export function Jobs() {
               ["Role", sel?.t ?? ""],
               ["Contact", user?.email ?? ""],
               ["Cover note", note.trim() ? note.trim().slice(0, 60) : "None"],
+              [
+                "Answers",
+                questions.length
+                  ? `${questions.filter((q) => (answers[q.id] ?? "").trim()).length} of ${questions.length}`
+                  : "None asked",
+              ],
+              ["Attachments", attachIds.length ? `${attachIds.length} file${attachIds.length > 1 ? "s" : ""}` : "None"],
               ["Match", m ? Math.round(m.overall_score) + "%" : "—"],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between border-b border-slate-100 py-2">
@@ -558,7 +619,9 @@ export function Jobs() {
             <span />
           )}
           {step < 3 ? (
-            <Btn onClick={() => setStep(step + 1)}>Next</Btn>
+            <Btn onClick={() => setStep(step + 1)} disabled={step === 2 && missingRequired}>
+              Next
+            </Btn>
           ) : (
             <Btn onClick={submit}>Submit application</Btn>
           )}

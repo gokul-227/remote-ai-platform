@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -24,8 +24,16 @@ from app.domains.network.router import notify
 router = APIRouter(prefix="/applications", tags=["Applications"])
 
 
+class ScreeningAnswer(BaseModel):
+    question_id: str = Field(min_length=1, max_length=20)
+    answer: str = Field(max_length=2000)
+
+
 class ApplicationCreate(BaseModel):
-    cover_note: str | None = None
+    cover_note: str | None = Field(default=None, max_length=10000)
+    # Answers to the job's screening questions and up to 3 of the applicant's own files.
+    answers: list[ScreeningAnswer] = Field(default_factory=list, max_length=5)
+    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=3)
 
 
 class ApplicationStatusUpdate(BaseModel):
@@ -35,7 +43,9 @@ class ApplicationStatusUpdate(BaseModel):
 class InvitationResponse(BaseModel):
     accept: bool
     note: str | None = Field(None, max_length=2000)
-    decline_reason: Literal["NOT_INTERESTED", "NOT_AVAILABLE", "RATE_TOO_LOW", "NOT_A_FIT", "OTHER"] | None = None
+    decline_reason: (
+        Literal["NOT_INTERESTED", "NOT_AVAILABLE", "RATE_TOO_LOW", "NOT_A_FIT", "OTHER"] | None
+    ) = None
 
 
 class ProposalRevision(BaseModel):
@@ -113,6 +123,61 @@ async def my_application_allowance(
     return await application_status(db, current_user.id)
 
 
+# Attachments: documents and images people send with an application.
+ATTACHMENT_MIME_PREFIXES = ("application/pdf", "image/", "text/plain")
+ATTACHMENT_MIME_EXACT = {
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+
+
+def _validate_answers(
+    questions: list[dict[str, Any]], answers: list[ScreeningAnswer]
+) -> list[dict[str, str]]:
+    """Answers must match the job's questions; required ones can't be blank."""
+    by_id = {str(q.get("id")): q for q in questions}
+    given = {a.question_id: a.answer.strip() for a in answers}
+    unknown = set(given) - set(by_id)
+    if unknown:
+        raise HTTPException(status_code=422, detail="Answer to an unknown screening question")
+    missing = [
+        q["question"] for qid, q in by_id.items() if q.get("required", True) and not given.get(qid)
+    ]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Please answer: {missing[0]}")
+    return [{"question_id": qid, "answer": text} for qid, text in given.items() if text]
+
+
+async def _validate_attachments(
+    db: AsyncSession, user_id: uuid.UUID, ids: list[uuid.UUID]
+) -> list[str]:
+    """Only the applicant's own, live files of an allowed type and size."""
+    from app.domains.files.models import FileNode
+
+    out: list[str] = []
+    for fid in dict.fromkeys(ids):
+        node = await db.get(FileNode, fid)
+        if (
+            node is None
+            or node.owner_id != user_id
+            or node.kind != "file"
+            or node.trashed_at is not None
+        ):
+            raise HTTPException(status_code=422, detail="Attachment not found in your files")
+        mime = (node.mime or "").lower()
+        if not (mime in ATTACHMENT_MIME_EXACT or mime.startswith(ATTACHMENT_MIME_PREFIXES)):
+            raise HTTPException(
+                status_code=422, detail="Attach a PDF, image, text or Office document"
+            )
+        if (node.size or 0) > ATTACHMENT_MAX_BYTES:
+            raise HTTPException(status_code=422, detail="Attachments can be at most 10 MB")
+        out.append(str(node.id))
+    return out
+
+
 @router.post("/jobs/{job_id}", status_code=status.HTTP_201_CREATED)
 async def apply_to_job(
     job_id: uuid.UUID,
@@ -158,8 +223,15 @@ async def apply_to_job(
         from app.domains.billing.applications import spend_application
 
         await spend_application(db, current_user.id)
+    answers = _validate_answers(job.screening_questions or [], data.answers)
+    attachments = await _validate_attachments(db, current_user.id, data.attachment_ids)
     application = JobApplication(
-        user_id=current_user.id, job_id=job_id, status="SUBMITTED", cover_note=data.cover_note
+        user_id=current_user.id,
+        job_id=job_id,
+        status="SUBMITTED",
+        cover_note=data.cover_note,
+        answers=answers,
+        attachment_ids=attachments,
     )
     try:
         # A concurrent duplicate (double click, retry) loses on the unique constraint.
@@ -290,13 +362,17 @@ async def invite_engineer(
             JobApplication.user_id == target_user_id, JobApplication.job_id == job_id
         )
     )
-    reopenable = existing is not None and existing.status == "INVITED" and _invitation_expired(existing)
+    reopenable = (
+        existing is not None and existing.status == "INVITED" and _invitation_expired(existing)
+    )
     if existing and existing.status not in REINVITABLE_STATUSES and not reopenable:
         # Already under review, shortlisted, accepted or invited — don't
         # silently reset the candidate's progress back to INVITED.
         return existing
     open_invites = await db.scalar(
-        select(func.count()).select_from(JobApplication).where(
+        select(func.count())
+        .select_from(JobApplication)
+        .where(
             JobApplication.job_id == job_id,
             JobApplication.status == "INVITED",
             JobApplication.invite_expires_at > datetime.now(UTC),
@@ -304,7 +380,8 @@ async def invite_engineer(
     )
     if (open_invites or 0) >= MAX_OPEN_INVITATIONS_PER_JOB:
         raise HTTPException(
-            status_code=429, detail="This job has too many open invitations; wait for answers or cancel some"
+            status_code=429,
+            detail="This job has too many open invitations; wait for answers or cancel some",
         )
     expires = datetime.now(UTC) + INVITATION_TTL
     if existing:
@@ -384,7 +461,8 @@ async def revise_proposal(
         raise HTTPException(status_code=404, detail="Application not found")
     if application.status not in {"SUBMITTED", "APPLIED"}:
         raise HTTPException(
-            status_code=409, detail="This proposal is already under review; withdraw it to change it"
+            status_code=409,
+            detail="This proposal is already under review; withdraw it to change it",
         )
     application.cover_note = data.cover_note
     application.revised_at = datetime.now(UTC)
@@ -404,15 +482,22 @@ async def cancel_invitation(
     if not application or not job:
         raise HTTPException(status_code=404, detail="Application not found")
     if current_user.role != UserRole.ADMIN:
-        company = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == current_user.id))
+        company = await db.scalar(
+            select(CompanyProfile).where(CompanyProfile.user_id == current_user.id)
+        )
         if not company or job.company_id != company.id:
             raise HTTPException(status_code=404, detail="Application not found")
     if application.status != "INVITED":
-        raise HTTPException(status_code=409, detail="Only an unanswered invitation can be cancelled")
+        raise HTTPException(
+            status_code=409, detail="Only an unanswered invitation can be cancelled"
+        )
     application.status = "CANCELLED"
     await notify(
-        db, application.user_id, "Invitation withdrawn",
-        f"{job.company_name or 'The organisation'} withdrew its invitation for {job.title}.", "application_update",
+        db,
+        application.user_id,
+        "Invitation withdrawn",
+        f"{job.company_name or 'The organisation'} withdrew its invitation for {job.title}.",
+        "application_update",
     )
     await db.flush()
     return application
@@ -464,3 +549,32 @@ async def update_application_status(
     )
     await db.flush()
     return application
+
+
+@router.get("/{application_id}/attachments/{file_id}")
+async def download_application_attachment(
+    application_id: uuid.UUID,
+    file_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """A short-lived download link for a file attached to an application. Only
+    the applicant and the organisation that owns the job may open it."""
+    from app.core.storage import generate_presigned_url
+    from app.domains.files.models import FileNode
+
+    application = await db.get(JobApplication, application_id)
+    if application is None or str(file_id) not in (application.attachment_ids or []):
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    if application.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+        job = await db.get(JobPost, application.job_id)
+        company = await resolve_company_for(db, current_user, HIRING_ROLES)
+        if job is None or company is None or job.company_id != company.id:
+            raise HTTPException(status_code=404, detail="Attachment not found")
+    node = await db.get(FileNode, file_id)
+    if node is None or node.kind != "file" or not node.object_key or node.trashed_at is not None:
+        raise HTTPException(status_code=404, detail="Attachment no longer available")
+    url = generate_presigned_url(settings.FILES_BUCKET, node.object_key, expires_hours=0.25)
+    if not url:
+        raise HTTPException(status_code=503, detail="Storage is unavailable")
+    return {"url": url, "name": node.name, "expires_in": 900}

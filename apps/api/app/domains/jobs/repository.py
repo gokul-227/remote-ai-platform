@@ -129,6 +129,7 @@ class JobRepository:
             external_url=data.external_url,
             source=data.source,
             dedup_key=data.dedup_key,
+            screening_questions=[q.model_dump() for q in data.screening_questions],
             is_active=True,
             **{k: getattr(data, k) for k in FILTER_COLUMNS},
             derived_version=DERIVE_VERSION,

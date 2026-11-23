@@ -11,6 +11,8 @@ import { useAuth } from "@/lib/auth";
 
 export interface ApiJob {
   id: string;
+  /** Questions the organisation asks every applicant (answered when applying). */
+  screening_questions?: { id: string; question: string; required?: boolean }[];
   /** Paid labels on this job ("featured", "urgent"); always shown. */
   promotions?: string[];
   title: string;
