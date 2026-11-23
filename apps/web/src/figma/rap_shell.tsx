@@ -415,7 +415,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   // Guests' tabs share one area, so the route decides which one is current.
   const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
-    <div className="rap-app">
+    <div className={cx("rap-app", r === "feed" && "rap-app-feed")}>
       <header className="rap-top">
         <div className="rap-brand-search">
           <button aria-label="Remote AI home" onClick={() => go(user ? "home" : "jobs")}>
@@ -640,28 +640,53 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             </>
           )}
           {user && <PeopleRail />}
-          <div className="flex items-center justify-between">
-            <h3>Contacts</h3>
-            <button aria-label="Find people" onClick={() => go("network")}>
-              <Ic n="search" s={18} />
-            </button>
-          </div>
-          {contacts.length ? (
-            contacts.map((p) => (
-              <button
-                className="rap-contact"
-                key={p.id}
-                onClick={() => {
-                  sessionStorage.setItem("rap-contact-id", p.id);
-                  go("messenger");
-                }}
-              >
-                <Av name={displayName(p)} s={37} />
-                <span>{displayName(p)}</span>
-              </button>
-            ))
-          ) : (
-            <p className="px-2 text-sm text-slate-500">Connect with people to see them here.</p>
+          {user && (
+            <section className="rap-next-step" aria-label="Your workspace">
+              <span className="rap-rail-eyebrow">YOUR WORKSPACE</span>
+              <h3>Make your next move</h3>
+              <p>Find an opportunity or pick up where you left off.</p>
+              {(
+                [
+                  ["jobs", "Find a remote role", "search"],
+                  ["suggestions", "Build your network", "users"],
+                  ["projects", "Open project boards", "board"],
+                  ["meetings", "See your meetings", "calendar"],
+                ] as NavItem[]
+              ).map(([route, label, icon]) => (
+                <button key={route} onClick={() => go(route)}>
+                  <span>
+                    <Ic n={icon} s={18} />
+                  </span>
+                  <b>{label}</b>
+                  <Ic n="right" s={14} />
+                </button>
+              ))}
+            </section>
+          )}
+          {!!contacts.length && (
+            <>
+              <div className="flex items-center justify-between">
+                <h3>Contacts</h3>
+                <button aria-label="Find people" onClick={() => go("network")}>
+                  <Ic n="search" s={18} />
+                </button>
+              </div>
+              {contacts.length
+                ? contacts.map((p) => (
+                    <button
+                      className="rap-contact"
+                      key={p.id}
+                      onClick={() => {
+                        sessionStorage.setItem("rap-contact-id", p.id);
+                        go("messenger");
+                      }}
+                    >
+                      <Av name={displayName(p)} s={37} />
+                      <span>{displayName(p)}</span>
+                    </button>
+                  ))
+                : null}
+            </>
           )}
         </aside>
       )}
@@ -804,12 +829,15 @@ function ProfileCard({ go, name }: { go: (route: string) => void; name: string }
   return (
     <div className="rap-home-side">
       <section className="rap-profile-card">
-        <div className="rap-profile-cover" />
-        <button className="rap-profile-avatar" aria-label="View my profile" onClick={() => go("profile")}>
-          <Av name={name} s={72} />
-        </button>
-        <button className="rap-profile-name" onClick={() => go("profile")}>
-          {name}
+        <button className="rap-profile-identity" aria-label="View my profile" onClick={() => go("profile")}>
+          <span className="rap-profile-initial" aria-hidden="true">
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+          <span>
+            <b>{name}</b>
+            <small>View your profile</small>
+          </span>
+          <Ic n="right" s={15} />
         </button>
         {headline ? (
           <p className="rap-profile-headline">{headline}</p>
