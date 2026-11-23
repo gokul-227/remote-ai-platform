@@ -1,21 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Av, Btn, Ic, Modal, Tag } from "./rap_kit";
+import { Av, Btn, Ic, Modal } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { displayName, goRoute, safeHref, timeAgo } from "./live";
+import { displayName, goRoute, timeAgo } from "./live";
 
-type External = {
-  id: string;
-  title: string;
-  excerpt?: string | null;
-  url: string;
-  discussion_url?: string | null;
-  author_name?: string | null;
-  image_url?: string | null;
-  tags: string[];
-  published_at: string;
-  source: { name: string; label: string; homepage?: string | null };
-};
+import { ExternalArticleCard, type ExternalArticle as External } from "./ExternalArticleCard";
+
 type Job = { id: string; title: string; slug: string; company_name: string; location?: string | null };
 type Person = { id: string; full_name?: string; avatar_url?: string | null; reasons?: string[] };
 export type StreamItem =
@@ -25,75 +15,6 @@ export type StreamItem =
   | { type: "jobs"; jobs: Job[] }
   | { type: "people"; people: Person[] }
   | { type: "welcome" };
-
-const ext = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
-
-function ExternalCard({ it, onReport }: { it: External; onReport: (id: string) => void }) {
-  const href = safeHref(it.url);
-  const home = safeHref(it.source.homepage);
-  const img = safeHref(it.image_url);
-  const discussion = safeHref(it.discussion_url);
-  return (
-    <article className="rap-panel overflow-hidden" data-external="true">
-      {img && href && (
-        <a href={href} {...ext} tabIndex={-1} aria-hidden="true">
-          <img
-            src={img}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="max-h-56 w-full object-cover"
-            onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
-          />
-        </a>
-      )}
-      <div className="p-5">
-        <p className="text-xs text-slate-500">
-          <Tag v="gray">External</Tag>{" "}
-          {home ? (
-            <a href={home} {...ext} className="hover:underline">
-              {it.source.label}
-            </a>
-          ) : (
-            it.source.label
-          )}
-          {it.author_name ? ` · ${it.author_name}` : ""} · {timeAgo(it.published_at)}
-        </p>
-        <h3 className="mt-1 text-base font-semibold">
-          {href ? (
-            <a href={href} {...ext} className="hover:underline">
-              {it.title}
-            </a>
-          ) : (
-            it.title
-          )}
-        </h3>
-        {it.excerpt && <p className="mt-1 text-sm text-slate-600">{it.excerpt}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          {it.tags.slice(0, 4).map((t) => (
-            <Tag key={t} v="gray">
-              {t}
-            </Tag>
-          ))}
-          {href && (
-            <a href={href} {...ext} className="font-semibold text-blue-600">
-              Read on {it.source.label}
-            </a>
-          )}
-          {discussion && (
-            <a href={discussion} {...ext} className="text-blue-600">
-              Discussion
-            </a>
-          )}
-          <button type="button" className="ml-auto text-xs text-slate-500" onClick={() => onReport(it.id)}>
-            Report
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 function JobCards({ jobs, title }: { jobs: Job[]; title: string }) {
   return (
@@ -209,7 +130,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
             </article>
           );
         if (it.type === "external")
-          return <ExternalCard key={`e${it.external.id}`} it={it.external} onReport={setReport} />;
+          return <ExternalArticleCard key={`e${it.external.id}`} item={it.external} onReport={setReport} />;
         if (it.type === "job") return <JobCards key={`j${it.job.id}`} jobs={[it.job]} title="Job" />;
         if (it.type === "jobs") return <JobCards key={`js${i}`} jobs={it.jobs} title="Jobs for you" />;
         if (it.type === "people")
