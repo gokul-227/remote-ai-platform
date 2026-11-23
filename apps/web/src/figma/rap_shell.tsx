@@ -188,6 +188,13 @@ export const catalog: Record<string, Area> = {
 const sections: Record<string, string[][]> = Object.fromEntries(
   Object.entries(catalog).map(([name, a]) => [name, a.groups.flatMap((g) => g.items)]),
 );
+// Facebook-style primary action at the top of a section rail (Groups: "Create new group").
+const RAIL_ACTION: Record<string, [route: string, label: string]> = {
+  Jobs: ["postjob", "Post a job"],
+  Network: ["groups", "Find a community"],
+  Messages: ["meetings", "Schedule a meeting"],
+  Workspace: ["projects", "Open project boards"],
+};
 // Screens reached from inside another screen belong to that screen's section.
 const HOME_OF: Record<string, string> = {
   recs: "Jobs",
@@ -529,6 +536,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 {catalog[section] && <p>{catalog[section].blurb}</p>}
               </div>
             </div>
+            {user && !home && !drawer && RAIL_ACTION[section] && (
+              <button className="rap-rail-action" onClick={() => go(RAIL_ACTION[section][0])}>
+                <Ic n="plus" s={18} />
+                {RAIL_ACTION[section][1]}
+              </button>
+            )}
             <nav aria-label={`${section} navigation`} className="rap-section-nav">
               {[
                 ...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]),

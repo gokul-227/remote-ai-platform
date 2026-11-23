@@ -413,3 +413,8 @@ Google search) · Compliance (Audit log, Security events).
 - **Facebook Friends**: rail is a surface panel titled "Friends" (24 px bold) with a settings button and rows ending in chevrons; main is a 6-up grid of square-photo cards with full-width Confirm (filled) / Remove (grey) 6 px-radius buttons.
 - **Facebook Groups**: rail panel: title + settings, search pill, nav rows, full-width soft-blue primary "+ Create new group", "Groups you've joined" list with 56 px thumbnails and "Last active …"; main column is the posts feed.
 - Section pages (Friends, Groups, Marketplace) put the rail on the surface colour with a right border; Home keeps it on the canvas.
+- **LinkedIn Notifications**: left profile card + "Manage notifications" card; filter-pill card (All / Jobs / My posts / Mentions); list card rows: 56 px avatar, bold names inline, time + "…" on the right, inline outlined CTA pill. → our Notifications.
+- **LinkedIn Manage job posts**: title header card, Open/Drafts count pills, centred empty state with a primary pill; right cards "Hiring for another role?" (outlined "Post a free job") and "Need help?".
+- **Facebook Marketplace**: rail = title + settings, search pill, rows (Browse all, Notifications, Buying >, Selling >), full-width "+ Create new listing", Location, Categories with round icons; main = 5-up photo grid (bold price, title, location).
+- **Facebook Settings**: rail = title, search pill, grouped sections with headings + one-line descriptions; main = "Find the setting you need" search card + "Most visited settings" tile grid.
+- Rail primary action (all Facebook section pages) → `RAIL_ACTION` in rap_shell.tsx.
