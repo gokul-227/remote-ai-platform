@@ -112,6 +112,42 @@ export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?
   );
 }
 
+export type ApplicationAllowance = {
+  enforced: boolean;
+  free_weekly: number;
+  used_this_week: number;
+  free_remaining: number;
+  pack_credits: number;
+  unlimited: boolean;
+  remaining: number | null;
+};
+
+/** "N of 30 free applications left this week", with upgrade links at zero. */
+export function ApplicationsLeft() {
+  const q = useApi<ApplicationAllowance>("/applications/me/allowance");
+  const a = q.data;
+  if (!a || !a.enforced || a.unlimited) return null;
+  return (
+    <p className="text-xs text-slate-500" data-testid="applications-left">
+      {a.free_remaining} of {a.free_weekly} free applications left this week
+      {a.pack_credits > 0 && ` · ${a.pack_credits} Apply pack credits`}
+      {a.remaining === 0 && (
+        <>
+          {" · "}
+          <UpgradeLink text="Premium: no limit" plan="premium_monthly" />
+          {" · "}
+          <UpgradeLink text="Apply pack (20)" plan="apply_pack_20" />
+        </>
+      )}
+    </p>
+  );
+}
+
+/** The API's 402 body carries an upgrade link (`upgrade_url`). */
+export function paymentRequired(e: unknown): boolean {
+  return (e as { response?: { status?: number } })?.response?.status === 402;
+}
+
 export async function startCheckout(plan: string, subjectId?: string): Promise<void> {
   const r = await api.post<{ url: string }>("/billing/checkout", { plan, subject_id: subjectId });
   window.location.assign(r.data.url);

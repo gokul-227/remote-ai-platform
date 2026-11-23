@@ -4,8 +4,18 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.llm_client import AIProviderError, AIQuotaExceededError, LLMClient
-from app.services.ai.metering import AIQuotaExceeded, reserve_ai_tokens, settle_ai_tokens
+from app.agents.llm_client import (
+    AIPaymentRequiredError,
+    AIProviderError,
+    AIQuotaExceededError,
+    LLMClient,
+)
+from app.services.ai.metering import (
+    AIAllowanceExhausted,
+    AIQuotaExceeded,
+    reserve_ai_tokens,
+    settle_ai_tokens,
+)
 from app.services.ai.prompts import get_prompt
 from app.services.ai.schemas import AIResponse
 
@@ -13,9 +23,13 @@ from app.services.ai.schemas import AIResponse
 class AIService:
     """Application-facing AI service; provider access stays behind LiteLLM."""
 
-    def __init__(self, model: str | None = None, db: AsyncSession | None = None):
+    def __init__(
+        self, model: str | None = None, db: AsyncSession | None = None, *, bill_user: bool = True
+    ):
         self.client = LLMClient(model_override=model)
         self.db = db
+        # False for platform work in a member's request (never uses their allowance).
+        self.bill_user = bill_user
 
     async def analyze(
         self,
@@ -32,7 +46,11 @@ class AIService:
         please retry" error/fallback, as `QualityEngineAgent` does).
         """
         try:
-            reservation = await reserve_ai_tokens(prompt_key=prompt_key, prompt_version=prompt_version)
+            reservation = await reserve_ai_tokens(
+                prompt_key=prompt_key, prompt_version=prompt_version, bill_user=self.bill_user
+            )
+        except AIAllowanceExhausted as exc:
+            raise AIPaymentRequiredError(str(exc)) from exc
         except AIQuotaExceeded as exc:
             raise AIQuotaExceededError(str(exc)) from exc
         started = time.perf_counter()

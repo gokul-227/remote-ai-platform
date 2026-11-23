@@ -34,7 +34,13 @@ class AIProviderError(RuntimeError):
 
 
 class AIQuotaExceededError(AIProviderError):
-    """The user's AI allowance or the platform's daily cap is used up (HTTP 429)."""
+    """The platform's daily cap is used up (HTTP 429)."""
+
+
+class AIPaymentRequiredError(AIQuotaExceededError):
+    """The member's weekly AI calls and AI credits are used up (HTTP 402 + upgrade link)."""
+
+    upgrade_url = "/pricing?feature=ai"
 
 
 class LLMClient:
