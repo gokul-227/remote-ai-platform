@@ -60,6 +60,7 @@ export const catalog: Record<string, Area> = {
           ["messenger", "Chats", "chat"],
           ["channels", "Channels", "inbox"],
           ["groups", "Communities", "globe"],
+          ["events", "Events", "calendar"],
         ],
       },
       {
@@ -310,6 +311,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     go("login");
   };
   const [menu, setMenu] = useState("");
+  const [toolSearch, setToolSearch] = useState("");
   const menuBox = useRef<HTMLDivElement>(null);
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
@@ -741,22 +743,53 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 ))}
               </div>
             ) : menu === "all" ? (
-              <div className="rap-menu-grid">
-                {Object.entries(catalog).map(([name, area]) => (
-                  <section key={name} className="rap-area">
-                    <div className="rap-area-head">
-                      <span className="rap-area-icon">
-                        <Ic n={area.icon} s={18} />
-                      </span>
-                      <div>
-                        <h3>{name}</h3>
-                        <p>{area.blurb}</p>
-                      </div>
-                    </div>
-                    {nav(area.groups.flatMap((g) => g.items))}
-                  </section>
-                ))}
-              </div>
+              <>
+                <input
+                  aria-label="Find a tool"
+                  placeholder="Find a tool"
+                  value={toolSearch}
+                  onChange={(event) => setToolSearch(event.target.value)}
+                  className="mb-4 w-full rounded-full bg-slate-100 px-4 py-3 text-sm"
+                />
+                <div className="rap-menu-grid">
+                  {Object.entries(catalog)
+                    .map(([name, area]) => ({
+                      name,
+                      area,
+                      items: area.groups
+                        .flatMap((group) => group.items)
+                        .filter(([, label]) =>
+                          `${name} ${label}`.toLowerCase().includes(toolSearch.trim().toLowerCase()),
+                        ),
+                    }))
+                    .filter(({ items }) => items.length)
+                    .map(({ name, area, items }) => (
+                      <section key={name} className="rap-area">
+                        <div className="rap-area-head">
+                          <span className="rap-area-icon">
+                            <Ic n={area.icon} s={18} />
+                          </span>
+                          <div>
+                            <h3>{name}</h3>
+                            <p>{area.blurb}</p>
+                          </div>
+                        </div>
+                        {nav(items)}
+                      </section>
+                    ))}
+                </div>
+                {!Object.entries(catalog).some(([name, area]) =>
+                  area.groups.some((group) =>
+                    group.items.some(([, label]) =>
+                      `${name} ${label}`.toLowerCase().includes(toolSearch.trim().toLowerCase()),
+                    ),
+                  ),
+                ) && (
+                  <p role="status" className="p-4 text-sm text-slate-500">
+                    No tools match your search.
+                  </p>
+                )}
+              </>
             ) : (
               <>
                 <button className="rap-person" onClick={() => go("profile")}>

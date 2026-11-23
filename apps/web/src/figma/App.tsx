@@ -8,6 +8,7 @@ import { AppShell } from "./rap_shell";
 // Screens load when first opened: a visitor on the job list doesn't download
 // the admin console, project boards or workspace. Jobs, sign-in and the shell
 // stay in the first bundle.
+const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
 const Messenger = lazy(() => import("./rap_social").then((m) => ({ default: m.Messenger })));
@@ -151,6 +152,7 @@ export const REG: Record<string, any> = {
   earnings: Earnings,
   feed: Feed,
   groups: Groups,
+  events: Events,
   messenger: Messenger,
   notifications: Notifications,
 };

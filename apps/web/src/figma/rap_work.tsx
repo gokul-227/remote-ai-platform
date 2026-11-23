@@ -169,7 +169,9 @@ export function Work() {
                   {w.t}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">{[w.kind, w.lvl, w.est].filter(Boolean).join(" - ")}</p>
-                <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-slate-700">{String(w.d ?? "").slice(0, 320)}</p>
+                <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-slate-700">
+                  {String(w.d ?? "").slice(0, 320)}
+                </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {uniqueSkills(w.sk).map((s: string) => (
                     <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -595,6 +597,33 @@ const MS_LABEL: Record<string, string> = {
   APPROVED: "Approved",
   PAID: "Marked paid",
 };
+function WorkEmpty({
+  icon,
+  title,
+  children,
+  action,
+  onAction,
+}: {
+  icon: string;
+  title: string;
+  children: React.ReactNode;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="p-6 text-center">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
+        <Ic n={icon} s={26} />
+      </span>
+      <h3 className="mt-3 font-semibold">{title}</h3>
+      <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{children}</p>
+      <Btn c="mt-4" onClick={onAction}>
+        {action}
+      </Btn>
+    </div>
+  );
+}
+
 export function Contracts() {
   // Live: /contracts/me with milestone workflow (worker delivers, client approves); companies send offers.
   // No payment is attached to a milestone: PAID is only ever set from a settled payment server-side.
@@ -664,8 +693,13 @@ export function Contracts() {
   return (
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
-        <div className="mb-4 flex items-center justify-between">
-          <h1>Contracts</h1>
+        <div className="rap-page-head mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1>Contracts</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Track agreements, milestones and the work you deliver together.
+            </p>
+          </div>
           {isMember(user) && (
             <Btn v="primary" icon="plus" onClick={() => setOffer(true)}>
               Send offer
@@ -699,10 +733,11 @@ export function Contracts() {
                   <p className="font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
-                  <p className="text-sm text-slate-500">
-                    {other ? displayName(other) : "—"} - {c.status.charAt(0) + c.status.slice(1).toLowerCase()}
-                  </p>
+                  <p className="text-sm text-slate-500">{other ? displayName(other) : "—"}</p>
                 </div>
+                <Tag t={c.status === "ACTIVE" ? "blue" : c.status === "COMPLETED" ? "green" : "gray"}>
+                  {c.status.replace(/_/g, " ").toLowerCase()}
+                </Tag>
                 <div className="hidden w-48 md:block">
                   <Bar v={progress(c)} c="bg-brand" />
                   <p className="mt-1 text-xs text-slate-500">{progress(c)}% complete</p>
@@ -712,10 +747,15 @@ export function Contracts() {
             );
           })}
           {!q.loading && !rows.length && (
-            <p className="p-6 text-sm text-slate-500">
-              No {tab.toLowerCase()} contracts.
-              {isMember(user) && tab !== "Ended" ? " Send an offer to a candidate you’ve accepted." : ""}
-            </p>
+            <WorkEmpty
+              icon="file"
+              title={`No ${tab.toLowerCase()} contracts yet`}
+              action={isMember(user) && tab !== "Ended" ? "Send offer" : "Find projects"}
+              onAction={() => (isMember(user) && tab !== "Ended" ? setOffer(true) : goRoute("work"))}
+            >
+              Agree on the scope, rate and milestones before starting work. Signed agreements and delivery progress stay
+              together here.
+            </WorkEmpty>
           )}
         </Card>
         {cur && CTABS[tab].includes(cur.status) && (
@@ -1008,22 +1048,25 @@ function PaymentsView({ company }: { company: boolean }) {
   };
   const stats = company
     ? [
-        ["Held in escrow", "escrow_held", "lock"],
+        ["Held funds recorded", "escrow_held", "lock"],
         ["Released to professionals", "total_released", "check"],
         ["Total spent", "total_spent", "wallet"],
         ["Transactions", null, "history"],
       ]
     : [
         ["Earned (released)", "total_earned", "wallet"],
-        ["In escrow for you", "escrow_held", "lock"],
+        ["Held funds recorded", "escrow_held", "lock"],
         ["Released", "total_released", "check"],
         ["Transactions", null, "history"],
       ];
   return (
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
-        <div className="mb-4 flex items-center justify-between">
-          <h1>{company ? "Payments and escrow" : "Earnings and payments"}</h1>
+        <div className="rap-page-head mb-4">
+          <h1>{company ? "Payments" : "Earnings"}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Review recorded amounts, delivery activity and transaction history.
+          </p>
         </div>
         <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
           {stats.map((s: any) => (
@@ -1059,7 +1102,7 @@ function PaymentsView({ company }: { company: boolean }) {
           </Card>
           <Card c="rounded-lg">
             <p className="font-semibold">
-              {live ? (company ? "How escrow works" : "Payouts") : "Payments aren’t live yet"}
+              {live ? (company ? "Payment records" : "Payouts") : "Payments aren’t live yet"}
             </p>
             <p className="mt-3 text-sm text-slate-600">
               {!live
@@ -1105,7 +1148,7 @@ function PaymentsView({ company }: { company: boolean }) {
                       <td className="px-4 py-3 text-right">
                         {company && t.payer_id === user?.id && t.status === "ESCROWED" && (
                           <>
-                            <Btn v="line" sm onClick={() => act(`/payments/${t.id}/refund`, "Escrow refunded")}>
+                            <Btn v="line" sm onClick={() => act(`/payments/${t.id}/refund`, "Refund recorded")}>
                               Refund
                             </Btn>{" "}
                             {live && (
@@ -1122,7 +1165,15 @@ function PaymentsView({ company }: { company: boolean }) {
                 {!tq.loading && !tx.length && (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
-                      No transactions yet.
+                      <WorkEmpty
+                        icon="wallet"
+                        title="Your transaction history starts here"
+                        action="View contracts"
+                        onAction={() => goRoute("contracts")}
+                      >
+                        Transactions linked to your work will appear here. Review your contracts and milestones while
+                        payments are unavailable.
+                      </WorkEmpty>
                     </td>
                   </tr>
                 )}
@@ -1192,32 +1243,34 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["sent", "Offers sent"],
     ["tasks", "My tasks"],
     ["submissions", "Submissions"],
-    ["reviews", "Reputation"],
+    ["reviews", "Reviews"],
   ];
   return (
     <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
-        <div className="mb-4">
-          <h1>Proposals &amp; offers</h1>
+        <div className="rap-page-head mb-4">
+          <h1>{tab === "reviews" ? "Reviews" : "Proposals & offers"}</h1>
           <p className="text-sm text-slate-500">
             Respond to task offers, track the offers you’ve sent, submit work for review and build your reputation.
           </p>
         </div>
-        <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
-          {TABS.map(([k, l]) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              aria-pressed={tab === k}
-              className={cx(
-                "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold",
-                tab === k ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
-              )}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+        <Card p={false} c="mb-4">
+          <div className="flex gap-1 overflow-x-auto">
+            {TABS.map(([k, l]) => (
+              <button
+                key={k}
+                onClick={() => setTab(k)}
+                aria-pressed={tab === k}
+                className={cx(
+                  "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold",
+                  tab === k ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </Card>
 
         {tab === "offers" && (
           <div className="space-y-3">
@@ -1265,9 +1318,15 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
             ))}
             {!offersQ.loading && !pending.length && (
               <Card c="rounded-lg">
-                <p className="text-sm text-slate-500">
-                  No open task offers right now. Companies offer tasks to professionals whose skills match.
-                </p>
+                <WorkEmpty
+                  icon="file"
+                  title="Ready for your next opportunity"
+                  action="Find projects"
+                  onAction={() => goRoute("work")}
+                >
+                  No open task offers right now. Keep your skills and availability up to date so teams can understand
+                  the work you do.
+                </WorkEmpty>
               </Card>
             )}
           </div>
@@ -1316,7 +1375,14 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   {!tasksQ.loading && !tasks.length && (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                        No assigned tasks yet.
+                        <WorkEmpty
+                          icon="check"
+                          title="Keep your delivery on track"
+                          action="View offers"
+                          onAction={() => setTab("offers")}
+                        >
+                          Accept a task offer to see your assigned work, status and submission actions here.
+                        </WorkEmpty>
                       </td>
                     </tr>
                   )}
@@ -1359,7 +1425,15 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
             })}
             {!subs.length && (
               <Card c="rounded-lg">
-                <p className="text-sm text-slate-500">Your work submissions and their AI review results appear here.</p>
+                <WorkEmpty
+                  icon="file"
+                  title="Share work for review"
+                  action="View my tasks"
+                  onAction={() => setTab("tasks")}
+                >
+                  Submit your assigned work with a summary and supporting links. Review feedback and requested changes
+                  will appear here.
+                </WorkEmpty>
               </Card>
             )}
           </div>
@@ -1406,7 +1480,15 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
               ))}
               {!(repQ.data?.reviews ?? []).length && (
                 <Card c="rounded-lg">
-                  <p className="text-sm text-slate-500">Reviews from completed projects will appear here.</p>
+                  <WorkEmpty
+                    icon="star"
+                    title="Build your professional reputation"
+                    action="View my tasks"
+                    onAction={() => setTab("tasks")}
+                  >
+                    Reviews from completed projects will appear here. Deliver work, respond to feedback and complete
+                    your project milestones to build a record of collaboration.
+                  </WorkEmpty>
                 </Card>
               )}
             </div>
@@ -1457,7 +1539,14 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   {!sentQ.loading && !(sentQ.data ?? []).length && (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                        No task offers sent yet. Offer tasks from a project board.
+                        <WorkEmpty
+                          icon="users"
+                          title="Bring the right professional into your project"
+                          action="Open boards"
+                          onAction={() => goRoute("projects")}
+                        >
+                          Offer tasks from a project board. Track responses and manage your sent offers here.
+                        </WorkEmpty>
                       </td>
                     </tr>
                   )}

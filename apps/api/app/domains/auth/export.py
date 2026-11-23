@@ -72,6 +72,8 @@ SOURCES: tuple[Source, ...] = (
     Source("news_reports", ("reporter_id",)),
     Source("groups", ("owner_id",)),
     Source("group_memberships", ("user_id",)),
+    Source("events", ("organizer_id",)),
+    Source("event_rsvps", ("user_id",)),
     Source("group_posts", ("author_id",)),
     Source("connections", ("sender_id", "receiver_id")),
     Source("user_blocks", ("blocker_id",)),

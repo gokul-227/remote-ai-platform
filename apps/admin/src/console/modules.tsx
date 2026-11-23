@@ -157,7 +157,7 @@ export function Support({
                 <tr
                   key={t.id}
                   onClick={() => setSel(t.id)}
-                  style={{ cursor: "pointer", background: sel === t.id ? "#eef4ff" : undefined }}
+                  style={{ cursor: "pointer", background: sel === t.id ? "var(--rap-primary-soft)" : undefined }}
                 >
                   <td>
                     {t.subject} <span className="muted">· {t.category.toLowerCase()}</span>
@@ -1389,7 +1389,7 @@ interface Usage {
 
 function Meter({ label, value, limit, unit = "" }: { label: string; value: number; limit: number; unit?: string }) {
   const pct = Math.min(100, Math.round((value / limit) * 100));
-  const tone = pct >= 85 ? "var(--danger)" : pct >= 60 ? "#d97706" : "var(--brand)";
+  const tone = pct >= 85 ? "var(--danger)" : pct >= 60 ? "var(--rap-warning-text)" : "var(--brand)";
   return (
     <div className="card metric">
       <span>{label}</span>

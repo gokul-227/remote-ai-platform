@@ -1,10 +1,12 @@
 """Events: create, list upcoming, RSVP (going / interested), cancel."""
+
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,14 +21,33 @@ from app.domains.groups.models import Group, GroupMembership
 router = APIRouter(prefix="/events", tags=["events"])
 
 
-class EventIn(BaseModel):
+class EventFields(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    @field_validator("starts_at", "ends_at", check_fields=False)
+    @classmethod
+    def utc_time(cls, value: datetime | None) -> datetime | None:
+        return value.astimezone(UTC) if value is not None else None
+
+    @field_validator("timezone", check_fields=False)
+    @classmethod
+    def valid_timezone(cls, value: str | None) -> str | None:
+        if value is not None:
+            try:
+                ZoneInfo(value)
+            except (ZoneInfoNotFoundError, ValueError) as exc:
+                raise ValueError("Use a valid IANA timezone") from exc
+        return value
+
+
+class EventIn(EventFields):
     title: str = Field(min_length=3, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
-    starts_at: datetime
-    ends_at: datetime | None = None
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None = None
     timezone: str = Field(default="UTC", max_length=64)
     location: str | None = Field(default=None, max_length=300)
-    online_url: HttpUrlIn = None
+    online_url: HttpUrlIn = Field(default=None, max_length=1000)
     capacity: int | None = Field(default=None, ge=1, le=100000)
     group_id: uuid.UUID | None = None
 
@@ -39,15 +60,23 @@ class EventIn(BaseModel):
         return self
 
 
-class EventUpdate(BaseModel):
+class EventUpdate(EventFields):
     title: str | None = Field(default=None, min_length=3, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
-    starts_at: datetime | None = None
-    ends_at: datetime | None = None
+    starts_at: AwareDatetime | None = None
+    ends_at: AwareDatetime | None = None
     location: str | None = Field(default=None, max_length=300)
-    online_url: HttpUrlIn = None
+    online_url: HttpUrlIn = Field(default=None, max_length=1000)
     capacity: int | None = Field(default=None, ge=1, le=100000)
+    timezone: str | None = Field(default=None, min_length=1, max_length=64)
     is_cancelled: bool | None = None
+
+    @model_validator(mode="after")
+    def required_values(self) -> "EventUpdate":
+        for key in ("title", "starts_at", "timezone", "is_cancelled"):
+            if key in self.model_fields_set and getattr(self, key) is None:
+                raise ValueError(f"{key} cannot be null")
+        return self
 
 
 class EventOut(BaseModel):
@@ -100,14 +129,18 @@ async def _out(db: AsyncSession, event: Event, user: User | None) -> EventOut:
     counts = dict(
         (
             await db.execute(
-                select(EventRsvp.status, func.count()).where(EventRsvp.event_id == event.id).group_by(EventRsvp.status)
+                select(EventRsvp.status, func.count())
+                .where(EventRsvp.event_id == event.id)
+                .group_by(EventRsvp.status)
             )
         ).all()
     )
     mine = None
     if user is not None:
         mine = await db.scalar(
-            select(EventRsvp.status).where(EventRsvp.event_id == event.id, EventRsvp.user_id == user.id)
+            select(EventRsvp.status).where(
+                EventRsvp.event_id == event.id, EventRsvp.user_id == user.id
+            )
         )
     organizer = await db.get(User, event.organizer_id)
     out = EventOut.model_validate(event)
@@ -136,7 +169,9 @@ async def list_events(
         stmt = stmt.where(or_(Event.organizer_id == user.id, Event.id.in_(rsvped)))
         stmt = stmt.order_by(Event.starts_at.desc())
     elif when == "past":
-        stmt = stmt.where(Event.starts_at < now).order_by(Event.starts_at.desc())
+        stmt = stmt.where(func.coalesce(Event.ends_at, Event.starts_at) < now).order_by(
+            Event.starts_at.desc()
+        )
     else:
         stmt = stmt.where(
             or_(Event.ends_at >= now, and_(Event.ends_at.is_(None), Event.starts_at >= now)),
@@ -144,7 +179,15 @@ async def list_events(
         ).order_by(Event.starts_at.asc())
     if group_id is not None:
         stmt = stmt.where(Event.group_id == group_id)
-    rows = (await db.scalars(stmt.limit(limit * 2))).all()
+    # Filter in SQL before LIMIT: private events must not crowd public ones out.
+    public_group = select(Group.id).where(Group.is_private.is_(False))
+    visible = or_(Event.group_id.is_(None), Event.group_id.in_(public_group))
+    if user is not None:
+        member_groups = select(GroupMembership.group_id).where(
+            GroupMembership.user_id == user.id, GroupMembership.status == "active"
+        )
+        visible = or_(visible, Event.group_id.in_(member_groups))
+    rows = (await db.scalars(stmt.where(visible).limit(limit))).all()
     out: list[EventOut] = []
     for e in rows:
         if await _can_see(db, e, user):
@@ -179,7 +222,9 @@ async def create_event(
 
 @router.get("/{event_id}", response_model=EventOut)
 async def get_event(
-    event_id: uuid.UUID, user: User | None = Depends(get_optional_user), db: AsyncSession = Depends(get_db)
+    event_id: uuid.UUID,
+    user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ) -> EventOut:
     event = await db.get(Event, event_id)
     if event is None or not await _can_see(db, event, user):
@@ -194,13 +239,35 @@ async def update_event(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> EventOut:
-    event = await db.get(Event, event_id)
-    if event is None or event.organizer_id != user.id:
+    event = await db.scalar(select(Event).where(Event.id == event_id).with_for_update())
+    if event is None or event.organizer_id != user.id or not await _can_see(db, event, user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
-    for k, v in data.model_dump(exclude_unset=True).items():
-        setattr(event, k, v)
-    if event.ends_at and event.ends_at <= event.starts_at:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The event must end after it starts")
+    changes = data.model_dump(exclude_unset=True)
+    # Validate the complete resulting resource before mutating it. SQLite returns
+    # naive stored datetimes; PostgreSQL preserves their UTC offset.
+    values = {key: getattr(event, key) for key in EventIn.model_fields}
+    for key in ("starts_at", "ends_at"):
+        value = values[key]
+        if value is not None and value.tzinfo is None:
+            values[key] = value.replace(tzinfo=UTC)
+    values.update({key: value for key, value in changes.items() if key != "is_cancelled"})
+    try:
+        EventIn.model_validate(values)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid event details") from exc
+    capacity = values["capacity"]
+    if capacity is not None:
+        going = await db.scalar(
+            select(func.count())
+            .select_from(EventRsvp)
+            .where(EventRsvp.event_id == event.id, EventRsvp.status == "going")
+        )
+        if (going or 0) > capacity:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "Capacity cannot be below the going count"
+            )
+    for key, value in changes.items():
+        setattr(event, key, value)
     await db.flush()
     return await _out(db, event, user)
 
@@ -212,10 +279,12 @@ async def rsvp(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> EventOut:
-    event = await db.get(Event, event_id)
+    # All RSVP changes and capacity edits serialize on this parent row, even
+    # when no RSVP row exists yet. The request transaction holds it to commit.
+    event = await db.scalar(select(Event).where(Event.id == event_id).with_for_update())
     if event is None or not await _can_see(db, event, user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
-    if event.is_cancelled:
+    if event.is_cancelled and data.status != "none":
         raise HTTPException(status.HTTP_409_CONFLICT, "This event was cancelled")
     current = await db.scalar(
         select(EventRsvp).where(EventRsvp.event_id == event.id, EventRsvp.user_id == user.id)
@@ -224,14 +293,20 @@ async def rsvp(
         if current is not None:
             await db.delete(current)
     else:
-        if data.status == "going" and (current is None or current.status != "going") and event.capacity:
+        if (
+            data.status == "going"
+            and (current is None or current.status != "going")
+            and event.capacity
+        ):
             going = await db.scalar(
-                select(func.count()).select_from(EventRsvp).where(
-                    EventRsvp.event_id == event.id, EventRsvp.status == "going"
-                )
+                select(func.count())
+                .select_from(EventRsvp)
+                .where(EventRsvp.event_id == event.id, EventRsvp.status == "going")
             )
             if (going or 0) >= event.capacity:
-                raise HTTPException(status.HTTP_409_CONFLICT, "This event is full. Mark yourself as interested.")
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, "This event is full. Mark yourself as interested."
+                )
         if current is None:
             db.add(EventRsvp(event_id=event.id, user_id=user.id, status=data.status))
         else:

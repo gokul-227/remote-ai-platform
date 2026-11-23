@@ -336,7 +336,42 @@ export function Applications({ initial }: { initial?: string } = {}) {
             </div>
           </Card>
         ))}
-        {!apps.loading && !shown.length && <Empty text="No applications in this view" />}
+        {tab !== "Saved" && !apps.loading && !shown.length && (
+          <Card>
+            <div className="v2-empty">
+              <Ic n="briefcase" s={36} c="mx-auto text-slate-400" />
+              <h2>
+                {tab === "Archived"
+                  ? "A record of your job search"
+                  : tab === "In progress"
+                    ? "Your next steps, together"
+                    : "Find your next opportunity"}
+              </h2>
+              <p className="my-3 text-slate-500">
+                {tab === "Archived"
+                  ? "Withdrawn and completed applications will stay here for reference. Your active search continues in the other tabs."
+                  : tab === "In progress"
+                    ? "Invitations and applications under review appear here. Explore jobs and apply when you find a role that fits."
+                    : "Track each application from your first introduction to the hiring decision. Start by finding a role that fits your skills."}
+              </p>
+              <Btn onClick={() => visit("jobs")}>Explore jobs</Btn>
+            </div>
+            <div className="grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+              <div>
+                <h3 className="font-semibold">Build your shortlist</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Save interesting roles while you compare teams and requirements.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Stay ready to apply</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Keep your professional profile current and tailor your introduction to each opportunity.
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Application details">
         {selected && (
@@ -780,6 +815,7 @@ export function Companies() {
             />
           </div>
           <button
+            aria-pressed={hiring}
             onClick={() => setHiring(!hiring)}
             className={cx(
               "h-10 rounded-full px-4 text-sm font-semibold",
@@ -822,8 +858,32 @@ export function Companies() {
           </Card>
         ))}
         {!cos.loading && list.length === 0 && (
-          <Card c="rounded-xl" p="p-10">
-            <p className="text-center text-slate-500">No companies match your search.</p>
+          <Card c="xl:col-span-2">
+            <div className="v2-empty">
+              <Ic n="building" s={36} c="mx-auto text-slate-400" />
+              <h2>{q || hiring ? "Find a team that fits" : "Discover your next team"}</h2>
+              <p className="my-3 text-slate-500">
+                {q || hiring
+                  ? "No companies match these filters. Try a broader search or include teams that are not currently hiring."
+                  : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."}
+              </p>
+              <Btn
+                onClick={() => {
+                  if (q || hiring) {
+                    setQ("");
+                    setHiring(false);
+                  } else visit("jobs");
+                }}
+              >
+                {q || hiring ? "Clear filters" : "Explore jobs"}
+              </Btn>
+            </div>
+            <div className="border-t border-slate-200 pt-4">
+              <h3 className="font-semibold">Look beyond the job title</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Use company pages to review a team&apos;s focus, location and current opportunities before you apply.
+              </p>
+            </div>
           </Card>
         )}
       </div>
@@ -923,15 +983,45 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title="Settings" sub="Manage your account and how your profile appears">
+      <Card c="mb-4">
+        <h2>Find the setting you need</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">
+          Your account, preferences and connected services, in one place.
+        </p>
+        <input
+          aria-label="Search settings"
+          placeholder="Search settings"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          className="mb-2 h-9 w-full rounded-full bg-slate-100 px-3 text-sm"
+        />
+        <div className="rap-setting-tiles">
+          {["Account", "Privacy", "Notifications", "Appearance"].map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => {
+                setTab(t);
+                setNotice("");
+              }}
+            >
+              <Ic
+                n={t === "Account" ? "user" : t === "Privacy" ? "lock" : t === "Notifications" ? "bell" : "settings"}
+                s={20}
+              />
+              <span>{t}</span>
+              <Ic n="right" s={16} />
+            </button>
+          ))}
+        </div>
+      </Card>
       <div className="grid gap-5 md:grid-cols-[180px_1fr]">
-        <div>
-          <input
-            aria-label="Search settings"
-            placeholder="Search settings"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            className="mb-2 h-9 w-full rounded-full bg-slate-100 px-3 text-sm"
-          />
+        <nav aria-label="Settings categories">
+          <h2 className="mb-2 px-3 text-sm font-semibold text-slate-500">Your settings</h2>
+          {find.trim() &&
+            !Object.entries(SETTINGS_KEYWORDS).some(([label, words]) =>
+              `${label} ${words}`.toLowerCase().includes(find.trim().toLowerCase()),
+            ) && <p className="p-3 text-sm text-slate-500">No matching settings. Try account, privacy or billing.</p>}
           {Object.keys(SETTINGS_KEYWORDS)
             .filter(
               (t) => !find.trim() || `${t} ${SETTINGS_KEYWORDS[t]}`.toLowerCase().includes(find.trim().toLowerCase()),
@@ -951,7 +1041,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                 {t}
               </button>
             ))}
-        </div>
+        </nav>
         <Card>
           {tab === "Connected accounts" ? (
             <GithubConnect />
