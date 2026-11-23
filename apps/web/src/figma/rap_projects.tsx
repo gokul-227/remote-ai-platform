@@ -214,6 +214,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const shown = iss.filter((i) =>
     (i.t + i.as + i.ep + i.type + i.labels.join(" ")).toLowerCase().includes(q.toLowerCase()),
   );
+  const [activityTab, setActivityTab] = useState<"Comments" | "History">("Comments");
+  const activityQ = useApi<any[]>(openId && pid ? `/projects/${pid}/activity` : null, { limit: 200 });
   const open = iss.find((i) => i.id === openId) || null;
   const issueBox = useRef<HTMLDivElement>(null);
   useDialogFocus(issueBox, !!open, () => setOpenId(null));
@@ -840,43 +842,87 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">
                   {open.d || "No description."}
                 </p>
-                <p className="mt-5 font-semibold">Activity</p>
-                <form
-                  className="mt-2 flex gap-3"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!comment.trim()) return;
-                    act(async () => {
-                      await api.post(`/projects/tasks/${open.id}/comments`, { content: comment.trim() });
-                      setComment("");
-                    });
-                  }}
-                >
-                  <Av name={user.full_name || "You"} s={32} />
-                  <input
-                    aria-label="Add a comment"
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Add a comment..."
-                    className="h-10 flex-1 rounded border border-slate-300 px-3 text-sm outline-none"
-                  />
-                </form>
-                {(d?.comments ?? [])
-                  .filter((c: any) => c.task_id === open.id)
-                  .slice()
-                  .reverse()
-                  .map((c: any) => (
-                    <div key={c.id} className="mt-4 flex gap-3 text-sm">
-                      <Av name={name(c.author_id)} s={32} />
-                      <div>
-                        <p>
-                          <b>{name(c.author_id)}</b>{" "}
-                          <span className="text-xs text-slate-500">{new Date(c.created_at).toLocaleString()}</span>
-                        </p>
-                        <p className="whitespace-pre-line text-slate-700">{c.content}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="mt-5 flex items-center gap-3">
+                  <p className="font-semibold">Activity</p>
+                  <div role="tablist" aria-label="Activity" className="rap-segmented">
+                    {(["Comments", "History"] as const).map((t) => (
+                      <button key={t} role="tab" aria-selected={activityTab === t} onClick={() => setActivityTab(t)}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {activityTab === "History" ? (
+                  <ul className="mt-3 space-y-3 text-sm">
+                    {(Array.isArray(activityQ.data) ? activityQ.data : [])
+                      .filter(
+                        (a: any) =>
+                          a.payload?.task_id === open.id ||
+                          (a.action === "TASK_CREATED" && a.payload?.title === open.t),
+                      )
+                      .map((a: any) => (
+                        <li key={a.id} className="flex gap-3">
+                          <Av name={name(a.actor_id)} s={28} />
+                          <p>
+                            <b>{name(a.actor_id)}</b>{" "}
+                            {a.action === "TASK_CREATED"
+                              ? "created this item"
+                              : a.action === "TASK_COMMENTED"
+                                ? "commented"
+                                : a.action === "TASK_DEPENDENCY_ADDED"
+                                  ? "linked a prerequisite"
+                                  : `changed ${
+                                      Object.keys(a.payload || {})
+                                        .filter((k) => k !== "task_id")
+                                        .map((k) => k.replace(/_/g, " "))
+                                        .join(", ") || "details"
+                                    }`}{" "}
+                            <span className="text-xs text-slate-500">{new Date(a.created_at).toLocaleString()}</span>
+                          </p>
+                        </li>
+                      ))}
+                    {activityQ.loading && <li className="text-slate-500">Loading history…</li>}
+                  </ul>
+                ) : (
+                  <>
+                    <form
+                      className="mt-2 flex gap-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!comment.trim()) return;
+                        act(async () => {
+                          await api.post(`/projects/tasks/${open.id}/comments`, { content: comment.trim() });
+                          setComment("");
+                        });
+                      }}
+                    >
+                      <Av name={user.full_name || "You"} s={32} />
+                      <input
+                        aria-label="Add a comment"
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        placeholder="Add a comment..."
+                        className="h-10 flex-1 rounded border border-slate-300 px-3 text-sm outline-none"
+                      />
+                    </form>
+                    {(d?.comments ?? [])
+                      .filter((c: any) => c.task_id === open.id)
+                      .slice()
+                      .reverse()
+                      .map((c: any) => (
+                        <div key={c.id} className="mt-4 flex gap-3 text-sm">
+                          <Av name={name(c.author_id)} s={32} />
+                          <div>
+                            <p>
+                              <b>{name(c.author_id)}</b>{" "}
+                              <span className="text-xs text-slate-500">{new Date(c.created_at).toLocaleString()}</span>
+                            </p>
+                            <p className="whitespace-pre-line text-slate-700">{c.content}</p>
+                          </div>
+                        </div>
+                      ))}
+                  </>
+                )}
               </div>
               <div>
                 <select

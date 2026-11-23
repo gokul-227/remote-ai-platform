@@ -90,6 +90,8 @@ export function Work() {
     setCover("");
     setProp(true);
   };
+  const billing = useApi<MyBilling>(eng ? "/billing/me" : null);
+  const credits = billing.data?.balances?.proposals;
   const send = async () => {
     try {
       await api.post(`/applications/jobs/${sel.id}`, {
@@ -357,6 +359,18 @@ export function Work() {
             className="h-10 w-32 rounded-lg border border-slate-300 px-3 text-right"
           />
         </div>
+        {/* Fee breakdown: no service fee is taken while marketplace payments are off. */}
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 rounded-lg bg-slate-50 p-4 text-sm">
+          <dt>Your rate</dt>
+          <dd className="text-right tabular-nums">${(bid || 0).toFixed(2)}/hr</dd>
+          <dt>Service fee</dt>
+          <dd className="text-right tabular-nums">$0.00</dd>
+          <dt className="font-semibold">You’ll receive</dt>
+          <dd className="text-right font-semibold tabular-nums">${(bid || 0).toFixed(2)}/hr</dd>
+          <dd className="col-span-2 mt-1 text-xs text-slate-500">
+            Payments are arranged with the client directly; the platform takes no fee.
+          </dd>
+        </dl>
         <Field label="Cover letter">
           <textarea
             rows={5}
@@ -371,8 +385,8 @@ export function Work() {
           <Btn v="outline" onClick={() => setProp(false)}>
             Cancel
           </Btn>
-          <Btn v="primary" onClick={send}>
-            Send proposal
+          <Btn v="primary" onClick={send} disabled={credits?.available === 0}>
+            {credits ? `Send for 1 proposal credit (${credits.available} left)` : "Send proposal"}
           </Btn>
         </div>
       </Modal>
