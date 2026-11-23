@@ -118,8 +118,12 @@ def job_search_query(
     verified: bool | None = Query(None, description="Only verified companies"),
     city: list[str] | None = Query(None, description="City names (any of; case-insensitive)"),
     title: list[str] | None = Query(None, description="Text in the job title (any of)"),
-    near_lat: float | None = Query(None, ge=-90, le=90, description="Radius search centre latitude"),
-    near_lng: float | None = Query(None, ge=-180, le=180, description="Radius search centre longitude"),
+    near_lat: float | None = Query(
+        None, ge=-90, le=90, description="Radius search centre latitude"
+    ),
+    near_lng: float | None = Query(
+        None, ge=-180, le=180, description="Radius search centre longitude"
+    ),
     radius_km: float | None = Query(
         None, gt=0, le=500, description="Radius in km (jobs with coordinates only)"
     ),
@@ -159,9 +163,7 @@ def job_search_query(
     if min_salary is not None and max_salary is not None and min_salary > max_salary:
         raise HTTPException(status_code=422, detail="min_salary is greater than max_salary")
     if (near_lat is None) != (near_lng is None) or (radius_km is not None and near_lat is None):
-        raise HTTPException(
-            status_code=422, detail="near_lat, near_lng and radius_km go together"
-        )
+        raise HTTPException(status_code=422, detail="near_lat, near_lng and radius_km go together")
     if near_lat is not None and radius_km is None:
         radius_km = 25.0
     places = _clean(workplace, WORKPLACE_TYPES)
@@ -256,7 +258,8 @@ async def list_jobs(
     search_params = with_network_user(search_params, current_user)
     raw_jobs, total = await service.search_jobs_cached(search_params)
     response.headers["X-Total-Count"] = str(total)
-    if search_params.query and total >= settings.JOB_KEYWORD_COUNT_CAP:
+    cap = settings.JOB_KEYWORD_COUNT_CAP if search_params.query else settings.JOB_COUNT_CAP
+    if total >= cap:
         response.headers["X-Total-Count-Capped"] = "true"
     if search_params.sort == "recent" and len(raw_jobs) == search_params.limit:
         response.headers["X-Next-Cursor"] = job_cursor(raw_jobs[-1])
