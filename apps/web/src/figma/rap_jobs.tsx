@@ -244,7 +244,7 @@ export function Jobs() {
             onSave={engineer ? saveSearch : undefined}
           />
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
+        <div className="rap-jobs-split grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
           <section className="overflow-hidden rounded-lg border border-slate-200 bg-surface">
             <div className="border-b border-slate-200 p-4">
               <p className="text-lg font-bold">{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</p>
