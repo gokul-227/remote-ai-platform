@@ -34,7 +34,8 @@ describe("From around the web", () => {
     expect(title).toHaveAttribute("href", "https://example.org/a");
     expect(title).toHaveAttribute("rel", expect.stringContaining("noopener"));
     expect(screen.getByText("External")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Read on DEV Community" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "DEV Community" })).toHaveAttribute("href", "https://dev.to/");
+    expect(screen.getByRole("link", { name: /Read article/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Discussion" })).not.toBeInTheDocument();
     expect(screen.getByText(/not posts by members/)).toBeInTheDocument();
   });
