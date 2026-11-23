@@ -24,6 +24,7 @@ from app.domains.jobs.aggregators.base import (
     SourceDisabledError,
     SourceFetchError,
     parse_posted_at,
+    request_with_retry,
     require_list,
 )
 from app.domains.jobs.aggregators.board_lists import configured_boards
@@ -117,7 +118,7 @@ class _Board(BaseAggregator):
         location = self.clean_text(location) or "Not specified"
         low, high, currency = salary
         # Column limits (VARCHAR 255): multi-city locations can be far longer.
-        return JobPostCreate(
+        return self.build(
             title=title[:255],
             description=description,
             company_name=(self.clean_text(company) or "Unknown Company")[:255],
@@ -450,36 +451,50 @@ class WeWorkRemotelyAggregator(_Board):
         return await self._many(_boards(settings.WEWORKREMOTELY_FEEDS), fetch, limit)
 
 
-async def _cursor_jobs(url: str, limit: int, page_size: int) -> list[dict]:
-    """Walk only the requested inventory, preserving opaque cursors and bounding loops."""
+async def _cursor_jobs(
+    url: str, limit: int, page_size: int, agg: BaseAggregator | None = None
+) -> list[dict]:
+    """Walk only the requested inventory, preserving opaque cursors and bounding loops.
+    Requests retry 429 (Retry-After) and transient errors; a page that still fails
+    keeps the pages already read when `agg` is given (agg.partial_error)."""
     items: list[dict] = []
     cursor: str | None = None
     seen: set[str] = set()
     size_key = "count" if "jobicy.com" in url else "limit"
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            while len(items) < limit:
-                params: dict[str, str | int] = {size_key: min(page_size, limit)}
-                if cursor:
-                    params["cursor"] = cursor
-                response = await client.get(url, params=params)
+    async with httpx.AsyncClient(
+        timeout=TIMEOUT, headers={"User-Agent": robots.user_agent()}
+    ) as client:
+        while len(items) < limit:
+            if agg is not None and agg.out_of_time():
+                break
+            params: dict[str, str | int] = {size_key: min(page_size, limit)}
+            if cursor:
+                params["cursor"] = cursor
+            try:
+                response = await request_with_retry(client, "GET", url, params=params)
                 response.raise_for_status()
                 payload = response.json()
                 batch = require_list(payload, "jobs")
-                if not batch:
-                    break
-                items.extend(batch)
-                next_cursor = payload.get("nextCursor")
-                if not next_cursor or len(items) >= limit:
-                    break
-                if not isinstance(next_cursor, str) or next_cursor in seen:
+            except Exception as exc:
+                if agg is None:
+                    if isinstance(exc, SourceFetchError):
+                        raise
+                    raise SourceFetchError(type(exc).__name__) from exc
+                agg.page_failed(exc, len(items))
+                break
+            if not batch:
+                break
+            items.extend(batch)
+            next_cursor = payload.get("nextCursor")
+            if not next_cursor or len(items) >= limit:
+                break
+            if not isinstance(next_cursor, str) or next_cursor in seen:
+                if agg is None:
                     raise SourceFetchError("invalid or repeated pagination cursor")
-                seen.add(next_cursor)
-                cursor = next_cursor
-    except SourceFetchError:
-        raise
-    except Exception as exc:
-        raise SourceFetchError(type(exc).__name__) from exc
+                agg.page_failed(SourceFetchError("repeated pagination cursor"), len(items))
+                break
+            seen.add(next_cursor)
+            cursor = next_cursor
     return items[:limit]
 
 
@@ -487,7 +502,7 @@ class JobicyAggregator(_Board):
     source_name = "JOBICY"
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
-        items = await _cursor_jobs("https://jobicy.com/api/jobs", limit, 100)
+        items = await _cursor_jobs("https://jobicy.com/api/jobs", limit, 100, self)
         out = []
         for it in items:
             job = self._job(
@@ -516,7 +531,7 @@ class HimalayasAggregator(_Board):
     source_name = "HIMALAYAS"
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
-        items = await _cursor_jobs("https://himalayas.app/jobs/api", limit, 20)
+        items = await _cursor_jobs("https://himalayas.app/jobs/api", limit, 20, self)
         out = []
         for it in items[:limit]:
             restrictions = it.get("locationRestrictions") or []

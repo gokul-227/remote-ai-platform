@@ -429,7 +429,23 @@ class JobService:
                 )
                 # A partial save must not look healthy or expire unseen rows.
                 status = "FAILED" if skipped else "SUCCESS"
-                error = f"{skipped} job(s) could not be saved" if skipped else None
+                notes = []
+                if skipped:
+                    notes.append(f"{skipped} job(s) could not be saved")
+                # A page that failed after retries, with earlier pages kept and the
+                # checkpoint saved: the next run resumes there (not a failure).
+                partial = getattr(aggregator, "partial_error", None)
+                if partial:
+                    notes.append(f"partial run: {partial}")
+                invalid = int(getattr(aggregator, "invalid_records", 0) or 0)
+                if invalid:
+                    fields = getattr(aggregator, "invalid_fields", {}) or {}
+                    top = ", ".join(
+                        f"{k}={v}" for k, v in sorted(fields.items(), key=lambda kv: -kv[1])[:5]
+                    )
+                    notes.append(f"{invalid} invalid record(s) skipped ({top})")
+                    logger.warning(f"{aggregator.source_name}: {notes[-1]}")
+                error = "; ".join(notes)[:1000] or None
             except SourceDisabledError as e:
                 logger.info(f"{aggregator.source_name} not configured, skipped: {e}")
                 stats[aggregator.source_name] = 0
