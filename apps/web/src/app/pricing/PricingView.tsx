@@ -20,7 +20,10 @@ const GROUPS: { title: string; audience: CatalogItem["audience"]; mode: CatalogI
 function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
   const available = enabled && item.is_active;
   return (
-    <li className="flex flex-col rounded-xl border border-slate-200 bg-white p-5" data-testid={`plan-${item.slug}`}>
+    <li
+      className="flex flex-col rounded-xl border border-slate-200 bg-surface p-5 shadow-card transition-shadow hover:shadow-menu"
+      data-testid={`plan-${item.slug}`}
+    >
       <h3 className="text-lg font-semibold">{item.name}</h3>
       <p className="mt-1 text-xl font-bold">{priceLabel(item)}</p>
       {item.trial_days ? (
@@ -46,9 +49,9 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-10">
+    <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
       <h1 className="text-3xl font-bold">Pricing</h1>
-      <p className="mt-3 text-slate-700">
+      <p className="mt-3 max-w-2xl text-slate-700">
         Searching, viewing and applying for jobs is free. Paid options add visibility and extra capacity on top of a
         free product you can use without paying.
       </p>
@@ -58,11 +61,20 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         </p>
       )}
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold">Free</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+      <section className="mt-8 rounded-xl border-2 border-brand bg-brand-soft p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-semibold">Free</h2>
+          <p className="text-2xl font-bold">€0</p>
+        </div>
+        <p className="text-sm text-slate-700">Everything you need to find work and hire, at no cost.</p>
+        <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
           {FREE_FEATURES.map((f) => (
-            <li key={f}>{f}</li>
+            <li key={f} className="flex gap-2">
+              <span aria-hidden className="font-bold text-link">
+                ✓
+              </span>
+              {f}
+            </li>
           ))}
         </ul>
       </section>
@@ -105,11 +117,11 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         </p>
         <p>
           Full details:{" "}
-          <Link className="text-brand underline" href="/terms#paid-services">
+          <Link className="text-link underline" href="/terms#paid-services">
             Terms of Service, Paid services
           </Link>{" "}
           and{" "}
-          <Link className="text-brand underline" href="/employer-terms">
+          <Link className="text-link underline" href="/employer-terms">
             Job Posting and Employer Terms
           </Link>
           .
