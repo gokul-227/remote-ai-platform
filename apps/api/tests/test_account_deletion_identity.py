@@ -57,8 +57,9 @@ async def test_signing_up_again_starts_a_fresh_account(client: AsyncClient):
     new_sub = str(uuid.uuid4())
     resp = await client.get("/api/v1/auth/me", headers=_bearer(mint_token(new_sub, email)))
     assert resp.status_code == 200
-    # Feed v2: a nameless sign-up shows a name from the email, not "Member".
-    assert resp.json()["full_name"] == "Leaver"
+    # Owner decision: no names inferred from email. A nameless sign-up keeps the
+    # placeholder and the web app prompts the member to add their name.
+    assert resp.json()["full_name"] == "Member"
 
 
 @pytest.mark.asyncio
