@@ -29,9 +29,10 @@ args=(--platform linux/arm64
   --build-arg "NEXT_PUBLIC_SENTRY_DSN=$DSN" --build-arg "NEXT_PUBLIC_BUILD_SHA=$SHA"
   --build-arg "NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME" --build-arg "NEXT_PUBLIC_DEPLOYMENT_ID=manual-$BUILD_TIME")
 build() { # name context dockerfile target
-  local t=(); [ -n "$4" ] && t=(--target "$4")
+  local build_args=("${args[@]}" -f "$3" -t "$REGISTRY-$1:$SHA")
+  if [ -n "$4" ]; then build_args+=(--target "$4"); fi
   echo "== building $1"
-  docker build "${args[@]}" "${t[@]}" -f "$3" -t "$REGISTRY-$1:$SHA" "$2"
+  docker build "${build_args[@]}" "$2"
 }
 build web . apps/web/Dockerfile runner
 build admin . apps/admin/Dockerfile ""
