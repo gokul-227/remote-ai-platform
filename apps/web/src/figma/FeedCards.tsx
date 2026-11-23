@@ -15,7 +15,7 @@ type Suggestion = {
 /** Loading placeholder shaped like a post card (avatar, two lines, body). */
 export function PostSkeleton({ n = 2 }: { n?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading posts" className="space-y-4">
+    <div role="status" aria-busy="true" aria-label="Loading posts" className="space-y-4">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="rap-panel rap-skeleton p-5">
           <div className="flex items-center gap-3">
