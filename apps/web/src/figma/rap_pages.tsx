@@ -132,7 +132,7 @@ export function EngineerDetail() {
         <div className="h-44 bg-gradient-to-r from-slate-900 via-brand to-brand" />
         <div className="px-6 pb-4">
           <div className="-mt-14 flex flex-wrap items-end justify-between gap-3">
-            <div className="rounded-full border-4 border-white">
+            <div className="rounded-full border-4 border-surface">
               <Av name={p.n} s={112} />
             </div>
             {!self && user && blocked && (
@@ -421,7 +421,7 @@ export function JobDetail() {
             <div className="px-6 pb-5">
               <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
                 <div className="flex items-start gap-4">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-white bg-orange-600 text-2xl font-bold text-white">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-surface bg-orange-600 text-2xl font-bold text-white">
                     {fj.co.slice(0, 2).toUpperCase()}
                   </span>
                   <div className="mt-10 pb-1">

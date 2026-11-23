@@ -1,4 +1,3 @@
-import { BRAND } from "@/lib/brand";
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 export { RichText } from "./richtext";
 export const cx = (...a: unknown[]) => a.filter(Boolean).join(" ");
@@ -109,7 +108,7 @@ const GR = [
   "from-violet-500 to-fuchsia-600",
   "from-amber-500 to-orange-600",
   "from-cyan-500 to-blue-600",
-  "from-slate-600 to-slate-800",
+  "from-teal-600 to-cyan-700",
   "from-pink-500 to-rose-600",
 ];
 export const grad = (s: string) => GR[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % GR.length];
@@ -131,7 +130,9 @@ export function Av({ name, s = 40, dot, ring }: { name: string; s?: number; dot?
       >
         {ini}
       </div>
-      {dot && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />}
+      {dot && (
+        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-emerald-500" />
+      )}
     </div>
   );
 }
@@ -383,7 +384,7 @@ export function Bar({ v, c = "bg-brand" }: { v: number; c?: string }) {
 }
 export function Spark({
   d,
-  c = BRAND.blue as string,
+  c = "var(--rap-chart-1)",
   h = 36,
   w = 120,
 }: {
@@ -403,7 +404,7 @@ export function Spark({
     </svg>
   );
 }
-export function Bars({ d, c = BRAND.blue as string, h = 120 }: { d: number[]; c?: string; h?: number }) {
+export function Bars({ d, c = "var(--rap-chart-1)", h = 120 }: { d: number[]; c?: string; h?: number }) {
   const mx = Math.max(...d);
   return (
     <div className="flex items-end gap-1.5" style={{ height: h }}>

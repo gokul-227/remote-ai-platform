@@ -1,4 +1,3 @@
-import { BRAND } from "@/lib/brand";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
@@ -32,7 +31,8 @@ import {
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
-const BL = BRAND.blue;
+const BL = "var(--rap-primary)";
+const LINK = "var(--rap-primary-text)";
 export function Jobs() {
   // Live: real jobs, saved jobs, applications and AI match (markup is the Figma design).
   const { user } = useAuth();
@@ -234,7 +234,7 @@ export function Jobs() {
               <div className="p-10 text-center text-slate-500">
                 <Ic n="flag" s={32} c="mx-auto mb-2" />
                 We couldn’t load jobs.{" "}
-                <button className="font-bold" style={{ color: BL }} onClick={jobsQ.reload}>
+                <button className="font-bold" style={{ color: LINK }} onClick={jobsQ.reload}>
                   Try again
                 </button>
               </div>
@@ -266,7 +266,7 @@ export function Jobs() {
                 >
                   <Lg name={j.co} s={56} r={4} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold" style={{ color: BL }}>
+                    <p className="truncate font-bold" style={{ color: LINK }}>
                       {j.t}
                     </p>
                     <p className="text-sm">{j.co}</p>
@@ -393,7 +393,7 @@ export function Jobs() {
                     <button
                       onClick={() => toggleSave(sel.id)}
                       className="rounded-full border px-6 py-2 text-sm font-bold"
-                      style={{ borderColor: BL, color: BL }}
+                      style={{ borderColor: LINK, color: LINK }}
                     >
                       {saved.has(sel.id) ? "Saved" : "Save"}
                     </button>
@@ -679,7 +679,7 @@ export function Profile() {
             <div className="h-48 bg-gradient-to-r from-slate-900 via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
-                <div className="rounded-full border-4 border-white bg-surface">
+                <div className="rounded-full border-4 border-surface bg-surface">
                   <Av name={name} s={152} />
                 </div>
                 <button
@@ -702,7 +702,7 @@ export function Profile() {
                   </h1>
                   <p className="text-lg">{p.headline || "Add a headline so people know what you do"}</p>
                   <p className="mt-1 text-sm text-slate-500">{p.location || "Location not set"}</p>
-                  <p className="mt-1 text-sm font-bold" style={{ color: BL }}>
+                  <p className="mt-1 text-sm font-bold" style={{ color: LINK }}>
                     {(conns.data ?? []).length} connections
                   </p>
                 </div>
@@ -762,7 +762,7 @@ export function Profile() {
                   </p>
                   <button
                     className="font-bold"
-                    style={{ color: BL }}
+                    style={{ color: LINK }}
                     onClick={() => {
                       goRoute("onboarding");
                     }}
@@ -920,7 +920,7 @@ export function Profile() {
         <aside className="space-y-3">
           <Card c="rounded-lg">
             <p className="font-bold">Public profile and URL</p>
-            <button className="text-sm" style={{ color: BL }} onClick={() => openPerson(p.id)}>
+            <button className="text-sm" style={{ color: LINK }} onClick={() => openPerson(p.id)}>
               View as others see it
             </button>
             <div className="my-3 border-t border-slate-100" />
@@ -1220,7 +1220,7 @@ export function Company() {
         <div key={j.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
           <Lg name={j.co} s={48} r={4} />
           <div className="flex-1">
-            <p className="font-bold" style={{ color: BL }}>
+            <p className="font-bold" style={{ color: LINK }}>
               {j.t}
             </p>
             <p className="text-sm text-slate-500">{[j.loc, j.pay].filter(Boolean).join(" - ")}</p>
@@ -1247,7 +1247,7 @@ export function Company() {
           <Card p={false} c="overflow-hidden rounded-lg">
             <div className="h-40 bg-gradient-to-r from-slate-800 via-brand to-cyan-500" />
             <div className="px-6 pb-2">
-              <div className="-mt-12 rounded-lg border-4 border-white bg-surface inline-block">
+              <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />
               </div>
               <h1 className="mt-2 text-2xl font-black">{c.name}</h1>

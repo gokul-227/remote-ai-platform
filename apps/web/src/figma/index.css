@@ -105,7 +105,6 @@
   --color-gray-500: var(--rap-text-2);
   --color-gray-600: var(--rap-text-2);
   --color-gray-900: var(--rap-text);
-  --color-black: var(--rap-text);
   --color-blue-50: var(--rap-primary-soft);
   --color-blue-100: var(--rap-primary-soft);
   --color-blue-200: var(--rap-primary-border);
@@ -1779,4 +1778,10 @@ html {
   background: var(--rap-surface);
   color: var(--rap-primary-text);
   box-shadow: var(--rap-shadow-1);
+}
+
+/* Home rail: quick access is the nav itself, not a second card (L1). */
+.rap-profile-card.rap-quick {
+  background: transparent;
+  border: 0;
 }
