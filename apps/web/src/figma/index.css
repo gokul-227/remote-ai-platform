@@ -2490,9 +2490,19 @@ html {
 }
 
 /* Measured reference (Facebook rail has no section header; LinkedIn content is a 1128 px container). */
+/* Facebook section pages (Friends, Groups): the rail shows only a plain 24 px title. */
 @media (min-width: 1024px) {
-  .rap-sidebar .rap-section-head {
+  .rap-sidebar .rap-section-head .rap-area-icon,
+  .rap-sidebar .rap-section-head p {
     display: none;
+  }
+  .rap-sidebar .rap-section-head {
+    padding: 4px 8px 8px;
+  }
+  .rap-sidebar .rap-section-head h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0;
   }
 }
 .rap-main:not(.rap-main-feed) .rap-content {
