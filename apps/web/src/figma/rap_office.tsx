@@ -99,14 +99,24 @@ export function Office({ initial }: { initial?: Kind }) {
           <h1>Docs, Sheets &amp; Slides</h1>
           <p>Write, calculate and present together without leaving the platform.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {(["DOC", "SHEET", "SLIDES"] as Kind[]).map((k) => (
-            <Btn key={k} icon="plus" v={k === "DOC" ? "primary" : "line"} onClick={() => create(k)}>
-              New {KIND_LABEL[k].toLowerCase()}
-            </Btn>
-          ))}
-        </div>
       </header>
+      {/* Office-style start page: "Create new" tiles above the recent files. */}
+      <section aria-label="Create new" className="rap-start-tiles mb-5">
+        {(["DOC", "SHEET", "SLIDES"] as Kind[]).map((k) => (
+          <button
+            key={k}
+            aria-label={`New ${KIND_LABEL[k].toLowerCase()}`}
+            className={cx("rap-start-tile", `rap-start-${k.toLowerCase()}`)}
+            onClick={() => create(k)}
+          >
+            <span className="rap-start-page" aria-hidden>
+              <Ic n="plus" s={28} />
+            </span>
+            <b>Blank {KIND_LABEL[k].toLowerCase()}</b>
+          </button>
+        ))}
+      </section>
+      <h2 className="mb-2 text-base">Recent files</h2>
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {(["ALL", "DOC", "SHEET", "SLIDES"] as const).map((k) => (
@@ -207,7 +217,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
     );
   return (
     <div className="v2-page">
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
+      <div className="rap-editor-bar mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
         <Btn
           sm
           v="ghost"
@@ -590,7 +600,7 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
   return (
     <Card p={false}>
       <div
-        className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-surface p-2"
+        className="rap-ribbon sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 p-2"
         role="toolbar"
         aria-label="Formatting"
       >
