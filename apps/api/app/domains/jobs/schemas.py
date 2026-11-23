@@ -69,6 +69,24 @@ class JobFilterFields(BaseModel):
     derived_fields: list[str] | None = None
 
 
+class ScreeningQuestion(BaseModel):
+    """A question the organisation asks every applicant (answered on apply)."""
+
+    id: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
+    question: str = Field(min_length=3, max_length=300)
+    required: bool = True
+
+
+def _check_questions(v: list[ScreeningQuestion] | None) -> list[ScreeningQuestion] | None:
+    if v is None:
+        return v
+    if len(v) > 5:
+        raise ValueError("At most 5 screening questions")
+    if len({q.id for q in v}) != len(v):
+        raise ValueError("Screening question ids must be unique")
+    return v
+
+
 class JobPostCreate(JobPostBase, JobFilterFields):
     company_id: uuid.UUID | None = None
     external_id: str | None = None
@@ -77,6 +95,11 @@ class JobPostCreate(JobPostBase, JobFilterFields):
     posted_at: datetime | None = None
     # Cross-source identity (normalized title + company + location); set on import.
     dedup_key: str | None = None
+    screening_questions: list[ScreeningQuestion] = Field(default_factory=list)
+
+    _questions = field_validator("screening_questions")(
+        classmethod(lambda cls, v: _check_questions(v))
+    )
 
 
 class JobPostUpdate(BaseModel):
@@ -99,14 +122,19 @@ class JobPostUpdate(BaseModel):
     skills: list[str] | None = None
     external_url: str | None = None
     is_active: bool | None = None
+    screening_questions: list[ScreeningQuestion] | None = None
 
     _unique_skills = field_validator("skills")(classmethod(lambda cls, v: unique_skills(v)))
+    _questions = field_validator("screening_questions")(
+        classmethod(lambda cls, v: _check_questions(v))
+    )
 
 
 class JobPostResponse(JobPostBase, JobFilterFields):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    screening_questions: list[ScreeningQuestion] = Field(default_factory=list)
     company_id: uuid.UUID | None = None
     slug: str
     external_id: str | None = None
