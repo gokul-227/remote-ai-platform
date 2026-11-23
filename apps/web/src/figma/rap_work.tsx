@@ -1,8 +1,7 @@
-import { BRAND } from "@/lib/brand";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills } from "./live";
+import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName } from "./live";
 import {
   Ic,
   Av,
@@ -23,7 +22,8 @@ import {
   Notice,
 } from "./rap_kit";
 
-const GR = BRAND.blue;
+const GR = "var(--rap-primary)";
+const LINK = "var(--rap-primary-text)";
 export function Work() {
   // Live: contract / freelance roles from /jobs, real saved jobs, proposals submitted as applications.
   const { user } = useAuth();
@@ -103,9 +103,9 @@ export function Work() {
   };
   const loading = contract.loading || freelance.loading;
   return (
-    <div className="bg-white">
+    <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
-        <h1 className="text-3xl font-light">Jobs you might like</h1>
+        <h1>Projects for you</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -155,14 +155,14 @@ export function Work() {
                       }}
                       className={cx(
                         "rounded-full border p-1.5",
-                        saved.has(w.id) ? "border-brand text-brand" : "border-slate-300 text-slate-500",
+                        saved.has(w.id) ? "border-brand text-link" : "border-slate-300 text-slate-500",
                       )}
                     >
                       <Ic n="heart" s={16} c={saved.has(w.id) ? "fill-current" : ""} />
                     </button>
                   )}
                 </div>
-                <h3 className="mt-1 text-lg font-semibold hover:underline" style={{ color: GR }}>
+                <h3 className="mt-1 text-lg font-semibold hover:underline" style={{ color: LINK }}>
                   {w.t}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">{[w.kind, w.lvl, w.est].filter(Boolean).join(" - ")}</p>
@@ -181,7 +181,7 @@ export function Work() {
                     {w.loc}
                   </span>
                   {score[w.id] != null && (
-                    <span className="font-semibold text-brand">{Math.round(score[w.id])}% match</span>
+                    <span className="font-semibold text-link">{Math.round(score[w.id])}% match</span>
                   )}
                 </p>
               </div>
@@ -200,7 +200,7 @@ export function Work() {
                 <div className="flex items-center gap-3">
                   <Av name={user?.full_name || "You"} s={64} />
                   <div>
-                    <p className="font-semibold">{user?.full_name}</p>
+                    <p className="font-semibold">{displayName(user)}</p>
                     <p className="text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>
                   </div>
                 </div>
@@ -245,7 +245,7 @@ export function Work() {
                       setTerm(c);
                     }}
                     className="block w-full border-b border-slate-100 py-2 text-left text-sm"
-                    style={{ color: GR }}
+                    style={{ color: LINK }}
                   >
                     {c}
                   </button>
@@ -263,10 +263,10 @@ export function Work() {
             role="dialog"
             aria-modal="true"
             aria-label={sel.t}
-            className="h-full w-full max-w-3xl overflow-y-auto bg-white shadow-2xl"
+            className="h-full w-full max-w-3xl overflow-y-auto bg-surface shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white p-4">
+            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-surface p-4">
               <button aria-label="Close" onClick={() => setSel(null)} className="rounded-full p-1.5 hover:bg-slate-100">
                 <Ic n="x" />
               </button>
@@ -327,7 +327,7 @@ export function Work() {
                   {sel.raw.company_id && (
                     <button
                       className="mt-2 text-sm font-semibold"
-                      style={{ color: GR }}
+                      style={{ color: LINK }}
                       onClick={() => {
                         goRoute(`company/${encodeURIComponent(String(sel.raw.company_id))}`);
                       }}
@@ -407,14 +407,14 @@ export function Talent() {
   const invite = async (jobId: string) => {
     try {
       await api.post(`/applications/jobs/${jobId}/invite/${inviting.id}`);
-      setNotice(`${inviting.full_name || "Professional"} was invited`);
+      setNotice(`${displayName(inviting)} was invited`);
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't send that invitation."));
     }
     setInviting(null);
   };
   return (
-    <div className="bg-white">
+    <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
         <h1 className="text-3xl font-light">Find talent</h1>
         <form
@@ -469,16 +469,16 @@ export function Talent() {
             </p>
             {tal.map((p: any) => (
               <div key={p.id} className="flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
-                <Av name={p.full_name || "Professional"} s={72} />
+                <Av name={displayName(p)} s={72} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Navigation is a link: it opens in a new tab and says where it goes. */}
                     <a
                       href={`#engineer/${encodeURIComponent(p.id)}`}
                       className="inline-flex min-h-6 items-center text-lg font-semibold hover:underline"
-                      style={{ color: GR }}
+                      style={{ color: LINK }}
                     >
-                      {p.full_name || "Professional"}
+                      {displayName(p)}
                     </a>
                     {p.is_verified && <Tag v="blue">Verified</Tag>}
                   </div>
@@ -646,7 +646,7 @@ export function Contracts() {
       setTab("Pending signature");
     }, "Offer sent — it will appear in the professional’s contracts to sign.");
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-3xl font-light">Contracts</h1>
@@ -680,7 +680,7 @@ export function Contracts() {
               >
                 <Lg name={other?.full_name || c.title} s={44} r={8} />
                 <div className="flex-1">
-                  <p className="font-semibold" style={{ color: GR }}>
+                  <p className="font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
                   <p className="text-sm text-slate-500">
@@ -843,7 +843,7 @@ export function Contracts() {
                   )}
                   {cur.status === "ACTIVE" && (
                     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-4 text-sm">
-                      <Ic n="shieldcheck" c="text-brand" s={22} />
+                      <Ic n="shieldcheck" c="text-link" s={22} />
                       <span className="flex-1">
                         The professional delivers each milestone and the client approves it. Payments are not processed
                         through Remote AI Platform yet, so approving a milestone does not move any money.
@@ -872,7 +872,7 @@ export function Contracts() {
               <option value="">Choose a shortlisted or accepted candidate</option>
               {candidates.map((c: any) => (
                 <option key={c.id} value={c.id}>
-                  {c.full_name}
+                  {displayName(c)}
                   {c.headline ? ` — ${c.headline}` : ""}
                 </option>
               ))}
@@ -998,7 +998,7 @@ function PaymentsView({ company }: { company: boolean }) {
         ["Transactions", null, "history"],
       ];
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-3xl font-light">{company ? "Payments and escrow" : "Earnings and payments"}</h1>
@@ -1027,7 +1027,7 @@ function PaymentsView({ company }: { company: boolean }) {
               {mixed ? ` (${cur} only)` : ""}
             </p>
             <div className="mt-4">
-              <Bars d={monthly} c={BRAND.blue} h={180} />
+              <Bars d={monthly} c="var(--rap-chart-1)" h={180} />
             </div>
             <div className="mt-2 flex justify-between text-xs text-slate-500">
               {byMonth.map((d) => (
@@ -1173,7 +1173,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["reviews", "Reputation"],
   ];
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4">
           <h1 className="text-3xl font-light">Proposals &amp; offers</h1>
@@ -1189,7 +1189,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
               aria-pressed={tab === k}
               className={cx(
                 "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold",
-                tab === k ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800",
+                tab === k ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
               )}
             >
               {l}
@@ -1312,7 +1312,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
               return (
                 <Card key={s.id} c="rounded-lg">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-link">
                       <Ic n="code" s={20} />
                     </div>
                     <div className="flex-1">

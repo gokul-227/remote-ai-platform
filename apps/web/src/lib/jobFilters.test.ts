@@ -5,6 +5,7 @@ import {
   clearAll,
   describe as describeFilters,
   facetCount,
+  filterEnabled,
   parseFilters,
   toApiParams,
   toQueryString,
@@ -59,5 +60,12 @@ describe("job filter URL state", () => {
     expect(facetCount(facets, "workplace", "hybrid")).toBe(0);
     expect(facetCount(facets, "has_salary", true)).toBe(3);
     expect(facetCount(undefined, "workplace", "remote")).toBeUndefined();
+  });
+  it("keeps not-yet-supported filters in the URL but out of API calls until flagged on", () => {
+    const f = parseFilters("title=Designer&few_applicants=true&workplace=remote");
+    expect(toApiParams(f)).toEqual({ workplace: ["remote"] });
+    expect(filterEnabled("title", "title,benefits")).toBe(true);
+    expect(filterEnabled("in_network", "all")).toBe(true);
+    expect(filterEnabled("in_network", "")).toBe(false);
   });
 });

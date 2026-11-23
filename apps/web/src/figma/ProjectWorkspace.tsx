@@ -257,7 +257,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
               </div>
               {!data.documents.length && <p>No project documents yet.</p>}
               {data.documents.map((doc) => (
-                <button className="block py-2 text-blue-700" key={doc.id} onClick={() => openDocument(doc.id)}>
+                <button className="block py-2 text-link" key={doc.id} onClick={() => openDocument(doc.id)}>
                   {doc.title} · {doc.kind}
                 </button>
               ))}
@@ -269,7 +269,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
               </Btn>
               {!data.channels.length && <p>No project discussions yet.</p>}
               {data.channels.map((c) => (
-                <button className="block py-2 text-blue-700" key={c.id} onClick={() => setChannelId(c.id)}>
+                <button className="block py-2 text-link" key={c.id} onClick={() => setChannelId(c.id)}>
                   # {c.name}
                 </button>
               ))}
@@ -279,7 +279,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
               {!data.contracts.length && <p>No linked contracts visible to you.</p>}
               {data.contracts.map((c) => (
                 <div key={c.id} className="py-2">
-                  <button className="text-blue-700" onClick={() => setContractId(c.id)}>
+                  <button className="text-link" onClick={() => setContractId(c.id)}>
                     {c.title} · {c.status}
                   </button>
                   <button className="ml-3 underline" onClick={() => goRoute(`contractsign/${c.id}`)}>

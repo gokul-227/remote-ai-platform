@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, safeHref, timeAgo, statusOf } from "./live";
+import { useApi, safeHref, timeAgo, statusOf, displayName } from "./live";
 
 /* Collaboration screens: meetings, support, the assistant and milestone
    deliverables. All data is live; links from users go through safeHref and
@@ -162,7 +162,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                     <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
                       {m.participants.map((p) => (
                         <li key={p.user_id}>
-                          {p.full_name || "Member"} ({human(p.response)})
+                          {displayName(p)} ({human(p.response)})
                           {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
                             <button
                               className="ml-1 text-xs text-red-600 underline"
@@ -340,7 +340,7 @@ function ScheduleMeeting({
                     checked={picked.includes(p.id)}
                     onChange={(e) => setPicked((x) => (e.target.checked ? [...x, p.id] : x.filter((i) => i !== p.id)))}
                   />
-                  {p.full_name || "Member"}
+                  {displayName(p)}
                 </label>
               ))}
             </div>
@@ -431,7 +431,7 @@ export function Support() {
               <button
                 key={t.id}
                 onClick={() => setSel(t.id)}
-                className={`rounded-xl border p-3 text-left ${sel === t.id ? "border-brand bg-brand-soft" : "border-slate-200 bg-white"}`}
+                className={`rounded-xl border p-3 text-left ${sel === t.id ? "border-brand bg-brand-soft" : "border-slate-200 bg-surface"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold">{t.subject}</span>
@@ -679,7 +679,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
               <p className="whitespace-pre-line">{t.text}</p>
               {t.out?.kind === "READ" && t.out.result && <ResultList result={t.out.result} go={go} />}
               {t.out?.kind === "DRAFT" && t.out.result?.draft && (
-                <div className="mt-2 rounded border border-slate-200 bg-white p-2">
+                <div className="mt-2 rounded border border-slate-200 bg-surface p-2">
                   <p className="whitespace-pre-line">{t.out.result.draft}</p>
                   <Btn sm v="ghost" c="mt-1" onClick={() => navigator.clipboard?.writeText(t.out!.result!.draft)}>
                     Copy
@@ -687,7 +687,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
                 </div>
               )}
               {t.out?.pending_action && (
-                <div className="mt-2 rounded border border-amber-300 bg-white p-2">
+                <div className="mt-2 rounded border border-amber-300 bg-surface p-2">
                   <p className="font-semibold">Confirm: {t.out.pending_action.summary}</p>
                   {t.out.pending_action.effect === "CONSEQUENTIAL" ? (
                     <p className="mt-1 text-xs text-amber-800">
@@ -700,7 +700,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
                     <p className="mt-1">
                       {t.actionState}{" "}
                       {t.out.result?.link && (
-                        <a className="text-brand underline" href={t.out.result.link}>
+                        <a className="text-link underline" href={t.out.result.link}>
                           Open
                         </a>
                       )}
@@ -812,7 +812,7 @@ function ResultList({ result, go }: { result: Record<string, any>; go?: (r: stri
       {items.map((it, k) => (
         <li key={k}>
           <button
-            className="text-left text-brand underline"
+            className="text-left text-link underline"
             onClick={() => go?.(String(it.link || "").replace(/^#/, ""))}
           >
             {it.title}
@@ -939,7 +939,7 @@ export function Deliverables({
                   {d.kind === "CODE" && (
                     <p className="mt-1 font-mono text-xs break-all">
                       <a
-                        className="text-brand underline"
+                        className="text-link underline"
                         href={safeHref(`${d.repo_url}/commit/${d.commit_sha}`)}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -953,12 +953,12 @@ export function Deliverables({
                     </p>
                   )}
                   {d.kind === "DOCUMENT" && (
-                    <button className="mt-1 text-xs text-brand underline" onClick={() => download(d)}>
+                    <button className="mt-1 text-xs text-link underline" onClick={() => download(d)}>
                       Download {d.file_name} ({Math.ceil((d.file_size ?? 0) / 1024)} KB)
                     </button>
                   )}
                   {d.kind === "DOCUMENT" && /\.(csv|txt|md)$/i.test(d.file_name ?? "") && (
-                    <button className="ml-3 mt-1 text-xs text-brand underline" onClick={() => setPreviewing(d)}>
+                    <button className="ml-3 mt-1 text-xs text-link underline" onClick={() => setPreviewing(d)}>
                       Preview
                     </button>
                   )}
@@ -966,12 +966,12 @@ export function Deliverables({
                     <p className="mt-1 text-xs">
                       {d.environment && <Tag>{d.environment}</Tag>}{" "}
                       {canEmbed(d.demo_url) && (
-                        <button className="mr-2 text-brand underline" onClick={() => setViewing(d)}>
+                        <button className="mr-2 text-link underline" onClick={() => setViewing(d)}>
                           Open in demo viewer
                         </button>
                       )}
                       <a
-                        className="text-brand underline break-all"
+                        className="text-link underline break-all"
                         href={safeHref(d.demo_url)}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -1409,7 +1409,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
           <ChannelSearch channelId={channel.id} />
           {thread && (
             <div className="mb-2 rounded-lg bg-slate-50 p-2 text-sm">
-              <b>{thread.author_name || "Member"}</b>: {thread.deleted ? "This message was deleted." : thread.body}
+              <b>{displayName(thread.author_name)}</b>: {thread.deleted ? "This message was deleted." : thread.body}
               <MessageAttachments channelId={channel.id} messageId={thread.id} attachments={thread.attachments} />
             </div>
           )}
@@ -1418,7 +1418,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
             {messages.length > 0 && (viewingHistory ? history.more : (q.data?.length ?? 0) === 50) && (
               <button
                 type="button"
-                className="rounded-lg px-3 py-2 font-semibold text-brand disabled:opacity-50"
+                className="rounded-lg px-3 py-2 font-semibold text-link disabled:opacity-50"
                 onClick={loadOlder}
                 disabled={loadingHistory}
               >
@@ -1482,7 +1482,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
                       <button
                         key={emoji}
                         aria-pressed={m.my_reactions.includes(emoji)}
-                        className={`rounded-full border px-2 text-xs ${m.my_reactions.includes(emoji) ? "border-brand bg-white" : "border-slate-200"}`}
+                        className={`rounded-full border px-2 text-xs ${m.my_reactions.includes(emoji) ? "border-brand bg-surface" : "border-slate-200"}`}
                         onClick={() =>
                           msgAction(() =>
                             m.my_reactions.includes(emoji)
@@ -1540,7 +1540,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
                   </div>
                 )}
                 {!thread && (
-                  <button className="mt-1 text-xs text-brand underline" onClick={() => setThread(m)}>
+                  <button className="mt-1 text-xs text-link underline" onClick={() => setThread(m)}>
                     {m.reply_count ? `${m.reply_count} repl${m.reply_count === 1 ? "y" : "ies"}` : "Reply in thread"}
                   </button>
                 )}
@@ -1657,7 +1657,7 @@ function NewChannel({ onClose, onDone }: { onClose: () => void; onDone: (id: str
                         setPicked((x) => (e.target.checked ? [...x, p.id] : x.filter((i) => i !== p.id)))
                       }
                     />
-                    {p.full_name || "Member"}
+                    {displayName(p)}
                   </label>
                 ))}
               </div>
@@ -1753,7 +1753,7 @@ export function Endorsements({ userId, canEndorse }: { userId: string; canEndors
             <span className="capitalize">{s.skill}</span>
             <span className="text-xs text-slate-500">{s.count}</span>
             {canEndorse && (
-              <button className="text-xs text-brand underline" onClick={() => toggle(s.skill, s.endorsed_by_me)}>
+              <button className="text-xs text-link underline" onClick={() => toggle(s.skill, s.endorsed_by_me)}>
                 {s.endorsed_by_me ? "Withdraw" : "Endorse"}
               </button>
             )}
@@ -1802,7 +1802,7 @@ export function SprintBar({ projectId, onChange }: { projectId: string; onChange
           <Tag t={s.status === "ACTIVE" ? "green" : "gray"}>{s.status === "ACTIVE" ? "Active" : "Planned"}</Tag>
           {s.status === "PLANNED" && (
             <button
-              className="text-brand underline"
+              className="text-link underline"
               onClick={() => act(() => api.post(`/projects/sprints/${s.id}/start`), "Sprint started.")}
             >
               Start
@@ -1810,7 +1810,7 @@ export function SprintBar({ projectId, onChange }: { projectId: string; onChange
           )}
           {s.status === "ACTIVE" && (
             <button
-              className="text-brand underline"
+              className="text-link underline"
               onClick={() => act(() => api.post(`/projects/sprints/${s.id}/complete`), "Sprint completed.")}
             >
               Complete
@@ -1878,7 +1878,7 @@ function DemoViewer({ deliverable, onClose }: { deliverable: Deliverable; onClos
         key={key}
         src={href}
         title={`Live demo: ${deliverable.title}`}
-        className="h-[65vh] w-full rounded-lg border border-slate-200 bg-white"
+        className="h-[65vh] w-full rounded-lg border border-slate-200 bg-surface"
         sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         allow=""
@@ -2308,7 +2308,7 @@ export function Browser() {
   const tool = "grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-40";
   return (
     <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-surface">
         <form
           className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 p-2"
           onSubmit={(e) => {
@@ -2347,13 +2347,13 @@ export function Browser() {
           <button
             type="submit"
             disabled={busy || !address.trim()}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-[#0443A8] disabled:opacity-50"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {busy ? "Loading…" : "Go"}
           </button>
           {current && (
             <a
-              className="px-2 text-sm font-semibold text-brand hover:underline"
+              className="px-2 text-sm font-semibold text-link hover:underline"
               href={current}
               target="_blank"
               rel="noopener noreferrer"
@@ -2381,7 +2381,7 @@ export function Browser() {
             src={src}
             sandbox="allow-scripts allow-forms allow-popups"
             referrerPolicy="no-referrer"
-            className="h-[70vh] w-full bg-white"
+            className="h-[70vh] w-full bg-surface"
           />
         ) : (
           <div className="p-6">

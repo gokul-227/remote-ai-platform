@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { BRAND } from "@/lib/brand";
 import localFont from "next/font/local";
 import "@/figma/index.css";
+import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 
 // Inter, self-hosted from the repository (variable font, Latin subset, SIL OFL
@@ -39,6 +40,10 @@ export const viewport: Viewport = { themeColor: BRAND.blue };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-theme="light" style={{ colorScheme: "light" }} suppressHydrationWarning>
+      <head>
+        {/* Paints a signed-in member's saved theme before hydration (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className={inter.className}>
         <Providers>{children}</Providers>
       </body>

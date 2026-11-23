@@ -1,10 +1,11 @@
-import { Suspense, lazy, useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { AssistantDock } from "./rap_collab";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
-import { isMember, timeAgo, useApi } from "./live";
-const NotificationsPanel = lazy(() => import("./rap_social").then((m) => ({ default: m.Notifications })));
+import { displayName, isMember, needsName, useApi } from "./live";
+import { applyTheme, markMember, useTheme } from "./theme";
+import { PeopleRail } from "./FeedCards";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
 // in use. Notifications, messages and the assistant live in the top bar and the
@@ -21,7 +22,6 @@ export const catalog: Record<string, Area> = {
         items: [
           ["home", "Overview", "home"],
           ["feed", "Feed", "list"],
-          ["notifications", "Notifications", "bell"],
           ["assistant", "AI assistant", "spark"],
         ],
       },
@@ -50,7 +50,7 @@ export const catalog: Record<string, Area> = {
       },
     ],
   },
-  Collaboration: {
+  Messages: {
     icon: "chat",
     blurb: "Chats, channels, communities and meetings",
     groups: [
@@ -102,9 +102,9 @@ export const catalog: Record<string, Area> = {
       },
     ],
   },
-  Freelancing: {
+  Work: {
     icon: "zap",
-    blurb: "Find work, deliver and get paid",
+    blurb: "Freelance projects: find work, deliver and get paid",
     groups: [
       {
         label: "Find work",
@@ -128,9 +128,9 @@ export const catalog: Record<string, Area> = {
       },
     ],
   },
-  Projects: {
+  Workspace: {
     icon: "board",
-    blurb: "Plan, document and ship work",
+    blurb: "Boards, documents, files and tools",
     groups: [
       { label: "Overview", items: [["workspace", "Workspace", "layers"]] },
       {
@@ -191,17 +191,17 @@ const sections: Record<string, string[][]> = Object.fromEntries(
 // Screens reached from inside another screen belong to that screen's section.
 const HOME_OF: Record<string, string> = {
   recs: "Jobs",
-  freelancework: "Freelancing",
+  freelancework: "Work",
   jobdetail: "Jobs",
   talent: "Jobs",
   engineer: "Network",
   company: "Network",
-  group: "Collaboration",
-  contractsign: "Freelancing",
-  copayments: "Freelancing",
+  group: "Messages",
+  contractsign: "Work",
+  copayments: "Work",
   search: "Home",
-  project: "Projects",
-  sharedfile: "Projects",
+  project: "Workspace",
+  sharedfile: "Workspace",
 };
 // Search screens and their AI-matched view share one page with a toggle.
 const JOBS_TOGGLE: NavItem[] = [
@@ -220,9 +220,18 @@ const MATCH_TOGGLE: Record<string, NavItem[]> = {
 };
 const MENU_TITLES: Record<string, string> = {
   account: "Your account",
-  messages: "Messages",
-  notifications: "Notifications",
+  create: "Create",
+  all: "All features",
 };
+// Quick "create" actions in the top bar, so the main features are one click away.
+const CREATE: NavItem[] = [
+  ["feed", "Post an update", "edit"],
+  ["postjob", "Post a job", "briefcase"],
+  ["projects", "Project board", "board"],
+  ["docs", "Document", "file"],
+  ["meetings", "Meeting", "calendar"],
+  ["assistant", "Ask the assistant", "spark"],
+];
 type ShellPerson = { id: string; full_name?: string };
 type ShellConnection = { sender_id: string; sender?: ShellPerson; receiver?: ShellPerson };
 type ShellRecommendation = {
@@ -273,7 +282,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     .map((c) => (c.sender_id === user?.id ? c.receiver : c.sender))
     .filter((p, i, list): p is ShellPerson => Boolean(p) && list.findIndex((q) => q?.id === p?.id) === i);
   const opp = top.data?.[0]?.job;
-  const me = user?.full_name || "Guest";
+  const me = user ? displayName(user) : "Guest";
   const signOut = async () => {
     try {
       await api.post("/auth/logout");
@@ -287,24 +296,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
   // Appearance: light, dark or follow the device (default).
-  const [theme, setTheme] = useState<string>(() => {
-    try {
-      return localStorage.getItem("rap-theme") || "system";
-    } catch {
-      return "system";
-    }
-  });
+  const [theme, setTheme] = useTheme();
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = !!user && (theme === "dark" || (theme === "system" && !!media?.matches));
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.documentElement.style.colorScheme = dark ? "dark" : "light";
-    };
+    const apply = () => applyTheme(theme, !!user);
     apply();
-    try {
-      if (user) localStorage.setItem("rap-theme", theme);
-    } catch {}
+    markMember(!!user);
     media?.addEventListener?.("change", apply);
     return () => media?.removeEventListener?.("change", apply);
   }, [theme, user]);
@@ -322,16 +319,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       sessionStorage.setItem("rap-section", name);
     } catch {}
   };
-  const convs = useApi<
-    {
-      id: string;
-      participant_one_id: string;
-      participant_two_id: string;
-      unread_count?: number;
-      other_participant?: { full_name?: string };
-      last_message?: { content?: string; created_at?: string } | null;
-    }[]
-  >(user && menu === "messages" ? "/conversations" : null);
   // Phones and small tablets hide the sidebar; "Menu" opens it as a drawer.
   // It is tied to the route it was opened on, so navigating closes it.
   const [drawerAt, setDrawerAt] = useState<string | null>(null);
@@ -396,14 +383,26 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           ["companies", "Companies", "building", "Explore"],
         ]
       : [
-          ["home", "Home", "home", "Home"],
+          ["feed", "Home", "home", "Home"],
           ["network", "Network", "users", "Network"],
-          ["messenger", "Collaboration", "chat", "Collaboration"],
           ["jobs", "Jobs", "briefcase", "Jobs"],
-          ["work", "Freelancing", "zap", "Freelancing"],
-          ["workspace", "Projects", "board", "Projects"],
+          ["work", "Work", "zap", "Work"],
+          ["messenger", "Messages", "chat", "Messages"],
+          ["notifications", "Notifications", "bell", "Notifications"],
+          ["workspace", "Workspace", "board", "Workspace"],
         ];
-  const home = !!user && section === "Home";
+  const tabBadge = (area: string) =>
+    area === "Messages" ? badges.messages : area === "Notifications" ? badges.notifications : 0;
+  const badge = (n: number) =>
+    n > 0 ? (
+      <span className="rap-badge" aria-hidden="true">
+        {n > 99 ? "99+" : n}
+      </span>
+    ) : null;
+  const activeTab = r === "notifications" ? "Notifications" : section;
+  const home = !!user && section === "Home" && r !== "notifications";
+  // Guests' tabs share one area, so the route decides which one is current.
+  const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
     <div className="rap-app">
       <header className="rap-top">
@@ -433,14 +432,17 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             <button
               key={p}
               title={l}
-              aria-current={section === area ? "page" : undefined}
-              className={section === area ? "active" : ""}
+              aria-current={isActive(p, area) ? "page" : undefined}
+              className={isActive(p, area) ? "active" : ""}
               onClick={() => {
-                choose(area);
+                if (area !== "Notifications") choose(area);
                 go(p);
               }}
             >
-              <Ic n={i} s={24} />
+              <span className="rap-tab-icon">
+                <Ic n={i} s={24} />
+                {badge(tabBadge(area))}
+              </span>
               <span>{l}</span>
             </button>
           ))}
@@ -456,45 +458,26 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               </button>
             </>
           )}
-          {(user
-            ? [
-                ["chat", "Messages", "messages"],
-                ["bell", "Notifications", "notifications"],
-              ]
-            : []
-          ).map(([i, l, p]) => (
-            <button
-              key={p}
-              aria-label={l}
-              title={l}
-              aria-expanded={menu === p}
-              onClick={() => setMenu(menu === p ? "" : p)}
-              style={{ position: "relative" }}
-            >
-              <Ic n={i} s={21} />
-              {badges[p] > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: -4,
-                    right: -4,
-                    minWidth: 19,
-                    height: 19,
-                    padding: "0 5px",
-                    borderRadius: 10,
-                    background: "#e41e3f",
-                    color: "#fff",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    display: "grid",
-                    placeItems: "center",
-                  }}
-                >
-                  {badges[p] > 99 ? "99+" : badges[p]}
-                </span>
-              )}
-            </button>
-          ))}
+          {user && (
+            <>
+              <button
+                aria-label="Create"
+                title="Create"
+                aria-expanded={menu === "create"}
+                onClick={() => setMenu(menu === "create" ? "" : "create")}
+              >
+                <Ic n="plus" s={21} />
+              </button>
+              <button
+                aria-label="All features"
+                title="All features"
+                aria-expanded={menu === "all"}
+                onClick={() => setMenu(menu === "all" ? "" : "all")}
+              >
+                <Ic n="waffle" s={21} />
+              </button>
+            </>
+          )}
           {user && (
             <button aria-label="Your account" onClick={() => setMenu(menu ? "" : "account")}>
               <Av name={me} s={40} />
@@ -517,15 +500,16 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             {tabs.map(([p, l, i, area]) => (
               <button
                 key={p}
-                aria-current={section === area ? "page" : undefined}
-                className={section === area ? "active" : ""}
+                aria-current={isActive(p, area) ? "page" : undefined}
+                className={isActive(p, area) ? "active" : ""}
                 onClick={() => {
-                  choose(area);
+                  if (area !== "Notifications") choose(area);
                   go(p);
                 }}
               >
                 <Ic n={i} s={20} />
                 <span>{l}</span>
+                {badge(tabBadge(area))}
               </button>
             ))}
           </nav>
@@ -569,6 +553,17 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && r !== "assistant" && <AssistantDock go={go} />}
       <main className={cx("rap-main", r === "feed" && "rap-main-feed")}>
         <div className="rap-content" key={r}>
+          {user && needsName(user) && r !== "settings" && (
+            <div role="status" className="rap-announcement">
+              <div>
+                <b>Add your name</b>
+                <p>People see your name on posts, messages and applications.</p>
+              </div>
+              <button className="rap-button" onClick={() => go("settings")}>
+                Add name
+              </button>
+            </div>
+          )}
           {(notices.data ?? [])
             .filter((n) => !hidden.includes(n.id))
             .map((n) => (
@@ -630,6 +625,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               <div className="rap-divider" />
             </>
           )}
+          {user && <PeopleRail />}
           <div className="flex items-center justify-between">
             <h3>Contacts</h3>
             <button aria-label="Find people" onClick={() => go("network")}>
@@ -646,8 +642,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   go("messenger");
                 }}
               >
-                <Av name={p.full_name ?? ""} s={37} />
-                <span>{p.full_name}</span>
+                <Av name={displayName(p)} s={37} />
+                <span>{displayName(p)}</span>
               </button>
             ))
           ) : (
@@ -656,16 +652,22 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         </aside>
       )}
       <nav className="rap-mobile" aria-label="Mobile navigation">
-        {tabs.slice(0, 4).map(([p, l, i, area]) => (
+        {(user
+          ? tabs.filter((t) => ["Home", "Network", "Jobs", "Messages", "Notifications"].includes(t[3]))
+          : tabs
+        ).map(([p, l, i, area]) => (
           <button
             key={p}
-            aria-current={section === area ? "page" : undefined}
+            aria-current={isActive(p, area) ? "page" : undefined}
             onClick={() => {
-              choose(area);
+              if (area !== "Notifications") choose(area);
               go(p);
             }}
           >
-            <Ic n={i} />
+            <span className="rap-tab-icon">
+              <Ic n={i} />
+              {badge(tabBadge(area))}
+            </span>
             <span>{l}</span>
           </button>
         ))}
@@ -682,7 +684,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             role="dialog"
             aria-modal="true"
             aria-label={MENU_TITLES[menu]}
-            className={cx("rap-menu", menu === "notifications" && "tall")}
+            className={cx("rap-menu", menu === "all" && "wide")}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="rap-menu-head">
@@ -691,41 +693,33 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 <Ic n="x" />
               </button>
             </div>
-            {menu === "notifications" ? (
-              <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
-                <div className="rap-panel-embed">
-                  <NotificationsPanel />
-                </div>
-              </Suspense>
-            ) : menu === "messages" ? (
-              <div className="grid gap-1">
-                {convs.loading && !convs.data && <p className="text-sm text-slate-500">Loading…</p>}
-                {(convs.data ?? []).slice(0, 8).map((c) => (
-                  <button
-                    key={c.id}
-                    className="rap-contact"
-                    onClick={() => {
-                      const other = c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id;
-                      sessionStorage.setItem("rap-contact-id", other);
-                      go("messenger");
-                    }}
-                  >
-                    <Av name={c.other_participant?.full_name || "Member"} s={44} />
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate">{c.other_participant?.full_name || "Member"}</b>
-                      <small className="block truncate text-slate-500">
-                        {c.last_message?.content || "No messages yet"}
-                        {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
-                      </small>
+            {menu === "create" ? (
+              <div className="rap-create-grid">
+                {CREATE.map(([path, label, icon]) => (
+                  <button key={path} className="rap-create-tile" onClick={() => go(path)}>
+                    <span className="rap-area-icon">
+                      <Ic n={icon} s={20} />
                     </span>
+                    <span>{label}</span>
                   </button>
                 ))}
-                {!convs.loading && !(convs.data ?? []).length && (
-                  <p className="px-2 py-4 text-sm text-slate-500">No conversations yet.</p>
-                )}
-                <button className="rap-button mt-2" onClick={() => go("messenger")}>
-                  Open chats
-                </button>
+              </div>
+            ) : menu === "all" ? (
+              <div className="rap-menu-grid">
+                {Object.entries(catalog).map(([name, area]) => (
+                  <section key={name} className="rap-area">
+                    <div className="rap-area-head">
+                      <span className="rap-area-icon">
+                        <Ic n={area.icon} s={18} />
+                      </span>
+                      <div>
+                        <h3>{name}</h3>
+                        <p>{area.blurb}</p>
+                      </div>
+                    </div>
+                    {nav(area.groups.flatMap((g) => g.items))}
+                  </section>
+                ))}
               </div>
             ) : (
               <>

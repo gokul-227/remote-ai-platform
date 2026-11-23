@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo } from "./live";
+import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName } from "./live";
 import { useAuth } from "@/lib/auth";
+import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 const openJob = (id: string) => {
@@ -36,7 +37,7 @@ function Empty({
 
 function Page({ title, sub, act, children, w }: { title: string; sub?: string; act?: any; children: any; w?: string }) {
   return (
-    <div className="bg-[#F0F2F5] py-6">
+    <div className="bg-slate-100 py-6">
       <div className={cx("mx-auto px-4", w || "max-w-[1200px]")}>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -55,7 +56,7 @@ function Stat({ l, v, d, i }: { l: string; v: string; d?: string; i: string }) {
     <Card c="rounded-xl">
       <div className="flex items-center justify-between text-slate-500">
         <span className="text-sm">{l}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-brand">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n={i} s={16} />
         </span>
       </div>
@@ -94,7 +95,7 @@ export function Dashboard() {
           ["Current work", "workspace", "board", "Check your tasks, deliverables and milestones."],
         ].map(([title, path, icon, copy]) => (
           <Card key={path}>
-            <Ic n={icon} c="text-blue-600" s={28} />
+            <Ic n={icon} c="text-link" s={28} />
             <h2 className="mt-4">{title}</h2>
             <p className="my-3 text-sm text-slate-500">{copy}</p>
             {stat[path] && <p className="mb-3 text-sm font-semibold">{stat[path]}</p>}
@@ -188,7 +189,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
               <div className="flex items-start gap-4">
                 <Lg name={j.co} />
                 <div className="flex-1">
-                  <button onClick={() => openJob(j.id)} className="text-left text-lg font-bold text-blue-700">
+                  <button onClick={() => openJob(j.id)} className="text-left text-lg font-bold text-link">
                     {j.t}
                   </button>
                   <p className="mt-1 text-sm text-slate-500">{[j.co, j.loc, j.pay].filter(Boolean).join(" · ")}</p>
@@ -325,7 +326,7 @@ export function Applications() {
             <Tag t="blue">{selected.status}</Tag>
             <h3 className="mt-5">Your cover note</h3>
             <p className="my-3 text-slate-600">{selected.note || "No cover note attached."}</p>
-            <p className="rounded-lg bg-blue-50 p-3 text-sm">
+            <p className="rounded-lg bg-brand-soft p-3 text-sm">
               You will receive a notification when the company updates your application.
             </p>
             <Btn
@@ -476,7 +477,7 @@ export function Engineers() {
     .map((e: any) => ({
       id: e.id,
       uid: e.user_id,
-      n: e.full_name || "Professional",
+      n: displayName(e),
       r: e.headline || e.primary_role || "Professional",
       loc: e.location || "Remote",
       rate: e.hourly_rate ?? 0,
@@ -583,8 +584,8 @@ export function Engineers() {
             <input type="checkbox" checked={avail} onChange={(e) => setAvail(e.target.checked)} />
             Available now only
           </label>
-          <div className="mt-4 rounded-lg bg-[#F3F0FF] p-3 text-sm">
-            <p className="mb-1 flex items-center gap-1 font-bold text-[#5B4BDB]">
+          <div className="mt-4 rounded-lg bg-accent-soft p-3 text-sm">
+            <p className="mb-1 flex items-center gap-1 font-bold text-accent">
               <Ic n="spark" s={14} />
               AI tip
             </p>
@@ -611,7 +612,7 @@ export function Engineers() {
                     onClick={() => setSort(x[0])}
                     className={cx(
                       "rounded-full px-3 py-1.5 font-semibold",
-                      sort === x[0] ? "bg-brand-soft text-brand" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                      sort === x[0] ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
                     )}
                   >
                     {x[1]}
@@ -627,7 +628,7 @@ export function Engineers() {
                   <Av name={e.n} s={64} />
                   <div className="min-w-[220px] flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button onClick={() => open(e.id)} className="text-[17px] font-bold text-brand hover:underline">
+                      <button onClick={() => open(e.id)} className="text-[17px] font-bold text-link hover:underline">
                         {e.n}
                       </button>
                       {e.sc != null && <Tag v="blue">{e.sc}% profile</Tag>}
@@ -701,7 +702,7 @@ export function Engineers() {
           <p className="text-slate-500">
             Post a job first, then invite professionals to apply.{" "}
             <button
-              className="font-semibold text-brand"
+              className="font-semibold text-link"
               onClick={() => {
                 setInviting(null);
                 goRoute("postjob");
@@ -774,7 +775,7 @@ export function Companies() {
               <Lg name={c.n} s={64} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[17px] font-bold text-brand">{c.n}</p>
+                  <p className="text-[17px] font-bold text-link">{c.n}</p>
                   {c.hiring && <Tag v="blue">Hiring</Tag>}
                   {c.verified && <Tag v="gray">Verified</Tag>}
                 </div>
@@ -804,6 +805,49 @@ export function Companies() {
         )}
       </div>
     </Page>
+  );
+}
+
+function AppearancePanel() {
+  const [theme, setTheme] = useTheme();
+  const opts: [ThemeChoice, string, string][] = [
+    ["light", "Light", "White surfaces and dark text."],
+    ["dark", "Dark", "Dark surfaces that are easier on the eyes at night."],
+    ["system", "Device default", "Follow your device's light or dark setting."],
+  ];
+  return (
+    <>
+      <h2>Appearance</h2>
+      <p className="mt-1 text-sm text-slate-500">Saved in this browser.</p>
+      <div role="radiogroup" aria-label="Theme" className="mt-4 grid gap-3 sm:grid-cols-3">
+        {opts.map(([k, l, d]) => (
+          <button
+            key={k}
+            role="radio"
+            aria-checked={theme === k}
+            onClick={() => setTheme(k)}
+            className={cx(
+              "rounded-xl border-2 p-4 text-left",
+              theme === k ? "border-brand bg-brand-soft" : "border-slate-200 hover:bg-slate-50",
+            )}
+          >
+            <span
+              className={cx(
+                "mb-3 block h-12 rounded-lg border border-slate-200",
+                k === "dark"
+                  ? "bg-[#242526]"
+                  : k === "light"
+                    ? "bg-[#ffffff]"
+                    : "bg-[linear-gradient(90deg,#ffffff_50%,#242526_50%)]",
+              )}
+              aria-hidden
+            />
+            <b className="block">{l}</b>
+            <span className="text-sm text-slate-500">{d}</span>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -846,25 +890,29 @@ export function Settings({ initial }: { initial?: string } = {}) {
     <Page title="Settings" sub="Manage your account and how your profile appears">
       <div className="grid gap-5 md:grid-cols-[180px_1fr]">
         <div>
-          {["Account", "Billing", "Notifications", "Privacy", "Security", "Connected accounts"].map((t) => (
-            <button
-              key={t}
-              onClick={() => {
-                setTab(t);
-                setNotice("");
-              }}
-              className={cx(
-                "mb-1 block w-full rounded-lg p-3 text-left",
-                tab === t ? "bg-blue-100 font-semibold text-blue-700" : "hover:bg-slate-200",
-              )}
-            >
-              {t}
-            </button>
-          ))}
+          {["Account", "Appearance", "Billing", "Notifications", "Privacy", "Security", "Connected accounts"].map(
+            (t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setTab(t);
+                  setNotice("");
+                }}
+                className={cx(
+                  "mb-1 block w-full rounded-lg p-3 text-left",
+                  tab === t ? "bg-brand-soft font-semibold text-link" : "hover:bg-slate-200",
+                )}
+              >
+                {t}
+              </button>
+            ),
+          )}
         </div>
         <Card>
           {tab === "Connected accounts" ? (
             <GithubConnect />
+          ) : tab === "Appearance" ? (
+            <AppearancePanel />
           ) : tab === "Billing" ? (
             <BillingPanel />
           ) : tab === "Notifications" ? (
@@ -1049,7 +1097,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
             </>
           )}
           {notice && (
-            <p role="status" className="mt-5 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+            <p role="status" className="mt-5 rounded-lg bg-brand-soft p-3 text-sm text-link">
               {notice}
             </p>
           )}
@@ -1167,7 +1215,7 @@ export function Onboarding() {
         <div className="mb-7 flex gap-2">
           {steps.map((label, i) => (
             <div key={label} className="flex-1">
-              <div className={cx("mb-2 h-1 rounded-full", i <= step ? "bg-blue-600" : "bg-slate-200")} />
+              <div className={cx("mb-2 h-1 rounded-full", i <= step ? "bg-brand" : "bg-slate-200")} />
               <span className="text-xs text-slate-500">
                 {i + 1}. {label}
               </span>
@@ -1181,8 +1229,11 @@ export function Onboarding() {
               Import a resume or build your profile by hand. You can review and edit every detail before sharing it.
             </p>
             <div className="grid gap-3 md:grid-cols-2">
-              <button onClick={() => setStep(1)} className="rounded-xl border border-blue-200 bg-blue-50 p-6 text-left">
-                <Ic n="file" c="text-blue-600" />
+              <button
+                onClick={() => setStep(1)}
+                className="rounded-xl border border-brand-soft bg-brand-soft p-6 text-left"
+              >
+                <Ic n="file" c="text-link" />
                 <h3 className="mt-3">Start with your resume</h3>
                 <p className="mt-2 text-sm text-slate-500">PDF or DOCX, with a review step.</p>
               </button>
@@ -1201,7 +1252,7 @@ export function Onboarding() {
               the next step.
             </p>
             <label className="mt-4 block rounded-xl border-2 border-dashed border-slate-300 p-8 text-center">
-              <Ic n="file" s={32} c="mx-auto mb-3 text-blue-600" />
+              <Ic n="file" s={32} c="mx-auto mb-3 text-link" />
               <span className="block">Choose a PDF or DOCX</span>
               <input
                 aria-label="Resume file"
@@ -1347,7 +1398,7 @@ export function CoDash() {
           ["Contracts & delivery", "contracts", "file", "Turn an accepted application into a clear agreement."],
         ].map(([title, path, icon, copy]) => (
           <Card key={path}>
-            <Ic n={icon} s={28} c="text-blue-600" />
+            <Ic n={icon} s={28} c="text-link" />
             <h2 className="mt-4">{title}</h2>
             <p className="my-3 text-sm text-slate-500">{copy}</p>
             <Btn v="outline" onClick={() => visit(path)}>
@@ -1366,7 +1417,7 @@ export function CoDash() {
             ["4", "Start the project", "workspace"],
           ].map(([n, title, path]) => (
             <button key={n} onClick={() => visit(path)} className="rounded-lg bg-slate-50 p-4 text-left">
-              <span className="text-blue-600">{n}</span>
+              <span className="text-link">{n}</span>
               <b className="mt-2 block">{title} →</b>
             </button>
           ))}
@@ -1449,7 +1500,7 @@ export function PostJob() {
               onClick={() => setStep(i)}
               className={cx(
                 "flex items-center gap-2 2xl:w-full rounded-lg px-3 py-2 text-left text-sm font-semibold",
-                i === step ? "bg-brand-soft text-brand" : "text-slate-700 hover:bg-slate-100",
+                i === step ? "bg-brand-soft text-link" : "text-slate-700 hover:bg-slate-100",
               )}
             >
               <span
@@ -1458,7 +1509,7 @@ export function PostJob() {
                   i < step
                     ? "bg-brand text-white"
                     : i === step
-                      ? "border-2 border-brand text-brand"
+                      ? "border-2 border-brand text-link"
                       : "bg-slate-200 text-slate-600",
                 )}
               >
@@ -1471,7 +1522,7 @@ export function PostJob() {
         <Card c="rounded-xl" p="p-6">
           {done ? (
             <div className="py-10 text-center">
-              <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
                 <Ic n="check" s={28} />
               </span>
               <h2 className="text-xl font-bold">Job published</h2>
@@ -1558,7 +1609,7 @@ export function PostJob() {
                         <button
                           key={k}
                           onClick={() => setSkills(skills.filter((x) => x !== k))}
-                          className="flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand"
+                          className="flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-link"
                         >
                           {k}
                           <Ic n="x" s={12} />
@@ -1626,7 +1677,7 @@ export function PostJob() {
                     </div>
                   </div>
                   <div className="rounded-lg bg-brand-soft p-4 text-sm">
-                    <p className="font-semibold text-brand">Estimated monthly spend</p>
+                    <p className="font-semibold text-link">Estimated monthly spend</p>
                     <p className="mt-1 text-2xl font-bold">USD {(Number(rate) * Number(hours) * 4).toLocaleString()}</p>
                     <p className="text-slate-600">
                       {hours} hrs x 4 weeks at USD {rate}/hr + 5% platform fee on release
@@ -1678,7 +1729,7 @@ export function PostJob() {
             <div className="flex gap-3">
               <Lg name={coName} s={48} />
               <div>
-                <p className="font-bold text-brand">{title || "Job title"}</p>
+                <p className="font-bold text-link">{title || "Job title"}</p>
                 <p className="text-sm text-slate-600">{coName} - Remote</p>
                 <p className="text-sm text-slate-500">
                   {kind} - {level}
@@ -1694,8 +1745,8 @@ export function PostJob() {
               ))}
             </div>
           </Card>
-          <Card c="rounded-xl bg-[#F3F0FF]" p="p-4">
-            <p className="mb-1 flex items-center gap-2 font-bold text-[#5B4BDB]">
+          <Card c="rounded-xl bg-accent-soft" p="p-4">
+            <p className="mb-1 flex items-center gap-2 font-bold text-accent">
               <Ic n="spark" s={16} />
               How matching works
             </p>
@@ -1731,7 +1782,7 @@ export function Candidates() {
       userId: a.candidate.id,
       status: a.application.status,
       job: a.job.title,
-      n: a.candidate.full_name || "Candidate",
+      n: displayName(a.candidate),
       r: a.candidate.headline || a.candidate.primary_role || "Professional",
       sc: a.match ? Math.round(a.match.overall_score) : null,
       m: a.match,
@@ -1836,7 +1887,7 @@ export function Candidates() {
               onClick={() => setMin(x[1])}
               className={cx(
                 "h-10 rounded-full px-4 text-sm font-semibold",
-                min === x[1] ? "bg-brand-soft text-brand" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                min === x[1] ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
               )}
             >
               Match {x[0]}
@@ -1846,7 +1897,7 @@ export function Candidates() {
             onClick={() => setSavedOnly(!savedOnly)}
             className={cx(
               "flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold",
-              savedOnly ? "bg-brand-soft text-brand" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+              savedOnly ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
             )}
           >
             <Ic n="bookmark" s={14} />
@@ -1874,7 +1925,7 @@ export function Candidates() {
               <div key={sg} className="rounded-xl bg-slate-200/70 p-2">
                 <div className="mb-2 flex items-center justify-between px-2 pt-1">
                   <p className="text-sm font-bold">{sg}</p>
-                  <span className="rounded-full bg-white px-2 text-xs font-bold text-slate-600">{col.length}</span>
+                  <span className="rounded-full bg-surface px-2 text-xs font-bold text-slate-600">{col.length}</span>
                 </div>
                 <div className="space-y-2">
                   {col.map((c) => (
@@ -1882,7 +1933,7 @@ export function Candidates() {
                       key={c.id}
                       onClick={() => setSel(c.id)}
                       className={cx(
-                        "cursor-pointer rounded-lg bg-white p-3 shadow-sm hover:shadow-md",
+                        "cursor-pointer rounded-lg bg-surface p-3 shadow-sm hover:shadow-md",
                         sel === c.id && "ring-2 ring-brand",
                       )}
                     >
@@ -1899,13 +1950,13 @@ export function Candidates() {
                           }}
                           className={cx(
                             "rounded-full p-1",
-                            saved.includes(c.id) ? "text-brand" : "text-slate-400 hover:text-slate-600",
+                            saved.includes(c.id) ? "text-link" : "text-slate-400 hover:text-slate-600",
                           )}
                         >
                           <Ic n="bookmark" s={15} />
                         </button>
                         {c.sc != null && (
-                          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">
+                          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-link">
                             {c.sc}%
                           </span>
                         )}
@@ -1936,7 +1987,7 @@ export function Candidates() {
                               e.stopPropagation();
                               move(c.id, 1);
                             }}
-                            className="rounded bg-brand px-1.5 text-white hover:bg-[#0443A8]"
+                            className="rounded bg-brand px-1.5 text-white hover:bg-brand-hover"
                           >
                             Move
                           </button>
@@ -1969,7 +2020,7 @@ export function Candidates() {
               </button>
             </div>
             <div className="mt-3 rounded-lg bg-brand-soft p-3">
-              <p className="text-sm font-bold text-brand">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
+              <p className="text-sm font-bold text-link">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
               {(cur.m
                 ? [
                     ["Skills", Math.round(cur.m.skill_score)],
@@ -1984,14 +2035,14 @@ export function Candidates() {
                     <span>{x[0]}</span>
                     <span>{x[1]}%</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-white">
+                  <div className="h-1.5 rounded-full bg-surface">
                     <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
                   </div>
                 </div>
               ))}
             </div>
-            <div className="mt-3 rounded-lg bg-[#F3F0FF] p-3 text-sm">
-              <p className="mb-1 flex items-center gap-1 font-bold text-[#5B4BDB]">
+            <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+              <p className="mb-1 flex items-center gap-1 font-bold text-accent">
                 <Ic n="spark" s={14} />
                 Why this match
               </p>
@@ -2118,7 +2169,7 @@ export function CoJobs() {
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
                     No job postings yet.{" "}
-                    <button className="font-semibold text-brand" onClick={() => visit("postjob")}>
+                    <button className="font-semibold text-link" onClick={() => visit("postjob")}>
                       Post your first job
                     </button>
                   </td>

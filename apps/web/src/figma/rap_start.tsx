@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute, timeAgo } from "./live";
+import { useApi, goRoute, timeAgo, displayName } from "./live";
 import { Ic, Av, Btn, Card, Tag, cx } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
@@ -52,7 +52,7 @@ function Tile({
   return (
     <Card c="flex flex-col rounded-xl">
       <div className="mb-2 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-brand">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n={icon} s={16} />
         </span>
         <h2 className="text-base font-bold">{title}</h2>
@@ -114,7 +114,7 @@ export function Home() {
   const upcoming = (meetings.data ?? []).filter((m) => m.starts_at && new Date(m.starts_at) > new Date()).slice(0, 2);
 
   return (
-    <div className="bg-[#F0F2F5] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1100px] px-4">
         <header className="mb-4">
           <h1 className="text-2xl font-bold text-slate-900">{first ? `Welcome, ${first}` : "Welcome"}</h1>
@@ -155,7 +155,7 @@ export function Home() {
                       ok && "text-slate-400 line-through",
                     )}
                   >
-                    <Ic n={ok ? "check" : "right"} s={16} c={ok ? "text-emerald-600" : "text-brand"} />
+                    <Ic n={ok ? "check" : "right"} s={16} c={ok ? "text-emerald-600" : "text-link"} />
                     {label}
                   </button>
                 </li>
@@ -202,9 +202,9 @@ export function Home() {
                       goRoute("messenger");
                     }}
                   >
-                    <Av name={c.other_participant?.full_name || "Member"} s={24} />
+                    <Av name={displayName(c.other_participant)} s={24} />
                     <span className="flex-1 truncate">
-                      {c.other_participant?.full_name || "Member"}
+                      {displayName(c.other_participant)}
                       {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
                     </span>
                   </Line>
@@ -293,7 +293,7 @@ export function Home() {
         </div>
 
         <Card c="mt-4 flex flex-wrap items-center gap-3 rounded-xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
             <Ic n="spark" s={20} />
           </span>
           <div className="min-w-0 flex-1">
@@ -323,7 +323,7 @@ export function Home() {
               .map(([name, area]) => (
                 <Card key={name} c="rounded-xl">
                   <div className="mb-1 flex items-center gap-2">
-                    <Ic n={area.icon} s={18} c="text-brand" />
+                    <Ic n={area.icon} s={18} c="text-link" />
                     <h3 className="font-bold">{name}</h3>
                   </div>
                   <p className="mb-2 text-xs text-slate-500">{area.blurb}</p>
@@ -334,7 +334,7 @@ export function Home() {
                         <button
                           key={route}
                           onClick={() => goRoute(route)}
-                          className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-brand"
+                          className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-link"
                         >
                           {label}
                         </button>

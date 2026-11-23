@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { displayName } from "./live";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn, Field, inputCls } from "./rap_kit";
 
@@ -75,7 +76,7 @@ export function MeetingAdmission({
           <ul>
             {meeting.participants.map((p) => (
               <li key={p.user_id} className="my-2">
-                {p.full_name || "Member"}: {p.admission || "NONE"}{" "}
+                {displayName(p)}: {p.admission || "NONE"}{" "}
                 {p.admission === "WAITING" && (
                   <Btn
                     sm

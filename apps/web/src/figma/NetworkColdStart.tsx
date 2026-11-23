@@ -1,9 +1,8 @@
-import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import { Av, Btn, Card, Tag } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute } from "./live";
+import { useApi, goRoute, displayName } from "./live";
 
 const INVITE_KEY = "rap-invite-token";
 
@@ -37,13 +36,13 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
       {list.loading && !list.data && <p className="border-t border-slate-100 p-4 text-sm text-slate-500">Loading…</p>}
       {people.map((p) => (
         <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-          <Av name={p.full_name} s={48} />
+          <Av name={displayName(p)} s={48} />
           <div className="min-w-0 flex-1">
             <button
               className="font-bold hover:underline"
               onClick={() => p.engineer_profile_id && goRoute(`engineer/${encodeURIComponent(p.engineer_profile_id)}`)}
             >
-              {p.full_name}
+              {displayName(p)}
             </button>
             {p.headline && <p className="truncate text-sm text-slate-500">{p.headline}</p>}
             <div className="mt-1 flex flex-wrap gap-1">
@@ -107,9 +106,9 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
       )}`
     : undefined;
   return (
-    <div style={{ background: BRAND.blue }} className="rounded-lg p-4">
+    <div style={{ background: "var(--rap-primary)" }} className="rounded-lg p-4">
       <p className="font-black text-white">Invite people you work with</p>
-      <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
+      <p className="mt-1 text-sm" style={{ color: "var(--rap-on-primary)" }}>
         Create a personal link. Anyone who joins with it sends you a connection request.
       </p>
       <Btn v="gray" sm c="mt-3" onClick={create}>
@@ -121,7 +120,7 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
             readOnly
             aria-label="Your invite link"
             value={link}
-            className="w-full rounded bg-white px-2 py-1 text-xs"
+            className="w-full rounded bg-surface px-2 py-1 text-xs"
             onFocus={(e) => e.currentTarget.select()}
           />
           <a href={mail} className="text-sm font-semibold text-white underline">
