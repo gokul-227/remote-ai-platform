@@ -44,5 +44,10 @@ ssh -i "$KEY" "$TARGET" 'mkdir -p /opt/rap/repo/infra/docker/postgres'
 scp -q -i "$KEY" infra/docker/docker-compose.prod.yml infra/docker/Caddyfile infra/docker/deploy.sh "$TARGET:/opt/rap/repo/infra/docker/"
 scp -q -i "$KEY" infra/docker/postgres/postgresql.conf infra/docker/postgres/01-extensions.sql "$TARGET:/opt/rap/repo/infra/docker/postgres/"
 echo "== deploying $SHA"
-ssh -i "$KEY" "$TARGET" "cd /opt/rap/repo/infra/docker && SKIP_PULL=1 bash deploy.sh $SHA"
+# Run detached on the VM: a dropped SSH session must never stop deploy.sh halfway
+# (that once left the app containers created but not started). Then follow its log.
+ssh -i "$KEY" "$TARGET" "cd /opt/rap/repo/infra/docker && rm -f /tmp/rap-deploy.rc && \
+  setsid nohup bash -c 'SKIP_PULL=1 bash deploy.sh $SHA > /tmp/rap-deploy.log 2>&1; echo \$? > /tmp/rap-deploy.rc' >/dev/null 2>&1 < /dev/null &"
+ssh -o ServerAliveInterval=15 -i "$KEY" "$TARGET" \
+  'until [ -f /tmp/rap-deploy.rc ]; do sleep 5; done; cat /tmp/rap-deploy.log; exit $(cat /tmp/rap-deploy.rc)'
 curl -s -A rap-deploy-smoke/1.0 "$SITE/api/version" | grep -q "$SHA" && echo "live: $SHA"
