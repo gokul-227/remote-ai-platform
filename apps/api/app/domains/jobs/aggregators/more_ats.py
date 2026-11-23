@@ -27,6 +27,7 @@ Terms and limits (read November 2026):
 
 from __future__ import annotations
 
+import asyncio
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -75,6 +76,18 @@ class RecruiteeAggregator(_Board):
             return out
 
         return await self._many(self.pick_boards(self.board_tokens()), fetch, limit)
+
+
+def _html_text(html: str) -> str:
+    """Plain text from an ATS HTML description: block tags become line breaks."""
+    import html as _h
+
+    text = re.sub(r"(?i)<\s*(br|/p|/li|/h[1-6]|/div)\s*/?>", "\n", html or "")
+    text = re.sub(r"(?i)<\s*li[^>]*>", "• ", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = _h.unescape(text)
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    return re.sub(r"\n\s*\n+", "\n\n", text).strip()
 
 
 def _num(value: object) -> float | None:
@@ -222,8 +235,26 @@ class BambooHRAggregator(_Board):
                     tags=[it.get("departmentLabel") or ""],
                 )
                 if job:
-                    out.append(job)
-            return out
+                    out.append((it.get("id"), job))
+            # The list has no description; each opening's detail JSON does (a few at a time, title as fallback).
+            sem = asyncio.Semaphore(4)
+
+            async def describe(opening_id: object, job: JobPostCreate) -> JobPostCreate:
+                async with sem:
+                    try:
+                        d = await client.get(
+                            f"https://{board}.bamboohr.com/careers/{opening_id}/detail", timeout=10
+                        )
+                        d.raise_for_status()
+                        body = ((d.json() or {}).get("result") or {}).get("jobOpening") or {}
+                        text = _html_text(str(body.get("description") or ""))
+                        if len(text) > len(job.description or ""):
+                            return job.model_copy(update={"description": text[:20000]})
+                    except (httpx.HTTPError, ValueError, AttributeError):
+                        pass
+                return job
+
+            return list(await asyncio.gather(*(describe(i, j) for i, j in out)))
 
         return await self._many(self.pick_boards(self.board_tokens()), fetch, limit)
 
