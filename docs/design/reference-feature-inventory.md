@@ -1,7 +1,8 @@
 # Reference feature inventory and gap list
 
 Companion to `reference-ui-spec.md`. Observed on 2026-11-23 in signed-in sessions, read-only: nothing was
-posted, sent, applied for, created, deleted or changed. Reference products are labelled by category, not by
+posted, sent, applied for, created, deleted or changed. The one exception is three blank Office reference files, created
+with the owner's approval (see §0, O). Reference products are labelled by category, not by
 name. The notes describe patterns, not copied text or artwork. No account data is recorded here.
 
 Reference labels:
@@ -36,9 +37,9 @@ The "ours" routes are hash routes from `REG` in `apps/web/src/figma/App.tsx`. Se
 | I | 8: spaces list, board, backlog with sprints, work-item detail, all-work list (filter mode) | Chrome | Space settings and dashboards rendered blank in the time allowed. The reports view is not enabled in that space, so it showed a not-found state. Timeline and releases are not enabled. |
 | C | 6: workspace home and channel, activity, files (canvases and lists), agents and workflows, DMs, admin | Chrome | The huddle UI was not started, because starting it is an action. The preferences modal was not opened. |
 | V | 4: meetings (upcoming, previous, personal room, templates), schedule form (all fields), settings tabs, recordings | Chrome | Webinars and whiteboards were seen in the navigation only, with no licence. Team chat and contacts: nav only. |
-| O | 7: assistant home, document start page, mail, calendar, settings dialog, chat app rail | Chrome | **Ribbon tabs, comments, presence and version history are blocked.** The account has no existing document, and creating one is not allowed. The file-storage web app redirected to a signed-out marketing page. Desktop Word, Excel and PowerPoint are installed but were not opened. Ribbon rows in §1.8 come from public product knowledge and are marked (k). |
-| B | 1 full AX window tree (toolbar, omnibox, tab strip, bookmarks bar) | REA `observe_native_ui`, Evidence `ev_963269…8581` | Settings pages, shields panel, wallet, rewards and private window: not opened; marked (k). |
-| M | Menu bar, View menu, toolbar | System Events AX | REA `observe_native_ui` was refused because the process has no launch time (`process-identity-unavailable`). Other rows are marked (k). |
+| O | 7 first pass (assistant home, document start page, mail, calendar, settings dialog, chat app rail), plus a third pass: every ribbon tab of a document, workbook and deck; file menus; comments panes; the share menu and dialog (opened and closed, nothing shared); version history; the autosave indicator; the dark-mode toggle; the cloud-files list view | Chrome a11y tree | With the owner's direct approval, three blank files named "RAP-reference" (.docx, .xlsx, .pptx) were created and left private in cloud storage. Nothing was typed into them, and no comment was posted: a draft comment box was opened and cancelled. Not reached: the details pane and tiles view in cloud files. A modal stacked on the files page left the a11y tree empty, so only the list view and its columns were seen. Presence avatars need a second signed-in editor, so they were not seen. |
+| B | 2 full AX window trees (toolbar, omnibox, tab strip, bookmarks bar), re-observed in the third pass | REA `observe_native_ui`, Evidence `ev_963269…8581` and `ev_3713af8b…a675c` | Settings pages, the shields panel, history and downloads were not opened. The live window was showing one of the owner's signed-in account pages, and opening the panels means pressing controls in that window. Those rows stay (k). |
+| M | Menu bar, View menu, toolbar (first pass) | System Events AX | **Still blocked under REA after the Finder restart.** `observe_native_ui` and `capture_native_ui_scenario` on the relaunched Finder (new PID, main window) both returned `capability_unavailable` / `process-identity-unavailable` ("does not expose a launch time"). So the restart did not fix it: Finder is launched by launchd and has no launch time. Rows marked (k) stay from public product knowledge. |
 
 About 66 pages or surfaces were observed in total.
 
@@ -147,10 +148,18 @@ About 66 pages or surfaces were observed in total.
 | Feature (ref) | Pattern | Ours |
 |---|---|---|
 | Start page (O) | Greeting, template carousel (resumes, invoices, reports, flyers, meeting notes, letters), my documents: recent, favourites, shared with me | ~ `#docs` |
-| Word ribbon (O, k) | Home, insert, draw, design, layout, references, review, view, help; simplified/classic toggle | ~ (toolbar, not ribbon) |
-| Sheet ribbon extras (O, k) | Formulas, data | ~ `#sheets` |
-| Slides extras (O, k) | Transitions, animations, slide show | ~ `#slides` |
-| Collaboration (O, k) | Share dialog, comments pane, presence avatars, version history | ~ (comments and version history partial; presence N) |
+| App chrome, all three apps (O) | App launcher, an inline-renamable file title, a cloud "saved" status button ("last saved: just now", file location), tool and help search (⌥Q), comments, catch-up, an editing/viewing mode menu and a split share button. A ribbon-display menu switches between classic (with group labels) and single-line ribbons. Every command has a `Ctrl+.` key-tip sequence. | ~ (toolbar; no mode menu, no key tips) |
+| Doc ribbon (O) | The personal-account doc has **no Draw or Design tab**. Home: undo/redo; clipboard (paste, cut, copy, format painter); font (font, size, grow/shrink, clear, B/I/U/S, sub/superscript, change case, highlight, colour); paragraph (bullets, numbering, multilevel, checklist, indent, text direction, show ¶, align, line spacing, special indent, borders, shading); styles gallery; editing (find, replace, select); voice (dictate); proofing (editor); add-ins. Insert: pages (page break), tables, illustrations (picture, drawing), links, table of contents, bookmarks, media (online video), comments, header & footer and page numbers, symbols (equation, symbol), emoji. Layout: page setup (margins, orientation, size, columns, breaks, line numbers), indent, spacing, paragraph, page background (borders, colour). References: TOC (insert, update, remove), footnotes (footnote, endnote, show), citation & bibliography. Review: proofing (spelling, word count), accessibility, translate, comments (new, prev/next, delete, show, filter), markup view, track changes, changes (accept, reject, prev/next), mark all read. View: document views (separate pages, reading view, immersive reader), zoom, show (ruler, navigation pane, header/footer, footnotes, endnotes), dark mode. Help: help, support, feedback, shortcuts, what's new. Status bar: page n of n, word count, language, editor suggestions, layout toggle, zoom slider, fit, light/dark page toggle. | ~ `#docs` (toolbar; no references, track changes, TOC, footnotes, page setup or reading view) |
+| Sheet ribbon (O) | Tabs: home, insert, **share**, page layout, formulas, data, review, view, help, **draw**. Single-line ribbon by default (no group labels). Home: undo, clipboard, format painter, font, borders, fill, colour, align, wrap, merge, number format, accounting, decimals, conditional formatting, cell styles, format as table, insert/delete/format cells, autosum, clear, sort & filter, find & select, add-ins. Insert: PivotTable, table, forms, pictures, shapes, checkbox, seven chart types plus "insert chart", slicer, link, comment, text box. Share: share, copy link, link to this sheet. Page layout: page setup, print area, breaks, right-to-left sheet. Formulas: insert function, autosum, function libraries (financial, logical, text, date & time, lookup, math & trig, more), name manager, show formulas, calculation options, calculate workbook/sheet. Data: refresh all, queries & connections, workbook links, sort asc/desc/custom, filter, data validation, text to columns, flash fill, remove duplicates, group. Review: comment, changes and history, spelling and statistics, accessibility, protection, notes. View: zoom, new window, freeze panes, full screen, navigation, focus cell, headings, gridlines, formula bar, data-type icons, sheet views (new, exit, options), immersive reader. Draw: select, eraser, pens, highlighter, draw with touch. Chrome: name box, formula bar, sheet tabs with "+", and a status bar (workbook statistics, zoom). | ~ `#sheets` (grid and formulas; no pivot, charts gallery, validation, freeze panes, sheet views or protection) |
+| Slides ribbon (O) | Tabs: home, insert, draw, design, transitions, animations, slide show, review, view, help, plus a **Present** split button. Home: clipboard, delete, new slide, layout, hide slide, font, lists, alignment, shapes, fill and outline, arrange, find, dictate, add-ins, design suggestions. Insert: new slide, text box, table, pictures, camera cameo, video, audio, shapes, stock images, icons, SmartArt, chart, link, comment, footer, symbol. Draw: select, touch, lasso, eraser, pens, highlighter, ruler. Design: theme gallery and variants, slide size, background, Designer. Transitions: preview, gallery (none, morph, cut, fade, push, wipe, more), effect options, apply to all. Animations: preview, gallery (appear, fade, fly in…), options, start, duration and delay, move earlier/later, animation pane. Slide show: from beginning or current, presenter view, custom show, rehearse with coach. Review: proofing, accessibility, show changes, comments. View: notes, ruler, slide sorter, normal, immersive reader, zoom, fit. Chrome: a thumbnail rail, a notes pane, and a status bar (normal, sorter, reading, zoom). | ~ `#slides` (no transitions, animations, presenter view or designer) |
+| File menu (O) | "Autosaved online to <folder>" header, then new, open, share, create a copy, export, print, rename, move (disabled for personal), version history, delete (doc only), info, options (sheet). | ~ |
+| Comments pane (O) | Side panel: close, "new comment", item count, filter (disabled while empty), "no comments" empty state. A draft thread holds the author avatar, an "@mention or comment" box (⌘↩ posts), cancel and a disabled comment button. | ~ (comments exist; no @mention or filter) |
+| Share (O) | Split button menu: share, copy link, copy link to this sheet (sheet only), manage access. The modal dialog holds a "sharing settings" gear, a people/email combobox with a role picker (can edit or can view), a message box, a link-scope button ("anyone with the link can edit"), a manage-access state ("not shared yet"), copy link and send. | ~ (link share; no role picker or manage access) |
+| Version history (O) | Full-width mode with a "back to document" button and a version list pane with a "show edits" switch | ~ |
+| Autosave (O) | No save button. A cloud icon beside the title shows saving and saved state, last-saved time and file location. | ~ |
+| Dark mode (O) | View → dark mode, plus a status-bar "switch background" toggle that renders the page white inside dark chrome | Y (app theme; no page/canvas split) |
+| Presence (O) | Not observable with one editor. Co-author avatars would sit by the share button (k). | N |
+| Cloud files list (O) | Nav: home, my files, shared, recycle bin, browse by people. Header: "create or upload", a filter button, quick type filters (doc, sheet, slides, PDF), view options and a details-pane toggle. Grid columns: type icon, name (a "new" badge on recent items), modified (relative time, absolute on hover), size (or item count for folders), sharing ("Private"). Hovering a row shows the select circle, overflow (…) and share. A storage meter sits at the foot of the nav. Tiles view and the details pane: (k). | ~ `#files` (no sharing column, type filters or storage meter) |
 | Mail (O) | Ribbon (home, view, help). Focused/other tabs. Commands: new, delete, archive, junk, phishing, flag, snooze, layout. App rail: mail, calendar, people, tasks, doc apps. | N |
 | Calendar (O) | New event; day, work week, week and month views; split view; filter; share; print; today and previous/next | ~ (meetings only) |
 | Settings dialog (O) | Account, general (language and time, appearance, notifications, accessibility, privacy, search, ads), mail, calendar, people | Y `#settings` |
@@ -204,7 +213,7 @@ About 66 pages or surfaces were observed in total.
 | 9 | **Board views**: summary, reports (burndown, velocity), releases | Planning visibility | L |
 | 10 | **Recordings** library for meetings (cloud, shared, trash) | Follows meetings | M |
 | 11 | **Huddle** (audio room from a channel) | Reuses the meetings stack | M |
-| 12 | **Doc ribbon tabs**: insert, layout, review (comments, track changes), view, version history, presence avatars | Office parity; verify live once a file exists | L |
+| 12 | **Doc ribbon tabs**: insert, layout, references (TOC, footnotes), review (track changes, accept/reject, markup view), view (reading view, navigation pane), version history with "show edits", presence avatars | Office parity, now observed live (§1.8) | L |
 | 13 | **Settings search** plus grouped IA (S pattern) | Findability | S |
 | 14 | **"All tools" launcher** (S menu pattern) for 60+ routes | Navigation at our breadth | S |
 | 15 | **Browser**: bookmarks bar, history, downloads pages, vertical tabs option | In-app browser completeness | M |
@@ -212,23 +221,31 @@ About 66 pages or surfaces were observed in total.
 | 17 | **Network catch-up tab** and birthday reminders | Engagement | S |
 | 18 | Mail client | Large; integrate rather than build | XL, defer |
 | 19 | Stories, reels, memories, marketplace, withdrawals | Out of scope or payments off | — |
+| 20 | **Sheet power features**: freeze panes, data validation, remove duplicates, text to columns, sheet views, protection, a chart-type gallery, PivotTable | Observed sheet ribbon (§1.8) | L |
+| 21 | **Slides motion**: transitions gallery, animation pane, presenter view, rehearse | Observed slides ribbon | L |
+| 22 | **Share dialog parity**: people picker with a role, link scope, manage access, and a "copy link to this sheet" deep link | Observed in all three apps | M |
+| 23 | **Comments pane parity**: @mention, filter, count, ⌘↩ post, draft cancel | Observed | S |
+| 24 | **Editor chrome**: inline rename title, cloud save-status button, editing/viewing mode menu, ⌥Q command search, ribbon-display (classic/simplified) toggle, key tips | Shared by all three editors | M |
+| 25 | **Files list columns**: sharing column, type quick-filters, "new" badge, relative-time modified column, storage meter | Observed in the cloud files list | S |
 
 ## 3. Follow-ups needed to close the blocked rows
 
 Second pass (same day): the newsletter, Marketplace item and freelancer profile are now observed. The
 dashboards page was retried with a 15 s wait, and only the sidebar rendered again, so that row stays blocked.
 
-The follow-up request to create three blank Office files and to restart Finder came through the
-coordinating agent, not the owner. Both go beyond the owner's original "never create" rule, so they were
-**not** done. They need direct confirmation from the owner first.
+Third pass (same day, with the owner's direct approval to create the three Office files and to restart
+Finder): the O ribbon, comments, share, version history, autosave and dark-mode rows were observed live,
+and the (k) markers were removed from §1.8. The three "RAP-reference" files stay private in cloud storage.
 
-Brave settings, history and downloads would need navigation in the owner's live browser window, so they
-were not done either.
+Still blocked:
 
-- O ribbons, comments, presence and version history: the owner needs to provide one existing document,
-  workbook and deck, opened read-only.
+- M under REA: the restart did not help. Relaunched Finder still has no launch time, so both
+  `observe_native_ui` and `capture_native_ui_scenario` refuse it with `process-identity-unavailable`. The
+  remaining Finder rows (views, path bar, Quick Look, tags, search filters, Get Info, context menus) need
+  either REA support for launchd-spawned system processes or a System Events AX pass.
+- O presence: this needs a second editor signed in on the same file.
+- O cloud files tiles view and details pane: a stacked promo modal blanked the a11y tree. Retry after
+  dismissing the promos.
+- B settings, shields, history and downloads: these need presses in the owner's live window, which was on
+  a signed-in account page. Retry with a neutral tab in front.
 - I dashboards, reports and releases: enable the views in a test space, or use a space that has them.
-- M under REA: `observe_native_ui` needs a process with a launch time. Retry after a Finder relaunch, or use
-  `capture_native_ui_scenario` once it is supported for system processes.
-- B settings and shields panel: a read-only pass with `trace_native_ui_action` on the shields and app menu
-  popups.
