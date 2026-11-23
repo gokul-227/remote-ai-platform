@@ -1946,3 +1946,14 @@ html {
     width: 100vw;
   }
 }
+
+/* Shared message composer (channels, chats, comments). */
+.rap-composer {
+  border: 1px solid var(--rap-border-strong);
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-surface);
+}
+.rap-composer:focus-within {
+  border-color: var(--rap-primary);
+  box-shadow: 0 0 0 1px var(--rap-primary);
+}

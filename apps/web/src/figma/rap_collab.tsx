@@ -4,6 +4,7 @@ import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
 import { demoUrl } from "@/lib/demoUrl";
 import { ChannelSearch } from "./ChannelSearch";
+import { Composer, MessageText } from "./Composer";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -1530,9 +1531,10 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
                     </Btn>
                   </form>
                 ) : (
-                  <p className="whitespace-pre-line">
-                    {m.body} {m.edited && <span className="text-xs text-slate-400">(edited)</span>}
-                  </p>
+                  <div>
+                    <MessageText text={m.body || ""} />
+                    {m.edited && <span className="text-xs text-slate-400">(edited)</span>}
+                  </div>
                 )}
                 {!m.deleted && (
                   <MessageAttachments channelId={channel.id} messageId={m.id} attachments={m.attachments} />
@@ -1617,30 +1619,20 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
               sendToken.current = null;
             }}
           />
-          <form
-            className="mt-3 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send();
-            }}
-          >
-            <label htmlFor="channel-input" className="sr-only">
-              Message
-            </label>
-            <input
-              id="channel-input"
-              className={inputCls}
+          <div className="mt-3">
+            <Composer
+              label="Message"
               value={body}
-              maxLength={10000}
-              disabled={sending}
-              onChange={(e) => {
-                setBody(e.target.value);
+              sending={sending}
+              onChange={(v) => {
+                setBody(v.slice(0, 10000));
                 sendToken.current = null;
               }}
+              onSend={send}
               placeholder={thread ? "Reply in thread…" : `Message #${channel.name}`}
+              sendLabel="Send"
             />
-            <Btn disabled={sending || !body.trim()}>{sending ? "Sending…" : "Send"}</Btn>
-          </form>
+          </div>
         </>
       )}
       {err && (
