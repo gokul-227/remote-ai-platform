@@ -204,7 +204,7 @@ export function BillingPanel() {
   const featuredItem = wanted ? items.find((i) => i.slug === wanted) : undefined;
   const ordered = featuredItem ? [featuredItem, ...items.filter((i) => i !== featuredItem)] : items;
   return (
-    <div className="space-y-6">
+    <div className="rap-billing space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>Billing</h2>
         {data?.has_customer && (
@@ -251,12 +251,26 @@ export function BillingPanel() {
       {data && (
         <section>
           <h3 className="font-semibold">Balances</h3>
-          <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-            <li>Proposals left this month: {data.balances.proposals.available}</li>
-            <li>Messaging credits: {data.balances.messaging.available}</li>
-            <li>Extra AI tokens: {data.balances.ai_tokens.toLocaleString()}</li>
-            <li>Job credits: {data.balances.featured_job_credits}</li>
-            <li>Sponsored jobs balance: {formatPrice(data.balances.ad_balance_cents)}</li>
+          <ul className="rap-stat-grid mt-2">
+            {(
+              [
+                ["Proposals left this month", data.balances.proposals.available, data.balances.proposals],
+                ["Messaging credits", data.balances.messaging.available, data.balances.messaging],
+                ["Extra AI tokens", data.balances.ai_tokens.toLocaleString(), null],
+                ["Job credits", data.balances.featured_job_credits, null],
+                ["Sponsored jobs balance", formatPrice(data.balances.ad_balance_cents), null],
+              ] as const
+            ).map(([label, value, m]) => (
+              <li key={label} className="rap-stat">
+                <span>{label}</span>
+                <b>{value}</b>
+                {m && m.included_monthly > 0 && (
+                  <span className="rap-meter" aria-hidden>
+                    <i style={{ width: `${Math.min(100, (m.monthly_remaining / m.included_monthly) * 100)}%` }} />
+                  </span>
+                )}
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -304,18 +318,30 @@ export function BillingPanel() {
       <section>
         <h3 className="font-semibold">Invoices</h3>
         {data?.invoices.length ? (
-          <ul className="mt-2 space-y-1 text-sm">
-            {data.invoices.map((i) => (
-              <li key={i.id}>
-                {date(i.created_at)} · {formatPrice(i.amount_paid, i.currency)}{" "}
-                {i.invoice_pdf && (
-                  <a className="text-link underline" href={i.invoice_pdf} rel="noopener noreferrer" target="_blank">
-                    Download PDF
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+          <table className="v2-table mt-2">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Invoice</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.invoices.map((i) => (
+                <tr key={i.id}>
+                  <td>{date(i.created_at)}</td>
+                  <td className="tabular-nums">{formatPrice(i.amount_paid, i.currency)}</td>
+                  <td>
+                    {i.invoice_pdf && (
+                      <a className="text-link underline" href={i.invoice_pdf} rel="noopener noreferrer" target="_blank">
+                        Download PDF
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <p className="mt-1 text-sm text-slate-500">
             No invoices yet. Receipts for one-off purchases are emailed by Stripe.

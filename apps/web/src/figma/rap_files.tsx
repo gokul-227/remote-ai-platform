@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo, useApi } from "./live";
+import { safeHref, timeAgo, useApi } from "./live";
 import { Office } from "./rap_office";
 import { Btn, Card, Ic, Modal, Notice, Tag, cx, inputCls } from "./rap_kit";
 
@@ -115,6 +115,22 @@ export function Files() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Node | null>(null);
+  // Finder/OneDrive-style views: list, icons (grid) and columns (list + preview pane).
+  const [mode, setMode] = useState<"list" | "grid" | "columns" | "gallery">(() => {
+    try {
+      const m = localStorage.getItem("rap-files-view");
+      return m === "grid" || m === "columns" || m === "gallery" ? m : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const pickMode = (m: "list" | "grid" | "columns" | "gallery") => {
+    setMode(m);
+    try {
+      localStorage.setItem("rap-files-view", m);
+    } catch {}
+  };
+  const [selected, setSelected] = useState<Node | null>(null);
   const [details, setDetails] = useState<Node | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -362,7 +378,104 @@ export function Files() {
                   </select>
                 </label>
               </div>
-              <Card p={false}>
+              <div role="radiogroup" aria-label="View" className="rap-segmented mb-3">
+                {(
+                  [
+                    ["list", "List", "list"],
+                    ["grid", "Icons", "grid"],
+                    ["columns", "Columns", "layers"],
+                    ["gallery", "Gallery", "image"],
+                  ] as const
+                ).map(([k, label, icon]) => (
+                  <button
+                    key={k}
+                    role="radio"
+                    aria-checked={mode === k}
+                    aria-selected={mode === k}
+                    className="flex items-center gap-1.5"
+                    onClick={() => pickMode(k)}
+                  >
+                    <Ic n={icon} s={14} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && (
+                <div className={cx(mode === "columns" && "grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]")}>
+                  <Card p={false}>
+                    <ul
+                      aria-label={title}
+                      className={cx(
+                        mode === "gallery"
+                          ? "grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3"
+                          : mode === "grid"
+                            ? "grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5"
+                            : "max-h-[60vh] divide-y divide-slate-100 overflow-y-auto",
+                      )}
+                    >
+                      {rows.map((n) => (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            onClick={() => (mode === "columns" && n.kind === "file" ? setSelected(n) : open(n))}
+                            onDoubleClick={() => open(n)}
+                            className={cx(
+                              "w-full rounded-lg text-left hover:bg-slate-100",
+                              mode === "grid" || mode === "gallery"
+                                ? "flex flex-col items-center gap-2 p-3 text-center"
+                                : "flex items-center gap-3 px-3 py-2",
+                              selected?.id === n.id && "bg-brand-soft",
+                            )}
+                          >
+                            {mode === "gallery" ? (
+                              <GalleryThumb node={n} />
+                            ) : (
+                              <Ic
+                                n={iconFor(n)}
+                                s={mode === "grid" ? 40 : 18}
+                                c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"}
+                              />
+                            )}
+                            <span className={cx("min-w-0 truncate text-sm font-medium", mode === "grid" && "w-full")}>
+                              {n.name}
+                            </span>
+                            {mode === "columns" && n.kind === "folder" && (
+                              <Ic n="right" s={14} c="ml-auto text-slate-400" />
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                  {mode === "columns" && (
+                    <Card c="hidden md:block">
+                      {selected ? (
+                        <div className="space-y-2 text-sm">
+                          <Ic n={iconFor(selected)} s={48} c="mx-auto block text-slate-500" />
+                          <p className="break-words text-center font-semibold">{selected.name}</p>
+                          <p className="text-slate-500">
+                            {fmtSize(selected.size)} · modified {timeAgo(selected.updated_at)}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Btn sm onClick={() => setPreview(selected)}>
+                              Preview
+                            </Btn>
+                            <Btn sm v="line" onClick={() => download(selected)}>
+                              Download
+                            </Btn>
+                            <Btn sm v="line" onClick={() => setDetails(selected)}>
+                              Details
+                            </Btn>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-slate-500">Select a file to see its preview and details.</p>
+                      )}
+                    </Card>
+                  )}
+                </div>
+              )}
+              <Card p={false} c={cx(mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && "hidden")}>
                 {!!listQ.error && !listQ.data ? (
                   <p role="alert" className="p-4 text-sm text-red-600">
                     Couldn’t load these files.{" "}
@@ -896,5 +1009,22 @@ function FileReviews({ node }: { node: Node }) {
       </Btn>
       {error && <p role="alert">{error}</p>}
     </section>
+  );
+}
+
+/** Gallery view tile: an image preview when the file is an image, else a large type icon. */
+function GalleryThumb({ node }: { node: Node }) {
+  const image = node.kind === "file" && (node.mime ?? "").startsWith("image/");
+  const q = useApi<{ kind: string; url?: string }>(image ? `/files/${node.id}/preview` : null);
+  const src = q.data?.kind === "url" ? safeHref(q.data.url) : null;
+  return (
+    <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-lg bg-slate-100">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <Ic n={iconFor(node)} s={48} c={node.kind === "folder" ? "text-amber-600" : "text-slate-500"} />
+      )}
+    </span>
   );
 }
