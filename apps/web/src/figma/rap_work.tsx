@@ -1,4 +1,3 @@
-import { BRAND } from "@/lib/brand";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -23,7 +22,8 @@ import {
   Notice,
 } from "./rap_kit";
 
-const GR = BRAND.blue;
+const GR = "var(--rap-primary)";
+const LINK = "var(--rap-primary-text)";
 export function Work() {
   // Live: contract / freelance roles from /jobs, real saved jobs, proposals submitted as applications.
   const { user } = useAuth();
@@ -105,7 +105,7 @@ export function Work() {
   return (
     <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
-        <h1 className="text-3xl font-light">Jobs you might like</h1>
+        <h1>Projects for you</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -162,7 +162,7 @@ export function Work() {
                     </button>
                   )}
                 </div>
-                <h3 className="mt-1 text-lg font-semibold hover:underline" style={{ color: GR }}>
+                <h3 className="mt-1 text-lg font-semibold hover:underline" style={{ color: LINK }}>
                   {w.t}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">{[w.kind, w.lvl, w.est].filter(Boolean).join(" - ")}</p>
@@ -245,7 +245,7 @@ export function Work() {
                       setTerm(c);
                     }}
                     className="block w-full border-b border-slate-100 py-2 text-left text-sm"
-                    style={{ color: GR }}
+                    style={{ color: LINK }}
                   >
                     {c}
                   </button>
@@ -327,7 +327,7 @@ export function Work() {
                   {sel.raw.company_id && (
                     <button
                       className="mt-2 text-sm font-semibold"
-                      style={{ color: GR }}
+                      style={{ color: LINK }}
                       onClick={() => {
                         goRoute(`company/${encodeURIComponent(String(sel.raw.company_id))}`);
                       }}
@@ -476,7 +476,7 @@ export function Talent() {
                     <a
                       href={`#engineer/${encodeURIComponent(p.id)}`}
                       className="inline-flex min-h-6 items-center text-lg font-semibold hover:underline"
-                      style={{ color: GR }}
+                      style={{ color: LINK }}
                     >
                       {displayName(p)}
                     </a>
@@ -680,7 +680,7 @@ export function Contracts() {
               >
                 <Lg name={other?.full_name || c.title} s={44} r={8} />
                 <div className="flex-1">
-                  <p className="font-semibold" style={{ color: GR }}>
+                  <p className="font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
                   <p className="text-sm text-slate-500">
@@ -1027,7 +1027,7 @@ function PaymentsView({ company }: { company: boolean }) {
               {mixed ? ` (${cur} only)` : ""}
             </p>
             <div className="mt-4">
-              <Bars d={monthly} c={BRAND.blue} h={180} />
+              <Bars d={monthly} c="var(--rap-chart-1)" h={180} />
             </div>
             <div className="mt-2 flex justify-between text-xs text-slate-500">
               {byMonth.map((d) => (
