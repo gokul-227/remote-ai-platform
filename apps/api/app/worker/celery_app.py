@@ -49,6 +49,11 @@ celery_app.conf.update(
             "task": "notifications.flush_email_outbox_scheduled",
             "schedule": 60.0,
         },
+        "purge-expired-news": {"task": "news.purge_expired", "schedule": crontab(hour=3, minute=40)},
+        "backfill-display-names": {
+            "task": "auth.backfill_display_names",
+            "schedule": crontab(hour=5, minute=40),
+        },
         "prune-runs": {"task": "tasks.prune_runs", "schedule": crontab(hour=4, minute=5)},
         "send-digests": {"task": "notifications.send_digests", "schedule": 300.0},
         "sweep-file-trash": {"task": "files.sweep_trash", "schedule": crontab(hour=4, minute=30)},
