@@ -391,3 +391,16 @@ Google search) · Compliance (Audit log, Security events).
 19. Re-run with Jira, Microsoft 365 signed in. Capture Brave settings and Finder by hand or with a native-UI
     tool the owner approves. Capture the professional network's My Network, messaging, notifications and
     Premium placements, and the social product's marketplace/events/profile pages.
+
+## Measured reference (2026-11-23, live Facebook and LinkedIn home, 1440 px, observe-only)
+
+| | Facebook | LinkedIn | Applied here |
+|---|---|---|---|
+| Top bar | 56 px, icon-only tabs ~130 px wide, blue underline | 52 px, icon + label tabs | 56 px, icon + label |
+| Body font | system-ui 15 px | system-ui 14 px | system-ui 15 px |
+| Main column | 680 px feed, centred between edge rails | 1128 px container: 225 / 555 / 300 | 680 px feed; 1128 px content pages |
+| Left column | flat rows on canvas, 36 px icons, no section header | cards (profile, stats) | flat rows, 36 px chips, no header on desktop |
+| Composer | avatar + 40 px pill (radius 20) + action icons | avatar + pill "Start a post" + Video/Photo/Article | avatar + pill + Write/Share/Find |
+| Cards | 8 px radius, soft shadow, no border | 8 px radius | 8 px radius, shadow, no border |
+| Buttons | filled blue | outlined pills ("+ Follow") | pill buttons |
+| Placeholders | neutral grey avatars | neutral initials, bordered company tiles | flat tinted initials, bordered tiles |
