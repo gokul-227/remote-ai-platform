@@ -1216,57 +1216,59 @@ export function Notifications() {
     setRead(Object.fromEntries(rows.map((n: any) => [n.id, true])));
   };
   return (
-    <div className="max-w-[850px] mx-auto rap-panel p-6">
-      <div className="flex justify-between items-center">
-        <h1>Notifications</h1>
-        <button className="text-link text-sm font-semibold" onClick={readAll}>
-          Mark all as read
-        </button>
-      </div>
-      <div className="flex gap-2 my-5">
+    <div className="mx-auto max-w-[760px] space-y-2">
+      <div className="rap-panel flex flex-wrap items-center gap-2 px-4 py-3">
+        <h1 className="sr-only">Notifications</h1>
         {["All", "Unread"].map((x) => (
           <button
             key={x}
             onClick={() => setFilter(x)}
+            aria-pressed={filter === x}
             className={cx(
-              "rounded-full px-4 py-2 text-sm font-semibold",
-              filter === x ? "bg-brand-soft text-link" : "hover:bg-slate-100",
+              "rounded-full border px-4 py-1.5 text-sm font-semibold",
+              filter === x ? "border-brand bg-brand text-white" : "border-slate-300 text-slate-600 hover:bg-slate-100",
             )}
           >
             {x}
           </button>
         ))}
+        <button className="ml-auto text-sm font-semibold text-link hover:underline" onClick={readAll}>
+          Mark all as read
+        </button>
       </div>
-      <h3 className="mb-3">Recent</h3>
-      {q.loading && <p className="text-sm text-slate-500">Loading…</p>}
-      {rows
-        .filter((x: any) => filter === "All" || !x.read)
-        .map((x: any) => (
-          <button
-            key={x.id}
-            onClick={() => open(x)}
-            className={cx(
-              "flex w-full items-center gap-4 rounded-lg p-4 text-left mb-1",
-              !x.read ? "bg-brand-soft/60" : "hover:bg-slate-50",
-            )}
-          >
-            <Av name={x.title} s={50} />
-            <div className="flex-1">
-              <p className="text-sm">
+      <div className="rap-panel overflow-hidden">
+        {q.loading && <p className="p-4 text-sm text-slate-500">Loading…</p>}
+        {rows
+          .filter((x: any) => filter === "All" || !x.read)
+          .map((x: any) => (
+            <button
+              key={x.id}
+              onClick={() => open(x)}
+              className={cx(
+                "flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
+                !x.read ? "bg-brand-soft/50 hover:bg-brand-soft" : "hover:bg-slate-50",
+              )}
+            >
+              {!x.read ? (
+                <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />
+              ) : (
+                <span className="w-2 shrink-0" />
+              )}
+              <Av name={x.title} s={56} />
+              <p className="min-w-0 flex-1 text-[15px] leading-snug">
                 <b>{x.title}</b> {x.body}
               </p>
-              <p className="text-xs text-link mt-1">{timeAgo(x.created_at)}</p>
-            </div>
-            {!x.read && <span className="w-2.5 h-2.5 rounded-full bg-brand" />}
-          </button>
-        ))}
-      {!q.loading && !rows.some((x: any) => filter === "All" || !x.read) && (
-        <div className="v2-empty">
-          <Ic n="bell" s={36} c="mx-auto" />
-          <h3>You’re all caught up</h3>
-          <p>New notifications will appear here.</p>
-        </div>
-      )}
+              <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
+            </button>
+          ))}
+        {!q.loading && !rows.some((x: any) => filter === "All" || !x.read) && (
+          <div className="v2-empty">
+            <Ic n="bell" s={36} c="mx-auto" />
+            <h3>You’re all caught up</h3>
+            <p>New notifications will appear here.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
