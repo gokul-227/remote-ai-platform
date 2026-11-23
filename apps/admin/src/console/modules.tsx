@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, errText, useLoad, when } from "./kit";
+import { Drawer, Facts, ReasonDialog, Section, State, errText, useLoad, when } from "./kit";
 import { SlackLink } from "./slack";
+import { DeployStatus, KpiCards } from "./dashboard";
 
 /* ---------------- Overview ---------------- */
 
@@ -12,7 +13,7 @@ interface Health {
   services: { service: string; status: string; latency_ms: number | null; details: string | null }[];
 }
 
-export function Overview({ version }: { version: { environment: string; git_sha: string; version: string } | null }) {
+export function Overview() {
   const stats = useLoad<Record<string, number | string>>("/admin/stats");
   const health = useLoad<Health>("/admin/health/details");
   const active = useLoad<unknown[]>("/admin/support/tickets?status=active&limit=1");
@@ -21,18 +22,18 @@ export function Overview({ version }: { version: { environment: string; git_sha:
   const metric = (label: string, value: string | number | null | undefined) => (
     <div className="card metric" key={label}>
       <span>{label}</span>
-      <strong>{value ?? "—"}</strong>
+      <strong>{typeof value === "number" ? value.toLocaleString() : (value ?? "—")}</strong>
     </div>
   );
   return (
     <Section title="Operations overview">
+      <KpiCards />
+      <h3>Queues</h3>
       <div className="grid">
         {metric("Open support tickets", active.total)}
         {metric("Overdue first responses", overdue.total)}
         {metric("Open content reports", reports.data?.filter((r) => r.status === "OPEN").length)}
-        {metric("Users", stats.data?.total_users as number | undefined)}
-        {metric("Active jobs", stats.data?.total_active_jobs as number | undefined)}
-        {metric("API version", version ? `${version.version} · ${version.git_sha.slice(0, 7)}` : "unreachable")}
+        {metric("Matches computed", stats.data?.total_matches as number | undefined)}
       </div>
       <h3>Service health</h3>
       <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
@@ -40,7 +41,7 @@ export function Overview({ version }: { version: { environment: string; git_sha:
         <div className="card">
           <p>
             Overall:{" "}
-            <span className={`pill ${health.data.overall_status === "HEALTHY" ? "green" : "red"}`}>
+            <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
               {health.data.overall_status}
             </span>
           </p>
@@ -59,7 +60,7 @@ export function Overview({ version }: { version: { environment: string; git_sha:
                   <td>{s.service}</td>
                   <td>
                     <span
-                      className={`pill ${s.status === "OPERATIONAL" ? "green" : s.status === "DEGRADED" ? "amber" : "red"}`}
+                      className={`pill ${s.status === "OPERATIONAL" ? "green" : s.status === "DEGRADED" ? "amber" : s.status === "DISABLED" ? "" : "red"}`}
                     >
                       {s.status}
                     </span>
@@ -72,10 +73,8 @@ export function Overview({ version }: { version: { environment: string; git_sha:
           </table>
         </div>
       )}
-      <p className="muted">
-        Free-tier hosting: the API can sleep when idle and the first request after that is slow. There is no paid uptime
-        guarantee.
-      </p>
+      <h3>Deploy & containers</h3>
+      <DeployStatus compact />
     </Section>
   );
 }
@@ -327,6 +326,7 @@ export function People({
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState<UserRow | null>(null);
   const q = useLoad<UserRow[]>(
     `/admin/users?limit=50&skip=${page * 50}${preset}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
@@ -386,7 +386,9 @@ export function People({
               {q.data.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    {u.full_name || "—"}
+                    <button className="linkish" onClick={() => setDetail(u)} aria-label={`Details for ${u.email}`}>
+                      {u.full_name || "—"}
+                    </button>
                     <div className="muted">{u.email}</div>
                   </td>
                   <td>
@@ -438,6 +440,17 @@ export function People({
             </button>
           </div>
         </div>
+      )}
+      {detail && (
+        <Drawer title={detail.full_name || detail.email} onClose={() => setDetail(null)}>
+          <Facts
+            items={(Object.entries(detail) as [string, unknown][]).map(([k, v]) => [
+              k.replace(/_/g, " "),
+              v == null ? "—" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v),
+            ])}
+          />
+          <p className="muted">Actions (suspend, role, sign out) stay in the table row and ask for a reason.</p>
+        </Drawer>
       )}
       {pending && (
         <ReasonDialog
@@ -757,24 +770,34 @@ export function JobSources() {
 // What the platform depends on, who owns it and where the runbook is. No secrets here.
 const INTEGRATIONS = [
   [
-    "Supabase Auth + Postgres + Storage",
-    "Identity, database, private files",
+    "Oracle VM (docker compose)",
+    "caddy, web, admin, api, worker, scheduler, postgres, redis, job-cache",
     "Owner",
-    "handbook/03-deployment-and-infrastructure.md",
+    "docs/operations/deploy.md",
   ],
   [
-    "Render (API)",
-    "FastAPI service; free tier sleeps when idle",
+    "PostgreSQL 17 (compose)",
+    "Primary database; nightly encrypted backups",
     "Owner",
-    "handbook/03-deployment-and-infrastructure.md",
+    "docs/operations/backups-restore.md",
   ],
-  ["Oracle VM (docker compose)", "Web app and this console", "Owner", "handbook/05-cicd-pipeline.md"],
-  ["Hosted Redis", "Rate limits and cache (disposable)", "Owner", "handbook/03-deployment-and-infrastructure.md"],
-  ["LiteLLM free-tier chain", "AI features, metered per user", "Owner", "handbook/01-technical-architecture.md"],
-  ["Resend", "Transactional email outbox", "Owner", "handbook/04-secrets-and-credentials.md"],
-  ["Jitsi Meet (meet.jit.si)", "External meeting rooms; no data stored by us", "Owner", "handbook/11-feature-list.md"],
-  ["GitHub Actions", "CI, deploys, backups", "Owner", "handbook/05-cicd-pipeline.md"],
-  ["Infisical", "Secrets source of truth", "Owner", "handbook/04-secrets-and-credentials.md"],
+  ["Redis (compose)", "Celery broker, rate limits, cache (disposable)", "Owner", "docs/operations/deploy.md"],
+  ["Oracle Object Storage", "Private files and backups", "Owner", "docs/operations/backups-restore.md"],
+  ["Cloudflare", "DNS only (no Workers, no proxy features)", "Owner", "docs/operations/deploy.md"],
+  ["WorkOS AuthKit", "Sign-in for members and staff", "Owner", "docs/operations/secrets-and-config.md"],
+  ["Brevo", "Transactional email", "Owner", "docs/operations/secrets-and-config.md"],
+  ["Stripe", "Billing and subscriptions", "Owner", "docs/operations/secrets-and-config.md"],
+  ["LiteLLM free-tier chain", "AI features, metered per user", "Owner", "docs/architecture"],
+  [
+    "GlitchTip + Uptime Kuma",
+    "Errors, uptime and TLS checks (ops stack on the VM)",
+    "Owner",
+    "docs/operations/monitoring-and-alerts.md",
+  ],
+  ["Slack", "Alerts and /rap ChatOps", "Owner", "docs/operations/slack.md"],
+  ["Jitsi Meet (meet.jit.si)", "External meeting rooms; no data stored by us", "Owner", "docs/product"],
+  ["GitHub Actions", "CI and deploys only (imports run on the VM worker)", "Owner", "docs/operations/deploy.md"],
+  ["Infisical", "Secrets source of truth; renders /opt/rap/.env", "Owner", "docs/operations/secrets-and-config.md"],
 ];
 
 export function Integrations() {
@@ -788,7 +811,7 @@ export function Integrations() {
               <th>Integration</th>
               <th>Purpose</th>
               <th>Owner</th>
-              <th>Runbook (internal repo)</th>
+              <th>Runbook</th>
             </tr>
           </thead>
           <tbody>
@@ -1409,19 +1432,15 @@ export function UsageLimits() {
           <div className="grid">
             {u.database_bytes != null && (
               <Meter
-                label="Database size (Supabase)"
+                label="Database size (PostgreSQL on the VM)"
                 value={mb(u.database_bytes)}
                 limit={mb(u.limits.database_bytes)}
                 unit=" MB"
               />
             )}
+            <Meter label="Registered users" value={u.users_total} limit={u.limits.monthly_active_users} />
             <Meter
-              label="Registered users (Supabase auth)"
-              value={u.users_total}
-              limit={u.limits.monthly_active_users}
-            />
-            <Meter
-              label="Notification emails today (Resend)"
+              label="Notification emails today (Brevo)"
               value={u.emails_sent_today}
               limit={u.limits.emails_per_day}
             />

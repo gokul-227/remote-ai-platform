@@ -112,6 +112,55 @@ class SourceFetchError(Exception):
     a response body."""
 
 
+def fetch_reason(exc: BaseException) -> str:
+    """A short, redacted reason for an import failure: the class name plus the
+    HTTP status or the first invalid field, never a body or a URL with keys."""
+    name = type(exc).__name__
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status:
+        return f"{name} {status}"
+    errors = getattr(exc, "errors", None)
+    if callable(errors):
+        try:
+            first = errors()[0]
+            loc = ".".join(str(x) for x in first.get("loc", ()))
+            return f"{name} ({loc}: {first.get('type')})"
+        except Exception:  # noqa: S110 - fall back to the class name
+            pass
+    return name
+
+
+TRANSIENT_STATUS = {408, 425, 429, 500, 502, 503, 504}
+
+
+async def get_with_retry(
+    client: Any, url: str, *, attempts: int = 3, base_delay: float = 1.0, **kw: Any
+) -> Any:
+    """GET with a short retry on dropped connections, timeouts, 429 and 5xx
+    (Retry-After honoured, capped at 30 s). Raises the last error."""
+    import asyncio
+
+    import httpx
+
+    last: BaseException | None = None
+    for attempt in range(attempts):
+        try:
+            r = await client.get(url, **kw)
+            if r.status_code in TRANSIENT_STATUS and attempt < attempts - 1:
+                retry_after = r.headers.get("retry-after", "")
+                delay = float(retry_after) if retry_after.isdigit() else base_delay * 2**attempt
+                await asyncio.sleep(min(delay, 30.0))
+                continue
+            r.raise_for_status()
+            return r
+        except (httpx.TransportError, httpx.TimeoutException) as exc:
+            last = exc
+            if attempt < attempts - 1:
+                await asyncio.sleep(base_delay * 2**attempt)
+    assert last is not None
+    raise last
+
+
 class SourceDisabledError(Exception):
     """The source is intentionally not configured (e.g. missing API key)."""
 
@@ -149,6 +198,11 @@ class BaseAggregator(ABC):
         """Per-run state, cleared by the service before every fetch."""
         # time.monotonic() after which the adapter stops fetching and checkpoints.
         self.deadline = deadline
+        # Postings skipped because they failed validation (e.g. a 1-letter title).
+        self.invalid = 0
+        # Set when a checkpointed sweep stopped early on a transient error but
+        # kept what it had fetched; the next run resumes from the checkpoint.
+        self.partial_error: str | None = None
         # Company boards on other ATSes seen in this run's postings (discovery).
         self.discovered: set[tuple[str, str]] = set()
         # board token -> HTTP status of its fetch (404s retire dead boards).
