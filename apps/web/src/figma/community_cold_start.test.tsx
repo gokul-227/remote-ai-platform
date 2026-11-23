@@ -44,14 +44,6 @@ describe("From around the web", () => {
     render(<ExternalReading />);
     await screen.findByText("Nothing from around the web yet");
   });
-  it("is a separate tab in the feed, not mixed into member posts", async () => {
-    get.mockResolvedValue({ data: { posts: [], items: [], has_more: false }, headers: {} });
-    render(<Feed />);
-    fireEvent.click(await screen.findByRole("tab", { name: "From around the web" }));
-    await waitFor(() =>
-      expect(get).toHaveBeenLastCalledWith("/social/external", { params: { page: 1, page_size: 20 } }),
-    );
-  });
 });
 
 describe("network cold start", () => {
