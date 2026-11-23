@@ -215,9 +215,17 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
     </Page>
   );
 }
-export function Applications() {
-  /* Live */ const [tab, setTab] = useState("All");
+// One job tracker (spec gap 1): saved jobs and every application stage behind status pills.
+const TRACKER: Record<string, string[]> = {
+  "In progress": ["INVITED"],
+  Applied: ["SUBMITTED", "APPLIED", "REVIEWING"],
+  Interview: ["SHORTLISTED"],
+  Archived: ["WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
+};
+export function Applications({ initial }: { initial?: string } = {}) {
+  /* Live */ const [picked, setTab] = useState<string | null>(initial ?? null);
   const apps = useApi<any[]>("/applications/me", { limit: 100 });
+  const savedQ = useApi<any[]>("/saved-jobs", { limit: 100 });
   const rows = (apps.data ?? []).map((a: any) => ({
     id: a.application.id,
     jobId: a.job.id,
@@ -237,15 +245,11 @@ export function Applications() {
   const [selected, setSelected] = useState<any>(null);
   const [withdraw, setWithdraw] = useState<any>(null);
   const [err, setErr] = useState("");
-  const shown = rows.filter(
-    (x) =>
-      tab === "All" ||
-      (tab === "Invitations"
-        ? x.status === "INVITED"
-        : tab === "Archived"
-          ? ["WITHDRAWN", "REJECTED", "ACCEPTED"].includes(x.status)
-          : !["WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status)),
-  );
+  // Open on pending invitations when there are any, so the next step is in front.
+  const tab = picked ?? (rows.some((x) => x.status === "INVITED") ? "In progress" : "Applied");
+  const shown = rows.filter((x) => (TRACKER[tab] ?? []).includes(x.status));
+  const count = (t: string) =>
+    t === "Saved" ? (savedQ.data ?? []).length : rows.filter((x) => TRACKER[t].includes(x.status)).length;
   const act = async (fn: () => Promise<unknown>) => {
     setErr("");
     try {
@@ -256,8 +260,24 @@ export function Applications() {
     }
   };
   return (
-    <Page title="Your applications" sub="Every opportunity, with a clear next step">
-      <Tabs items={["All", "Active", "Invitations", "Archived"]} v={tab} set={setTab} />
+    <Page title="Job tracker" sub="Saved jobs and every application, with a clear next step">
+      <div role="tablist" aria-label="Job tracker" className="flex flex-wrap gap-2">
+        {["Saved", ...Object.keys(TRACKER)].map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cx(
+              "rounded-full border px-4 py-1.5 text-sm font-semibold",
+              tab === t ? "border-brand bg-brand-soft text-link" : "border-slate-300 text-slate-600 hover:bg-slate-50",
+            )}
+          >
+            {t} <span className="tabular-nums">{count(t)}</span>
+          </button>
+        ))}
+      </div>
+      {tab === "Saved" && <SavedList q={savedQ} />}
       {err && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {err}
@@ -416,11 +436,14 @@ export function Applications() {
   );
 }
 export function Saved() {
-  /* Live */ const q = useApi<any[]>("/saved-jobs", { limit: 100 });
+  return <Applications initial="Saved" />;
+}
+
+function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: () => void } }) {
   const rows = (q.data ?? []).map(toFigmaJob);
   return (
-    <Page title="Saved jobs" sub="Keep interesting opportunities together until you’re ready">
-      <div className="space-y-3">
+    <>
+      <div className="mt-4 space-y-3">
         {q.loading && (
           <Card>
             <p className="text-slate-500">Loading…</p>
@@ -449,7 +472,7 @@ export function Saved() {
         ))}
         {!q.loading && !rows.length && <Empty text="Your saved jobs will appear here" />}
       </div>
-    </Page>
+    </>
   );
 }
 

@@ -85,7 +85,7 @@ export const catalog: Record<string, Area> = {
       {
         label: "My job search",
         items: [
-          ["applications", "Applications", "file"],
+          ["applications", "Job tracker", "file"],
           ["onboarding", "Job preferences", "settings"],
           ["dash", "Career insights", "chart"],
         ],
