@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("brand identity", () => {
   it("uses the Figma palette in the manifest", () => {
     const m = manifest();
-    expect(m.theme_color).toBe("#175CD3");
+    expect(m.theme_color).toBe("#0866FF");
     expect(m.icons?.some((i) => i.purpose === "maskable")).toBe(true);
   });
   it("describes the organisation and site for search engines", () => {

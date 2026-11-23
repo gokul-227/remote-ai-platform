@@ -445,7 +445,7 @@ def _invite_html(inviter: str, join_url: str, stop_url: str) -> str:
         f'<h2 style="color:#102A43">{who} invited you to Remote AI Platform</h2>'
         f"<p>{who} uses Remote AI Platform for remote jobs and freelance work and would like "
         "to connect with you there. Joining is free.</p>"
-        f'<p><a href="{html_lib.escape(join_url)}" style="display:inline-block;background:#175CD3;'
+        f'<p><a href="{html_lib.escape(join_url)}" style="display:inline-block;background:#0866FF;'
         'color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">'
         "Accept the invitation</a></p>"
         '<p style="font-size:12px;color:#65676b">You received this one-time invitation because '

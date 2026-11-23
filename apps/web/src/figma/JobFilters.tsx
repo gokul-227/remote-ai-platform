@@ -13,7 +13,6 @@ import {
   WORKPLACE,
   BENEFITS,
   activeCount,
-  filterEnabled,
   chips,
   clearAll,
   facetCount,
@@ -142,10 +141,6 @@ export function ActiveChips({ value, onChange }: { value: Filters; onChange: (f:
       </li>
     </ul>
   );
-}
-
-function Soon() {
-  return <p className="text-xs text-slate-500">Coming soon: this filter needs data the job feed doesn’t carry yet.</p>;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -456,11 +451,7 @@ export function JobFilterPanel({
             </label>
           </Section>
           <Section title="Title">
-            {filterEnabled("title") ? (
-              <FacetPicker name="title" value={value} onChange={onChange} facets={facets} placeholder="Add a title" />
-            ) : (
-              <Soon />
-            )}
+            <FacetPicker name="title" value={value} onChange={onChange} facets={facets} placeholder="Add a title" />
           </Section>
           <Section title="Applicants and network">
             {(
@@ -472,22 +463,16 @@ export function JobFilterPanel({
               <label key={k} className="flex items-center gap-2 text-sm text-slate-700">
                 <input
                   type="checkbox"
-                  disabled={!filterEnabled(k)}
                   checked={value[k] === "true"}
                   onChange={() => onChange(withValue(value, k, value[k] ? undefined : "true"))}
                   className="h-6 w-6 shrink-0 accent-brand"
                 />
                 <span className="flex-1">{label}</span>
-                {!filterEnabled(k) && <span className="text-xs text-slate-500">Coming soon</span>}
               </label>
             ))}
           </Section>
           <Section title="Benefits">
-            {filterEnabled("benefits") ? (
-              <Checks name="benefits" options={BENEFITS} value={value} onChange={onChange} facets={facets} />
-            ) : (
-              <Soon />
-            )}
+            <Checks name="benefits" options={BENEFITS} value={value} onChange={onChange} facets={facets} />
           </Section>
           <Section title="Industry">
             <Checks name="industry" options={INDUSTRIES} value={value} onChange={onChange} facets={facets} />
