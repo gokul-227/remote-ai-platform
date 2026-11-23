@@ -234,7 +234,9 @@ paths:
       tags:
       - Authentication
       summary: My Ai Usage
-      description: This month's AI token use and allowance (null allowance = unlimited).
+      description: |-
+        AI calls used this week and the weekly allowance (null = unlimited), AI
+        credit pack tokens left, and this month's tokens for reference.
       operationId: my_ai_usage_api_v1_auth_me_ai_usage_get
       responses:
         '200':
@@ -242,10 +244,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  anyOf:
-                  - type: integer
-                  - type: 'null'
+                additionalProperties: true
                 type: object
                 title: Response My Ai Usage Api V1 Auth Me Ai Usage Get
       security:
@@ -4299,6 +4298,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/me/allowance:
+    get:
+      tags:
+      - Applications
+      summary: My Application Allowance
+      description: |-
+        Free applications left this week (rolling 7 days), Apply pack credits and
+        whether Premium removes the limit; drives the remaining-count indicator.
+      operationId: my_application_allowance_api_v1_applications_me_allowance_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response My Application Allowance Api V1 Applications Me Allowance Get
+      security:
+      - HTTPBearer: []
   /api/v1/applications/jobs/{job_id}:
     post:
       tags:
@@ -6608,7 +6627,7 @@ paths:
     get:
       tags:
       - Network
-      summary: People you may know (on-platform signals only)
+      summary: People you may know (free; on-platform signals only)
       operationId: connection_suggestions_api_v1_connections_suggestions_get
       security:
       - HTTPBearer: []
