@@ -68,6 +68,8 @@ SOURCES: tuple[Source, ...] = (
     Source("posts", ("author_id",)),
     Source("post_comments", ("author_id",)),
     Source("post_likes", ("user_id",)),
+    Source("feed_topic_follows", ("user_id",)),
+    Source("news_reports", ("reporter_id",)),
     Source("groups", ("owner_id",)),
     Source("group_memberships", ("user_id",)),
     Source("group_posts", ("author_id",)),
