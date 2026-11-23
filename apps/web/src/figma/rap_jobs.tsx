@@ -75,6 +75,7 @@ export function Jobs() {
   const jobsQ = useApi<ApiJob[]>("/jobs", { ...apiParams, skip: page * PAGE, limit: PAGE });
   const facetsQ = useApi<{ total: number; facets: Facets }>("/jobs/facets", apiParams);
   const total = jobsQ.total ?? jobsQ.data?.length ?? 0;
+  const totalLabel = `${total.toLocaleString()}${jobsQ.capped ? "+" : ""}`;
   const savedQ = useApi<ApiJob[]>(engineer ? "/saved-jobs" : null, { limit: 100 });
   const appsQ = useApi<{ application: { status: string }; job: { id: string } }[]>(
     engineer ? "/applications/me" : null,
@@ -230,7 +231,7 @@ export function Jobs() {
             <div className="border-b border-slate-200 p-4">
               <p className="text-lg font-bold">{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</p>
               <p className="text-sm text-slate-500">
-                Live remote roles - {jobsQ.loading ? "loading…" : `${total.toLocaleString()} results`}
+                Live remote roles - {jobsQ.loading ? "loading…" : `${totalLabel} results`}
               </p>
             </div>
             {!!jobsQ.error && (
@@ -310,7 +311,7 @@ export function Jobs() {
             {total > PAGE && (
               <div className="flex items-center justify-between border-t border-slate-200 p-3 text-sm text-slate-600">
                 <span>
-                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} of {total.toLocaleString()}
+                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} of {totalLabel}
                 </span>
                 <div className="flex gap-2">
                   <button

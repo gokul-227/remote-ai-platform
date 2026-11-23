@@ -225,9 +225,9 @@ class JobRepository:
         # Re-listing an unchanged job only touches the row when last_seen_at is
         # stale (or it was expired): at millions of rows, rewriting every row (and
         # its TOASTed description) on every 3-hourly run is most of the table bloat.
-        stale_seen = func.coalesce(JobPost.last_seen_at, JobPost.created_at) < ex.last_seen_at - timedelta(
-            hours=settings.JOB_LAST_SEEN_REFRESH_HOURS
-        )
+        stale_seen = func.coalesce(
+            JobPost.last_seen_at, JobPost.created_at
+        ) < ex.last_seen_at - timedelta(hours=settings.JOB_LAST_SEEN_REFRESH_HOURS)
         changed = or_(
             JobPost.expired_at.is_not(None),
             stale_seen,
@@ -315,9 +315,7 @@ class JobRepository:
             expired += len(ids)
         return expired
 
-    async def duplicates_elsewhere(
-        self, jobs: list[JobPostCreate]
-    ) -> set[str]:
+    async def duplicates_elsewhere(self, jobs: list[JobPostCreate]) -> set[str]:
         """External ids in `jobs` that are the same posting as a live job already
         stored under a different external id (same dedup key or same canonical
         apply URL), usually the same opening on another board. The first source to
@@ -375,10 +373,14 @@ class JobRepository:
         removed = hidden = 0
         for _ in range(max_batches):
             ids = (
-                await self.db.execute(
-                    select(JobPost.id).where(*old, ~self._referenced()).limit(batch_size)
+                (
+                    await self.db.execute(
+                        select(JobPost.id).where(*old, ~self._referenced()).limit(batch_size)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if not ids:
                 break
             result = await self.db.execute(
@@ -392,10 +394,16 @@ class JobRepository:
                 break
         for _ in range(max_batches):
             ids = (
-                await self.db.execute(
-                    select(JobPost.id).where(*old, JobPost.expired_at.is_(None)).limit(batch_size)
+                (
+                    await self.db.execute(
+                        select(JobPost.id)
+                        .where(*old, JobPost.expired_at.is_(None))
+                        .limit(batch_size)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if not ids:
                 break
             result = await self.db.execute(
@@ -499,7 +507,6 @@ class JobRepository:
             JobPost.posted_at >= fresh,
         )
 
-
     def _pg(self) -> bool:
         return bool(self.db.get_bind().dialect.name == "postgresql")
 
@@ -512,7 +519,9 @@ class JobRepository:
         stmt = stmt.where(
             # Match the partial index predicates exactly; IS TRUE/IS FALSE prevents
             # PostgreSQL from proving eligibility for the live FTS/covering indexes.
-            JobPost.is_active, ~JobPost.is_deleted, JobPost.expired_at.is_(None)
+            JobPost.is_active,
+            ~JobPost.is_deleted,
+            JobPost.expired_at.is_(None),
         )
         # Imported jobs past the retention window leave listings at once, even
         # before the nightly retention task deletes them.
@@ -743,8 +752,10 @@ class JobRepository:
             # Rank only the first JOB_KEYWORD_COUNT_CAP matches the full-text index
             # yields (the set the capped total counts): ranking every match of a
             # common word computes ts_rank_cd for millions of rows (> 30 s at 10M).
-            newest = self._filtered(select(JobPost.id), **filters).order_by(JobPost.posted_at.desc(), JobPost.id.desc()).limit(
-                settings.JOB_KEYWORD_COUNT_CAP
+            newest = (
+                self._filtered(select(JobPost.id), **filters)
+                .order_by(JobPost.posted_at.desc(), JobPost.id.desc())
+                .limit(settings.JOB_KEYWORD_COUNT_CAP)
             )
             stmt = select(JobPost).where(JobPost.id.in_(newest))
         cursor = parse_cursor(after) if after and sort in (None, "recent") else None
@@ -761,9 +772,18 @@ class JobRepository:
         JOB_KEYWORD_COUNT_CAP: counting every match of a common word rechecks the
         full-text expression on millions of rows (minutes at 10M jobs); the list
         reports the cap in X-Total-Count-Capped."""
-        if filters.get("query") and self._pg():
-            cap = settings.JOB_KEYWORD_COUNT_CAP
-            sub = self._filtered(select(JobPost.id), **filters).order_by(JobPost.posted_at.desc(), JobPost.id.desc()).limit(cap).subquery()
+        if self._pg():
+            if filters.get("query"):
+                cap = settings.JOB_KEYWORD_COUNT_CAP
+                inner = self._filtered(select(JobPost.id), **filters).order_by(
+                    JobPost.posted_at.desc(), JobPost.id.desc()
+                )
+            else:
+                # Large result sets are reported as "N+" (X-Total-Count-Capped):
+                # counting every row of a broad search is seconds at millions of jobs.
+                cap = settings.JOB_COUNT_CAP
+                inner = self._filtered(select(JobPost.id), **filters)
+            sub = inner.limit(cap).subquery()
             return int(await self.db.scalar(select(func.count()).select_from(sub)) or 0)
         stmt = self._filtered(select(func.count()).select_from(JobPost), **filters)
         return int(await self.db.scalar(stmt) or 0)
@@ -813,7 +833,9 @@ class JobRepository:
         labels: list[Any] = [c.label(f"c{i}") for i, c in enumerate(cols)]
         group = func.grouping(*cols).label("g") if cols else literal(0).label("g")
         inner = self._filtered(
-            select(*labels, group, func.count().label("n"), *[fc for _, _, fc in flag_cols]).select_from(JobPost),
+            select(
+                *labels, group, func.count().label("n"), *[fc for _, _, fc in flag_cols]
+            ).select_from(JobPost),
             skip_facet=skip,
             **filters,
         )
@@ -823,24 +845,33 @@ class JobRepository:
         sub = inner.subquery()
         rank = (
             func.row_number()
-            .over(partition_by=sub.c.g, order_by=(sub.c.n.desc(), *[sub.c[f"c{i}"] for i in range(len(cols))]))
+            .over(
+                partition_by=sub.c.g,
+                order_by=(sub.c.n.desc(), *[sub.c[f"c{i}"] for i in range(len(cols))]),
+            )
             .label("r")
         )
         ranked = select(sub, rank).subquery()
-        rows = (await self.db.execute(
-            select(ranked).where(ranked.c.r <= FACET_LIMIT + 1)
-        )).mappings().all()
+        rows = (
+            (await self.db.execute(select(ranked).where(ranked.c.r <= FACET_LIMIT + 1)))
+            .mappings()
+            .all()
+        )
         out: dict[str, list[dict[str, Any]]] = {f: [] for f in columns}
         full = (1 << len(cols)) - 1
         for row in sorted(rows, key=lambda r: r["r"]):
             g = int(row["g"] or 0)
             if cols and g == full:  # the grand-total row
                 for facet, value, fc in flag_cols:
-                    out.setdefault(facet, []).append({"value": value, "count": int(row[fc.name] or 0)})
+                    out.setdefault(facet, []).append(
+                        {"value": value, "count": int(row[fc.name] or 0)}
+                    )
                 continue
             if not cols:
                 for facet, value, fc in flag_cols:
-                    out.setdefault(facet, []).append({"value": value, "count": int(row[fc.name] or 0)})
+                    out.setdefault(facet, []).append(
+                        {"value": value, "count": int(row[fc.name] or 0)}
+                    )
                 continue
             # grouping() bit i (from the left) is 0 for the column this set groups by.
             i = next(k for k in range(len(cols)) if not g & (1 << (len(cols) - 1 - k)))
@@ -854,10 +885,16 @@ class JobRepository:
     def _keyword_window(self, stmt: Select, filters: dict[str, Any], skip: str | None) -> Select:
         """Keyword searches count facets among the first JOB_KEYWORD_COUNT_CAP
         matches, like the capped total (see count())."""
-        if not filters.get("query"):
+        if filters.get("query"):
+            cap = settings.JOB_KEYWORD_COUNT_CAP
+        elif self._pg():
+            cap = settings.JOB_COUNT_CAP  # broad searches: facets over the newest N matches
+        else:
             return stmt
-        newest = self._filtered(select(JobPost.id), skip_facet=skip, **filters).order_by(JobPost.posted_at.desc(), JobPost.id.desc()).limit(
-            settings.JOB_KEYWORD_COUNT_CAP
+        newest = (
+            self._filtered(select(JobPost.id), skip_facet=skip, **filters)
+            .order_by(JobPost.posted_at.desc(), JobPost.id.desc())
+            .limit(cap)
         )
         return stmt.where(JobPost.id.in_(newest))
 
@@ -902,7 +939,11 @@ class JobRepository:
         column = getattr(JobPost, name)
         if self._pg():
             sub = self._keyword_window(
-                self._filtered(select(column.label("arr")), skip_facet=name, **filters).where(column.is_not(None)), filters, name
+                self._filtered(select(column.label("arr")), skip_facet=name, **filters).where(
+                    column.is_not(None)
+                ),
+                filters,
+                name,
             ).subquery()
             elem = func.jsonb_array_elements_text(sub.c.arr).table_valued("value").alias("s")
             stmt = (
@@ -924,7 +965,6 @@ class JobRepository:
         ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:FACET_LIMIT]
         return [{"value": v, "count": n} for v, n in ranked]
 
-
     # --- SEO landing pages and search-engine notifications -------------------
 
     async def landing_stats(self, **filters: Any) -> dict[str, Any]:
@@ -943,9 +983,15 @@ class JobRepository:
             keyword_rows = (
                 self._filtered(
                     select(
-                        JobPost.id, JobPost.company_name, JobPost.salary_min,
-                        JobPost.salary_max, JobPost.currency, JobPost.salary_period,
-                        JobPost.seniority, JobPost.posted_at, JobPost.skills,
+                        JobPost.id,
+                        JobPost.company_name,
+                        JobPost.salary_min,
+                        JobPost.salary_max,
+                        JobPost.currency,
+                        JobPost.salary_period,
+                        JobPost.seniority,
+                        JobPost.posted_at,
+                        JobPost.skills,
                     ),
                     **filters,
                 )
@@ -957,24 +1003,25 @@ class JobRepository:
         rows = keyword_rows.c if keyword_rows is not None else JobPost
         companies_stmt = select(rows.company_name, func.count().label("n"))
         salary_stmt = select(
-            rows.salary_min, rows.salary_max, rows.currency,
-            rows.salary_period, rows.seniority,
+            rows.salary_min,
+            rows.salary_max,
+            rows.currency,
+            rows.salary_period,
+            rows.seniority,
         )
         if keyword_rows is None:
             companies_stmt = self._filtered(companies_stmt, **filters)
             salary_stmt = self._filtered(salary_stmt, **filters)
         companies: Sequence[Any] = (
             await self.db.execute(
-                companies_stmt
-                .group_by(rows.company_name)
+                companies_stmt.group_by(rows.company_name)
                 .order_by(func.count().desc(), rows.company_name.asc())
                 .limit(5)
             )
         ).all()
         salary_rows: Sequence[Any] = (
             await self.db.execute(
-                salary_stmt
-                .where(
+                salary_stmt.where(
                     rows.currency.is_not(None),
                     rows.salary_period.is_not(None),
                     or_(rows.salary_min.is_not(None), rows.salary_max.is_not(None)),
@@ -1009,13 +1056,17 @@ class JobRepository:
         filled; the live GROUP BY is the fallback."""
         if is_remote is True and await self._employer_stats_ready():
             stat_rows = (
-                await self.db.execute(
-                    select(JobEmployerStat)
-                    .where(JobEmployerStat.job_count >= min_jobs)
-                    .order_by(JobEmployerStat.job_count.desc(), JobEmployerStat.name.asc())
-                    .limit(limit)
+                (
+                    await self.db.execute(
+                        select(JobEmployerStat)
+                        .where(JobEmployerStat.job_count >= min_jobs)
+                        .order_by(JobEmployerStat.job_count.desc(), JobEmployerStat.name.asc())
+                        .limit(limit)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             return [_employer_out(e) for e in stat_rows]
         return await self.employers_live(min_jobs=min_jobs, limit=limit, is_remote=is_remote)
 
@@ -1058,21 +1109,28 @@ class JobRepository:
         return None
 
     async def _employer_stats_ready(self) -> bool:
-        return await self.stored_stat(
-            "employers:ready", timedelta(minutes=settings.JOB_STATS_REFRESH_MINUTES * 3)
-        ) is not None
+        return (
+            await self.stored_stat(
+                "employers:ready", timedelta(minutes=settings.JOB_STATS_REFRESH_MINUTES * 3)
+            )
+            is not None
+        )
 
     async def refresh_employer_stats(self) -> int:
         """Rebuild job_employer_stats from the live remote catalogue in one
         transaction (readers see the old rows until it commits)."""
         if self._pg():
             await self.db.execute(text("SELECT pg_advisory_xact_lock(7241093552)"))
-        rows = await self.employers_live(min_jobs=1, limit=settings.JOB_EMPLOYER_STATS_MAX, is_remote=True)
+        rows = await self.employers_live(
+            min_jobs=1, limit=settings.JOB_EMPLOYER_STATS_MAX, is_remote=True
+        )
         await self.db.execute(delete(JobEmployerStat))
         for i in range(0, len(rows), 5000):
             self.db.add_all(
                 JobEmployerStat(
-                    slug=r["slug"], name=r["name"][:255], job_count=r["count"],
+                    slug=r["slug"],
+                    name=r["name"][:255],
+                    job_count=r["count"],
                     latest_posted_at=r["latest_posted_at"],
                 )
                 for r in rows[i : i + 5000]
@@ -1092,11 +1150,18 @@ class JobRepository:
         if self._pg():
             from sqlalchemy.dialects.postgresql import insert
 
-            stmt = insert(JobCatalogueStat).values(key=key, payload=payload, computed_at=datetime.now(UTC))
-            await self.db.execute(stmt.on_conflict_do_update(
-                index_elements=[JobCatalogueStat.key],
-                set_={"payload": stmt.excluded.payload, "computed_at": stmt.excluded.computed_at},
-            ))
+            stmt = insert(JobCatalogueStat).values(
+                key=key, payload=payload, computed_at=datetime.now(UTC)
+            )
+            await self.db.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=[JobCatalogueStat.key],
+                    set_={
+                        "payload": stmt.excluded.payload,
+                        "computed_at": stmt.excluded.computed_at,
+                    },
+                )
+            )
             await self.db.commit()
             return
         row = await self.db.get(JobCatalogueStat, key)
@@ -1177,7 +1242,12 @@ class JobRepository:
 
 
 def _employer_out(e: JobEmployerStat) -> dict[str, Any]:
-    return {"slug": e.slug, "name": e.name, "count": e.job_count, "latest_posted_at": e.latest_posted_at}
+    return {
+        "slug": e.slug,
+        "name": e.name,
+        "count": e.job_count,
+        "latest_posted_at": e.latest_posted_at,
+    }
 
 
 def employer_slug(name: str) -> str:
@@ -1264,6 +1334,7 @@ def weekly_counts(dates: Sequence[Any], weeks: int = 4) -> list[int]:
         if 0 <= age < weeks:
             out[weeks - 1 - age] += 1
     return out
+
 
 def job_cursor(job: Any) -> str:
     """Opaque-enough keyset cursor for the job after which the next page starts."""

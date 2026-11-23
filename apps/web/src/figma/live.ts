@@ -190,6 +190,7 @@ export function useApi<T>(path: string | null, params?: Record<string, unknown>)
     res?: string | null;
     data?: T;
     total?: number;
+    capped?: boolean;
     error?: unknown;
   }>({});
   useEffect(() => {
@@ -201,7 +202,15 @@ export function useApi<T>(path: string | null, params?: Record<string, unknown>)
         if (!live) return;
         // Paginated endpoints report the full match count in X-Total-Count.
         const header = r.headers?.["x-total-count"];
-        setState({ req: reqKey, res: resKey, data: r.data, total: header != null ? Number(header) : undefined });
+        // Broad searches report "N+" (X-Total-Count-Capped) instead of an exact count.
+        const capped = String(r.headers?.["x-total-count-capped"] ?? "") === "true";
+        setState({
+          req: reqKey,
+          res: resKey,
+          data: r.data,
+          total: header != null ? Number(header) : undefined,
+          capped,
+        });
       })
       .catch(
         (e) =>
@@ -220,6 +229,7 @@ export function useApi<T>(path: string | null, params?: Record<string, unknown>)
   return {
     data: current ? state.data : undefined,
     total: current ? state.total : undefined,
+    capped: current ? !!state.capped : false,
     error: state.req === reqKey ? state.error : undefined,
     loading: !!path && state.req !== reqKey,
     reload,
