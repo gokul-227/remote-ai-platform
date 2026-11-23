@@ -4,7 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -148,6 +148,13 @@ async def apply_to_job(
             db.add(application)
     except IntegrityError:
         raise HTTPException(status_code=409, detail="Application already exists") from None
+    # Applicants received here (search filter "under 10 applicants"); atomic increment.
+    await db.execute(
+        update(JobPost)
+        .where(JobPost.id == job_id)
+        .values(applicant_count=JobPost.applicant_count + 1, updated_at=JobPost.updated_at)
+        .execution_options(synchronize_session=False)
+    )
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )

@@ -181,6 +181,7 @@ class BundesagenturAggregator(_Board):
             return None
         places = it.get("stellenlokationen") or [{"adresse": it.get("arbeitsort") or {}}]
         addr = (places[0] or {}).get("adresse") or {}
+        geo = (places[0] or {}).get("koordinaten") or (it.get("arbeitsort") or {}).get("koordinaten") or {}
         where = ", ".join(x for x in (addr.get("ort"), addr.get("region"), "Germany") if x)
         home = bool(it.get("homeofficemoeglich"))
         low, high = it.get("gehaltsspanneVon"), it.get("gehaltsspanneBis")
@@ -200,6 +201,9 @@ class BundesagenturAggregator(_Board):
             salary=(low, high, "EUR") if yearly else (None, None, None),
             posted_at=it.get("datumErsteVeroeffentlichung")
             or it.get("aktuelleVeroeffentlichungsdatum"),
+            city=addr.get("ort"),
+            coords=(geo.get("lat"), geo.get("lon")) if geo else None,
+            country_code="DE",
         )
 
 
@@ -307,6 +311,7 @@ class JobTechAggregator(_Board):
         addr = it.get("workplace_address") or {}
         where = ", ".join(x for x in (addr.get("municipality") or addr.get("city"), "Sweden") if x)
         model = str((it.get("workplace_model") or {}).get("label") or "").lower()
+        lonlat = addr.get("coordinates") or []
         return self._job(
             ext_id=str(it.get("id")),
             title=it.get("headline") or "",
@@ -317,6 +322,9 @@ class JobTechAggregator(_Board):
             job_type=(it.get("working_hours_type") or {}).get("label"),
             remote=True if "distans" in model or "remote" in model else None,
             posted_at=it.get("publication_date"),
+            city=addr.get("municipality") or addr.get("city"),
+            coords=(lonlat[1], lonlat[0]) if len(lonlat) == 2 else None,
+            country_code="SE",
         )
 
 
@@ -417,6 +425,8 @@ class NAVAggregator(_Board):
             description=entry.get("title") or it.get("title") or "",
             location=", ".join(x for x in (municipal, "Norway") if x),
             posted_at=entry.get("sistEndret") or it.get("date_modified"),
+            city=municipal or None,
+            country_code="NO",
         )
 
 

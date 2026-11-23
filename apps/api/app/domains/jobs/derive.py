@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Bump when the rules change: the backfill task re-derives rows with an older version.
-DERIVE_VERSION = 1
+DERIVE_VERSION = 2
 
 WORKPLACE_TYPES = ("remote", "hybrid", "onsite")
 SENIORITY_LEVELS = ("internship", "entry", "associate", "mid_senior", "director", "executive")
@@ -227,6 +227,13 @@ class Derived:
     job_function: str | None = None
     visa_sponsorship: bool | None = None
     language: str | None = None
+    city: str | None = None
+    salary_min_yearly: float | None = None
+    salary_max_yearly: float | None = None
+    benefits: list[str] = field(default_factory=list)
+    # Filter fields that came from text heuristics rather than a source's
+    # structured value (exposed as `derived_fields` in the API).
+    derived_fields: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -552,6 +559,84 @@ def language(title: str, description: str) -> str | None:
     return None
 
 
+# ── benefits, yearly pay, city ──────────────────────────────────────────────
+
+BENEFITS = (
+    "health_insurance",
+    "dental",
+    "vision",
+    "retirement",
+    "equity",
+    "bonus",
+    "paid_time_off",
+    "parental_leave",
+    "learning_budget",
+    "home_office_budget",
+    "flexible_hours",
+    "four_day_week",
+    "wellness",
+    "relocation",
+)
+# Conservative: each pattern names the benefit explicitly; vague wording
+# ("great perks") never matches.
+_BENEFIT_WORDS: tuple[tuple[str, str], ...] = (
+    ("health_insurance", r"health (insurance|care plan|plan|coverage|benefits)|medical (insurance|coverage|benefits)|private healthcare|krankenversicherung"),
+    ("dental", r"dental (insurance|coverage|plan|care)"),
+    ("vision", r"vision (insurance|coverage|plan|care)"),
+    ("retirement", r"401\(?k\)?|pension (plan|scheme|contribution)|retirement (plan|savings|contribution)|betriebliche altersvorsorge|superannuation"),
+    ("equity", r"stock options?|equity (package|grant|compensation)|\besop\b|\brsus?\b|employee stock"),
+    ("bonus", r"(performance|annual|signing|sign-on) bonus|bonus (scheme|plan|program)"),
+    ("paid_time_off", r"paid time off|\bpto\b|unlimited (vacation|pto|holiday)|\d{2} days (of )?(paid )?(vacation|holiday|annual leave)|urlaubstage"),
+    ("parental_leave", r"parental leave|maternity leave|paternity leave|elternzeit"),
+    ("learning_budget", r"learning (and development )?budget|education (budget|stipend)|training budget|conference budget"),
+    ("home_office_budget", r"home ?office (budget|stipend|allowance)|equipment (budget|stipend|allowance)|co-?working (budget|stipend|allowance)"),
+    ("flexible_hours", r"flexible (working )?hours|flexible schedule|flexible working time|gleitzeit|flexible arbeitszeit"),
+    ("four_day_week", r"(4|four)[- ]day (work ?)?week"),
+    ("wellness", r"wellness (budget|stipend|allowance|program)|gym (membership|allowance)|mental health (support|benefit)"),
+    ("relocation", r"relocation (package|assistance|support|bonus)"),
+)  # fmt: skip
+
+
+def benefits(description: str) -> list[str]:
+    text = _norm(description[:6000])
+    return [name for name, pattern in _BENEFIT_WORDS if _has(pattern, text)]
+
+
+# Full-time equivalents used to annualise pay (the posting's currency is kept).
+_YEARLY_FACTOR = {"year": 1, "month": 12, "week": 52, "day": 260, "hour": 2080}
+
+
+def yearly(amount: float | None, period: str | None) -> float | None:
+    """Pay per year in the posting's currency; None for unknown or per-project
+    pay and for implausible values (under 100 or over 10M a year)."""
+    factor = _YEARLY_FACTOR.get((period or "").lower())
+    if amount is None or factor is None or amount <= 0:
+        return None
+    value = float(amount) * factor
+    return round(value, 2) if 100 <= value <= 10_000_000 else None
+
+
+_NOT_CITY = re.compile(
+    r"remote|anywhere|worldwide|global|hybrid|home|multiple|various|not specified|n/a"
+    r"|europe|emea|apac|latam|americas|\d",
+    re.IGNORECASE,
+)
+
+
+def city_from_location(location: str | None, country_code: str | None) -> str | None:
+    """The city of a single-country "City, [Region,] Country" location (or a
+    known city name alone); None for remote, multi-place or unknown places."""
+    if not location or not country_code or re.search(r"[;|/•]| or ", location):
+        return None
+    first = location.split(",")[0].strip(" -()")
+    norm = _norm(first)
+    if not first or ("," not in location and norm not in _CITIES):
+        return None
+    if _NOT_CITY.search(first) or norm in _COUNTRY_NAMES or len(first) > 60:
+        return None
+    return first[:80]
+
+
 # ── entry point ─────────────────────────────────────────────────────────────
 
 
@@ -602,6 +687,18 @@ def derive_fields(
         stated["visa_sponsorship"] if "visa_sponsorship" in stated else visa_sponsorship(description)
     )
     d.language = stated.get("language") or language(title, description)
+    d.city = stated.get("city") or city_from_location(location, d.country_code)
+    d.salary_min_yearly = yearly(d.salary_min, d.salary_period)
+    d.salary_max_yearly = yearly(d.salary_max, d.salary_period)
+    if stated.get("benefits"):
+        d.benefits = [b for b in stated["benefits"] if b in BENEFITS]
+    else:
+        d.benefits = benefits(description)
+    d.derived_fields = [
+        name
+        for name in DERIVABLE_FIELDS
+        if name not in stated and getattr(d, name) not in (None, [])
+    ]
     return d
 
 
@@ -618,6 +715,11 @@ def filter_columns(d: Derived) -> dict[str, Any]:
         "job_function": d.job_function,
         "visa_sponsorship": d.visa_sponsorship,
         "language": d.language,
+        "city": d.city,
+        "salary_min_yearly": d.salary_min_yearly,
+        "salary_max_yearly": d.salary_max_yearly,
+        "benefits": d.benefits,
+        "derived_fields": d.derived_fields,
     }
 
 
@@ -659,4 +761,18 @@ STATED_FIELDS = (
     "job_function",
     "visa_sponsorship",
     "language",
+    "city",
+    "benefits",
+)
+# Fields a text heuristic may fill (listed in derived_fields when it did).
+DERIVABLE_FIELDS = (
+    "workplace_type",
+    "seniority",
+    "country_code",
+    "city",
+    "industry",
+    "job_function",
+    "visa_sponsorship",
+    "language",
+    "benefits",
 )
