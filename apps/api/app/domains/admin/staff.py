@@ -37,6 +37,7 @@ AREA_ROLES: dict[str, frozenset[str]] = {
     "users": frozenset({"ops_admin", "support"}),
     "moderation": frozenset({"ops_admin", "moderator"}),
     "trust": frozenset({"ops_admin", "moderator"}),
+    "feed": frozenset({"ops_admin", "moderator"}),
     "background": frozenset({"ops_admin", "eng_operator"}),
     "incidents": frozenset({"ops_admin", "eng_operator"}),
     "health": frozenset({"ops_admin", "eng_operator"}),
