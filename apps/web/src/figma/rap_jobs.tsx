@@ -1,4 +1,4 @@
-import { InviteBanner, InviteLink } from "./NetworkColdStart";
+import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useState } from "react";
@@ -1149,6 +1149,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
         </Card>
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
+          <PeopleYouMayKnow onNotice={setNotice} />
           {(view === "invitations" || inv.length > 0) && (
             <Card c="rounded-lg" p={false}>
               <div className="flex items-center justify-between p-4">
