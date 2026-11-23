@@ -4,27 +4,29 @@
    §1.2 tokens, §4.16 console). Top bar 56, grouped left nav 240 listing all ten
    sections (each with its own colour), dense tables, stat tiles with tabular
    numbers. Dark mode is token-only and never pure black. */
+/* Colours come from the shared tokens (tools/brand/tokens.json -> brand-tokens.css), the
+   same palette as the web app; only the module accents are console-specific. */
 :root {
   color-scheme: light;
-  --bg: #f0f2f5;
-  --panel: #ffffff;
-  --surface-2: #f0f2f5;
-  --line: #dadde1;
-  --text: #050505;
-  --muted: #65676b;
-  --brand: #1877f2;
-  --brand-hover: #166fe5;
-  --brand-soft: #e7f3ff;
-  --brand-soft-text: #1464d8;
+  --bg: var(--rap-bg);
+  --panel: var(--rap-surface);
+  --surface-2: var(--rap-surface-2);
+  --line: var(--rap-border);
+  --text: var(--rap-text);
+  --muted: var(--rap-text-2);
+  --brand: var(--rap-primary);
+  --brand-hover: var(--rap-primary-hover);
+  --brand-soft: var(--rap-primary-soft);
+  --brand-soft-text: var(--rap-primary-text);
   --hover: rgba(0, 0, 0, 0.05);
-  --chip: #e4e6eb;
-  --danger: #e41e3f;
+  --chip: var(--rap-surface-3);
+  --danger: var(--rap-danger);
   --warn: #b45309;
-  --ok: #31a24c;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1);
+  --ok: var(--rap-success);
+  --shadow: var(--rap-shadow-1);
+  --shadow-menu: var(--rap-shadow-3);
   /* Module colours (sidebar marker, page header, KPI cards). */
-  --accent-blue: #1877f2;
+  --accent-blue: var(--rap-primary-text);
   --accent-indigo: #4f46e5;
   --accent-red: #e41e3f;
   --accent-teal: #0d9488;
@@ -37,23 +39,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #18191a;
-  --panel: #242526;
-  --surface-2: #3a3b3c;
-  --line: #3e4042;
-  --text: #e4e6eb;
-  --muted: #b0b3b8;
-  --brand: #2d88ff;
-  --brand-hover: #4599ff;
-  --brand-soft: #263951;
-  --brand-soft-text: #4599ff;
   --hover: rgba(255, 255, 255, 0.1);
-  --chip: #3a3b3c;
-  --danger: #f02849;
-  --ok: #45bd62;
-  --shadow: none;
-  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.5);
-  --accent-blue: #4599ff;
   --accent-indigo: #818cf8;
   --accent-red: #ff6b81;
   --accent-teal: #2dd4bf;
