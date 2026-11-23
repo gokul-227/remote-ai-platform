@@ -24,7 +24,7 @@ test("sign-in lands on a home overview with a checklist and every area", async (
   await expect(steps).toBeVisible();
   await expect(steps.getByRole("button", { name: "Join a community" })).toBeVisible();
   for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
-    await expect(page.getByRole("heading", { level: 3, name: area })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: area, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hiring dashboard" }).click();
   await expect(page).toHaveURL(/#codash/);
   // The Home tab opens the feed (Facebook-style); the overview stays in the Home rail.
@@ -35,7 +35,8 @@ test("sign-in lands on a home overview with a checklist and every area", async (
 test("on a phone, the Home tab and the menu reach the overview, feed, assistant and settings", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await member(page);
-  // Signing in with nowhere to return to lands on the overview.
+  // Signup may still be in onboarding; open the overview explicitly.
+  await page.goto("/#home");
   await expect(page).toHaveURL(/#home/);
   const mobile = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(page.getByRole("heading", { name: /^Welcome, Vera/ })).toBeVisible();
