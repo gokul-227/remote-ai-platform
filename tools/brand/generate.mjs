@@ -4,7 +4,7 @@
 // symbol traced into symbol.json; inverted navy app icon; "Remote AI Platform" lockup with "AI" in brand
 // blue and the tagline beneath, outlined from bundled Manrope (OFL) so SVGs need no installed fonts.
 // Palette and type: the Enterprise Brand Identity Figma file (06 / Brand Guidelines):
-// Blue #175CD3, Navy #102A43, Charcoal #1F2937, Mist #F5F8FC, Sky #8DBBFF on Dark #101820;
+// Blue #0866FF (owner decision 2026-11, was #175CD3), Navy #102A43, Charcoal #1F2937, Mist #F5F8FC, Sky #8DBBFF on Dark #101820;
 // UI type stays Inter. Tokens: tools/brand/tokens.json. The Figma "Open Relay" R is
 // marked "not an approved trademark" there, so the approved traced symbol stays.
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from "node:fs";
@@ -29,7 +29,13 @@ const rootVars = () => {
   for (const [k, x] of Object.entries(TOKENS.radius)) v.push(`  --rap-radius-${k}: ${x};`);
   for (const [k, x] of Object.entries(TOKENS.space)) v.push(`  --rap-space-${k}: ${x};`);
   for (const [k, x] of Object.entries(TOKENS.shadow)) v.push(`  --rap-shadow-${k}: ${x};`);
-  return `:root {\n${v.join("\n")}\n}\n`;
+  const theme = (o) => Object.entries(o ?? {}).map(([k, x]) => `  --rap-${k}: ${x};`);
+  v.push(...theme(TOKENS.theme?.light));
+  const dark = theme(TOKENS.theme?.dark);
+  return (
+    `:root {\n${v.join("\n")}\n}\n` +
+    (dark.length ? `:root[data-theme="dark"] {\n  color-scheme: dark;\n${dark.join("\n")}\n}\n` : "")
+  );
 };
 // Tailwind v4 theme: bg-brand, text-navy, border-brand, rounded-control, shadow-card, ...
 const twTheme = () => {
