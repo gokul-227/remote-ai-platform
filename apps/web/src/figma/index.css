@@ -2425,7 +2425,7 @@ html {
   font-size: 24px;
   margin-bottom: 4px;
 }
-.rap-content .rap-panel + .rap-panel {
+.rap-content :not(.grid):not(.flex) > .rap-panel + .rap-panel {
   margin-top: 12px;
 }
 

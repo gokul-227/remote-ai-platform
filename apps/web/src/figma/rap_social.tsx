@@ -842,11 +842,11 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </Btn>
             ))}
           </form>
-          <div className="grid grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
             {list.map((g: any) => (
               <div key={g.id} className="rap-panel overflow-hidden">
                 <button
-                  className="w-full h-36 flex items-center justify-center"
+                  className="w-full h-24 flex items-center justify-center"
                   aria-label={`Open ${g.name}`}
                   style={{ background: tint(g.name) }}
                   onClick={() => {
@@ -856,7 +856,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 >
                   <Ic n="users" s={56} c="text-slate-500" />
                 </button>
-                <div className="p-5">
+                <div className="p-4">
                   <button
                     onClick={() => {
                       setSelected(g.id);
