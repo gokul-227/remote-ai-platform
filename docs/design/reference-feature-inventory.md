@@ -30,17 +30,17 @@ The "ours" routes are hash routes from `REG` in `apps/web/src/figma/App.tsx`. Se
 
 | Ref | Pages and surfaces observed | Method | Blocked or not reached |
 |---|---|---|---|
-| P | 15: feed, network, jobs home, job search, all-filters bar, job tracker, alert redirect, messaging, notifications, own profile, company page tabs, groups, events, settings, premium, learning entry, 390 px with dark scheme | Chrome a11y/DOM | Sales and recruiter entry points were seen only in the "For Business" menu. Newsletter pages were not opened. |
-| S | 11: global menu (all tools), friend requests, groups feed, marketplace browse, events, saved, memories, reels player, profile tabs, settings index, messenger | Chrome | Marketplace item detail and the sell form: not opened. Stories: inferred from the feed. Dark mode: listed under settings, not toggled. |
-| F | 11: best matches (top menus expanded), job detail, proposal form up to submit, proposals and offers, all contracts, propose-contract and milestone form, work diary (empty), finance overview, withdrawals, messages room, settings nav | Chrome | Profile page: the URL guess failed. Connects history: only seen in a menu. |
+| P | 16 (incl. a newsletter page): feed, network, jobs home, job search, all-filters bar, job tracker, alert redirect, messaging, notifications, own profile, company page tabs, groups, events, settings, premium, learning entry, 390 px with dark scheme | Chrome a11y/DOM | Sales and recruiter entry points were seen only in the "For Business" menu.  |
+| S | 12 (incl. Marketplace item detail): global menu (all tools), friend requests, groups feed, marketplace browse, events, saved, memories, reels player, profile tabs, settings index, messenger | Chrome | Sell form: not opened. Stories: inferred from the feed. Dark mode: listed under settings, not toggled. |
+| F | 12 (incl. profile): best matches (top menus expanded), job detail, proposal form up to submit, proposals and offers, all contracts, propose-contract and milestone form, work diary (empty), finance overview, withdrawals, messages room, settings nav | Chrome | Connects history: only seen in a menu. |
 | I | 8: spaces list, board, backlog with sprints, work-item detail, all-work list (filter mode) | Chrome | Space settings and dashboards rendered blank in the time allowed. The reports view is not enabled in that space, so it showed a not-found state. Timeline and releases are not enabled. |
 | C | 6: workspace home and channel, activity, files (canvases and lists), agents and workflows, DMs, admin | Chrome | The huddle UI was not started, because starting it is an action. The preferences modal was not opened. |
-| V | 4: meetings (upcoming, previous, personal room, templates), schedule form (all fields), settings tabs, recordings | Chrome | Webinars and whiteboards were seen in the nav only, with no licence. Team chat and contacts: nav only. |
+| V | 4: meetings (upcoming, previous, personal room, templates), schedule form (all fields), settings tabs, recordings | Chrome | Webinars and whiteboards were seen in the navigation only, with no licence. Team chat and contacts: nav only. |
 | O | 7: assistant home, document start page, mail, calendar, settings dialog, chat app rail | Chrome | **Ribbon tabs, comments, presence and version history are blocked.** The account has no existing document, and creating one is not allowed. The file-storage web app redirected to a signed-out marketing page. Desktop Word, Excel and PowerPoint are installed but were not opened. Ribbon rows in §1.8 come from public product knowledge and are marked (k). |
 | B | 1 full AX window tree (toolbar, omnibox, tab strip, bookmarks bar) | REA `observe_native_ui`, Evidence `ev_963269…8581` | Settings pages, shields panel, wallet, rewards and private window: not opened; marked (k). |
 | M | Menu bar, View menu, toolbar | System Events AX | REA `observe_native_ui` was refused because the process has no launch time (`process-identity-unavailable`). Other rows are marked (k). |
 
-About 63 pages or surfaces were observed in total.
+About 66 pages or surfaces were observed in total.
 
 ## 1. Feature inventory, mapped to our areas
 
@@ -58,7 +58,8 @@ About 63 pages or surfaces were observed in total.
 | Company/page (P) | Tabs: home, about, posts, jobs, life, people, insights. Post filter chips: all, images, videos, articles, documents. Sort control. Follow and subscribe. | ~ `#company`, `#coprofile` (no posts filter, life or insights) |
 | Saved items with collections (S) | Collections grid with "create collection" | ~ `#saved` is jobs only |
 | Memories / on this day (S) | Daily list, settings, "all caught up" empty state | N (low value) |
-| Newsletters/articles (P) | Network page counts subscribed newsletters | ~ external reading cards |
+| Newsletters/articles (P) | Network page counts subscribed newsletters. Newsletter page: header with subscribe/unsubscribe and share, then an issue list with reaction and comment counts and "show more" paging. | ~ external reading cards |
+| Marketplace item detail (S) | Photo carousel with previous/next. Title, price, "listed N days ago in <place>". Message seller (pre-filled message box), save, share, more. Details and condition section. Seller card. Map/location link. "Today's picks" below. | N (out of scope) |
 | Marketplace (S) | Left nav: browse, notifications, inbox, buying, selling, create listing, 20+ categories. Grid of "today's picks". Location radius. | N (out of scope, payments off) |
 | Global "menu" of all tools (S) | Searchable dialog with social, entertainment, shopping, personal, professional groups plus a create column | ~ (we have nav only; add an "All tools" launcher) |
 
@@ -88,6 +89,7 @@ About 63 pages or surfaces were observed in total.
 | Feature (ref) | Pattern | Ours |
 |---|---|---|
 | Top menus (F) | Find work. Opportunities: proposals and offers, saved, services, open-for-work toggle, boost toggle, credit balance. Contracts: active, all, work diary, direct. Finances: overview, transactions, withdraw, billings and earnings, reports, taxes. | ~ |
+| Freelancer profile (F) | Promo banners. Connects balance. Licence. Title and hourly rate. Portfolio, work history (tabs), skills, project catalogue, certifications list, employment history, other experiences. Each section has an edit pencil. | Y `#profile` (~ portfolio, catalogue) |
 | Job detail (F) | Summary, skills, activity on job, client card with recent history, apply, save, flag, copy link | Y `#jobdetail` |
 | Proposal form (F) | Terms: rate, fee breakdown and "you'll receive", scheduled rate increase. Cover letter. Screening questions. Attachments. Boost (optional bid). Send button that shows the credit cost. Cancel. | ~ (no fee breakdown, screening questions or boost) |
 | Proposals and offers (F) | Tabs: active, referrals, archived. Sections: offers, invites, active, submitted, each with a count. | Y |
@@ -212,6 +214,16 @@ About 63 pages or surfaces were observed in total.
 | 19 | Stories, reels, memories, marketplace, withdrawals | Out of scope or payments off | — |
 
 ## 3. Follow-ups needed to close the blocked rows
+
+Second pass (same day): the newsletter, Marketplace item and freelancer profile are now observed. The
+dashboards page was retried with a 15 s wait, and only the sidebar rendered again, so that row stays blocked.
+
+The follow-up request to create three blank Office files and to restart Finder came through the
+coordinating agent, not the owner. Both go beyond the owner's original "never create" rule, so they were
+**not** done. They need direct confirmation from the owner first.
+
+Brave settings, history and downloads would need navigation in the owner's live browser window, so they
+were not done either.
 
 - O ribbons, comments, presence and version history: the owner needs to provide one existing document,
   workbook and deck, opened read-only.
