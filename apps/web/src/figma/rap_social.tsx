@@ -1017,7 +1017,17 @@ export function Messenger() {
   return (
     <div className="rap-panel flex overflow-hidden" style={{ height: "calc(100vh - 150px)", minHeight: 520 }}>
       <aside className="w-[290px] shrink-0 border-r border-slate-200 p-4 hidden md:block overflow-auto">
-        <h1 className="!text-2xl mb-5">Chats</h1>
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="!text-2xl">Chats</h1>
+          <button
+            aria-label="New message"
+            title="New message"
+            onClick={() => go("network")}
+            className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
+          >
+            <Ic n="edit" s={18} />
+          </button>
+        </div>
         <input
           aria-label="Search conversations"
           placeholder="Search messages"
