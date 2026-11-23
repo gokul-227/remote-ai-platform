@@ -211,7 +211,7 @@ async def stats(_: User = Depends(staff), db: AsyncSession = Depends(get_db)) ->
     last_day = await db.scalar(select(func.count(NewsItem.id)).where(NewsItem.fetched_at >= day)) or 0
     hidden = await db.scalar(select(func.count(NewsItem.id)).where(NewsItem.hidden_at.is_not(None))) or 0
     grouped = await db.execute(select(NewsItem.source, func.count(NewsItem.id)).group_by(NewsItem.source))
-    per_source = {name: n for name, n in grouped.all()}
+    per_source = dict(grouped.all())  # type: ignore[arg-type]
     feeds = await db.scalar(select(func.count(NewsFeed.id)).where(NewsFeed.enabled.is_(True))) or 0
     return {
         "total": total,

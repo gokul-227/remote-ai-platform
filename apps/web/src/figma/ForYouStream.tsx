@@ -143,9 +143,10 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
       setError("");
       try {
         const r = await api.get("/social/stream", { params: { limit: 20, ...(!reset && cursor ? { cursor } : {}) } });
-        setItems((prev) => (reset ? r.data.items : [...prev, ...r.data.items]));
-        setCursor(r.data.next_cursor);
-        setMore(!!r.data.has_more);
+        const got: StreamItem[] = Array.isArray(r.data?.items) ? r.data.items : [];
+        setItems((prev) => (reset ? got : [...prev, ...got]));
+        setCursor(r.data?.next_cursor ?? null);
+        setMore(!!r.data?.has_more);
       } catch (e) {
         setError(extractErrorMessage(e, "Couldn’t load your feed."));
       } finally {
@@ -156,6 +157,8 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
   );
 
   useEffect(() => {
+    // Initial load and reload when the viewer changes (fetch, not derived state).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);

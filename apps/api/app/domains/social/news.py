@@ -696,7 +696,7 @@ async def store_items(
     result = await db.execute(
         select(NewsItem.url_hash, NewsItem.score).where(NewsItem.url_hash.in_(list(by_hash)))
     )
-    known: dict[str, int] = {h: sc for h, sc in result.all()}
+    known: dict[str, int] = dict(result.all())  # type: ignore[arg-type]
     attribution = attribution or Attribution()
     added = 0
     for digest, item in by_hash.items():
