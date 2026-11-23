@@ -1,4 +1,3 @@
-import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import { Av, Btn, Card, Tag } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -107,9 +106,9 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
       )}`
     : undefined;
   return (
-    <div style={{ background: BRAND.blue }} className="rounded-lg p-4">
+    <div style={{ background: "var(--rap-primary)" }} className="rounded-lg p-4">
       <p className="font-black text-white">Invite people you work with</p>
-      <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
+      <p className="mt-1 text-sm" style={{ color: "var(--rap-on-primary)" }}>
         Create a personal link. Anyone who joins with it sends you a connection request.
       </p>
       <Btn v="gray" sm c="mt-3" onClick={create}>
@@ -121,7 +120,7 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
             readOnly
             aria-label="Your invite link"
             value={link}
-            className="w-full rounded bg-white px-2 py-1 text-xs"
+            className="w-full rounded bg-surface px-2 py-1 text-xs"
             onFocus={(e) => e.currentTarget.select()}
           />
           <a href={mail} className="text-sm font-semibold text-white underline">

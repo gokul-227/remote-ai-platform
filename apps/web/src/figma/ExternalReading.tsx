@@ -72,17 +72,12 @@ export function ExternalReading() {
                 </Tag>
               ))}
               {href && (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="font-semibold text-blue-600"
-                >
+                <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-link">
                   Read on {it.source.label}
                 </a>
               )}
               {discussion && (
-                <a href={discussion} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600">
+                <a href={discussion} target="_blank" rel="noopener noreferrer nofollow" className="text-link">
                   Discussion
                 </a>
               )}

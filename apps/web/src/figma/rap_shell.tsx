@@ -4,6 +4,7 @@ import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { isMember, timeAgo, useApi } from "./live";
+import { applyTheme, markMember, useTheme } from "./theme";
 const NotificationsPanel = lazy(() => import("./rap_social").then((m) => ({ default: m.Notifications })));
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
@@ -287,24 +288,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
   // Appearance: light, dark or follow the device (default).
-  const [theme, setTheme] = useState<string>(() => {
-    try {
-      return localStorage.getItem("rap-theme") || "system";
-    } catch {
-      return "system";
-    }
-  });
+  const [theme, setTheme] = useTheme();
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = !!user && (theme === "dark" || (theme === "system" && !!media?.matches));
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.documentElement.style.colorScheme = dark ? "dark" : "light";
-    };
+    const apply = () => applyTheme(theme, !!user);
     apply();
-    try {
-      if (user) localStorage.setItem("rap-theme", theme);
-    } catch {}
+    markMember(!!user);
     media?.addEventListener?.("change", apply);
     return () => media?.removeEventListener?.("change", apply);
   }, [theme, user]);
@@ -482,8 +471,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                     height: 19,
                     padding: "0 5px",
                     borderRadius: 10,
-                    background: "#e41e3f",
-                    color: "#fff",
+                    background: "var(--rap-danger)",
+                    color: "var(--rap-on-primary)",
                     fontSize: 11,
                     fontWeight: 700,
                     display: "grid",

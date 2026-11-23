@@ -123,7 +123,7 @@ export function ActiveChips({ value, onChange }: { value: Filters; onChange: (f:
             type="button"
             onClick={() => onChange(c.remove(value))}
             aria-label={`Remove filter ${c.label}`}
-            className="flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand hover:bg-brand-soft/70"
+            className="flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-link hover:bg-brand-soft/70"
           >
             {c.label} <span aria-hidden>×</span>
           </button>
@@ -324,7 +324,7 @@ export function JobFilterPanel({
           open ? "flex" : "hidden",
           "xl:flex",
           // phone: bottom sheet
-          "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] flex-col rounded-t-2xl bg-white shadow-2xl outline-none",
+          "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-2xl outline-none",
           // tablet: collapsible side panel; desktop: sidebar
           "md:static md:z-auto md:max-h-none md:rounded-lg md:border md:border-slate-200 md:shadow-none",
         )}
@@ -529,7 +529,7 @@ export function JobFilterPanel({
             <button
               type="button"
               onClick={onSave}
-              className="flex-1 rounded-full border border-brand px-3 py-2 text-sm font-bold text-brand"
+              className="flex-1 rounded-full border border-brand px-3 py-2 text-sm font-bold text-link"
             >
               Save this search
             </button>

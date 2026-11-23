@@ -54,8 +54,18 @@ const COL_OF: Record<string, string> = {
   COMPLETED: "done",
 };
 const STATUS_OF: Record<string, string> = { todo: "TODO", prog: "IN_PROGRESS", rev: "REVIEW", done: "COMPLETED" };
-const TC: Record<string, string> = { story: "#36B37E", bug: "#E5493A", task: "#4BADE8", epic: "#904EE2" };
-const PC: Record<string, string> = { highest: "#CD1317", high: "#E5493A", medium: "#E97F33", low: "#2D8738" };
+const TC: Record<string, string> = {
+  story: "var(--rap-chart-2)",
+  bug: "var(--rap-chart-4)",
+  task: "var(--rap-chart-6)",
+  epic: "var(--rap-chart-5)",
+};
+const PC: Record<string, string> = {
+  highest: "var(--rap-danger)",
+  high: "var(--rap-chart-4)",
+  medium: "var(--rap-chart-3)",
+  low: "var(--rap-chart-2)",
+};
 const PRI: Record<string, string> = {
   URGENT: "highest",
   CRITICAL: "highest",
@@ -67,7 +77,7 @@ function TI({ t }: { t: string }) {
   return (
     <span
       className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] text-white"
-      style={{ background: TC[t] || "#4BADE8" }}
+      style={{ background: TC[t] || "var(--rap-chart-6)" }}
     >
       <Ic n={t === "bug" ? "bug" : t === "story" ? "bookmark" : "check"} s={11} />
     </span>
@@ -94,7 +104,7 @@ function Side({ page, setPage, projects, pid, setPid, risk, onRisk, busy }: any)
   ];
   const cur = projects.find((p: any) => p.id === pid);
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-[#F7F8F9] p-3 md:block">
+    <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-slate-50 p-3 md:block">
       <div className="mb-4 flex items-center gap-2 px-2">
         <span className="flex h-8 w-8 items-center justify-center rounded bg-brand text-white">
           <Ic n="bolt" s={16} />
@@ -109,7 +119,7 @@ function Side({ page, setPage, projects, pid, setPid, risk, onRisk, busy }: any)
           aria-label="Project"
           value={pid || ""}
           onChange={(e) => setPid(e.target.value)}
-          className="mb-3 h-8 w-full rounded border border-slate-300 bg-white px-2 text-sm"
+          className="mb-3 h-8 w-full rounded border border-slate-300 bg-surface px-2 text-sm"
         >
           {projects.map((p: any) => (
             <option key={p.id} value={p.id}>
@@ -125,7 +135,7 @@ function Side({ page, setPage, projects, pid, setPid, risk, onRisk, busy }: any)
           onClick={() => setPage(i[0])}
           className={cx(
             "mb-0.5 flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm font-medium",
-            page === i[0] ? "bg-[#E9F2FF] text-brand" : "text-slate-700 hover:bg-slate-200/60",
+            page === i[0] ? "bg-brand-soft text-link" : "text-slate-700 hover:bg-slate-200/60",
           )}
         >
           <Ic n={i[2]} s={16} />
@@ -133,7 +143,7 @@ function Side({ page, setPage, projects, pid, setPid, risk, onRisk, busy }: any)
         </button>
       ))}
       {cur && (
-        <div className="mt-4 rounded-lg bg-[#F3F0FF] p-3 text-xs text-[#5B4BDB]">
+        <div className="mt-4 rounded-lg bg-accent-soft p-3 text-xs text-accent">
           <p className="mb-1 flex items-center gap-1 font-bold">
             <Ic n="spark" s={14} />
             AI risk analysis
@@ -324,7 +334,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   if (!projects.length)
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+        <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n="board" s={26} />
         </span>
         <h2>No projects yet</h2>
@@ -334,7 +344,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             : "Projects you’re added to, or whose tasks you accept, appear here."}
         </p>
         {needsOrg ? (
-          <div role="status" className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-left">
+          <div role="status" className="mt-4 rounded-lg border border-slate-200 bg-surface p-4 text-left">
             <b>Set up your organisation page first</b>
             <p className="mt-1 text-sm text-slate-500">
               Project boards belong to an organisation so you can invite your team. It takes a minute.
@@ -389,8 +399,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         .length,
   );
   return (
-    <div className="flex flex-col min-h-[calc(100vh-130px)] bg-white md:flex-row">
-      <div className="border-b border-slate-200 bg-white p-3 md:hidden">
+    <div className="flex flex-col min-h-[calc(100vh-130px)] bg-surface md:flex-row">
+      <div className="border-b border-slate-200 bg-surface p-3 md:hidden">
         <select
           value={page}
           onChange={(e) => setPage(e.target.value)}
@@ -493,7 +503,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                       setDrag(null);
                       setOver(null);
                     }}
-                    className={cx("rounded-lg bg-[#F1F2F4] p-2 transition", over === c[0] && "ring-2 ring-brand")}
+                    className={cx("rounded-lg bg-slate-100 p-2 transition", over === c[0] && "ring-2 ring-brand")}
                   >
                     <p className="px-2 py-2 text-xs font-bold text-slate-600">
                       {c[1]} <span className="ml-1 font-normal">{col.length}</span>
@@ -504,11 +514,11 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         draggable
                         onDragStart={() => setDrag(i.id)}
                         onClick={() => setOpenId(i.id)}
-                        className="mb-2 cursor-grab rounded bg-white p-3 shadow-sm hover:bg-slate-50"
+                        className="mb-2 cursor-grab rounded bg-surface p-3 shadow-sm hover:bg-slate-50"
                       >
                         <p className="text-sm text-slate-800">{i.t}</p>
                         {i.ep !== "—" && (
-                          <span className="mt-2 inline-block rounded bg-[#F3F0FF] px-1.5 py-0.5 text-[11px] font-bold text-[#5E4DB2]">
+                          <span className="mt-2 inline-block rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold text-accent">
                             {i.ep}
                           </span>
                         )}
@@ -559,7 +569,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               ["Completed", "", iss.filter((i) => i.st === "done")],
             ].map((s) => (
               <div key={String(s[0])} className="rounded-lg border border-slate-200">
-                <div className="flex items-center justify-between bg-[#F7F8F9] p-3">
+                <div className="flex items-center justify-between bg-slate-50 p-3">
                   <p className="font-semibold">
                     {s[0] as string}{" "}
                     <span className="ml-2 text-xs font-normal text-slate-500">{(s[2] as Issue[]).length} tasks</span>
@@ -575,7 +585,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     <span className="w-16 text-xs text-slate-500">{i.k}</span>
                     <span className="flex-1">{i.t}</span>
                     {i.ep !== "—" && (
-                      <span className="hidden rounded bg-[#F3F0FF] px-1.5 text-[11px] font-bold text-[#5E4DB2] md:inline">
+                      <span className="hidden rounded bg-accent-soft px-1.5 text-[11px] font-bold text-accent md:inline">
                         {i.ep}
                       </span>
                     )}
@@ -602,7 +612,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             });
             return (
               <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-                <div className="grid min-w-[800px] grid-cols-[220px_repeat(12,1fr)] border-b bg-[#F7F8F9] text-xs font-semibold text-slate-500">
+                <div className="grid min-w-[800px] grid-cols-[220px_repeat(12,1fr)] border-b bg-slate-50 text-xs font-semibold text-slate-500">
                   <div className="p-3">Milestone</div>
                   {wk.map((w) => (
                     <div key={w.toISOString()} className="border-l p-3">
@@ -613,7 +623,14 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 {ms.map((m: any, idx: number) => {
                   const due = (new Date(m.due_date).getTime() - start.getTime()) / (7 * 86400000);
                   const left = Math.max(0, Math.min(11, due - 2));
-                  const color = ["#904EE2", "#E5493A", "#36B37E", "#4BADE8", "#E97F33", "#175CD3"][idx % 6];
+                  const color = [
+                    "var(--rap-chart-5)",
+                    "var(--rap-chart-4)",
+                    "var(--rap-chart-2)",
+                    "var(--rap-chart-6)",
+                    "var(--rap-chart-3)",
+                    "var(--rap-chart-1)",
+                  ][idx % 6];
                   const pct = ["COMPLETED", "DONE"].includes(m.status)
                     ? 100
                     : m.status === "IN_REVIEW"
@@ -660,7 +677,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               ],
             ].map((s) => (
               <div key={s[0]} className="flex items-center gap-3 rounded-lg border border-slate-200 p-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E9F2FF] text-brand">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
                   <Ic n={s[2]} s={18} />
                 </span>
                 <div>
@@ -693,7 +710,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     <Av name={n} s={24} />
                     <span className="w-32 truncate">{n}</span>
                     <div className="flex-1">
-                      <Bar v={iss.length ? (mine / iss.length) * 100 : 0} c="bg-[#904EE2]" />
+                      <Bar v={iss.length ? (mine / iss.length) * 100 : 0} c="bg-accent" />
                     </div>
                     <b className="w-4">{mine}</b>
                   </div>
@@ -708,7 +725,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
             <TableScroll label="Tasks">
               <table className="w-full text-sm">
-                <thead className="bg-[#F7F8F9] text-left text-xs uppercase text-slate-500">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                   <tr>
                     {["Type", "Key", "Summary", "Status", "Assignee", "Priority", "Estimate"].map((h) => (
                       <th key={h} className="px-3 py-2">
@@ -727,7 +744,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                       <td className="px-3 py-2">
                         <TI t={i.type} />
                       </td>
-                      <td className="px-3 py-2 text-brand">{i.k}</td>
+                      <td className="px-3 py-2 text-link">{i.k}</td>
                       <td className="px-3 py-2">{i.t}</td>
                       <td className="px-3 py-2">
                         <Tag t="gray">{COLS.find((c) => c[0] === i.st)![1]}</Tag>
@@ -802,14 +819,14 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             role="dialog"
             aria-modal="true"
             aria-label={open.t}
-            className="w-full max-w-4xl rounded-lg bg-white shadow-2xl"
+            className="w-full max-w-4xl rounded-lg bg-surface shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200 p-4">
               <div className="flex items-center gap-2 text-sm text-slate-600">
                 {open.ep !== "—" && (
                   <>
-                    <span className="rounded bg-[#F3F0FF] px-1.5 text-xs font-bold text-[#5E4DB2]">{open.ep}</span>/
+                    <span className="rounded bg-accent-soft px-1.5 text-xs font-bold text-accent">{open.ep}</span>/
                   </>
                 )}
                 <TI t={open.type} />
@@ -869,7 +886,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   aria-label="Status"
                   value={open.raw}
                   onChange={(e) => patch(open.id, { status: e.target.value })}
-                  className="h-9 w-full rounded bg-[#E9F2FF] px-3 text-sm font-bold text-brand"
+                  className="h-9 w-full rounded bg-brand-soft px-3 text-sm font-bold text-link"
                 >
                   {[
                     ["TODO", "TO DO"],
@@ -971,7 +988,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   <div className="flex items-center justify-between border-b border-slate-100 p-3">
                     <span className="text-slate-500">Notifications</span>
                     <span className="flex gap-1">
-                      <button className="text-brand underline" onClick={() => watch(open.id, true)}>
+                      <button className="text-link underline" onClick={() => watch(open.id, true)}>
                         Watch
                       </button>
                       <span className="text-slate-400">/</span>

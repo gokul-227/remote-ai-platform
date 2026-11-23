@@ -2,15 +2,19 @@
 
 import { useLayoutEffect } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { markMember } from "@/figma/theme";
 
 function GuestAppearance() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   useLayoutEffect(() => {
-    if (!user) {
+    // Wait for the stored session to hydrate, or a member would see a flash of
+    // the light theme before the boot script's choice is confirmed.
+    if (!user && !loading) {
       document.documentElement.dataset.theme = "light";
       document.documentElement.style.colorScheme = "light";
+      markMember(false);
     }
-  }, [user]);
+  }, [user, loading]);
   return null;
 }
 
