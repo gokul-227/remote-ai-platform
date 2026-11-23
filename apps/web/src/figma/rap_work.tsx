@@ -103,7 +103,7 @@ export function Work() {
   };
   const loading = contract.loading || freelance.loading;
   return (
-    <div className="bg-white">
+    <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
         <h1 className="text-3xl font-light">Jobs you might like</h1>
         <form
@@ -155,7 +155,7 @@ export function Work() {
                       }}
                       className={cx(
                         "rounded-full border p-1.5",
-                        saved.has(w.id) ? "border-brand text-brand" : "border-slate-300 text-slate-500",
+                        saved.has(w.id) ? "border-brand text-link" : "border-slate-300 text-slate-500",
                       )}
                     >
                       <Ic n="heart" s={16} c={saved.has(w.id) ? "fill-current" : ""} />
@@ -181,7 +181,7 @@ export function Work() {
                     {w.loc}
                   </span>
                   {score[w.id] != null && (
-                    <span className="font-semibold text-brand">{Math.round(score[w.id])}% match</span>
+                    <span className="font-semibold text-link">{Math.round(score[w.id])}% match</span>
                   )}
                 </p>
               </div>
@@ -263,10 +263,10 @@ export function Work() {
             role="dialog"
             aria-modal="true"
             aria-label={sel.t}
-            className="h-full w-full max-w-3xl overflow-y-auto bg-white shadow-2xl"
+            className="h-full w-full max-w-3xl overflow-y-auto bg-surface shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white p-4">
+            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-surface p-4">
               <button aria-label="Close" onClick={() => setSel(null)} className="rounded-full p-1.5 hover:bg-slate-100">
                 <Ic n="x" />
               </button>
@@ -414,7 +414,7 @@ export function Talent() {
     setInviting(null);
   };
   return (
-    <div className="bg-white">
+    <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
         <h1 className="text-3xl font-light">Find talent</h1>
         <form
@@ -646,7 +646,7 @@ export function Contracts() {
       setTab("Pending signature");
     }, "Offer sent — it will appear in the professional’s contracts to sign.");
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-3xl font-light">Contracts</h1>
@@ -843,7 +843,7 @@ export function Contracts() {
                   )}
                   {cur.status === "ACTIVE" && (
                     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-4 text-sm">
-                      <Ic n="shieldcheck" c="text-brand" s={22} />
+                      <Ic n="shieldcheck" c="text-link" s={22} />
                       <span className="flex-1">
                         The professional delivers each milestone and the client approves it. Payments are not processed
                         through Remote AI Platform yet, so approving a milestone does not move any money.
@@ -998,7 +998,7 @@ function PaymentsView({ company }: { company: boolean }) {
         ["Transactions", null, "history"],
       ];
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-3xl font-light">{company ? "Payments and escrow" : "Earnings and payments"}</h1>
@@ -1173,7 +1173,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["reviews", "Reputation"],
   ];
   return (
-    <div className="bg-[#F1F2F4] py-6">
+    <div className="bg-slate-100 py-6">
       <div className="mx-auto max-w-[1300px] px-4">
         <div className="mb-4">
           <h1 className="text-3xl font-light">Proposals &amp; offers</h1>
@@ -1189,7 +1189,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
               aria-pressed={tab === k}
               className={cx(
                 "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold",
-                tab === k ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800",
+                tab === k ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
               )}
             >
               {l}
@@ -1312,7 +1312,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
               return (
                 <Card key={s.id} c="rounded-lg">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-link">
                       <Ic n="code" s={20} />
                     </div>
                     <div className="flex-1">

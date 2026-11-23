@@ -28,7 +28,7 @@ const nav = (h: string) => {
 };
 function Wrap({ children, w }: { children: any; w?: string }) {
   return (
-    <div className="bg-[#F0F2F5] py-6">
+    <div className="bg-slate-100 py-6">
       <div className={cx("mx-auto px-4", w || "max-w-[1100px]")}>{children}</div>
     </div>
   );
@@ -129,7 +129,7 @@ export function EngineerDetail() {
   return (
     <Wrap>
       <Card p={false} c="overflow-hidden rounded-xl">
-        <div className="h-44 bg-gradient-to-r from-[#031B4E] via-brand to-[#5B9BFF]" />
+        <div className="h-44 bg-gradient-to-r from-slate-900 via-brand to-brand" />
         <div className="px-6 pb-4">
           <div className="-mt-14 flex flex-wrap items-end justify-between gap-3">
             <div className="rounded-full border-4 border-white">
@@ -233,7 +233,7 @@ export function EngineerDetail() {
                         href={safeHref(x.url)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-brand hover:underline"
+                        className="text-link hover:underline"
                       >
                         {x.title}
                       </a>
@@ -417,11 +417,11 @@ export function JobDetail() {
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Card c="rounded-xl overflow-hidden" p="p-0">
-            <div className="h-20 bg-gradient-to-r from-brand to-[#0A7CFF]" />
+            <div className="h-20 bg-gradient-to-r from-brand to-brand-hover" />
             <div className="px-6 pb-5">
               <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
                 <div className="flex items-start gap-4">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-white bg-[#E8590C] text-2xl font-bold text-white">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-white bg-orange-600 text-2xl font-bold text-white">
                     {fj.co.slice(0, 2).toUpperCase()}
                   </span>
                   <div className="mt-10 pb-1">
@@ -475,7 +475,7 @@ export function JobDetail() {
                   onClick={() => setTab(x)}
                   className={cx(
                     "border-b-[3px] px-4 py-3 text-sm font-semibold",
-                    tab === x ? "border-brand text-brand" : "border-transparent text-slate-600 hover:bg-slate-50",
+                    tab === x ? "border-brand text-link" : "border-transparent text-slate-600 hover:bg-slate-50",
                   )}
                 >
                   {x}
@@ -690,7 +690,7 @@ export function ContractSign() {
             <h3 className="mt-5">Milestones</h3>
             {c.milestones.map((m: any, i: number) => (
               <div key={m.id} className="mt-2 flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-link">
                   {i + 1}
                 </span>
                 <span className="flex-1">{m.title}</span>
@@ -699,7 +699,7 @@ export function ContractSign() {
             ))}
           </>
         )}
-        <div className="mt-5 flex items-center gap-2 rounded-lg bg-brand-soft p-3 text-sm text-brand">
+        <div className="mt-5 flex items-center gap-2 rounded-lg bg-brand-soft p-3 text-sm text-link">
           <Ic n="shieldcheck" s={18} />
           The client approves each milestone. Payment is made directly between you, outside the platform — approval does
           not move money.
@@ -827,7 +827,7 @@ export function Workspace() {
           <Card key={x[0]} c="rounded-xl" p="p-4">
             <p className="text-sm text-slate-500">{x[0]}</p>
             <p className="text-2xl font-bold">{x[1]}</p>
-            <p className="text-sm text-brand">{x[2]}</p>
+            <p className="text-sm text-link">{x[2]}</p>
           </Card>
         ))}
       </div>
@@ -837,7 +837,7 @@ export function Workspace() {
             <Card c="rounded-xl" p="p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-[17px] font-bold">My tasks</h2>
-                <button className="text-sm text-brand" onClick={() => nav("taskmarket")}>
+                <button className="text-sm text-link" onClick={() => nav("taskmarket")}>
                   Task offers →
                 </button>
               </div>
@@ -865,7 +865,7 @@ export function Workspace() {
             <Card c="rounded-xl" p="p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-[17px] font-bold">Your projects</h2>
-                <button className="text-sm text-brand" onClick={() => nav("projects")}>
+                <button className="text-sm text-link" onClick={() => nav("projects")}>
                   Open board →
                 </button>
               </div>
@@ -891,7 +891,7 @@ export function Workspace() {
                   <div className="min-w-0 flex-1">
                     <button
                       onClick={() => nav("contracts")}
-                      className="text-[15px] font-semibold text-brand hover:underline"
+                      className="text-[15px] font-semibold text-link hover:underline"
                     >
                       {c.title}
                     </button>
@@ -962,7 +962,7 @@ export function Workspace() {
               .slice(0, 5)
               .map((x: any) => (
                 <div key={x[0]} className="flex items-center gap-3 py-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-brand">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-link">
                     <Ic n={x[2]} s={18} />
                   </span>
                   <div>
@@ -1074,7 +1074,7 @@ export function Quality() {
       {state === "idle" && !r && (
         <Card c="rounded-xl" p="p-10">
           <div className="text-center text-slate-500">
-            <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+            <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
               <Ic n="code" s={26} />
             </span>
             <p className="font-semibold text-slate-900">No review yet</p>
@@ -1096,7 +1096,7 @@ export function Quality() {
           <div className="space-y-4">
             <Card c="rounded-xl" p="p-5">
               <p className="text-sm text-slate-500">Overall quality score</p>
-              <p className="text-5xl font-bold text-brand">
+              <p className="text-5xl font-bold text-link">
                 {r.overall_score}
                 <span className="text-xl text-slate-400">/100</span>
               </p>
@@ -1129,8 +1129,8 @@ export function Quality() {
             )}
           </div>
           <div className="space-y-4">
-            <Card c="rounded-xl bg-[#F3F0FF]" p="p-5">
-              <p className="mb-1 flex items-center gap-2 font-bold text-[#5B4BDB]">
+            <Card c="rounded-xl bg-accent-soft" p="p-5">
+              <p className="mb-1 flex items-center gap-2 font-bold text-accent">
                 <Ic n="spark" s={16} />
                 AI summary
               </p>
@@ -1225,7 +1225,7 @@ export function Security() {
           <Card key={x[0]} c="rounded-xl" p="p-4">
             <div className="flex items-center justify-between text-slate-500">
               <span className="text-sm">{x[0]}</span>
-              <Ic n={x[2]} s={18} c="text-brand" />
+              <Ic n={x[2]} s={18} c="text-link" />
             </div>
             <p className="mt-1 text-2xl font-bold">{x[1]}</p>
           </Card>
@@ -1256,7 +1256,7 @@ export function Security() {
         <Card c="rounded-xl" p="p-5">
           <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
           <div className="flex items-center gap-3 border-t border-slate-100 py-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
               <Ic n="lock" s={18} />
             </span>
             <div className="flex-1">
@@ -1304,7 +1304,7 @@ export function Security() {
             ["Passwordless sign-in", "Email codes and SSO — no password to leak.", "lock"],
           ].map((x: any) => (
             <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
                 <Ic n={x[2]} s={18} />
               </span>
               <div>
@@ -1366,7 +1366,7 @@ export function Search() {
               >
                 <Lg name={j.company_name || j.title} s={44} r={8} />
                 <div className="flex-1">
-                  <p className="font-semibold text-brand">{j.title}</p>
+                  <p className="font-semibold text-link">{j.title}</p>
                   <p className="text-sm text-slate-500">
                     {j.company_name} - {j.location || "Remote"}
                   </p>
@@ -1386,7 +1386,7 @@ export function Search() {
               >
                 <Av name={p.full_name || "Professional"} s={44} />
                 <div className="flex-1">
-                  <p className="font-semibold text-brand">{p.full_name || "Professional"}</p>
+                  <p className="font-semibold text-link">{p.full_name || "Professional"}</p>
                   <p className="text-sm text-slate-500">{p.headline || p.primary_role}</p>
                 </div>
                 <Tag t="gray">Person</Tag>
@@ -1403,7 +1403,7 @@ export function Search() {
                 }}
               >
                 <Lg name={c.name} s={44} r={8} />
-                <p className="flex-1 font-semibold text-brand">{c.name}</p>
+                <p className="flex-1 font-semibold text-link">{c.name}</p>
                 <Tag t="gray">Company</Tag>
               </button>
             </Card>
@@ -1417,7 +1417,7 @@ export function Search() {
                     onClick={() => goRoute(h.route.replace(/^#/, ""))}
                   >
                     <div className="flex-1">
-                      <p className="font-semibold text-brand">{h.title}</p>
+                      <p className="font-semibold text-link">{h.title}</p>
                       {h.subtitle && <p className="text-sm text-slate-500">{h.subtitle}</p>}
                     </div>
                     <Tag t="gray">{kind}</Tag>
@@ -1811,7 +1811,7 @@ export function Legal({ kind }: { kind: string }) {
         <p className="mt-1 text-sm text-slate-500">Last updated {LAST_UPDATED}</p>
         <nav aria-label="Legal policies" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {LEGAL_PAGES.map((page) => (
-            <a key={page.href} href={page.href} className="text-blue-700 underline">
+            <a key={page.href} href={page.href} className="text-link underline">
               {page.title}
             </a>
           ))}
@@ -1836,8 +1836,8 @@ export const Impressum = () => <Legal kind="impressum" />;
 
 export function NotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-[#F0F2F5] p-6 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-brand">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-100 p-6 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-link">
         <Ic n="compass" s={36} />
       </span>
       <h1 className="mt-5">This page is not available</h1>
