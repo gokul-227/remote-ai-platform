@@ -874,6 +874,17 @@ function AppearancePanel() {
   );
 }
 
+// Settings search (inventory gap 13): each section with the words people look for.
+const SETTINGS_KEYWORDS: Record<string, string> = {
+  Account: "name email profile",
+  Appearance: "theme dark mode light colours",
+  Billing: "plan invoices credits payment subscription",
+  Notifications: "email push alerts",
+  Privacy: "visibility open to work data export delete account",
+  Security: "sessions sign out devices",
+  "Connected accounts": "github apps integrations",
+};
+
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
   const [tab, setTab] = useState(() =>
@@ -885,6 +896,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [pub, setPub] = useState<boolean | null>(null);
   const [noProfile, setNoProfile] = useState(false);
+  const [find, setFind] = useState("");
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState("");
   const [notice, setNotice] = useState("");
@@ -913,8 +925,18 @@ export function Settings({ initial }: { initial?: string } = {}) {
     <Page title="Settings" sub="Manage your account and how your profile appears">
       <div className="grid gap-5 md:grid-cols-[180px_1fr]">
         <div>
-          {["Account", "Appearance", "Billing", "Notifications", "Privacy", "Security", "Connected accounts"].map(
-            (t) => (
+          <input
+            aria-label="Search settings"
+            placeholder="Search settings"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            className="mb-2 h-9 w-full rounded-full bg-slate-100 px-3 text-sm"
+          />
+          {Object.keys(SETTINGS_KEYWORDS)
+            .filter(
+              (t) => !find.trim() || `${t} ${SETTINGS_KEYWORDS[t]}`.toLowerCase().includes(find.trim().toLowerCase()),
+            )
+            .map((t) => (
               <button
                 key={t}
                 onClick={() => {
@@ -928,8 +950,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
               >
                 {t}
               </button>
-            ),
-          )}
+            ))}
         </div>
         <Card>
           {tab === "Connected accounts" ? (
