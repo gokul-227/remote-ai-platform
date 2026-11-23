@@ -135,11 +135,11 @@ test("every section stays reachable on a phone through the menu drawer", async (
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
     // Switch to a section that has no bottom-bar tab, then open one of its screens.
-    await drawer.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Projects" }).click();
+    await drawer.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Workspace" }).click();
     await expect(page).toHaveURL(/#workspace/);
     await bar.getByRole("button", { name: "Menu" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Projects navigation/ }),
+      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Workspace navigation/ }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);

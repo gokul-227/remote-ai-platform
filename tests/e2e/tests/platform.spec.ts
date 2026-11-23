@@ -7,25 +7,28 @@ import { apiAs, signUp, unique } from "./support";
 test("top tabs open a section and the sidebar shows only that section", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Nav Tree", email: unique("navtree") });
   const tabs = page.getByRole("navigation", { name: "Main navigation" });
-  for (const area of ["Home", "Network", "Collaboration", "Jobs", "Freelancing", "Projects"])
+  for (const area of ["Home", "Network", "Jobs", "Work", "Messages", "Notifications", "Workspace"])
     await expect(tabs.getByRole("button", { name: area, exact: true })).toBeVisible();
-  await tabs.getByRole("button", { name: "Projects", exact: true }).click();
+  await tabs.getByRole("button", { name: "Workspace", exact: true }).click();
   await expect(page).toHaveURL(/#workspace$/);
-  const side = page.getByRole("navigation", { name: "Projects navigation" });
+  const side = page.getByRole("navigation", { name: "Workspace navigation" });
   await side.getByRole("button", { name: "Spreadsheets", exact: true }).click();
   await expect(page).toHaveURL(/#sheets$/);
   await expect(side.getByRole("button", { name: "Timeline", exact: true })).toBeVisible();
   // Other sections stay out of the sidebar.
   await expect(side.getByRole("button", { name: "Job search", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Projects");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Workspace");
   await side.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page).toHaveURL(/#timeline$/);
-  // Messages and notifications open as panels from the top bar.
-  await page.getByRole("button", { name: "Notifications" }).click();
-  await expect(page.getByRole("dialog", { name: "Notifications" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Messages" }).click();
-  await expect(page.getByRole("dialog", { name: "Messages" }).getByRole("button", { name: "Open chats" })).toBeVisible();
+  // Messages and notifications are top tabs; Create and All features open as panels.
+  await tabs.getByRole("button", { name: "Notifications", exact: true }).click();
+  await expect(page).toHaveURL(/#notifications$/);
+  await tabs.getByRole("button", { name: "Messages", exact: true }).click();
+  await expect(page).toHaveURL(/#messenger$/);
+  await page.getByRole("button", { name: "All features" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "All features" }).getByRole("button", { name: "Contracts" }),
+  ).toBeVisible();
 });
 
 test("job search and AI-matched jobs share one page with a toggle", async ({ page }) => {
@@ -74,7 +77,8 @@ test("a conflicting spreadsheet preserves a downloadable local draft", async ({ 
   await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
   const [doc] = await (await apiAs(request, page, "get", "/documents?kind=SHEET")).json();
   const concurrent = await apiAs(request, page, "put", `/documents/${doc.id}`, {
-    expected_version: doc.version, title: "Saved by a collaborator",
+    expected_version: doc.version,
+    title: "Saved by a collaborator",
   });
   expect(concurrent.ok()).toBeTruthy();
   await page.getByLabel("Title", { exact: true }).fill("My recoverable draft");
@@ -102,7 +106,9 @@ test("a document can be written and is private to its owner", async ({ browser, 
   await owner.getByRole("button", { name: "Save", exact: true }).click();
   await expect(owner.getByText("All changes saved")).toBeVisible();
   const [doc] = await (await apiAs(request, owner, "get", "/documents?kind=DOC")).json();
-  expect(JSON.stringify((await (await apiAs(request, owner, "get", `/documents/${doc.id}`)).json()).content)).toContain("Kickoff notes");
+  expect(JSON.stringify((await (await apiAs(request, owner, "get", `/documents/${doc.id}`)).json()).content)).toContain(
+    "Kickoff notes",
+  );
 
   const stranger = await (await browser.newContext()).newPage();
   await signUp(stranger, { as: "professional", name: "Doc Stranger", email: unique("docstranger") });
@@ -129,7 +135,9 @@ test("the assistant chat is available everywhere and honest when AI is down", as
   await chat.getByLabel("Message the assistant").fill("What are my open tasks?");
   await chat.getByRole("button", { name: "Send" }).click();
   // The isolated E2E stack has no AI provider: the assistant says so instead of inventing an answer.
-  await expect(chat.getByText(/assistant is unavailable right now|reached the AI allowance/i).last()).toBeVisible({ timeout: 20_000 });
+  await expect(chat.getByText(/assistant is unavailable right now|reached the AI allowance/i).last()).toBeVisible({
+    timeout: 20_000,
+  });
 });
 
 test("meetings: scheduling needs a connection, and the page explains it", async ({ page }) => {
