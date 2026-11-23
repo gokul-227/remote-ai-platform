@@ -301,6 +301,37 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   );
 }
 
+const MEETING_TEMPLATES = [
+  {
+    key: "one",
+    label: "1:1 check-in",
+    title: "1:1 check-in",
+    mins: "30",
+    agenda: "- Wins since last time\n- Blockers\n- Next steps",
+  },
+  {
+    key: "standup",
+    label: "Daily stand-up",
+    title: "Stand-up",
+    mins: "15",
+    agenda: "- Yesterday\n- Today\n- Blockers",
+  },
+  {
+    key: "interview",
+    label: "Interview",
+    title: "Interview",
+    mins: "45",
+    agenda: "- Introductions\n- Experience\n- Questions from the candidate",
+  },
+  {
+    key: "review",
+    label: "Client review",
+    title: "Client review",
+    mins: "60",
+    agenda: "- Demo\n- Feedback\n- Agree next milestone",
+  },
+];
+
 function ScheduleMeeting({
   open,
   instant = false,
@@ -327,6 +358,18 @@ function ScheduleMeeting({
   const [link, setLink] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [err, setErr] = useState("");
+  // Zoom-style options (inventory gap 6): repeat, template, waiting room, passcode.
+  const [repeat, setRepeat] = useState<"none" | "daily" | "weekly">("none");
+  const [times, setTimes] = useState("4");
+  const [waiting, setWaiting] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const applyTemplate = (key: string) => {
+    const t = MEETING_TEMPLATES.find((x) => x.key === key);
+    if (!t) return;
+    setTitle(t.title);
+    setMins(t.mins);
+    setAgenda(t.agenda);
+  };
   const people = (conns.data ?? []).map((c) => (c.sender_id === user?.id ? c.receiver : c.sender)).filter(Boolean);
   const submit = async () => {
     setErr("");
@@ -334,22 +377,40 @@ function ScheduleMeeting({
       setErr(instant ? "Choose at least one person to call." : "Add a title, a start time and at least one person.");
       return;
     }
-    const start = instant ? new Date() : new Date(when);
-    const end = new Date(start.getTime() + Number(mins) * 60000);
+    if (passcode && passcode.length < 6) {
+      setErr("Use a passcode of at least 6 characters, or leave it empty.");
+      return;
+    }
+    const first = instant ? new Date() : new Date(when);
+    const count = instant || repeat === "none" ? 1 : Math.min(12, Math.max(2, Number(times) || 2));
+    const stepDays = repeat === "daily" ? 1 : 7;
     try {
-      const created = await api.post<Meeting>("/meetings", {
-        title: title.trim() || "Call",
-        agenda: agenda || null,
-        starts_at: start.toISOString(),
-        ends_at: end.toISOString(),
-        participant_ids: picked,
-        external_url: link.trim() || null,
-      });
+      let created: { data: Meeting } | null = null;
+      // Recurring series are created as individual meetings (one invitation each).
+      for (let n = 0; n < count; n++) {
+        const start = new Date(first.getTime() + n * stepDays * 86400000);
+        const end = new Date(start.getTime() + Number(mins) * 60000);
+        const r = await api.post<Meeting>("/meetings", {
+          title: title.trim() || "Call",
+          agenda: agenda || null,
+          starts_at: start.toISOString(),
+          ends_at: end.toISOString(),
+          participant_ids: picked,
+          external_url: link.trim() || null,
+          waiting_room: waiting,
+          passcode: passcode || null,
+        });
+        created ??= r;
+      }
+      if (!created) return;
       setTitle("");
       setAgenda("");
       setWhen("");
       setLink("");
       setPicked([]);
+      setRepeat("none");
+      setPasscode("");
+      setWaiting(false);
       onDone(created.data);
     } catch (e) {
       setErr(extractErrorMessage(e, "Couldn’t schedule the meeting."));
@@ -358,6 +419,18 @@ function ScheduleMeeting({
   return (
     <Modal open={open} onClose={onClose} title={instant ? "Start a call" : "Schedule a meeting"}>
       <div className="grid gap-3">
+        {!instant && (
+          <Field label="Template">
+            <select className={inputCls} defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
+              <option value="">No template</option>
+              {MEETING_TEMPLATES.map((t) => (
+                <option key={t.key} value={t.key}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label={instant ? "Topic (optional)" : "Title"}>
           <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} />
         </Field>
@@ -398,6 +471,40 @@ function ScheduleMeeting({
         <Field label="Agenda (optional)">
           <textarea className={`${inputCls} h-20 py-2`} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
         </Field>
+        {!instant && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Repeat">
+              <select className={inputCls} value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </Field>
+            {repeat !== "none" && (
+              <Field label="Occurrences">
+                <input
+                  type="number"
+                  min={2}
+                  max={12}
+                  className={inputCls}
+                  value={times}
+                  onChange={(e) => setTimes(e.target.value)}
+                />
+              </Field>
+            )}
+          </div>
+        )}
+        <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-3">
+          <legend className="px-1 text-sm font-semibold">Security</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={waiting} onChange={(e) => setWaiting(e.target.checked)} />
+            Waiting room: you admit people before they join
+          </label>
+          <label className="grid gap-1 text-sm">
+            Passcode (optional, 6+ characters)
+            <input className={inputCls} value={passcode} maxLength={64} onChange={(e) => setPasscode(e.target.value)} />
+          </label>
+        </fieldset>
         <Field label="Your own meeting link (optional, https)">
           <input
             className={inputCls}
@@ -1313,6 +1420,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
   const { user } = useAuth();
   const [thread, setThread] = useState<ChannelMsg | null>(null);
   const [showThreads, setShowThreads] = useState(false);
+  const [canvas, setCanvas] = useState(false);
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const sendToken = useRef<string | null>(null);
@@ -1450,15 +1558,38 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
           </Btn>
         </div>
       </div>
-      <div className="mb-3 flex gap-3">
-        <button aria-pressed={!showThreads} onClick={() => setShowThreads(false)}>
+      <div className="rap-channel-tabs mb-3">
+        <button
+          aria-pressed={!showThreads && !canvas}
+          onClick={() => {
+            setShowThreads(false);
+            setCanvas(false);
+          }}
+        >
           Messages
         </button>
-        <button aria-pressed={showThreads} onClick={() => setShowThreads(true)}>
+        <button
+          aria-pressed={showThreads}
+          onClick={() => {
+            setShowThreads(true);
+            setCanvas(false);
+          }}
+        >
           Threads
         </button>
+        <button
+          aria-pressed={canvas}
+          onClick={() => {
+            setCanvas(true);
+            setShowThreads(false);
+          }}
+        >
+          Canvas
+        </button>
       </div>
-      {showThreads ? (
+      {canvas ? (
+        <ChannelCanvas name={channel.name} />
+      ) : showThreads ? (
         <ChannelThreads
           channelId={channel.id}
           onOpen={(root) => {
@@ -2563,5 +2694,52 @@ export function Browser() {
         )}
       </div>
     </Page>
+  );
+}
+
+/** Channel canvas (inventory gap 5): a shared document for the channel, edited in Docs. */
+function ChannelCanvas({ name }: { name: string }) {
+  const title = `Canvas · #${name}`;
+  const q = useApi<{ id: string; title: string; updated_at: string }[]>("/documents", { kind: "DOC", q: title });
+  const [err, setErr] = useState("");
+  const doc = (q.data ?? []).find((d) => d.title === title);
+  const open = (id: string) => {
+    try {
+      sessionStorage.setItem("rap-doc-id", id);
+    } catch {}
+    goRoute("docs");
+  };
+  const create = async () => {
+    try {
+      const r = await api.post<{ id: string }>("/documents", { kind: "DOC", title });
+      open(r.data.id);
+    } catch (e) {
+      setErr(extractErrorMessage(e, "Couldn’t create the canvas."));
+    }
+  };
+  return (
+    <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
+      <Ic n="file" s={32} c="mx-auto mb-2 text-slate-500" />
+      <h3>Channel canvas</h3>
+      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+        Notes, decisions and links for #{name} in one document. Share it with channel members from the editor.
+      </p>
+      {q.loading && !q.data ? (
+        <p className="mt-3 text-sm text-slate-500">Looking for the canvas…</p>
+      ) : doc ? (
+        <Btn c="mt-3" onClick={() => open(doc.id)}>
+          Open canvas
+        </Btn>
+      ) : (
+        <Btn c="mt-3" icon="plus" onClick={create}>
+          Create canvas
+        </Btn>
+      )}
+      {err && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {err}
+        </p>
+      )}
+    </div>
   );
 }
