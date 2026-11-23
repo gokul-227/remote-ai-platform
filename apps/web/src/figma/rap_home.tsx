@@ -1498,6 +1498,8 @@ export function PostJob() {
   const [rate, setRate] = useState("");
   const [hours, setHours] = useState("40");
   const [tz, setTz] = useState("Europe (CET +/- 3h)");
+  // Up to 5 screening questions every applicant answers.
+  const [questions, setQuestions] = useState<{ question: string; required: boolean }[]>([]);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -1527,6 +1529,9 @@ export function PostJob() {
         timeline: hours ? `${hours} hrs/week` : undefined,
         is_remote: true,
         location: "Remote",
+        screening_questions: questions
+          .filter((q) => q.question.trim().length >= 3)
+          .map((q, i) => ({ id: `q${i + 1}`, question: q.question.trim(), required: q.required })),
       });
       setDone(true);
     } catch (e) {
@@ -1698,6 +1703,50 @@ export function PostJob() {
                         <option>Any</option>
                       </select>
                     </label>
+                  </div>
+                  <div data-testid="screening-questions">
+                    <label className={lbl}>Screening questions (optional, up to 5)</label>
+                    <div className="space-y-2">
+                      {questions.map((q, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <input
+                            value={q.question}
+                            maxLength={300}
+                            onChange={(e) =>
+                              setQuestions(questions.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))
+                            }
+                            placeholder="e.g. How many years have you worked with Python?"
+                            aria-label={`Screening question ${i + 1}`}
+                            className={inputCls}
+                          />
+                          <label className="flex shrink-0 items-center gap-1 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={q.required}
+                              onChange={() =>
+                                setQuestions(questions.map((x, j) => (j === i ? { ...x, required: !x.required } : x)))
+                              }
+                            />
+                            Required
+                          </label>
+                          <button
+                            aria-label={`Remove question ${i + 1}`}
+                            onClick={() => setQuestions(questions.filter((_, j) => j !== i))}
+                          >
+                            <Ic n="x" s={14} />
+                          </button>
+                        </div>
+                      ))}
+                      {questions.length < 5 && (
+                        <Btn
+                          v="outline"
+                          icon="plus"
+                          onClick={() => setQuestions([...questions, { question: "", required: true }])}
+                        >
+                          Add a question
+                        </Btn>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

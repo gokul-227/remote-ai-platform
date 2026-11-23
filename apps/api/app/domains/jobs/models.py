@@ -77,6 +77,11 @@ class JobPost(Base):
     ai_analysis: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=True
     )
+    # Up to 5 questions the organisation asks every applicant
+    # ([{"id": "q1", "question": "...", "required": true}]); answers live on the application.
+    screening_questions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), default=list, nullable=False
+    )
 
     # Aggregator fields
     external_id: Mapped[str | None] = mapped_column(
@@ -91,7 +96,9 @@ class JobPost(Base):
 
     # Search filters (migration 074, app/domains/jobs/derive.py). None = unknown;
     # never guessed. Small codes keep rows small; see the migration for indexes.
-    workplace_type: Mapped[str | None] = mapped_column(String(8), nullable=True)  # remote|hybrid|onsite
+    workplace_type: Mapped[str | None] = mapped_column(
+        String(8), nullable=True
+    )  # remote|hybrid|onsite
     seniority: Mapped[str | None] = mapped_column(String(12), nullable=True)
     country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     region: Mapped[str | None] = mapped_column(String(16), nullable=True)
@@ -167,10 +174,18 @@ class JobPreference(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    titles: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list)
-    job_types: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list)
-    remote_scope: Mapped[str] = mapped_column(String(20), nullable=False, default="remote")  # remote | hybrid | any
-    locations: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list)
+    titles: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list
+    )
+    job_types: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list
+    )
+    remote_scope: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="remote"
+    )  # remote | hybrid | any
+    locations: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False, default=list
+    )
     min_salary: Mapped[float | None] = mapped_column(Float, nullable=True)
     currency: Mapped[str] = mapped_column(String(10), nullable=False, default="USD")
     notify_new_matches: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -216,7 +231,9 @@ class JobEmployerStat(Base):
     slug: Mapped[str] = mapped_column(String(80), primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     job_count: Mapped[int] = mapped_column(nullable=False)
-    latest_posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    latest_posted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class JobCatalogueStat(Base):

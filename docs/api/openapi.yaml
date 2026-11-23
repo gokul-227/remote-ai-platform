@@ -4874,6 +4874,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/attachments/{file_id}:
+    get:
+      tags:
+      - Applications
+      summary: Download Application Attachment
+      description: |-
+        A short-lived download link for a file attached to an application. Only
+        the applicant and the organisation that owns the job may open it.
+      operationId: download_application_attachment_api_v1_applications__application_id__attachments__file_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: File Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Download Application Attachment Api V1 Applications  Application Id  Attachments  File Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects:
     get:
       tags:
@@ -15625,8 +15666,22 @@ components:
         cover_note:
           anyOf:
           - type: string
+            maxLength: 10000
           - type: 'null'
           title: Cover Note
+        answers:
+          items:
+            $ref: '#/components/schemas/ScreeningAnswer'
+          type: array
+          maxItems: 5
+          title: Answers
+        attachment_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 3
+          title: Attachment Ids
       type: object
       title: ApplicationCreate
     ApplicationStatusUpdate:
@@ -19814,6 +19869,11 @@ components:
           - type: string
           - type: 'null'
           title: Dedup Key
+        screening_questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          title: Screening Questions
       type: object
       required:
       - title
@@ -20018,6 +20078,11 @@ components:
           type: string
           format: uuid
           title: Id
+        screening_questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          title: Screening Questions
         company_id:
           anyOf:
           - type: string
@@ -20178,6 +20243,13 @@ components:
           - type: boolean
           - type: 'null'
           title: Is Active
+        screening_questions:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ScreeningQuestion'
+            type: array
+          - type: 'null'
+          title: Screening Questions
       type: object
       title: JobPostUpdate
     JobPreferenceIn:
@@ -22382,6 +22454,45 @@ components:
           title: Frequency
       type: object
       title: SavedSearchPatch
+    ScreeningAnswer:
+      properties:
+        question_id:
+          type: string
+          maxLength: 20
+          minLength: 1
+          title: Question Id
+        answer:
+          type: string
+          maxLength: 2000
+          title: Answer
+      type: object
+      required:
+      - question_id
+      - answer
+      title: ScreeningAnswer
+    ScreeningQuestion:
+      properties:
+        id:
+          type: string
+          maxLength: 20
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Id
+        question:
+          type: string
+          maxLength: 300
+          minLength: 3
+          title: Question
+        required:
+          type: boolean
+          title: Required
+          default: true
+      type: object
+      required:
+      - id
+      - question
+      title: ScreeningQuestion
+      description: A question the organisation asks every applicant (answered on apply).
     SearchHit:
       properties:
         id:
