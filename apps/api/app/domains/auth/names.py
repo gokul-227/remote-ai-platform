@@ -1,10 +1,8 @@
 """Display-name backfill from WorkOS profiles.
 
-Migration 081 filled placeholder names ("Member") from the email local part.
-This nightly job (`auth.backfill_display_names`) replaces those derived names
-with the person's real first/last name where their WorkOS profile has one. It
-only touches names that are still a placeholder or exactly the email-derived
-name, so a name the person typed is never overwritten.
+Only placeholder names are replaced, and only when a verified WorkOS profile
+supplies a name. A name the member typed is never overwritten; email addresses
+are never used to infer public names.
 """
 
 from typing import Any
@@ -14,14 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.domains.auth import workos_client
-from app.domains.auth.models import User, UserIdentity, is_placeholder_name, name_from_email
+from app.domains.auth.models import User, UserIdentity, is_placeholder_name
 
 logger = get_logger(__name__)
 BATCH = 200
 
 
 def _derived(user: User) -> bool:
-    return is_placeholder_name(user.full_name) or user.full_name == name_from_email(user.email or "")
+    return is_placeholder_name(user.full_name)
 
 
 async def backfill_workos_names(db: AsyncSession, limit: int = BATCH) -> dict[str, Any]:

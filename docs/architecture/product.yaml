@@ -402,6 +402,8 @@ features:
   - route: admin
     label: admin
   api:
+  - domain: social.admin
+    prefix: /api/v1/admin/feed
   - domain: admin
     prefix: /api/v1/admin
   - domain: admin.moderation
@@ -557,6 +559,8 @@ api:
     prefix: /public
   - domain: slack
     prefix: /slack
+  - domain: social.admin
+    prefix: /admin/feed
   - domain: social
     prefix: /social
   - domain: support

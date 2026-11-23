@@ -176,7 +176,7 @@ class UserIdentity(Base):
 # "Member" is the placeholder an account gets when the sign-in provider gave no
 # name (e.g. a WorkOS email-code sign-up). Shown to others it reads as if the
 # person had no name, so it is replaced: by the provider's first/last name
-# when there is one, otherwise by a name derived from the email local part.
+# when there is one; otherwise the UI asks the member to add their name.
 
 PLACEHOLDER_NAMES = frozenset({"", "member"})
 
@@ -204,4 +204,4 @@ def display_name(user: "User") -> str:
     """The name shown to other people."""
     if not is_placeholder_name(user.full_name):
         return user.full_name.strip()
-    return name_from_email(user.email or "") or "Member"
+    return "Remote professional"

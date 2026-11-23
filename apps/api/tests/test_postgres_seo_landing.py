@@ -197,7 +197,9 @@ async def test_live_keyword_query_can_use_partial_fulltext_index():
             await db.execute(text("SET LOCAL enable_indexscan = off"))
             await db.execute(text("SET LOCAL enable_indexonlyscan = off"))
             repo = JobRepository(db)
-            stmt = repo._filtered(select(JobPost.id), query="python", is_remote=True).limit(1000)
+            # Isolate partial FTS eligibility. The workplace expression index may
+            # legitimately win for small datasets when that optional filter is set.
+            stmt = repo._filtered(select(JobPost.id), query="python", is_remote=None).limit(1000)
             sql = str(stmt.compile(dialect=engine.dialect, compile_kwargs={"literal_binds": True}))
             plan = (await db.execute(text("EXPLAIN (FORMAT JSON) " + sql))).scalar_one()[0]
 

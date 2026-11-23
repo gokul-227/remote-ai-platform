@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Av, Btn, Ic, Modal, Tag } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { goRoute, safeHref, timeAgo } from "./live";
+import { displayName, goRoute, safeHref, timeAgo } from "./live";
 
 type External = {
   id: string;
@@ -105,7 +105,11 @@ function JobCards({ jobs, title }: { jobs: Job[]; title: string }) {
       <ul className="space-y-2">
         {jobs.map((j) => (
           <li key={j.id}>
-            <button type="button" className="text-left text-blue-600 hover:underline" onClick={() => goRoute(`job/${j.id}`)}>
+            <button
+              type="button"
+              className="text-left text-blue-600 hover:underline"
+              onClick={() => goRoute(`job/${j.id}`)}
+            >
               {j.title}
             </button>{" "}
             <span className="text-sm text-slate-500">
@@ -193,16 +197,17 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
           ) : (
             <article key={`p${it.post.id}`} className="rap-panel p-5">
               <header className="flex items-center gap-3">
-                <Av name={it.post.author?.full_name || "Member"} s={36} />
+                <Av name={displayName(it.post.author)} s={36} />
                 <div>
-                  <b>{it.post.author?.full_name || "Member"}</b>
+                  <b>{displayName(it.post.author)}</b>
                   <p className="text-xs text-slate-500">{timeAgo(it.post.created_at)}</p>
                 </div>
               </header>
               <p className="mt-3 whitespace-pre-wrap">{it.post.content}</p>
             </article>
           );
-        if (it.type === "external") return <ExternalCard key={`e${it.external.id}`} it={it.external} onReport={setReport} />;
+        if (it.type === "external")
+          return <ExternalCard key={`e${it.external.id}`} it={it.external} onReport={setReport} />;
         if (it.type === "job") return <JobCards key={`j${it.job.id}`} jobs={[it.job]} title="Job" />;
         if (it.type === "jobs") return <JobCards key={`js${i}`} jobs={it.jobs} title="Jobs for you" />;
         if (it.type === "people")
@@ -211,9 +216,14 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
               <h3 className="mb-2 text-sm font-semibold">People you may know</h3>
               <div className="flex flex-wrap gap-4">
                 {it.people.map((p) => (
-                  <button key={p.id} type="button" className="flex items-center gap-2" onClick={() => goRoute(`engineer/${p.id}`)}>
-                    <Av name={p.full_name || "Member"} s={32} />
-                    <span className="text-sm">{p.full_name || "Member"}</span>
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="flex items-center gap-2"
+                    onClick={() => goRoute(`engineer/${p.id}`)}
+                  >
+                    <Av name={displayName(p)} s={32} />
+                    <span className="text-sm">{displayName(p)}</span>
                   </button>
                 ))}
               </div>

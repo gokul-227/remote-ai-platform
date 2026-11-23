@@ -34,9 +34,11 @@ and requests to one host are spaced out (HOST_DELAY_S).
 import asyncio
 import hashlib
 import html
+import ipaddress
 import json
 import math
 import re
+import socket
 import time
 import uuid
 from collections import defaultdict
@@ -169,7 +171,11 @@ def canonical_url(url: str) -> str | None:
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         return None
     query = urlencode(
-        [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _TRACKING.match(k)]
+        [
+            (k, v)
+            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if not _TRACKING.match(k)
+        ]
     )
     host = parts.hostname.lower()
     try:
@@ -323,7 +329,12 @@ def parse_devto(payload: Any) -> list[ParsedItem]:
 def parse_hn_item(row: Any) -> ParsedItem | None:
     """One item from the official HN API. Title + link only: `text` is a
     member's own writing and is not copied. Ask HN posts link to the discussion."""
-    if not isinstance(row, dict) or row.get("type") != "story" or row.get("dead") or row.get("deleted"):
+    if (
+        not isinstance(row, dict)
+        or row.get("type") != "story"
+        or row.get("dead")
+        or row.get("deleted")
+    ):
         return None
     discussion = f"https://news.ycombinator.com/item?id={row.get('id')}"
     return _item(
@@ -415,13 +426,16 @@ def parse_feed(body: bytes) -> list[ParsedItem]:
         ns = "{http://purl.org/rss/1.0/}" if node.tag.startswith("{") else ""
         item = _item(
             node.findtext(f"{ns}title"),
-            node.findtext(f"{ns}link") or node.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about"),
+            node.findtext(f"{ns}link")
+            or node.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about"),
             node.findtext(f"{ns}description") or node.findtext(f"{_ITUNES}summary"),
             node.findtext("pubDate") or node.findtext(f"{_DC}date"),
             [c.text for c in node.findall("category") if c.text]
             + [c.text for c in node.findall(f"{_DC}subject") if c.text],
             node.findtext("comments"),
-            author=node.findtext(f"{_DC}creator") or node.findtext(f"{_ITUNES}author") or node.findtext("author"),
+            author=node.findtext(f"{_DC}creator")
+            or node.findtext(f"{_ITUNES}author")
+            or node.findtext("author"),
             image=_rss_image(node),
         )
         if item:
@@ -526,12 +540,59 @@ Fetcher = Callable[..., Awaitable[httpx.Response]]
 
 
 async def _default_fetch(url: str, headers: dict[str, str] | None = None) -> httpx.Response:
+    # Discovery follows links from employer websites: resolve and pin a public
+    # address for every hop so redirects and DNS rebinding cannot reach the VM.
     async with httpx.AsyncClient(
         timeout=20.0,
-        headers={"User-Agent": USER_AGENT, **(headers or {})},
-        follow_redirects=True,
+        trust_env=False,
+        follow_redirects=False,
     ) as client:
-        return await client.get(url)
+        for _ in range(6):
+            target = httpx.URL(url)
+            if (
+                target.scheme not in {"http", "https"}
+                or not target.host
+                or target.username
+                or target.password
+                or target.port not in {None, 80, 443}
+            ):
+                raise httpx.ConnectError("feed URL must be public HTTP(S)")
+            try:
+                addresses = await asyncio.get_running_loop().getaddrinfo(
+                    target.host,
+                    target.port or (443 if target.scheme == "https" else 80),
+                    type=socket.SOCK_STREAM,
+                )
+            except OSError as exc:
+                raise httpx.ConnectError("feed host resolution failed") from exc
+            ips = [str(row[4][0]) for row in addresses]
+            if not ips or any(not ipaddress.ip_address(ip).is_global for ip in ips):
+                raise httpx.ConnectError("feed host must resolve only to public addresses")
+            host = target.netloc.decode("ascii")
+            async with client.stream(
+                "GET",
+                target.copy_with(host=ips[0]),
+                headers={"User-Agent": USER_AGENT, **(headers or {}), "Host": host},
+                extensions={"sni_hostname": target.host},
+            ) as response:
+                if response.is_redirect and response.headers.get("location"):
+                    url = urljoin(str(target), response.headers["location"])
+                    continue
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    body.extend(chunk)
+                    if len(body) > 5 * 1024 * 1024:
+                        raise httpx.DecodingError("feed response exceeds 5 MiB")
+                clean_headers = dict(response.headers)
+                for key in ("content-encoding", "content-length", "transfer-encoding"):
+                    clean_headers.pop(key, None)
+                return httpx.Response(
+                    response.status_code,
+                    headers=clean_headers,
+                    content=bytes(body),
+                    request=httpx.Request("GET", target),
+                )
+        raise httpx.TooManyRedirects("feed exceeded redirect limit")
 
 
 class Robots:
@@ -696,7 +757,7 @@ async def store_items(
     result = await db.execute(
         select(NewsItem.url_hash, NewsItem.score).where(NewsItem.url_hash.in_(list(by_hash)))
     )
-    known: dict[str, int] = {h: sc for h, sc in result.all()}
+    known: dict[str, int] = dict(result.all())
     attribution = attribution or Attribution()
     added = 0
     for digest, item in by_hash.items():
@@ -738,10 +799,10 @@ async def store_items(
 async def refresh_rank(db: AsyncSession, digests: Iterable[str]) -> None:
     """Recompute rank_at for items whose score changed."""
     rows = (
-        await db.execute(
-            select(NewsItem).where(NewsItem.url_hash.in_(list(digests)))
-        )
-    ).scalars().all()
+        (await db.execute(select(NewsItem).where(NewsItem.url_hash.in_(list(digests)))))
+        .scalars()
+        .all()
+    )
     for row in rows:
         row.rank_at = rank_at(row.published_at, row.score)
     await db.commit()
@@ -762,7 +823,9 @@ async def prune(db: AsyncSession, days: int = RETENTION_DAYS) -> int:
 
 async def purge_source(db: AsyncSession, name: str) -> int:
     """Remove everything a source contributed (used when permission is withdrawn)."""
-    result = await db.execute(delete(NewsItem).where(NewsItem.source == name).execution_options(synchronize_session=False))
+    result = await db.execute(
+        delete(NewsItem).where(NewsItem.source == name).execution_options(synchronize_session=False)
+    )
     await db.commit()
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
@@ -776,7 +839,9 @@ async def purge_domain(db: AsyncSession, domain: str) -> int:
         NewsItem.url.like(f"http%://%.{domain}/%"),
         NewsItem.url.like(f"http%://%.{domain}"),
     )
-    result = await db.execute(delete(NewsItem).where(pattern).execution_options(synchronize_session=False))
+    result = await db.execute(
+        delete(NewsItem).where(pattern).execution_options(synchronize_session=False)
+    )
     feeds = (await db.execute(select(NewsFeed))).scalars().all()
     for feed in feeds:
         if is_blocked(feed.url, [domain]):
@@ -813,7 +878,10 @@ async def _import_devto(ctx: RunContext) -> dict[str, Any]:
         if not items:
             break
         fetched += len(items)
-        newest = max([newest] + [i.published_at for i in items if i.published_at], key=lambda d: d or datetime.min.replace(tzinfo=UTC))
+        newest = max(
+            [newest] + [i.published_at for i in items if i.published_at],
+            key=lambda d: d or datetime.min.replace(tzinfo=UTC),
+        )
         saved += await store_items(ctx.db, ctx.source, items, blocked=ctx.blocked)
         oldest = min((i.published_at for i in items if i.published_at), default=None)
         if seen_until and oldest and oldest <= seen_until:
@@ -891,7 +959,9 @@ async def _fetch_one_feed(ctx: RunContext, feed: NewsFeed) -> int:
     except (httpx.HTTPError, PermissionError, ValueError) as exc:
         feed.consecutive_failures += 1
         feed.last_error = f"{type(exc).__name__}: {exc}"[:300]
-        feed.next_fetch_at = now + timedelta(minutes=min(60 * 24, 30 * 2 ** min(feed.consecutive_failures, 6)))
+        feed.next_fetch_at = now + timedelta(
+            minutes=min(60 * 24, 30 * 2 ** min(feed.consecutive_failures, 6))
+        )
         if feed.consecutive_failures >= 15 or isinstance(exc, PermissionError):
             feed.enabled = False
         return 0
@@ -901,16 +971,20 @@ async def _import_feeds(ctx: RunContext) -> dict[str, Any]:
     await sync_seed_feeds(ctx.db)
     now = datetime.now(UTC)
     feeds = (
-        await ctx.db.execute(
-            select(NewsFeed)
-            .where(
-                NewsFeed.enabled.is_(True),
-                or_(NewsFeed.next_fetch_at.is_(None), NewsFeed.next_fetch_at <= now),
+        (
+            await ctx.db.execute(
+                select(NewsFeed)
+                .where(
+                    NewsFeed.enabled.is_(True),
+                    or_(NewsFeed.next_fetch_at.is_(None), NewsFeed.next_fetch_at <= now),
+                )
+                .order_by(NewsFeed.next_fetch_at.asc().nulls_first())
+                .limit(ctx.limit)
             )
-            .order_by(NewsFeed.next_fetch_at.asc().nulls_first())
-            .limit(ctx.limit)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     by_host: dict[str, list[NewsFeed]] = defaultdict(list)
     for feed in feeds:
         if is_blocked(feed.url, ctx.blocked):
@@ -954,7 +1028,11 @@ async def _import_mastodon(ctx: RunContext) -> dict[str, Any]:
             items = parse_mastodon(payload)
             fetched += len(items)
             saved += await store_items(
-                ctx.db, ctx.source, items, Attribution(f"Mastodon ({instance})", f"https://{instance}"), ctx.blocked
+                ctx.db,
+                ctx.source,
+                items,
+                Attribution(f"Mastodon ({instance})", f"https://{instance}"),
+                ctx.blocked,
             )
             remaining = resp.headers.get("x-ratelimit-remaining")
             if remaining is not None and remaining.isdigit() and int(remaining) < 30:
@@ -962,7 +1040,15 @@ async def _import_mastodon(ctx: RunContext) -> dict[str, Any]:
     return {"fetched": fetched, "saved": saved, "requests": requests}
 
 
-_COMMON_FEED_PATHS = ("/blog/rss.xml", "/blog/feed", "/feed", "/rss.xml", "/atom.xml", "/blog/atom.xml", "/engineering/feed")
+_COMMON_FEED_PATHS = (
+    "/blog/rss.xml",
+    "/blog/feed",
+    "/feed",
+    "/rss.xml",
+    "/atom.xml",
+    "/blog/atom.xml",
+    "/engineering/feed",
+)
 
 
 async def _discover_site(ctx: RunContext, website: str) -> str | None:
@@ -1093,5 +1179,7 @@ async def import_news(
             raise PermissionError(f"robots.txt disallows {source.url}")
     stats = await IMPORTERS[source.kind](ctx)
     stats = {"source": name, **stats, "cursor": ctx.cursor}
-    logger.info("News import finished", source=name, fetched=stats.get("fetched"), saved=stats.get("saved"))
+    logger.info(
+        "News import finished", source=name, fetched=stats.get("fetched"), saved=stats.get("saved")
+    )
     return stats
