@@ -15,6 +15,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
+from app.core.config import settings
 from app.core.database import get_db
 from app.domains.admin.announcement_models import Announcement
 from app.domains.assistant.models import AssistantAction
@@ -210,22 +211,23 @@ async def list_assistant_actions(
     ]
 
 
-# Free-tier limits of the services this platform runs on (what the usage page measures against).
+# Limits of the services this platform runs on (what the usage page measures
+# against). The database and email budgets are the cost-guard settings, so the
+# page and the #costs alerts agree.
 FREE_LIMITS = {
-    "database_bytes": 500 * 1024 * 1024,  # Supabase Free: 500 MB database
-    "monthly_active_users": 50_000,  # Supabase Free auth
-    "emails_per_day": 100,  # Resend Free
-    "emails_per_month": 3_000,  # Resend Free
+    "database_bytes": settings.COST_DB_LIMIT_MB * 1024 * 1024,  # PostgreSQL on the VM
+    "monthly_active_users": 1_000_000,  # WorkOS AuthKit free tier
+    "emails_per_day": settings.COST_EMAIL_DAILY_LIMIT,  # Brevo
+    "emails_per_month": settings.COST_EMAIL_MONTHLY_LIMIT,  # Brevo
     "google_indexing_per_day": 200,  # Google Indexing API default quota
 }
 PROVIDER_DASHBOARDS = {
-    "Supabase (database, sign-in, storage)": "https://supabase.com/dashboard/project/_/settings/billing/usage",
-    "Render (API server hours)": "https://dashboard.render.com/billing",
-    "Upstash Redis (commands per month)": "https://console.upstash.com",
-    "Resend (all emails incl. sign-in codes)": "https://resend.com/emails",
-    "Sentry (errors per month)": "https://sentry.io/stats/",
+    "Oracle Cloud (VM, block volume, object storage)": "https://cloud.oracle.com/",
+    "Cloudflare (DNS only)": "https://dash.cloudflare.com/",
+    "WorkOS (sign-in)": "https://dashboard.workos.com/",
+    "Brevo (all emails incl. sign-in codes)": "https://app.brevo.com/",
+    "Stripe (billing)": "https://dashboard.stripe.com/",
     "Google Search Console (indexing)": "https://search.google.com/search-console",
-    "UptimeRobot (uptime)": "https://dashboard.uptimerobot.com",
 }
 
 

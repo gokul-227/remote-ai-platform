@@ -2,7 +2,8 @@
 Owner-facing operational checks that post to Slack (app/services/slack.py).
 
     check_liveness        scheduler heartbeat loop: stale worker -> #alerts-critical
-    daily_import_summary  07:00 UTC -> #job-imports
+    daily_import_summary  07:00 UTC: runs, jobs saved and per-source import health
+                          (ok/failed and last reason) -> #job-imports
     check_backups         08:00 UTC: missed backup / unverified restore -> #backups (+ critical)
     cost_guard            every 6 h: free-tier usage at COST_WARN/CRITICAL_PERCENT -> #costs
     daily_kpi_digest      07:05 UTC: users, sign-ups, jobs live, imports, revenue,
@@ -75,6 +76,31 @@ async def daily_import_summary(db: AsyncSession) -> dict[str, Any]:
         name = str((r or {}).get("source") or "?")
         per_source[name] = per_source.get(name, 0) + int((r or {}).get("saved", 0) or 0)
     saved = sum(per_source.values())
+    # Import health per source: runs ok / failed in 24 h and the latest reason.
+    health: dict[str, list[Any]] = {}
+    health_rows: Any = (
+        await db.execute(
+            select(TaskRun.status, TaskRun.args, TaskRun.error)
+            .where(TaskRun.task_name == TASK_IMPORT_SOURCE, TaskRun.created_at >= since)
+            .order_by(TaskRun.created_at)
+        )
+    ).all()
+    for row in health_rows:
+        status, run_args, error = row[0], row[1] or {}, row[2]
+        name = str(run_args.get("source") or "?")
+        h: list[Any] = health.setdefault(name, [0, 0, ""])
+        if status == "SUCCEEDED":
+            h[0] += 1
+        elif status in ("DEAD", "RETRYING", "FAILED"):
+            h[1] += 1
+            h[2] = (error or "")[:80]
+    unhealthy = sorted(
+        (
+            f"{k} {ok} ok / {bad} failed ({why or 'no reason'})"
+            for k, (ok, bad, why) in health.items()
+            if bad
+        ),
+    )
     failing = [
         f"{cp.source} ({cp.consecutive_failures}x: {(cp.last_error or '')[:80]})"
         for cp in (await db.execute(select(JobImportCheckpoint))).scalars()
@@ -87,6 +113,10 @@ async def daily_import_summary(db: AsyncSession) -> dict[str, Any]:
         dedup_key=f"import-summary:{_now():%Y%m%d}",
         fields={
             "failing sources": "; ".join(failing) if failing else "none",
+            "import health (24 h)": (
+                f"{len(health) - len(unhealthy)}/{len(health)} sources clean"
+                + ("; " + "; ".join(unhealthy) if unhealthy else "")
+            ),
             # Every source that ran, new ones included, busiest first.
             "by source": ", ".join(
                 f"{k} {v}" for k, v in sorted(per_source.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -94,7 +124,13 @@ async def daily_import_summary(db: AsyncSession) -> dict[str, Any]:
             or "none",
         },
     )
-    return {"counts": counts, "saved": saved, "failing": len(failing), "by_source": per_source}
+    return {
+        "counts": counts,
+        "saved": saved,
+        "failing": len(failing),
+        "by_source": per_source,
+        "unhealthy": len(unhealthy),
+    }
 
 
 async def check_backups(db: AsyncSession) -> dict[str, Any]:
@@ -297,10 +333,13 @@ async def seo_weekly_report(db: AsyncSession | None = None) -> dict[str, Any]:
     errors = sum(m["errors"] for m in sitemaps)
 
     def top(rows: list[dict[str, Any]], n: int = 5) -> str:
-        return "; ".join(
-            f"{r['key']} ({r['clicks']} clicks, {r['impressions']} impr., pos {r['position']})"
-            for r in rows[:n]
-        ) or "none yet"
+        return (
+            "; ".join(
+                f"{r['key']} ({r['clicks']} clicks, {r['impressions']} impr., pos {r['position']})"
+                for r in rows[:n]
+            )
+            or "none yet"
+        )
 
     channel = "seo" if slack.channel_id("seo") else "signups"
     await slack.post(
@@ -356,23 +395,27 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
             select(func.count()).select_from(JobPost).where(JobPost.is_active.is_(True))
         ),
         "imports ok (24 h)": await count(
-            select(func.count()).select_from(TaskRun).where(
+            select(func.count())
+            .select_from(TaskRun)
+            .where(
                 TaskRun.task_name == TASK_IMPORT_SOURCE,
                 TaskRun.created_at >= since,
                 TaskRun.status == "SUCCEEDED",
             )
         ),
         "imports failed (24 h)": await count(
-            select(func.count()).select_from(TaskRun).where(
+            select(func.count())
+            .select_from(TaskRun)
+            .where(
                 TaskRun.task_name == TASK_IMPORT_SOURCE,
                 TaskRun.created_at >= since,
                 TaskRun.status.in_(["DEAD", "RETRYING", "FAILED"]),
             )
         ),
         "active subscriptions": await count(
-            select(func.count()).select_from(Subscription).where(
-                Subscription.status.in_(["active", "trialing"])
-            )
+            select(func.count())
+            .select_from(Subscription)
+            .where(Subscription.status.in_(["active", "trialing"]))
         ),
     }
     purchases = await count(
