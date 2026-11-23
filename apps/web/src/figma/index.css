@@ -2332,7 +2332,13 @@ html {
   background: linear-gradient(120deg, var(--rap-primary), var(--rap-primary-hover));
 }
 .rap-profile-identity {
-  margin-top: -28px;
+  align-items: flex-end;
+}
+.rap-profile-identity .rap-profile-initial {
+  margin-top: -24px;
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
 }
 .rap-profile-initial {
   border: 3px solid var(--rap-surface);
