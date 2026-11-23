@@ -720,6 +720,47 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               })}
               {!iss.length && <p className="text-sm text-slate-500">No tasks yet.</p>}
             </Card>
+            {/* Reports (inventory gap 9): velocity per sprint from existing sprint and task data. */}
+            <Card c="md:col-span-4 rounded-lg">
+              <p className="mb-1 font-semibold">Sprint velocity</p>
+              <p className="mb-3 text-xs text-slate-500">Estimated hours completed in each sprint.</p>
+              {(() => {
+                const sprints = (Array.isArray(sprintsQ.data) ? sprintsQ.data : []).slice(-8);
+                const rows = sprints.map((sp: any) => {
+                  const its = iss.filter((i) => i.sprintId === sp.id);
+                  const done = its.filter((i) => i.st === "done").reduce((a, i) => a + (Number(i.sp) || 0), 0);
+                  const total = its.reduce((a, i) => a + (Number(i.sp) || 0), 0);
+                  return { id: sp.id, name: sp.name, done, total, status: sp.status };
+                });
+                const max = Math.max(1, ...rows.map((r) => r.total));
+                return rows.length ? (
+                  <ul className="flex h-40 items-end gap-3" aria-label="Sprint velocity">
+                    {rows.map((r) => (
+                      <li key={r.id} className="flex flex-1 flex-col items-center gap-1 text-xs">
+                        <span className="tabular-nums">
+                          {r.done}/{r.total}h
+                        </span>
+                        <span className="relative w-full max-w-12 flex-1">
+                          <span
+                            className="absolute bottom-0 w-full rounded-t bg-slate-200"
+                            style={{ height: `${(r.total / max) * 100}%` }}
+                          />
+                          <span
+                            className="absolute bottom-0 w-full rounded-t bg-brand"
+                            style={{ height: `${(r.done / max) * 100}%` }}
+                          />
+                        </span>
+                        <span className="w-full truncate text-center text-slate-500" title={r.name}>
+                          {r.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-slate-500">Create a sprint in the backlog to see velocity.</p>
+                );
+              })()}
+            </Card>
           </div>
         )}
 
