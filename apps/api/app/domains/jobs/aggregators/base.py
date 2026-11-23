@@ -293,7 +293,7 @@ class BaseAggregator(ABC):
         self.invalid_fields: dict[str, int] = {}
         # Set when a page failed after retries but earlier pages were kept: the
         # redacted error category. The checkpoint resumes at the failed page.
-        self.partial_error: str | None = None
+        self.partial_error = None
 
     def build(self, **fields: Any) -> JobPostCreate | None:
         """JobPostCreate(**fields), or None (counted and logged by field) when the
@@ -306,6 +306,7 @@ class BaseAggregator(ABC):
 
     def note_invalid(self, exc: Exception) -> None:
         self.invalid_records += 1
+        self.invalid = self.invalid_records  # Keep the staff-console counter compatible.
         names = (
             [".".join(str(p) for p in e.get("loc", ())) or "record" for e in exc.errors()]
             if isinstance(exc, ValidationError)
