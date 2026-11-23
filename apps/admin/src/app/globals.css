@@ -845,3 +845,29 @@ code {
   background: var(--brand-soft);
   color: var(--brand-soft-text);
 }
+
+/* v3 page header: white card like the member app; the module heading names the page, so the crumb's h1 is visually hidden. */
+.page-head {
+  border-bottom: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.03);
+}
+.page-icon {
+  border-radius: 50%;
+  background: var(--brand);
+}
+.crumb h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.crumb span:last-of-type::after {
+  content: "";
+}
