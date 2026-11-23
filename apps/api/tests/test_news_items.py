@@ -102,7 +102,8 @@ def test_parse_hn_item_never_copies_member_text():
     item = news.parse_hn_item(hn_story(5))
     assert item is not None
     assert item.url == "https://news.ycombinator.com/item?id=5"  # Ask HN: links to the discussion
-    assert item.excerpt is None and item.author == "pg"
+    assert item.excerpt is None
+    assert item.author == "pg"
     assert "MEMBER TEXT" not in json.dumps(item.__dict__, default=str)
     assert news.parse_hn_item(hn_story(6, dead=True)) is None
     assert news.parse_hn_item({"type": "comment"}) is None
@@ -127,7 +128,9 @@ def test_parse_mastodon_respects_opt_outs():
     items = news.parse_mastodon(rows)
     assert [i.url for i in items] == ["https://m.example/@a/1"]
     assert items[0].image_url == "https://cdn.example/og.png"
-    assert items[0].tags == ["rust"] and items[0].score == 3 and items[0].author == "A"
+    assert items[0].tags == ["rust"]
+    assert items[0].score == 3
+    assert items[0].author == "A"
 
 
 def test_parse_feed_atom_and_rss_without_entities():
@@ -169,15 +172,18 @@ def test_seed_list_is_large_and_valid():
     feeds = news.seed_feeds()
     assert len(feeds) >= 250
     urls = [news.canonical_url(f["url"]) for f in feeds]
-    assert all(urls) and len(set(urls)) == len(urls)
+    assert all(urls)
+    assert len(set(urls)) == len(urls)
     assert news.load_seed()["mastodon"]["hashtags"]
 
 
 def test_robots_wildcards_and_groups():
     r = news.Robots("User-agent: *\nAllow: /*.json$\nDisallow: /")
-    assert r.can_fetch("https://x/v0/item/1.json") and not r.can_fetch("https://x/v0/")
+    assert r.can_fetch("https://x/v0/item/1.json")
+    assert not r.can_fetch("https://x/v0/")
     r = news.Robots("User-agent: *\nDisallow: /feed\n\nUser-agent: RemoteAIPlatform-Reader\nDisallow: /private")
-    assert r.can_fetch("https://a/feed") and not r.can_fetch("https://a/private/x")
+    assert r.can_fetch("https://a/feed")
+    assert not r.can_fetch("https://a/private/x")
 
 
 @pytest.mark.asyncio
@@ -245,9 +251,11 @@ async def test_feeds_source_polls_seeded_feeds_politely(monkeypatch):
         stats = await news.import_news(db, "NEWS_FEEDS", fetch, delay=0)
         assert stats["saved"] == 1
         item = (await db.execute(select(NewsItem))).scalar_one()
-        assert item.feed_label == "Blog A" and item.source == "NEWS_FEEDS"
+        assert item.feed_label == "Blog A"
+        assert item.source == "NEWS_FEEDS"
         feed = (await db.execute(select(NewsFeed))).scalar_one()
-        assert feed.next_fetch_at is not None and feed.consecutive_failures == 0
+        assert feed.next_fetch_at is not None
+        assert feed.consecutive_failures == 0
         # Not due again yet: nothing fetched.
         assert (await news.import_news(db, "NEWS_FEEDS", fetch, delay=0))["fetched"] == 0
 
@@ -259,7 +267,8 @@ async def test_failing_feed_backs_off():
         await db.commit()
         await news.import_news(db, "NEWS_FEEDS", fake_fetch({}), delay=0)
         feed = (await db.execute(select(NewsFeed).where(NewsFeed.label == "B"))).scalar_one()
-        assert feed.consecutive_failures == 1 and feed.last_error
+        assert feed.consecutive_failures == 1
+        assert feed.last_error
 
 
 @pytest.mark.asyncio
@@ -330,7 +339,8 @@ async def test_scheduling_registers_news_sources_and_feeds_wait_for_staff():
         assert gitlab is not None
         assert gitlab.permission_confirmed is False
         devto = await db.get(JobSource, "NEWS_DEVTO")
-        assert devto is not None and devto.max_per_run == 2000
+        assert devto is not None
+        assert devto.max_per_run == 2000
         runs = await service.due_sources(datetime.now(UTC))
     names = {r.args["source"] for r in runs if r.task_name == "news.import_source"}
     assert names == {"NEWS_DEVTO", "NEWS_HN", "NEWS_FEEDS", "NEWS_MASTODON", "NEWS_DISCOVERY"}
@@ -484,13 +494,15 @@ async def test_blocklist_purges_and_stats(client: AsyncClient):
     await _seed(url="https://good.example/a")
     ah = {"Authorization": f"Bearer {token_for(await _user(UserRole.ADMIN))}"}
     r = await client.post("/api/v1/admin/feed/blocks", json={"domain": "https://bad.example/", "reason": "spam"}, headers=ah)
-    assert r.status_code == 201 and r.json()["purged"] == 1
+    assert r.status_code == 201
+    assert r.json()["purged"] == 1
     assert (await client.post("/api/v1/admin/feed/blocks", json={"domain": "bad.example"}, headers=ah)).status_code == 409
     assert (await client.post("/api/v1/admin/feed/blocks", json={"domain": "nodot"}, headers=ah)).status_code == 422
     blocks = (await client.get("/api/v1/admin/feed/blocks", headers=ah)).json()
     assert blocks[0]["domain"] == "bad.example"
     stats = (await client.get("/api/v1/admin/feed/stats", headers=ah)).json()
-    assert stats["total"] == 1 and stats["retention_days"] == 30
+    assert stats["total"] == 1
+    assert stats["retention_days"] == 30
     assert (await client.delete(f"/api/v1/admin/feed/blocks/{blocks[0]['id']}", headers=ah)).status_code == 204
     assert (await client.delete(f"/api/v1/admin/feed/blocks/{blocks[0]['id']}", headers=ah)).status_code == 404
 

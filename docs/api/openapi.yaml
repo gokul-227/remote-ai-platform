@@ -7469,6 +7469,501 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/external/{item_id}/report:
+    post:
+      tags:
+      - Social Feed
+      summary: Report an external item (spam, misleading, offensive)
+      description: |-
+        One report per member and item. Three reports hide the item until staff
+        review it (unhide in the console or `/rap feed unhide`).
+      operationId: report_external_api_v1_social_external__item_id__report_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalReportIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Report External Api V1 Social External  Item Id  Report Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/stream:
+    get:
+      tags:
+      - Social Feed
+      summary: 'Home feed: network, topics, trending external posts and jobs (infinite scroll)'
+      description: 'Never empty. Signed in: personalised; anonymous: the public stream.'
+      operationId: get_stream_api_v1_social_stream_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 600
+          - type: 'null'
+          title: Cursor
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Stream Api V1 Social Stream Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/stream/public:
+    get:
+      tags:
+      - Social Feed
+      summary: Public home feed for visitors (no sign-in)
+      operationId: get_public_stream_api_v1_social_stream_public_get
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 600
+          - type: 'null'
+          title: Cursor
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Public Stream Api V1 Social Stream Public Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/topics:
+    get:
+      tags:
+      - Social Feed
+      summary: Topics I follow in the feed
+      operationId: get_topics_api_v1_social_topics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Get Topics Api V1 Social Topics Get
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Social Feed
+      summary: Replace the topics I follow
+      operationId: put_topics_api_v1_social_topics_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopicsIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Put Topics Api V1 Social Topics Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/feed/items:
+    get:
+      tags:
+      - Admin Feed
+      summary: 'External items (filter: hidden, reported, search)'
+      operationId: list_items_api_v1_admin_feed_items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: hidden
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Hidden
+      - name: reported
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Reported
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          default: ''
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response List Items Api V1 Admin Feed Items Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/items/{item_id}/reports:
+    get:
+      tags:
+      - Admin Feed
+      summary: Member reports on one item
+      operationId: item_reports_api_v1_admin_feed_items__item_id__reports_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Item Reports Api V1 Admin Feed Items  Item Id  Reports Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/items/{item_id}/hide:
+    post:
+      tags:
+      - Admin Feed
+      summary: Hide an external item from every feed
+      operationId: hide_item_api_v1_admin_feed_items__item_id__hide_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HideIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Hide Item Api V1 Admin Feed Items  Item Id  Hide Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/items/{item_id}/unhide:
+    post:
+      tags:
+      - Admin Feed
+      summary: Show a hidden external item again
+      operationId: unhide_item_api_v1_admin_feed_items__item_id__unhide_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Unhide Item Api V1 Admin Feed Items  Item Id  Unhide Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/blocks:
+    get:
+      tags:
+      - Admin Feed
+      summary: Blocked domains
+      operationId: list_blocks_api_v1_admin_feed_blocks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Blocks Api V1 Admin Feed Blocks Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Admin Feed
+      summary: Block a domain (purges its items)
+      operationId: add_block_api_v1_admin_feed_blocks_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Add Block Api V1 Admin Feed Blocks Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/feed/blocks/{block_id}:
+    delete:
+      tags:
+      - Admin Feed
+      summary: Unblock a domain
+      operationId: remove_block_api_v1_admin_feed_blocks__block_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: block_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Block Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/feeds:
+    get:
+      tags:
+      - Admin Feed
+      summary: Polled RSS/Atom feeds and their health
+      operationId: list_feeds_api_v1_admin_feed_feeds_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: failing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Failing
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response List Feeds Api V1 Admin Feed Feeds Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/feeds/{feed_id}:
+    patch:
+      tags:
+      - Admin Feed
+      summary: Enable or disable a feed
+      operationId: patch_feed_api_v1_admin_feed_feeds__feed_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: feed_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Feed Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Patch Feed Api V1 Admin Feed Feeds  Feed Id  Patch
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/feed/stats:
+    get:
+      tags:
+      - Admin Feed
+      summary: External post volume (stored, last 24 h, per source)
+      operationId: stats_api_v1_admin_feed_stats_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Stats Api V1 Admin Feed Stats Get
+      security:
+      - HTTPBearer: []
   /api/v1/contracts:
     post:
       tags:
@@ -15007,6 +15502,22 @@ components:
       required:
       - user_id
       title: BlockCreate
+    BlockIn:
+      properties:
+        domain:
+          type: string
+          maxLength: 255
+          minLength: 3
+          title: Domain
+        reason:
+          type: string
+          maxLength: 300
+          title: Reason
+          default: ''
+      type: object
+      required:
+      - domain
+      title: BlockIn
     BoardOut:
       properties:
         token:
@@ -17652,6 +18163,17 @@ components:
       - title
       - start_date
       title: ExperienceItem
+    ExternalReportIn:
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: ExternalReportIn
     FacetValue:
       properties:
         value:
@@ -17678,6 +18200,15 @@ components:
       required:
       - flags
       title: FeatureFlagsResponse
+    FeedPatch:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: FeedPatch
     FeedResponse:
       properties:
         posts:
@@ -18304,6 +18835,15 @@ components:
       - environment
       - timestamp
       title: HealthVersionResponse
+    HideIn:
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+          title: Reason
+          default: Hidden by staff
+      type: object
+      title: HideIn
     ImportIn:
       properties:
         code:
@@ -22470,6 +23010,16 @@ components:
       required:
       - access_token
       title: TokensOut
+    TopicsIn:
+      properties:
+        topics:
+          items:
+            type: string
+          type: array
+          maxItems: 30
+          title: Topics
+      type: object
+      title: TopicsIn
     TrustScoreResponse:
       properties:
         user_id:

@@ -55,7 +55,7 @@ async def post(author: User, text: str, visibility: str = "PUBLIC") -> None:
 def test_cursor_round_trip_and_rejects_garbage():
     state = {"t": 2, "k": ["2026-01-01T00:00:00+00:00", str(uuid.uuid4())], "p": 3}
     assert decode_cursor(encode_cursor(state)) == state
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="invalid cursor"):
         decode_cursor("!!!")
 
 
@@ -63,7 +63,8 @@ def test_cursor_round_trip_and_rejects_garbage():
 async def test_public_stream_never_empty(client: AsyncClient):
     body = (await client.get("/api/v1/social/stream")).json()
     assert body["items"] == [{"type": "welcome"}]
-    assert body["has_more"] is False and body["personalized"] is False
+    assert body["has_more"] is False
+    assert body["personalized"] is False
     assert (await client.get("/api/v1/social/stream", params={"cursor": "%%%"})).status_code == 400
 
 
@@ -116,7 +117,8 @@ async def test_stream_blends_job_cards(client: AsyncClient):
     body = (await client.get("/api/v1/social/stream/public", params={"limit": 10})).json()
     kinds = [i["type"] for i in body["items"]]
     assert kinds.count("external") == 10
-    assert "jobs" in kinds and body["items"][kinds.index("jobs")]["jobs"][0]["company_name"] == "Acme"
+    assert "jobs" in kinds
+    assert body["items"][kinds.index("jobs")]["jobs"][0]["company_name"] == "Acme"
     # The stream ends with job cards once external posts run out.
     body = (await client.get("/api/v1/social/stream/public", params={"cursor": body["next_cursor"], "limit": 10})).json()
     assert [i["type"] for i in body["items"]] == ["job"] * 4
