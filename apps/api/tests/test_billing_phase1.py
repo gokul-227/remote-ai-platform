@@ -649,43 +649,67 @@ async def test_monthly_messaging_credit_is_returned_to_its_month(billing_on):
 
 
 @pytest.mark.asyncio
-async def test_ai_allowance_premium_multiplier_and_packs(billing_on, monkeypatch):
+async def test_ai_weekly_calls_premium_multiplier_and_packs(billing_on, monkeypatch):
     from app.services.ai import metering
 
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 1000)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
+    monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 50)
+    monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
     member = await make_user()
     async with TestingSessionLocal() as db:
         actor = metering.AIActor(user_id=member.id, db=db)
-        assert await metering.monthly_allowance(actor) == 1000
+        assert await metering.weekly_call_allowance(actor) == 1
         await grants.grant(db, user_id=member.id, key="ai_allowance_multiplier", quantity=5,
                            source="subscription", source_ref="sub_p")
-        await grants.grant(db, user_id=member.id, key="ai_tokens", quantity=300, source="purchase", source_ref="pk")
         await db.commit()
-        assert await metering.monthly_allowance(actor) == 5300
-        assert await placements.draw_ai_packs(db, member.id, 1000, 5100) == 100
-        assert await placements.draw_ai_packs(db, member.id, 1000, 5100) == 0
-        assert await grants.balance(db, member.id, "ai_tokens") == 200
-        assert await metering.monthly_allowance(actor) == 5300  # drawn tokens still count this month
+        assert await metering.weekly_call_allowance(actor) == 5
     monkeypatch.setattr(settings, "BILLING_ENABLED", False)
     async with TestingSessionLocal() as db:
-        assert await metering.monthly_allowance(metering.AIActor(user_id=member.id, db=db)) == 1000
+        assert await metering.weekly_call_allowance(metering.AIActor(user_id=member.id, db=db)) == 1
 
 
 @pytest.mark.asyncio
-async def test_settle_draws_pack_tokens(billing_on, monkeypatch):
+async def test_calls_beyond_the_week_are_paid_from_ai_packs(billing_on, monkeypatch):
+    from app.services.ai import metering
+
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 1)
+    monkeypatch.setattr(settings, "AI_RESERVATION_TOKENS", 50)
+    monkeypatch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 10**12)
+    member = await make_user()
+    async with TestingSessionLocal() as db:
+        metering.set_ai_actor(member.id, db)
+        weekly = await metering.reserve_ai_tokens()
+        await metering.settle_ai_tokens(weekly, status="SUCCESS", total_tokens=40)
+        with pytest.raises(metering.AIAllowanceExhausted, match="Premium"):
+            await metering.reserve_ai_tokens()
+        await grants.grant(db, user_id=member.id, key="ai_tokens", quantity=100, source="purchase", source_ref="pk")
+        await db.commit()
+        paid = await metering.reserve_ai_tokens()
+        await metering.settle_ai_tokens(paid, status="SUCCESS", total_tokens=70)
+    async with TestingSessionLocal() as db:
+        assert await grants.balance(db, member.id, "ai_tokens") == 30
+        metering.set_ai_actor(member.id, db)
+        # 30 tokens left cannot cover a 50-token reservation.
+        with pytest.raises(metering.AIAllowanceExhausted):
+            await metering.reserve_ai_tokens()
+
+
+@pytest.mark.asyncio
+async def test_failed_pack_call_takes_no_tokens(billing_on, monkeypatch):
     from app.services.ai import metering
     from app.services.ai.models import AIUsageLog
 
-    monkeypatch.setattr(settings, "AI_FREE_MONTHLY_TOKENS", 10)
     member = await make_user()
     async with TestingSessionLocal() as db:
         await grants.grant(db, user_id=member.id, key="ai_tokens", quantity=100, source="purchase", source_ref="pk2")
-        row = AIUsageLog(user_id=member.id, status="RESERVED", total_tokens=5)
-        db.add(row)
+        ok = AIUsageLog(user_id=member.id, status="RESERVED", total_tokens=5, billing_source="pack")
+        bad = AIUsageLog(user_id=member.id, status="RESERVED", total_tokens=5, billing_source="pack")
+        db.add_all([ok, bad])
         await db.commit()
-    await metering.settle_ai_tokens(row.id, total_tokens=40, status="SUCCESS")
+    await metering.settle_ai_tokens(bad.id, total_tokens=0, status="FAILED")
+    await metering.settle_ai_tokens(ok.id, total_tokens=40, status="SUCCESS")
     async with TestingSessionLocal() as db:
-        assert await grants.balance(db, member.id, "ai_tokens") == 70
+        assert await grants.balance(db, member.id, "ai_tokens") == 60
 
 
 @pytest.mark.asyncio

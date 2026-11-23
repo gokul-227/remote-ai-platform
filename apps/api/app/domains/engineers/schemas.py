@@ -164,7 +164,7 @@ RESUME_UPLOAD_MESSAGES = {
     "parsed": "Resume uploaded. We filled in empty profile fields from it; review and edit them.",
     "failed": "Resume uploaded, but we couldn't read it automatically right now. Fill in your profile by hand.",
     "no_text": "Resume uploaded, but it contains no readable text. Fill in your profile by hand.",
-    "quota_exceeded": "Resume uploaded. You've used this month's AI allowance, so fill in your profile by hand.",
+    "quota_exceeded": "Resume uploaded. You've used this week's free AI call, so fill in your profile by hand, or upgrade to Premium or buy AI credits for AI resume parsing.",
 }
 
 
