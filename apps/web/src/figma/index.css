@@ -2508,3 +2508,15 @@ html {
 .rap-main:not(.rap-main-feed) .rap-content {
   max-width: 1128px;
 }
+
+/* Facebook section pages (Friends, Groups, Marketplace): the rail is its own surface panel. Home keeps it on the canvas. */
+@media (min-width: 1024px) {
+  .rap-app:not(.rap-app-feed) .rap-sidebar {
+    background: var(--rap-surface);
+    box-shadow: 1px 0 0 var(--rap-border);
+  }
+  .rap-app:not(.rap-app-feed) .rap-sidebar .rap-nav.selected {
+    background: var(--rap-surface-2);
+    box-shadow: none;
+  }
+}
