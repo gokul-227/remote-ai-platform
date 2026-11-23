@@ -61,3 +61,23 @@ describe("job filter URL state", () => {
     expect(facetCount(undefined, "workplace", "remote")).toBeUndefined();
   });
 });
+
+describe("LinkedIn-style filters (API v2 param names)", () => {
+  it("round-trips the new params and keeps the currency for yearly pay", () => {
+    const f = parseFilters(
+      "?city=Berlin&title=developer&benefits=equity&min_salary_yearly=100000&salary_currency=EUR&easy_apply=true&few_applicants=true&in_network=true&near_lat=52.5&near_lng=13.4&radius_km=25",
+    );
+    expect(f.city).toEqual(["Berlin"]);
+    expect(f.benefits).toEqual(["equity"]);
+    const api = toApiParams(f);
+    expect(api.salary_currency).toBe("EUR");
+    expect(api.min_salary_yearly).toBe("100000");
+    expect(api.easy_apply).toBe("true");
+    expect(parseFilters(toQueryString(f))).toEqual(f);
+    const labels = chips(f).map((c) => c.label);
+    expect(labels).toContain("EUR 100k+ /yr");
+    expect(labels).toContain("Under 10 applicants");
+    expect(labels).toContain("Within 25 km");
+    expect(labels).toContain("Equity");
+  });
+});
