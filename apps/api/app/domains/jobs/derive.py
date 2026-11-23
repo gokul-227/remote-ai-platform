@@ -562,7 +562,7 @@ def language(title: str, description: str) -> str | None:
 # ── benefits, yearly pay, city ──────────────────────────────────────────────
 
 BENEFITS = (
-    "health_insurance",
+    "medical",
     "dental",
     "vision",
     "retirement",
@@ -570,8 +570,8 @@ BENEFITS = (
     "bonus",
     "paid_time_off",
     "parental_leave",
-    "learning_budget",
-    "home_office_budget",
+    "learning",
+    "equipment",
     "flexible_hours",
     "four_day_week",
     "wellness",
@@ -580,7 +580,7 @@ BENEFITS = (
 # Conservative: each pattern names the benefit explicitly; vague wording
 # ("great perks") never matches.
 _BENEFIT_WORDS: tuple[tuple[str, str], ...] = (
-    ("health_insurance", r"health (insurance|care plan|plan|coverage|benefits)|medical (insurance|coverage|benefits)|private healthcare|krankenversicherung"),
+    ("medical", r"health (insurance|care plan|plan|coverage|benefits)|medical (insurance|coverage|benefits)|private healthcare|krankenversicherung"),
     ("dental", r"dental (insurance|coverage|plan|care)"),
     ("vision", r"vision (insurance|coverage|plan|care)"),
     ("retirement", r"401\(?k\)?|pension (plan|scheme|contribution)|retirement (plan|savings|contribution)|betriebliche altersvorsorge|superannuation"),
@@ -588,8 +588,8 @@ _BENEFIT_WORDS: tuple[tuple[str, str], ...] = (
     ("bonus", r"(performance|annual|signing|sign-on) bonus|bonus (scheme|plan|program)"),
     ("paid_time_off", r"paid time off|\bpto\b|unlimited (vacation|pto|holiday)|\d{2} days (of )?(paid )?(vacation|holiday|annual leave)|urlaubstage"),
     ("parental_leave", r"parental leave|maternity leave|paternity leave|elternzeit"),
-    ("learning_budget", r"learning (and development )?budget|education (budget|stipend)|training budget|conference budget"),
-    ("home_office_budget", r"home ?office (budget|stipend|allowance)|equipment (budget|stipend|allowance)|co-?working (budget|stipend|allowance)"),
+    ("learning", r"learning (and development )?budget|education (budget|stipend)|training budget|conference budget"),
+    ("equipment", r"home ?office (budget|stipend|allowance)|equipment (budget|stipend|allowance)|co-?working (budget|stipend|allowance)"),
     ("flexible_hours", r"flexible (working )?hours|flexible schedule|flexible working time|gleitzeit|flexible arbeitszeit"),
     ("four_day_week", r"(4|four)[- ]day (work ?)?week"),
     ("wellness", r"wellness (budget|stipend|allowance|program)|gym (membership|allowance)|mental health (support|benefit)"),
