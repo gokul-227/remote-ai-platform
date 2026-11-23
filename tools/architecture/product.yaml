@@ -78,8 +78,8 @@ features:
     icon: concepts/users
     name: Community
     personas: [professional, organisation]
-    screens: [home, feed, groups, group]
-    api: [social, social.admin, groups]
+    screens: [home, feed, groups, group, events]
+    api: [social, social.admin, groups, events]
     uses: []
   - id: contracts
     icon: concepts/file-signature

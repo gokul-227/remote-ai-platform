@@ -50,6 +50,7 @@ from app.domains.deliverables.router import router as deliverables_router
 from app.domains.documents.router import router as documents_router
 from app.domains.endorsements.router import router as endorsements_router
 from app.domains.engineers.router import router as engineers_router
+from app.domains.events.router import router as events_router
 from app.domains.files.router import router as files_router
 from app.domains.github.router import router as github_router
 from app.domains.groups.router import router as groups_router
@@ -372,6 +373,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_portfolio_router, prefix=prefix)
     app.include_router(background_router, prefix=prefix)
     app.include_router(seo_router, prefix=prefix)
+    app.include_router(events_router, prefix=prefix)
     app.include_router(slack_router, prefix=prefix)
     app.include_router(slack_admin_router, prefix=prefix)
 

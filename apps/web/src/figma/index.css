@@ -2644,3 +2644,204 @@ body[class] {
   margin: 0 auto;
   max-width: 420px;
 }
+
+/* Channel directory and conversation workspace. */
+.rap-channel-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.rap-channel-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px;
+  background: var(--rap-surface);
+  border-radius: 8px;
+  border: 1px solid var(--rap-border);
+}
+.rap-channel-list > button {
+  min-height: 48px;
+  border-radius: 8px;
+}
+.rap-channel-guide {
+  padding: 16px;
+  border-top: 1px solid var(--rap-border);
+  color: var(--rap-text-2);
+  font-size: 14px;
+}
+.rap-channel-guide h3 {
+  color: var(--rap-text);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .rap-channel-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Dense planning workspace; the board owns horizontal scrolling. */
+.rap-project-layout {
+  width: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--rap-border);
+  overflow: clip;
+}
+.rap-project-layout > aside {
+  width: 200px;
+}
+.rap-project-layout .rap-board {
+  grid-auto-columns: 272px;
+  gap: 8px;
+}
+.rap-project-layout .rap-board-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rap-surface-2);
+}
+.rap-issue-card {
+  border-radius: 8px;
+  border: 1px solid var(--rap-border);
+}
+.rap-issue-card:focus-visible {
+  outline: 2px solid var(--rap-primary);
+  outline-offset: 2px;
+}
+
+.rap-backlog > div {
+  overflow: hidden;
+}
+.rap-backlog > div > div:not(:first-child) {
+  min-height: 44px;
+}
+.rap-backlog {
+  color: var(--rap-text);
+}
+
+.rap-timeline {
+  background: var(--rap-surface);
+}
+.rap-timeline > div:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.rap-timeline > div > div:first-child {
+  border-right: 1px solid var(--rap-border);
+}
+
+/* Office home: creation gallery, compact recent-file table. */
+.rap-office-home .rap-start-tiles {
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  border: 1px solid var(--rap-border);
+}
+.rap-office-table th {
+  height: 40px;
+  background: var(--rap-surface-2);
+}
+.rap-office-table td {
+  height: 48px;
+}
+.rap-office-table button {
+  text-align: left;
+  color: var(--rap-primary-text);
+}
+.rap-office-table button:focus-visible {
+  outline: 2px solid var(--rap-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.rap-file-actions {
+  background: var(--rap-surface);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--rap-border);
+}
+.rap-file-actions h2 {
+  font-size: 17px;
+  margin-bottom: 12px;
+}
+.rap-file-actions > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.rap-file-actions button {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 8px;
+  background: var(--rap-surface-2);
+  color: var(--rap-primary-text);
+}
+.rap-file-actions button span {
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-file-actions button:hover {
+  background: var(--rap-primary-soft);
+}
+
+/* Settings discovery tiles, shared by settings-style pages. */
+.rap-setting-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.rap-setting-tiles > button,
+.rap-setting-tiles > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text);
+}
+.rap-setting-tiles > button:hover,
+.rap-setting-tiles > a:hover {
+  background: var(--rap-surface-2);
+}
+.rap-setting-tiles > button > span {
+  flex: 1;
+}
+
+.rap-repository-settings {
+  color: var(--rap-text);
+}
+.rap-repository-settings [hidden] {
+  display: none;
+}
+/* Support keeps its searchable directory and conversation in a compact workspace. */
+.rap-support-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.rap-agenda-row {
+  padding: 16px;
+}
+.rap-channel-list > button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--rap-primary);
+}
+@media (max-width: 760px) {
+  .rap-support-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

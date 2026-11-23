@@ -2,6 +2,7 @@
 and transient protocol errors are retried, and a page that still fails keeps the
 jobs already fetched plus a checkpoint at that page. No network."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -101,18 +102,33 @@ def _jt_hit(i: int, **over: Any) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_jobtech_skips_invalid_records_and_counts_fields(monkeypatch):
+@pytest.mark.parametrize("hour", [0, 12, 23])
+async def test_jobtech_skips_invalid_records_and_counts_fields(monkeypatch, hour):
+    now = datetime(2026, 11, 24, hour, 13, tzinfo=UTC)
+
+    class FixedDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(gov, "datetime", FixedDatetime)
     hits = [_jt_hit(1), _jt_hit(2, headline="X"), _jt_hit(3, publication_date=["bad"]), "junk", _jt_hit(4)]
+    requests: list[httpx.Request] = []
 
     def handler(request):
-        if request.url.params["offset"] == "0" and "T23" not in request.url.params["published-before"]:
-            return httpx.Response(200, json={"hits": hits, "total": {"value": len(hits)}})
-        return httpx.Response(200, json={"hits": [], "total": {"value": 0}})
+        requests.append(request)
+        assert request.url.params["offset"] == "0"
+        assert request.url.params["published-before"] == now.strftime(gov.JobTechAggregator.FMT)
+        assert request.url.params["published-after"] == (now - timedelta(days=1)).strftime(
+            gov.JobTechAggregator.FMT
+        )
+        return httpx.Response(200, json={"hits": hits, "total": {"value": len(hits)}})
 
     _mock(monkeypatch, gov, handler)
     monkeypatch.setattr(settings, "JOB_RETENTION_DAYS", 1)
     agg = gov.JobTechAggregator()
     jobs = await agg.fetch_jobs(limit=100)
+    assert len(requests) == 1
     ids = {j.external_id for j in jobs}
     assert {"jobtech_1", "jobtech_4"} <= ids
     assert "jobtech_2" not in ids
