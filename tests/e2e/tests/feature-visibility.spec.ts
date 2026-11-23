@@ -23,12 +23,13 @@ test("sign-in lands on a home overview with a checklist and every area", async (
   const steps = page.getByRole("list", { name: "Getting started" });
   await expect(steps).toBeVisible();
   await expect(steps.getByRole("button", { name: "Join a community" })).toBeVisible();
-  for (const area of ["Network", "Collaboration", "Jobs", "Freelancing", "Projects", "Account"])
+  for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
     await expect(page.getByRole("heading", { level: 3, name: area })).toBeVisible();
   await page.getByRole("button", { name: "Hiring dashboard" }).click();
   await expect(page).toHaveURL(/#codash/);
+  // The Home tab opens the feed (Facebook-style); the overview stays in the Home rail.
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Home" }).click();
-  await expect(page).toHaveURL(/#home/);
+  await expect(page).toHaveURL(/#feed/);
 });
 
 test("on a phone, the Home tab and the menu reach the overview, feed, assistant and settings", async ({ page }) => {
@@ -37,13 +38,14 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   // Signing in with nowhere to return to lands on the overview.
   await expect(page).toHaveURL(/#home/);
   const mobile = page.getByRole("navigation", { name: "Mobile navigation" });
-  await mobile.getByRole("button", { name: "Home" }).click();
   await expect(page.getByRole("heading", { name: /^Welcome, Vera/ })).toBeVisible();
+  await mobile.getByRole("button", { name: "Home" }).click();
+  await expect(page).toHaveURL(/#feed/);
   await mobile.getByRole("button", { name: "Menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Menu" });
   for (const item of ["Overview", "Feed", "Notifications", "AI assistant"])
     await expect(drawer.getByRole("button", { name: item, exact: true })).toBeVisible();
-  await drawer.getByRole("button", { name: "Projects", exact: true }).click();
+  await drawer.getByRole("button", { name: "Workspace", exact: true }).click();
   await mobile.getByRole("button", { name: "Menu" }).click();
   await expect(
     page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Files", exact: true }),
