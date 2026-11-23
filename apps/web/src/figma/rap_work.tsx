@@ -169,7 +169,7 @@ export function Work() {
                   {w.t}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">{[w.kind, w.lvl, w.est].filter(Boolean).join(" - ")}</p>
-                <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-slate-700">{w.d}</p>
+                <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-slate-700">{String(w.d ?? "").slice(0, 320)}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {uniqueSkills(w.sk).map((s: string) => (
                     <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
