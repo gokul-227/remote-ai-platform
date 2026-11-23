@@ -2520,3 +2520,22 @@ html {
     box-shadow: none;
   }
 }
+
+.rap-rail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 16px);
+  margin: 4px 8px 12px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-weight: 600;
+  font-size: 15px;
+}
+.rap-rail-action:hover {
+  filter: brightness(0.96);
+}
