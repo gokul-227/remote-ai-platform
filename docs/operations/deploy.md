@@ -45,3 +45,20 @@ Build-time settings (`NEXT_PUBLIC_*`, e.g. `NEXT_PUBLIC_AUTH_PROVIDER`) need a n
 - Never run a bare `docker compose up -d` on the VM: always `--no-deps` with named services, so postgres
   is not recreated.
 - Verify a release with `/api/version` and `/health/version`, not by the workflow colour alone.
+
+## Manual deploy (no GitHub Actions)
+
+When GitHub Actions cannot run (for example, the monthly minutes are used up), deploy from a
+workstation with Docker, `gh` and the Infisical CLI. The VM is `aarch64`, so build on an arm64 machine
+(or with buildx emulation):
+
+```bash
+git checkout prod && git pull
+VM_HOST=<vm address> INFISICAL_PROJECT_ID=<project id> ops/deploy/manual-deploy.sh
+```
+
+It builds the web, admin and api images for `linux/arm64` with the same public build arguments as
+`deploy-vm.yml` (GitHub repo variables and the browser error DSN from Infisical), streams them to the VM
+with `docker save | docker load`, copies the compose/deploy files and runs
+`infra/docker/deploy.sh <sha>` with `SKIP_PULL=1`. The health gate and automatic rollback are the same
+as in CI. Run the backend, web and admin test suites locally first: nothing gates a manual deploy.
