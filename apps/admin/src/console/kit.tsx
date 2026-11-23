@@ -192,3 +192,39 @@ export function ReasonDialog({
     </div>
   );
 }
+
+/** Right-side detail drawer (closes on Escape, the backdrop or the close button). */
+export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [onClose]);
+  return (
+    <div className="drawer" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <aside role="dialog" aria-modal="true" aria-label={title}>
+        <div className="drawer-head">
+          <h2>{title}</h2>
+          <button className="btn" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        {children}
+      </aside>
+    </div>
+  );
+}
+
+/** Label/value list for drawers. */
+export function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl>
+      {items.map(([k, v]) => (
+        <div key={k} style={{ display: "contents" }}>
+          <dt>{k}</dt>
+          <dd>{v ?? "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

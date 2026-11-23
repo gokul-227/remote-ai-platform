@@ -85,6 +85,36 @@ def alert_buttons(*buttons: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"type": "actions", "elements": items}]
 
 
+async def claim(key: str, ttl_seconds: int = 3600) -> bool:
+    """True for the first caller of `key` inside `ttl_seconds`, across processes.
+
+    Groups repeated alerts (e.g. one import-failure post per source per hour)
+    using Redis SET NX in deployed environments; elsewhere, or when Redis is
+    unreachable, falls back to this process's memory. Never raises."""
+    if settings.APP_ENV in ("production", "staging"):
+        try:
+            from redis.asyncio import Redis
+
+            client = Redis.from_url(settings.redis_url, socket_connect_timeout=1, socket_timeout=1)
+            try:
+                return bool(
+                    await client.set(
+                        settings.redis_key(f"slack:group:{key}"), "1", nx=True, ex=ttl_seconds
+                    )
+                )
+            finally:
+                await client.aclose()
+        except Exception:  # noqa: S110 - fall back to the in-process window
+            pass
+    now = time.monotonic()
+    mem = f"group:{key}"
+    expires = _seen.get(mem)
+    if expires is not None and expires > now:
+        return False
+    _seen[mem] = now + ttl_seconds
+    return True
+
+
 def reset() -> None:
     """Forget dedup/rate state (tests)."""
     _seen.clear()

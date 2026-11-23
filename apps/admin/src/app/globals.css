@@ -1,38 +1,79 @@
 @import "./brand-tokens.css";
 
-/* Staff console: same palette, type and layout as the product (apps/web) —
-   white top bar with section tabs, a sidebar for the section in use, cards on a
-   light grey canvas, and a Facebook-style dark mode. */
+/* Staff console, v2: blue/white business-suite look (docs/design/reference-ui-spec.md
+   §1.2 tokens, §4.16 console). Top bar 56, grouped left nav 240 listing all ten
+   sections (each with its own colour), dense tables, stat tiles with tabular
+   numbers. Dark mode is token-only and never pure black. */
 :root {
+  color-scheme: light;
   --bg: #f0f2f5;
   --panel: #ffffff;
-  --line: #e4e6eb;
-  --text: var(--rap-charcoal);
-  --muted: var(--rap-muted);
-  --brand: var(--rap-blue);
-  --brand-hover: var(--rap-blue-hover);
-  --brand-soft: var(--rap-blue-soft);
-  --hover: #f2f3f5;
+  --surface-2: #f0f2f5;
+  --line: #dadde1;
+  --text: #050505;
+  --muted: #65676b;
+  --brand: #1877f2;
+  --brand-hover: #166fe5;
+  --brand-soft: #e7f3ff;
+  --brand-soft-text: #1464d8;
+  --hover: rgba(0, 0, 0, 0.05);
   --chip: #e4e6eb;
   --danger: #e41e3f;
   --warn: #b45309;
-  --ok: #15803d;
-  --shadow: var(--rap-shadow-card);
+  --ok: #31a24c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1);
+  /* Module colours (sidebar marker, page header, KPI cards). */
+  --accent-blue: #1877f2;
+  --accent-indigo: #4f46e5;
+  --accent-red: #e41e3f;
+  --accent-teal: #0d9488;
+  --accent-violet: #7c3aed;
+  --accent-green: #16a34a;
+  --accent-orange: #ea580c;
+  --accent-pink: #db2777;
+  --accent-slate: #475569;
+  --accent-amber: #d97706;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #18191a;
   --panel: #242526;
-  --line: #3a3b3c;
+  --surface-2: #3a3b3c;
+  --line: #3e4042;
   --text: #e4e6eb;
   --muted: #b0b3b8;
-  --brand: var(--rap-sky);
+  --brand: #2d88ff;
   --brand-hover: #4599ff;
   --brand-soft: #263951;
-  --hover: #3a3b3c;
+  --brand-soft-text: #4599ff;
+  --hover: rgba(255, 255, 255, 0.1);
   --chip: #3a3b3c;
-  --shadow: 0 1px 2px #00000066;
+  --danger: #f02849;
+  --ok: #45bd62;
+  --shadow: none;
+  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.5);
+  --accent-blue: #4599ff;
+  --accent-indigo: #818cf8;
+  --accent-red: #ff6b81;
+  --accent-teal: #2dd4bf;
+  --accent-violet: #a78bfa;
+  --accent-green: #4ade80;
+  --accent-orange: #fb923c;
+  --accent-pink: #f472b6;
+  --accent-slate: #94a3b8;
+  --accent-amber: #fbbf24;
 }
+.accent-blue { --accent: var(--accent-blue); }
+.accent-indigo { --accent: var(--accent-indigo); }
+.accent-red { --accent: var(--accent-red); }
+.accent-teal { --accent: var(--accent-teal); }
+.accent-violet { --accent: var(--accent-violet); }
+.accent-green { --accent: var(--accent-green); }
+.accent-orange { --accent: var(--accent-orange); }
+.accent-pink { --accent: var(--accent-pink); }
+.accent-slate { --accent: var(--accent-slate); }
+.accent-amber { --accent: var(--accent-amber); }
 * {
   box-sizing: border-box;
 }
@@ -41,8 +82,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--rap-font-sans);
+  font: 15px/1.4 var(--rap-font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 button,
 input,
@@ -57,17 +99,22 @@ button {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--rap-sky);
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 a {
-  color: var(--brand);
+  color: var(--brand-soft-text);
 }
 h1,
 h2,
 h3 {
   letter-spacing: -0.2px;
+}
+h3 {
+  font-size: 17px;
+  margin: 20px 0 10px;
 }
 
 /* ── Top bar ─────────────────────────────────────────────── */
@@ -75,46 +122,56 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: 60px;
-  display: grid;
-  grid-template-columns: 320px 1fr 320px;
+  height: 56px;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 0 16px;
   background: var(--panel);
-  box-shadow: 0 1px 4px #0000001a;
+  border-bottom: 1px solid var(--line);
 }
 .top-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
 }
 .logo {
   height: 40px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 0;
-  background: #fff;
-  padding: 2px;
+  background: transparent;
+  padding: 0;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+}
+:root[data-theme="dark"] .logo {
+  background: #ffffff;
+  padding: 3px 6px;
 }
 .top-search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--bg);
-  border-radius: 22px;
-  padding: 9px 14px;
+  background: var(--surface-2);
+  border-radius: 9999px;
+  padding: 0 14px;
+  height: 40px;
   color: var(--muted);
   flex: 1;
-  max-width: 260px;
+  max-width: 320px;
+  min-width: 0;
 }
 .top-search input {
   border: 0;
   background: none;
   outline: none;
   width: 100%;
+  min-width: 0;
   font-size: 14px;
   color: var(--text);
 }
@@ -122,12 +179,12 @@ h3 {
   position: absolute;
   top: 46px;
   left: 0;
-  width: 320px;
+  width: min(320px, calc(100vw - 32px));
   background: var(--panel);
-  border-radius: 10px;
-  box-shadow: 0 12px 40px #0003;
+  border-radius: 12px;
+  box-shadow: var(--shadow-menu);
   border: 1px solid var(--line);
-  padding: 6px;
+  padding: 8px;
 }
 .search-results button {
   display: flex;
@@ -146,62 +203,36 @@ h3 {
   font-size: 12px;
   color: var(--muted);
 }
-.tabs {
-  display: flex;
-  justify-content: center;
-  height: 100%;
-  gap: 2px;
-}
-.tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  min-width: 76px;
-  padding: 4px 8px 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--muted);
-}
-.tabs button span {
-  font-size: 11px;
-  font-weight: 500;
-}
-.tabs button:hover {
-  background: var(--hover);
-}
-.tabs button.active {
-  color: var(--brand);
-  border-bottom-color: var(--brand);
-}
 .top-right {
-  position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
+  position: relative;
+  flex-shrink: 0;
 }
 .round {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 9999px;
   border: 0;
-  background: var(--chip);
+  background: var(--surface-2);
   display: grid;
   place-items: center;
+}
+.round:hover {
+  filter: brightness(0.95);
 }
 .avatar {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 9999px;
   border: 0;
-  background: linear-gradient(135deg, var(--rap-blue), var(--rap-sky));
+  background: var(--brand);
   color: #fff;
   font-weight: 700;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 .avatar.big {
   width: 48px;
@@ -209,21 +240,21 @@ h3 {
   font-size: 18px;
 }
 .env {
-  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 4px 10px;
-  border-radius: 12px;
+  letter-spacing: 0.04em;
   background: var(--chip);
-  color: var(--text);
 }
 .env.production {
   background: #ffe1e5;
   color: #b0122e;
 }
-.env.development {
-  background: #fff1d6;
-  color: #8a5a00;
+.env.development,
+.env.preview {
+  background: #fef3c7;
+  color: #92400e;
 }
 .env.mismatch {
   background: var(--danger);
@@ -239,144 +270,180 @@ h3 {
 }
 .account-menu {
   position: absolute;
+  top: 48px;
   right: 0;
-  top: 52px;
-  width: 300px;
+  width: min(300px, calc(100vw - 32px));
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 12px 40px #0003;
-  padding: 10px;
+  box-shadow: var(--shadow-menu);
+  padding: 8px;
 }
 .account-head {
   display: flex;
-  align-items: center;
   gap: 12px;
+  align-items: center;
   padding: 8px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 6px;
 }
 .account-head p {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 13px;
   color: var(--muted);
+  word-break: break-all;
 }
 .menu-item {
   display: flex;
-  align-items: center;
   gap: 10px;
+  align-items: center;
   width: 100%;
   border: 0;
   background: none;
-  text-align: left;
-  padding: 10px 8px;
+  padding: 10px;
   border-radius: 8px;
+  text-align: left;
   font-weight: 500;
 }
 .menu-item:hover {
   background: var(--hover);
 }
 
-.side-toggle {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--chip);
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* ── Sidebar and page ────────────────────────────────────── */
+/* ── Shell: grouped left nav + content ───────────────────── */
 .shell {
   display: grid;
-  grid-template-columns: 280px 1fr;
-  min-height: calc(100vh - 60px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: calc(100vh - 56px);
 }
 .side {
   position: sticky;
-  top: 60px;
-  align-self: start;
-  height: calc(100vh - 60px);
-  overflow: auto;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
   background: var(--panel);
   border-right: 1px solid var(--line);
-  padding: 18px 12px;
+  padding: 12px 8px 24px;
+  scrollbar-width: thin;
 }
-.side-head {
+.side-toggle {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--accent, var(--brand));
+  flex-shrink: 0;
+}
+.nav-section {
+  margin-bottom: 2px;
+}
+.nav-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 8px 14px;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 500;
+  font-size: 14px;
 }
-.side-head h1 {
-  font-size: 20px;
-  line-height: 1.2;
-  margin: 0;
+.nav-head:hover {
+  background: var(--hover);
 }
-.side-head p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 2px 0 0;
-}
-.side-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
+.nav-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.side h2 {
+.nav-section.current > .nav-head {
+  font-weight: 700;
+}
+.nav-section.current > .nav-head .nav-icon {
+  background: var(--accent);
+  color: #fff;
+}
+.nav-group {
+  padding: 2px 0 6px 42px;
+}
+.nav-group h2 {
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--muted);
-  font-weight: 600;
-  margin: 12px 12px 4px;
+  margin: 8px 8px 4px;
 }
-.side nav button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.nav-item {
+  display: block;
   width: 100%;
-  text-align: left;
   border: 0;
   background: none;
-  padding: 9px 12px;
-  min-height: 44px;
+  text-align: left;
   border-radius: 8px;
+  padding: 7px 10px;
   font-size: 14px;
-  font-weight: 500;
+  color: var(--text);
 }
-.side nav button:hover {
+.nav-item:hover {
   background: var(--hover);
 }
-.side nav button[aria-current="page"] {
+.nav-item[aria-current="page"] {
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-soft-text);
   font-weight: 600;
-}
-.nav-icon {
-  color: var(--muted);
-  display: flex;
-}
-.side nav button[aria-current="page"] .nav-icon {
-  color: var(--brand);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .main {
-  padding: 24px 36px 64px;
   min-width: 0;
+  padding: 20px 24px 32px;
+  max-width: 1400px;
+  width: 100%;
 }
 .page {
-  max-width: 1280px;
+  min-width: 0;
+}
+.page-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--accent);
+}
+.page-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.page-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  flex-shrink: 0;
 }
 .crumb {
   display: flex;
@@ -385,7 +452,6 @@ h3 {
   align-items: center;
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 16px;
 }
 .crumb span::after {
   content: "›";
@@ -398,10 +464,11 @@ h3 {
   margin-top: 32px;
   font-size: 12px;
   color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .envbar {
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 8px;
   margin-bottom: 16px;
   font-weight: 600;
   font-size: 14px;
@@ -409,6 +476,82 @@ h3 {
 .envbar.mismatch {
   background: var(--danger);
   color: #fff;
+}
+
+/* ── Dashboard KPI cards ─────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 16px;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  text-decoration: none;
+  color: var(--text);
+  border-top: 3px solid var(--accent);
+}
+.kpi:hover {
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+}
+.kpi-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.kpi strong {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.kpi-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ── Detail drawer ───────────────────────────────────────── */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0006;
+  display: flex;
+  justify-content: flex-end;
+}
+.drawer > aside {
+  background: var(--panel);
+  width: min(480px, 100vw);
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: var(--shadow-menu);
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.drawer-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.drawer dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.drawer dt {
+  color: var(--muted);
+}
+.drawer dd {
+  margin: 0;
+  word-break: break-word;
 }
 
 /* ── Content building blocks (used by every module) ──────── */
@@ -419,8 +562,8 @@ section > .row:first-child h2 {
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 18px 20px;
+  border-radius: 12px;
+  padding: 16px;
   margin-bottom: 16px;
   box-shadow: var(--shadow);
   overflow-x: auto;
@@ -440,17 +583,19 @@ section > .row:first-child h2 {
   display: block;
 }
 .metric strong {
-  font-size: 28px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
 table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 th,
 td {
   text-align: left;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   font-size: 14px;
@@ -459,8 +604,10 @@ th {
   color: var(--muted);
   font-weight: 600;
   font-size: 12px;
-  background: var(--bg);
+  background: var(--surface-2);
   text-transform: uppercase;
+  position: sticky;
+  top: 0;
   letter-spacing: 0.03em;
 }
 tr:last-child td {
@@ -609,38 +756,18 @@ code {
   border-radius: 4px;
 }
 
-@media (max-width: 1200px) {
-  .top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  /* Ten sections must fit a tablet: narrower icons, and the bar scrolls inside
-     itself rather than pushing the page sideways. */
-  .tabs {
-    min-width: 0;
-    justify-content: flex-start;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .tabs button {
-    min-width: 48px;
-    flex: 0 0 auto;
-  }
-  .tabs button span {
-    display: none;
-  }
-  .top-search {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
+
+/* Tablet (~820): the left nav folds behind a toggle above the page. */
+@media (max-width: 1000px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .side {
     position: static;
     height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+    padding: 8px 12px;
   }
   .side-toggle {
     display: flex;
@@ -648,17 +775,44 @@ code {
   .side:not(.open) nav {
     display: none;
   }
-  .side nav button {
-    min-height: 44px;
-  }
-  .tabs {
-    overflow-x: auto;
-    justify-content: flex-start;
-  }
-  .env {
-    display: none;
+  .side nav {
+    margin-top: 8px;
   }
   .main {
     padding: 16px;
   }
+}
+/* Phone (~390). */
+@media (max-width: 640px) {
+  .top-search {
+    max-width: none;
+  }
+  .env {
+    display: none;
+  }
+  .logo picture img {
+    width: 28px;
+    height: 28px;
+  }
+  .page-icon {
+    display: none;
+  }
+  .card {
+    padding: 12px;
+  }
+  th,
+  td {
+    padding: 8px 10px;
+  }
+}
+.linkish {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--brand-soft-text);
+  text-align: left;
+}
+.linkish:hover {
+  text-decoration: underline;
 }

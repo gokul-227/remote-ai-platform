@@ -41,6 +41,7 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap announce create <INFO\|WARNING\|CRITICAL> <title> \| <body>` | Broadcast a banner to every member | yes | `broadcast` |
 | `/rap announce end <id>` | Take an announcement down |  |  |
 | `/rap announce list` | Announcements |  |  |
+| `/rap announce restore <id>` | Put an ended announcement back up |  |  |
 | `/rap audit [action prefix]` | Audit log |  | `audit log` |
 | `/rap backups` | Last backup and restore check |  | `backups status` |
 | `/rap billing entitlements [user id\|email]` | Entitlements |  |  |
@@ -56,6 +57,7 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap catalogue` | Service catalogue |  |  |
 | `/rap companies list [query]` | Company directory |  |  |
 | `/rap contracts list [status]` | Freelancing contracts |  |  |
+| `/rap deploy status` | Live git SHA (`/api/version`) and container health; read-only |  | `deploy` |
 | `/rap flags list` | Feature flags and overrides |  |  |
 | `/rap flags set <name> <on\|off\|default> [reason]` | Override a feature flag | yes |  |
 | `/rap imports deadletters` | Open dead letters |  | `tasks deadletters` |
@@ -63,16 +65,19 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap imports retry <dead letter id> [reason]` | Retry a dead letter |  |  |
 | `/rap imports runs [status]` | Latest import runs |  |  |
 | `/rap incidents list [status]` | Incidents |  |  |
+| `/rap incidents note <id> <note>` | Add a timeline note to an incident |  |  |
 | `/rap incidents open <SEV1-4> <service> <title> [\| description]` | Open an incident |  |  |
 | `/rap incidents status <id> <ACKNOWLEDGED\|INVESTIGATING\|MONITORING\|RESOLVED> [reason]` | Move an incident |  |  |
 | `/rap integrations` | Integration settings (feature flags view) |  |  |
 | `/rap inventory` | Operations inventory |  |  |
+| `/rap kpis` | Dashboard KPI cards (users, sign-ups, jobs, imports, revenue, AI) |  |  |
 | `/rap jobs delete <job id>` | Delete a listing | yes |  |
 | `/rap jobs hidden` | Hidden listings |  |  |
 | `/rap jobs hide <job id>` | Hide a listing |  |  |
 | `/rap jobs search <query>` | Find listings (hidden ones included) |  |  |
 | `/rap jobs unhide <job id>` | Show a hidden listing |  |  |
 | `/rap projects list` | Project portfolio |  |  |
+| `/rap projects status <project id> <STATUS> [reason]` | Change a project's status | yes |  |
 | `/rap projects summary` | Delivery operations summary |  |  |
 | `/rap reports dismiss <id> [note]` | Dismiss a report |  |  |
 | `/rap reports history` | Decided reports |  |  |
@@ -84,8 +89,10 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap sources cron <name> "<cron>" [reason]` | Set a source schedule |  |  |
 | `/rap sources list` | Job sources, schedule and state |  |  |
 | `/rap sources pause <name> [reason]` | Stop scheduling a source |  |  |
+| `/rap sources permission <name> <on\|off> [reason]` | Confirm or withdraw a source's permission to import | yes |  |
 | `/rap sources resume <name> [reason]` | Resume a source |  |  |
 | `/rap sources run <name> [reason]` | Run an import now |  |  |
+| `/rap sources validate <name> [reason]` | Validate up to 100 ATS boards |  |  |
 | `/rap staff list` | Staff accounts and their roles |  |  |
 | `/rap staff roles <id\|email> <role,role> [reason]` | Set staff roles (super_admin only) | yes |  |
 | `/rap stats` | Platform totals (console overview) |  | `overview` |
@@ -109,7 +116,7 @@ This table matches `app/domains/slack/commands.py`. `tests/test_slack_ops.py` fa
 | `/rap verifications list` | Identity verification queue |  |  |
 | `/rap verifications review <id> <verified\|rejected> [note]` | Decide a verification |  |  |
 
-Console sections and their commands: Dashboard (`status`, `stats`); Users (`users`, `staff`), Organisations
+Console sections and their commands: Dashboard (`status`, `stats`, `kpis`, `deploy status`); Users (`users`, `staff`), Organisations
 (`companies list`), Trust (`verifications`); Safety (`reports`, `users suspended`); Marketplace (`jobs`,
 `sources`, `imports`, `tasks`, `contracts list`); Delivery (`projects`); Billing (`billing`); Support
 (`tickets`); AI (`ai`); Platform (`flags`, `integrations`, `announce`/`broadcast`, `status`, `incidents`,
@@ -121,8 +128,19 @@ Alerts can carry buttons. `/slack/interactions` handles them with the same ident
 
 | Alert | Buttons |
 | --- | --- |
-| Job import failed (`#job-imports`) | Run now · Pause source · Acknowledge |
+| Job import failing (`#job-imports`) | Run now · Pause source · Acknowledge |
 | Task moved to dead letters (`#alerts-critical`) | Retry · Acknowledge |
+
+Failure alerts are grouped so they stay useful: a failing import posts **once per source per hour**, with the
+reason (for example `HTTPStatusError 429`, `RemoteProtocolError`, `ValidationError (title: string_too_short)`)
+and how many runs of that source failed in the hour; dead letters post once per task per hour. The grouping key
+is held in Redis, so every worker process shares it. Retries are logged as warnings, not errors. Every
+failure still appears in the console and in the **daily import digest** (07:00 UTC, `#job-imports`): runs by
+status, jobs saved per source and import health per source (runs ok / failed and the latest reason).
+
+Imports themselves retry transient upstream errors (dropped connections, timeouts, 429 and 5xx, honouring
+`Retry-After`) before failing, keep what a checkpointed sweep (Bundesagentur, JobTech) already fetched when
+the upstream drops mid-sweep, and skip a single malformed posting instead of failing the whole source.
 
 **Acknowledge** posts "Acknowledged by @user" in the channel and writes `slack.alert.ack` to the audit log. A
 button that maps to a confirm-type command asks for confirmation first. To add buttons in code, use
