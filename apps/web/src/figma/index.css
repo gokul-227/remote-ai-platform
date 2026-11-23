@@ -1957,3 +1957,21 @@ html {
   border-color: var(--rap-primary);
   box-shadow: 0 0 0 1px var(--rap-primary);
 }
+
+.rap-channel-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--rap-border);
+}
+.rap-channel-tabs button {
+  padding: 6px 2px;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  border-bottom: 3px solid transparent;
+}
+.rap-channel-tabs button[aria-pressed="true"] {
+  color: var(--rap-primary-text);
+  border-color: var(--rap-primary);
+}
