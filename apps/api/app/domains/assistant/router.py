@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.llm_client import AIProviderError, AIQuotaExceededError
+from app.agents.llm_client import AIPaymentRequiredError, AIProviderError, AIQuotaExceededError
 from app.core.audit import record_audit_event
 from app.core.database import get_db
 from app.domains.assistant.models import AssistantAction
@@ -111,6 +111,8 @@ async def chat(
                 prompt, SYSTEM_PROMPT, prompt_key="assistant", prompt_version="1"
             )
         ).data
+    except AIPaymentRequiredError:
+        raise  # 402 with an upgrade link (app/core/exceptions.py)
     except AIQuotaExceededError as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from exc
     except AIProviderError as exc:
