@@ -129,7 +129,7 @@ export function EngineerDetail() {
   return (
     <Wrap>
       <Card p={false} c="overflow-hidden rounded-xl">
-        <div className="h-44 bg-gradient-to-r from-slate-900 via-brand to-brand" />
+        <div className="h-44 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
         <div className="px-6 pb-4">
           <div className="-mt-14 flex flex-wrap items-end justify-between gap-3">
             <div className="rounded-full border-4 border-surface">
