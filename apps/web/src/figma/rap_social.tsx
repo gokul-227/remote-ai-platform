@@ -3,6 +3,7 @@ import { PrivateGroupAccess } from "./PrivateGroupAccess";
 import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
 import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
+import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { useState, useEffect } from "react";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "./rap_kit";
@@ -436,30 +437,25 @@ export function Feed() {
                           <Av name={displayName(c.author)} s={32} />
                           <div className="rounded-2xl bg-slate-100 px-4 py-2">
                             <b className="text-xs">{displayName(c.author)}</b>
-                            <p className="text-sm">{c.content}</p>
+                            <MessageText text={c.content || ""} c="text-sm" />
                           </div>
                         </div>
                       ))}
                       {user && (
-                        <form
-                          className="flex gap-2"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            sendComment(p);
-                          }}
-                        >
+                        <div className="flex gap-2">
                           <Av name={me} s={32} />
-                          <input
-                            aria-label="Write a comment"
-                            placeholder="Write a comment…"
-                            className="min-w-0 flex-1 rounded-full bg-slate-100 px-4 text-sm"
-                            value={txt}
-                            onChange={(e) => setTxt(e.target.value)}
-                          />
-                          <button aria-label="Send comment" className="p-2 text-link">
-                            <Ic n="send" s={18} />
-                          </button>
-                        </form>
+                          <div className="min-w-0 flex-1">
+                            <Composer
+                              compact
+                              label="Write a comment"
+                              placeholder="Write a comment…"
+                              value={txt}
+                              onChange={setTxt}
+                              onSend={() => sendComment(p)}
+                              sendLabel="Send comment"
+                            />
+                          </div>
+                        </div>
                       )}
                     </div>
                   )}
@@ -1137,15 +1133,15 @@ export function Messenger() {
                 const mine = m.sender_id === user?.id;
                 return (
                   <div key={m.id} className={cx("flex flex-col", mine ? "items-end" : "items-start")}>
-                    <p
+                    <div
                       title={timeAgo(m.created_at)}
                       className={cx(
-                        "max-w-[75%] rounded-2xl px-4 py-3 text-sm whitespace-pre-line",
+                        "max-w-[75%] rounded-2xl px-4 py-3 text-sm",
                         mine ? "bg-brand text-white" : "bg-slate-100",
                       )}
                     >
-                      {m.content}
-                    </p>
+                      <MessageText text={m.content || ""} />
+                    </div>
                     <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
                   </div>
                 );
@@ -1163,25 +1159,17 @@ export function Messenger() {
               conversationId={String(cur.id)}
               refresh={msgs.length}
             />
-            <form
-              className="p-5 flex gap-3 border-t border-slate-100"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send();
-              }}
-            >
-              <input
-                aria-label="Message"
+            <div className="border-t border-slate-100 p-4">
+              <Composer
+                label="Message"
                 placeholder="Write a message…"
-                value={draft}
-                maxLength={10000}
-                onChange={(e) => setDraft(e.target.value)}
-                className="min-w-0 flex-1 rounded-full bg-slate-100 px-5 py-3"
+                value={draft.slice(0, 10000)}
+                onChange={setDraft}
+                onSend={send}
+                sending={sending}
+                sendLabel="Send message"
               />
-              <button disabled={sending || !draft.trim()} aria-label="Send message" className="text-link p-3">
-                <Ic n="send" s={24} />
-              </button>
-            </form>
+            </div>
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
