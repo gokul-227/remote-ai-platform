@@ -214,6 +214,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const shown = iss.filter((i) =>
     (i.t + i.as + i.ep + i.type + i.labels.join(" ")).toLowerCase().includes(q.toLowerCase()),
   );
+  const [activityTab, setActivityTab] = useState<"Comments" | "History">("Comments");
+  const activityQ = useApi<any[]>(openId && pid ? `/projects/${pid}/activity` : null, { limit: 200 });
   const open = iss.find((i) => i.id === openId) || null;
   const issueBox = useRef<HTMLDivElement>(null);
   useDialogFocus(issueBox, !!open, () => setOpenId(null));
@@ -487,7 +489,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 {done}/{iss.length} done
               </span>
             </div>
-            <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-4">
+            <div className="rap-board mt-4">
               {COLS.map((c) => {
                 const col = shown.filter((i) => i.st === c[0]);
                 return (
@@ -505,7 +507,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     }}
                     className={cx("rounded-lg bg-slate-100 p-2 transition", over === c[0] && "ring-2 ring-brand")}
                   >
-                    <p className="px-2 py-2 text-xs font-bold text-slate-600">
+                    <p className="rap-board-head px-2 py-2 text-xs font-bold uppercase text-slate-600">
                       {c[1]} <span className="ml-1 font-normal">{col.length}</span>
                     </p>
                     {col.map((i) => (
@@ -718,6 +720,47 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               })}
               {!iss.length && <p className="text-sm text-slate-500">No tasks yet.</p>}
             </Card>
+            {/* Reports (inventory gap 9): velocity per sprint from existing sprint and task data. */}
+            <Card c="md:col-span-4 rounded-lg">
+              <p className="mb-1 font-semibold">Sprint velocity</p>
+              <p className="mb-3 text-xs text-slate-500">Estimated hours completed in each sprint.</p>
+              {(() => {
+                const sprints = (Array.isArray(sprintsQ.data) ? sprintsQ.data : []).slice(-8);
+                const rows = sprints.map((sp: any) => {
+                  const its = iss.filter((i) => i.sprintId === sp.id);
+                  const done = its.filter((i) => i.st === "done").reduce((a, i) => a + (Number(i.sp) || 0), 0);
+                  const total = its.reduce((a, i) => a + (Number(i.sp) || 0), 0);
+                  return { id: sp.id, name: sp.name, done, total, status: sp.status };
+                });
+                const max = Math.max(1, ...rows.map((r) => r.total));
+                return rows.length ? (
+                  <ul className="flex h-40 items-end gap-3" aria-label="Sprint velocity">
+                    {rows.map((r) => (
+                      <li key={r.id} className="flex flex-1 flex-col items-center gap-1 text-xs">
+                        <span className="tabular-nums">
+                          {r.done}/{r.total}h
+                        </span>
+                        <span className="relative w-full max-w-12 flex-1">
+                          <span
+                            className="absolute bottom-0 w-full rounded-t bg-slate-200"
+                            style={{ height: `${(r.total / max) * 100}%` }}
+                          />
+                          <span
+                            className="absolute bottom-0 w-full rounded-t bg-brand"
+                            style={{ height: `${(r.done / max) * 100}%` }}
+                          />
+                        </span>
+                        <span className="w-full truncate text-center text-slate-500" title={r.name}>
+                          {r.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-slate-500">Create a sprint in the backlog to see velocity.</p>
+                );
+              })()}
+            </Card>
           </div>
         )}
 
@@ -809,17 +852,14 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </div>
 
       {open && (
-        <div
-          className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-6"
-          onClick={() => setOpenId(null)}
-        >
+        <div className="fixed inset-0 z-[90] flex justify-end bg-black/50" onClick={() => setOpenId(null)}>
           <div
             ref={issueBox}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={open.t}
-            className="w-full max-w-4xl rounded-lg bg-surface shadow-2xl"
+            className="rap-issue-drawer h-full w-full max-w-3xl overflow-y-auto bg-surface shadow-menu"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200 p-4">
@@ -843,43 +883,87 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">
                   {open.d || "No description."}
                 </p>
-                <p className="mt-5 font-semibold">Activity</p>
-                <form
-                  className="mt-2 flex gap-3"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!comment.trim()) return;
-                    act(async () => {
-                      await api.post(`/projects/tasks/${open.id}/comments`, { content: comment.trim() });
-                      setComment("");
-                    });
-                  }}
-                >
-                  <Av name={user.full_name || "You"} s={32} />
-                  <input
-                    aria-label="Add a comment"
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Add a comment..."
-                    className="h-10 flex-1 rounded border border-slate-300 px-3 text-sm outline-none"
-                  />
-                </form>
-                {(d?.comments ?? [])
-                  .filter((c: any) => c.task_id === open.id)
-                  .slice()
-                  .reverse()
-                  .map((c: any) => (
-                    <div key={c.id} className="mt-4 flex gap-3 text-sm">
-                      <Av name={name(c.author_id)} s={32} />
-                      <div>
-                        <p>
-                          <b>{name(c.author_id)}</b>{" "}
-                          <span className="text-xs text-slate-500">{new Date(c.created_at).toLocaleString()}</span>
-                        </p>
-                        <p className="whitespace-pre-line text-slate-700">{c.content}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="mt-5 flex items-center gap-3">
+                  <p className="font-semibold">Activity</p>
+                  <div role="tablist" aria-label="Activity" className="rap-segmented">
+                    {(["Comments", "History"] as const).map((t) => (
+                      <button key={t} role="tab" aria-selected={activityTab === t} onClick={() => setActivityTab(t)}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {activityTab === "History" ? (
+                  <ul className="mt-3 space-y-3 text-sm">
+                    {(Array.isArray(activityQ.data) ? activityQ.data : [])
+                      .filter(
+                        (a: any) =>
+                          a.payload?.task_id === open.id ||
+                          (a.action === "TASK_CREATED" && a.payload?.title === open.t),
+                      )
+                      .map((a: any) => (
+                        <li key={a.id} className="flex gap-3">
+                          <Av name={name(a.actor_id)} s={28} />
+                          <p>
+                            <b>{name(a.actor_id)}</b>{" "}
+                            {a.action === "TASK_CREATED"
+                              ? "created this item"
+                              : a.action === "TASK_COMMENTED"
+                                ? "commented"
+                                : a.action === "TASK_DEPENDENCY_ADDED"
+                                  ? "linked a prerequisite"
+                                  : `changed ${
+                                      Object.keys(a.payload || {})
+                                        .filter((k) => k !== "task_id")
+                                        .map((k) => k.replace(/_/g, " "))
+                                        .join(", ") || "details"
+                                    }`}{" "}
+                            <span className="text-xs text-slate-500">{new Date(a.created_at).toLocaleString()}</span>
+                          </p>
+                        </li>
+                      ))}
+                    {activityQ.loading && <li className="text-slate-500">Loading history…</li>}
+                  </ul>
+                ) : (
+                  <>
+                    <form
+                      className="mt-2 flex gap-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!comment.trim()) return;
+                        act(async () => {
+                          await api.post(`/projects/tasks/${open.id}/comments`, { content: comment.trim() });
+                          setComment("");
+                        });
+                      }}
+                    >
+                      <Av name={user.full_name || "You"} s={32} />
+                      <input
+                        aria-label="Add a comment"
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        placeholder="Add a comment..."
+                        className="h-10 flex-1 rounded border border-slate-300 px-3 text-sm outline-none"
+                      />
+                    </form>
+                    {(d?.comments ?? [])
+                      .filter((c: any) => c.task_id === open.id)
+                      .slice()
+                      .reverse()
+                      .map((c: any) => (
+                        <div key={c.id} className="mt-4 flex gap-3 text-sm">
+                          <Av name={name(c.author_id)} s={32} />
+                          <div>
+                            <p>
+                              <b>{name(c.author_id)}</b>{" "}
+                              <span className="text-xs text-slate-500">{new Date(c.created_at).toLocaleString()}</span>
+                            </p>
+                            <p className="whitespace-pre-line text-slate-700">{c.content}</p>
+                          </div>
+                        </div>
+                      ))}
+                  </>
+                )}
               </div>
               <div>
                 <select

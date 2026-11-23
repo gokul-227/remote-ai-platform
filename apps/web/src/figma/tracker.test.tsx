@@ -1,0 +1,38 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+const get = vi.fn();
+vi.mock("@/lib/api", () => ({
+  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: vi.fn() },
+  extractErrorMessage: () => "Request failed",
+}));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
+import { Applications } from "./rap_home";
+
+const app = (id: string, status: string) => ({
+  application: { id, status, cover_note: "" },
+  job: { id: `j${id}`, title: `Role ${id}`, company_name: "Acme" },
+});
+
+describe("job tracker", () => {
+  it("shows saved jobs and each application stage behind counted pills", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === "/applications/me"
+            ? [app("1", "INVITED"), app("2", "SUBMITTED"), app("3", "SHORTLISTED"), app("4", "REJECTED")]
+            : [{ id: "s1", title: "Saved role", company_name: "Beta" }],
+        headers: {},
+      }),
+    );
+    render(<Applications />);
+    // Pending invitations come first so the next step is visible.
+    expect(await screen.findByText("Role 1")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "In progress 1" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Interview 1" }));
+    expect(screen.getByText("Role 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Archived 1" }));
+    expect(screen.getByText("Role 4")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Saved 1" }));
+    expect(await screen.findByText("Saved role")).toBeInTheDocument();
+  });
+});

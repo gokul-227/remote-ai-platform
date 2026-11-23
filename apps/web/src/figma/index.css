@@ -1674,3 +1674,304 @@ html {
   background: transparent;
   border: 0;
 }
+
+.rap-sidebar .rap-home-side {
+  margin-bottom: 12px;
+}
+
+/* Office start page and editor chrome (Word/Excel/PowerPoint online pattern). */
+.rap-start-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.rap-start-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--rap-radius-lg);
+  text-align: left;
+  font-size: 14px;
+}
+.rap-start-tile:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-start-page {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface);
+  border: 1px solid var(--rap-border);
+  border-top: 6px solid var(--rap-chart-1);
+  color: var(--rap-text-2);
+}
+.rap-start-sheet .rap-start-page {
+  border-top-color: var(--rap-chart-2);
+}
+.rap-start-slides .rap-start-page {
+  border-top-color: var(--rap-chart-3);
+}
+.rap-ribbon {
+  background: var(--rap-surface-subtle);
+  border-radius: var(--rap-radius-lg) var(--rap-radius-lg) 0 0;
+}
+.rap-ribbon > span.mx-1 {
+  height: 28px;
+}
+.rap-editor-bar input#doc-title {
+  font-size: 17px;
+}
+
+/* Files views. */
+.rap-segmented button[aria-checked="true"] {
+  background: var(--rap-surface);
+  color: var(--rap-primary-text);
+  box-shadow: var(--rap-shadow-1);
+}
+
+/* Browser: tab strip, top sites (Brave-style). */
+.rap-browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 6px 0;
+  background: var(--rap-surface-2);
+  overflow-x: auto;
+}
+.rap-browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 200px;
+  min-width: 120px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-browser-tab:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-browser-tab.active {
+  background: var(--rap-surface-subtle);
+  color: var(--rap-text);
+}
+.rap-browser-new {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+}
+.rap-browser-new:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-top-sites {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.rap-top-site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--rap-radius-lg);
+  min-width: 0;
+}
+.rap-top-site:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-top-site > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 24px;
+  font-weight: 700;
+}
+.rap-top-site small {
+  max-width: 100%;
+  color: var(--rap-text-2);
+}
+
+/* Meetings agenda: time column (Zoom-style). */
+.rap-meeting-time {
+  display: flex;
+  flex-direction: column;
+  width: 76px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-meeting-time b {
+  font-size: 15px;
+  color: var(--rap-text);
+}
+@media (max-width: 560px) {
+  .rap-meeting-time {
+    flex-direction: row;
+    gap: 6px;
+    width: 100%;
+  }
+}
+
+/* Contracts: vertical milestone stepper (Upwork-style). */
+.rap-stepper {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.rap-stepper::before {
+  content: "";
+  position: absolute;
+  left: 38px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--rap-border);
+}
+.rap-step {
+  position: relative;
+  background: var(--rap-surface);
+}
+.rap-step.is-paid,
+.rap-step.is-approved {
+  border-color: var(--rap-success-text);
+}
+
+/* Settings and billing as cards of rows; destructive actions in a red card. */
+.rap-billing > section,
+.rap-danger-card {
+  border: 1px solid var(--rap-border);
+  border-radius: var(--rap-radius-lg);
+  padding: 16px;
+  background: var(--rap-surface);
+}
+.rap-danger-card {
+  border-color: var(--rap-danger-border);
+}
+.rap-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.rap-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface-subtle);
+}
+.rap-stat > span:first-child {
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-stat b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.rap-meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rap-surface-3);
+  overflow: hidden;
+}
+.rap-meter i {
+  display: block;
+  height: 100%;
+  background: var(--rap-primary);
+}
+
+.rap-person-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+/* Jira-style board: fixed-width columns that scroll sideways, sticky headers. */
+.rap-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(272px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.rap-board > div {
+  min-height: 240px;
+}
+.rap-board-head {
+  position: sticky;
+  top: 0;
+  background: inherit;
+}
+.rap-issue-drawer {
+  border-left: 1px solid var(--rap-border);
+}
+
+/* Assistant: the floating button opens a right-side sheet (spec 4.13); full screen on phones. */
+.rap-dock-panel {
+  position: fixed;
+  top: var(--rap-topbar);
+  right: 0;
+  bottom: 0;
+  width: min(400px, 100vw);
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+  display: flex;
+  flex-direction: column;
+  z-index: 75;
+}
+.rap-dock-panel > :last-child {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 560px) {
+  .rap-dock-panel {
+    top: 0;
+    bottom: 62px;
+    width: 100vw;
+  }
+}
+
+/* Shared message composer (channels, chats, comments). */
+.rap-composer {
+  border: 1px solid var(--rap-border-strong);
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-surface);
+}
+.rap-composer:focus-within {
+  border-color: var(--rap-primary);
+  box-shadow: 0 0 0 1px var(--rap-primary);
+}
+
+.rap-channel-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--rap-border);
+}
+.rap-channel-tabs button {
+  padding: 6px 2px;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  border-bottom: 3px solid transparent;
+}
+.rap-channel-tabs button[aria-pressed="true"] {
+  color: var(--rap-primary-text);
+  border-color: var(--rap-primary);
+}

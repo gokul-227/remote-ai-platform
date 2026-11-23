@@ -215,9 +215,17 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
     </Page>
   );
 }
-export function Applications() {
-  /* Live */ const [tab, setTab] = useState("All");
+// One job tracker (spec gap 1): saved jobs and every application stage behind status pills.
+const TRACKER: Record<string, string[]> = {
+  "In progress": ["INVITED"],
+  Applied: ["SUBMITTED", "APPLIED", "REVIEWING"],
+  Interview: ["SHORTLISTED"],
+  Archived: ["WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
+};
+export function Applications({ initial }: { initial?: string } = {}) {
+  /* Live */ const [picked, setTab] = useState<string | null>(initial ?? null);
   const apps = useApi<any[]>("/applications/me", { limit: 100 });
+  const savedQ = useApi<any[]>("/saved-jobs", { limit: 100 });
   const rows = (apps.data ?? []).map((a: any) => ({
     id: a.application.id,
     jobId: a.job.id,
@@ -237,15 +245,11 @@ export function Applications() {
   const [selected, setSelected] = useState<any>(null);
   const [withdraw, setWithdraw] = useState<any>(null);
   const [err, setErr] = useState("");
-  const shown = rows.filter(
-    (x) =>
-      tab === "All" ||
-      (tab === "Invitations"
-        ? x.status === "INVITED"
-        : tab === "Archived"
-          ? ["WITHDRAWN", "REJECTED", "ACCEPTED"].includes(x.status)
-          : !["WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status)),
-  );
+  // Open on pending invitations when there are any, so the next step is in front.
+  const tab = picked ?? (rows.some((x) => x.status === "INVITED") ? "In progress" : "Applied");
+  const shown = rows.filter((x) => (TRACKER[tab] ?? []).includes(x.status));
+  const count = (t: string) =>
+    t === "Saved" ? (savedQ.data ?? []).length : rows.filter((x) => TRACKER[t].includes(x.status)).length;
   const act = async (fn: () => Promise<unknown>) => {
     setErr("");
     try {
@@ -256,8 +260,24 @@ export function Applications() {
     }
   };
   return (
-    <Page title="Your applications" sub="Every opportunity, with a clear next step">
-      <Tabs items={["All", "Active", "Invitations", "Archived"]} v={tab} set={setTab} />
+    <Page title="Job tracker" sub="Saved jobs and every application, with a clear next step">
+      <div role="tablist" aria-label="Job tracker" className="flex flex-wrap gap-2">
+        {["Saved", ...Object.keys(TRACKER)].map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cx(
+              "rounded-full border px-4 py-1.5 text-sm font-semibold",
+              tab === t ? "border-brand bg-brand-soft text-link" : "border-slate-300 text-slate-600 hover:bg-slate-50",
+            )}
+          >
+            {t} <span className="tabular-nums">{count(t)}</span>
+          </button>
+        ))}
+      </div>
+      {tab === "Saved" && <SavedList q={savedQ} />}
       {err && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {err}
@@ -416,11 +436,14 @@ export function Applications() {
   );
 }
 export function Saved() {
-  /* Live */ const q = useApi<any[]>("/saved-jobs", { limit: 100 });
+  return <Applications initial="Saved" />;
+}
+
+function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: () => void } }) {
   const rows = (q.data ?? []).map(toFigmaJob);
   return (
-    <Page title="Saved jobs" sub="Keep interesting opportunities together until you’re ready">
-      <div className="space-y-3">
+    <>
+      <div className="mt-4 space-y-3">
         {q.loading && (
           <Card>
             <p className="text-slate-500">Loading…</p>
@@ -449,7 +472,7 @@ export function Saved() {
         ))}
         {!q.loading && !rows.length && <Empty text="Your saved jobs will appear here" />}
       </div>
-    </Page>
+    </>
   );
 }
 
@@ -851,6 +874,17 @@ function AppearancePanel() {
   );
 }
 
+// Settings search (inventory gap 13): each section with the words people look for.
+const SETTINGS_KEYWORDS: Record<string, string> = {
+  Account: "name email profile",
+  Appearance: "theme dark mode light colours",
+  Billing: "plan invoices credits payment subscription",
+  Notifications: "email push alerts",
+  Privacy: "visibility open to work data export delete account",
+  Security: "sessions sign out devices",
+  "Connected accounts": "github apps integrations",
+};
+
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
   const [tab, setTab] = useState(() =>
@@ -862,6 +896,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [pub, setPub] = useState<boolean | null>(null);
   const [noProfile, setNoProfile] = useState(false);
+  const [find, setFind] = useState("");
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState("");
   const [notice, setNotice] = useState("");
@@ -890,8 +925,18 @@ export function Settings({ initial }: { initial?: string } = {}) {
     <Page title="Settings" sub="Manage your account and how your profile appears">
       <div className="grid gap-5 md:grid-cols-[180px_1fr]">
         <div>
-          {["Account", "Appearance", "Billing", "Notifications", "Privacy", "Security", "Connected accounts"].map(
-            (t) => (
+          <input
+            aria-label="Search settings"
+            placeholder="Search settings"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            className="mb-2 h-9 w-full rounded-full bg-slate-100 px-3 text-sm"
+          />
+          {Object.keys(SETTINGS_KEYWORDS)
+            .filter(
+              (t) => !find.trim() || `${t} ${SETTINGS_KEYWORDS[t]}`.toLowerCase().includes(find.trim().toLowerCase()),
+            )
+            .map((t) => (
               <button
                 key={t}
                 onClick={() => {
@@ -905,8 +950,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
               >
                 {t}
               </button>
-            ),
-          )}
+            ))}
         </div>
         <Card>
           {tab === "Connected accounts" ? (
@@ -1031,19 +1075,26 @@ export function Settings({ initial }: { initial?: string } = {}) {
                   >
                     Download my data
                   </Btn>
-                  {user?.role !== "ADMIN" && (
-                    <Btn
-                      v="gray"
-                      onClick={() => {
-                        setDelText("");
-                        setDelOpen(true);
-                      }}
-                    >
-                      Delete my account
-                    </Btn>
-                  )}
                 </div>
               </div>
+              {user?.role !== "ADMIN" && (
+                <div className="rap-danger-card mt-6">
+                  <h3>Delete account</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Permanently delete your account and everything in it. This can’t be undone.
+                  </p>
+                  <Btn
+                    v="danger"
+                    c="mt-3"
+                    onClick={() => {
+                      setDelText("");
+                      setDelOpen(true);
+                    }}
+                  >
+                    Delete my account
+                  </Btn>
+                </div>
+              )}
               <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Delete your account?">
                 <p className="text-sm text-slate-600">
                   This permanently deletes your account, profile, resume, applications, posts and messages you sent. It
