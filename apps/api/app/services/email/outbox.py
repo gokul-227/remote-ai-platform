@@ -40,7 +40,7 @@ def email_enabled() -> bool:
 
 
 # Brand palette (tools/brand/tokens.json, Figma Enterprise Brand Identity).
-_BLUE, _NAVY, _CHARCOAL, _MIST, _MUTED = "#175CD3", "#102A43", "#1F2937", "#F5F8FC", "#526579"
+_BLUE, _NAVY, _CHARCOAL, _MIST, _MUTED = "#0866FF", "#102A43", "#1F2937", "#F5F8FC", "#526579"
 _FONT = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
