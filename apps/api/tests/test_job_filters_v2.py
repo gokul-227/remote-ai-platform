@@ -22,8 +22,8 @@ def test_benefits_classifier_is_conservative():
         "25 days paid vacation, a learning budget and a 4-day week."
     )
     assert d.benefits(text) == [
-        "health_insurance", "dental", "retirement", "equity", "paid_time_off",
-        "learning_budget", "four_day_week",
+        "medical", "dental", "retirement", "equity", "paid_time_off",
+        "learning", "four_day_week",
     ]  # fmt: skip
     assert d.benefits("Great perks and an amazing culture!") == []
 
@@ -63,7 +63,7 @@ def test_prepare_marks_derived_fields_and_annualises_pay():
     out = prepare_for_storage([job])[0]
     assert (out.salary_min_yearly, out.salary_max_yearly) == (83200, 124800)
     assert out.city == "Berlin"
-    assert out.benefits == ["health_insurance", "equity"]
+    assert out.benefits == ["medical", "equity"]
     assert "country_code" not in out.derived_fields
     assert {"city", "benefits", "seniority", "visa_sponsorship"} <= set(out.derived_fields)
 
@@ -81,7 +81,7 @@ async def _seed() -> dict[str, uuid.UUID]:
         "py": dict(title="Senior Python Engineer", company_name="Acme", workplace_type="remote",  # noqa: C408
                    city="Berlin", country_code="DE", salary_min=90000, salary_max=120000,
                    salary_period="year", currency="EUR", salary_min_yearly=90000,
-                   salary_max_yearly=120000, benefits=["health_insurance", "equity"],
+                   salary_max_yearly=120000, benefits=["medical", "equity"],
                    source="DIRECT", applicant_count=3, posted_at=now - timedelta(hours=2)),
         "flag": dict(title="Support Agent", company_name="Delta", workplace_type=None,  # noqa: C408
                      is_remote=True, source="REMOTEOK", applicant_count=50,
@@ -139,7 +139,7 @@ async def test_new_filters(client: AsyncClient):
     res = await client.get("/api/v1/jobs", params=EVERY + [("city", "Berlin")])
     job = res.json()[0]
     assert job["salary_max_yearly"] == 120000
-    assert job["benefits"] == ["health_insurance", "equity"]
+    assert job["benefits"] == ["medical", "equity"]
     assert job["applicant_count"] == 3
 
 

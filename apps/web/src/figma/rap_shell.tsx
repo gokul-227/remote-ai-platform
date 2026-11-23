@@ -223,6 +223,17 @@ const MENU_TITLES: Record<string, string> = {
   create: "Create",
   all: "All features",
 };
+// Home rail shortcuts to the most used screens in other sections.
+const SHORTCUTS: NavItem[] = [
+  ["recs", "AI-matched jobs", "spark"],
+  ["freelancework", "AI-matched work", "spark"],
+  ["channels", "Channels", "inbox"],
+  ["groups", "Communities", "globe"],
+  ["meetings", "Meetings", "calendar"],
+  ["projects", "Project boards", "board"],
+  ["files", "Files", "inbox"],
+  ["docs", "Documents", "file"],
+];
 // Quick "create" actions in the top bar, so the main features are one click away.
 const CREATE: NavItem[] = [
   ["feed", "Post an update", "edit"],
@@ -493,7 +504,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         role={drawer ? "dialog" : undefined}
         aria-modal={drawer ? true : undefined}
         aria-label={drawer ? "Menu" : undefined}
-        className={cx("rap-sidebar", home && !drawer && "rap-sidebar-home", drawer && "open")}
+        className={cx("rap-sidebar", drawer && "open")}
       >
         {drawer && (
           <nav className="rap-drawer-sections" aria-label="Sections">
@@ -514,11 +525,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             ))}
           </nav>
         )}
-        {home && !drawer ? (
-          <ProfileCard go={go} name={me} />
-        ) : (
+        {/* One rail everywhere (spec L1): Home adds the identity card and shortcuts above the same nav. */}
+        {home && !drawer && <ProfileCard go={go} name={me} />}
+        {
           <>
-            <div className="rap-section-head">
+            <div className={cx("rap-section-head", home && !drawer && "sr-only")}>
               <span className="rap-area-icon">
                 <Ic n={catalog[section]?.icon ?? "layers"} s={20} />
               </span>
@@ -528,7 +539,10 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               </div>
             </div>
             <nav aria-label={`${section} navigation`} className="rap-section-nav">
-              {(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]).map((g) => (
+              {[
+                ...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]),
+                ...(home ? [{ label: "Shortcuts", items: SHORTCUTS }] : []),
+              ].map((g) => (
                 <div key={g.label || section} className="rap-tree-group">
                   {g.label && <h4>{g.label}</h4>}
                   {nav(g.items)}
@@ -536,7 +550,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               ))}
             </nav>
           </>
-        )}
+        }
         {!user && (
           <div className="rap-guest-cta">
             <p>Join to apply, message and hire.</p>
@@ -810,31 +824,6 @@ function ProfileCard({ go, name }: { go: (route: string) => void; name: string }
           {stat("Saved jobs", saved.data?.length, "saved")}
           {stat("Applications", apps.data?.length, "applications")}
         </div>
-      </section>
-      <section className="rap-profile-card rap-quick">
-        <h3>Quick access</h3>
-        {(
-          [
-            ["feed", "Feed", "list"],
-            ["recs", "AI-matched jobs", "spark"],
-            ["freelancework", "AI-matched work", "spark"],
-            ["messenger", "Chats", "chat"],
-            ["channels", "Channels", "inbox"],
-            ["groups", "Communities", "globe"],
-            ["meetings", "Meetings", "calendar"],
-            ["projects", "Project boards", "board"],
-            ["files", "Files", "inbox"],
-            ["docs", "Documents", "file"],
-            ["assistant", "AI assistant", "spark"],
-          ] as const
-        ).map(([r, l, i]) => (
-          <button key={r} className="rap-nav" onClick={() => go(r)}>
-            <span className="rap-nav-icon">
-              <Ic n={i} s={20} />
-            </span>
-            <span>{l}</span>
-          </button>
-        ))}
       </section>
     </div>
   );
