@@ -1796,9 +1796,9 @@ paths:
             items:
               type: string
           - type: 'null'
-          description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+          description: medical, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning, equipment, flexible_hours, four_day_week, wellness, relocation
           title: Benefits
-        description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+        description: medical, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning, equipment, flexible_hours, four_day_week, wellness, relocation
       - name: easy_apply
         in: query
         required: false
@@ -2299,9 +2299,9 @@ paths:
             items:
               type: string
           - type: 'null'
-          description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+          description: medical, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning, equipment, flexible_hours, four_day_week, wellness, relocation
           title: Benefits
-        description: health_insurance, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning_budget, home_office_budget, flexible_hours, four_day_week, wellness, relocation
+        description: medical, dental, vision, retirement, equity, bonus, paid_time_off, parental_leave, learning, equipment, flexible_hours, four_day_week, wellness, relocation
       - name: easy_apply
         in: query
         required: false
