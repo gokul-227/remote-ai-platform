@@ -79,7 +79,7 @@ features:
     name: Community
     personas: [professional, organisation]
     screens: [home, feed, groups, group]
-    api: [social, groups]
+    api: [social, social.admin, groups]
     uses: []
   - id: contracts
     icon: concepts/file-signature
