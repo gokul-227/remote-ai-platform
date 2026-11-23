@@ -160,7 +160,9 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
   );
 
   useEffect(() => {
-    load(true);
+    // Start after mounting and cancel a pending start when identity changes.
+    const start = window.setTimeout(() => void load(true), 0);
+    return () => window.clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
