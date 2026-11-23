@@ -4,6 +4,11 @@ import { formatPay, safeHref, toFigmaJob, type ApiJob } from "./live";
 const job = (over: Partial<ApiJob>): ApiJob => ({ id: "1", title: "Role", ...over });
 
 describe("formatPay", () => {
+  it("drops a yearly period that cannot be a salary (sources mislabel hourly rates)", () => {
+    expect(formatPay(job({ salary_min: 83, salary_max: 105, salary_period: "year", currency: "USD" }))).toBe(
+      "$83 - $105",
+    );
+  });
   it("uses the period the source states", () => {
     expect(formatPay(job({ salary_min: 70000, salary_max: 80000, salary_period: "year", currency: "USD" }))).toBe(
       "$70K - $80K/yr",
