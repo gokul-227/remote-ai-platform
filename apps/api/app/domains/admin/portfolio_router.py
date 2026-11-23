@@ -39,27 +39,50 @@ async def operations_summary(
     async def count(stmt: Any) -> int:
         return int(await db.scalar(stmt) or 0)
 
-    open_tasks = select(func.count()).select_from(ProjectTask).join(Project).where(
-        Project.is_deleted.is_(False), func.lower(ProjectTask.status).not_in(DONE)
+    open_tasks = (
+        select(func.count())
+        .select_from(ProjectTask)
+        .join(Project)
+        .where(Project.is_deleted.is_(False), func.lower(ProjectTask.status).not_in(DONE))
     )
     return {
         "measured_at": now,
-        "projects_by_status": dict((await db.execute(
-            select(Project.status, func.count()).where(Project.is_deleted.is_(False)).group_by(Project.status)
-        )).all()),
+        "projects_by_status": dict(
+            (
+                await db.execute(
+                    select(Project.status, func.count())
+                    .where(Project.is_deleted.is_(False))
+                    .group_by(Project.status)
+                )
+            ).all()
+        ),
         "open_tasks": await count(open_tasks),
         "overdue_tasks": await count(open_tasks.where(ProjectTask.deadline < now)),
-        "documents_by_kind": dict((await db.execute(
-            select(Document.kind, func.count()).where(Document.is_deleted.is_(False)).group_by(Document.kind)
-        )).all()),
-        "upcoming_meetings": await count(select(func.count()).select_from(Meeting).where(
-            Meeting.status == "SCHEDULED", Meeting.starts_at >= now
-        )),
-        "support_active": await count(select(func.count()).select_from(SupportTicket).where(
-            SupportTicket.status.not_in(("RESOLVED", "CLOSED"))
-        )),
-        "email_pending": await count(select(func.count()).select_from(EmailOutbox).where(EmailOutbox.status == "PENDING")),
-        "email_dead": await count(select(func.count()).select_from(EmailOutbox).where(EmailOutbox.status == "DEAD")),
+        "documents_by_kind": dict(
+            (
+                await db.execute(
+                    select(Document.kind, func.count())
+                    .where(Document.is_deleted.is_(False))
+                    .group_by(Document.kind)
+                )
+            ).all()
+        ),
+        "upcoming_meetings": await count(
+            select(func.count())
+            .select_from(Meeting)
+            .where(Meeting.status == "SCHEDULED", Meeting.starts_at >= now)
+        ),
+        "support_active": await count(
+            select(func.count())
+            .select_from(SupportTicket)
+            .where(SupportTicket.status.not_in(("RESOLVED", "CLOSED")))
+        ),
+        "email_pending": await count(
+            select(func.count()).select_from(EmailOutbox).where(EmailOutbox.status == "PENDING")
+        ),
+        "email_dead": await count(
+            select(func.count()).select_from(EmailOutbox).where(EmailOutbox.status == "DEAD")
+        ),
     }
 
 
@@ -78,21 +101,45 @@ async def project_portfolio(
         filters.append(Project.title.icontains(query.strip(), autoescape=True))
     if project_status:
         filters.append(Project.status == project_status)
-    response.headers["X-Total-Count"] = str(await db.scalar(
-        select(func.count()).select_from(Project).where(*filters)
-    ) or 0)
-    rows = (await db.execute(
-        select(Project, CompanyProfile.name).join(CompanyProfile, Project.company_id == CompanyProfile.id)
-        .where(*filters).order_by(Project.created_at.desc(), Project.id).offset(skip).limit(limit)
-    )).all()
+    response.headers["X-Total-Count"] = str(
+        await db.scalar(select(func.count()).select_from(Project).where(*filters)) or 0
+    )
+    rows = (
+        await db.execute(
+            select(Project, CompanyProfile.name)
+            .join(CompanyProfile, Project.company_id == CompanyProfile.id)
+            .where(*filters)
+            .order_by(Project.created_at.desc(), Project.id)
+            .offset(skip)
+            .limit(limit)
+        )
+    ).all()
     ids = [p.id for p, _ in rows]
-    counts = dict((await db.execute(
-        select(ProjectTask.project_id, func.count()).where(ProjectTask.project_id.in_(ids)).group_by(ProjectTask.project_id)
-    )).all()) if ids else {}
-    return [{
-        "id": p.id, "title": p.title, "organisation": name, "status": p.status,
-        "contract_id": p.contract_id, "task_count": counts.get(p.id, 0), "created_at": p.created_at,
-    } for p, name in rows]
+    counts = (
+        dict(
+            (
+                await db.execute(
+                    select(ProjectTask.project_id, func.count())
+                    .where(ProjectTask.project_id.in_(ids))
+                    .group_by(ProjectTask.project_id)
+                )
+            ).all()
+        )
+        if ids
+        else {}
+    )
+    return [
+        {
+            "id": p.id,
+            "title": p.title,
+            "organisation": name,
+            "status": p.status,
+            "contract_id": p.contract_id,
+            "task_count": counts.get(p.id, 0),
+            "created_at": p.created_at,
+        }
+        for p, name in rows
+    ]
 
 
 class ProjectOperationsUpdate(BaseModel):
@@ -104,12 +151,18 @@ class ProjectOperationsUpdate(BaseModel):
 
 @router.patch("/projects/{project_id}/status")
 async def project_status_update(
-    project_id: uuid.UUID, body: ProjectOperationsUpdate, request: Request,
-    admin: User = Depends(staff), db: AsyncSession = Depends(get_db),
+    project_id: uuid.UUID,
+    body: ProjectOperationsUpdate,
+    request: Request,
+    admin: User = Depends(staff),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    project = await db.scalar(select(Project).where(
-        Project.id == project_id, Project.is_deleted.is_(False)
-    ).with_for_update().execution_options(populate_existing=True))
+    project = await db.scalar(
+        select(Project)
+        .where(Project.id == project_id, Project.is_deleted.is_(False))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if project is None:
         raise HTTPException(404, "Project not found")
     if project.status == body.status:
@@ -117,22 +170,39 @@ async def project_status_update(
     if project.status != body.expected_status:
         raise HTTPException(409, "The project changed. Refresh before trying again.")
     if body.status == "CANCELLED":
-        signed = await db.scalar(select(Contract.id).where(
-            or_(Contract.id == project.contract_id, Contract.project_id == project.id),
-            Contract.is_deleted.is_(False),
-            or_(
-                Contract.status.in_(("OFFERED", "SIGNED", "ACTIVE", "DISPUTED")),
-                # A first signature freezes terms even while the contract is DRAFT.
-                Contract.status.not_in(TERMINAL_CONTRACT_STATUSES)
-                & or_(Contract.client_signed_at.is_not(None), Contract.worker_signed_at.is_not(None)),
-            ),
-        ).limit(1))
+        signed = await db.scalar(
+            select(Contract.id)
+            .where(
+                or_(Contract.id == project.contract_id, Contract.project_id == project.id),
+                Contract.is_deleted.is_(False),
+                or_(
+                    Contract.status.in_(("OFFERED", "SIGNED", "ACTIVE", "DISPUTED")),
+                    # A first signature freezes terms even while the contract is DRAFT.
+                    Contract.status.not_in(TERMINAL_CONTRACT_STATUSES)
+                    & or_(
+                        Contract.client_signed_at.is_not(None),
+                        Contract.worker_signed_at.is_not(None),
+                    ),
+                ),
+            )
+            .limit(1)
+        )
         if signed:
-            raise HTTPException(409, "Resolve the linked contract through its lifecycle before cancelling this project.")
+            raise HTTPException(
+                409,
+                "Resolve the linked contract through its lifecycle before cancelling this project.",
+            )
     previous = project.status
     project.status = body.status
-    await record_audit_event(db, actor_id=admin.id, actor_role="ADMIN", action="admin.project.status",
-                             resource_type="project", resource_id=str(project.id), request=request,
-                             payload={"from": previous, "to": body.status, "reason": body.reason})
+    await record_audit_event(
+        db,
+        actor_id=admin.id,
+        actor_role="ADMIN",
+        action="admin.project.status",
+        resource_type="project",
+        resource_id=str(project.id),
+        request=request,
+        payload={"from": previous, "to": body.status, "reason": body.reason},
+    )
     await db.commit()
     return {"id": project.id, "status": project.status}

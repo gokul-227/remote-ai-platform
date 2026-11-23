@@ -22,6 +22,7 @@ from app.domains.assistant.models import AssistantAction
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.contracts.models import Contract
+from app.domains.jobs.repository import live_job_conditions
 
 router = APIRouter(tags=["Admin Operations"])
 staff = require_role(UserRole.ADMIN)
@@ -258,7 +259,7 @@ async def platform_usage(
         (
             await db.execute(
                 select(JobPost.source, func.count())
-                .where(JobPost.is_deleted.is_(False), JobPost.expired_at.is_(None))
+                .where(*live_job_conditions())
                 .group_by(JobPost.source)
             )
         )

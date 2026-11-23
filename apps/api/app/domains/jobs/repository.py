@@ -63,6 +63,23 @@ def slugify(text: str) -> str:
     return slug[:200]
 
 
+def live_job_conditions() -> list[Any]:
+    """What "live job" means everywhere (listings, staff console, /rap kpis, the
+    daily digest): active, not deleted, not expired and, for imported jobs, posted
+    within JOB_RETENTION_DAYS. Older imported jobs are deleted nightly."""
+    cutoff = datetime.now(UTC) - timedelta(days=settings.JOB_RETENTION_DAYS)
+    return [
+        JobPost.is_active,
+        ~JobPost.is_deleted,
+        JobPost.expired_at.is_(None),
+        or_(
+            JobPost.company_id.is_not(None),
+            JobPost.posted_at.is_(None),
+            JobPost.posted_at >= cutoff,
+        ),
+    ]
+
+
 class JobRepository:
     def __init__(self, db: AsyncSession):
         self.db = db

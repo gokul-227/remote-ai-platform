@@ -373,6 +373,7 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
     from app.domains.auth.models import User
     from app.domains.billing.models import Invoice, Purchase, Subscription
     from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import live_job_conditions
     from app.domains.tasks.models import TaskRun
     from app.domains.tasks.service import TASK_IMPORT_SOURCE
 
@@ -392,7 +393,7 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
             select(func.count()).select_from(User).where(User.created_at >= since)
         ),
         "jobs live": await count(
-            select(func.count()).select_from(JobPost).where(JobPost.is_active.is_(True))
+            select(func.count()).select_from(JobPost).where(*live_job_conditions())
         ),
         "imports ok (24 h)": await count(
             select(func.count())
