@@ -21,7 +21,7 @@ SHA=$(git rev-parse HEAD)
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
-DSN=$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)
+DSN="${WEB_SENTRY_DSN:-$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)}"
 args=(--platform linux/arm64
   --build-arg "GIT_SHA=$SHA" --build-arg NEXT_PUBLIC_DEPLOY_ENV=production
   --build-arg "NEXT_PUBLIC_AUTH_PROVIDER=${AUTH_PROVIDER:-workos}"
