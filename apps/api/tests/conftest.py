@@ -63,6 +63,17 @@ app.include_router(test_auth_router)
 
 
 @pytest.fixture(autouse=True)
+def instant_import_retries(monkeypatch):
+    """Importer retry/backoff waits take no time in tests."""
+    from app.domains.jobs.aggregators import base as aggregator_base
+
+    async def instant(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(aggregator_base, "_sleep", instant)
+
+
+@pytest.fixture(autouse=True)
 def supabase_test_keys(monkeypatch):
     """Verify tokens with the test key instead of Supabase's JWKS."""
     from app.core.config import settings

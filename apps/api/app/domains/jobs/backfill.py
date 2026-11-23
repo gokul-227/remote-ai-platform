@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.jobs.derive import DERIVE_VERSION, derive_fields, filter_columns
+from app.domains.jobs.derive import DERIVE_VERSION, STATED_FIELDS, derive_fields, filter_columns
 from app.domains.jobs.models import JobPost
 
 
@@ -50,15 +50,18 @@ async def backfill_filters(
                 salary_period=job.salary_period,
                 currency=job.currency,
                 source=job.source,
+                # Values a source stated (not in derived_fields) are kept; derived
+                # ones are recomputed with the current rules.
                 stated={
-                    "workplace_type": job.workplace_type,
-                    "seniority": job.seniority,
-                    "country_code": job.country_code,
-                    "industry": job.industry,
-                    "job_function": job.job_function,
-                    "visa_sponsorship": job.visa_sponsorship,
-                    "language": job.language,
-                },
+                    k: getattr(job, k)
+                    for k in STATED_FIELDS
+                    if job.derived_fields is not None and k not in job.derived_fields
+                }
+                if job.derived_version and job.derived_version >= 2
+                # Rows from rules v1 did not record provenance: workplace and
+                # country are often source-stated and kept; the text-only fields are
+                # recomputed (same rules) and so marked derived. Re-imports restate.
+                else {"workplace_type": job.workplace_type, "country_code": job.country_code},
             )
             # updated_at kept: a backfill is not a content change (sitemap lastmod).
             values: dict[str, Any] = {

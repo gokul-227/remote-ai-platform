@@ -57,6 +57,16 @@ class JobFilterFields(BaseModel):
     job_function: str | None = None
     visa_sponsorship: bool | None = None
     language: str | None = None
+    city: str | None = Field(default=None, max_length=80)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    # Pay annualised in the posting's own currency (derive.yearly); set on import.
+    salary_min_yearly: float | None = None
+    salary_max_yearly: float | None = None
+    # Benefit codes (derive.BENEFITS); None = not stated by the source.
+    benefits: list[str] | None = None
+    # Filter fields filled from text heuristics, not a structured source value.
+    derived_fields: list[str] | None = None
 
 
 class JobPostCreate(JobPostBase, JobFilterFields):
@@ -112,6 +122,8 @@ class JobPostResponse(JobPostBase, JobFilterFields):
     timeline: str | None = None
     remote_preference: str | None = None
     ai_analysis: dict[str, Any] | None = None
+    # Applications received through this platform (internal apply only).
+    applicant_count: int = 0
     # Paid, always-labelled placements on this job: "featured", "urgent".
     promotions: list[str] = []
 
@@ -147,6 +159,18 @@ class JobSearchQuery(BaseModel):
     visa_sponsorship: bool | None = None
     tz: int | None = None
     verified: bool | None = None
+    city: list[str] | None = None
+    title: list[str] | None = None
+    near_lat: float | None = None
+    near_lng: float | None = None
+    radius_km: float | None = None
+    min_salary_yearly: float | None = None
+    benefits: list[str] | None = None
+    easy_apply: bool | None = None
+    few_applicants: bool | None = None
+    in_network: bool | None = None
+    # Set by the router from the signed-in user (in_network filter/facet).
+    network_user_id: uuid.UUID | None = None
     sort: str = "recent"
     skip: int = 0
     limit: int = 20

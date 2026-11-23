@@ -76,7 +76,7 @@ describe("pricing page", () => {
 
   it("is honest: free core features, VAT note, labelled placements and terms links", () => {
     render(<PricingView catalog={catalog(true)} />);
-    expect(screen.getByText("Search, view and apply for jobs")).toBeInTheDocument();
+    expect(screen.getByText("Search and view jobs")).toBeInTheDocument();
     expect(screen.getByText(/final amount you pay, including any VAT/)).toBeInTheDocument();
     expect(screen.getByText(/always labelled as paid/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Paid services/ })).toHaveAttribute("href", "/terms#paid-services");

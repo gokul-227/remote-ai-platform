@@ -233,26 +233,12 @@ async def refund_unanswered_messages(db: AsyncSession) -> dict[str, int]:
     return {"refunded": refunded, "replied": replied}
 
 
-# ── AI credit packs (on top of the monthly allowance) ───────────────────────
+# ── AI credit packs (calls beyond the weekly allowance) ──────────────────────
 
 
-async def ai_allowance(db: AsyncSession, user_id: uuid.UUID, base: int) -> int:
-    """Monthly allowance x Premium multiplier, plus unused pack tokens and the
-    pack tokens already drawn this month."""
-    multiplier = max(await grants.max_value(db, user_id, "ai_allowance_multiplier"), 1)
-    packs = await grants.balance(db, user_id, "ai_tokens")
-    drawn = await grants.usage(db, user_id, "ai_pack_tokens")
-    return base * multiplier + packs + drawn
-
-
-async def draw_ai_packs(db: AsyncSession, user_id: uuid.UUID, base: int, used_this_month: int) -> int:
-    """Move usage beyond the monthly allowance onto pack tokens. Returns tokens drawn."""
-    multiplier = max(await grants.max_value(db, user_id, "ai_allowance_multiplier"), 1)
-    drawn = await grants.usage(db, user_id, "ai_pack_tokens")
-    overflow = used_this_month - base * multiplier - drawn
-    if overflow <= 0:
-        return 0
-    take = min(overflow, await grants.balance(db, user_id, "ai_tokens"))
+async def draw_ai_pack_tokens(db: AsyncSession, user_id: uuid.UUID, tokens: int) -> int:
+    """Take a pack-paid call's tokens from AI credit packs. Returns tokens drawn."""
+    take = min(tokens, await grants.balance(db, user_id, "ai_tokens"))
     if take <= 0:
         return 0
     await grants.consume(db, user_id, "ai_tokens", take)

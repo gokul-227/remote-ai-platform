@@ -16,6 +16,12 @@ const banned: [RegExp, string][] = [
   [/\b\d+(\.\d+)?\s?[KM]\+/, "unverified usage statistic"],
   [/SOC ?2|ISO ?27001/i, "unaudited certification claim"],
   [/guaranteed? (job|hire|placement|income)/i, "guaranteed outcome"],
+  // Owner decision (Nov 2026): applications beyond 30 a week and AI beyond one
+  // call a week are paid, so copy may not promise they are free.
+  [/applying[^.]*(is|are) (always free|never paid|free)\b/i, "claims applying is always free"],
+  [/(applications?|applying)[^.]*never (need|needs|require|requires) payment/i, "claims applying never needs payment"],
+  [/unlimited (free )?applications? for free|free unlimited applications?/i, "claims unlimited free applications"],
+  [/monthly AI allowance/i, "AI is one free call a week, not a monthly allowance"],
 ];
 
 describe("product copy", () => {

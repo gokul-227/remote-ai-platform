@@ -31,7 +31,8 @@ Return ONLY valid JSON.
 
 class JobEnricherAgent:
     def __init__(self, model_name: str | None = None):
-        self.ai = AIService(model=model_name)
+        # Enriching a posted job is platform work: it never uses the poster's AI calls.
+        self.ai = AIService(model=model_name, bill_user=False)
 
     async def enrich_job(self, title: str, description: str) -> dict[str, Any]:
         """Analyze job post and extract clean structured requirements."""

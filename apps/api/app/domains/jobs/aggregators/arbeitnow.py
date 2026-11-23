@@ -51,7 +51,7 @@ class ArbeitnowAggregator(BaseAggregator):
                     tags = item.get("tags", [])
                     skills = self.extract_skills(f"{title} {' '.join(tags)} {description}")
 
-                    job = JobPostCreate(
+                    job = self.build(
                         title=title,
                         description=description or title,
                         company_name=company,
@@ -65,7 +65,8 @@ class ArbeitnowAggregator(BaseAggregator):
                         source=self.source_name,
                         posted_at=parse_posted_at(item.get("created_at")),
                     )
-                    jobs.append(job)
+                    if job:
+                        jobs.append(job)
 
         except SourceFetchError:
             raise

@@ -2,10 +2,11 @@ import Link from "next/link";
 import { priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
 
 const FREE_FEATURES = [
-  "Search, view and apply for jobs",
+  "Search and view jobs",
+  "30 job applications a week (Premium: no limit, or add an Apply pack)",
   "Your profile, matches and job alerts",
   "Messaging with your connections",
-  "A monthly AI allowance for the assistant and profile tools",
+  "1 AI call a week for the assistant, resume and cover letters (Premium: 5 a week)",
   "20 proposals a month on freelance projects",
   "Posting jobs and reviewing applicants",
 ];
