@@ -11,7 +11,9 @@ import {
   SENIORITY,
   SORTS,
   WORKPLACE,
+  BENEFITS,
   activeCount,
+  filterEnabled,
   chips,
   clearAll,
   facetCount,
@@ -26,9 +28,9 @@ import {
 import { cx, Ic } from "./rap_kit";
 
 /**
- * Job search filters. Quick chips + "All filters" on every size; the full
- * panel is a sidebar on desktop (xl), a collapsible side panel on tablet
- * (md–xl) and a bottom sheet on phones (< md).
+ * Job search filters (reference spec L3): quick pills above a two-pane
+ * list/detail, and "All filters" opens the full set as a right-side drawer on
+ * tablet/desktop and a bottom sheet on phones. No permanent third column.
  */
 export function JobFilterChips({
   value,
@@ -80,7 +82,7 @@ export function JobFilterChips({
           aria-expanded={open}
           aria-controls="job-filters-panel"
           className={cx(
-            "flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold xl:hidden",
+            "flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold",
             n ? "border-brand bg-brand text-white" : "border-slate-400 text-slate-700 hover:bg-slate-50",
           )}
         >
@@ -140,6 +142,10 @@ export function ActiveChips({ value, onChange }: { value: Filters; onChange: (f:
       </li>
     </ul>
   );
+}
+
+function Soon() {
+  return <p className="text-xs text-slate-500">Coming soon: this filter needs data the job feed doesn’t carry yet.</p>;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -312,7 +318,7 @@ export function JobFilterPanel({
   const tz = localUtcOffset();
   return (
     <>
-      {open && <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={onClose} aria-hidden />}
+      {open && <div className="fixed inset-0 z-[70] bg-[var(--rap-scrim)]" onClick={onClose} aria-hidden />}
       <div
         id="job-filters-panel"
         ref={ref}
@@ -322,11 +328,10 @@ export function JobFilterPanel({
         data-open={open ? "true" : "false"}
         className={cx(
           open ? "flex" : "hidden",
-          "xl:flex",
           // phone: bottom sheet
-          "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-2xl outline-none",
-          // tablet: collapsible side panel; desktop: sidebar
-          "md:static md:z-auto md:max-h-none md:rounded-lg md:border md:border-slate-200 md:shadow-none",
+          "fixed inset-x-0 bottom-0 z-[71] max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-menu outline-none",
+          // tablet and desktop: right-side drawer
+          "md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[400px] md:rounded-none md:border-l md:border-slate-200",
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
@@ -339,7 +344,7 @@ export function JobFilterPanel({
             >
               Clear all
             </button>
-            <button type="button" onClick={onClose} aria-label="Close filters" className="p-1 xl:hidden">
+            <button type="button" onClick={onClose} aria-label="Close filters" className="p-1">
               <Ic n="x" s={18} />
             </button>
           </div>
@@ -450,6 +455,40 @@ export function JobFilterPanel({
               Verified companies only
             </label>
           </Section>
+          <Section title="Title">
+            {filterEnabled("title") ? (
+              <FacetPicker name="title" value={value} onChange={onChange} facets={facets} placeholder="Add a title" />
+            ) : (
+              <Soon />
+            )}
+          </Section>
+          <Section title="Applicants and network">
+            {(
+              [
+                ["few_applicants", "Under 10 applicants"],
+                ["in_network", "In your network"],
+              ] as const
+            ).map(([k, label]) => (
+              <label key={k} className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  disabled={!filterEnabled(k)}
+                  checked={value[k] === "true"}
+                  onChange={() => onChange(withValue(value, k, value[k] ? undefined : "true"))}
+                  className="h-6 w-6 shrink-0 accent-brand"
+                />
+                <span className="flex-1">{label}</span>
+                {!filterEnabled(k) && <span className="text-xs text-slate-500">Coming soon</span>}
+              </label>
+            ))}
+          </Section>
+          <Section title="Benefits">
+            {filterEnabled("benefits") ? (
+              <Checks name="benefits" options={BENEFITS} value={value} onChange={onChange} facets={facets} />
+            ) : (
+              <Soon />
+            )}
+          </Section>
           <Section title="Industry">
             <Checks name="industry" options={INDUSTRIES} value={value} onChange={onChange} facets={facets} />
           </Section>
@@ -537,7 +576,7 @@ export function JobFilterPanel({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white xl:hidden"
+            className="flex-1 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white"
           >
             Show {total != null ? total.toLocaleString() : ""} results
           </button>
