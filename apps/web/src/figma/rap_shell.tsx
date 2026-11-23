@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { displayName, isMember, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
+import { PeopleRail } from "./FeedCards";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
 // in use. Notifications, messages and the assistant live in the top bar and the
@@ -622,6 +623,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               <div className="rap-divider" />
             </>
           )}
+          {user && <PeopleRail />}
           <div className="flex items-center justify-between">
             <h3>Contacts</h3>
             <button aria-label="Find people" onClick={() => go("network")}>

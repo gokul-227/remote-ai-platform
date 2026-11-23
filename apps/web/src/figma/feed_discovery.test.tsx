@@ -17,13 +17,13 @@ describe("community feed discovery", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Next posts" }));
     await waitFor(() =>
-      expect(get).toHaveBeenLastCalledWith("/social/feed", {
+      expect(get).toHaveBeenCalledWith("/social/feed", {
         params: { page: 2, page_size: 20, q: "", order: "latest" },
       }),
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Feed audience" }), { target: { value: "public" } });
     await waitFor(() =>
-      expect(get).toHaveBeenLastCalledWith("/social/posts/public", {
+      expect(get).toHaveBeenCalledWith("/social/posts/public", {
         params: { page: 1, page_size: 20, q: "", order: "latest" },
       }),
     );
@@ -32,16 +32,45 @@ describe("community feed discovery", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Search posts" }));
     await waitFor(() =>
-      expect(get).toHaveBeenLastCalledWith("/social/posts/public", {
+      expect(get).toHaveBeenCalledWith("/social/posts/public", {
         params: { page: 1, page_size: 20, q: "100% remote", order: "latest" },
       }),
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Feed order" }), { target: { value: "most_liked" } });
     await waitFor(() =>
-      expect(get).toHaveBeenLastCalledWith("/social/posts/public", {
+      expect(get).toHaveBeenCalledWith("/social/posts/public", {
         params: { page: 1, page_size: 20, q: "100% remote", order: "most_liked" },
       }),
     );
+  });
+  it("never looks empty: a quiet network falls back to public posts, then the web stream", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === "/social/feed"
+            ? { posts: [], has_more: false }
+            : path === "/social/posts/public"
+              ? {
+                  posts: [
+                    {
+                      id: "p1",
+                      content: "Hello from a public post",
+                      author_id: "x",
+                      author: { full_name: "Grace Hopper" },
+                      like_count: 0,
+                      comment_count: 0,
+                    },
+                  ],
+                  has_more: false,
+                }
+              : [],
+        headers: {},
+      }),
+    );
+    render(<Feed />);
+    expect(await screen.findByText("Hello from a public post")).toBeInTheDocument();
+    expect(screen.getByText("Your feed is quiet")).toBeInTheDocument();
+    expect(screen.getAllByText("Grace Hopper").length).toBeGreaterThan(0);
   });
   it("reports an API failure and retries instead of showing a false empty feed", async () => {
     get.mockRejectedValueOnce(new Error("offline"));
