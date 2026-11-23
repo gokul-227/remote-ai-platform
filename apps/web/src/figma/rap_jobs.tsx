@@ -161,9 +161,9 @@ export function Jobs() {
   };
   const m = matchQ.data;
   return (
-    <div className="bg-[#F0F2F5]">
+    <div className="bg-slate-100">
       {engineer && <PreferenceBar />}
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-slate-200 bg-surface">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -193,7 +193,7 @@ export function Jobs() {
             <button
               type="button"
               onClick={saveSearch}
-              className="h-10 rounded-full border border-brand px-4 text-sm font-bold text-brand"
+              className="h-10 rounded-full border border-brand px-4 text-sm font-bold text-link"
             >
               Save this search
             </button>
@@ -222,7 +222,7 @@ export function Jobs() {
           />
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
-          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <section className="overflow-hidden rounded-lg border border-slate-200 bg-surface">
             <div className="border-b border-slate-200 p-4">
               <p className="text-lg font-bold">{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</p>
               <p className="text-sm text-slate-500">
@@ -251,7 +251,7 @@ export function Jobs() {
                 onClick={() => setSelId(j.id)}
                 className={cx(
                   "flex cursor-pointer gap-3 border-b border-slate-100 p-4 hover:bg-slate-50",
-                  sel?.id === j.id && "border-l-4 bg-[#F0F6FF]",
+                  sel?.id === j.id && "border-l-4 bg-brand-soft",
                 )}
                 style={sel?.id === j.id ? { borderLeftColor: BL } : {}}
               >
@@ -281,7 +281,7 @@ export function Jobs() {
                       {j.m != null && <Tag t="indigo">{j.m}% match</Tag>}
                       {j.easy && (
                         <span className="flex items-center gap-1 font-semibold">
-                          <Ic n="bolt" s={12} c="text-brand" />
+                          <Ic n="bolt" s={12} c="text-link" />
                           Easy Apply
                         </span>
                       )}
@@ -298,7 +298,7 @@ export function Jobs() {
                     }}
                     className="self-start p-1 text-slate-500"
                   >
-                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-brand" : ""} />
+                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
                   </button>
                 )}
               </div>
@@ -339,7 +339,7 @@ export function Jobs() {
           {sel && (
             <section
               aria-label="Job details"
-              className="mt-4 max-h-[calc(100vh-190px)] self-start overflow-y-auto rounded-lg border border-slate-200 bg-white lg:mt-0 lg:sticky lg:top-40 lg:block"
+              className="mt-4 max-h-[calc(100vh-190px)] self-start overflow-y-auto rounded-lg border border-slate-200 bg-surface lg:mt-0 lg:sticky lg:top-40 lg:block"
             >
               <div className="p-6">
                 <div className="flex items-start gap-4">
@@ -399,13 +399,13 @@ export function Jobs() {
                   )}
                 </div>
                 {engineer && (
-                  <div className="mt-5 rounded-xl border border-[#5B4BDB]/25 bg-[#F6F4FF] p-4">
+                  <div className="mt-5 rounded-xl border border-accent/25 bg-accent-soft p-4">
                     <div className="flex items-center justify-between">
-                      <p className="flex items-center gap-2 font-black text-[#5B4BDB]">
+                      <p className="flex items-center gap-2 font-black text-accent">
                         <Ic n="spark" s={18} />
                         How you match
                       </p>
-                      {m && <span className="text-2xl font-black text-[#5B4BDB]">{Math.round(m.overall_score)}%</span>}
+                      {m && <span className="text-2xl font-black text-accent">{Math.round(m.overall_score)}%</span>}
                     </div>
                     {m ? (
                       <>
@@ -421,7 +421,7 @@ export function Jobs() {
                                 <span>{l}</span>
                                 <span>{Math.round(Number(v))}%</span>
                               </div>
-                              <Bar v={Number(v)} c="bg-[#5B4BDB]" />
+                              <Bar v={Number(v)} c="bg-accent" />
                             </div>
                           ))}
                         </div>
@@ -665,7 +665,7 @@ export function Profile() {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
@@ -675,10 +675,10 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-48 bg-gradient-to-r from-[#031B4E] via-brand to-[#5B4BDB]" />
+            <div className="h-48 bg-gradient-to-r from-slate-900 via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
-                <div className="rounded-full border-4 border-white bg-white">
+                <div className="rounded-full border-4 border-white bg-surface">
                   <Av name={name} s={152} />
                 </div>
                 <button
@@ -694,7 +694,7 @@ export function Profile() {
                   <h1 className="text-2xl font-black">
                     {name}
                     {p.is_verified && (
-                      <span className="ml-1 rounded bg-brand-soft px-1.5 py-0.5 align-middle text-xs font-bold text-brand">
+                      <span className="ml-1 rounded bg-brand-soft px-1.5 py-0.5 align-middle text-xs font-bold text-link">
                         Verified
                       </span>
                     )}
@@ -794,9 +794,9 @@ export function Profile() {
               {p.bio || "Share a short summary of your background and what you want to work on next."}
             </p>
           </Card>
-          <Card c="rounded-lg border-[#5B4BDB]/30 bg-[#F6F4FF]">
+          <Card c="rounded-lg border-accent/30 bg-accent-soft">
             <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-lg font-black text-[#5B4BDB]">
+              <p className="flex items-center gap-2 text-lg font-black text-accent">
                 <Ic n="spark" />
                 AI profile summary
               </p>
@@ -1021,7 +1021,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
         <Card c="self-start rounded-lg" p={false}>
           <p className="p-4 font-bold">Manage my network</p>
@@ -1240,13 +1240,13 @@ export function Company() {
     </Card>
   );
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
             <div className="h-40 bg-gradient-to-r from-slate-800 via-brand to-cyan-500" />
             <div className="px-6 pb-2">
-              <div className="-mt-12 rounded-lg border-4 border-white bg-white inline-block">
+              <div className="-mt-12 rounded-lg border-4 border-white bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />
               </div>
               <h1 className="mt-2 text-2xl font-black">{c.name}</h1>
@@ -1357,11 +1357,11 @@ export function PreferenceBar() {
     }
   };
   return (
-    <div className="border-b border-slate-200 bg-white">
+    <div className="border-b border-slate-200 bg-surface">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-4 py-2 text-sm">
         <Ic n="settings" s={16} c="text-slate-500" />
         <span className="text-slate-700">{summary.data?.summary ?? "Jobs based on your preferences"}</span>
-        <button type="button" className="font-semibold text-brand" onClick={edit}>
+        <button type="button" className="font-semibold text-link" onClick={edit}>
           {summary.data?.configured ? "Edit preferences" : "Set preferences"}
         </button>
       </div>

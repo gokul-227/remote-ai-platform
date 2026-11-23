@@ -115,7 +115,7 @@ export function Office({ initial }: { initial?: Kind }) {
             onClick={() => setTab(k)}
             className={cx(
               "rounded-full px-3 py-1 text-sm font-semibold",
-              tab === k ? "bg-brand-soft text-brand" : "text-slate-600 hover:bg-slate-100",
+              tab === k ? "bg-brand-soft text-link" : "text-slate-600 hover:bg-slate-100",
             )}
           >
             {k === "ALL" ? "All files" : `${KIND_LABEL[k]}s`}
@@ -207,7 +207,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
     );
   return (
     <div className="v2-page">
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
         <Btn
           sm
           v="ghost"
@@ -225,7 +225,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         <input
           id="doc-title"
           key={editorGeneration}
-          className="min-w-0 flex-1 rounded px-2 py-1 text-lg font-bold hover:bg-slate-50 focus:bg-white"
+          className="min-w-0 flex-1 rounded px-2 py-1 text-lg font-bold hover:bg-slate-50 focus:bg-surface"
           defaultValue={doc.title}
           readOnly={!canEdit}
           maxLength={255}
@@ -340,7 +340,7 @@ function VersionsPanel({
             </span>
             {canRestore && i > 0 && (
               <button
-                className="text-xs text-brand underline"
+                className="text-xs text-link underline"
                 onClick={async () => {
                   const r = await api.post<DocFull>(`/documents/${id}/versions/${v.version}/restore`);
                   onRestored(r.data);
@@ -441,7 +441,7 @@ function CommentsPanel({ id, canComment }: { id: string; canComment: boolean }) 
             <p className="whitespace-pre-line">{c.body}</p>
             {!c.resolved && canComment && (
               <button
-                className="text-xs text-brand underline"
+                className="text-xs text-link underline"
                 onClick={async () => {
                   await api.post(`/documents/${id}/comments/${c.id}/resolve`);
                   q.reload();
@@ -517,7 +517,7 @@ function ToolButton({
       onClick={on}
       className={cx(
         "rounded px-2 py-1 text-sm font-semibold hover:bg-slate-100 disabled:opacity-40",
-        active && "bg-brand-soft text-brand",
+        active && "bg-brand-soft text-link",
       )}
     >
       {icon ? <Ic n={icon} s={14} /> : label}
@@ -590,7 +590,7 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
   return (
     <Card p={false}>
       <div
-        className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-white p-2"
+        className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-surface p-2"
         role="toolbar"
         aria-label="Formatting"
       >
@@ -683,7 +683,7 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
           onChange={(e) => e.target.files?.[0] && importDocx(e.target.files[0])}
         />
       </div>
-      <div className="mx-auto max-w-4xl bg-white">
+      <div className="mx-auto max-w-4xl bg-surface">
         <EditorContent editor={editor} />
       </div>
     </Card>
@@ -831,7 +831,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           Functions: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR, NOT, CONCAT, LEN, UPPER, LOWER
         </span>
         {editable && (
-          <button className="text-brand underline" onClick={() => setRows((n) => Math.min(n + 50, 5000))}>
+          <button className="text-link underline" onClick={() => setRows((n) => Math.min(n + 50, 5000))}>
             Add 50 rows
           </button>
         )}
@@ -1000,7 +1000,7 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
       tabIndex={-1}
       role="dialog"
       aria-label="Presentation"
-      className="fixed inset-0 z-[200] flex flex-col bg-white outline-none"
+      className="fixed inset-0 z-[200] flex flex-col bg-surface outline-none"
       onKeyDown={(e) => {
         if (["ArrowRight", " ", "PageDown"].includes(e.key)) setI((k) => Math.min(k + 1, slides.length - 1));
         if (["ArrowLeft", "PageUp"].includes(e.key)) setI((k) => Math.max(k - 1, 0));

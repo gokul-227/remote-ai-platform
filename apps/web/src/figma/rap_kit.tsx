@@ -167,13 +167,13 @@ export function Btn({
 }) {
   const base = "inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors";
   const vs: Record<string, string> = {
-    primary: "bg-brand text-white hover:bg-[#0443A8]",
-    outline: "border border-brand text-brand hover:bg-brand-soft",
+    primary: "bg-brand text-white hover:bg-brand-hover",
+    outline: "border border-brand text-link hover:bg-brand-soft",
     ghost: "text-slate-600 hover:bg-slate-100",
     gray: "bg-slate-100 text-slate-800 hover:bg-slate-200",
     dark: "bg-black text-white hover:bg-slate-800",
-    green: "bg-[#14A800] text-white hover:bg-[#108a00]",
-    greenOutline: "border border-[#14A800] text-[#14A800] hover:bg-[#f1faef]",
+    green: "bg-success text-white hover:bg-success",
+    greenOutline: "border border-success text-success hover:bg-success-soft",
     danger: "bg-red-600 text-white hover:bg-red-700",
     line: "border border-slate-300 text-slate-700 hover:bg-slate-50",
   };
@@ -200,7 +200,7 @@ export function Card({ children, c = "", p = true }: { children: ReactNode; c?: 
   return (
     <div
       className={cx(
-        "rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,.06)]",
+        "rounded-xl border border-slate-200 bg-surface shadow-[var(--rap-shadow-1)]",
         typeof p === "string" ? p : p && "p-4",
         c,
       )}
@@ -214,12 +214,12 @@ export function Tag({ children, t, v }: { children: ReactNode; t?: string; v?: s
   const tone = t ?? v ?? "gray";
   const m: Record<string, string> = {
     gray: "bg-slate-100 text-slate-700",
-    blue: "bg-brand-soft text-brand",
-    primary: "bg-brand-soft text-brand",
+    blue: "bg-brand-soft text-link",
+    primary: "bg-brand-soft text-link",
     green: "bg-emerald-50 text-emerald-700",
     amber: "bg-amber-50 text-amber-700",
     red: "bg-red-50 text-red-700",
-    indigo: "bg-[#F1EFFF] text-[#5B4BDB]",
+    indigo: "bg-accent-soft text-accent",
     dark: "bg-slate-900 text-white",
   };
   return (
@@ -267,7 +267,7 @@ export function Tabs({ items, v, set, c = "" }: { items: string[]; v: string; se
           aria-pressed={v === t}
           className={cx(
             "whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold",
-            v === t ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800",
+            v === t ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
           )}
         >
           {t}
@@ -347,7 +347,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={cx("max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl outline-none", w)}
+        className={cx("max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl outline-none", w)}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

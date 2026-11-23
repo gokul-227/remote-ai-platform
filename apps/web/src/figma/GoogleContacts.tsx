@@ -47,7 +47,7 @@ export function FindGoogleContacts({ onNotice }: { onNotice: (m: string) => void
     }
   };
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded-lg border border-slate-200 bg-surface p-4">
       <p className="font-bold">Find people you know from Google</p>
       <p className="mt-1 text-sm text-slate-600">
         Optional. We read only names and email addresses once, show who is already here, and keep nothing. You choose
@@ -118,7 +118,7 @@ export function ContactResults({ result }: { result: ImportResult }) {
                   type="button"
                   disabled={Boolean(state)}
                   onClick={() => connect(m.id)}
-                  className="rounded-full border border-brand px-4 py-1 text-sm font-semibold text-brand disabled:border-slate-300 disabled:text-slate-500"
+                  className="rounded-full border border-brand px-4 py-1 text-sm font-semibold text-link disabled:border-slate-300 disabled:text-slate-500"
                 >
                   {state === "ACCEPTED" ? "Connected" : state ? "Requested" : "Connect"}
                 </button>
