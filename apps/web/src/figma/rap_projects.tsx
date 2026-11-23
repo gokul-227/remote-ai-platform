@@ -487,7 +487,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 {done}/{iss.length} done
               </span>
             </div>
-            <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-4">
+            <div className="rap-board mt-4">
               {COLS.map((c) => {
                 const col = shown.filter((i) => i.st === c[0]);
                 return (
@@ -505,7 +505,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     }}
                     className={cx("rounded-lg bg-slate-100 p-2 transition", over === c[0] && "ring-2 ring-brand")}
                   >
-                    <p className="px-2 py-2 text-xs font-bold text-slate-600">
+                    <p className="rap-board-head px-2 py-2 text-xs font-bold uppercase text-slate-600">
                       {c[1]} <span className="ml-1 font-normal">{col.length}</span>
                     </p>
                     {col.map((i) => (
@@ -809,17 +809,14 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </div>
 
       {open && (
-        <div
-          className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-6"
-          onClick={() => setOpenId(null)}
-        >
+        <div className="fixed inset-0 z-[90] flex justify-end bg-black/50" onClick={() => setOpenId(null)}>
           <div
             ref={issueBox}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={open.t}
-            className="w-full max-w-4xl rounded-lg bg-surface shadow-2xl"
+            className="rap-issue-drawer h-full w-full max-w-3xl overflow-y-auto bg-surface shadow-menu"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200 p-4">

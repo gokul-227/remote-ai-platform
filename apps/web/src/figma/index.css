@@ -1899,3 +1899,50 @@ html {
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 8px;
 }
+
+/* Jira-style board: fixed-width columns that scroll sideways, sticky headers. */
+.rap-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(272px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.rap-board > div {
+  min-height: 240px;
+}
+.rap-board-head {
+  position: sticky;
+  top: 0;
+  background: inherit;
+}
+.rap-issue-drawer {
+  border-left: 1px solid var(--rap-border);
+}
+
+/* Assistant: the floating button opens a right-side sheet (spec 4.13); full screen on phones. */
+.rap-dock-panel {
+  position: fixed;
+  top: var(--rap-topbar);
+  right: 0;
+  bottom: 0;
+  width: min(400px, 100vw);
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+  display: flex;
+  flex-direction: column;
+  z-index: 75;
+}
+.rap-dock-panel > :last-child {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 560px) {
+  .rap-dock-panel {
+    top: 0;
+    bottom: 62px;
+    width: 100vw;
+  }
+}
