@@ -8,6 +8,7 @@ profile) lives in this app's own `users` table. Tokens are verified in
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.domains.auth import workos_client
@@ -17,6 +18,16 @@ from app.domains.auth.schemas import UserCreate
 from app.domains.auth.supabase_auth import SupabaseIdentity
 
 logger = get_logger("auth.service")
+
+
+PLACEHOLDER_NAME = "Member"
+
+
+async def _fill_placeholder_name(db: AsyncSession, user: User, name: str | None) -> None:
+    """Replace the "Member" placeholder with the provider's name, once."""
+    if name and user.full_name == PLACEHOLDER_NAME:
+        user.full_name = name[:255]
+        await db.flush()
 
 
 def _profile_prefill(wos_user: dict) -> dict[str, str]:
@@ -73,6 +84,7 @@ class AuthService:
             return await self._user_for_linked_identity(identity)
         user = await self.user_repo.get_by_auth_subject(identity.user_id)
         if user:
+            await _fill_placeholder_name(self.user_repo.db, user, identity.display_name)
             return user
 
         # This account was deleted. Refuse every token for the subject: one
@@ -126,8 +138,8 @@ class AuthService:
                 auth_subject=identity.user_id,
                 email=identity.email or f"{identity.user_id}@users.remoteaiplatform.invalid",
                 # Never derive a public display name from the email address;
-                # the sign-up flow sets the real name right after this.
-                full_name="Member",
+                # use the provider's name, else the sign-up flow sets it next.
+                full_name=identity.display_name or PLACEHOLDER_NAME,
                 role=UserRole.ENGINEER,
                 is_active=True,
             )
@@ -184,7 +196,7 @@ class AuthService:
                     auth_subject=None,
                     email=identity.email
                     or f"{identity.provider}-{identity.user_id}@users.remoteaiplatform.invalid",
-                    full_name=prefill.get("full_name", "Member"),
+                    full_name=prefill.get("full_name", PLACEHOLDER_NAME),
                     avatar_url=prefill.get("avatar_url"),
                     role=UserRole.ENGINEER,
                     is_active=True,
@@ -192,6 +204,7 @@ class AuthService:
             )
             logger.info("Account created from extra issuer", provider=identity.provider)
         else:
+            await _fill_placeholder_name(db, user, prefill.get("full_name"))
             logger.info(
                 "Extra-issuer identity linked by verified email",
                 provider=identity.provider,

@@ -8,7 +8,7 @@ import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, timeAgo, goRoute, safeHref, statusOf } from "./live";
+import { useApi, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
 const go = (r: string) => {
   goRoute(r);
 };
@@ -293,7 +293,7 @@ export function Feed() {
             <div className="rap-panel p-8 text-center text-slate-500">Loading your feed…</div>
           )}
           {sorted.map((p: any) => {
-            const by = p.author?.full_name || "Member";
+            const by = displayName(p.author);
             const mine = p.author_id === user?.id;
             return (
               <article key={p.id} className="rap-panel overflow-hidden">
@@ -416,9 +416,9 @@ export function Feed() {
                   <div className="p-5 pt-1 space-y-4">
                     {(comments[p.id] || []).map((c: any) => (
                       <div key={c.id} className="flex gap-2">
-                        <Av name={c.author?.full_name || "Member"} s={32} />
+                        <Av name={displayName(c.author)} s={32} />
                         <div className="rounded-2xl bg-slate-100 px-4 py-2">
-                          <b className="text-xs">{c.author?.full_name || "Member"}</b>
+                          <b className="text-xs">{displayName(c.author)}</b>
                           <p className="text-sm">{c.content}</p>
                         </div>
                       </div>
@@ -715,8 +715,8 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                   {(posts.data?.posts ?? []).map((p: any) => (
                     <Card key={p.id} c="mt-4">
                       <div className="flex items-center gap-2">
-                        <Av name={p.author?.full_name || "Member"} s={32} />
-                        <b>{p.author?.full_name || "Member"}</b>
+                        <Av name={displayName(p.author)} s={32} />
+                        <b>{displayName(p.author)}</b>
                         <span className="text-xs text-slate-500">{timeAgo(p.created_at)}</span>
                         {(p.author_id === user.id || canManage) && (
                           <button
@@ -748,9 +748,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 <div className="v2-list">
                   {(members.data ?? []).map((m: any) => (
                     <div className="v2-row" key={m.id}>
-                      <Av name={m.member?.full_name || "Member"} />
+                      <Av name={displayName(m.member)} />
                       <div className="v2-row-main">
-                        <b>{m.member?.full_name || "Member"}</b>
+                        <b>{displayName(m.member)}</b>
                         <p>{m.member?.headline || ""}</p>
                       </div>
                       <Tag>{(m.role || "member").charAt(0).toUpperCase() + (m.role || "member").slice(1)}</Tag>
@@ -967,7 +967,7 @@ export function Messenger() {
           : value,
     }));
   };
-  const name = cur?.other_participant?.full_name || "Member";
+  const name = displayName(cur?.other_participant);
   const attachmentIds = selection?.conversation === cur?.id ? (selection?.ids ?? []) : [];
   const setAttachmentIds = (ids: string[]) => setSelection(cur ? { conversation: cur.id, ids } : null);
   useEffect(() => {
@@ -1037,9 +1037,9 @@ export function Messenger() {
               cur?.id === c.id ? "bg-brand-soft" : "hover:bg-slate-50",
             )}
           >
-            <Av name={c.other_participant?.full_name || "Member"} s={44} />
+            <Av name={displayName(c.other_participant)} s={44} />
             <div className="min-w-0 flex-1">
-              <b className="text-sm">{c.other_participant?.full_name || "Member"}</b>
+              <b className="text-sm">{displayName(c.other_participant)}</b>
               <p className="text-xs text-slate-500 truncate mt-1">
                 {c.last_message?.content || "Start a conversation"}
               </p>
@@ -1071,7 +1071,7 @@ export function Messenger() {
               >
                 {(convs.data ?? []).map((c: any) => (
                   <option key={c.id} value={c.id}>
-                    {c.other_participant?.full_name || "Member"}
+                    {displayName(c.other_participant)}
                   </option>
                 ))}
               </select>
