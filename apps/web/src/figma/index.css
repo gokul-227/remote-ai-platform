@@ -2623,3 +2623,24 @@ body[class] {
   padding-top: 0;
   padding-bottom: 16px;
 }
+
+/* Empty states (LinkedIn): icon in a soft circle, clear heading, compact. */
+.v2-empty {
+  padding: 36px 24px;
+}
+.v2-empty > svg:first-child {
+  box-sizing: content-box;
+  padding: 20px;
+  border-radius: 50%;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.v2-empty h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 14px 0 4px;
+}
+.v2-empty p {
+  margin: 0 auto;
+  max-width: 420px;
+}
