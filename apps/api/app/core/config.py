@@ -380,6 +380,9 @@ class Settings(BaseSettings):
     JOB_LIST_MAX_SKIP: int = Field(default=10000, ge=0)
     # Keyword-search totals stop counting here (X-Total-Count-Capped: true).
     JOB_KEYWORD_COUNT_CAP: int = Field(default=1000, ge=1)
+    # Non-keyword searches on PostgreSQL count (and compute facets) over at most this many
+    # matches; above it the UI shows "10,000+" like large job boards do.
+    JOB_COUNT_CAP: int = Field(default=10000, ge=1)
     JOB_RETENTION_MAX_BATCHES: int = 2000
     LEVER_BOARDS: str = (
         "spotify,outreach,gopuff,aircall,wealthfront,contentsquare,neon,arcadia,blablacar,houzz,metabase,"
