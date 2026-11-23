@@ -29,14 +29,15 @@ for (const size of SIZES) {
     await allFilters.click();
     await expect(panel).toBeVisible();
     const box = await panel.boundingBox();
+    const layoutWidth = await page.evaluate(() => document.documentElement.clientWidth);
     if (size.name === "phone") {
       // Bottom sheet: anchored to the bottom edge, full width.
       expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBeGreaterThanOrEqual(size.height - 2);
-      expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size.width - 2);
+      expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(layoutWidth - 2);
     } else {
       // Right-side drawer.
       expect(box?.width ?? 0).toBeLessThan(size.width / 2);
-      expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBeGreaterThanOrEqual(size.width - 2);
+      expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBeGreaterThanOrEqual(layoutWidth - 2);
     }
 
     // Facet counts are shown next to options once loaded.

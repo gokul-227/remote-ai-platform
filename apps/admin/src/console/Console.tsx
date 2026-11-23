@@ -451,6 +451,7 @@ export default function Console() {
         <aside className={sideOpen ? "side open" : "side"}>
           <button
             className="side-toggle"
+            aria-label={sideOpen ? "Hide screens" : "Show screens"}
             aria-expanded={sideOpen}
             aria-controls="console-side-nav"
             onClick={() => setSideOpen(!sideOpen)}
@@ -520,10 +521,10 @@ export default function Console() {
                   <>
                     <span>{here.section}</span>
                     {here.group && <span>{here.group}</span>}
-                    <b>{here.label}</b>
+                    <h1>{here.label}</h1>
                   </>
                 ) : (
-                  <b>{here.section}</b>
+                  <h1>{here.section}</h1>
                 )}
               </nav>
               <p className="muted">{section.blurb}</p>

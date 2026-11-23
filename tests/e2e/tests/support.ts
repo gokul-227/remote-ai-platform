@@ -10,6 +10,8 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 export const API = process.env.E2E_API_URL || "http://localhost:18000";
 export const OTP = process.env.E2E_OTP_CODE || "123456";
 const PG = process.env.E2E_POSTGRES_CONTAINER || "rap-e2e-postgres";
+const PG_USER = process.env.E2E_POSTGRES_USER || "remote_ai_platform";
+const PG_DB = process.env.E2E_POSTGRES_DATABASE || "remote_ai_platform";
 
 export const unique = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`;
 
@@ -40,7 +42,9 @@ export async function signIn(page: Page, email: string, opts: { navigate?: boole
   await page.getByRole("button", { name: /verify/i }).click();
   await expect(page).not.toHaveURL(/#login/, { timeout: 20_000 });
   // Wait for session hydration before another navigation can interrupt it.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("remote_ai_platform_token")), { timeout: 20_000 }).toBeTruthy();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("remote_ai_platform_token")), { timeout: 20_000 })
+    .toBeTruthy();
   await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
 }
 
@@ -51,14 +55,30 @@ export async function tokenOf(page: Page): Promise<string> {
   return token as string;
 }
 
-export async function apiAs(request: APIRequestContext, page: Page, method: "get" | "post" | "patch" | "put" | "delete", path: string, data?: unknown) {
+export async function apiAs(
+  request: APIRequestContext,
+  page: Page,
+  method: "get" | "post" | "patch" | "put" | "delete",
+  path: string,
+  data?: unknown,
+) {
   const token = await tokenOf(page);
   return request[method](`${API}/api/v1${path}`, { headers: { Authorization: `Bearer ${token}` }, data });
 }
 
 /** Administrators are promoted in the database, exactly as in production. */
 export function promoteToAdmin(email: string) {
-  execFileSync("docker", ["exec", PG, "psql", "-U", "remote_ai_platform", "-d", "remote_ai_platform", "-c", `UPDATE users SET role='ADMIN' WHERE email='${email.replace(/'/g, "")}'`]);
+  execFileSync("docker", [
+    "exec",
+    PG,
+    "psql",
+    "-U",
+    PG_USER,
+    "-d",
+    PG_DB,
+    "-c",
+    `UPDATE users SET role='ADMIN' WHERE email='${email.replace(/'/g, "")}'`,
+  ]);
 }
 
 /** No horizontal scrolling at the current viewport width. */
