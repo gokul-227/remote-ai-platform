@@ -1674,3 +1674,59 @@ html {
   background: transparent;
   border: 0;
 }
+
+.rap-sidebar .rap-home-side {
+  margin-bottom: 12px;
+}
+
+/* Office start page and editor chrome (Word/Excel/PowerPoint online pattern). */
+.rap-start-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.rap-start-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--rap-radius-lg);
+  text-align: left;
+  font-size: 14px;
+}
+.rap-start-tile:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-start-page {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface);
+  border: 1px solid var(--rap-border);
+  border-top: 6px solid var(--rap-chart-1);
+  color: var(--rap-text-2);
+}
+.rap-start-sheet .rap-start-page {
+  border-top-color: var(--rap-chart-2);
+}
+.rap-start-slides .rap-start-page {
+  border-top-color: var(--rap-chart-3);
+}
+.rap-ribbon {
+  background: var(--rap-surface-subtle);
+  border-radius: var(--rap-radius-lg) var(--rap-radius-lg) 0 0;
+}
+.rap-ribbon > span.mx-1 {
+  height: 28px;
+}
+.rap-editor-bar input#doc-title {
+  font-size: 17px;
+}
+
+/* Files views. */
+.rap-segmented button[aria-checked="true"] {
+  background: var(--rap-surface);
+  color: var(--rap-primary-text);
+  box-shadow: var(--rap-shadow-1);
+}
