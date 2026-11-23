@@ -208,7 +208,7 @@ features:
   - route: channels
     label: Channels
   - route: meetings
-    label: Meetings
+    label: Meeting
   - route: calls
     label: Calls
   - route: notifications
@@ -312,7 +312,7 @@ features:
   - route: project
     label: project
   - route: projects
-    label: Project boards
+    label: Project board
   - route: backlog
     label: Backlog & sprints
   - route: timeline
@@ -330,7 +330,7 @@ features:
   - route: sharedfile
     label: sharedfile
   - route: docs
-    label: Documents
+    label: Document
   - route: sheets
     label: Spreadsheets
   - route: slides
@@ -385,7 +385,7 @@ features:
   - organisation
   screens:
   - route: assistant
-    label: AI assistant
+    label: Ask the assistant
   api:
   - domain: assistant
     prefix: /api/v1/assistant
