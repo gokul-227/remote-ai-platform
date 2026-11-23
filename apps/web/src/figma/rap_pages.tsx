@@ -18,7 +18,7 @@ import {
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, toFigmaJob, goRoute, rememberReturnTo, safeHref, isMember, uniqueSkills } from "./live";
+import { useApi, toFigmaJob, goRoute, rememberReturnTo, safeHref, isMember, uniqueSkills, displayName } from "./live";
 import { Groups } from "./rap_social";
 import { Deliverables, Endorsements } from "./rap_collab";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Bar, Stars, Modal, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
@@ -75,7 +75,7 @@ export function EngineerDetail() {
       </Wrap>
     );
   const p = {
-    n: p0.full_name || "Professional",
+    n: displayName(p0),
     t: p0.headline || p0.primary_role || "Professional",
     loc: p0.location || "Remote",
     rate: p0.hourly_rate,
@@ -256,7 +256,7 @@ export function EngineerDetail() {
                 <div key={r.id} className="border-b border-slate-200 py-3 last:border-0">
                   <Stars v={r.rating} />
                   <p className="mt-1 text-sm text-slate-700">{r.comment}</p>
-                  <p className="text-xs text-slate-500">{r.reviewer?.full_name || "Project partner"}</p>
+                  <p className="text-xs text-slate-500">{displayName(r.reviewer)}</p>
                 </div>
               ))
             ) : (
@@ -1384,9 +1384,9 @@ export function Search() {
                   nav(`engineer/${encodeURIComponent(String(p.id))}`);
                 }}
               >
-                <Av name={p.full_name || "Professional"} s={44} />
+                <Av name={displayName(p)} s={44} />
                 <div className="flex-1">
-                  <p className="font-semibold text-link">{p.full_name || "Professional"}</p>
+                  <p className="font-semibold text-link">{displayName(p)}</p>
                   <p className="text-sm text-slate-500">{p.headline || p.primary_role}</p>
                 </div>
                 <Tag t="gray">Person</Tag>

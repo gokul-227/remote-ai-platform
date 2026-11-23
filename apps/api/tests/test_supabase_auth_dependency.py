@@ -201,3 +201,28 @@ async def test_unsigned_alg_none_token_is_rejected(client: AsyncClient):
     token = jwt.encode({"sub": str(uuid.uuid4()), "aud": "authenticated"}, key=None, algorithm="none")
     resp = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_new_account_takes_the_provider_name_not_the_member_placeholder(client: AsyncClient):
+    """UI shows real names: a first sign-in uses Supabase user_metadata.full_name."""
+    email = f"named-{uuid.uuid4().hex[:8]}@example.com"
+    token = _token_with(email=email, user_metadata={"full_name": "  Grace   Hopper "})
+    resp = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    assert resp.json()["full_name"] == "Grace Hopper"
+
+
+@pytest.mark.asyncio
+async def test_placeholder_name_is_replaced_once_the_provider_has_one(client: AsyncClient):
+    sub, email = str(uuid.uuid4()), f"later-{uuid.uuid4().hex[:8]}@example.com"
+    plain = _token_with(sub=sub, email=email)
+    first = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {plain}"})
+    assert first.json()["full_name"] == "Member"
+    named = _token_with(sub=sub, email=email, user_metadata={"name": "Ada Lovelace"})
+    second = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {named}"})
+    assert second.json()["full_name"] == "Ada Lovelace"
+    # A name the member already has is never overwritten by the provider's.
+    other = _token_with(sub=sub, email=email, user_metadata={"name": "Someone Else"})
+    third = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {other}"})
+    assert third.json()["full_name"] == "Ada Lovelace"
