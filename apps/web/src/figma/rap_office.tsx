@@ -4,7 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo, useApi } from "./live";
+import { timeAgo, useApi, displayName } from "./live";
 import { colName, evaluateAll, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
 
@@ -373,7 +373,7 @@ function SharePanel({ id }: { id: string }) {
             <option value="">Choose a connection…</option>
             {people.map((p: any) => (
               <option key={p.id} value={p.id}>
-                {p.full_name || "Member"}
+                {displayName(p)}
               </option>
             ))}
           </select>
@@ -405,7 +405,7 @@ function SharePanel({ id }: { id: string }) {
           {(shares.data ?? []).map((s) => (
             <li key={s.user_id} className="flex items-center justify-between">
               <span>
-                {s.full_name || "Member"} <span className="text-xs text-slate-500">({s.role.toLowerCase()})</span>
+                {displayName(s)} <span className="text-xs text-slate-500">({s.role.toLowerCase()})</span>
               </span>
               <button
                 className="text-xs text-red-600 underline"

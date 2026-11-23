@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute, timeAgo } from "./live";
+import { useApi, goRoute, timeAgo, displayName } from "./live";
 import { Ic, Av, Btn, Card, Tag, cx } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
@@ -202,9 +202,9 @@ export function Home() {
                       goRoute("messenger");
                     }}
                   >
-                    <Av name={c.other_participant?.full_name || "Member"} s={24} />
+                    <Av name={displayName(c.other_participant)} s={24} />
                     <span className="flex-1 truncate">
-                      {c.other_participant?.full_name || "Member"}
+                      {displayName(c.other_participant)}
                       {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
                     </span>
                   </Line>

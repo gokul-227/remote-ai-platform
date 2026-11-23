@@ -3,7 +3,7 @@ import { AssistantDock } from "./rap_collab";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
-import { isMember, useApi } from "./live";
+import { displayName, isMember, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
@@ -281,7 +281,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     .map((c) => (c.sender_id === user?.id ? c.receiver : c.sender))
     .filter((p, i, list): p is ShellPerson => Boolean(p) && list.findIndex((q) => q?.id === p?.id) === i);
   const opp = top.data?.[0]?.job;
-  const me = user?.full_name || "Guest";
+  const me = user ? displayName(user) : "Guest";
   const signOut = async () => {
     try {
       await api.post("/auth/logout");
@@ -550,6 +550,17 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && r !== "assistant" && <AssistantDock go={go} />}
       <main className={cx("rap-main", r === "feed" && "rap-main-feed")}>
         <div className="rap-content" key={r}>
+          {user && needsName(user) && r !== "settings" && (
+            <div role="status" className="rap-announcement">
+              <div>
+                <b>Add your name</b>
+                <p>People see your name on posts, messages and applications.</p>
+              </div>
+              <button className="rap-button" onClick={() => go("settings")}>
+                Add name
+              </button>
+            </div>
+          )}
           {(notices.data ?? [])
             .filter((n) => !hidden.includes(n.id))
             .map((n) => (
@@ -627,8 +638,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   go("messenger");
                 }}
               >
-                <Av name={p.full_name ?? ""} s={37} />
-                <span>{p.full_name}</span>
+                <Av name={displayName(p)} s={37} />
+                <span>{displayName(p)}</span>
               </button>
             ))
           ) : (

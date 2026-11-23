@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo } from "./live";
+import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName } from "./live";
 import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
@@ -477,7 +477,7 @@ export function Engineers() {
     .map((e: any) => ({
       id: e.id,
       uid: e.user_id,
-      n: e.full_name || "Professional",
+      n: displayName(e),
       r: e.headline || e.primary_role || "Professional",
       loc: e.location || "Remote",
       rate: e.hourly_rate ?? 0,
@@ -1782,7 +1782,7 @@ export function Candidates() {
       userId: a.candidate.id,
       status: a.application.status,
       job: a.job.title,
-      n: a.candidate.full_name || "Candidate",
+      n: displayName(a.candidate),
       r: a.candidate.headline || a.candidate.primary_role || "Professional",
       sc: a.match ? Math.round(a.match.overall_score) : null,
       m: a.match,

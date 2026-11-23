@@ -28,6 +28,7 @@ import {
   safeHref,
   isMember,
   uniqueSkills,
+  displayName,
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
@@ -490,7 +491,7 @@ export function Jobs() {
             <div className="flex items-center gap-3">
               <Av name={user?.full_name || "You"} s={56} />
               <div>
-                <p className="font-bold">{user?.full_name}</p>
+                <p className="font-bold">{displayName(user)}</p>
                 <p className="text-sm text-slate-500">{user?.email}</p>
               </div>
             </div>
@@ -931,10 +932,10 @@ export function Profile() {
               <p className="mb-2 text-lg font-bold">People you may know</p>
               {suggest.map((e: any) => (
                 <div key={e.id} className="flex gap-3 border-b border-slate-100 py-3 last:border-0">
-                  <Av name={e.full_name || "Professional"} s={48} />
+                  <Av name={displayName(e)} s={48} />
                   <div className="flex-1">
                     <button onClick={() => openPerson(e.id)} className="font-bold leading-tight hover:underline">
-                      {e.full_name || "Professional"}
+                      {displayName(e)}
                     </button>
                     <p className="text-xs text-slate-500">{e.headline || e.primary_role}</p>
                     <Btn
@@ -1052,10 +1053,10 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
               </div>
               {inv.map((c: any) => (
                 <div key={c.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-                  <Av name={c.sender?.full_name || "Member"} s={64} />
+                  <Av name={displayName(c.sender)} s={64} />
                   <div className="flex-1">
                     <button onClick={() => open(c.sender?.engineer_profile_id)} className="font-bold hover:underline">
-                      {c.sender?.full_name || "Member"}
+                      {displayName(c.sender)}
                     </button>
                     <p className="text-sm text-slate-500">
                       {c.sender?.headline ||
@@ -1104,10 +1105,10 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
               <p className="p-4 font-bold">Your connections ({accepted.length})</p>
               {accepted.map((p: any) => (
                 <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-                  <Av name={p.full_name} s={48} />
+                  <Av name={displayName(p)} s={48} />
                   <div className="flex-1">
                     <button onClick={() => open(p.engineer_profile_id)} className="font-bold hover:underline">
-                      {p.full_name}
+                      {displayName(p)}
                     </button>
                     <p className="text-sm text-slate-500">{p.headline || ""}</p>
                   </div>

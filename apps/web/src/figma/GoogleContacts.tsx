@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
+import { displayName } from "./live";
 
 /**
  * Opt-in "Find people you know from Google" (feature flag contacts_import).
@@ -111,7 +112,7 @@ export function ContactResults({ result }: { result: ImportResult }) {
             return (
               <li key={m.id} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{m.full_name}</p>
+                  <p className="font-semibold">{displayName(m)}</p>
                   {m.headline && <p className="truncate text-sm text-slate-500">{m.headline}</p>}
                 </div>
                 <button

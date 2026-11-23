@@ -56,6 +56,23 @@ export interface FigmaJob {
 const title = (s?: string | null) => (s || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 
+// The API's sign-up placeholder; never shown as a person's name.
+export const PLACEHOLDER_NAME = "Member";
+export const UNNAMED = "Name not set";
+type Named = { display_name?: string | null; full_name?: string | null; name?: string | null } | null | undefined;
+
+/** One way to show a person: their real name, never the "Member" placeholder or a role. */
+export function displayName(p: Named | string): string {
+  const raw = typeof p === "string" ? p : p?.display_name || p?.full_name || p?.name || "";
+  const n = raw.trim();
+  return n && n !== PLACEHOLDER_NAME ? n : UNNAMED;
+}
+
+/** True while the signed-in member still has the placeholder name. */
+export function needsName(p: Named): boolean {
+  return displayName(p) === UNNAMED;
+}
+
 export function timeAgo(iso?: string | null): string {
   if (!iso) return "";
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);

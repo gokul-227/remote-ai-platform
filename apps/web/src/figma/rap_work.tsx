@@ -2,7 +2,7 @@ import { BRAND } from "@/lib/brand";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills } from "./live";
+import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName } from "./live";
 import {
   Ic,
   Av,
@@ -200,7 +200,7 @@ export function Work() {
                 <div className="flex items-center gap-3">
                   <Av name={user?.full_name || "You"} s={64} />
                   <div>
-                    <p className="font-semibold">{user?.full_name}</p>
+                    <p className="font-semibold">{displayName(user)}</p>
                     <p className="text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>
                   </div>
                 </div>
@@ -407,7 +407,7 @@ export function Talent() {
   const invite = async (jobId: string) => {
     try {
       await api.post(`/applications/jobs/${jobId}/invite/${inviting.id}`);
-      setNotice(`${inviting.full_name || "Professional"} was invited`);
+      setNotice(`${displayName(inviting)} was invited`);
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't send that invitation."));
     }
@@ -469,7 +469,7 @@ export function Talent() {
             </p>
             {tal.map((p: any) => (
               <div key={p.id} className="flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
-                <Av name={p.full_name || "Professional"} s={72} />
+                <Av name={displayName(p)} s={72} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Navigation is a link: it opens in a new tab and says where it goes. */}
@@ -478,7 +478,7 @@ export function Talent() {
                       className="inline-flex min-h-6 items-center text-lg font-semibold hover:underline"
                       style={{ color: GR }}
                     >
-                      {p.full_name || "Professional"}
+                      {displayName(p)}
                     </a>
                     {p.is_verified && <Tag v="blue">Verified</Tag>}
                   </div>
@@ -872,7 +872,7 @@ export function Contracts() {
               <option value="">Choose a shortlisted or accepted candidate</option>
               {candidates.map((c: any) => (
                 <option key={c.id} value={c.id}>
-                  {c.full_name}
+                  {displayName(c)}
                   {c.headline ? ` — ${c.headline}` : ""}
                 </option>
               ))}

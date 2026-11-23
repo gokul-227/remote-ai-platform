@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, safeHref, timeAgo, statusOf } from "./live";
+import { useApi, safeHref, timeAgo, statusOf, displayName } from "./live";
 
 /* Collaboration screens: meetings, support, the assistant and milestone
    deliverables. All data is live; links from users go through safeHref and
@@ -162,7 +162,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                     <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
                       {m.participants.map((p) => (
                         <li key={p.user_id}>
-                          {p.full_name || "Member"} ({human(p.response)})
+                          {displayName(p)} ({human(p.response)})
                           {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
                             <button
                               className="ml-1 text-xs text-red-600 underline"
@@ -340,7 +340,7 @@ function ScheduleMeeting({
                     checked={picked.includes(p.id)}
                     onChange={(e) => setPicked((x) => (e.target.checked ? [...x, p.id] : x.filter((i) => i !== p.id)))}
                   />
-                  {p.full_name || "Member"}
+                  {displayName(p)}
                 </label>
               ))}
             </div>
@@ -1409,7 +1409,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
           <ChannelSearch channelId={channel.id} />
           {thread && (
             <div className="mb-2 rounded-lg bg-slate-50 p-2 text-sm">
-              <b>{thread.author_name || "Member"}</b>: {thread.deleted ? "This message was deleted." : thread.body}
+              <b>{displayName(thread.author_name)}</b>: {thread.deleted ? "This message was deleted." : thread.body}
               <MessageAttachments channelId={channel.id} messageId={thread.id} attachments={thread.attachments} />
             </div>
           )}
@@ -1657,7 +1657,7 @@ function NewChannel({ onClose, onDone }: { onClose: () => void; onDone: (id: str
                         setPicked((x) => (e.target.checked ? [...x, p.id] : x.filter((i) => i !== p.id)))
                       }
                     />
-                    {p.full_name || "Member"}
+                    {displayName(p)}
                   </label>
                 ))}
               </div>

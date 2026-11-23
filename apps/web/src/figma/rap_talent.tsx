@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Av, Btn, Card, Tag, Notice, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { goRoute, useApi, uniqueSkills } from "./live";
+import { goRoute, useApi, uniqueSkills, displayName } from "./live";
 
 /* Talent matching: rank professionals against one of your job postings.
    Scores come from the matching engine (/matching/candidates/{job}); each
@@ -137,7 +137,7 @@ export function TalentMatching() {
             <div className="v2-list">
               {rows.map((c, i) => {
                 const e = c.engineer;
-                const name = e?.full_name || "Professional";
+                const name = displayName(e);
                 const expanded = open === c.id;
                 return (
                   <div key={c.id} className="v2-row" style={{ alignItems: "flex-start" }}>
