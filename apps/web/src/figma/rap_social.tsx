@@ -956,8 +956,11 @@ export function Messenger() {
   const [messageState, setMessageState] = useState<{ conversation: string; messages: any[] } | null>(null);
   const [info, setInfo] = useState(false);
   const [err, setErr] = useState("");
-  const list = (convs.data ?? []).filter((c: any) =>
-    (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()),
+  const [only, setOnly] = useState<"all" | "unread">("all");
+  const list = (convs.data ?? []).filter(
+    (c: any) =>
+      (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()) &&
+      (only === "all" || c.unread_count > 0),
   );
   const cur = (convs.data ?? []).find((c: any) => c.id === who) || list[0];
   const msgs = messageState?.conversation === cur?.id ? (messageState?.messages ?? []) : [];
@@ -1032,6 +1035,27 @@ export function Messenger() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+        <div role="tablist" aria-label="Show chats" className="mb-3 flex gap-2">
+          {(
+            [
+              ["all", "All"],
+              ["unread", "Unread"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={only === k}
+              onClick={() => setOnly(k)}
+              className={cx(
+                "rounded-full px-3 py-1 text-sm font-semibold",
+                only === k ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-600",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {list.map((c: any) => (
           <button
             key={c.id}
@@ -1160,8 +1184,21 @@ export function Messenger() {
             </form>
           </>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-10 text-center text-slate-500">
-            {convs.loading ? "Loading conversations…" : "Select a conversation or start one from your network."}
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
+            {convs.loading ? (
+              <p className="text-slate-500">Loading conversations…</p>
+            ) : (
+              <>
+                <span className="grid h-24 w-24 place-items-center rounded-full bg-slate-100 text-slate-500">
+                  <Ic n="chat" s={44} />
+                </span>
+                <h3>Your messages</h3>
+                <p className="max-w-sm text-slate-500">Select a conversation or start one from your network.</p>
+                <Btn icon="plus" onClick={() => go("network")}>
+                  New message
+                </Btn>
+              </>
+            )}
           </div>
         )}
       </section>
