@@ -15,7 +15,6 @@ import re
 from datetime import UTC, datetime
 
 import httpx
-from pydantic import ValidationError
 
 from app.core.config import settings
 from app.domains.jobs.aggregators import robots
@@ -24,9 +23,8 @@ from app.domains.jobs.aggregators.base import (
     BaseAggregator,
     SourceDisabledError,
     SourceFetchError,
-    fetch_reason,
-    get_with_retry,
     parse_posted_at,
+    request_with_retry,
     require_list,
 )
 from app.domains.jobs.aggregators.board_lists import configured_boards
@@ -57,9 +55,18 @@ def _shard(boards: list[str], now: datetime | None = None) -> list[str]:
 def _workplace(value: object) -> str | None:
     """A board's structured workplace type (Lever/Ashby workplaceType)."""
     key = str(value or "").lower().replace("-", "").replace("_", "").replace(" ", "")
-    return {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "inoffice": "onsite"}.get(
-        key
-    )
+    return {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "inoffice": "onsite"}.get(key)
+
+
+def _coord(coords: tuple[object, object] | None, i: int, bound: float) -> float | None:
+    """(lat, lng)[i] as a float within ±bound; None when missing or invalid."""
+    if not coords:
+        return None
+    try:
+        value = float(str(coords[i]))
+    except (TypeError, ValueError, IndexError):
+        return None
+    return value if -bound <= value <= bound and value == value else None
 
 
 class _Board(BaseAggregator):
@@ -110,6 +117,9 @@ class _Board(BaseAggregator):
         tags: list[str] | None = None,
         posted_at: object = None,
         workplace: str | None = None,
+        city: str | None = None,
+        coords: tuple[object, object] | None = None,
+        country_code: str | None = None,
     ) -> JobPostCreate | None:
         title = self.clean_text(title)
         if not title:
@@ -122,32 +132,28 @@ class _Board(BaseAggregator):
         location = self.clean_text(location) or "Not specified"
         low, high, currency = salary
         # Column limits (VARCHAR 255): multi-city locations can be far longer.
-        try:
-            return JobPostCreate(
-                title=title[:255],
-                description=description,
-                company_name=(self.clean_text(company) or "Unknown Company")[:255],
-                location=location
-                if len(location) <= 255
-                else location[:252].rsplit(",", 1)[0] + "…",
-                is_remote=_remote(location, title) if remote is None else remote,
-                job_type=self.normalize_job_type(job_type),
-                skills=self.extract_skills(f"{title} {' '.join(tags or [])} {description}"),
-                external_id=f"{self.source_name.lower()}_{ext_id}"[:255],
-                external_url=url,
-                source=self.source_name,
-                salary_min=low,
-                salary_max=high,
-                salary_period="year" if low or high else None,
-                currency=(currency or "USD")[:3],
-                posted_at=parse_posted_at(posted_at),
-                workplace_type=_workplace(workplace),
-            )
-        except ValidationError:
-            # One malformed posting (e.g. a one-letter title) is skipped and
-            # counted; it never fails the whole source.
-            self.invalid += 1
-            return None
+        return self.build(
+            title=title[:255],
+            description=description,
+            company_name=(self.clean_text(company) or "Unknown Company")[:255],
+            location=location if len(location) <= 255 else location[:252].rsplit(",", 1)[0] + "…",
+            is_remote=_remote(location, title) if remote is None else remote,
+            job_type=self.normalize_job_type(job_type),
+            skills=self.extract_skills(f"{title} {' '.join(tags or [])} {description}"),
+            external_id=f"{self.source_name.lower()}_{ext_id}"[:255],
+            external_url=url,
+            source=self.source_name,
+            salary_min=low,
+            salary_max=high,
+            salary_period="year" if low or high else None,
+            currency=(currency or "USD")[:3],
+            posted_at=parse_posted_at(posted_at),
+            workplace_type=_workplace(workplace),
+            city=self.clean_text(city)[:80] or None,
+            latitude=_coord(coords, 0, 90),
+            longitude=_coord(coords, 1, 180),
+            country_code=country_code,
+        )
 
     async def _many(self, boards: list[str], fetch, limit: int) -> list[JobPostCreate]:
         """Fetch boards concurrently; one bad board never fails the whole source."""
@@ -260,9 +266,7 @@ class LeverAggregator(_Board):
                     description=it.get("descriptionPlain") or it.get("description") or "",
                     location=cat.get("location"),
                     job_type=cat.get("commitment"),
-                    remote=(it.get("workplaceType") == "remote")
-                    if it.get("workplaceType")
-                    else None,
+                    remote=(it.get("workplaceType") == "remote") if it.get("workplaceType") else None,
                     workplace=it.get("workplaceType"),
                     tags=[cat.get("team") or ""],
                     posted_at=it.get("createdAt"),
@@ -465,40 +469,50 @@ class WeWorkRemotelyAggregator(_Board):
         return await self._many(_boards(settings.WEWORKREMOTELY_FEEDS), fetch, limit)
 
 
-async def _cursor_jobs(url: str, limit: int, page_size: int) -> list[dict]:
-    """Walk only the requested inventory, preserving opaque cursors and bounding loops."""
+async def _cursor_jobs(
+    url: str, limit: int, page_size: int, agg: BaseAggregator | None = None
+) -> list[dict]:
+    """Walk only the requested inventory, preserving opaque cursors and bounding loops.
+    Requests retry 429 (Retry-After) and transient errors; a page that still fails
+    keeps the pages already read when `agg` is given (agg.partial_error)."""
     items: list[dict] = []
     cursor: str | None = None
     seen: set[str] = set()
     size_key = "count" if "jobicy.com" in url else "limit"
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            while len(items) < limit:
-                params: dict[str, str | int] = {size_key: min(page_size, limit)}
-                if cursor:
-                    params["cursor"] = cursor
-                try:
-                    response = await get_with_retry(client, url, params=params)
-                except Exception:
-                    if items:  # keep the pages already read; the feed is newest first
-                        break
-                    raise
+    async with httpx.AsyncClient(
+        timeout=TIMEOUT, headers={"User-Agent": robots.user_agent()}
+    ) as client:
+        while len(items) < limit:
+            if agg is not None and agg.out_of_time():
+                break
+            params: dict[str, str | int] = {size_key: min(page_size, limit)}
+            if cursor:
+                params["cursor"] = cursor
+            try:
+                response = await request_with_retry(client, "GET", url, params=params)
+                response.raise_for_status()
                 payload = response.json()
                 batch = require_list(payload, "jobs")
-                if not batch:
-                    break
-                items.extend(batch)
-                next_cursor = payload.get("nextCursor")
-                if not next_cursor or len(items) >= limit:
-                    break
-                if not isinstance(next_cursor, str) or next_cursor in seen:
+            except Exception as exc:
+                if agg is None:
+                    if isinstance(exc, SourceFetchError):
+                        raise
+                    raise SourceFetchError(type(exc).__name__) from exc
+                agg.page_failed(exc, len(items))
+                break
+            if not batch:
+                break
+            items.extend(batch)
+            next_cursor = payload.get("nextCursor")
+            if not next_cursor or len(items) >= limit:
+                break
+            if not isinstance(next_cursor, str) or next_cursor in seen:
+                if agg is None:
                     raise SourceFetchError("invalid or repeated pagination cursor")
-                seen.add(next_cursor)
-                cursor = next_cursor
-    except SourceFetchError:
-        raise
-    except Exception as exc:
-        raise SourceFetchError(fetch_reason(exc)) from exc
+                agg.page_failed(SourceFetchError("repeated pagination cursor"), len(items))
+                break
+            seen.add(next_cursor)
+            cursor = next_cursor
     return items[:limit]
 
 
@@ -506,7 +520,7 @@ class JobicyAggregator(_Board):
     source_name = "JOBICY"
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
-        items = await _cursor_jobs("https://jobicy.com/api/jobs", limit, 100)
+        items = await _cursor_jobs("https://jobicy.com/api/jobs", limit, 100, self)
         out = []
         for it in items:
             job = self._job(
@@ -535,7 +549,7 @@ class HimalayasAggregator(_Board):
     source_name = "HIMALAYAS"
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
-        items = await _cursor_jobs("https://himalayas.app/jobs/api", limit, 20)
+        items = await _cursor_jobs("https://himalayas.app/jobs/api", limit, 20, self)
         out = []
         for it in items[:limit]:
             restrictions = it.get("locationRestrictions") or []

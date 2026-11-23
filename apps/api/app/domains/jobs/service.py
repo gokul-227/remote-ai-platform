@@ -23,7 +23,6 @@ from app.domains.jobs.aggregators.base import (
     SourceFetchError,
     canonical_url,
     dedup_key,
-    fetch_reason,
 )
 from app.domains.jobs.aggregators.board_lists import BOARD_SOURCES
 from app.domains.jobs.aggregators.government import GOVERNMENT_AGGREGATORS
@@ -71,7 +70,6 @@ def facets_key(query: JobSearchQuery) -> str:
     """Canonical key of a search's filters (paging and sort do not change counts)."""
     canonical = json.dumps(query.model_dump(mode="json", exclude=PAGING), sort_keys=True)
     return "facets:" + hashlib.sha256(canonical.encode()).hexdigest()
-
 
 # The configured job sources. Ingestion health reports every one of these, so a
 # source that never succeeds or stops logging cannot disappear from view (OBS-01).
@@ -202,11 +200,7 @@ class JobService:
 
     async def search_jobs(self, query: JobSearchQuery) -> Sequence[JobPost]:
         return await self.repo.search(
-            **query.filters(),
-            skip=query.skip,
-            limit=query.limit,
-            sort=query.sort,
-            after=query.after,
+            **query.filters(), skip=query.skip, limit=query.limit, sort=query.sort, after=query.after
         )
 
     async def search_jobs_cached(self, query: JobSearchQuery) -> tuple[list[dict], int]:
@@ -256,14 +250,11 @@ class JobService:
         await self.repo.store_stat(facets_key(default), base)
         computed += 1
         queries: list[JobSearchQuery] = [
-            JobSearchQuery(workplace=[w["value"]], is_remote=None)
-            for w in base["facets"].get("workplace", [])
+            JobSearchQuery(workplace=[w["value"]], is_remote=None) for w in base["facets"].get("workplace", [])
         ]
         for facet in POPULAR_FACETS:
             for entry in base["facets"].get(facet, [])[: settings.JOB_STATS_TOP_VALUES]:
-                queries.append(
-                    JobSearchQuery.model_validate({"is_remote": True, facet: [entry["value"]]})
-                )
+                queries.append(JobSearchQuery.model_validate({"is_remote": True, facet: [entry["value"]]}))
         for q in queries:
             await self.repo.store_stat(facets_key(q), await self.compute_facets(q))
             computed += 1
@@ -298,9 +289,7 @@ class JobService:
                 )
                 if added:
                     logger.info(f"{aggregator.source_name}: {added} new candidate boards")
-            if getattr(aggregator, "boards", None) is not None and getattr(
-                aggregator, "board_outcomes", None
-            ):
+            if getattr(aggregator, "boards", None) is not None and getattr(aggregator, "board_outcomes", None):
                 retired = await board_discovery.record_import_outcomes(
                     self.repo.db, aggregator.source_name, aggregator.board_outcomes
                 )
@@ -346,9 +335,7 @@ class JobService:
                 aggregator.cursor = dict((cursors or {}).get(aggregator.source_name) or {})
                 aggregator.next_cursor = None
                 if hasattr(aggregator, "reset_run"):
-                    aggregator.reset_run(
-                        time.monotonic() + settings.JOB_IMPORT_FETCH_BUDGET_SECONDS
-                    )
+                    aggregator.reset_run(time.monotonic() + settings.JOB_IMPORT_FETCH_BUDGET_SECONDS)
                 if aggregator.source_name in BOARD_SOURCES:
                     from app.domains.jobs.board_validation import active_boards
 
@@ -442,16 +429,23 @@ class JobService:
                 )
                 # A partial save must not look healthy or expire unseen rows.
                 status = "FAILED" if skipped else "SUCCESS"
-                error = f"{skipped} job(s) could not be saved" if skipped else None
                 notes = []
-                if getattr(aggregator, "partial_error", None):
-                    notes.append(f"stopped early ({aggregator.partial_error}); resumes next run")
-                if getattr(aggregator, "invalid", 0):
-                    notes.append(f"{aggregator.invalid} invalid posting(s) skipped")
-                if notes and not error:
-                    error = "; ".join(notes)
-                if notes:
-                    logger.warning(f"{aggregator.source_name}: " + "; ".join(notes))
+                if skipped:
+                    notes.append(f"{skipped} job(s) could not be saved")
+                # A page that failed after retries, with earlier pages kept and the
+                # checkpoint saved: the next run resumes there (not a failure).
+                partial = getattr(aggregator, "partial_error", None)
+                if partial:
+                    notes.append(f"partial run: {partial}")
+                invalid = int(getattr(aggregator, "invalid_records", 0) or 0)
+                if invalid:
+                    fields = getattr(aggregator, "invalid_fields", {}) or {}
+                    top = ", ".join(
+                        f"{k}={v}" for k, v in sorted(fields.items(), key=lambda kv: -kv[1])[:5]
+                    )
+                    notes.append(f"{invalid} invalid record(s) skipped ({top})")
+                    logger.warning(f"{aggregator.source_name}: {notes[-1]}")
+                error = "; ".join(notes)[:1000] or None
             except SourceDisabledError as e:
                 logger.info(f"{aggregator.source_name} not configured, skipped: {e}")
                 stats[aggregator.source_name] = 0
@@ -462,8 +456,8 @@ class JobService:
                 await self.repo.db.rollback()
                 # SourceFetchError messages are already a redacted category; for
                 # anything else keep only the class name (no bodies, no DSNs).
-                error = str(e) if isinstance(e, SourceFetchError) else fetch_reason(e)
-                logger.warning(f"Error aggregating jobs from {aggregator.source_name}: {error}")
+                error = str(e) if isinstance(e, SourceFetchError) else type(e).__name__
+                logger.error(f"Error aggregating jobs from {aggregator.source_name}: {error}")
                 stats[aggregator.source_name] = 0
                 inserted = updated = 0
                 fetched_jobs = []

@@ -22,7 +22,7 @@ rate limit, permission, company boards and board validation.
 | ADZUNA | 19 countries (`ADZUNA_COUNTRIES`) | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_LICENSE_CONFIRMED=true` | `5 */6 * * *` | `max_days_old` | needs a commercial licence for production |
 | JOOBLE | aggregator | `JOOBLE_API_KEY` | `0 6 * * *` | — | small lifetime request budget per key |
 | CAREERJET | aggregator, 10 locales | `CAREERJET_API_KEY` (affiliate) | `35 */6 * * *` | date-sorted pages | keep Careerjet tracking URL as the apply link |
-| USAJOBS | US federal | `USAJOBS_AUTH_KEY` | `15 */6 * * *` | — | remote/telework only |
+| USAJOBS | US federal | `USAJOBS_AUTH_KEY` + `USAJOBS_USER_AGENT` (key email) | `15 */6 * * *` | — | every open announcement (500 per page) |
 | GETONBOARD | Latin America tech board API | none | `45 */6 * * *` | newest-first pages | |
 | REMOTE_RSS | NoDesk, Real Work From Anywhere, Remote First Jobs RSS (`REMOTE_RSS_FEEDS`) | none | `55 */4 * * *` | — | **starts paused** until each board's terms are confirmed |
 | REMOTIVE, REMOTEOK, ARBEITNOW, JOBICY, HIMALAYAS, WEWORKREMOTELY, THEMUSE, HACKERNEWS, WORKINGNOMADS | remote boards (existing) | as before | as before | — | unchanged |

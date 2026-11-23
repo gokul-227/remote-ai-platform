@@ -48,7 +48,7 @@ class RemoteOKAggregator(BaseAggregator):
                         float(item.get("salary_max", 0)) if item.get("salary_max") else None
                     )
 
-                    job = JobPostCreate(
+                    job = self.build(
                         title=title,
                         description=description or title,
                         company_name=company,
@@ -69,7 +69,8 @@ class RemoteOKAggregator(BaseAggregator):
                         source=self.source_name,
                         posted_at=parse_posted_at(item.get("epoch") or item.get("date")),
                     )
-                    jobs.append(job)
+                    if job:
+                        jobs.append(job)
 
         except SourceFetchError:
             raise

@@ -122,6 +122,12 @@ async def test_filters_facets_and_backfill_on_postgres(sessions):
             )
             assert {
                 "ix_job_posts_live_workplace",
+                "ix_job_posts_live_workplace_eff",
+                "ix_job_posts_live_city",
+                "ix_job_posts_live_geo",
+                "ix_job_posts_live_pay_year",
+                "ix_job_posts_live_benefits",
+                "ix_job_posts_live_easy_apply",
                 "ix_job_posts_live_skills",
                 "ix_job_posts_live_salary",
                 "ix_job_posts_underived",
@@ -132,14 +138,78 @@ async def test_filters_facets_and_backfill_on_postgres(sessions):
                     await db.execute(
                         text(
                             "explain select id from job_posts where is_active and not is_deleted "
-                            "and expired_at is null and workplace_type = 'remote' "
+                            "and expired_at is null and coalesce(job_posts.workplace_type, "
+                            "CASE WHEN job_posts.is_remote THEN 'remote' END) = 'remote' "
                             "order by posted_at desc, id desc limit 20"
                         )
                     )
                 ).scalars()
             )
-            assert "ix_job_posts_live_workplace" in plan
+            # The search's effective-workplace expression (repository.WORKPLACE_EXPR)
+            # matches the 081 expression index.
+            assert "ix_job_posts_live_workplace_eff" in plan
     finally:
         async with sessions() as db:
             await db.execute(delete(JobPost).where(JobPost.source == src))
+            await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_v2_filters_radius_and_facets_on_postgres(sessions):
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+
+    tag = uuid.uuid4().hex[:8].upper()
+    src = f"PGV{tag[:6]}"
+    now = datetime.now(UTC)
+    rows = [
+        # Berlin, Potsdam (~27 km away), Munich (~500 km away).
+        ("Berlin role", "Berlin", 52.52, 13.405, ["equity"], 120000, "DIRECT", 2),
+        ("Potsdam role", "Potsdam", 52.39, 13.065, ["dental"], 60000, src, 20),
+        ("Munich role", "München", 48.137, 11.575, None, None, src, 0),
+    ]
+    async with sessions() as db:
+        for title, city, lat, lng, benefits, pay, source, applicants in rows:
+            db.add(JobPost(
+                title=title, slug=f"{title}-{tag}".lower().replace(" ", "-"), description=f"zz{tag}",
+                company_name=f"Co{tag}", city=city, latitude=lat, longitude=lng, benefits=benefits,
+                salary_max=pay, salary_max_yearly=pay, salary_period="year" if pay else None,
+                currency="EUR", source=source, applicant_count=applicants, workplace_type="onsite",
+                is_remote=False, posted_at=now, skills=[],
+            ))  # fmt: skip
+        await db.commit()
+    try:
+        async with sessions() as db:
+            repo = JobRepository(db)
+            scope = {"company": [f"Co{tag}"], "is_remote": None}
+
+            async def titles(**f):
+                return sorted(j.title for j in await repo.search(**scope, **f))
+
+            assert await titles(near_lat=52.52, near_lng=13.405, radius_km=40) == [
+                "Berlin role",
+                "Potsdam role",
+            ]
+            assert await titles(near_lat=52.52, near_lng=13.405, radius_km=5) == ["Berlin role"]
+            assert await titles(benefits=["dental"]) == ["Potsdam role"]
+            assert await titles(min_salary_yearly=100000, salary_currency="EUR") == ["Berlin role"]
+            assert await titles(city=["münchen"]) == ["Munich role"]
+            facets = await repo.facets(**scope, salary_currency="EUR")
+            assert {f["value"]: f["count"] for f in facets["city"]} == {
+                "Berlin": 1,
+                "Potsdam": 1,
+                "München": 1,
+            }
+            assert facets["easy_apply"] == [{"value": True, "count": 1}]
+            assert facets["few_applicants"] == [{"value": True, "count": 2}]
+            yearly = {f["value"]: f["count"] for f in facets["salary_yearly"]}
+            assert yearly["EUR 60k+"] == 2
+            assert yearly["EUR 100k+"] == 1
+            assert sorted(f["value"] for f in facets["benefits"]) == ["dental", "equity"]
+            # Facet counts use the result scope (J1): picking a value gives its count.
+            for value in facets["city"]:
+                assert await repo.count(**scope, city=[value["value"]]) == value["count"]
+    finally:
+        async with sessions() as db:
+            await db.execute(delete(JobPost).where(JobPost.company_name == f"Co{tag}"))
             await db.commit()
