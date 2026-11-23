@@ -1996,7 +1996,7 @@ export function Candidates() {
                     </div>
                   ))}
                   {col.length === 0 && (
-                    <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+                    <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-700">
                       No candidates
                     </p>
                   )}
