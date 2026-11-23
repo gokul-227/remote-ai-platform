@@ -176,3 +176,15 @@ class FileActivity(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
+
+
+class FileNodeTag(Base):
+    """Private owner metadata; never included in shared activity or public links."""
+
+    __tablename__ = "file_node_tags"
+
+    node_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("file_nodes.id", ondelete="CASCADE"), primary_key=True
+    )
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    color: Mapped[str] = mapped_column(String(16), nullable=False)

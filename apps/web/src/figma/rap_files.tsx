@@ -12,6 +12,26 @@ import { Btn, Card, Ic, Modal, Notice, Tag, cx, inputCls } from "./rap_kit";
  * Bytes are only ever fetched through short-lived signed URLs from the API.
  */
 
+type FileTag = { name: string; color: "neutral" | "blue" | "green" | "amber" | "red" };
+const TAG_COLORS = {
+  neutral: "bg-surface-2 text-muted",
+  blue: "bg-brand-soft text-link",
+  green: "bg-success-soft text-success",
+  amber: "bg-warning-soft text-amber-700",
+  red: "bg-danger-soft text-danger",
+};
+function FileTagBadges({ tags }: { tags?: FileTag[] }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {tags?.map((t) => (
+        <span key={t.name} className={cx("max-w-full break-all rounded px-2 py-0.5 text-xs", TAG_COLORS[t.color])}>
+          {t.name}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 type Node = {
   id: string;
   parent_id: string | null;
@@ -25,6 +45,7 @@ type Node = {
   current_version: number;
   trashed_at: string | null;
   updated_at: string;
+  tags?: FileTag[];
   starred: boolean;
   role: string | null;
 };
@@ -53,9 +74,9 @@ const TYPE_VIEWS: { key: string; label: string; icon: string }[] = [
   { key: "type:videos", label: "Videos", icon: "video" },
 ];
 const OFFICE_VIEWS: { key: string; label: string; initial: "DOC" | "SHEET" | "SLIDES" }[] = [
-  { key: "office:DOC", label: "Word documents", initial: "DOC" },
-  { key: "office:SHEET", label: "Excel spreadsheets", initial: "SHEET" },
-  { key: "office:SLIDES", label: "PowerPoint presentations", initial: "SLIDES" },
+  { key: "office:DOC", label: "Docs", initial: "DOC" },
+  { key: "office:SHEET", label: "Sheets", initial: "SHEET" },
+  { key: "office:SLIDES", label: "Slides", initial: "SLIDES" },
 ];
 
 const fmtSize = (n: number) =>
@@ -112,6 +133,8 @@ export function Files() {
   const [folder, setFolder] = useState<Crumb[]>([]);
   const [sort, setSort] = useState("name");
   const [q, setQ] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
+  const [tagNode, setTagNode] = useState<Node | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Node | null>(null);
@@ -139,8 +162,11 @@ export function Files() {
   const spaceView = view.startsWith("project:") || view.startsWith("organisation:");
   const listQ = useApi<Node[]>(
     user && !office ? "/files" : null,
-    current ? { parent_id: current.id, sort } : { view, sort },
+    current
+      ? { parent_id: current.id, sort, ...(tagFilter ? { tag: tagFilter } : {}) }
+      : { view, sort, ...(tagFilter ? { tag: tagFilter } : {}) },
   );
+  const tagNames = useApi<string[]>(user ? "/files/tags" : null);
   const quota = useApi<{ used_bytes: number; limit_bytes: number; max_upload_bytes: number }>(
     user ? "/files/quota" : null,
   );
@@ -164,6 +190,7 @@ export function Files() {
   const reload = () => {
     listQ.reload();
     quota.reload();
+    tagNames.reload();
   };
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
@@ -308,7 +335,7 @@ export function Files() {
           )}
         </nav>
 
-        <section aria-label={title}>
+        <section aria-label={title} className="min-w-0">
           {office ? (
             <Office key={office.initial} initial={office.initial} />
           ) : (
@@ -353,6 +380,30 @@ export function Files() {
                   </>
                 )}
               </header>
+              {!folder.length && view !== "trash" && (
+                <section aria-label="Create or upload files" className="rap-file-actions">
+                  <h2>Start something new</h2>
+                  <div>
+                    {OFFICE_VIEWS.map((o) => (
+                      <button key={o.key} onClick={() => go(o.key)}>
+                        <Ic n={o.initial === "DOC" ? "file" : o.initial === "SHEET" ? "grid" : "layers"} s={24} />
+                        <b>
+                          New{" "}
+                          {o.initial === "DOC" ? "document" : o.initial === "SHEET" ? "spreadsheet" : "presentation"}
+                        </b>
+                        <span>Create and collaborate</span>
+                      </button>
+                    ))}
+                    {canCreateHere && (
+                      <button disabled={busy} onClick={() => fileInput.current?.click()}>
+                        <Ic n="upload" s={24} />
+                        <b>Upload a file</b>
+                        <span>Bring your existing work</span>
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
               {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <label className="sr-only" htmlFor="files-search">
@@ -365,6 +416,18 @@ export function Files() {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
+                <label className="flex items-center gap-2 text-sm">
+                  Filter by tag
+                  <select className={inputCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                    <option value="">All tags</option>
+                    {[...new Set([...(tagNames.data ?? []), ...(tagFilter ? [tagFilter] : [])])].map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!!tagNames.error && <p role="alert">Couldn’t load tag filters.</p>}
                 <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
                   Sort
                   <select
@@ -391,7 +454,6 @@ export function Files() {
                     key={k}
                     role="radio"
                     aria-checked={mode === k}
-                    aria-selected={mode === k}
                     className="flex items-center gap-1.5"
                     onClick={() => pickMode(k)}
                   >
@@ -443,6 +505,12 @@ export function Files() {
                               <Ic n="right" s={14} c="ml-auto text-slate-400" />
                             )}
                           </button>
+                          <FileTagBadges tags={n.tags} />
+                          {n.owner_id === user.id && !n.trashed_at && (
+                            <Btn v="ghost" onClick={() => setTagNode(n)}>
+                              Edit tags for {n.name}
+                            </Btn>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -486,116 +554,186 @@ export function Files() {
                 ) : listQ.loading && !listQ.data ? (
                   <p className="p-4 text-sm text-slate-500">Loading…</p>
                 ) : rows.length === 0 ? (
-                  <p className="p-6 text-center text-sm text-slate-500">
-                    {view === "trash"
-                      ? "Trash is empty. Items stay here for 30 days."
-                      : q
-                        ? "Nothing matches that name."
-                        : canCreateHere
-                          ? "No files here yet. Upload a file or create a folder."
-                          : "Nothing here yet."}
-                  </p>
+                  <div className="v2-empty">
+                    <Ic n="file" s={28} c="mx-auto" />
+                    <h3>
+                      {q || tagFilter
+                        ? "No matching files"
+                        : view === "trash"
+                          ? "All clear"
+                          : "Keep your work in one place"}
+                    </h3>
+                    <p>
+                      {view === "trash"
+                        ? "Trash is empty. Items stay here for 30 days."
+                        : q || tagFilter
+                          ? "Nothing matches the current filters."
+                          : canCreateHere
+                            ? "No files here yet. Upload a file or create a folder."
+                            : "Nothing here yet."}
+                    </p>
+                    {q || tagFilter ? (
+                      <Btn
+                        c="mt-4"
+                        onClick={() => {
+                          setQ("");
+                          setTagFilter("");
+                        }}
+                      >
+                        Clear filters
+                      </Btn>
+                    ) : canCreateHere && view !== "trash" ? (
+                      <Btn c="mt-4" icon="upload" disabled={busy} onClick={() => fileInput.current?.click()}>
+                        Upload a file
+                      </Btn>
+                    ) : (
+                      <Btn c="mt-4" onClick={() => go("mine")}>
+                        Go to My files
+                      </Btn>
+                    )}
+                  </div>
                 ) : (
-                  <ul className="divide-y divide-slate-100">
-                    {rows.map((n) => (
-                      <li key={n.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                          onClick={() => (view === "trash" ? undefined : open(n))}
-                        >
-                          <Ic n={iconFor(n)} s={20} c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"} />
-                          <span className="truncate font-medium">{n.name}</span>
-                          {n.starred && <Ic n="star" s={14} c="text-amber-500" />}
-                        </button>
-                        <span className="w-24 text-right text-xs text-slate-500">
-                          {n.kind === "file" ? fmtSize(n.size) : ""}
-                        </span>
-                        <span className="w-28 text-right text-xs text-slate-500">{timeAgo(n.updated_at)}</span>
-                        <span className="flex gap-1">
-                          {view === "trash" ? (
-                            <>
-                              <Btn
-                                v="line"
-                                onClick={() => run(() => api.post(`/files/${n.id}/restore`), "Restored.")}
-                                disabled={busy}
-                              >
-                                Restore
-                              </Btn>
-                              <Btn
-                                v="line"
-                                onClick={() => {
-                                  if (window.confirm(`Delete “${n.name}” for good? This cannot be undone.`))
-                                    void run(() => api.delete(`/files/${n.id}/permanent`), "Deleted permanently.");
-                                }}
-                                disabled={busy}
-                              >
-                                Delete forever
-                              </Btn>
-                            </>
-                          ) : (
-                            <>
-                              {n.kind === "file" && (
-                                <button
-                                  type="button"
-                                  aria-label={`Download ${n.name}`}
-                                  className="rounded p-1.5 hover:bg-slate-100"
-                                  onClick={() => download(n)}
-                                >
-                                  <Ic n="download" s={16} />
-                                </button>
-                              )}
+                  <div className="overflow-x-auto">
+                    <table className="rap-office-table w-full text-sm">
+                      <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
+                        <tr>
+                          <th scope="col" className="px-4">
+                            Name
+                          </th>
+                          <th scope="col" className="px-3 text-right">
+                            Size
+                          </th>
+                          <th scope="col" className="px-3 text-right">
+                            Modified
+                          </th>
+                          <th scope="col" className="px-3 text-right">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {rows.map((n) => (
+                          <tr key={n.id} className="hover:bg-slate-50">
+                            <td className="min-w-40 px-4 py-2">
                               <button
                                 type="button"
-                                aria-label={n.starred ? `Unstar ${n.name}` : `Star ${n.name}`}
-                                className="rounded p-1.5 hover:bg-slate-100"
-                                onClick={() =>
-                                  run(() =>
-                                    n.starred ? api.delete(`/files/${n.id}/star`) : api.put(`/files/${n.id}/star`),
-                                  )
-                                }
+                                className="flex min-w-0 items-center gap-3 text-left"
+                                onClick={() => (view === "trash" ? undefined : open(n))}
                               >
-                                <Ic n="star" s={16} c={n.starred ? "text-amber-500" : ""} />
+                                <Ic
+                                  n={iconFor(n)}
+                                  s={20}
+                                  c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"}
+                                />
+                                <span className="truncate font-medium">{n.name}</span>
+                                {n.starred && <Ic n="star" s={14} c="text-amber-500" />}
                               </button>
-                              {canEdit(n.role ?? (view === "mine" ? "owner" : null)) && (
-                                <>
-                                  <button
-                                    type="button"
-                                    aria-label={`Rename ${n.name}`}
-                                    className="rounded p-1.5 hover:bg-slate-100"
-                                    onClick={() => rename(n)}
-                                  >
-                                    <Ic n="edit" s={16} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    aria-label={`Move ${n.name} to trash`}
-                                    className="rounded p-1.5 hover:bg-slate-100"
-                                    onClick={() =>
-                                      run(
-                                        () => api.delete(`/files/${n.id}`),
-                                        "Moved to trash. Restore it from Trash within 30 days.",
-                                      )
-                                    }
-                                  >
-                                    <Ic n="trash" s={16} />
-                                  </button>
-                                </>
+                              <FileTagBadges tags={n.tags} />
+                              {n.owner_id === user.id && !n.trashed_at && (
+                                <Btn v="ghost" onClick={() => setTagNode(n)}>
+                                  Edit tags for {n.name}
+                                </Btn>
                               )}
-                              <button
-                                type="button"
-                                aria-label={`Details for ${n.name}`}
-                                className="rounded p-1.5 hover:bg-slate-100"
-                                onClick={() => setDetails(n)}
-                              >
-                                <Ic n="more" s={16} />
-                              </button>
-                            </>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                            </td>
+                            <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
+                              {n.kind === "file" ? fmtSize(n.size) : "—"}
+                            </td>
+                            <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
+                              {timeAgo(n.updated_at)}
+                            </td>
+                            <td className="px-3 py-2">
+                              <span className="flex justify-end gap-1">
+                                {view === "trash" ? (
+                                  <>
+                                    <Btn
+                                      v="line"
+                                      onClick={() => run(() => api.post(`/files/${n.id}/restore`), "Restored.")}
+                                      disabled={busy}
+                                    >
+                                      Restore
+                                    </Btn>
+                                    <Btn
+                                      v="line"
+                                      onClick={() => {
+                                        if (window.confirm(`Delete “${n.name}” for good? This cannot be undone.`))
+                                          void run(
+                                            () => api.delete(`/files/${n.id}/permanent`),
+                                            "Deleted permanently.",
+                                          );
+                                      }}
+                                      disabled={busy}
+                                    >
+                                      Delete forever
+                                    </Btn>
+                                  </>
+                                ) : (
+                                  <>
+                                    {n.kind === "file" && (
+                                      <button
+                                        type="button"
+                                        aria-label={`Download ${n.name}`}
+                                        className="rounded p-1.5 hover:bg-slate-100"
+                                        onClick={() => download(n)}
+                                      >
+                                        <Ic n="download" s={16} />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      aria-label={n.starred ? `Unstar ${n.name}` : `Star ${n.name}`}
+                                      className="rounded p-1.5 hover:bg-slate-100"
+                                      onClick={() =>
+                                        run(() =>
+                                          n.starred
+                                            ? api.delete(`/files/${n.id}/star`)
+                                            : api.put(`/files/${n.id}/star`),
+                                        )
+                                      }
+                                    >
+                                      <Ic n="star" s={16} c={n.starred ? "text-amber-500" : ""} />
+                                    </button>
+                                    {canEdit(n.role ?? (view === "mine" ? "owner" : null)) && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          aria-label={`Rename ${n.name}`}
+                                          className="rounded p-1.5 hover:bg-slate-100"
+                                          onClick={() => rename(n)}
+                                        >
+                                          <Ic n="edit" s={16} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          aria-label={`Move ${n.name} to trash`}
+                                          className="rounded p-1.5 hover:bg-slate-100"
+                                          onClick={() =>
+                                            run(
+                                              () => api.delete(`/files/${n.id}`),
+                                              "Moved to trash. Restore it from Trash within 30 days.",
+                                            )
+                                          }
+                                        >
+                                          <Ic n="trash" s={16} />
+                                        </button>
+                                      </>
+                                    )}
+                                    <button
+                                      type="button"
+                                      aria-label={`Details for ${n.name}`}
+                                      className="rounded p-1.5 hover:bg-slate-100"
+                                      onClick={() => setDetails(n)}
+                                    >
+                                      <Ic n="more" s={16} />
+                                    </button>
+                                  </>
+                                )}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </Card>
               <p className="mt-2 text-xs text-slate-500">
@@ -608,6 +746,9 @@ export function Files() {
         </section>
       </div>
       {preview && <Preview node={preview} onClose={() => setPreview(null)} onDownload={() => download(preview)} />}
+      {tagNode && tagNode.owner_id === user.id && (
+        <FileTagsEditor key={tagNode.id} node={tagNode} onClose={() => setTagNode(null)} onChanged={reload} />
+      )}
       {details && <Details node={details} onClose={() => setDetails(null)} onChanged={reload} />}
     </div>
   );
@@ -1026,5 +1167,86 @@ function GalleryThumb({ node }: { node: Node }) {
         <Ic n={iconFor(node)} s={48} c={node.kind === "folder" ? "text-amber-600" : "text-slate-500"} />
       )}
     </span>
+  );
+}
+
+export function FileTagsEditor({
+  node,
+  onClose,
+  onChanged,
+}: {
+  node: Node;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [tags, setTags] = useState<FileTag[]>((node.tags ?? []).map((t) => ({ ...t })));
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const cleaned = tags.map((t) => ({ ...t, name: t.name.trim() }));
+    if (
+      cleaned.some((t) => !t.name) ||
+      new Set(cleaned.map((t) => t.name.toLocaleLowerCase())).size !== cleaned.length
+    ) {
+      setError("Enter a unique name for every tag.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api.put(`/files/${node.id}/tags`, { tags: cleaned });
+      onChanged();
+      onClose();
+    } catch (e) {
+      setError(extractErrorMessage(e, "Couldn’t save tags."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open title={`Tags for ${node.name}`} onClose={onClose}>
+      <p className="mb-3 text-sm text-muted">Tags are private to you. People you share with cannot see or edit them.</p>
+      <fieldset disabled={busy} className="space-y-3">
+        {tags.map((tag, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <label>
+              Tag {i + 1} name
+              <input
+                maxLength={40}
+                className={inputCls}
+                value={tag.name}
+                onChange={(e) => setTags(tags.map((t, j) => (j === i ? { ...t, name: e.target.value } : t)))}
+              />
+            </label>
+            <label>
+              Tag {i + 1} colour
+              <select
+                className={cx(inputCls, TAG_COLORS[tag.color])}
+                value={tag.color}
+                onChange={(e) =>
+                  setTags(tags.map((t, j) => (j === i ? { ...t, color: e.target.value as FileTag["color"] } : t)))
+                }
+              >
+                {Object.keys(TAG_COLORS).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Btn v="line" onClick={() => setTags(tags.filter((_, j) => j !== i))}>
+              Remove tag {i + 1}
+            </Btn>
+          </div>
+        ))}
+        <Btn v="line" disabled={tags.length >= 20} onClick={() => setTags([...tags, { name: "", color: "blue" }])}>
+          Add tag
+        </Btn>
+        <Btn onClick={save} disabled={busy}>
+          {busy ? "Saving…" : "Save tags"}
+        </Btn>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+    </Modal>
   );
 }

@@ -28,11 +28,11 @@ import asyncio
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, or_, select
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -51,6 +51,7 @@ from app.domains.files.models import (
     TYPE_GROUPS,
     FileActivity,
     FileNode,
+    FileNodeTag,
     FileShare,
     FileStar,
     FileVersion,
@@ -122,6 +123,30 @@ class ShareIn(BaseModel):
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 
+class FileTagIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    color: Literal["neutral", "blue", "green", "amber", "red"]
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value or any(ord(c) < 32 for c in value):
+            raise ValueError("Enter a tag name without control characters")
+        return value
+
+
+class FileTagsIn(BaseModel):
+    tags: list[FileTagIn] = Field(max_length=20)
+
+    @field_validator("tags")
+    @classmethod
+    def unique_names(cls, tags: list[FileTagIn]) -> list[FileTagIn]:
+        if len({t.name.casefold() for t in tags}) != len(tags):
+            raise ValueError("Tag names must be unique")
+        return tags
+
+
 class NodeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
@@ -137,6 +162,7 @@ class NodeOut(BaseModel):
     trashed_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    tags: list[FileTagIn] = Field(default_factory=list)
     starred: bool = False
     role: str | None = None
 
@@ -303,12 +329,30 @@ async def _out(
             )
         ).scalars()
     )
+    tag_rows = (
+        (
+            await db.execute(
+                select(FileNodeTag)
+                .join(FileNode, FileNode.id == FileNodeTag.node_id)
+                .where(FileNode.owner_id == user.id, FileNode.id.in_([n.id for n in nodes]))
+                .order_by(FileNodeTag.name)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    tags: dict[uuid.UUID, list[FileTagIn]] = {}
+    for tag in tag_rows:
+        tags.setdefault(tag.node_id, []).append(
+            FileTagIn.model_validate({"name": tag.name, "color": tag.color})
+        )
     out = []
     for n in nodes:
         # onupdate columns expire after flush; load them here, inside the async
         # context, so Pydantic never triggers lazy IO (MissingGreenlet).
         await db.refresh(n)
         item = NodeOut.model_validate(n)
+        item.tags = tags.get(n.id, [])
         item.starred = n.id in starred
         item.role = (roles or {}).get(n.id)
         out.append(item)
@@ -348,9 +392,16 @@ async def list_nodes(
     parent_id: uuid.UUID | None = None,
     view: str = Query(default="mine", max_length=60),
     sort: str = Query(default="name", pattern="^(name|updated|size)$"),
+    tag: str | None = Query(default=None, max_length=40),
     limit: int = Query(default=200, ge=1, le=500),
 ) -> list[NodeOut]:
     active = FileNode.trashed_at.is_(None)
+    tag_filter = (
+        FileNode.id.in_(select(FileNodeTag.node_id).where(FileNodeTag.name == tag))
+        & (FileNode.owner_id == user.id)
+        if tag is not None
+        else true()
+    )
     order = {
         "name": (FileNode.kind.desc(), FileNode.name),
         "updated": (FileNode.updated_at.desc(),),
@@ -362,7 +413,7 @@ async def list_nodes(
             (
                 await db.execute(
                     select(FileNode)
-                    .where(FileNode.parent_id == parent_id, active)
+                    .where(FileNode.parent_id == parent_id, active, tag_filter)
                     .order_by(*order)
                     .limit(limit)
                 )
@@ -440,7 +491,7 @@ async def list_nodes(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown view")
     if order:
         stmt = stmt.order_by(*order)
-    rows = list((await db.execute(stmt.limit(limit))).scalars().all())
+    rows = list((await db.execute(stmt.where(tag_filter).limit(limit))).scalars().all())
     if view == "trash":
         # Only top-most trashed items: children of a trashed folder travel with it.
         trashed_ids = {n.id for n in rows}
@@ -451,6 +502,55 @@ async def list_nodes(
         else None
     )
     return await _out(db, rows, user, roles)
+
+
+@router.get("/tags", response_model=list[str])
+async def tag_names(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[str]:
+    return list(
+        (
+            await db.execute(
+                select(FileNodeTag.name)
+                .join(FileNode, FileNode.id == FileNodeTag.node_id)
+                .where(FileNode.owner_id == user.id)
+                .distinct()
+                .order_by(FileNodeTag.name)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.put("/{node_id}/tags", response_model=list[FileTagIn])
+async def replace_tags(
+    node_id: uuid.UUID,
+    body: FileTagsIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[FileTagIn]:
+    # Lock the parent to serialize replacements, including when there are no tags yet.
+    node = await db.scalar(
+        select(FileNode)
+        .where(FileNode.id == node_id, FileNode.owner_id == user.id)
+        .with_for_update()
+    )
+    if node is None:
+        raise HTTPException(404, "Not found")
+    if any(n.trashed_at is not None for n in await ancestors(db, node)):
+        raise HTTPException(409, "Restore the item before editing tags")
+    existing = (
+        (await db.execute(select(FileNodeTag).where(FileNodeTag.node_id == node_id)))
+        .scalars()
+        .all()
+    )
+    for row in existing:
+        await db.delete(row)
+    await db.flush()
+    db.add_all([FileNodeTag(node_id=node_id, **t.model_dump()) for t in body.tags])
+    await db.flush()
+    return body.tags
 
 
 @router.get("/quota")
@@ -604,7 +704,9 @@ async def get_node(
 ) -> NodeDetail:
     node, role = await _node(db, node_id, user, "viewer")
     chain = await ancestors(db, node)
-    detail = NodeDetail.model_validate(node)
+    detail = NodeDetail.model_validate(
+        (await _out(db, [node], user, {node.id: role}))[0].model_dump()
+    )
     detail.role = role
     detail.starred = (await db.get(FileStar, (node.id, user.id))) is not None
     detail.breadcrumb = [{"id": str(n.id), "name": n.name} for n in reversed(chain[1:])]
