@@ -96,7 +96,7 @@ export const LANGUAGES = opts([
   ["pl", "Polish"],
 ]);
 export const BENEFITS = opts([
-  ["health_insurance", "Medical insurance"],
+  ["medical", "Medical insurance"],
   ["dental", "Dental insurance"],
   ["vision", "Vision insurance"],
   ["retirement", "401(k) / pension"],
@@ -104,8 +104,8 @@ export const BENEFITS = opts([
   ["bonus", "Bonus"],
   ["paid_time_off", "Paid time off"],
   ["parental_leave", "Parental leave"],
-  ["learning_budget", "Learning budget"],
-  ["home_office_budget", "Home-office budget"],
+  ["learning", "Learning budget"],
+  ["equipment", "Home-office budget"],
   ["flexible_hours", "Flexible hours"],
   ["four_day_week", "4-day week"],
   ["wellness", "Wellness"],
