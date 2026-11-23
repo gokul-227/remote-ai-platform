@@ -1,6 +1,6 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi } from "./live";
+import { useApi, displayName } from "./live";
 import { Btn } from "./rap_kit";
 
 type Member = { id: string; user_id: string; role: string; member?: { full_name?: string } };
@@ -65,7 +65,7 @@ export function GroupModeration({
         list.data?.map((m) => (
           <div className="flex flex-wrap items-center gap-3 rounded border p-3" key={m.id}>
             <span>
-              {m.member?.full_name || "Member"} · {m.role}
+              {displayName(m.member)} · {m.role}
             </span>
             {m.user_id !== ownerId && (
               <>

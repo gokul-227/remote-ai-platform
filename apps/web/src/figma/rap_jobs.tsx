@@ -1,4 +1,3 @@
-import { BRAND } from "@/lib/brand";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
@@ -28,10 +27,12 @@ import {
   safeHref,
   isMember,
   uniqueSkills,
+  displayName,
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
-const BL = BRAND.blue;
+const BL = "var(--rap-primary)";
+const LINK = "var(--rap-primary-text)";
 export function Jobs() {
   // Live: real jobs, saved jobs, applications and AI match (markup is the Figma design).
   const { user } = useAuth();
@@ -161,9 +162,9 @@ export function Jobs() {
   };
   const m = matchQ.data;
   return (
-    <div className="bg-[#F0F2F5]">
+    <div className="bg-slate-100">
       {engineer && <PreferenceBar />}
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-slate-200 bg-surface">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -193,7 +194,7 @@ export function Jobs() {
             <button
               type="button"
               onClick={saveSearch}
-              className="h-10 rounded-full border border-brand px-4 text-sm font-bold text-brand"
+              className="h-10 rounded-full border border-brand px-4 text-sm font-bold text-link"
             >
               Save this search
             </button>
@@ -210,7 +211,7 @@ export function Jobs() {
         </div>
       </div>
       <div className="mx-auto flex max-w-[1400px] items-start gap-4 px-4 py-4">
-        <div className={cx("md:w-72 md:shrink-0 xl:sticky xl:top-4 xl:block", !panelOpen && "md:hidden")}>
+        <div>
           <JobFilterPanel
             value={filters}
             onChange={setFilters}
@@ -222,7 +223,7 @@ export function Jobs() {
           />
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
-          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <section className="overflow-hidden rounded-lg border border-slate-200 bg-surface">
             <div className="border-b border-slate-200 p-4">
               <p className="text-lg font-bold">{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</p>
               <p className="text-sm text-slate-500">
@@ -233,7 +234,7 @@ export function Jobs() {
               <div className="p-10 text-center text-slate-500">
                 <Ic n="flag" s={32} c="mx-auto mb-2" />
                 We couldn’t load jobs.{" "}
-                <button className="font-bold" style={{ color: BL }} onClick={jobsQ.reload}>
+                <button className="font-bold" style={{ color: LINK }} onClick={jobsQ.reload}>
                   Try again
                 </button>
               </div>
@@ -251,7 +252,7 @@ export function Jobs() {
                 onClick={() => setSelId(j.id)}
                 className={cx(
                   "flex cursor-pointer gap-3 border-b border-slate-100 p-4 hover:bg-slate-50",
-                  sel?.id === j.id && "border-l-4 bg-[#F0F6FF]",
+                  sel?.id === j.id && "border-l-4 bg-brand-soft",
                 )}
                 style={sel?.id === j.id ? { borderLeftColor: BL } : {}}
               >
@@ -265,7 +266,7 @@ export function Jobs() {
                 >
                   <Lg name={j.co} s={56} r={4} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold" style={{ color: BL }}>
+                    <p className="truncate font-bold" style={{ color: LINK }}>
                       {j.t}
                     </p>
                     <p className="text-sm">{j.co}</p>
@@ -281,7 +282,7 @@ export function Jobs() {
                       {j.m != null && <Tag t="indigo">{j.m}% match</Tag>}
                       {j.easy && (
                         <span className="flex items-center gap-1 font-semibold">
-                          <Ic n="bolt" s={12} c="text-brand" />
+                          <Ic n="bolt" s={12} c="text-link" />
                           Easy Apply
                         </span>
                       )}
@@ -298,7 +299,7 @@ export function Jobs() {
                     }}
                     className="self-start p-1 text-slate-500"
                   >
-                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-brand" : ""} />
+                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
                   </button>
                 )}
               </div>
@@ -339,7 +340,7 @@ export function Jobs() {
           {sel && (
             <section
               aria-label="Job details"
-              className="mt-4 max-h-[calc(100vh-190px)] self-start overflow-y-auto rounded-lg border border-slate-200 bg-white lg:mt-0 lg:sticky lg:top-40 lg:block"
+              className="mt-4 max-h-[calc(100vh-190px)] self-start overflow-y-auto rounded-lg border border-slate-200 bg-surface lg:mt-0 lg:sticky lg:top-40 lg:block"
             >
               <div className="p-6">
                 <div className="flex items-start gap-4">
@@ -392,20 +393,20 @@ export function Jobs() {
                     <button
                       onClick={() => toggleSave(sel.id)}
                       className="rounded-full border px-6 py-2 text-sm font-bold"
-                      style={{ borderColor: BL, color: BL }}
+                      style={{ borderColor: LINK, color: LINK }}
                     >
                       {saved.has(sel.id) ? "Saved" : "Save"}
                     </button>
                   )}
                 </div>
                 {engineer && (
-                  <div className="mt-5 rounded-xl border border-[#5B4BDB]/25 bg-[#F6F4FF] p-4">
+                  <div className="mt-5 rounded-xl border border-accent/25 bg-accent-soft p-4">
                     <div className="flex items-center justify-between">
-                      <p className="flex items-center gap-2 font-black text-[#5B4BDB]">
+                      <p className="flex items-center gap-2 font-black text-accent">
                         <Ic n="spark" s={18} />
                         How you match
                       </p>
-                      {m && <span className="text-2xl font-black text-[#5B4BDB]">{Math.round(m.overall_score)}%</span>}
+                      {m && <span className="text-2xl font-black text-accent">{Math.round(m.overall_score)}%</span>}
                     </div>
                     {m ? (
                       <>
@@ -421,7 +422,7 @@ export function Jobs() {
                                 <span>{l}</span>
                                 <span>{Math.round(Number(v))}%</span>
                               </div>
-                              <Bar v={Number(v)} c="bg-[#5B4BDB]" />
+                              <Bar v={Number(v)} c="bg-accent" />
                             </div>
                           ))}
                         </div>
@@ -490,7 +491,7 @@ export function Jobs() {
             <div className="flex items-center gap-3">
               <Av name={user?.full_name || "You"} s={56} />
               <div>
-                <p className="font-bold">{user?.full_name}</p>
+                <p className="font-bold">{displayName(user)}</p>
                 <p className="text-sm text-slate-500">{user?.email}</p>
               </div>
             </div>
@@ -665,7 +666,7 @@ export function Profile() {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
@@ -675,10 +676,10 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-48 bg-gradient-to-r from-[#031B4E] via-brand to-[#5B4BDB]" />
+            <div className="h-48 bg-gradient-to-r from-slate-900 via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
-                <div className="rounded-full border-4 border-white bg-white">
+                <div className="rounded-full border-4 border-surface bg-surface">
                   <Av name={name} s={152} />
                 </div>
                 <button
@@ -694,14 +695,14 @@ export function Profile() {
                   <h1 className="text-2xl font-black">
                     {name}
                     {p.is_verified && (
-                      <span className="ml-1 rounded bg-brand-soft px-1.5 py-0.5 align-middle text-xs font-bold text-brand">
+                      <span className="ml-1 rounded bg-brand-soft px-1.5 py-0.5 align-middle text-xs font-bold text-link">
                         Verified
                       </span>
                     )}
                   </h1>
                   <p className="text-lg">{p.headline || "Add a headline so people know what you do"}</p>
                   <p className="mt-1 text-sm text-slate-500">{p.location || "Location not set"}</p>
-                  <p className="mt-1 text-sm font-bold" style={{ color: BL }}>
+                  <p className="mt-1 text-sm font-bold" style={{ color: LINK }}>
                     {(conns.data ?? []).length} connections
                   </p>
                 </div>
@@ -761,7 +762,7 @@ export function Profile() {
                   </p>
                   <button
                     className="font-bold"
-                    style={{ color: BL }}
+                    style={{ color: LINK }}
                     onClick={() => {
                       goRoute("onboarding");
                     }}
@@ -794,9 +795,9 @@ export function Profile() {
               {p.bio || "Share a short summary of your background and what you want to work on next."}
             </p>
           </Card>
-          <Card c="rounded-lg border-[#5B4BDB]/30 bg-[#F6F4FF]">
+          <Card c="rounded-lg border-accent/30 bg-accent-soft">
             <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-lg font-black text-[#5B4BDB]">
+              <p className="flex items-center gap-2 text-lg font-black text-accent">
                 <Ic n="spark" />
                 AI profile summary
               </p>
@@ -919,7 +920,7 @@ export function Profile() {
         <aside className="space-y-3">
           <Card c="rounded-lg">
             <p className="font-bold">Public profile and URL</p>
-            <button className="text-sm" style={{ color: BL }} onClick={() => openPerson(p.id)}>
+            <button className="text-sm" style={{ color: LINK }} onClick={() => openPerson(p.id)}>
               View as others see it
             </button>
             <div className="my-3 border-t border-slate-100" />
@@ -931,10 +932,10 @@ export function Profile() {
               <p className="mb-2 text-lg font-bold">People you may know</p>
               {suggest.map((e: any) => (
                 <div key={e.id} className="flex gap-3 border-b border-slate-100 py-3 last:border-0">
-                  <Av name={e.full_name || "Professional"} s={48} />
+                  <Av name={displayName(e)} s={48} />
                   <div className="flex-1">
                     <button onClick={() => openPerson(e.id)} className="font-bold leading-tight hover:underline">
-                      {e.full_name || "Professional"}
+                      {displayName(e)}
                     </button>
                     <p className="text-xs text-slate-500">{e.headline || e.primary_role}</p>
                     <Btn
@@ -1021,7 +1022,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
         <Card c="self-start rounded-lg" p={false}>
           <p className="p-4 font-bold">Manage my network</p>
@@ -1052,10 +1053,10 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
               </div>
               {inv.map((c: any) => (
                 <div key={c.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-                  <Av name={c.sender?.full_name || "Member"} s={64} />
+                  <Av name={displayName(c.sender)} s={64} />
                   <div className="flex-1">
                     <button onClick={() => open(c.sender?.engineer_profile_id)} className="font-bold hover:underline">
-                      {c.sender?.full_name || "Member"}
+                      {displayName(c.sender)}
                     </button>
                     <p className="text-sm text-slate-500">
                       {c.sender?.headline ||
@@ -1104,10 +1105,10 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
               <p className="p-4 font-bold">Your connections ({accepted.length})</p>
               {accepted.map((p: any) => (
                 <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-                  <Av name={p.full_name} s={48} />
+                  <Av name={displayName(p)} s={48} />
                   <div className="flex-1">
                     <button onClick={() => open(p.engineer_profile_id)} className="font-bold hover:underline">
-                      {p.full_name}
+                      {displayName(p)}
                     </button>
                     <p className="text-sm text-slate-500">{p.headline || ""}</p>
                   </div>
@@ -1219,7 +1220,7 @@ export function Company() {
         <div key={j.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
           <Lg name={j.co} s={48} r={4} />
           <div className="flex-1">
-            <p className="font-bold" style={{ color: BL }}>
+            <p className="font-bold" style={{ color: LINK }}>
               {j.t}
             </p>
             <p className="text-sm text-slate-500">{[j.loc, j.pay].filter(Boolean).join(" - ")}</p>
@@ -1240,13 +1241,13 @@ export function Company() {
     </Card>
   );
   return (
-    <div className="bg-[#F0F2F5] py-5">
+    <div className="bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
             <div className="h-40 bg-gradient-to-r from-slate-800 via-brand to-cyan-500" />
             <div className="px-6 pb-2">
-              <div className="-mt-12 rounded-lg border-4 border-white bg-white inline-block">
+              <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />
               </div>
               <h1 className="mt-2 text-2xl font-black">{c.name}</h1>
@@ -1357,11 +1358,11 @@ export function PreferenceBar() {
     }
   };
   return (
-    <div className="border-b border-slate-200 bg-white">
+    <div className="border-b border-slate-200 bg-surface">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-4 py-2 text-sm">
         <Ic n="settings" s={16} c="text-slate-500" />
         <span className="text-slate-700">{summary.data?.summary ?? "Jobs based on your preferences"}</span>
-        <button type="button" className="font-semibold text-brand" onClick={edit}>
+        <button type="button" className="font-semibold text-link" onClick={edit}>
           {summary.data?.configured ? "Edit preferences" : "Set preferences"}
         </button>
       </div>

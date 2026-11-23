@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { displayName } from "./live";
 import api, { extractErrorMessage } from "@/lib/api";
 import { inputCls } from "./rap_kit";
 
@@ -65,7 +66,7 @@ export function ChannelSearch({ channelId }: { channelId: string }) {
     void search();
   };
   return (
-    <section aria-label="Search this channel" className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+    <section aria-label="Search this channel" className="mb-4 rounded-xl border border-brand-soft bg-brand-soft/50 p-3">
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
         <label className="min-w-40 flex-1 text-sm font-semibold">
           Search messages and threads
@@ -105,9 +106,9 @@ export function ChannelSearch({ channelId }: { channelId: string }) {
           </p>
           <ol aria-label="Message search results" className="grid max-h-80 gap-2 overflow-y-auto">
             {results.items.map((message) => (
-              <li key={message.id} className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+              <li key={message.id} className="rounded-lg border border-slate-200 bg-surface p-3 text-sm">
                 <div className="mb-1 flex flex-wrap gap-x-2 text-xs text-slate-500">
-                  <b className="text-slate-700">{message.author_name || "Member"}</b>
+                  <b className="text-slate-700">{displayName(message.author_name)}</b>
                   <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
                   {message.parent_id && <span>Thread reply</span>}
                 </div>
@@ -119,7 +120,7 @@ export function ChannelSearch({ channelId }: { channelId: string }) {
             <div className="mt-2">
               <button
                 type="button"
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-link disabled:opacity-50"
                 disabled={busy}
                 onClick={() => void search(true)}
               >

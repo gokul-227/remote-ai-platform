@@ -31,7 +31,7 @@ export function Logo({
       width={Math.round((w0 * h) / h0)}
       height={h}
       alt={decorative ? "" : alt}
-      className="block h-auto max-w-full shrink-0"
+      className="rap-logo-img block h-auto max-w-full shrink-0"
     />
   );
 }

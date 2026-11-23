@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp, unique } from "./support";
 
 /**
- * Job search filters at phone, tablet and desktop widths: the panel is a
- * bottom sheet on phones, a collapsible side panel on tablets and an always
- * visible sidebar on desktops; filter state lives in the (shareable) URL; facet
+ * Job search filters at phone, tablet and desktop widths: "All filters" opens
+ * a bottom sheet on phones and a right-side drawer on tablets and desktops (the
+ * list/detail keeps the full width); filter state lives in the (shareable) URL; facet
  * counts load; "Save this search" stores the search for alerts.
  */
 const SIZES = [
@@ -25,23 +25,18 @@ for (const size of SIZES) {
     const panel = page.getByRole("region", { name: "Job filters" });
     const allFilters = page.getByRole("button", { name: /^All filters/ });
 
-    if (size.name === "desktop") {
-      await expect(panel).toBeVisible();
-      await expect(allFilters).toBeHidden();
+    await expect(panel).toBeHidden();
+    await allFilters.click();
+    await expect(panel).toBeVisible();
+    const box = await panel.boundingBox();
+    if (size.name === "phone") {
+      // Bottom sheet: anchored to the bottom edge, full width.
+      expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBeGreaterThanOrEqual(size.height - 2);
+      expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size.width - 2);
     } else {
-      await expect(panel).toBeHidden();
-      await allFilters.click();
-      await expect(panel).toBeVisible();
-      const box = await panel.boundingBox();
-      if (size.name === "phone") {
-        // Bottom sheet: anchored to the bottom edge, full width.
-        expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBeGreaterThanOrEqual(size.height - 2);
-        expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size.width - 2);
-      } else {
-        // Side panel beside the results, not over them.
-        expect(box?.width ?? 0).toBeLessThan(size.width / 2);
-        expect(box?.x ?? 99).toBeLessThanOrEqual(40);
-      }
+      // Right-side drawer.
+      expect(box?.width ?? 0).toBeLessThan(size.width / 2);
+      expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBeGreaterThanOrEqual(size.width - 2);
     }
 
     // Facet counts are shown next to options once loaded.
@@ -51,10 +46,9 @@ for (const size of SIZES) {
     await expect(page).toHaveURL(/#jobs\?posted_within=7d&workplace=hybrid/);
     await expect(page.getByRole("button", { name: "Remove filter Hybrid" })).toBeAttached();
 
-    // Close the sheet/panel with Escape (desktop sidebar stays).
+    // Close the sheet/drawer with Escape.
     await page.keyboard.press("Escape");
-    if (size.name === "desktop") await expect(panel).toBeVisible();
-    else await expect(panel).toBeHidden();
+    await expect(panel).toBeHidden();
     await noHorizontalScroll(page);
 
     // The URL is shareable: reloading restores the same filters.

@@ -107,6 +107,29 @@ export const PERIODS = opts([
   ["day", "per day"],
   ["hour", "per hour"],
 ]);
+export const BENEFITS = opts([
+  ["medical", "Medical insurance"],
+  ["dental", "Dental insurance"],
+  ["vision", "Vision insurance"],
+  ["retirement", "Retirement plan"],
+  ["parental_leave", "Paid parental leave"],
+  ["learning", "Learning budget"],
+  ["equipment", "Home-office equipment"],
+  ["wellness", "Wellness budget"],
+]);
+
+/**
+ * Filters from the reference spec whose /jobs API params are not live yet.
+ * Each is off until the API supports it; flip with NEXT_PUBLIC_JOB_FILTERS_PREVIEW
+ * (comma list: title,benefits,few_applicants,in_network) or "all".
+ */
+export const PENDING_FILTERS = ["title", "benefits", "few_applicants", "in_network"] as const;
+export type PendingFilter = (typeof PENDING_FILTERS)[number];
+export function filterEnabled(key: PendingFilter, env = process.env.NEXT_PUBLIC_JOB_FILTERS_PREVIEW ?? ""): boolean {
+  const on = env.split(",").map((s) => s.trim());
+  return on.includes("all") || on.includes(key);
+}
+
 export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "INR", "SEK", "PLN", "BRL"];
 
 /** Multi-value filters (repeatable query params). */
@@ -122,6 +145,8 @@ export const LIST_KEYS = [
   "company",
   "skills",
   "source",
+  "title",
+  "benefits",
 ] as const;
 /** Single-value filters. */
 export const SCALAR_KEYS = [
@@ -137,6 +162,8 @@ export const SCALAR_KEYS = [
   "visa_sponsorship",
   "tz",
   "verified",
+  "few_applicants",
+  "in_network",
   "sort",
 ] as const;
 
@@ -186,6 +213,8 @@ export function toApiParams(f: Filters): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = {};
   for (const k of SCALAR_KEYS) if (f[k]) out[k] = f[k] as string;
   for (const k of LIST_KEYS) if (f[k]?.length) out[k] = f[k] as string[];
+  // Never send params the API does not support yet.
+  for (const k of PENDING_FILTERS) if (!filterEnabled(k)) delete out[k];
   if (!(out.min_salary || out.max_salary)) {
     delete out.salary_currency;
     delete out.salary_period;
@@ -233,6 +262,7 @@ const CATALOG: Partial<Record<ListKey | ScalarKey, Option[]>> = {
   job_function: FUNCTIONS,
   language: LANGUAGES,
   posted_within: POSTED,
+  benefits: BENEFITS,
 };
 
 export function labelOf(key: ListKey | ScalarKey, value: string): string {
@@ -249,7 +279,8 @@ export function chips(f: Filters): Chip[] {
       out.push({
         key: k,
         value: v,
-        label: k === "skills" || k === "company" || k === "country" || k === "source" ? v : labelOf(k, v),
+        label:
+          k === "skills" || k === "company" || k === "title" || k === "country" || k === "source" ? v : labelOf(k, v),
         remove: (x) => toggle(x, k, v),
       });
   const scalar = (k: ScalarKey, label: string) =>
@@ -275,6 +306,8 @@ export function chips(f: Filters): Chip[] {
     scalar("visa_sponsorship", f.visa_sponsorship === "true" ? "Visa sponsorship" : "No visa sponsorship");
   if (f.tz) scalar("tz", `Overlaps UTC${Number(f.tz) >= 0 ? "+" : ""}${f.tz}`);
   scalar("verified", "Verified companies");
+  scalar("few_applicants", "Under 10 applicants");
+  scalar("in_network", "In your network");
   return out;
 }
 
