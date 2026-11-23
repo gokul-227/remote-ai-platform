@@ -19,7 +19,6 @@ from app.domains.auth.models import (
     UserRole,
     identity_hash,
     is_placeholder_name,
-    name_from_email,
 )
 from app.domains.auth.repository import UserRepository
 from app.domains.auth.schemas import UserCreate
@@ -176,7 +175,7 @@ class AuthService:
             user = await self.user_repo.get_by_id(linked.user_id)
             if user is not None:
                 if is_placeholder_name(user.full_name):
-                    await _fill_placeholder_name(user, identity)
+                    await _fill_provider_name(user, identity)
                 return user
         prefill: dict[str, str] = {}
         if identity.verify_email_with_provider:
@@ -237,9 +236,9 @@ class AuthService:
 _NAME_LOOKUPS_TRIED: set[str] = set()
 
 
-async def _fill_placeholder_name(user: User, identity: SupabaseIdentity) -> None:
+async def _fill_provider_name(user: User, identity: SupabaseIdentity) -> None:
     """An account still called "Member": take the provider's name (WorkOS
-    first/last name) or, failing that, one from the email. Only ever fills a
+    first/last name). Only ever fills a
     placeholder; a name the person set is never changed."""
     name: str | None = None
     if identity.user_id in _NAME_LOOKUPS_TRIED:
@@ -250,7 +249,6 @@ async def _fill_placeholder_name(user: User, identity: SupabaseIdentity) -> None
             name = _profile_prefill(await workos_client.get_user(identity.user_id)).get("full_name")
         except Exception as exc:  # noqa: BLE001 - best effort; sign-in must not fail on this
             logger.info("WorkOS profile lookup for display name failed", error=type(exc).__name__)
-    name = name or name_from_email(user.email or "")
     if name:
         user.full_name = name
 

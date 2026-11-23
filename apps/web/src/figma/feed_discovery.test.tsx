@@ -6,12 +6,14 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: () => "Request failed",
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "member", full_name: "Member" } }) }));
+vi.mock("./ForYouStream", () => ({ ForYouStream: () => null }));
 import { Feed } from "./rap_social";
 describe("community feed discovery", () => {
   beforeEach(() => get.mockReset());
   it("uses bounded pages and resets pagination for audience, search and global sorting", async () => {
     get.mockResolvedValue({ data: { posts: [], has_more: true }, headers: {} });
     render(<Feed />);
+    fireEvent.click(screen.getByRole("tab", { name: "Member posts" }));
     await waitFor(() =>
       expect(get).toHaveBeenCalledWith("/social/feed", { params: { page: 1, page_size: 20, q: "", order: "latest" } }),
     );
@@ -68,6 +70,7 @@ describe("community feed discovery", () => {
       }),
     );
     render(<Feed />);
+    fireEvent.click(screen.getByRole("tab", { name: "Member posts" }));
     expect(await screen.findByText("Hello from a public post")).toBeInTheDocument();
     expect(screen.getByText("Your feed is quiet")).toBeInTheDocument();
     expect(screen.getAllByText("Grace Hopper").length).toBeGreaterThan(0);
@@ -75,6 +78,7 @@ describe("community feed discovery", () => {
   it("reports an API failure and retries instead of showing a false empty feed", async () => {
     get.mockRejectedValueOnce(new Error("offline"));
     render(<Feed />);
+    fireEvent.click(screen.getByRole("tab", { name: "Member posts" }));
     await screen.findByRole("alert");
     expect(screen.queryByText("Your feed is quiet")).not.toBeInTheDocument();
     get.mockResolvedValue({ data: { posts: [], has_more: false }, headers: {} });

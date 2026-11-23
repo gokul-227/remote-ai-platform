@@ -10,21 +10,31 @@ worktrees; copies are integrated and committed here.
   network and geographic filters; matching facets and importer resilience.
 - Shared blue brand tokens and the saved consistent navigation rail.
 - Existing monetization v2 and staff-console changes retained.
+- Recovered cursor-based For you stream, source discovery, 30-day external-item
+  retention, reporting and staff moderation. Feed requests pin public DNS addresses,
+  recheck redirects and bound response size.
+- Verified identity names replace placeholders without deriving public names from email.
 - Benefit identifiers aligned between derivation, API and frontend.
-- Migration branches merged at `082_merge_jobs_monetize`.
+- Migration branches merged at `083_merge_feed_v2`, including the recovered feed.
 - Importer telemetry remains compatible with the staff-console counter.
 - Invalid theme CSS repaired and the feed loading state given a status role.
 - Generated OpenAPI and product architecture refreshed.
 
 ## Verification
 
-The integrated frontend has 272 passing unit tests and passes TypeScript.
+The integrated frontend has 275 passing unit tests and passes TypeScript.
 Both web and admin production builds pass. Ruff and mypy pass. A fresh disposable
 PostgreSQL 17 database upgraded from empty to the merged head; both PostgreSQL
 filter tests pass. All nine public Chromium browser checks pass, including
 public no-JavaScript discovery, signup-to-apply, guest light theme, narrow phone
 layouts and homepage accessibility. Member navigation and the mobile drawer pass.
-Full backend and member accessibility reruns are recorded in the release followup.
+The pre-feed full backend suite passed 1,324 tests with 20 skipped. The recovered
+feed, name and moderation suite passed 54 tests; the feed and request-security
+suite passed 43. Final full backend verification is running. Professional and
+organisation screens pass both light and dark responsive/accessibility scans at
+320, 390, 820, 1024 and 1440 pixels. Dark link text and empty candidate columns
+were corrected from actual axe findings. The partial-FTS PostgreSQL regression
+isolates its keyword predicate from optional workplace-index plan selection.
 
 ## Capacity evidence and limits
 
