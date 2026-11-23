@@ -12,10 +12,8 @@ Revises: 080_billing_followups
 - posts: index (visibility, created_at) for the public stream.
 - NEWS_DEVTO / NEWS_HN: cron and per-run limit move to the new defaults only
   where staff never changed them.
-- users.full_name: only placeholder names ("" or "Member") are filled, from
-  the email local part ("jane.doe@x" -> "Jane Doe"); real names are never
-  touched. The worker later replaces these with the WorkOS profile name where
-  WorkOS has one (auth.backfill_display_names).
+- Verified profile names are filled by the worker; this migration does not
+  infer names from email addresses or rewrite member names.
 
 Non-destructive: new nullable/defaulted columns and new tables only. No
 CONCURRENTLY.
@@ -40,8 +38,6 @@ def _now() -> sa.TextClause:
 
 
 def upgrade() -> None:
-    from app.domains.auth.models import name_from_email
-
     pg = op.get_bind().dialect.name == "postgresql"
     with op.batch_alter_table("news_items") as b:
         b.add_column(sa.Column("feed_label", sa.String(200), nullable=True))
@@ -121,22 +117,7 @@ def upgrade() -> None:
         "WHERE name = 'NEWS_HN' AND cron = '40 */6 * * *' AND max_per_run = 50"
     )
 
-    # Display names: fill placeholders only.
-    bind = op.get_bind()
-    users = sa.table("users", sa.column("id", UUID), sa.column("email", sa.String), sa.column("full_name", sa.String))
-    rows = bind.execute(
-        sa.select(users.c.id, users.c.email).where(
-            sa.or_(users.c.full_name.is_(None), sa.func.trim(users.c.full_name).in_(["", "Member", "member"]))
-        )
-    ).all()
-    for uid, email in rows:
-        name = name_from_email(email or "")
-        if name:
-            bind.execute(
-                users.update()
-                .where(users.c.id == uid, sa.func.trim(users.c.full_name).in_(["", "Member", "member"]))
-                .values(full_name=name)
-            )
+    # Real names are filled from verified identity profiles by the worker.
 
 
 def downgrade() -> None:

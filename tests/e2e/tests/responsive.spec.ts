@@ -88,7 +88,9 @@ async function check(page: Page, routes: string[], opts: { prefix?: string; axe?
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
           .analyze();
         for (const v of res.violations.filter((x) => x.impact === "serious" || x.impact === "critical")) {
-          problems.push(`${route}@${width}: ${v.id} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")}`);
+          problems.push(
+            `${route}@${width}: ${v.id} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")} ${v.nodes[0]?.failureSummary ?? ""}`,
+          );
         }
       }
     }

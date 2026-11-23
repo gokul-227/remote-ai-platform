@@ -55,7 +55,7 @@ async def post(author: User, text: str, visibility: str = "PUBLIC") -> None:
 def test_cursor_round_trip_and_rejects_garbage():
     state = {"t": 2, "k": ["2026-01-01T00:00:00+00:00", str(uuid.uuid4())], "p": 3}
     assert decode_cursor(encode_cursor(state)) == state
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="invalid cursor"):
         decode_cursor("!!!")
 
 
@@ -63,7 +63,8 @@ def test_cursor_round_trip_and_rejects_garbage():
 async def test_public_stream_never_empty(client: AsyncClient):
     body = (await client.get("/api/v1/social/stream")).json()
     assert body["items"] == [{"type": "welcome"}]
-    assert body["has_more"] is False and body["personalized"] is False
+    assert body["has_more"] is False
+    assert body["personalized"] is False
     assert (await client.get("/api/v1/social/stream", params={"cursor": "%%%"})).status_code == 400
 
 
@@ -116,7 +117,8 @@ async def test_stream_blends_job_cards(client: AsyncClient):
     body = (await client.get("/api/v1/social/stream/public", params={"limit": 10})).json()
     kinds = [i["type"] for i in body["items"]]
     assert kinds.count("external") == 10
-    assert "jobs" in kinds and body["items"][kinds.index("jobs")]["jobs"][0]["company_name"] == "Acme"
+    assert "jobs" in kinds
+    assert body["items"][kinds.index("jobs")]["jobs"][0]["company_name"] == "Acme"
     # The stream ends with job cards once external posts run out.
     body = (await client.get("/api/v1/social/stream/public", params={"cursor": body["next_cursor"], "limit": 10})).json()
     assert [i["type"] for i in body["items"]] == ["job"] * 4
@@ -145,9 +147,9 @@ def test_name_from_email():
 
 
 def test_display_name_replaces_placeholder():
-    assert display_name(User(full_name="Member", email="ana.ruiz@x.org")) == "Ana Ruiz"
+    assert display_name(User(full_name="Member", email="ana.ruiz@x.org")) == "Remote professional"
     assert display_name(User(full_name="Real Name", email="ana.ruiz@x.org")) == "Real Name"
-    assert display_name(User(full_name="Member", email="7@x.org")) == "Member"
+    assert display_name(User(full_name="Member", email="7@x.org")) == "Remote professional"
 
 
 @pytest.mark.asyncio
@@ -155,11 +157,11 @@ async def test_feed_shows_names_not_member(client: AsyncClient):
     author = await make_user("Member", email="sam.okafor@x.org")
     await post(author, "hello")
     body = (await client.get("/api/v1/social/stream")).json()
-    assert body["items"][0]["post"]["author"]["full_name"] == "Sam Okafor"
+    assert body["items"][0]["post"]["author"]["full_name"] == "Remote professional"
 
 
 @pytest.mark.asyncio
-async def test_workos_signup_without_name_gets_email_name(monkeypatch):
+async def test_workos_signup_waits_for_verified_profile_name(monkeypatch):
     from app.domains.auth import service, workos_client
     from app.domains.auth.repository import UserRepository
     from app.domains.auth.supabase_auth import SupabaseIdentity
@@ -172,7 +174,7 @@ async def test_workos_signup_without_name_gets_email_name(monkeypatch):
     ident = SupabaseIdentity(user_id="user_01", email=None, provider="workos", verify_email_with_provider=True)  # type: ignore[call-arg]
     async with TestingSessionLocal() as db:
         user = await service.AuthService(UserRepository(db)).get_or_create_user(ident)
-        assert user.full_name == "Lee Chen"
+        assert user.full_name == "Member"
         # An existing placeholder is filled on the next sign-in, from WorkOS when it has a name.
         user.full_name = "Member"
         await db.flush()
@@ -196,7 +198,7 @@ async def test_backfill_replaces_derived_names_only(monkeypatch):
 
     monkeypatch.setattr(workos_client, "is_configured", lambda: True)
     monkeypatch.setattr(workos_client, "get_user", profile)
-    derived = await make_user("Kim Park", email="kim.park@x.org")
+    derived = await make_user("Member", email="kim.park@x.org")
     typed = await make_user("Chosen Name", email="kim.lee@x.org")
     async with TestingSessionLocal() as db:
         db.add(UserIdentity(user_id=derived.id, provider="workos", subject="A"))
