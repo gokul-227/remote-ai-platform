@@ -13,6 +13,7 @@ import { Background } from "./background";
 import { Backups, ServiceCatalogue } from "./catalogue";
 import { FeatureFlags, StaffRoles } from "./staff";
 import { PlatformOperations, ProjectPortfolio } from "./operations";
+import { DeployStatus } from "./dashboard";
 import {
   Announcements,
   AssistantActivity,
@@ -45,19 +46,22 @@ interface Version {
   version: string;
 }
 
-// Nine sections, each with named groups of screens: the top bar shows a tab per
-// section (like the product), the sidebar shows only the section in use, and
-// every screen is addressable as #screen.
+// Ten sections, each with named groups of screens. The left navigation lists
+// every section (each with its own colour); the section in use opens to show its
+// screens. Every screen is addressable as #screen.
 type Screen = [key: string, label: string, icon: string];
 const SECTIONS: {
   name: string;
   tab: string;
   icon: string;
+  /** Module colour (sidebar marker, page header); see .accent-* in globals.css. */
+  accent: string;
   blurb: string;
   groups: { label: string; items: Screen[] }[];
 }[] = [
   {
     name: "Dashboard",
+    accent: "blue",
     tab: "Dashboard",
     icon: "home",
     blurb: "Operations at a glance",
@@ -65,6 +69,7 @@ const SECTIONS: {
   },
   {
     name: "User Management",
+    accent: "indigo",
     tab: "Users",
     icon: "users",
     blurb: "Accounts, staff and verification",
@@ -82,6 +87,7 @@ const SECTIONS: {
   },
   {
     name: "Trust & Safety",
+    accent: "red",
     tab: "Safety",
     icon: "shield",
     blurb: "Reports, decisions and restrictions",
@@ -98,6 +104,7 @@ const SECTIONS: {
   },
   {
     name: "Marketplace",
+    accent: "teal",
     tab: "Marketplace",
     icon: "briefcase",
     blurb: "Jobs, sources and contracts",
@@ -115,6 +122,7 @@ const SECTIONS: {
   },
   {
     name: "Delivery Operations",
+    accent: "violet",
     tab: "Delivery",
     icon: "layers",
     blurb: "Projects, workload and collaboration",
@@ -130,6 +138,7 @@ const SECTIONS: {
   },
   {
     name: "Billing & Revenue",
+    accent: "green",
     tab: "Billing",
     icon: "chart",
     blurb: "Paid features, refunds and prices",
@@ -148,6 +157,7 @@ const SECTIONS: {
   },
   {
     name: "Customer Support",
+    accent: "orange",
     tab: "Support",
     icon: "chat",
     blurb: "Tickets and service levels",
@@ -164,6 +174,7 @@ const SECTIONS: {
   },
   {
     name: "AI & Automation",
+    accent: "pink",
     tab: "AI",
     icon: "spark",
     blurb: "Usage, allowances and assistant actions",
@@ -179,6 +190,7 @@ const SECTIONS: {
   },
   {
     name: "Platform Configuration",
+    accent: "slate",
     tab: "Platform",
     icon: "layers",
     blurb: "Flags, integrations and health",
@@ -195,6 +207,7 @@ const SECTIONS: {
         label: "Health",
         items: [
           ["status", "System status", "zap"],
+          ["deploy", "Deploy & containers", "layers"],
           ["incidents", "Incidents", "bell"],
           ["inventory", "Operations inventory", "layers"],
           ["catalogue", "Service catalogue", "layers"],
@@ -207,6 +220,7 @@ const SECTIONS: {
   },
   {
     name: "Compliance & Audit",
+    accent: "amber",
     tab: "Compliance",
     icon: "list",
     blurb: "Who did what, and when",
@@ -309,7 +323,7 @@ export default function Console() {
   const here = ALL.find((x) => x.key === screen) ?? ALL[0];
   const section = SECTIONS.find((x) => x.name === here.section) ?? SECTIONS[0];
   const view: Record<string, ReactNode> = {
-    overview: <Overview version={version} />,
+    overview: <Overview />,
     users: <People writable={writable} meId={me.id} />,
     staff: <StaffRoles writable={writable} meId={me.id} />,
     companies: <Organisations />,
@@ -341,6 +355,7 @@ export default function Console() {
     integrations: <Integrations />,
     announcements: <Announcements writable={writable} />,
     status: <SystemStatus />,
+    deploy: <DeployStatus />,
     usage: <UsageLimits />,
     google: <GoogleSearch />,
     audit: <Audit />,
@@ -379,7 +394,7 @@ export default function Console() {
               }}
             />
             {menuQ.trim() && (
-              <div className="search-results" role="listbox">
+              <div className="search-results" role="listbox" aria-label="Matching screens">
                 {ALL.filter((x) => `${x.section} ${x.label}`.toLowerCase().includes(menuQ.trim().toLowerCase()))
                   .slice(0, 8)
                   .map((x) => (
@@ -400,20 +415,6 @@ export default function Console() {
             )}
           </div>
         </div>
-        <nav className="tabs" aria-label="Main navigation">
-          {SECTIONS.map((sec) => (
-            <button
-              key={sec.name}
-              title={sec.name}
-              className={sec.name === section.name ? "active" : ""}
-              aria-current={sec.name === section.name ? "page" : undefined}
-              onClick={() => open(first(sec))}
-            >
-              <Ic n={sec.icon} s={22} />
-              <span>{sec.tab}</span>
-            </button>
-          ))}
-        </nav>
         <div className="top-right">
           <span className={`env ${envClass}`}>
             {version && !writable ? "READ-ONLY" : (envLabel(CONSOLE_ENV) ?? "").toUpperCase()}
@@ -448,15 +449,6 @@ export default function Console() {
       </header>
       <div className="shell">
         <aside className={sideOpen ? "side open" : "side"}>
-          <div className="side-head">
-            <span className="side-icon">
-              <Ic n={section.icon} s={20} />
-            </span>
-            <div>
-              <h1>{section.name}</h1>
-              <p>{section.blurb}</p>
-            </div>
-          </div>
           <button
             className="side-toggle"
             aria-expanded={sideOpen}
@@ -464,29 +456,51 @@ export default function Console() {
             onClick={() => setSideOpen(!sideOpen)}
           >
             <Ic n="menu" s={20} />
-            {sideOpen ? "Hide screens" : "Show screens"}
+            <span className={`dot accent-${section.accent}`} aria-hidden />
+            {section.name} · {here.label}
           </button>
-          <nav id="console-side-nav" aria-label={`${section.name} navigation`}>
-            {section.groups.map((g) => (
-              <div key={g.label || section.name}>
-                {g.label && <h2>{g.label}</h2>}
-                {g.items.map(([k, label, icon]) => (
+          <nav id="console-side-nav" aria-label="Main navigation">
+            {SECTIONS.map((sec) => {
+              const current = sec.name === section.name;
+              return (
+                <div key={sec.name} className={`nav-section accent-${sec.accent}${current ? " current" : ""}`}>
                   <button
-                    key={k}
-                    aria-current={screen === k ? "page" : undefined}
+                    className="nav-head"
+                    aria-current={current && screen === first(sec) ? "page" : undefined}
+                    aria-expanded={current}
+                    title={sec.blurb}
                     onClick={() => {
-                      setSideOpen(false);
-                      open(k);
+                      if (!current) open(first(sec));
                     }}
                   >
                     <span className="nav-icon">
-                      <Ic n={icon} s={20} />
+                      <Ic n={sec.icon} s={18} />
                     </span>
-                    {label}
+                    <span className="nav-label">{sec.name}</span>
                   </button>
-                ))}
-              </div>
-            ))}
+                  {current &&
+                    sec.groups.flatMap((g) => g.items).length > 1 &&
+                    sec.groups.map((g) => (
+                      <div key={g.label || sec.name} className="nav-group">
+                        {g.label && <h2>{g.label}</h2>}
+                        {g.items.map(([k, label]) => (
+                          <button
+                            key={k}
+                            className="nav-item"
+                            aria-current={screen === k ? "page" : undefined}
+                            onClick={() => {
+                              setSideOpen(false);
+                              open(k);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                </div>
+              );
+            })}
           </nav>
         </aside>
         <main className="main">
@@ -496,11 +510,25 @@ export default function Console() {
               Changes are disabled.
             </div>
           )}
-          <nav aria-label="Breadcrumb" className="crumb">
-            <span>{here.section}</span>
-            {here.group && <span>{here.group}</span>}
-            <b>{here.label}</b>
-          </nav>
+          <div className={`page-head accent-${section.accent}`}>
+            <span className="page-icon" aria-hidden>
+              <Ic n={section.icon} s={20} />
+            </span>
+            <div>
+              <nav aria-label="Breadcrumb" className="crumb">
+                {section.groups.flatMap((g) => g.items).length > 1 ? (
+                  <>
+                    <span>{here.section}</span>
+                    {here.group && <span>{here.group}</span>}
+                    <b>{here.label}</b>
+                  </>
+                ) : (
+                  <b>{here.section}</b>
+                )}
+              </nav>
+              <p className="muted">{section.blurb}</p>
+            </div>
+          </div>
           <div className="page" key={screen}>
             {view[screen]}
           </div>

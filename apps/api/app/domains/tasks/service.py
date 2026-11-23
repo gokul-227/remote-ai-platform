@@ -214,15 +214,23 @@ class TaskService:
             await self.db.commit()
             from app.services import slack
 
-            await slack.post(
-                "critical",
-                f":skull: Task moved to dead letters: {run.task_name}",
-                dedup_key=f"dead:{run.task_name}",
-                fields={"run_id": str(run.id), "attempts": run.attempts, "error": error[:300]},
-                actions=slack.alert_buttons(
-                    slack.button("Retry", "rap_alert", f"cmd:imports retry {dead_id}", "primary")
-                ),
-            )
+            # One dead-letter alert per task per hour; the console lists them all.
+            if await slack.claim(f"dead:{run.task_name}:{_now():%Y%m%d%H}", 3600):
+                await slack.post(
+                    "critical",
+                    f":skull: Task moved to dead letters: {run.task_name}",
+                    fields={
+                        "run_id": str(run.id),
+                        "attempts": run.attempts,
+                        "error": error[:300],
+                        "grouping": "one alert per task per hour; see /rap imports deadletters",
+                    },
+                    actions=slack.alert_buttons(
+                        slack.button(
+                            "Retry", "rap_alert", f"cmd:imports retry {dead_id}", "primary"
+                        )
+                    ),
+                )
             return TASK_DEAD, None
         delay = BACKOFF_SECONDS[min(run.attempts - 1, len(BACKOFF_SECONDS) - 1)]
         run.status = TASK_RETRYING

@@ -194,6 +194,41 @@ async def status(ctx: Ctx, args: list[str]) -> str:
     return "\n".join(lines)
 
 
+@command("deploy status", "", "Live git SHA and container health (read-only)", aliases=("deploy",))
+async def deploy_status(ctx: Ctx, args: list[str]) -> str:
+    results: tuple[Any, ...] = await asyncio.gather(
+        ctx.api.get("/health/version"),
+        ctx.api.get("/admin/deploy/status"),
+        return_exceptions=True,
+    )
+    version, deploy = results
+    lines = ["*Deploy status*"]
+    if isinstance(version, dict):
+        lines.append(
+            f"• live SHA: `{str(version.get('git_sha', ''))[:12]}` "
+            f"v{version.get('version')} ({version.get('environment')})"
+        )
+    else:
+        lines.append(f"• version: unavailable ({type(version).__name__})")
+    if isinstance(deploy, dict):
+        icon = {"healthy": ":large_green_circle:", "unknown": ":white_circle:"}
+        for c in deploy.get("containers") or []:
+            sha = f" `{str(c['git_sha'])[:12]}`" if c.get("git_sha") else ""
+            detail = f" ({c['detail']})" if c.get("detail") else ""
+            lines.append(
+                f"{icon.get(c.get('status'), ':red_circle:')} {c.get('name')}: "
+                f"{c.get('status')}{sha}{detail}"
+            )
+    else:
+        lines.append(f"• containers: unavailable ({type(deploy).__name__})")
+    return "\n".join(lines)
+
+
+@command("kpis", "", "Dashboard KPI cards (users, sign-ups, jobs, imports, revenue, AI)")
+async def kpis(ctx: Ctx, args: list[str]) -> str:
+    return obj(await ctx.api.get("/admin/kpis"), "Dashboard KPIs")
+
+
 @command("stats", "", "Platform totals (console overview)", aliases=("overview",))
 async def stats(ctx: Ctx, args: list[str]) -> str:
     return obj(await ctx.api.get("/admin/stats"), "Platform stats")
@@ -375,6 +410,34 @@ async def projects_summary(ctx: Ctx, args: list[str]) -> str:
     return obj(await ctx.api.get("/admin/operations/summary"), "Delivery operations")
 
 
+@command(
+    "projects status",
+    "<project id> <STATUS> [reason]",
+    "Change a project's status",
+    confirm=True,
+    min_args=2,
+)
+async def projects_status(ctx: Ctx, args: list[str]) -> str:
+    pid = _uuid(args[0], "project id")
+    current = None
+    for page in range(20):  # the portfolio endpoint pages at 100
+        items = list(await ctx.api.get("/admin/operations/projects", skip=page * 100, limit=100))
+        current = next((p for p in items if str(p.get("id")) == pid), None)
+        if current is not None or len(items) < 100:
+            break
+    if current is None:
+        raise UsageError(f"No project `{pid}` in the portfolio.")
+    res = await ctx.api.patch(
+        f"/admin/operations/projects/{pid}/status",
+        {
+            "status": args[1].upper(),
+            "expected_status": current.get("status"),
+            "reason": reason(args, 2),
+        },
+    )
+    return f":white_check_mark: Project {pid} is {res.get('status', args[1].upper())}."
+
+
 # ── sources and imports ───────────────────────────────────────────────────
 
 
@@ -422,6 +485,32 @@ async def sources_cron(ctx: Ctx, args: list[str]) -> str:
 async def sources_boards(ctx: Ctx, args: list[str]) -> str:
     data = await ctx.api.get(f"/admin/background/sources/{args[0]}/boards")
     return rows(data, ["token", "enabled", "status", "last_checked_at"], f"Boards of {args[0]}")
+
+
+@command(
+    "sources permission",
+    "<name> <on|off> [reason]",
+    "Confirm or withdraw a source's permission to import",
+    confirm=True,
+    min_args=2,
+)
+async def sources_permission(ctx: Ctx, args: list[str]) -> str:
+    flag = args[1].lower()
+    if flag not in {"on", "off"}:
+        raise UsageError("Say `on` (confirm) or `off` (withdraw).")
+    await _patch_source(
+        ctx, args[0], {"permission_confirmed": flag == "on", "reason": reason(args, 2)}
+    )
+    return f":memo: Permission for {args[0]} {'confirmed' if flag == 'on' else 'withdrawn'}."
+
+
+@command("sources validate", "<name> [reason]", "Validate up to 100 ATS boards", min_args=1)
+async def sources_validate(ctx: Ctx, args: list[str]) -> str:
+    await ctx.api.post(
+        f"/admin/background/sources/{args[0]}/boards/validate",
+        {"reason": reason(args, 1), "limit": 100},
+    )
+    return f":mag: Board validation for {args[0]} queued."
 
 
 RUN_KEYS = ["id", "task_name", "status", "attempts", "created_at", "error"]
@@ -723,6 +812,13 @@ async def announce_end(ctx: Ctx, args: list[str]) -> str:
     return f":white_check_mark: Announcement {aid} ended."
 
 
+@command("announce restore", "<id>", "Put an ended announcement back up", min_args=1)
+async def announce_restore(ctx: Ctx, args: list[str]) -> str:
+    aid = _uuid(args[0])
+    await ctx.api.patch(f"/admin/announcements/{aid}", {"active": True})
+    return f":mega: Announcement {aid} is live again."
+
+
 # ── support tickets ───────────────────────────────────────────────────────
 
 TICKET_KEYS = ["id", "subject", "status", "severity", "sla_due_at"]
@@ -831,6 +927,14 @@ async def incidents_status(ctx: Ctx, args: list[str]) -> str:
     body = {"version": current.get("version"), "status": args[1].upper(), "reason": reason(args, 2)}
     res = await ctx.api.patch(f"/admin/incidents/{iid}", body)
     return f":white_check_mark: Incident {iid} is {res.get('status')}."
+
+
+@command("incidents note", "<id> <note>", "Add a timeline note to an incident", min_args=2)
+async def incidents_note(ctx: Ctx, args: list[str]) -> str:
+    iid = _uuid(args[0], "incident id")
+    note = " ".join(args[1:]).strip()
+    await ctx.api.post(f"/admin/incidents/{iid}/notes", {"body": note, "reason": DEFAULT_REASON})
+    return f":memo: Note added to incident {iid}."
 
 
 # ── platform: SEO, backups, usage, audit ──────────────────────────────────

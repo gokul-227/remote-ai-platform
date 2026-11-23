@@ -54,7 +54,9 @@ async def _with_run(run_id: uuid.UUID, work) -> dict[str, Any]:  # noqa: ANN001
                 run = await db.get(type(run), run_id)
                 if run is not None:
                     await service.redispatch_retry(run)
-        logger.error("Task failed", run_id=str(run_id), status=status, error=error)
+        # Retries are expected (flaky upstreams); only a dead run is an error.
+        log = logger.warning if status == TASK_RETRYING else logger.error
+        log("Task failed", run_id=str(run_id), status=status, error=error)
         return {"error": error, "status": status}
     async with factory() as db:
         await TaskService(db).mark_succeeded(run_id, result)
@@ -109,19 +111,67 @@ async def import_source_async(
                 await TaskService(db).record_import(
                     source, run_id, ok=False, error=run.error, cursor=None
                 )
-                from app.services import slack
+                await _import_failure_alert(db, source, run)
 
-                await slack.post(
-                    "job_imports",
-                    f":warning: Job import {source} failed ({run.status.lower()}, "
-                    f"attempt {run.attempts}/{run.max_attempts})",
-                    dedup_key=f"import-fail:{source}:{run.status}",
-                    fields={"run_id": str(run_id), "error": (run.error or "")[:300]},
-                    actions=slack.alert_buttons(
-                        slack.button("Run now", "rap_alert", f"cmd:sources run {source}"),
-                        slack.button("Pause source", "rap_alert", f"cmd:sources pause {source}"),
-                    ),
+
+async def _import_failure_alert(db: Any, source: str, run: Any) -> None:
+    """One Slack post per source per hour, with the reason and how many runs of
+    that source failed in the hour; later failures in the hour stay quiet (the
+    daily import digest and the console list every one)."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from app.domains.tasks.models import TaskRun
+    from app.services import slack
+
+    now = datetime.now(UTC)
+    if not await slack.claim(f"import-fail:{source}:{now:%Y%m%d%H}", 3600):
+        return
+    try:
+        failures = int(
+            await db.scalar(
+                select(func.count())
+                .select_from(TaskRun)
+                .where(
+                    TaskRun.task_name == TASK_IMPORT_SOURCE,
+                    TaskRun.status.in_(["RETRYING", "DEAD"]),
+                    TaskRun.updated_at >= now - timedelta(hours=1),
+                    TaskRun.args["source"].as_string() == source,
                 )
+            )
+            or 0
+        )
+    except Exception:
+        failures = 1
+    will_retry = run.status == "RETRYING"
+    await slack.post(
+        "job_imports",
+        f":warning: Job import {source} is failing: {_reason(run.error)}",
+        fields={
+            "failures (last hour)": max(failures, 1),
+            "state": (
+                f"retrying (attempt {run.attempts}/{run.max_attempts})"
+                if will_retry
+                else f"dead after {run.attempts} attempts"
+            ),
+            "run_id": str(run.id),
+            "next": "further failures this hour are grouped into the daily import digest",
+        },
+        actions=slack.alert_buttons(
+            slack.button("Run now", "rap_alert", f"cmd:sources run {source}"),
+            slack.button("Pause source", "rap_alert", f"cmd:sources pause {source}"),
+        ),
+    )
+
+
+def _reason(error: str | None) -> str:
+    """The useful part of a run error ("SourceFetchError: HTTPStatusError 429")."""
+    text = (error or "unknown error").strip()
+    for prefix in ("SourceFetchError: ", "RuntimeError: "):
+        if text.startswith(prefix):
+            text = text[len(prefix) :]
+    return text[:200]
 
 
 async def _task_run_model():  # noqa: ANN202
@@ -496,7 +546,9 @@ def seo_indexing_sweep() -> dict[str, Any]:
 # ── job search filters ──────────────────────────────────────────────────────
 
 
-async def backfill_job_filters_async(batch_size: int = 1000, max_batches: int = 20) -> dict[str, Any]:
+async def backfill_job_filters_async(
+    batch_size: int = 1000, max_batches: int = 20
+) -> dict[str, Any]:
     from app.domains.jobs.backfill import backfill_filters
 
     async with runtime.session_factory()() as db:

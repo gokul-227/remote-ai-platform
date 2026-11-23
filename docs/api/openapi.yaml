@@ -3055,6 +3055,27 @@ paths:
                 $ref: '#/components/schemas/PlatformStatsResponse'
       security:
       - HTTPBearer: []
+  /api/v1/admin/kpis:
+    get:
+      tags:
+      - Admin Operations
+      summary: Get Dashboard Kpis
+      description: |-
+        Dashboard KPI cards: users, sign-ups, live jobs, imports, revenue,
+        subscriptions, posts and AI usage. Each figure is independent: one failing
+        probe returns null for that card instead of failing the page.
+      operationId: get_dashboard_kpis_api_v1_admin_kpis_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Get Dashboard Kpis Api V1 Admin Kpis Get
+      security:
+      - HTTPBearer: []
   /api/v1/admin/sync-logs:
     get:
       tags:
@@ -3626,13 +3647,33 @@ paths:
                 $ref: '#/components/schemas/AIUsageStatsResponse'
       security:
       - HTTPBearer: []
+  /api/v1/admin/deploy/status:
+    get:
+      tags:
+      - Admin Operations
+      summary: Get Deploy Status
+      description: |-
+        Read-only deploy view: the live git SHAs (API and web) and per-container
+        health. Used by `/rap deploy status` and the console's System status.
+      operationId: get_deploy_status_api_v1_admin_deploy_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Get Deploy Status Api V1 Admin Deploy Status Get
+      security:
+      - HTTPBearer: []
   /api/v1/admin/health/details:
     get:
       tags:
       - Admin Operations
       summary: Get System Health Details
       description: |-
-        Detailed health check for all core platform subsystems (Postgres, Redis, object storage, Supabase Auth).
+        Detailed health check for the core subsystems (Postgres, Redis, object storage, sign-in).
 
         Each subsystem is checked directly (a real Postgres query, a real Redis PING,
         a real S3 list-buckets call, a real Supabase Auth health call) rather than reported
