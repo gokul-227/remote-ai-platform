@@ -7,8 +7,8 @@
 export const BRAND = {
   name: "Remote AI Platform",
   tagline: "Connect. Find work. Get work done.",
-  blue: "#175CD3",
-  blueHover: "#124BAD",
+  blue: "#0866FF",
+  blueHover: "#0759D6",
   navy: "#102A43",
   charcoal: "#1F2937",
   mist: "#F5F8FC",
