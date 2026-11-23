@@ -2444,7 +2444,8 @@ html {
   }
 }
 /* Per-screen grids inside the content area: Facebook canvas, not slate boxes. */
-.rap-content .bg-slate-100 {
+.rap-content > .bg-slate-100,
+.rap-content > div > .bg-slate-100:only-child {
   background: transparent;
 }
 

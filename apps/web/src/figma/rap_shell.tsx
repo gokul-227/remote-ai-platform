@@ -359,15 +359,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       ? HOME_OF[route]
       : Object.keys(visible).find((name) => visible[name].some((x) => x[0] === route));
   const section = chosen && visible[chosen]?.some((x) => x[0] === r) ? chosen : owner(r) || Object.keys(visible)[0];
-  const crumb = (() => {
-    const area = catalog[section];
-    if (!area) return null;
-    for (const g of area.groups) {
-      const hit = g.items.find((i) => i[0] === r);
-      if (hit) return { area: section, group: g.label, page: hit[1] };
-    }
-    return null;
-  })();
   const nav = (rows: string[][], before?: () => void) =>
     rows.map(([path, label, icon]) => (
       <button
@@ -591,13 +582,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 </button>
               </div>
             ))}
-          {crumb && r !== "feed" && r !== "home" && (
-            <nav aria-label="Breadcrumb" className="rap-crumb">
-              <button onClick={() => go(sections[crumb.area]?.[0]?.[0] ?? "feed")}>{crumb.area}</button>
-              {crumb.group && <span>{crumb.group}</span>}
-              <b aria-current="page">{crumb.page}</b>
-            </nav>
-          )}
           {MATCH_TOGGLE[r] && (
             <div className="rap-match-toggle" role="tablist" aria-label="Show">
               {MATCH_TOGGLE[r].map(([route, label, icon]) => (
