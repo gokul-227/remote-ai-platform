@@ -404,3 +404,12 @@ Google search) · Compliance (Audit log, Security events).
 | Cards | 8 px radius, soft shadow, no border | 8 px radius | 8 px radius, shadow, no border |
 | Buttons | filled blue | outlined pills ("+ Follow") | pill buttons |
 | Placeholders | neutral grey avatars | neutral initials, bordered company tiles | flat tinted initials, bordered tiles |
+
+### Per-page patterns (observed 2026-11-23)
+
+- **LinkedIn My Network**: 1128 px container, 312 px "Manage my network" card (rows with icon, label, count) + 792 px main; underline tabs (Grow / Catch up); person cards 4-up: cover band, 104 px round photo, name, two-line headline, full-width outlined pill (Message/Connect). → our Network suggestions grid.
+- **LinkedIn Jobs search**: full-width pill filter row under the top bar (active = filled); "99+ results · location"; list (≈520 px) and detail joined in one card; compact rows (56 px square logo, blue title, company, location, one meta line); detail: logo + company, 24 px title, grey meta line, outlined check chips, filled Apply pill + outlined Save pill, AI match card.
+- **LinkedIn Profile**: cover image, 152 px avatar overlapping it, name 24 px + pronouns, headline, location · Contact info, followers · connections (link blue), pill row (primary "Open to" + outlined others), "Open to work" card; right rail: Profile language, Public profile & URL. → our empty profile.
+- **Facebook Friends**: rail is a surface panel titled "Friends" (24 px bold) with a settings button and rows ending in chevrons; main is a 6-up grid of square-photo cards with full-width Confirm (filled) / Remove (grey) 6 px-radius buttons.
+- **Facebook Groups**: rail panel: title + settings, search pill, nav rows, full-width soft-blue primary "+ Create new group", "Groups you've joined" list with 56 px thumbnails and "Last active …"; main column is the posts feed.
+- Section pages (Friends, Groups, Marketplace) put the rail on the surface colour with a right border; Home keeps it on the canvas.
