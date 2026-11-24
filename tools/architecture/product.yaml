@@ -103,7 +103,7 @@ features:
     step: 8
     personas: [professional, organisation]
     screens: [workspace, project, projects, backlog, timeline, taskmarket, submissions, worklog, work, files, sharedfile, docs, sheets, slides, repos, browser]
-    api: [projects, projects.demos, documents, files, github, browser]
+    api: [projects, projects.demos, documents, files, github, browser, browser.library]
     uses: [storage]
   - id: trust
     icon: concepts/star

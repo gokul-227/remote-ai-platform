@@ -3,7 +3,6 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-
 from test_applications import _company_job_and_engineer
 
 

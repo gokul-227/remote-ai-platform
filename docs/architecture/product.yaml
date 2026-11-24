@@ -358,6 +358,8 @@ features:
     prefix: /api/v1/github
   - domain: browser
     prefix: /api/v1/browser
+  - domain: browser.library
+    prefix: /api/v1/browser
   uses:
   - id: storage
     name: Object storage
@@ -509,6 +511,8 @@ api:
     prefix: /admin/billing
   - domain: billing
     prefix: /billing
+  - domain: browser.library
+    prefix: /browser
   - domain: browser
     prefix: /browser
   - domain: channels

@@ -15108,6 +15108,283 @@ paths:
       deprecated: true
       security:
       - HTTPBearer: []
+  /api/v1/browser/bookmarks:
+    get:
+      tags:
+      - Browser
+      summary: List Bookmarks
+      operationId: list_bookmarks_api_v1_browser_bookmarks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BookmarkOut'
+                type: array
+                title: Response List Bookmarks Api V1 Browser Bookmarks Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Browser
+      summary: Create Bookmark
+      operationId: create_bookmark_api_v1_browser_bookmarks_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookmarkIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookmarkOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/browser/bookmarks/{bookmark_id}:
+    patch:
+      tags:
+      - Browser
+      summary: Update Bookmark
+      operationId: update_bookmark_api_v1_browser_bookmarks__bookmark_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: bookmark_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Bookmark Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookmarkPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookmarkOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Browser
+      summary: Delete Bookmark
+      operationId: delete_bookmark_api_v1_browser_bookmarks__bookmark_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: bookmark_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Bookmark Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/browser/history:
+    get:
+      tags:
+      - Browser
+      summary: List History
+      operationId: list_history_api_v1_browser_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryOut'
+                title: Response List History Api V1 Browser History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Browser
+      summary: Record Visit
+      operationId: record_visit_api_v1_browser_history_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Browser
+      summary: Clear History
+      operationId: clear_history_api_v1_browser_history_delete
+      security:
+      - HTTPBearer: []
+      responses:
+        '204':
+          description: Successful Response
+  /api/v1/browser/history/{entry_id}:
+    delete:
+      tags:
+      - Browser
+      summary: Delete History Entry
+      operationId: delete_history_entry_api_v1_browser_history__entry_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Entry Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/browser/downloads:
+    get:
+      tags:
+      - Browser
+      summary: List Downloads
+      operationId: list_downloads_api_v1_browser_downloads_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DownloadOut'
+                type: array
+                title: Response List Downloads Api V1 Browser Downloads Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Browser
+      summary: Record Download
+      operationId: record_download_api_v1_browser_downloads_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/browser/downloads/{download_id}:
+    delete:
+      tags:
+      - Browser
+      summary: Remove Download
+      description: Removes the record only; the file stays in Files.
+      operationId: remove_download_api_v1_browser_downloads__download_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: download_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Download Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/announcements/active:
     get:
       tags:
@@ -17013,6 +17290,80 @@ components:
       required:
       - file
       title: Body_upload_resume_api_v1_engineers_me_resume_post
+    BookmarkIn:
+      properties:
+        title:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Title
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        folder:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Folder
+      type: object
+      required:
+      - title
+      - url
+      title: BookmarkIn
+    BookmarkOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        url:
+          type: string
+          title: Url
+        folder:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Folder
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - title
+      - url
+      - folder
+      - created_at
+      title: BookmarkOut
+    BookmarkPatch:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 300
+            minLength: 1
+          - type: 'null'
+          title: Title
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        folder:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Folder
+      type: object
+      title: BookmarkPatch
     BrandingIn:
       properties:
         cover_video_url:
@@ -18716,6 +19067,61 @@ components:
       - updated_at
       - my_role
       title: DocumentSummary
+    DownloadIn:
+      properties:
+        file_id:
+          type: string
+          format: uuid
+          title: File Id
+        source_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Url
+      type: object
+      required:
+      - file_id
+      title: DownloadIn
+    DownloadOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        file_id:
+          type: string
+          format: uuid
+          title: File Id
+        name:
+          type: string
+          title: Name
+        size:
+          type: integer
+          title: Size
+        mime:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mime
+        source_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Url
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - file_id
+      - name
+      - size
+      - mime
+      - source_url
+      - created_at
+      title: DownloadOut
     EditIn:
       properties:
         body:
@@ -20510,6 +20916,48 @@ components:
           default: Hidden by staff
       type: object
       title: HideIn
+    HistoryIn:
+      properties:
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        title:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Title
+      type: object
+      required:
+      - url
+      title: HistoryIn
+    HistoryOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        url:
+          type: string
+          title: Url
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        visited_at:
+          type: string
+          format: date-time
+          title: Visited At
+      type: object
+      required:
+      - id
+      - url
+      - title
+      - visited_at
+      title: HistoryOut
     ImportIn:
       properties:
         code:

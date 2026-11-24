@@ -55,6 +55,10 @@ SOURCES: tuple[Source, ...] = (
     Source("meeting_recordings", ("file_id",), scope="owned_file"),
     Source("channel_canvases", ("channel_id",), scope="owned_channel"),
     Source("file_stars", ("user_id",)),
+    # The in-app browser library; history is the member's own and exported in full.
+    Source("browser_bookmarks", ("user_id",)),
+    Source("browser_history", ("user_id",)),
+    Source("browser_downloads", ("user_id",)),
     # Emails sent to the user (MAIL-01); delivery internals are not personal data.
     Source(
         "email_outbox",
