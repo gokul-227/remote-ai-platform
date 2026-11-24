@@ -32,6 +32,12 @@ class PublicAuthor(BaseModel):
     profile_id: uuid.UUID | None = None
 
 
+class PublicCompany(BaseModel):
+    id: uuid.UUID
+    name: str
+    logo_url: str | None = None
+
+
 class PublicPost(BaseModel):
     id: uuid.UUID
     content: str
@@ -41,6 +47,8 @@ class PublicPost(BaseModel):
     comment_count: int
     created_at: datetime
     author: PublicAuthor
+    # Set when the post was published as an organisation (company page post).
+    company: PublicCompany | None = None
 
 
 class SitemapEntry(BaseModel):
@@ -62,6 +70,7 @@ async def public_post(post_id: uuid.UUID, db: AsyncSession = Depends(get_db)) ->
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
     post, user, profile = row
     show_profile = profile is not None and profile.is_public
+    company = await db.get(CompanyProfile, post.company_id) if post.company_id else None
     return PublicPost(
         id=post.id,
         content=post.content,
@@ -75,6 +84,7 @@ async def public_post(post_id: uuid.UUID, db: AsyncSession = Depends(get_db)) ->
             headline=profile.headline if show_profile else None,
             profile_id=profile.id if show_profile else None,
         ),
+        company=PublicCompany(id=company.id, name=company.name, logo_url=company.logo_url) if company else None,
     )
 
 
