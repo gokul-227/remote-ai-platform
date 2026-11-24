@@ -24,7 +24,10 @@ function FileTagBadges({ tags }: { tags?: FileTag[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {tags?.map((t) => (
-        <span key={t.name} className={cx("max-w-full break-all rounded px-2 py-0.5 text-xs", TAG_COLORS[t.color])}>
+        <span
+          key={t.name}
+          className={cx("rap-tag-chip max-w-full break-all rounded px-2 py-0.5 text-xs", TAG_COLORS[t.color])}
+        >
           {t.name}
         </span>
       ))}
@@ -597,15 +600,20 @@ export function Files() {
                     <table className="rap-office-table w-full text-sm">
                       <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
                         <tr>
-                          <th scope="col" className="px-4">
-                            Name
-                          </th>
-                          <th scope="col" className="px-3 text-right">
-                            Size
-                          </th>
-                          <th scope="col" className="px-3 text-right">
-                            Modified
-                          </th>
+                          {(
+                            [
+                              ["name", "Name", "px-4"],
+                              ["size", "Size", "px-3 text-right"],
+                              ["updated", "Modified", "px-3 text-right"],
+                            ] as const
+                          ).map(([k, label, c]) => (
+                            <th key={k} scope="col" className={c} aria-sort={sort === k ? "ascending" : "none"}>
+                              <button type="button" className="rap-sort-head" onClick={() => setSort(k)}>
+                                {label}
+                                {sort === k && <Ic n="down" s={12} />}
+                              </button>
+                            </th>
+                          ))}
                           <th scope="col" className="px-3 text-right">
                             Actions
                           </th>
@@ -620,11 +628,9 @@ export function Files() {
                                 className="flex min-w-0 items-center gap-3 text-left"
                                 onClick={() => (view === "trash" ? undefined : open(n))}
                               >
-                                <Ic
-                                  n={iconFor(n)}
-                                  s={20}
-                                  c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"}
-                                />
+                                <span className={cx("rap-ftype", `rap-ftype-${iconFor(n)}`)} aria-hidden>
+                                  <Ic n={iconFor(n)} s={18} />
+                                </span>
                                 <span className="truncate font-medium">{n.name}</span>
                                 {n.starred && <Ic n="star" s={14} c="text-amber-500" />}
                               </button>

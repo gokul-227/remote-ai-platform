@@ -325,22 +325,31 @@ export function BillingPanel() {
             </select>
           </label>
         )}
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {ordered.map((item) => (
-            <li
-              key={item.slug}
-              className={cx("rounded-lg border p-3", item === featuredItem ? "border-brand" : "border-slate-200")}
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <b>{item.name}</b>
-                <span className="text-sm">{priceLabel(item)}</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-600">{item.description}</p>
-              <Btn sm c="mt-2" disabled={!!busy} onClick={() => buy(item)}>
-                {busy === item.slug ? "Opening checkout…" : "Buy"}
-              </Btn>
-            </li>
-          ))}
+        <ul className="rap-plan-grid mt-3 grid gap-3 sm:grid-cols-2">
+          {ordered.map((item) => {
+            const current = !!data?.subscriptions.some(
+              (s) => s.plan === item.slug && !["canceled", "incomplete_expired"].includes(s.status),
+            );
+            return (
+              <li
+                key={item.slug}
+                aria-current={current ? "true" : undefined}
+                className={cx(
+                  "rap-plan-card rounded-lg border p-3",
+                  current && "rap-plan-current",
+                  item === featuredItem || current ? "border-brand" : "border-slate-200",
+                )}
+              >
+                {current && <span className="rap-plan-badge">Current plan</span>}
+                <b className="block">{item.name}</b>
+                <span className="rap-plan-price">{priceLabel(item)}</span>
+                <p className="mt-1 text-xs text-slate-600">{item.description}</p>
+                <Btn sm c="mt-2" disabled={!!busy} onClick={() => buy(item)}>
+                  {busy === item.slug ? "Opening checkout…" : "Buy"}
+                </Btn>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -350,7 +359,7 @@ export function BillingPanel() {
       >
         <h3 className="font-semibold">Invoices</h3>
         {data?.invoices.length ? (
-          <table className="v2-table mt-2">
+          <table className="v2-table rap-invoice-table mt-2">
             <thead>
               <tr>
                 <th>Date</th>

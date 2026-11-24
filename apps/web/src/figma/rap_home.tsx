@@ -983,6 +983,16 @@ const SETTINGS_KEYWORDS: Record<string, string> = {
   Security: "sessions sign out devices",
   "Connected accounts": "github apps integrations",
 };
+// Facebook Settings rows: an icon chip, the section name and one line of what it covers.
+const SETTINGS_META: Record<string, [string, string]> = {
+  Account: ["user", "Name and sign-in email"],
+  Appearance: ["settings", "Light, dark or device theme"],
+  Billing: ["wallet", "Plan, credits and invoices"],
+  Notifications: ["bell", "What we email and alert you about"],
+  Privacy: ["lock", "Profile visibility and your data"],
+  Security: ["shield", "Sessions and signed-in devices"],
+  "Connected accounts": ["link", "GitHub and other apps"],
+};
 
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
@@ -1044,18 +1054,20 @@ export function Settings({ initial }: { initial?: string } = {}) {
                 setNotice("");
               }}
             >
-              <Ic
-                n={t === "Account" ? "user" : t === "Privacy" ? "lock" : t === "Notifications" ? "bell" : "settings"}
-                s={20}
-              />
-              <span>{t}</span>
+              <span className="rap-fb-chip" aria-hidden>
+                <Ic n={SETTINGS_META[t][0]} s={18} />
+              </span>
+              <span>
+                {t}
+                <small className="rap-fb-desc">{SETTINGS_META[t][1]}</small>
+              </span>
               <Ic n="right" s={16} />
             </button>
           ))}
         </div>
       </Card>
-      <div className="grid gap-5 md:grid-cols-[180px_1fr]">
-        <nav aria-label="Settings categories">
+      <div className="rap-fb-settings grid gap-5 md:grid-cols-[260px_1fr]">
+        <nav aria-label="Settings categories" className="rap-fb-nav">
           <h2 className="mb-2 px-3 text-sm font-semibold text-slate-500">Your settings</h2>
           {find.trim() &&
             !Object.entries(SETTINGS_KEYWORDS).some(([label, words]) =>
@@ -1072,12 +1084,20 @@ export function Settings({ initial }: { initial?: string } = {}) {
                   setTab(t);
                   setNotice("");
                 }}
+                aria-current={tab === t ? "page" : undefined}
                 className={cx(
-                  "mb-1 block w-full rounded-lg p-3 text-left",
+                  "mb-1 flex w-full items-center gap-3 rounded-lg p-2 text-left",
                   tab === t ? "bg-brand-soft font-semibold text-link" : "hover:bg-slate-200",
                 )}
               >
-                {t}
+                <span className="rap-fb-chip" aria-hidden>
+                  <Ic n={SETTINGS_META[t]?.[0] ?? "settings"} s={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  {t}
+                  <small className="rap-fb-desc">{SETTINGS_META[t]?.[1]}</small>
+                </span>
+                <Ic n="right" s={14} c="text-slate-400" />
               </button>
             ))}
         </nav>
