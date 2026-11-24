@@ -1,7 +1,7 @@
 # Features
 
 One member account does everything; staff use a separate console ([staff-console.md](staff-console.md)).
-The navigation has seven sections: Home, Network, Collaboration, Jobs, Freelancing, Projects, Account.
+The navigation has seven sections: Home, Network, Jobs, Work, Messages, Notifications and Workspace.
 Status reflects the code; "partial" items are labelled honestly in the product.
 
 | Area | What members can do | Status |
@@ -16,10 +16,11 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 | Network | Connections, member and organisation directories, contacts import with signed invites | Working |
 | Feed and groups | Posts, reactions, comments, shares; groups with roles, moderation and private requests | Working |
 | Messaging | Direct messages; project and group channels with threads, mentions, unread counts, mute, file attachments | Working (polling) |
-| Meetings | Schedule with connections, passcode and waiting room, join a free Jitsi room or own link | Working; no built-in video |
-| Projects | Boards, sprints, work items (task/bug/story/epic), labels, watchers, dependencies, activity; project workspace tabs | Working |
-| Files | My files, shared, recent, starred, trash (retention), versions, sharing with roles, Office/PDF previews | Working |
-| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export | Working |
+| Events | Host public or community events, RSVP, enforce capacity, edit and cancel | Working |
+| Meetings | Schedule with connections, bounded daily/weekly recurrence, passcode and waiting room, channel audio huddles; attach accessible audio/video files to a recording library | Working; uses Jitsi or an external meeting link, no automatic recording |
+| Projects | Boards, sprints, work items (task/bug/story/epic), labels, watchers, dependencies, activity; sub-items, releases and observed sprint burndown; project workspace tabs | Working |
+| Files | My files, shared, recent, starred, trash (retention), versions, sharing with roles, Office/PDF previews, owner-private colour tags | Working |
+| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export, document revision review and heartbeat presence, saved sheet tools and presentation motion | Working |
 | Demos | Project demo registry, sandboxed viewer, review notes | Working |
 | AI assistant | Answers about your jobs, tasks, contracts, meetings; drafts text; creates items only after you confirm; metered allowance | Working when a free AI provider is configured |
 | Notifications | In-app, email digests (Brevo), browser push; per-category preferences | Working |
@@ -32,3 +33,5 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 
 Public, indexable pages: home, `/remote-jobs`, `/jobs/<id>` (with schema.org JobPosting where the source
 allows), privacy and terms, sitemap. Everything else is behind sign-in.
+
+See the [workspace guide](workspace-guide.md) for member instructions and feature limits.

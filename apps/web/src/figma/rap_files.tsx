@@ -270,7 +270,7 @@ export function Files() {
 
   return (
     <div className="v2-page">
-      <div className="grid gap-5 md:grid-cols-[230px_1fr]">
+      <div className="grid min-w-0 gap-5 md:grid-cols-[230px_minmax(0,1fr)]">
         <nav aria-label="Files navigation" className="space-y-4">
           <div className="space-y-1">
             {VIEWS.map((v) => (
@@ -441,7 +441,7 @@ export function Files() {
                   </select>
                 </label>
               </div>
-              <div role="radiogroup" aria-label="View" className="rap-segmented mb-3">
+              <div role="radiogroup" aria-label="View" className="rap-segmented mb-3 max-w-full flex-wrap">
                 {(
                   [
                     ["list", "List", "list"],

@@ -7,6 +7,8 @@ docs contain no secrets, personal data or account identifiers. Settings are refe
 Generated, never hand-edited: [`architecture/`](architecture/) (diagrams + models, `make docs-sync`) and
 [`api/`](api/) (OpenAPI). CI fails when they drift (`make docs-check`).
 
+Member instructions: [Workspace guide](product/workspace-guide.md).
+
 | Area | Documents |
 | --- | --- |
 | Overview | [architecture.md](architecture.md) |

@@ -6343,6 +6343,278 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/tasks/{task_id}/sub-items:
+    get:
+      tags:
+      - Projects
+      summary: Sub Items
+      operationId: sub_items_api_v1_projects_tasks__task_id__sub_items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Projects
+      summary: Create Sub Item
+      operationId: create_sub_item_api_v1_projects_tasks__task_id__sub_items_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubItemCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/tasks/{task_id}/sub-items/{item_id}:
+    patch:
+      tags:
+      - Projects
+      summary: Update Sub Item
+      operationId: update_sub_item_api_v1_projects_tasks__task_id__sub_items__item_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubItemUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Projects
+      summary: Delete Sub Item
+      operationId: delete_sub_item_api_v1_projects_tasks__task_id__sub_items__item_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/sprints/{sprint_id}/burndown:
+    get:
+      tags:
+      - Projects
+      summary: Burndown
+      operationId: burndown_api_v1_projects_sprints__sprint_id__burndown_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sprint_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sprint Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/releases:
+    get:
+      tags:
+      - Projects
+      summary: Releases
+      operationId: releases_api_v1_projects__project_id__releases_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Projects
+      summary: Create Release
+      operationId: create_release_api_v1_projects__project_id__releases_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/releases/{release_id}:
+    patch:
+      tags:
+      - Projects
+      summary: Update Release
+      operationId: update_release_api_v1_projects__project_id__releases__release_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      - name: release_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Release Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/notifications:
     get:
       tags:
@@ -8973,6 +9245,145 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/recordings:
+    get:
+      tags:
+      - Meetings
+      summary: Recordings Library
+      operationId: recordings_library_api_v1_meetings_recordings_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/{meeting_id}/recordings:
+    post:
+      tags:
+      - Meetings
+      summary: Attach Recording
+      operationId: attach_recording_api_v1_meetings__meeting_id__recordings_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordingIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/{meeting_id}/recordings/{recording_id}/download:
+    get:
+      tags:
+      - Meetings
+      summary: Download Recording
+      operationId: download_recording_api_v1_meetings__meeting_id__recordings__recording_id__download_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      - name: recording_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Recording Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/{meeting_id}/recordings/{recording_id}:
+    delete:
+      tags:
+      - Meetings
+      summary: Detach Recording
+      operationId: detach_recording_api_v1_meetings__meeting_id__recordings__recording_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      - name: recording_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Recording Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/meetings/{meeting_id}:
     get:
       tags:
@@ -9087,6 +9498,16 @@ paths:
           type: string
           format: uuid
           title: Meeting Id
+      - name: scope
+        in: query
+        required: false
+        schema:
+          enum:
+          - occurrence
+          - future
+          type: string
+          default: occurrence
+          title: Scope
       responses:
         '200':
           description: Successful Response
@@ -10487,6 +10908,119 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/canvas:
+    get:
+      tags:
+      - Channels
+      summary: Channel Canvas
+      operationId: channel_canvas_api_v1_channels__channel_id__canvas_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Channels
+      summary: Link Canvas
+      operationId: link_canvas_api_v1_channels__channel_id__canvas_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CanvasIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Channels
+      summary: Unlink Canvas
+      operationId: unlink_canvas_api_v1_channels__channel_id__canvas_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/huddle:
+    post:
+      tags:
+      - Channels
+      summary: Join Huddle
+      operationId: join_huddle_api_v1_channels__channel_id__huddle_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/endorsements:
     post:
       tags:
@@ -10813,6 +11347,15 @@ paths:
         schema:
           type: integer
           title: Version
+      - name: expected_version
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          title: Expected Version
       responses:
         '200':
           description: Successful Response
@@ -11040,6 +11583,113 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/review:
+    post:
+      tags:
+      - Documents
+      summary: Propose Review
+      operationId: propose_review_api_v1_documents__doc_id__review_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/review/{review_id}:
+    post:
+      tags:
+      - Documents
+      summary: Decide Review
+      operationId: decide_review_api_v1_documents__doc_id__review__review_id__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Review Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/presence:
+    post:
+      tags:
+      - Documents
+      summary: Heartbeat Presence
+      operationId: heartbeat_presence_api_v1_documents__doc_id__presence_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Heartbeat Presence Api V1 Documents  Doc Id  Presence Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/files:
     get:
       tags:
@@ -11074,6 +11724,15 @@ paths:
           pattern: ^(name|updated|size)$
           default: name
           title: Sort
+      - name: tag
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Tag
       - name: limit
         in: query
         required: false
@@ -11093,6 +11752,62 @@ paths:
                 items:
                   $ref: '#/components/schemas/NodeOut'
                 title: Response List Nodes Api V1 Files Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/files/tags:
+    get:
+      tags:
+      - Files
+      summary: Tag Names
+      operationId: tag_names_api_v1_files_tags_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
+                title: Response Tag Names Api V1 Files Tags Get
+      security:
+      - HTTPBearer: []
+  /api/v1/files/{node_id}/tags:
+    put:
+      tags:
+      - Files
+      summary: Replace Tags
+      operationId: replace_tags_api_v1_files__node_id__tags_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: node_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Node Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileTagsIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileTagIn'
+                title: Response Replace Tags Api V1 Files  Node Id  Tags Put
         '422':
           description: Validation Error
           content:
@@ -15106,6 +15821,184 @@ paths:
                   type: integer
                 type: object
                 title: Response Sitemap Counts Api V1 Public Sitemap Counts Get
+  /api/v1/events:
+    get:
+      tags:
+      - events
+      summary: List Events
+      operationId: list_events_api_v1_events_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: when
+        in: query
+        required: false
+        schema:
+          enum:
+          - upcoming
+          - past
+          - mine
+          type: string
+          default: upcoming
+          title: When
+      - name: group_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Group Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 30
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventOut'
+                title: Response List Events Api V1 Events Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - events
+      summary: Create Event
+      operationId: create_event_api_v1_events_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/events/{event_id}:
+    get:
+      tags:
+      - events
+      summary: Get Event
+      operationId: get_event_api_v1_events__event_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - events
+      summary: Update Event
+      operationId: update_event_api_v1_events__event_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/events/{event_id}/rsvp:
+    put:
+      tags:
+      - events
+      summary: Rsvp
+      operationId: rsvp_api_v1_events__event_id__rsvp_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RsvpIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/slack/link-code:
     post:
       tags:
@@ -16249,6 +17142,16 @@ components:
       - updated_at
       title: CandidateMatchResponse
       description: 'A match shown to a company: the engineer appears only as their public profile.'
+    CanvasIn:
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          title: Document Id
+      type: object
+      required:
+      - document_id
+      title: CanvasIn
     CatalogOut:
       properties:
         enabled:
@@ -18472,6 +19375,217 @@ components:
       - amount
       - payee_id
       title: EscrowCreate
+    EventIn:
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 3
+          title: Title
+        description:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Description
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        timezone:
+          type: string
+          maxLength: 64
+          title: Timezone
+          default: UTC
+        location:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Location
+        online_url:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Online Url
+        capacity:
+          anyOf:
+          - type: integer
+            maximum: 100000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Capacity
+        group_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Group Id
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - starts_at
+      title: EventIn
+    EventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        timezone:
+          type: string
+          title: Timezone
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+        online_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Online Url
+        capacity:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Capacity
+        is_cancelled:
+          type: boolean
+          title: Is Cancelled
+        group_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Group Id
+        organizer_id:
+          type: string
+          format: uuid
+          title: Organizer Id
+        organizer_name:
+          type: string
+          title: Organizer Name
+          default: ''
+        going:
+          type: integer
+          title: Going
+          default: 0
+        interested:
+          type: integer
+          title: Interested
+          default: 0
+        my_rsvp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: My Rsvp
+        is_full:
+          type: boolean
+          title: Is Full
+          default: false
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - starts_at
+      - ends_at
+      - timezone
+      - location
+      - online_url
+      - capacity
+      - is_cancelled
+      - group_id
+      - organizer_id
+      title: EventOut
+    EventUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 3
+          - type: 'null'
+          title: Title
+        description:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Description
+        starts_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        location:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Location
+        online_url:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Online Url
+        capacity:
+          anyOf:
+          - type: integer
+            maximum: 100000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Capacity
+        timezone:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 1
+          - type: 'null'
+          title: Timezone
+        is_cancelled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Cancelled
+      additionalProperties: false
+      type: object
+      title: EventUpdate
     ExperienceItem:
       properties:
         company:
@@ -18632,6 +19746,39 @@ components:
       required:
       - version
       title: FileReviewIn
+    FileTagIn:
+      properties:
+        name:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Name
+        color:
+          type: string
+          enum:
+          - neutral
+          - blue
+          - green
+          - amber
+          - red
+          title: Color
+      type: object
+      required:
+      - name
+      - color
+      title: FileTagIn
+    FileTagsIn:
+      properties:
+        tags:
+          items:
+            $ref: '#/components/schemas/FileTagIn'
+          type: array
+          maxItems: 20
+          title: Tags
+      type: object
+      required:
+      - tags
+      title: FileTagsIn
     FlagIn:
       properties:
         enabled:
@@ -20515,6 +21662,10 @@ components:
       title: MatchStatusUpdate
     MeetingCreate:
       properties:
+        recurrence:
+          anyOf:
+          - $ref: '#/components/schemas/RecurrenceIn'
+          - type: 'null'
         title:
           type: string
           maxLength: 255
@@ -20573,6 +21724,13 @@ components:
       title: MeetingCreate
     MeetingReschedule:
       properties:
+        scope:
+          type: string
+          enum:
+          - occurrence
+          - future
+          title: Scope
+          default: occurrence
         starts_at:
           type: string
           format: date-time
@@ -20608,6 +21766,32 @@ components:
           type: string
           format: uuid
           title: Organizer Id
+        series_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Series Id
+        recurrence:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recurrence
+        recurrence_timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recurrence Timezone
+        channel_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Channel Id
+        audio_only:
+          type: boolean
+          title: Audio Only
+          default: false
         contract_id:
           anyOf:
           - type: string
@@ -21068,6 +22252,11 @@ components:
           type: string
           format: date-time
           title: Updated At
+        tags:
+          items:
+            $ref: '#/components/schemas/FileTagIn'
+          type: array
+          title: Tags
         starred:
           type: boolean
           title: Starred
@@ -21159,6 +22348,11 @@ components:
           type: string
           format: date-time
           title: Updated At
+        tags:
+          items:
+            $ref: '#/components/schemas/FileTagIn'
+          type: array
+          title: Tags
         starred:
           type: boolean
           title: Starred
@@ -22165,6 +23359,45 @@ components:
       required:
       - reaction
       title: ReactionIn
+    RecordingIn:
+      properties:
+        file_id:
+          type: string
+          format: uuid
+          title: File Id
+        title:
+          type: string
+          maxLength: 255
+          minLength: 1
+          title: Title
+      type: object
+      required:
+      - file_id
+      - title
+      title: RecordingIn
+    RecurrenceIn:
+      properties:
+        frequency:
+          type: string
+          enum:
+          - DAILY
+          - WEEKLY
+          title: Frequency
+        count:
+          type: integer
+          maximum: 12.0
+          minimum: 2.0
+          title: Count
+        timezone:
+          type: string
+          maxLength: 64
+          title: Timezone
+          default: UTC
+      type: object
+      required:
+      - frequency
+      - count
+      title: RecurrenceIn
     RefreshIn:
       properties:
         refresh_token:
@@ -22194,6 +23427,76 @@ components:
       required:
       - reason
       title: RefundIn
+    ReleaseCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        notes:
+          type: string
+          maxLength: 20000
+          title: Notes
+          default: ''
+        target_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Target Date
+        task_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 500
+          title: Task Ids
+      type: object
+      required:
+      - name
+      title: ReleaseCreate
+    ReleaseUpdate:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        notes:
+          type: string
+          maxLength: 20000
+          title: Notes
+          default: ''
+        target_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Target Date
+        task_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 500
+          title: Task Ids
+        expected_version:
+          type: integer
+          minimum: 1.0
+          title: Expected Version
+        status:
+          type: string
+          enum:
+          - PLANNED
+          - RELEASED
+          title: Status
+          default: PLANNED
+      type: object
+      required:
+      - name
+      - expected_version
+      title: ReleaseUpdate
     ResumeUploadResponse:
       properties:
         resume_url:
@@ -22238,6 +23541,43 @@ components:
       - rating
       - comment
       title: ReviewCreate
+    ReviewDecision:
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1.0
+          title: Expected Version
+        decision:
+          type: string
+          enum:
+          - accept
+          - reject
+          title: Decision
+      type: object
+      required:
+      - expected_version
+      - decision
+      title: ReviewDecision
+    ReviewIn:
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1.0
+          title: Expected Version
+        content:
+          additionalProperties: true
+          type: object
+          title: Content
+        note:
+          type: string
+          maxLength: 2000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - expected_version
+      - content
+      title: ReviewIn
     ReviewerSummary:
       properties:
         id:
@@ -22285,6 +23625,19 @@ components:
       - roles
       - reason
       title: RolesIn
+    RsvpIn:
+      properties:
+        status:
+          type: string
+          enum:
+          - going
+          - interested
+          - none
+          title: Status
+      type: object
+      required:
+      - status
+      title: RsvpIn
     RunOut:
       properties:
         id:
@@ -23019,6 +24372,37 @@ components:
       - expected_version
       - reason
       title: StaffTicketUpdate
+    SubItemCreate:
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          minLength: 1
+          title: Title
+      type: object
+      required:
+      - title
+      title: SubItemCreate
+    SubItemUpdate:
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          minLength: 1
+          title: Title
+        completed:
+          type: boolean
+          title: Completed
+        expected_version:
+          type: integer
+          minimum: 1.0
+          title: Expected Version
+      type: object
+      required:
+      - title
+      - completed
+      - expected_version
+      title: SubItemUpdate
     SubmissionEvaluationRequest:
       properties:
         task_title:
@@ -23320,6 +24704,12 @@ components:
             format: date-time
           - type: 'null'
           title: Deadline
+        estimated_hours:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Estimated Hours
         sprint_id:
           anyOf:
           - type: string
@@ -23838,6 +25228,16 @@ components:
       - email
       - code
       title: VerifyIn
+    VersionInput:
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1.0
+          title: Expected Version
+      type: object
+      required:
+      - expected_version
+      title: VersionInput
     VersionOut:
       properties:
         version:

@@ -74,6 +74,11 @@ function openExternal(url: string | undefined) {
 interface Meeting {
   id: string;
   organizer_id: string;
+  series_id?: string | null;
+  recurrence?: string | null;
+  recurrence_timezone?: string | null;
+  channel_id?: string | null;
+  audio_only?: boolean;
   waiting_room?: boolean;
   passcode_required?: boolean;
   title: string;
@@ -92,19 +97,9 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const { user } = useAuth();
   const [past, setPast] = useState(calls);
   const q = useApi<Meeting[]>(user ? "/meetings" : null, { include_past: past });
-  // A channel "Huddle" hands off here and opens the instant-call dialog.
-  const [open, setOpen] = useState(() => {
-    try {
-      return calls && !!sessionStorage.getItem("rap-huddle");
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem("rap-huddle");
-    } catch {}
-  }, []);
+  const [open, setOpen] = useState(false);
+  const [library, setLibrary] = useState(false);
+  const [reschedule, setReschedule] = useState<Meeting | null>(null);
   const [msg, setMsg] = useState("");
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     try {
@@ -117,7 +112,11 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   };
   const [inCall, setInCall] = useState<Meeting | null>(null);
   const join = (m: Meeting) => {
-    if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    if (
+      m.provider === "EXTERNAL" ||
+      typeof RTCPeerConnection === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
       // Browsers without WebRTC use the external room.
       api
         .get<{ url: string }>(`/meetings/${m.id}/join`)
@@ -146,144 +145,219 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       }
     >
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-      {/* Zoom-style tabs: upcoming agenda, or everything including previous meetings. */}
-      <div role="tablist" aria-label="Meetings" className="rap-segmented mb-4">
-        {(
-          [
-            [false, "Upcoming"],
-            [true, "Upcoming and previous"],
-          ] as const
-        ).map(([v, label]) => (
-          <button key={label} role="tab" aria-selected={past === v} onClick={() => setPast(v)}>
-            {label}
-          </button>
-        ))}
+      <div className="mb-3 flex gap-2">
+        <Btn v={library ? "line" : "primary"} onClick={() => setLibrary(false)}>
+          Agenda
+        </Btn>
+        <Btn v={library ? "primary" : "line"} onClick={() => setLibrary(true)}>
+          Recordings library
+        </Btn>
       </div>
-      {!!q.error && !q.data ? (
-        <Failed retry={q.reload} />
-      ) : q.loading && !q.data ? (
-        <p className="text-slate-500">Loading…</p>
-      ) : rows.length === 0 ? (
-        <Empty icon="calendar" title="No meetings yet" text="Schedule one with a connection or a contract partner." />
+      {library ? (
+        <RecordingsLibrary meetings={rows} />
       ) : (
-        <div className="grid gap-3">
-          {rows.map((m, i) => {
-            const mine = m.organizer_id === user?.id;
-            const me = m.participants.find((p) => p.user_id === user?.id);
-            const day = new Date(m.starts_at).toLocaleDateString(undefined, {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-            });
-            const prevDay =
-              i > 0
-                ? new Date(rows[i - 1].starts_at).toLocaleDateString(undefined, {
-                    weekday: "long",
-                    month: "short",
-                    day: "numeric",
-                  })
-                : "";
-            return (
-              <div key={m.id}>
-                {day !== prevDay && <h3 className="mb-2 mt-2 text-sm font-semibold text-slate-500">{day}</h3>}
-                <Card>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="rap-meeting-time" aria-hidden>
-                      <b>{new Date(m.starts_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</b>
-                      <span>{new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold">{m.title}</h3>
-                        <Tag t={PHASE_TONE[m.phase]}>{human(m.phase)}</Tag>
-                        {m.provider === "EXTERNAL" && <Tag>External link</Tag>}
-                      </div>
-                      <p className="text-sm text-slate-600">
-                        {fmt(m.starts_at)} – {new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}
-                      </p>
-                      <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
-                        {m.participants.map((p) => (
-                          <li key={p.user_id}>
-                            {displayName(p)} ({human(p.response)})
-                            {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                              <button
-                                className="ml-1 text-xs text-red-600 underline"
-                                aria-label={`Remove ${p.full_name || "member"} from ${m.title}`}
-                                onClick={() =>
-                                  act(
-                                    () => api.delete(`/meetings/${m.id}/participants/${p.user_id}`),
-                                    "Participant removed.",
-                                  )
-                                }
-                              >
-                                remove
-                              </button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                      {m.agenda && <p className="mt-2 whitespace-pre-line text-sm">{m.agenda}</p>}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
-                        <Btn sm icon="video" onClick={() => join(m)}>
-                          Join
-                        </Btn>
-                      )}
-                      {me && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                        <>
-                          {me.response !== "ACCEPTED" && (
-                            <Btn
-                              sm
-                              v="line"
-                              onClick={() =>
-                                act(
-                                  () => api.post(`/meetings/${m.id}/respond`, { response: "ACCEPTED" }),
-                                  "You accepted the meeting.",
-                                )
-                              }
-                            >
-                              Accept
-                            </Btn>
-                          )}
-                          {me.response !== "DECLINED" && (
-                            <Btn
-                              sm
-                              v="ghost"
-                              onClick={() =>
-                                act(
-                                  () => api.post(`/meetings/${m.id}/respond`, { response: "DECLINED" }),
-                                  "You declined the meeting.",
-                                )
-                              }
-                            >
-                              Decline
-                            </Btn>
-                          )}
-                        </>
-                      )}
-                      {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                        <Btn
-                          sm
-                          v="ghost"
-                          onClick={() => act(() => api.post(`/meetings/${m.id}/cancel`), "Meeting cancelled.")}
-                        >
-                          Cancel
-                        </Btn>
-                      )}
-                    </div>
-                  </div>
-                  {["UPCOMING", "JOINABLE"].includes(m.phase) && (
-                    <MeetingAdmission meeting={m} host={mine} onReload={q.reload} />
-                  )}
-                  {m.phase === "UPCOMING" && (
-                    <p className="mt-2 text-xs text-slate-500">The join button appears 15 minutes before the start.</p>
-                  )}
-                </Card>
+        <>
+          {/* Zoom-style tabs: upcoming agenda, or everything including previous meetings. */}
+          <div role="tablist" aria-label="Meetings" className="rap-segmented mb-4">
+            {(
+              [
+                [false, "Upcoming"],
+                [true, "Upcoming and previous"],
+              ] as const
+            ).map(([v, label]) => (
+              <button key={label} role="tab" aria-selected={past === v} onClick={() => setPast(v)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {!!q.error && !q.data ? (
+            <Failed retry={q.reload} />
+          ) : q.loading && !q.data ? (
+            <p className="text-slate-500">Loading…</p>
+          ) : rows.length === 0 ? (
+            <Card>
+              <Empty
+                icon={calls ? "video" : "calendar"}
+                title={calls ? "Your next conversation starts here" : "Make time to connect"}
+                text={
+                  calls
+                    ? "Start a call with a connection. Recent calls will appear here so you can pick up where you left off."
+                    : "Schedule a meeting with a connection or contract partner. Your upcoming agenda will appear here."
+                }
+              />
+              <div className="flex justify-center pb-4">
+                <Btn icon={calls ? "video" : "plus"} onClick={() => setOpen(true)}>
+                  {calls ? "Start a call" : "Schedule meeting"}
+                </Btn>
               </div>
-            );
-          })}
-        </div>
+              <div className="rap-channel-guide">
+                <h3>{calls ? "Ready when you are" : "Plan a productive meeting"}</h3>
+                <p>
+                  {calls
+                    ? "Choose audio or video, check your microphone and camera, then invite the people you want to talk with."
+                    : "Add an agenda, choose a time and invite participants. You can manage responses and join from your agenda."}
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <div className="grid gap-3">
+              {rows.map((m, i) => {
+                const mine = m.organizer_id === user?.id;
+                const me = m.participants.find((p) => p.user_id === user?.id);
+                const day = new Date(m.starts_at).toLocaleDateString(undefined, {
+                  weekday: "long",
+                  month: "short",
+                  day: "numeric",
+                });
+                const prevDay =
+                  i > 0
+                    ? new Date(rows[i - 1].starts_at).toLocaleDateString(undefined, {
+                        weekday: "long",
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : "";
+                return (
+                  <div key={m.id}>
+                    {day !== prevDay && <h3 className="mb-2 mt-2 text-sm font-semibold text-slate-500">{day}</h3>}
+                    <Card c="rap-agenda-row">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="rap-meeting-time" aria-hidden>
+                          <b>{new Date(m.starts_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</b>
+                          <span>{new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-bold">{m.title}</h3>
+                            <Tag t={PHASE_TONE[m.phase]}>{human(m.phase)}</Tag>
+                            {m.provider === "EXTERNAL" && <Tag>External link</Tag>}
+                            {m.series_id && (
+                              <Tag>
+                                {human(m.recurrence || "Recurring")} series · {m.recurrence_timezone}
+                              </Tag>
+                            )}
+                            {m.audio_only && <Tag>Audio huddle</Tag>}
+                          </div>
+                          <p className="text-sm text-slate-600">
+                            {fmt(m.starts_at)} –{" "}
+                            {new Date(m.ends_at).toLocaleTimeString(undefined, { timeStyle: "short" })}
+                          </p>
+                          <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
+                            {m.participants.map((p) => (
+                              <li key={p.user_id}>
+                                {displayName(p)} ({human(p.response)})
+                                {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                                  <button
+                                    className="ml-1 text-xs text-red-600 underline"
+                                    aria-label={`Remove ${p.full_name || "member"} from ${m.title}`}
+                                    onClick={() =>
+                                      act(
+                                        () => api.delete(`/meetings/${m.id}/participants/${p.user_id}`),
+                                        "Participant removed.",
+                                      )
+                                    }
+                                  >
+                                    remove
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                          {m.agenda && <p className="mt-2 whitespace-pre-line text-sm">{m.agenda}</p>}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
+                            <Btn sm icon="video" onClick={() => join(m)}>
+                              Join
+                            </Btn>
+                          )}
+                          {me && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                            <>
+                              {me.response !== "ACCEPTED" && (
+                                <Btn
+                                  sm
+                                  v="line"
+                                  onClick={() =>
+                                    act(
+                                      () => api.post(`/meetings/${m.id}/respond`, { response: "ACCEPTED" }),
+                                      "You accepted the meeting.",
+                                    )
+                                  }
+                                >
+                                  Accept
+                                </Btn>
+                              )}
+                              {me.response !== "DECLINED" && (
+                                <Btn
+                                  sm
+                                  v="ghost"
+                                  onClick={() =>
+                                    act(
+                                      () => api.post(`/meetings/${m.id}/respond`, { response: "DECLINED" }),
+                                      "You declined the meeting.",
+                                    )
+                                  }
+                                >
+                                  Decline
+                                </Btn>
+                              )}
+                            </>
+                          )}
+                          {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                            <>
+                              <Btn sm v="line" onClick={() => setReschedule(m)}>
+                                Reschedule
+                              </Btn>
+                              {m.series_id && (
+                                <Btn
+                                  sm
+                                  v="ghost"
+                                  onClick={() =>
+                                    act(
+                                      () => api.post(`/meetings/${m.id}/cancel`, null, { params: { scope: "future" } }),
+                                      "This and following occurrences cancelled.",
+                                    )
+                                  }
+                                >
+                                  Cancel this and following
+                                </Btn>
+                              )}
+                              <Btn
+                                sm
+                                v="ghost"
+                                onClick={() => act(() => api.post(`/meetings/${m.id}/cancel`), "Meeting cancelled.")}
+                              >
+                                Cancel
+                              </Btn>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {["UPCOMING", "JOINABLE"].includes(m.phase) && (
+                        <MeetingAdmission meeting={m} host={mine} onReload={q.reload} />
+                      )}
+                      {m.phase === "UPCOMING" && (
+                        <p className="mt-2 text-xs text-slate-500">
+                          The join button appears 15 minutes before the start.
+                        </p>
+                      )}
+                    </Card>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+      {reschedule && (
+        <RescheduleMeeting
+          meeting={reschedule}
+          onClose={() => setReschedule(null)}
+          onDone={() => {
+            setReschedule(null);
+            q.reload();
+          }}
+        />
       )}
       {inCall && <CallRoom meeting={inCall} onLeave={() => setInCall(null)} />}
       <ScheduleMeeting
@@ -345,13 +419,7 @@ function ScheduleMeeting({
 }) {
   const { user } = useAuth();
   const conns = useApi<any[]>(open && user ? "/connections" : null, { status: "ACCEPTED", limit: 200 });
-  const [title, setTitle] = useState(() => {
-    try {
-      return sessionStorage.getItem("rap-huddle") ?? "";
-    } catch {
-      return "";
-    }
-  });
+  const [title, setTitle] = useState("");
   const [agenda, setAgenda] = useState("");
   const [when, setWhen] = useState("");
   const [mins, setMins] = useState("30");
@@ -361,6 +429,7 @@ function ScheduleMeeting({
   // Zoom-style options (inventory gap 6): repeat, template, waiting room, passcode.
   const [repeat, setRepeat] = useState<"none" | "daily" | "weekly">("none");
   const [times, setTimes] = useState("4");
+  const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [passcode, setPasscode] = useState("");
   const applyTemplate = (key: string) => {
@@ -381,28 +450,37 @@ function ScheduleMeeting({
       setErr("Use a passcode of at least 6 characters, or leave it empty.");
       return;
     }
+    if (busy) return;
     const first = instant ? new Date() : new Date(when);
-    const count = instant || repeat === "none" ? 1 : Math.min(12, Math.max(2, Number(times) || 2));
-    const stepDays = repeat === "daily" ? 1 : 7;
+    if (!Number.isFinite(first.getTime())) {
+      setErr("Choose a valid start time.");
+      return;
+    }
+    const count = Number(times);
+    if (repeat !== "none" && (!Number.isInteger(count) || count < 2 || count > 12)) {
+      setErr("Choose 2 to 12 occurrences.");
+      return;
+    }
+    setBusy(true);
     try {
-      let created: { data: Meeting } | null = null;
-      // Recurring series are created as individual meetings (one invitation each).
-      for (let n = 0; n < count; n++) {
-        const start = new Date(first.getTime() + n * stepDays * 86400000);
-        const end = new Date(start.getTime() + Number(mins) * 60000);
-        const r = await api.post<Meeting>("/meetings", {
-          title: title.trim() || "Call",
-          agenda: agenda || null,
-          starts_at: start.toISOString(),
-          ends_at: end.toISOString(),
-          participant_ids: picked,
-          external_url: link.trim() || null,
-          waiting_room: waiting,
-          passcode: passcode || null,
-        });
-        created ??= r;
-      }
-      if (!created) return;
+      const created = await api.post<Meeting>("/meetings", {
+        title: title.trim() || "Call",
+        agenda: agenda || null,
+        starts_at: first.toISOString(),
+        ends_at: new Date(first.getTime() + Number(mins) * 60000).toISOString(),
+        participant_ids: picked,
+        external_url: link.trim() || null,
+        waiting_room: waiting,
+        passcode: passcode || null,
+        recurrence:
+          !instant && repeat !== "none"
+            ? {
+                frequency: repeat.toUpperCase(),
+                count,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+              }
+            : null,
+      });
       setTitle("");
       setAgenda("");
       setWhen("");
@@ -414,6 +492,8 @@ function ScheduleMeeting({
       onDone(created.data);
     } catch (e) {
       setErr(extractErrorMessage(e, "Couldn’t schedule the meeting."));
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -522,7 +602,9 @@ function ScheduleMeeting({
           <Btn v="ghost" onClick={onClose}>
             Cancel
           </Btn>
-          <Btn onClick={submit}>{instant ? "Call now" : "Schedule"}</Btn>
+          <Btn disabled={busy} onClick={submit}>
+            {busy ? "Scheduling…" : instant ? "Call now" : "Schedule"}
+          </Btn>
         </div>
       </div>
     </Modal>
@@ -559,6 +641,12 @@ export function Support() {
   const [sel, setSel] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState("");
+  const [search, setSearch] = useState("");
+  const tickets = (list.data ?? []).filter((ticket) =>
+    `${ticket.subject} ${human(ticket.category)} ${human(ticket.status)}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   if (!user)
     return (
       <Page title="Support" sub="Sign in to contact support.">
@@ -576,17 +664,53 @@ export function Support() {
       }
     >
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-      <div className="grid gap-4 md:grid-cols-[320px_1fr]">
+      <Card c="mb-4">
+        <h2 className="text-lg font-semibold">Find the help you need</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">
+          Search your tickets or browse guidance before contacting the team.
+        </p>
+        <input
+          aria-label="Search support tickets"
+          placeholder="Search tickets by subject, category or status"
+          className={inputCls}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="rap-setting-tiles">
+          <button onClick={() => setOpen(true)}>
+            <Ic n="chat" s={20} />
+            <span>Contact support</span>
+            <Ic n="right" s={16} />
+          </button>
+          <button onClick={() => goRoute("help")}>
+            <Ic n="question" s={20} />
+            <span>Help center</span>
+            <Ic n="right" s={16} />
+          </button>
+        </div>
+      </Card>
+      <div className="rap-support-layout">
         <div className="grid content-start gap-2">
           {!!list.error && !list.data ? (
             <Failed retry={list.reload} />
           ) : (list.data ?? []).length === 0 ? (
-            <Empty icon="question" title="No tickets" text="Open one if something isn’t working." />
+            <Card>
+              <h2 className="font-semibold">Your support tickets</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Tickets and replies stay together here. Include what happened and the screen you were using when you
+                contact us.
+              </p>
+            </Card>
+          ) : tickets.length === 0 ? (
+            <Card>
+              <p className="text-sm text-slate-500">No matching tickets. Try another subject or category.</p>
+            </Card>
           ) : (
-            (list.data ?? []).map((t) => (
+            tickets.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setSel(t.id)}
+                aria-pressed={sel === t.id}
                 className={`rounded-xl border p-3 text-left ${sel === t.id ? "border-brand bg-brand-soft" : "border-slate-200 bg-surface"}`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -603,7 +727,22 @@ export function Support() {
         {sel ? (
           <TicketThread id={sel} onChange={list.reload} />
         ) : (
-          <Card c="text-sm text-slate-500">Select a ticket to see the conversation.</Card>
+          <Card>
+            <Empty
+              icon="inbox"
+              title="How can we help?"
+              text="Select a ticket to read replies, or open a new conversation with our support team."
+            />
+            <div className="flex justify-center pb-4">
+              <Btn icon="plus" onClick={() => setOpen(true)}>
+                New ticket
+              </Btn>
+            </div>
+            <div className="rap-channel-guide">
+              <h3>Keep the conversation in one place</h3>
+              <p>You can add details and follow progress in the ticket thread. We notify you when the team replies.</p>
+            </div>
+          </Card>
         )}
       </div>
       <NewTicket
@@ -1369,6 +1508,7 @@ export function Channels() {
   const list = useApi<ChannelRow[]>(user ? "/channels" : null);
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
   if (!user)
     return (
       <Page title="Channels" sub="Sign in to use channels.">
@@ -1387,27 +1527,63 @@ export function Channels() {
         </Btn>
       }
     >
-      <div className="grid gap-4 md:grid-cols-[260px_1fr]">
-        <nav aria-label="Channels" className="grid content-start gap-1">
+      <div className="rap-channel-layout">
+        <nav aria-label="Channels" className="rap-channel-list">
+          <div className="px-3 pb-2 pt-2">
+            <h2 className="mb-2 font-semibold">Your channels</h2>
+            <input
+              aria-label="Search channels"
+              placeholder="Find a channel"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={inputCls}
+            />
+          </div>
           {!!list.error && !list.data && <Failed retry={list.reload} />}
-          {list.data && rows.length === 0 && <p className="text-sm text-slate-500">No channels yet.</p>}
-          {rows.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSel(c.id)}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${sel === c.id ? "bg-brand-soft font-semibold" : "hover:bg-slate-100"}`}
-            >
-              <span>
-                # {c.name} {c.muted && <span className="text-xs text-slate-400">(muted)</span>}
-              </span>
-              {c.unread > 0 && !c.muted && <Tag t="blue">{c.unread}</Tag>}
-            </button>
-          ))}
+          {list.data && rows.length === 0 && (
+            <div className="p-4 text-sm text-slate-500">
+              <h2 className="font-semibold">Your channels</h2>
+              <p>Create a channel to keep project conversations, files and decisions together.</p>
+            </div>
+          )}
+          {rows
+            .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
+            .map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setSel(c.id)}
+                aria-pressed={sel === c.id}
+                className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${sel === c.id ? "bg-brand-soft font-semibold" : "hover:bg-slate-100"}`}
+              >
+                <span>
+                  # {c.name} {c.muted && <span className="text-xs text-slate-400">(muted)</span>}
+                </span>
+                {c.unread > 0 && !c.muted && <Tag t="blue">{c.unread}</Tag>}
+              </button>
+            ))}
+          {rows.length > 0 && !rows.some((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())) && (
+            <p className="px-3 py-4 text-sm text-slate-500">No matching channels. Try a different name.</p>
+          )}
         </nav>
         {current ? (
           <ChannelView key={current.id} channel={current} onRead={list.reload} />
         ) : (
-          <Card c="text-sm text-slate-500">Pick a channel.</Card>
+          <Card>
+            <Empty
+              icon="chat"
+              title="Bring your team together"
+              text="Choose a channel to catch up on messages, or create a space for your next project."
+            />
+            <div className="flex justify-center pb-4">
+              <Btn icon="plus" onClick={() => setCreating(true)}>
+                Create channel
+              </Btn>
+            </div>
+            <div className="rap-channel-guide">
+              <h3>One space for every conversation</h3>
+              <p>Keep replies in threads, share files and search past decisions from your channel.</p>
+            </div>
+          </Card>
         )}
       </div>
       {creating && (
@@ -1551,19 +1727,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
           <Btn sm v="ghost" onClick={mute}>
             {channel.muted ? "Unmute" : "Mute"}
           </Btn>
-          <Btn
-            sm
-            v="soft"
-            icon="phone"
-            onClick={() => {
-              try {
-                sessionStorage.setItem("rap-huddle", `Huddle: #${channel.name}`);
-              } catch {}
-              goRoute("calls");
-            }}
-          >
-            Huddle
-          </Btn>
+          <ChannelHuddle key={channel.id} channelId={channel.id} />
         </div>
       </div>
       <div className="rap-channel-tabs mb-3">
@@ -1596,7 +1760,7 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
         </button>
       </div>
       {canvas ? (
-        <ChannelCanvas name={channel.name} />
+        <ChannelCanvas key={channel.id} channel={channel} />
       ) : showThreads ? (
         <ChannelThreads
           channelId={channel.id}
@@ -2095,6 +2259,7 @@ interface GhStatus {
 export function GithubConnect() {
   const q = useApi<GhStatus>("/github/status");
   const [err, setErr] = useState("");
+  const [find, setFind] = useState("");
   const result = typeof window !== "undefined" ? /github=([a-z]+)/.exec(window.location.hash)?.[1] : undefined;
   const connect = async (access: "public" | "private") => {
     try {
@@ -2107,7 +2272,18 @@ export function GithubConnect() {
   };
   const s = q.data;
   return (
-    <div>
+    <div className="rap-repository-settings">
+      <Card c="mb-4">
+        <h2>Find a connected service</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">Manage repository access for deliverables and reviews.</p>
+        <input
+          aria-label="Search connected services"
+          className={inputCls}
+          placeholder="Search connected services"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+        />
+      </Card>
       <h2>Connected accounts</h2>
       <p className="mt-1 text-sm text-slate-600">
         Connect GitHub to pick commits for code deliverables and verify private repositories.
@@ -2120,7 +2296,13 @@ export function GithubConnect() {
           The GitHub connection didn’t finish ({result}). Try again.
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-4">
+      {find && !"github repositories commits code".includes(find.toLowerCase()) && (
+        <p className="mt-3 text-sm text-slate-500">No matching services. Try GitHub or repositories.</p>
+      )}
+      <div
+        hidden={!!find && !"github repositories commits code".includes(find.toLowerCase())}
+        className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4"
+      >
         <Ic n="code" s={22} />
         <div className="flex-1">
           <b>GitHub</b>
@@ -2244,7 +2426,7 @@ export function CallRoom({ meeting, onLeave }: { meeting: Meeting; onLeave: () =
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [remotes, setRemotes] = useState<Record<string, { stream: MediaStream; name: string }>>({});
   const [micOn, setMicOn] = useState(true);
-  const [camOn, setCamOn] = useState(true);
+  const [camOn, setCamOn] = useState(!meeting.audio_only);
   const [sharing, setSharing] = useState(false);
   const [problem, setProblem] = useState("");
   const [failed, setFailed] = useState(false);
@@ -2339,7 +2521,7 @@ export function CallRoom({ meeting, onLeave }: { meeting: Meeting; onLeave: () =
     };
     (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: !meeting.audio_only });
         if (!live) return stream.getTracks().forEach((t) => t.stop());
         localRef.current = stream;
         setLocal(stream);
@@ -2377,7 +2559,7 @@ export function CallRoom({ meeting, onLeave }: { meeting: Meeting; onLeave: () =
       peers.current = {};
       localRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [base, me, peer, send]);
+  }, [base, me, peer, send, meeting.audio_only]);
 
   const toggleMic = () => {
     localRef.current?.getAudioTracks().forEach((t) => (t.enabled = !micOn));
@@ -2445,12 +2627,16 @@ export function CallRoom({ meeting, onLeave }: { meeting: Meeting; onLeave: () =
         <Btn v={micOn ? "line" : "danger"} onClick={toggleMic}>
           {micOn ? "Mute" : "Unmute"}
         </Btn>
-        <Btn v={camOn ? "line" : "danger"} onClick={toggleCam}>
-          {camOn ? "Stop video" : "Start video"}
-        </Btn>
-        <Btn v={sharing ? "primary" : "line"} onClick={toggleShare}>
-          {sharing ? "Stop sharing" : "Share screen"}
-        </Btn>
+        {!meeting.audio_only && (
+          <Btn v={camOn ? "line" : "danger"} onClick={toggleCam}>
+            {camOn ? "Stop video" : "Start video"}
+          </Btn>
+        )}
+        {!meeting.audio_only && (
+          <Btn v={sharing ? "primary" : "line"} onClick={toggleShare}>
+            {sharing ? "Stop sharing" : "Share screen"}
+          </Btn>
+        )}
         <Btn v="ghost" onClick={fallback}>
           Backup room
         </Btn>
@@ -2705,49 +2891,415 @@ export function Browser() {
   );
 }
 
-/** Channel canvas (inventory gap 5): a shared document for the channel, edited in Docs. */
-function ChannelCanvas({ name }: { name: string }) {
-  const title = `Canvas · #${name}`;
-  const q = useApi<{ id: string; title: string; updated_at: string }[]>("/documents", { kind: "DOC", q: title });
+/** Canvas identity belongs to the channel; editing and grants stay in Docs. */
+export function ChannelCanvas({
+  channel,
+}: {
+  channel: { id: string; name: string; owner_id: string; project_id?: string | null };
+}) {
+  const { user } = useAuth();
+  const q = useApi<{ document: { id: string; title: string } | null; linked: boolean }>(
+    `/channels/${channel.id}/canvas`,
+  );
+  const docs = useApi<
+    { id: string; title: string; owner_id: string; project_id: string | null; contract_id: string | null }[]
+  >(user?.id === channel.owner_id ? "/documents" : null, {
+    kind: "DOC",
+    ...(channel.project_id ? { project_id: channel.project_id } : {}),
+  });
+  const [selected, setSelected] = useState("");
   const [err, setErr] = useState("");
-  const doc = (q.data ?? []).find((d) => d.title === title);
+  const [busy, setBusy] = useState(false);
   const open = (id: string) => {
     try {
       sessionStorage.setItem("rap-doc-id", id);
     } catch {}
     goRoute("docs");
   };
-  const create = async () => {
+  const link = async (create: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
     try {
-      const r = await api.post<{ id: string }>("/documents", { kind: "DOC", title });
-      open(r.data.id);
+      const id = create
+        ? (
+            await api.post<{ id: string }>("/documents", {
+              kind: "DOC",
+              title: `Canvas · #${channel.name}`,
+              project_id: channel.project_id || null,
+            })
+          ).data.id
+        : selected;
+      await api.put(`/channels/${channel.id}/canvas`, { document_id: id });
+      q.reload();
+      docs.reload();
+      open(id);
     } catch (e) {
-      setErr(extractErrorMessage(e, "Couldn’t create the canvas."));
+      setErr(extractErrorMessage(e, "Couldn’t link the canvas. Any created document remains in Docs."));
+    } finally {
+      setBusy(false);
     }
   };
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
-      <Ic n="file" s={32} c="mx-auto mb-2 text-slate-500" />
+    <section className="rounded-lg border border-dashed border-slate-300 p-6" aria-label="Channel canvas">
       <h3>Channel canvas</h3>
-      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-        Notes, decisions and links for #{name} in one document. Share it with channel members from the editor.
+      <p className="mt-1 text-sm text-slate-500">
+        Notes and decisions for #{channel.name}. Opens in the document editor. Document access is checked separately;
+        the document owner can share it from Docs.
       </p>
-      {q.loading && !q.data ? (
-        <p className="mt-3 text-sm text-slate-500">Looking for the canvas…</p>
-      ) : doc ? (
-        <Btn c="mt-3" onClick={() => open(doc.id)}>
+      {q.error ? (
+        <Failed retry={q.reload} />
+      ) : q.loading && !q.data ? (
+        <p>Loading canvas…</p>
+      ) : q.data?.document ? (
+        <Btn c="mt-3" onClick={() => open(q.data!.document!.id)}>
           Open canvas
         </Btn>
       ) : (
-        <Btn c="mt-3" icon="plus" onClick={create}>
-          Create canvas
-        </Btn>
+        <p className="mt-3">
+          {q.data?.linked
+            ? "The linked document is unavailable to you. Ask its owner for access."
+            : "No canvas linked yet."}
+        </p>
+      )}
+      {user?.id === channel.owner_id && !q.error && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Btn disabled={busy || q.loading} onClick={() => link(true)}>
+            Create canvas
+          </Btn>
+          <select
+            aria-label="Existing canvas document"
+            className={inputCls}
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            <option value="">Choose your document</option>
+            {(docs.data || [])
+              .filter(
+                (d) =>
+                  d.owner_id === user.id && (d.project_id || null) === (channel.project_id || null) && !d.contract_id,
+              )
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title}
+                </option>
+              ))}
+          </select>
+          <Btn v="line" disabled={busy || !selected} onClick={() => link(false)}>
+            Link document
+          </Btn>
+          {q.data?.linked && (
+            <Btn
+              v="ghost"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await api.delete(`/channels/${channel.id}/canvas`);
+                  q.reload();
+                } catch (e) {
+                  setErr(extractErrorMessage(e, "Couldn’t unlink canvas."));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Unlink canvas
+            </Btn>
+          )}
+        </div>
       )}
       {err && (
         <p role="alert" className="mt-2 text-sm text-red-600">
           {err}
         </p>
       )}
+    </section>
+  );
+}
+
+export function ChannelHuddle({ channelId }: { channelId: string }) {
+  const { user } = useAuth();
+  const [meeting, setMeeting] = useState<Meeting | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const start = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await api.post<Meeting>(`/channels/${channelId}/huddle`);
+      await api.get(`/meetings/${r.data.id}/join`);
+      if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        setErr("Audio huddles need a browser with microphone and WebRTC support.");
+        return;
+      }
+      setMeeting(r.data);
+    } catch (e) {
+      setErr(extractErrorMessage(e, "Couldn’t join the channel huddle."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <Btn sm v="soft" icon="phone" disabled={busy} onClick={start}>
+        {busy ? "Joining…" : "Huddle"}
+      </Btn>
+      {meeting && (
+        <>
+          <CallRoom meeting={meeting} onLeave={() => setMeeting(null)} />
+          {meeting.organizer_id === user?.id && (
+            <Btn
+              sm
+              v="danger"
+              onClick={async () => {
+                try {
+                  await api.post(`/meetings/${meeting.id}/cancel`);
+                  setMeeting(null);
+                } catch (e) {
+                  setErr(extractErrorMessage(e, "Couldn’t end the huddle."));
+                }
+              }}
+            >
+              End huddle for everyone
+            </Btn>
+          )}
+        </>
+      )}
+      {err && (
+        <p role="alert" className="text-sm text-red-600">
+          {err}
+        </p>
+      )}
     </div>
+  );
+}
+
+function RescheduleMeeting({
+  meeting,
+  onClose,
+  onDone,
+}: {
+  meeting: Meeting;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [when, setWhen] = useState("");
+  const [scope, setScope] = useState("occurrence");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal open onClose={onClose} title="Reschedule meeting">
+      <Field label="New start (your local time)">
+        <input type="datetime-local" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
+      </Field>
+      {meeting.series_id && (
+        <Field label="Change">
+          <select className={inputCls} value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="occurrence">Only this occurrence</option>
+            <option value="future">This and following occurrences</option>
+          </select>
+        </Field>
+      )}
+      {err && <p role="alert">{err}</p>}
+      <Btn
+        disabled={busy || !when}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const start = new Date(when);
+            await api.patch(`/meetings/${meeting.id}`, {
+              starts_at: start.toISOString(),
+              ends_at: new Date(
+                start.getTime() + new Date(meeting.ends_at).getTime() - new Date(meeting.starts_at).getTime(),
+              ).toISOString(),
+              scope,
+            });
+            onDone();
+          } catch (e) {
+            setErr(extractErrorMessage(e, "Couldn’t reschedule meeting."));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Save new time
+      </Btn>
+    </Modal>
+  );
+}
+
+type Recording = {
+  id: string;
+  meeting_id: string;
+  meeting_title: string;
+  file_id: string;
+  title: string;
+  organizer_id: string;
+  availability: string;
+};
+export function RecordingsLibrary({ meetings }: { meetings: Meeting[] }) {
+  const { user } = useAuth();
+  const q = useApi<Recording[]>("/meetings/recordings");
+  const files = useApi<{ id: string; name: string; mime: string | null; owner_id: string; kind: string }[]>("/files");
+  const [meetingId, setMeetingId] = useState("");
+  const [fileId, setFileId] = useState("");
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [search, setSearch] = useState("");
+  const attach = async (id: string) => {
+    await api.post(`/meetings/${meetingId}/recordings`, { file_id: id, title: title.trim() });
+    q.reload();
+    setTitle("");
+    setFileId("");
+  };
+  const run = async (fn: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await fn();
+    } catch (e) {
+      setErr(extractErrorMessage(e, "Couldn’t update recordings."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-label="Recordings library" className="grid gap-3">
+      <p className="text-sm text-slate-500">
+        Calls are not automatically recorded. Manage existing or uploaded audio/video files you are authorized to use.
+        Playback requires both meeting access and file access. Share files from Files when needed.
+      </p>
+      <input
+        aria-label="Search recordings"
+        className={inputCls}
+        placeholder="Search recordings"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {q.error ? (
+        <Failed retry={q.reload} />
+      ) : q.loading && !q.data ? (
+        <p>Loading recordings…</p>
+      ) : (
+        <>
+          {!q.data?.length && <p>No authorized recordings available.</p>}
+          {(q.data || [])
+            .filter((r) => `${r.title} ${r.meeting_title}`.toLowerCase().includes(search.toLowerCase()))
+            .map((r) => (
+              <Card key={r.id}>
+                <h3>{r.title}</h3>
+                <p className="text-sm text-slate-500">{r.meeting_title} · Stored file available</p>
+                <Btn
+                  sm
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const result = await api.get<{ url: string }>(
+                        `/meetings/${r.meeting_id}/recordings/${r.id}/download`,
+                      );
+                      openExternal(result.data.url);
+                    })
+                  }
+                >
+                  Open recording
+                </Btn>
+                {r.organizer_id === user?.id && (
+                  <Btn
+                    sm
+                    v="ghost"
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        await api.delete(`/meetings/${r.meeting_id}/recordings/${r.id}`);
+                        q.reload();
+                      })
+                    }
+                  >
+                    Remove from library
+                  </Btn>
+                )}
+              </Card>
+            ))}
+        </>
+      )}
+      <Card>
+        <h3>Add an authorized recording</h3>
+        <p className="mb-2 text-sm text-slate-500">
+          Only the meeting organizer can attach files they own. Removing an entry keeps the original file.
+        </p>
+        <div className="grid gap-2">
+          <select
+            aria-label="Recording meeting"
+            className={inputCls}
+            value={meetingId}
+            onChange={(e) => setMeetingId(e.target.value)}
+          >
+            <option value="">Choose your meeting</option>
+            {meetings
+              .filter((m) => m.organizer_id === user?.id)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title} · {fmt(m.starts_at)}
+                </option>
+              ))}
+          </select>
+          <input
+            aria-label="Recording title"
+            className={inputCls}
+            maxLength={255}
+            placeholder="Recording title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <select
+            aria-label="Recording file"
+            className={inputCls}
+            value={fileId}
+            onChange={(e) => setFileId(e.target.value)}
+          >
+            <option value="">Choose an existing file</option>
+            {(files.data || [])
+              .filter((f) => f.owner_id === user?.id && /^(audio|video)\//.test(f.mime || ""))
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+          </select>
+          <Btn disabled={busy || !meetingId || !fileId || !title.trim()} onClick={() => run(() => attach(fileId))}>
+            Add to library
+          </Btn>
+          <label className="text-sm">
+            Upload an audio/video recording
+            <input
+              type="file"
+              accept="audio/*,video/*"
+              disabled={busy || !meetingId || !title.trim()}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                run(async () => {
+                  const body = new FormData();
+                  body.append("file", file);
+                  const r = await api.post<{ id: string }>("/files/upload", body);
+                  files.reload();
+                  await attach(r.data.id);
+                });
+              }}
+            />
+          </label>
+        </div>
+      </Card>
+      {err && (
+        <p role="alert" className="text-sm text-red-600">
+          {err} Uploaded files remain in Files if attaching fails.
+        </p>
+      )}
+    </section>
   );
 }

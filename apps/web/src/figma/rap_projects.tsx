@@ -34,6 +34,7 @@ type Issue = {
   ep: string;
   d: string;
   updated: string;
+  completed?: string;
   created: string;
   deadline?: string;
   labels: string[];
@@ -97,10 +98,11 @@ function Side({ page, setPage, projects, pid, setPid, risk, onRisk, busy }: any)
     ["workspace", "Workspace", "layers"],
     ["summary", "Summary", "chart"],
     ["timeline", "Timeline", "timeline"],
-    ["backlog", "Backlog", "list"],
+    ["backlog", "Backlog & sprints", "list"],
     ["board", "Board", "columns"],
     ["issues", "All work", "layers"],
     ["reports", "Reports", "trend"],
+    ["releases", "Releases", "tag"],
   ];
   const cur = projects.find((p: any) => p.id === pid);
   return (
@@ -208,6 +210,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
     ep: t.milestone || "—",
     d: t.description || "",
     updated: t.updated_at,
+    completed: t.completed_at,
     created: t.created_at,
     deadline: t.deadline,
   }));
@@ -335,11 +338,11 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   if (list.loading && !list.data) return <div className="p-10 text-center text-slate-500">Loading projects…</div>;
   if (!projects.length)
     return (
-      <div className="mx-auto max-w-xl p-10 text-center">
+      <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
         <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n="board" s={26} />
         </span>
-        <h2>No projects yet</h2>
+        <h1 className="text-2xl font-bold">Your team’s workspace starts here</h1>
         <p className="mt-2 text-slate-500">
           {company
             ? "Create a project to plan tasks and milestones with your team."
@@ -362,6 +365,19 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             </Btn>
           )
         )}
+        <div className="mt-6 grid gap-3 md:grid-cols-3">
+          {[
+            ["columns", "Organise your board", "Break work into tasks and move it from planning to completion."],
+            ["list", "Plan a sprint", "Keep a prioritised backlog and choose the next work for your team."],
+            ["timeline", "Track delivery dates", "Add milestones in your workspace to see the delivery timeline."],
+          ].map(([icon, title, text]) => (
+            <Card key={title}>
+              <Ic n={icon} s={24} c="text-link" />
+              <h2 className="mt-3 text-base font-semibold">{title}</h2>
+              <p className="mt-1 text-sm text-slate-500">{text}</p>
+            </Card>
+          ))}
+        </div>
         <Modal open={newProject} onClose={() => setNewProject(false)} title="Create project">
           <div className="space-y-3">
             <Field label="Project name">
@@ -397,11 +413,15 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   });
   const perWeek = weeks.map(
     (w, i) =>
-      iss.filter((x) => x.st === "done" && new Date(x.updated) >= w && (i === 7 || new Date(x.updated) < weeks[i + 1]))
-        .length,
+      iss.filter(
+        (x) =>
+          x.st === "done" &&
+          new Date(x.completed || "") >= w &&
+          (i === 7 || new Date(x.completed || "") < weeks[i + 1]),
+      ).length,
   );
   return (
-    <div className="flex flex-col min-h-[calc(100vh-130px)] bg-surface md:flex-row">
+    <div className="rap-project-layout flex flex-col min-h-[calc(100vh-130px)] bg-surface md:flex-row">
       <div className="border-b border-slate-200 bg-surface p-3 md:hidden">
         <select
           value={page}
@@ -412,10 +432,11 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             ["workspace", "Workspace"],
             ["summary", "Summary"],
             ["timeline", "Timeline"],
-            ["backlog", "Backlog"],
+            ["backlog", "Backlog & sprints"],
             ["board", "Board"],
             ["issues", "All work"],
             ["reports", "Reports"],
+            ["releases", "Releases"],
           ].map((i) => (
             <option key={i[0]} value={i[0]}>
               {i[1]}
@@ -436,10 +457,18 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         onRisk={analyse}
         busy={busy}
       />
-      <div className="min-w-0 flex-1 p-6">
+      <div className="min-w-0 flex-1 p-3 md:p-4">
         <p className="text-xs text-slate-500">Projects / {d?.project?.title || "…"}</p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold capitalize">{page === "issues" ? "All work" : page}</h1>
+          <h1 className="text-2xl font-semibold capitalize">
+            {page === "issues"
+              ? "All work"
+              : page === "backlog"
+                ? "Backlog & sprints"
+                : page === "board"
+                  ? "Boards"
+                  : page}
+          </h1>
           <div className="flex items-center gap-2">
             <div className="flex -space-x-2">
               {members.slice(0, 5).map((m) => (
@@ -516,7 +545,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         draggable
                         onDragStart={() => setDrag(i.id)}
                         onClick={() => setOpenId(i.id)}
-                        className="mb-2 cursor-grab rounded bg-surface p-3 shadow-sm hover:bg-slate-50"
+                        className="rap-issue-card mb-2 cursor-grab bg-surface p-3 shadow-sm hover:bg-slate-50"
                       >
                         <p className="text-sm text-slate-800">{i.t}</p>
                         {i.ep !== "—" && (
@@ -565,10 +594,32 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         )}
 
         {page === "backlog" && d && (
-          <div className="mt-4 space-y-4">
+          <div className="rap-backlog mt-4 space-y-4">
+            {pid && (
+              <SprintBar
+                projectId={pid}
+                onChange={() => {
+                  dq.reload();
+                  sprintsQ.reload();
+                }}
+              />
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="backlog-search">
+                Search backlog
+              </label>
+              <input
+                id="backlog-search"
+                className={cx(inputCls, "max-w-xs")}
+                placeholder="Search backlog"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <span className="text-sm text-slate-500">{shown.length} work items</span>
+            </div>
             {[
-              ["Open work", "", iss.filter((i) => i.st !== "done")],
-              ["Completed", "", iss.filter((i) => i.st === "done")],
+              ["Open work", "", shown.filter((i) => i.st !== "done")],
+              ["Completed", "", shown.filter((i) => i.st === "done")],
             ].map((s) => (
               <div key={String(s[0])} className="rounded-lg border border-slate-200">
                 <div className="flex items-center justify-between bg-slate-50 p-3">
@@ -577,6 +628,27 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     <span className="ml-2 text-xs font-normal text-slate-500">{(s[2] as Issue[]).length} tasks</span>
                   </p>
                 </div>
+                {!(s[2] as Issue[]).length && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {s[0] === "Open work" ? "Ready for your next task" : "Completed work appears here"}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {q
+                          ? "Try another search to find work in this project."
+                          : s[0] === "Open work"
+                            ? "Create a task, then organise it into your next sprint."
+                            : "Move finished tasks to Done on your board."}
+                      </p>
+                    </div>
+                    {s[0] === "Open work" && !q && (
+                      <Btn icon="plus" onClick={() => setCreate(true)}>
+                        Create task
+                      </Btn>
+                    )}
+                  </div>
+                )}
                 {(s[2] as Issue[]).map((i) => (
                   <div
                     key={i.id}
@@ -613,7 +685,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               return x;
             });
             return (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+              <div className="rap-timeline mt-4 overflow-x-auto rounded-lg border border-slate-200">
                 <div className="grid min-w-[800px] grid-cols-[220px_repeat(12,1fr)] border-b bg-slate-50 text-xs font-semibold text-slate-500">
                   <div className="p-3">Milestone</div>
                   {wk.map((w) => (
@@ -658,9 +730,16 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   );
                 })}
                 {!ms.length && (
-                  <p className="p-6 text-sm text-slate-500">
-                    Add milestones with due dates to see them on the timeline.
-                  </p>
+                  <div className="p-6">
+                    <h2 className="text-lg font-semibold">Plan your next milestone</h2>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Add milestones with due dates to see them on the timeline. Manage milestones from your project
+                      workspace, then return here to review delivery dates.
+                    </p>
+                    <Btn c="mt-3" onClick={() => setPage("workspace")}>
+                      Open workspace
+                    </Btn>
+                  </div>
                 )}
               </div>
             );
@@ -812,8 +891,11 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           </div>
         )}
 
+        {page === "releases" && d && pid && <ProjectReleases key={pid} projectId={pid} tasks={d.tasks ?? []} />}
+
         {page === "reports" && d && (
           <div className="mt-4 grid gap-4 grid-cols-1 md:grid-cols-2">
+            <ProjectBurndown key={pid} sprints={sprintsQ.data ?? []} />
             <Card c="rounded-lg">
               <p className="font-semibold">Completed per week</p>
               <div className="mt-4 flex h-40 items-end gap-3">
@@ -821,7 +903,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1">
                     <div
                       className="w-full rounded-t bg-brand"
-                      style={{ height: Math.max(2, (v / Math.max(1, ...perWeek)) * 140) }}
+                      style={{ height: (v / Math.max(1, ...perWeek)) * 140 }}
                     />
                     <span className="text-[10px] text-slate-500">
                       {weeks[i].toLocaleDateString("en-US", { month: "short", day: "2-digit" })}
@@ -883,6 +965,12 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">
                   {open.d || "No description."}
                 </p>
+                <ProjectSubItems
+                  key={open.id}
+                  taskId={open.id}
+                  parentDone={open.raw === "COMPLETED"}
+                  onChange={() => dq.reload()}
+                />
                 <div className="mt-5 flex items-center gap-3">
                   <p className="font-semibold">Activity</p>
                   <div role="tablist" aria-label="Activity" className="rap-segmented">
@@ -1019,6 +1107,24 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-100 p-3">
+                    <span className="text-slate-500">Estimate (hours)</span>
+                    <input
+                      key={`${open.id}-${open.version}`}
+                      aria-label="Estimate hours"
+                      type="number"
+                      min="0"
+                      step="0.25"
+                      defaultValue={open.sp || ""}
+                      className="w-24 rounded border border-slate-200 px-2"
+                      onBlur={(e) => {
+                        const value = e.target.value === "" ? null : Number(e.target.value);
+                        const previous = d.tasks.find((t: any) => t.id === open.id)?.estimated_hours ?? null;
+                        if (value !== previous && (value === null || (Number.isFinite(value) && value >= 0)))
+                          patch(open.id, { estimated_hours: value }, "Estimate updated");
+                      }}
+                    />
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-100 p-3">
                     <span className="text-slate-500">Sprint</span>
@@ -1190,5 +1296,432 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>
+  );
+}
+
+// These tools stay inside Projects so existing board/backlog/timeline routes remain intact.
+type SubItem = { id: string; title: string; completed: boolean; version: number };
+export function ProjectSubItems({
+  taskId,
+  parentDone,
+  onChange,
+}: {
+  taskId: string;
+  parentDone: boolean;
+  onChange: () => void;
+}) {
+  const query = useApi<SubItem[]>(`/projects/tasks/${taskId}/sub-items`);
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const mutate = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      query.reload();
+      onChange();
+    } catch (e) {
+      setError(extractErrorMessage(e, "Could not save sub-item. Reload and try again."));
+      query.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="mt-5" aria-label="Sub-items">
+      <h3 className="font-semibold">Sub-items</h3>
+      <p className="text-xs text-slate-500">
+        {(query.data ?? []).filter((i) => i.completed).length} of {(query.data ?? []).length} complete. All sub-items
+        must be done before completing the parent.
+      </p>
+      {(!!error || !!query.error) && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {error || "Could not load sub-items."}
+        </p>
+      )}
+      {query.loading && <p role="status">Loading sub-items…</p>}
+      <ul className="mt-2 space-y-2">
+        {(query.data ?? []).map((item) => (
+          <SubItemRow
+            key={`${item.id}-${item.version}`}
+            item={item}
+            busy={busy}
+            parentDone={parentDone}
+            save={(title, completed) =>
+              mutate(() =>
+                api.patch(`/projects/tasks/${taskId}/sub-items/${item.id}`, {
+                  title,
+                  completed,
+                  expected_version: item.version,
+                }),
+              )
+            }
+            remove={() =>
+              mutate(() =>
+                api.delete(`/projects/tasks/${taskId}/sub-items/${item.id}`, {
+                  data: { expected_version: item.version },
+                }),
+              )
+            }
+          />
+        ))}
+      </ul>
+      {!parentDone && (
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (title.trim())
+              void mutate(async () => {
+                await api.post(`/projects/tasks/${taskId}/sub-items`, { title: title.trim() });
+                setTitle("");
+              });
+          }}
+        >
+          <input
+            aria-label="New sub-item"
+            value={title}
+            maxLength={255}
+            onChange={(e) => setTitle(e.target.value)}
+            className={inputCls}
+            placeholder="Break down this task"
+          />
+          <Btn disabled={busy || !title.trim()}>Add sub-item</Btn>
+        </form>
+      )}
+    </section>
+  );
+}
+function SubItemRow({
+  item,
+  busy,
+  parentDone,
+  save,
+  remove,
+}: {
+  item: SubItem;
+  busy: boolean;
+  parentDone: boolean;
+  save: (title: string, done: boolean) => Promise<void>;
+  remove: () => Promise<void>;
+}) {
+  const [title, setTitle] = useState(item.title);
+  return (
+    <li className="flex flex-wrap items-center gap-2">
+      <input
+        type="checkbox"
+        aria-label={`Complete ${item.title}`}
+        checked={item.completed}
+        disabled={busy || parentDone}
+        onChange={(e) => void save(item.title, e.target.checked)}
+      />
+      <input
+        aria-label={`Sub-item title: ${item.title}`}
+        className={`${inputCls} !w-auto min-w-0 flex-1`}
+        value={title}
+        maxLength={255}
+        onChange={(e) => setTitle(e.target.value)}
+        disabled={busy || parentDone}
+      />
+      <Btn
+        disabled={busy || parentDone || !title.trim() || title.trim() === item.title}
+        onClick={() => void save(title.trim(), item.completed)}
+      >
+        Save
+      </Btn>
+      <Btn disabled={busy || parentDone} onClick={() => void remove()}>
+        Remove
+      </Btn>
+    </li>
+  );
+}
+
+type BurnPoint = {
+  id: number;
+  observed_at: string;
+  total_tasks: number;
+  remaining_tasks: number;
+  total_hours: number;
+  remaining_hours: number;
+  unestimated_tasks: number;
+};
+export function ProjectBurndown({ sprints }: { sprints: { id: string; name: string; status: string }[] }) {
+  const [selected, setSelected] = useState("");
+  const sprintId =
+    sprints.find((s) => s.id === selected)?.id || sprints.find((s) => s.status === "ACTIVE")?.id || sprints[0]?.id;
+  const query = useApi<{ points: BurnPoint[]; history_note: string }>(
+    sprintId ? `/projects/sprints/${sprintId}/burndown` : null,
+  );
+  const points = query.data?.points ?? [];
+  const max = Math.max(1, ...points.map((p) => p.total_tasks));
+  const start = points.length ? new Date(points[0].observed_at).getTime() : 0;
+  const span = points.length ? Math.max(1, new Date(points[points.length - 1].observed_at).getTime() - start) : 1;
+  const coordinates = points
+    .map(
+      (p) =>
+        `${20 + ((new Date(p.observed_at).getTime() - start) / span) * 560},${170 - (p.remaining_tasks / max) * 150}`,
+    )
+    .join(" ");
+  return (
+    <Card c="md:col-span-2 rounded-lg">
+      <h2 className="font-semibold">Sprint burndown</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Remaining tasks and estimated hours from persisted observations. Scope changes can increase remaining work.
+      </p>
+      <select
+        aria-label="Burndown sprint"
+        value={sprintId ?? ""}
+        onChange={(e) => setSelected(e.target.value)}
+        className={`${inputCls} mt-3`}
+      >
+        {!sprints.length && <option value="">No sprints</option>}
+        {sprints.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name} · {s.status}
+          </option>
+        ))}
+      </select>
+      <Btn onClick={() => query.reload()} disabled={!sprintId || query.loading}>
+        Refresh burndown
+      </Btn>
+      {query.loading && <p role="status">Loading burndown…</p>}
+      {query.error ? (
+        <p role="alert">Could not load burndown. Try refreshing.</p>
+      ) : !query.loading && !points.length ? (
+        <p className="mt-3 text-sm">
+          No observations yet. Start a sprint or update work in an active sprint to begin tracking.
+        </p>
+      ) : null}
+      {!!points.length && (
+        <>
+          <svg
+            viewBox="0 0 600 200"
+            className="mt-3 w-full text-accent"
+            role="img"
+            aria-label="Remaining tasks over observation time"
+          >
+            <path d="M20 15 V170 H585" fill="none" stroke="currentColor" strokeWidth="1" />
+            <polyline points={coordinates} fill="none" stroke="currentColor" strokeWidth="3" />
+            {points.length === 1 && (
+              <circle cx="20" cy={170 - (points[0].remaining_tasks / max) * 150} r="4" fill="currentColor" />
+            )}
+            <text x="25" y="193" fontSize="12">
+              {new Date(points[0].observed_at).toLocaleString()}
+            </text>
+          </svg>
+          <TableScroll label="Burndown observations">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th>Observed</th>
+                  <th>Remaining tasks</th>
+                  <th>Scope</th>
+                  <th>Remaining hours</th>
+                  <th>Unestimated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.id} className="border-t border-slate-100">
+                    <td className="py-2">{new Date(p.observed_at).toLocaleString()}</td>
+                    <td>{p.remaining_tasks}</td>
+                    <td>{p.total_tasks}</td>
+                    <td>
+                      {p.remaining_hours} / {p.total_hours}h
+                    </td>
+                    <td>{p.unestimated_tasks}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </>
+      )}
+      <p className="mt-2 text-xs text-slate-500">
+        {query.data?.history_note || "No historical progress is inferred. Unestimated work is included in task counts."}
+      </p>
+    </Card>
+  );
+}
+
+type Release = {
+  id: string;
+  name: string;
+  notes: string;
+  target_date: string | null;
+  status: "PLANNED" | "RELEASED";
+  version: number;
+  released_at: string | null;
+  tasks: { id: string; title: string; status: string }[];
+  completed_tasks: number;
+  total_tasks: number;
+};
+export function ProjectReleases({
+  projectId,
+  tasks,
+}: {
+  projectId: string;
+  tasks: { id: string; title: string; status: string }[];
+}) {
+  const query = useApi<{ can_manage: boolean; releases: Release[] }>(`/projects/${projectId}/releases`);
+  const [editing, setEditing] = useState<Release | "new" | null>(null);
+  const [name, setName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [date, setDate] = useState("");
+  const [ids, setIds] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const edit = (r: Release | "new") => {
+    setEditing(r);
+    setName(r === "new" ? "" : r.name);
+    setNotes(r === "new" ? "" : r.notes);
+    setDate(r === "new" ? "" : (r.target_date?.slice(0, 10) ?? ""));
+    setIds(r === "new" ? [] : r.tasks.map((t) => t.id));
+    setError("");
+  };
+  const save = async (status: "PLANNED" | "RELEASED") => {
+    if (!editing || !name.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    const body = {
+      name: name.trim(),
+      notes,
+      target_date: date ? new Date(`${date}T00:00:00Z`).toISOString() : null,
+      task_ids: ids,
+    };
+    try {
+      if (editing === "new") await api.post(`/projects/${projectId}/releases`, body);
+      else
+        await api.patch(`/projects/${projectId}/releases/${editing.id}`, {
+          ...body,
+          status,
+          expected_version: editing.version,
+        });
+      setEditing(null);
+      query.reload();
+    } catch (e) {
+      setError(extractErrorMessage(e, "Could not save release. Reload before retrying a conflict."));
+      query.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="mt-4 space-y-4" aria-label="Project releases">
+      <p className="text-sm text-slate-500">
+        Group tasks into a version, set a target date and publish when all selected work is complete. Published releases
+        and their work are locked.
+      </p>
+      {query.loading && <p role="status">Loading releases…</p>}
+      {query.error ? (
+        <p role="alert">
+          Could not load releases. <button onClick={() => query.reload()}>Retry</button>
+        </p>
+      ) : null}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+      {query.data?.can_manage && !editing && <Btn onClick={() => edit("new")}>Create release</Btn>}
+      {editing && (
+        <form
+          className="space-y-3 rounded-lg border border-slate-200 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save("PLANNED");
+          }}
+        >
+          <label className="block text-sm">
+            Release name
+            <input
+              required
+              maxLength={120}
+              className={inputCls}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm">
+            Target date
+            <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Release notes
+            <textarea maxLength={20000} className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
+          <fieldset>
+            <legend className="text-sm font-semibold">Included tasks</legend>
+            <div className="max-h-64 space-y-2 overflow-y-auto">
+              {tasks.map((t) => (
+                <label key={t.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={ids.includes(t.id)}
+                    onChange={(e) => setIds(e.target.checked ? [...ids, t.id] : ids.filter((id) => id !== t.id))}
+                  />
+                  {t.title} · {t.status}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap gap-2">
+            <Btn disabled={busy || !name.trim()}>Save release</Btn>
+            {editing !== "new" && (
+              <button
+                type="button"
+                className="rounded-full bg-brand px-4 py-2 font-semibold text-white disabled:opacity-50"
+                disabled={
+                  busy ||
+                  !name.trim() ||
+                  !ids.length ||
+                  tasks.some((t) => ids.includes(t.id) && t.status !== "COMPLETED")
+                }
+                onClick={() => void save("RELEASED")}
+              >
+                Publish release
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setEditing(null)}
+              className="rounded-full bg-slate-100 px-4 py-2 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {!query.loading && query.data && !query.data.releases.length && <p>No releases yet.</p>}
+      {query.data?.releases.map((r) => (
+        <Card key={r.id} c="rounded-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              {r.name} · {r.status}
+            </h2>
+            {query.data?.can_manage && r.status === "PLANNED" && (
+              <Btn disabled={busy} onClick={() => edit(r)}>
+                Edit {r.name}
+              </Btn>
+            )}
+          </div>
+          <p className="mt-2 text-sm">
+            {r.completed_tasks} / {r.total_tasks} tasks complete
+            {r.target_date ? ` · Target: ${new Date(r.target_date).toLocaleDateString()}` : ""}
+            {r.released_at ? ` · Published: ${new Date(r.released_at).toLocaleString()}` : ""}
+          </p>
+          <p className="mt-2 whitespace-pre-wrap text-sm">{r.notes || "No release notes."}</p>
+          <ul className="mt-2 text-sm">
+            {r.tasks.map((t) => (
+              <li key={t.id}>
+                {t.title} · {t.status}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))}
+    </section>
   );
 }

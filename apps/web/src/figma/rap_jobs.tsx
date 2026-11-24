@@ -6,6 +6,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { PeopleCarousel } from "./FeedCards";
+import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
 import {
   describe as describeFilters,
   parseFilters,
@@ -1098,6 +1099,16 @@ export function Profile() {
 }
 
 export function Network({ view = "connections" }: { view?: "connections" | "invitations" } = {}) {
+  return view === "connections" ? (
+    <NetworkCatchUpTabs>
+      <NetworkContent view={view} />
+    </NetworkCatchUpTabs>
+  ) : (
+    <NetworkContent view={view} />
+  );
+}
+
+function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   // Live: real invitations, connections, suggestions (/connections, /engineers).
   const { user } = useAuth();
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
@@ -1388,7 +1399,7 @@ export function Company() {
                 {open.length > 0 && <Btn onClick={() => setTab("Jobs")}>See open roles</Btn>}
               </div>
             </div>
-            <Tabs items={["Home", "About", "Jobs"]} v={tab} set={setTab} c="px-4" />
+            <Tabs items={["Home", "About", "Jobs", "Posts", "Life", "Insights"]} v={tab} set={setTab} c="px-4" />
           </Card>
           {tab === "Home" && (
             <>
@@ -1399,6 +1410,9 @@ export function Company() {
           )}
           {tab === "About" && overview}
           {tab === "Jobs" && jobsCard}
+          {(tab === "Posts" || tab === "Life" || tab === "Insights") && (
+            <CompanySocialTabs company={c} activeTab={tab} />
+          )}
         </main>
         <aside className="space-y-3">
           <Card c="rounded-lg">

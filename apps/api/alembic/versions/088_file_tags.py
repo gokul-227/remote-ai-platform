@@ -27,6 +27,8 @@ def upgrade() -> None:
         sa.Column("name", sa.String(40), primary_key=True),
         sa.Column("color", sa.String(16), nullable=False),
     )
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("ALTER TABLE file_node_tags ENABLE ROW LEVEL SECURITY")
 
 
 def downgrade() -> None:

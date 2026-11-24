@@ -590,6 +590,7 @@ async def add_member(
         raise HTTPException(status.HTTP_409_CONFLICT, "This channel is full")
     row = await _member_row(db, ch, payload.user_id)
     row.active = True
+    await _canvas_member_access(db, ch, payload.user_id, grant=True)
     return {"channel_id": str(ch.id), "user_id": str(payload.user_id), "active": True}
 
 
@@ -607,4 +608,160 @@ async def remove_member(
     row = await db.scalar(select(ChannelMember).where(ChannelMember.channel_id == ch.id, ChannelMember.user_id == user_id))
     if row is not None:
         row.active = False
+        await _canvas_member_access(db, ch, user_id, grant=False)
     return {"channel_id": str(ch.id), "user_id": str(user_id), "active": False}
+
+
+async def _canvas_member_access(db: AsyncSession, ch: Channel, user_id: uuid.UUID, *, grant: bool) -> None:
+    """Use Docs' existing grant API and its ownership check."""
+    from app.domains.channels.models import ChannelCanvas
+    from app.domains.documents.models import Document
+    from app.domains.documents.router import ShareIn, share_document, unshare_document
+
+    link = await db.get(ChannelCanvas, ch.id)
+    if not link or ch.kind != "GROUP" or user_id == ch.owner_id:
+        return
+    doc = await db.get(Document, link.document_id)
+    if not doc or doc.is_deleted or doc.owner_id != ch.owner_id:
+        return
+    owner = await db.get(User, ch.owner_id)
+    if owner is None:
+        return
+    if grant:
+        await share_document(doc.id, ShareIn(user_id=user_id, role="EDIT"), owner, db)
+    else:
+        await unshare_document(doc.id, user_id, owner, db)
+
+
+class CanvasIn(BaseModel):
+    document_id: uuid.UUID
+
+
+@router.get("/{channel_id}/canvas")
+async def channel_canvas(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.domains.channels.models import ChannelCanvas
+    from app.domains.documents.router import _doc, _summary
+
+    ch = await _channel(db, channel_id, current_user)
+    link = await db.get(ChannelCanvas, ch.id)
+    if link is None:
+        return {"document": None, "linked": False}
+    # Linking never grants access. Both channel and document grants are required.
+    try:
+        doc, role = await _doc(db, link.document_id, current_user)
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return {"document": None, "linked": True}
+        raise
+    return {"document": _summary(doc, role), "linked": True}
+
+
+@router.put("/{channel_id}/canvas")
+async def link_canvas(
+    channel_id: uuid.UUID, payload: CanvasIn,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    from app.domains.channels.models import ChannelCanvas
+    from app.domains.documents.router import _doc, _summary
+
+    ch = await _channel(db, channel_id, current_user)
+    await db.execute(select(Channel.id).where(Channel.id == ch.id).with_for_update())
+    if ch.owner_id != current_user.id:
+        raise HTTPException(403, "Only the channel owner manages its canvas")
+    doc, role = await _doc(db, payload.document_id, current_user, "OWNER")
+    if doc.kind != "DOC" or doc.project_id != ch.project_id or doc.contract_id is not None:
+        raise HTTPException(422, "Use a document owned by you in this channel's workspace")
+    other = await db.scalar(select(ChannelCanvas).where(
+        ChannelCanvas.document_id == doc.id, ChannelCanvas.channel_id != ch.id))
+    if other:
+        raise HTTPException(409, "This document is already another channel's canvas")
+    link = await db.get(ChannelCanvas, ch.id)
+    if ch.kind == "GROUP":
+        from app.domains.documents.models import DocumentShare
+
+        active_ids = set(await db.scalars(select(ChannelMember.user_id).where(
+            ChannelMember.channel_id == ch.id, ChannelMember.active.is_(True))))
+        shares = await db.scalars(select(DocumentShare).where(DocumentShare.document_id == doc.id))
+        if any(share.user_id not in active_ids for share in shares):
+            raise HTTPException(422, "Remove document shares outside this private channel before linking")
+        if link and link.document_id != doc.id:
+            for uid in active_ids:
+                await _canvas_member_access(db, ch, uid, grant=False)
+    else:
+        from app.domains.documents.models import DocumentShare
+
+        if await db.scalar(select(DocumentShare.id).where(DocumentShare.document_id == doc.id).limit(1)):
+            raise HTTPException(422, "Project canvases must use project access, not persistent document shares")
+    if link:
+        link.document_id = doc.id
+    else:
+        db.add(ChannelCanvas(channel_id=ch.id, document_id=doc.id))
+    await db.flush()
+    if ch.kind == "GROUP":
+        for uid in active_ids:
+            await _canvas_member_access(db, ch, uid, grant=True)
+    return {"document": _summary(doc, role), "linked": True}
+
+
+@router.delete("/{channel_id}/canvas", status_code=204)
+async def unlink_canvas(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.domains.channels.models import ChannelCanvas
+
+    ch = await _channel(db, channel_id, current_user)
+    if ch.owner_id != current_user.id:
+        raise HTTPException(403, "Only the channel owner manages its canvas")
+    link = await db.get(ChannelCanvas, ch.id)
+    if link:
+        ids = list(await db.scalars(select(ChannelMember.user_id).where(
+            ChannelMember.channel_id == ch.id, ChannelMember.active.is_(True))))
+        for uid in ids:
+            await _canvas_member_access(db, ch, uid, grant=False)
+        await db.delete(link)
+
+
+@router.post("/{channel_id}/huddle")
+async def join_huddle(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    import secrets
+    from datetime import timedelta
+
+    from app.domains.meetings.models import Meeting, MeetingParticipant
+    from app.domains.meetings.router import JITSI_BASE, _build, _check_meeting_block
+
+    ch = await _channel(db, channel_id, current_user)
+    # Serialize starts: simultaneous requests reuse one actual meeting.
+    await db.execute(select(Channel.id).where(Channel.id == ch.id).with_for_update())
+    meeting = await db.scalar(select(Meeting).where(
+        Meeting.channel_id == ch.id, Meeting.status == "SCHEDULED", Meeting.ends_at > _now()
+    ).order_by(Meeting.created_at.desc()).limit(1))
+    if meeting is None:
+        meeting = Meeting(
+            organizer_id=current_user.id, channel_id=ch.id, title=f"Huddle: #{ch.name}",
+            starts_at=_now(), ends_at=_now() + timedelta(hours=2),
+            provider="JITSI", join_url=f"{JITSI_BASE}RemoteAI-{secrets.token_hex(18)}",
+            audio_only=True,
+        )
+        db.add(meeting)
+        await db.flush()
+    await _check_meeting_block(db, meeting, current_user.id)
+    if meeting.organizer_id != current_user.id:
+        participant = await db.scalar(select(MeetingParticipant).where(
+            MeetingParticipant.meeting_id == meeting.id, MeetingParticipant.user_id == current_user.id))
+        if participant is None:
+            count = await db.scalar(select(func.count()).select_from(MeetingParticipant).where(
+                MeetingParticipant.meeting_id == meeting.id))
+            if (count or 0) >= 25:
+                raise HTTPException(409, "This huddle is full")
+            db.add(MeetingParticipant(meeting_id=meeting.id, user_id=current_user.id, response="ACCEPTED"))
+        else:
+            participant.response = "ACCEPTED"
+    await db.flush()
+    return await _build(db, meeting)

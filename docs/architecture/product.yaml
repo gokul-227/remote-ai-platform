@@ -243,6 +243,8 @@ features:
     label: Groups
   - route: group
     label: Group page
+  - route: events
+    label: Events
   api:
   - domain: social
     prefix: /api/v1/social
@@ -250,6 +252,8 @@ features:
     prefix: /api/v1/admin/feed
   - domain: groups
     prefix: /api/v1/groups
+  - domain: events
+    prefix: /api/v1/events
   uses: []
 - id: contracts
   name: Contracts & payments
@@ -468,7 +472,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 68
+  screens: 69
 api:
   technology: FastAPI 0.142 · Docker
   provider: Render web service
@@ -523,6 +527,8 @@ api:
     prefix: /endorsements
   - domain: engineers
     prefix: /engineers
+  - domain: events
+    prefix: /events
   - domain: files
     prefix: /files
   - domain: github

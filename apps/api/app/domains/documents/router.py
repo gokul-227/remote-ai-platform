@@ -6,6 +6,7 @@ linked project / party to the linked contract (edit) → COMMENT share → VIEW
 share. Everyone else gets 404. Saves need the version they were made from.
 """
 
+import copy
 import json
 import uuid
 from datetime import UTC, datetime
@@ -31,7 +32,7 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 MAX_CONTENT_BYTES = 1_000_000
 KEEP_VERSIONS = 100
 RANK = {"VIEW": 1, "COMMENT": 2, "EDIT": 3, "OWNER": 4}
-EMPTY = {
+EMPTY: dict[str, dict[str, Any]] = {
     "DOC": {"type": "doc", "content": [{"type": "paragraph"}]},
     "SHEET": {"cells": {}, "cols": 26, "rows": 100},
     "SLIDES": {"slides": [{"title": "Title", "body": ""}]},
@@ -161,7 +162,7 @@ async def create_document(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
     doc = Document(
         owner_id=current_user.id, kind=payload.kind, title=payload.title.strip(),
-        content=payload.content or EMPTY[payload.kind], project_id=payload.project_id, contract_id=payload.contract_id,
+        content={k: v for k, v in (payload.content or EMPTY[payload.kind]).items() if k != "_office_review"}, project_id=payload.project_id, contract_id=payload.contract_id,
     )
     db.add(doc)
     await db.flush()
@@ -217,7 +218,15 @@ async def save_document(
     if payload.title is not None:
         doc.title = payload.title.strip()
     if payload.content is not None:
-        doc.content = payload.content
+        incoming = copy.deepcopy(payload.content)
+        incoming.pop("_office_review", None)
+        if "_office_review" in doc.content:
+            incoming["_office_review"] = doc.content["_office_review"]
+        try:
+            _content(incoming)
+        except ValueError as exc:
+            raise HTTPException(422, "Document and review history exceed the size limit") from exc
+        doc.content = incoming
     doc.version += 1
     doc.updated_at = datetime.now(UTC)
     await db.flush()
@@ -244,9 +253,12 @@ async def list_versions(doc_id: uuid.UUID, current_user: User = Depends(get_curr
 
 @router.post("/{doc_id}/versions/{version}/restore", response_model=DocumentOut)
 async def restore_version(
-    doc_id: uuid.UUID, version: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    doc_id: uuid.UUID, version: int, expected_version: int | None = Query(None, ge=1),
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> DocumentOut:
     doc, role = await _doc(db, doc_id, current_user, "EDIT", lock=True)
+    if expected_version is not None and expected_version != doc.version:
+        raise HTTPException(409, "Someone saved a newer revision; reload before restoring")
     v = await db.scalar(select(DocumentVersion).where(DocumentVersion.document_id == doc.id, DocumentVersion.version == version))
     if v is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Version not found")
@@ -334,3 +346,115 @@ async def resolve_comment(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Comment not found")
     c.resolved = True
     return {"id": str(c.id), "resolved": True}
+
+
+class ReviewIn(BaseModel):
+    expected_version: int = Field(ge=1)
+    content: dict[str, Any]
+    note: str = Field(default="", max_length=2000)
+
+    _c = field_validator("content")(_content)
+
+
+class ReviewDecision(BaseModel):
+    expected_version: int = Field(ge=1)
+    decision: Literal["accept", "reject"]
+
+
+def _body(content: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in content.items() if k != "_office_review"}
+
+
+async def _review_revision(db: AsyncSession, doc: Document, user: User) -> None:
+    try:
+        _content(doc.content)
+    except ValueError as exc:
+        raise HTTPException(422, "Review history would exceed the document size limit") from exc
+    doc.version += 1
+    doc.updated_at = datetime.now(UTC)
+    await db.flush()
+    await _snapshot(db, doc, user.id)
+
+
+@router.post("/{doc_id}/review", response_model=DocumentOut)
+async def propose_review(
+    doc_id: uuid.UUID, payload: ReviewIn,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    doc, role = await _doc(db, doc_id, current_user, "EDIT", lock=True)
+    if doc.kind != "DOC":
+        raise HTTPException(422, "Review is available for text documents")
+    if payload.expected_version != doc.version:
+        raise HTTPException(409, "Reload the latest version before proposing changes")
+    before, after = _body(doc.content), _body(payload.content)
+    if before == after:
+        raise HTTPException(422, "The proposal contains no changes")
+    content = copy.deepcopy(doc.content)
+    reviews = content.setdefault("_office_review", [])
+    if len(reviews) >= 50:
+        raise HTTPException(422, "Review history limit reached; create a new document to continue")
+    reviews.append({"id": str(uuid.uuid4()), "author_id": str(current_user.id),
+                    "author": current_user.full_name, "note": payload.note,
+                    "before": before, "after": after, "status": "pending",
+                    "created_at": datetime.now(UTC).isoformat()})
+    doc.content = content
+    await _review_revision(db, doc, current_user)
+    return _out(doc, role)
+
+
+@router.post("/{doc_id}/review/{review_id}", response_model=DocumentOut)
+async def decide_review(
+    doc_id: uuid.UUID, review_id: str, payload: ReviewDecision,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    doc, role = await _doc(db, doc_id, current_user, "EDIT", lock=True)
+    if payload.expected_version != doc.version:
+        raise HTTPException(409, "Reload the latest version before reviewing")
+    content = copy.deepcopy(doc.content)
+    reviews = content.get("_office_review", [])
+    review = next((r for r in reviews if r["id"] == review_id), None)
+    if review is None:
+        raise HTTPException(404, "Proposal not found")
+    if review["status"] != "pending":
+        raise HTTPException(409, "Proposal already reviewed")
+    if payload.decision == "accept":
+        if _body(content) != review["before"]:
+            raise HTTPException(409, "Document changed since this proposal; submit a new proposal")
+        content = copy.deepcopy(review["after"])
+        content["_office_review"] = reviews
+    review["status"] = "accepted" if payload.decision == "accept" else "rejected"
+    review["reviewer_id"] = str(current_user.id)
+    review["reviewed_at"] = datetime.now(UTC).isoformat()
+    doc.content = content
+    await _review_revision(db, doc, current_user)
+    return _out(doc, role)
+
+
+@router.post("/{doc_id}/presence")
+async def heartbeat_presence(
+    doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from redis.asyncio import Redis
+    from redis.exceptions import RedisError
+
+    from app.core.config import settings
+
+    doc, _ = await _doc(db, doc_id, current_user)
+    key = settings.redis_key(f"document-presence:{doc.id}")
+    now = datetime.now(UTC).timestamp()
+    try:
+        async with Redis.from_url(settings.redis_url, socket_connect_timeout=1, socket_timeout=1) as cache:
+            async with cache.pipeline(transaction=True) as pipe:
+                pipe.zadd(key, {str(current_user.id): now})
+                pipe.zremrangebyscore(key, "-inf", now - 45)
+                pipe.expire(key, 60)
+                pipe.zrange(key, 0, -1)
+                result = await pipe.execute()
+    except (RedisError, OSError) as exc:
+        raise HTTPException(503, "Document presence is temporarily unavailable") from exc
+    members = []
+    for raw in result[-1]:
+        member = await db.get(User, uuid.UUID(raw.decode() if isinstance(raw, bytes) else raw))
+        if member and member.is_active and await _role(db, doc, member):
+            members.append({"user_id": str(member.id), "name": member.full_name})
+    return {"members": members, "expires_after_seconds": 45, "version": doc.version}

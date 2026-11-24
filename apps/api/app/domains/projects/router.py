@@ -31,6 +31,7 @@ from app.domains.projects.models import (
     TaskAssignmentOffer,
     TaskComment,
     TaskDependency,
+    TaskSubItem,
     TaskWatcher,
     WorkLedgerEntry,
     WorkSubmission,
@@ -124,6 +125,7 @@ class TaskUpdate(BaseModel):
     item_type: ItemType | None = None
     labels: list[str] | None = None
     deadline: datetime | None = None
+    estimated_hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     # A sprint of the same project, or null to move the item to the backlog.
     sprint_id: uuid.UUID | None = None
 
@@ -216,6 +218,8 @@ async def can_access(project: Project, user: User, db: AsyncSession) -> bool:
 
 async def require_project_access(project_id: uuid.UUID, user: User, db: AsyncSession) -> Project:
     project = await get_project(project_id, db)
+    if project.is_deleted:
+        raise HTTPException(404, "Project not found")
     if not await can_access(project, user, db):
         raise HTTPException(status_code=403, detail="Project access required")
     return project
@@ -1353,6 +1357,9 @@ async def review_task_submission(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     project = await require_project_owner(task.project_id, current_user, db)
+    from app.domains.projects.planning import task_for
+    task = await task_for(task.id, current_user, db, write=True)
+    await db.refresh(submission)
     if data.status not in {"APPROVED", "CHANGES_REQUESTED"}:
         raise HTTPException(
             status_code=422, detail="Review status must be APPROVED or CHANGES_REQUESTED"
@@ -1360,6 +1367,7 @@ async def review_task_submission(
     if submission.status != "SUBMITTED":
         raise HTTPException(status_code=409, detail="Submission is no longer reviewable")
     if data.status == "APPROVED":
+        await ensure_sub_items_complete(db, task.id)
         dependencies = (
             (await db.execute(select(TaskDependency).where(TaskDependency.task_id == task.id)))
             .scalars()
@@ -1378,6 +1386,9 @@ async def review_task_submission(
         task.completed_at = datetime.utcnow()
     else:
         task.status = "IN_PROGRESS"
+    task.version += 1
+    if task.status != "COMPLETED":
+        task.completed_at = None
     submission.status = data.status
     submission.review_note = data.review_note
     submission.reviewed_by_id = current_user.id
@@ -1452,9 +1463,8 @@ async def update_task(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    task = await db.get(ProjectTask, task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
+    from app.domains.projects.planning import task_for
+    task = await task_for(task_id, current_user, db, write=True)
     project = await require_project_access(task.project_id, current_user, db)
     updates = data.model_dump(exclude_unset=True)
     expected_version = updates.pop("expected_version", None)
@@ -1475,6 +1485,12 @@ async def update_task(
         assignee = await db.get(User, updates["assigned_user_id"])
         if assignee is None or not assignee.is_active or not await can_access(project, assignee, db):
             raise HTTPException(status_code=422, detail="Assignee must be a member of this project")
+    if any(updates.get(key, True) is None for key in ("title", "status", "priority", "item_type", "labels")):
+        raise HTTPException(422, "Required task fields cannot be null")
+    if task.sprint_id and "sprint_id" in updates and updates["sprint_id"] != task.sprint_id:
+        previous = await db.get(Sprint, task.sprint_id)
+        if previous and previous.status == "COMPLETED":
+            raise HTTPException(409, "Completed sprint scope is closed")
     if updates.get("sprint_id") is not None:
         sprint = await db.get(Sprint, updates["sprint_id"])
         if sprint is None or sprint.project_id != project.id:
@@ -1484,6 +1500,7 @@ async def update_task(
     if updates.get("status") and updates["status"] not in TASK_STATUSES:
         raise HTTPException(status_code=422, detail="Invalid task status")
     if updates.get("status") == "COMPLETED":
+        await ensure_sub_items_complete(db, task.id)
         dependencies = (
             (await db.execute(select(TaskDependency).where(TaskDependency.task_id == task.id)))
             .scalars()
@@ -1506,8 +1523,8 @@ async def update_task(
                 raise HTTPException(status_code=409, detail="Complete dependencies first")
     for key, value in updates.items():
         setattr(task, key, value)
-    if task.status == "COMPLETED":
-        task.completed_at = datetime.utcnow()
+    if "status" in updates:
+        task.completed_at = datetime.now(UTC) if task.status == "COMPLETED" else None
     task.version += 1
     await record_activity(
         db, project.id, current_user.id, "TASK_UPDATED", {"task_id": str(task.id), **jsonable_encoder(updates)}
@@ -1590,6 +1607,9 @@ async def _sprint_for(db: AsyncSession, sprint_id: uuid.UUID, user: User) -> tup
     if sprint is None:
         raise HTTPException(status_code=404, detail="Sprint not found")
     project = await require_project_access(sprint.project_id, user, db)
+    from app.domains.projects.planning import lock_project
+    await lock_project(db, project.id)
+    await db.refresh(sprint)
     return sprint, project
 
 
@@ -1966,3 +1986,16 @@ async def get_project_workspace(
     from app.domains.projects.workspace import project_workspace
 
     return await project_workspace(project_id, current_user, db)
+
+
+async def ensure_sub_items_complete(db: AsyncSession, task_id: uuid.UUID) -> None:
+    if await db.scalar(select(TaskSubItem.id).where(
+        TaskSubItem.task_id == task_id, TaskSubItem.completed.is_(False)
+    )):
+        raise HTTPException(409, "Complete all sub-items first")
+
+
+# Keep planning under the existing /projects mount; main.py needs no change.
+from app.domains.projects.planning import router as planning_router  # noqa: E402
+
+router.include_router(planning_router)

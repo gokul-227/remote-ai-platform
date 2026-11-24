@@ -3,6 +3,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -12,7 +13,23 @@ MAX_DURATION = timedelta(hours=8)
 MAX_PARTICIPANTS = 25
 
 
+class RecurrenceIn(BaseModel):
+    frequency: Literal["DAILY", "WEEKLY"]
+    count: int = Field(ge=2, le=12)
+    timezone: str = Field(default="UTC", max_length=64)
+
+    @field_validator("timezone")
+    @classmethod
+    def _timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("Use an IANA timezone") from exc
+        return value
+
+
 class MeetingCreate(BaseModel):
+    recurrence: RecurrenceIn | None = None
     title: str = Field(min_length=1, max_length=255)
     agenda: str | None = Field(default=None, max_length=10_000)
     starts_at: datetime
@@ -69,6 +86,11 @@ class ParticipantOut(BaseModel):
 class MeetingResponse(BaseModel):
     id: uuid.UUID
     organizer_id: uuid.UUID
+    series_id: uuid.UUID | None = None
+    recurrence: str | None = None
+    recurrence_timezone: str | None = None
+    channel_id: uuid.UUID | None = None
+    audio_only: bool = False
     contract_id: uuid.UUID | None
     title: str
     agenda: str | None
@@ -90,6 +112,7 @@ class JoinLink(BaseModel):
 
 
 class MeetingReschedule(BaseModel):
+    scope: Literal["occurrence", "future"] = "occurrence"
     starts_at: datetime
     ends_at: datetime
 

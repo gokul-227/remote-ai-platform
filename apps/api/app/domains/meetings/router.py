@@ -17,9 +17,10 @@ from asyncio import to_thread
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, delete, false, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +29,7 @@ from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.contracts.lifecycle import party_of
 from app.domains.contracts.models import Contract
-from app.domains.meetings.models import CallSignal, Meeting, MeetingParticipant
+from app.domains.meetings.models import CallSignal, Meeting, MeetingParticipant, MeetingRecording
 from app.domains.meetings.schemas import (
     MAX_PARTICIPANTS,
     AdmissionDecision,
@@ -109,6 +110,11 @@ async def _build(db: AsyncSession, m: Meeting) -> MeetingResponse:
     return MeetingResponse(
         id=m.id,
         organizer_id=m.organizer_id,
+        series_id=m.series_id,
+        recurrence=m.recurrence,
+        recurrence_timezone=m.recurrence_timezone,
+        channel_id=m.channel_id,
+        audio_only=m.audio_only,
         contract_id=m.contract_id,
         title=m.title,
         agenda=m.agenda,
@@ -135,6 +141,11 @@ async def _visible_meeting(
     m = await db.scalar(select(Meeting).where(Meeting.id == meeting_id).with_for_update())
     if m is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    if m.channel_id:
+        # Lazy import avoids a router cycle; channel/project membership is live.
+        from app.domains.channels.router import _channel
+
+        await _channel(db, m.channel_id, user)
     p = await db.scalar(
         select(MeetingParticipant).where(
             MeetingParticipant.meeting_id == m.id, MeetingParticipant.user_id == user.id
@@ -173,38 +184,40 @@ async def schedule_meeting(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "You can only invite people you are connected with or share a contract with",
             )
-    if payload.external_url:
-        provider, url = "EXTERNAL", payload.external_url
-    else:
-        provider, url = (
-            "JITSI",
-            f"{JITSI_BASE}RemoteAI-{secrets.token_urlsafe(18).replace('_', 'x').replace('-', 'y')}",
+    recurrence = payload.recurrence
+    series_id = uuid.uuid4() if recurrence else None
+    zone = ZoneInfo(recurrence.timezone) if recurrence else ZoneInfo("UTC")
+    duration = payload.ends_at - payload.starts_at
+    first = None
+    passcode_hash = await _hash_passcode(payload.passcode) if payload.passcode else None
+    for n in range(recurrence.count if recurrence else 1):
+        days = n * (7 if recurrence and recurrence.frequency == "WEEKLY" else 1)
+        local_start = payload.starts_at.astimezone(zone) + timedelta(days=days)
+        starts_at = local_start.astimezone(UTC)
+        # Reject nonexistent wall-clock times rather than silently shifting a series.
+        if starts_at.astimezone(zone).replace(tzinfo=None) != local_start.replace(tzinfo=None):
+            raise HTTPException(422, "A recurrence falls in a daylight-saving gap; choose another time")
+        m = Meeting(
+            organizer_id=current_user.id, contract_id=payload.contract_id,
+            title=payload.title.strip(), agenda=payload.agenda,
+            starts_at=starts_at, ends_at=starts_at + duration,
+            provider="EXTERNAL" if payload.external_url else "JITSI",
+            join_url=payload.external_url or f"{JITSI_BASE}RemoteAI-{secrets.token_hex(18)}",
+            waiting_room=payload.waiting_room, passcode_hash=passcode_hash,
+            series_id=series_id, recurrence=recurrence.frequency if recurrence else None,
+            recurrence_timezone=recurrence.timezone if recurrence else None,
         )
-    m = Meeting(
-        organizer_id=current_user.id,
-        contract_id=payload.contract_id,
-        title=payload.title.strip(),
-        agenda=payload.agenda,
-        starts_at=payload.starts_at,
-        ends_at=payload.ends_at,
-        provider=provider,
-        join_url=url,
-        waiting_room=payload.waiting_room,
-        passcode_hash=await _hash_passcode(payload.passcode) if payload.passcode else None,
-    )
-    db.add(m)
+        db.add(m)
+        await db.flush()
+        first = first or m
+        for uid in invitees:
+            db.add(MeetingParticipant(meeting_id=m.id, user_id=uid))
+            await notify_user(db, uid, "Meeting invitation",
+                              f"You were invited to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
     await db.flush()
-    for uid in invitees:
-        db.add(MeetingParticipant(meeting_id=m.id, user_id=uid))
-        await notify_user(
-            db,
-            uid,
-            "Meeting invitation",
-            f"{current_user.full_name or 'Someone'} invited you to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.",
-            "meeting",
-        )
-    await db.flush()
-    return await _build(db, m)
+    if first is None:
+        raise HTTPException(422, "At least one occurrence is required")
+    return await _build(db, first)
 
 
 @router.get("", response_model=list[MeetingResponse])
@@ -235,6 +248,100 @@ async def list_my_meetings(
     )
     response.headers["X-Has-More"] = "true" if len(rows) > limit else "false"
     return [await _build(db, m) for m in rows[:limit]]
+
+
+class RecordingIn(BaseModel):
+    file_id: uuid.UUID
+    title: str = Field(min_length=1, max_length=255)
+
+
+async def _recording_out(db: AsyncSession, row: MeetingRecording, user: User):
+    from app.domains.files.access import ancestors
+    from app.domains.files.router import _node
+
+    m, p = await _visible_meeting(db, row.meeting_id, user)
+    await _check_meeting_block(db, m, user.id)
+    if p and p.response == "DECLINED":
+        raise HTTPException(404, "Recording not found")
+    node, _ = await _node(db, row.file_id, user, "viewer")
+    if any(n.trashed_at for n in await ancestors(db, node)) or not node.object_key or node.kind != "file":
+        raise HTTPException(404, "Recording file unavailable")
+    return {"id": str(row.id), "meeting_id": str(m.id), "meeting_title": m.title,
+            "file_id": str(node.id), "title": row.title, "mime": node.mime,
+            "created_at": row.created_at, "organizer_id": str(m.organizer_id),
+            "availability": "FILE_AVAILABLE"}
+
+
+@router.get("/recordings")
+async def recordings_library(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+    limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+):
+    invited = select(MeetingParticipant.meeting_id).where(MeetingParticipant.user_id == current_user.id)
+    rows = (await db.scalars(select(MeetingRecording).join(Meeting)
+        .where(or_(Meeting.organizer_id == current_user.id, Meeting.id.in_(invited)))
+        .order_by(MeetingRecording.created_at.desc(), MeetingRecording.id))).all()
+    available = []
+    for row in rows:
+        try:
+            available.append(await _recording_out(db, row, current_user))
+        except HTTPException as exc:
+            if exc.status_code not in {403, 404}:
+                raise
+    return available[offset:offset + limit]
+
+
+@router.post("/{meeting_id}/recordings", status_code=201)
+async def attach_recording(
+    meeting_id: uuid.UUID, payload: RecordingIn,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    from app.domains.files.router import _node
+
+    m, _ = await _visible_meeting(db, meeting_id, current_user)
+    if m.organizer_id != current_user.id:
+        raise HTTPException(403, "Only the organiser manages recordings")
+    node, _ = await _node(db, payload.file_id, current_user, "viewer")
+    if node.owner_id != current_user.id:
+        raise HTTPException(403, "Attach a recording file you own")
+    if (node.kind != "file" or node.trashed_at or not node.object_key
+            or not (node.mime or "").startswith(("audio/", "video/"))):
+        raise HTTPException(422, "Choose an available audio or video file")
+    row = await db.scalar(select(MeetingRecording).where(
+        MeetingRecording.meeting_id == m.id, MeetingRecording.file_id == node.id))
+    if row is None:
+        row = MeetingRecording(meeting_id=m.id, file_id=node.id, title=payload.title.strip())
+        db.add(row)
+        await db.flush()
+    return await _recording_out(db, row, current_user)
+
+
+@router.get("/{meeting_id}/recordings/{recording_id}/download")
+async def download_recording(
+    meeting_id: uuid.UUID, recording_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    from app.domains.files.router import download
+
+    row = await db.get(MeetingRecording, recording_id)
+    if row is None or row.meeting_id != meeting_id:
+        raise HTTPException(404, "Recording not found")
+    await _recording_out(db, row, current_user)
+    return await download(row.file_id, current_user, db)
+
+
+@router.delete("/{meeting_id}/recordings/{recording_id}", status_code=204)
+async def detach_recording(
+    meeting_id: uuid.UUID, recording_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    m, _ = await _visible_meeting(db, meeting_id, current_user)
+    if m.organizer_id != current_user.id:
+        raise HTTPException(403, "Only the organiser manages recordings")
+    row = await db.get(MeetingRecording, recording_id)
+    if row is None or row.meeting_id != m.id:
+        raise HTTPException(404, "Recording not found")
+    await db.delete(row)
 
 
 @router.get("/{meeting_id}", response_model=MeetingResponse)
@@ -278,23 +385,20 @@ async def respond_to_meeting(
 @router.post("/{meeting_id}/cancel", response_model=MeetingResponse)
 async def cancel_meeting(
     meeting_id: uuid.UUID,
+    scope: Literal["occurrence", "future"] = "occurrence",
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> MeetingResponse:
     m, _ = await _visible_meeting(db, meeting_id, current_user)
     if m.organizer_id != current_user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the organiser can cancel this meeting")
-    if m.status != "CANCELLED":
-        m.status = "CANCELLED"
-        ids = (
-            await db.execute(
-                select(MeetingParticipant.user_id).where(MeetingParticipant.meeting_id == m.id)
-            )
-        ).scalars()
+    for occurrence in await _series_targets(db, m, scope):
+        if occurrence.status == "CANCELLED":
+            continue
+        occurrence.status = "CANCELLED"
+        ids = await db.scalars(select(MeetingParticipant.user_id).where(MeetingParticipant.meeting_id == occurrence.id))
         for uid in ids:
-            await notify_user(
-                db, uid, "Meeting cancelled", f"“{m.title}” was cancelled.", "meeting"
-            )
+            await notify_user(db, uid, "Meeting cancelled", f"“{occurrence.title}” was cancelled.", "meeting")
     return await _build(db, m)
 
 
@@ -337,6 +441,17 @@ async def _organiser_meeting(db: AsyncSession, meeting_id: uuid.UUID, user: User
     return m
 
 
+async def _series_targets(db: AsyncSession, m: Meeting, scope: str) -> list[Meeting]:
+    if scope == "occurrence":
+        return [m]
+    if m.series_id is None:
+        raise HTTPException(409, "This meeting is not part of a series")
+    return list(await db.scalars(select(Meeting).where(
+        Meeting.series_id == m.series_id, Meeting.organizer_id == m.organizer_id,
+        Meeting.starts_at >= m.starts_at, Meeting.ends_at >= datetime.now(UTC),
+        Meeting.status != "CANCELLED").order_by(Meeting.starts_at).with_for_update()))
+
+
 @router.patch("/{meeting_id}", response_model=MeetingResponse)
 async def reschedule_meeting(
     meeting_id: uuid.UUID,
@@ -345,22 +460,24 @@ async def reschedule_meeting(
     db: AsyncSession = Depends(get_db),
 ) -> MeetingResponse:
     m = await _organiser_meeting(db, meeting_id, current_user)
-    m.starts_at, m.ends_at = payload.starts_at, payload.ends_at
-    rows = (
-        await db.execute(select(MeetingParticipant).where(MeetingParticipant.meeting_id == m.id))
-    ).scalars()
-    for p in rows:
-        # A new time needs a new answer.
-        p.response = "INVITED"
-        p.admission = "NONE"
-        p.passcode_attempts = 0
-        await notify_user(
-            db,
-            p.user_id,
-            "Meeting rescheduled",
-            f"“{m.title}” moved to {m.starts_at:%Y-%m-%d %H:%M} UTC.",
-            "meeting",
-        )
+    targets = await _series_targets(db, m, payload.scope)
+    zone = ZoneInfo(m.recurrence_timezone or "UTC")
+    shift = payload.starts_at.astimezone(zone).replace(tzinfo=None) - _utc(m.starts_at).astimezone(zone).replace(tzinfo=None)
+    duration = payload.ends_at - payload.starts_at
+    for occurrence in targets:
+        local = _utc(occurrence.starts_at).astimezone(zone) + shift
+        start = local.astimezone(UTC)
+        if start.astimezone(zone).replace(tzinfo=None) != local.replace(tzinfo=None):
+            raise HTTPException(422, "A recurrence falls in a daylight-saving gap")
+        occurrence.starts_at, occurrence.ends_at = start, start + duration
+        if occurrence.ends_at < datetime.now(UTC):
+            raise HTTPException(422, "The new time is already over")
+        rows = await db.scalars(select(MeetingParticipant).where(MeetingParticipant.meeting_id == occurrence.id))
+        for p in rows:
+            p.response, p.admission, p.passcode_attempts = "INVITED", "NONE", 0
+            await notify_user(db, p.user_id, "Meeting rescheduled",
+                              f"“{occurrence.title}” moved to {occurrence.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
+        await db.execute(delete(CallSignal).where(CallSignal.meeting_id == occurrence.id))
     await db.flush()
     return await _build(db, m)
 
@@ -572,6 +689,20 @@ async def receive_signals(
         .scalars()
         .all()
     )
+    if m.channel_id:
+        from app.domains.channels.router import _channel
+
+        visible_rows = []
+        for row in rows:
+            sender = await db.get(User, row.from_user_id)
+            try:
+                if sender is not None:
+                    await _channel(db, m.channel_id, sender)
+                    visible_rows.append(row)
+            except HTTPException as exc:
+                if exc.status_code != 404:
+                    raise
+        rows = visible_rows
     names = (
         {
             u.id: u.full_name
