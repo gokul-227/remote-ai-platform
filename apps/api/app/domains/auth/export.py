@@ -191,6 +191,10 @@ EXCLUDED: dict[tuple[str, str], str] = {
     ("file_activity", "actor_id"): "actions on files that may belong to other people",
     ("file_nodes", "project_id"): "project-scoped files are exported through owner_id",
     ("file_nodes", "company_id"): "organisation-scoped files are exported through owner_id",
+    (
+        "posts",
+        "company_id",
+    ): "company page posts are exported through author_id; colleagues' posts are their data",
     ("billing_referrals", "referred_id"): "who referred the user identifies another member",
     ("billing_customers", "user_id"): "only the Stripe customer id, a provider internal",
     ("billing_referral_codes", "user_id"): "the user's own referral code, shown in Settings > Billing",

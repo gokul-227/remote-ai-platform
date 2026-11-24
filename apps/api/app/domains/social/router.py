@@ -19,12 +19,17 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole, display_name
+from app.domains.companies.access import member_company_ids, role_in
+from app.domains.companies.models import MANAGING_ROLES, CompanyProfile
 from app.domains.network.models import Connection
 from app.domains.social.models import Post, PostComment, PostLike
 from app.domains.social.schemas import (
     AuthorSummary,
     CommentCreate,
     CommentResponse,
+    CompanyPostCreate,
+    CompanyPostsResponse,
+    CompanySummary,
     FeedResponse,
     PostCreate,
     PostResponse,
@@ -52,6 +57,29 @@ async def _get_post_or_404(post_id: uuid.UUID, db: AsyncSession) -> Post:
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     return post
+
+
+async def _can_manage_company(db: AsyncSession, company: CompanyProfile, user: User | None) -> bool:
+    """Owner and admins manage the organisation page, including its posts."""
+    if user is None:
+        return False
+    return (await role_in(db, company, user.id)) in MANAGING_ROLES
+
+
+async def _require_post_editor(post: Post, user: User, db: AsyncSession, action: str) -> None:
+    """Member posts: only the author. Company posts: whoever manages the page now."""
+    if post.company_id is not None:
+        company = await db.get(CompanyProfile, post.company_id)
+        if company is not None and await _can_manage_company(db, company, user):
+            return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Only the organisation's owner or admins can {action} its posts",
+        )
+    if post.author_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=f"You can only {action} your own posts"
+        )
 
 
 async def _get_visible_post_or_404(post_id: uuid.UUID, current_user_id: uuid.UUID, db: AsyncSession) -> Post:
@@ -93,6 +121,11 @@ async def _enrich_posts(
     # Fetch all authors at once
     author_result = await db.execute(select(User).where(User.id.in_(author_ids)))
     authors = {u.id: u for u in author_result.scalars().all()}
+    company_ids = {p.company_id for p in posts if p.company_id is not None}
+    companies: dict[uuid.UUID, CompanyProfile] = {}
+    if company_ids:
+        rows = await db.execute(select(CompanyProfile).where(CompanyProfile.id.in_(company_ids)))
+        companies = {c.id: c for c in rows.scalars().all()}
 
     # Fetch likes by current user for these posts
     liked_result = await db.execute(
@@ -116,11 +149,16 @@ async def _enrich_posts(
     enriched = []
     for post in posts:
         author = authors.get(post.author_id)
+        company = companies.get(post.company_id) if post.company_id else None
         enriched.append(
             PostResponse(
                 id=post.id,
                 author_id=post.author_id,
                 author=_author_summary(author) if author else None,
+                company_id=post.company_id,
+                company=CompanySummary(id=company.id, name=company.name, logo_url=company.logo_url)
+                if company
+                else None,
                 content=post.content,
                 image_url=post.image_url,
                 link_url=post.link_url,
@@ -176,7 +214,13 @@ async def get_feed(
     # Author IDs to include in feed
     feed_author_ids = list(connected_ids | {current_user.id})
 
-    filters: list[ColumnElement[bool]] = [Post.author_id.in_(feed_author_ids), or_(Post.author_id == current_user.id, Post.visibility.in_(["PUBLIC", "CONNECTIONS"]))]
+    visible = or_(Post.author_id == current_user.id, Post.visibility.in_(["PUBLIC", "CONNECTIONS"]))
+    network_post: ColumnElement[bool] = Post.author_id.in_(feed_author_ids) & visible
+    my_companies = await member_company_ids(db, current_user.id)
+    if my_companies:
+        # Page posts of organisations I own or belong to.
+        network_post = or_(network_post, Post.company_id.in_(my_companies) & (Post.visibility == "PUBLIC"))
+    filters: list[ColumnElement[bool]] = [network_post]
     if q.strip():
         filters.append(Post.content.icontains(q.strip(), autoescape=True))
     total = await db.scalar(select(func.count(Post.id)).where(*filters)) or 0
@@ -296,14 +340,13 @@ async def update_post(
     db: AsyncSession = Depends(get_db),
 ) -> PostResponse:
     post = await _get_post_or_404(post_id, db)
-    if post.author_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="You can only edit your own posts"
-        )
+    await _require_post_editor(post, current_user, db, "edit")
 
     if data.content is not None:
         post.content = data.content
     if data.visibility is not None:
+        if post.company_id is not None and data.visibility != "PUBLIC":
+            raise HTTPException(status_code=422, detail="Company page posts are always public")
         post.visibility = data.visibility
     await db.flush()
     await db.refresh(post)
@@ -321,11 +364,109 @@ async def delete_post(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     post = await _get_post_or_404(post_id, db)
-    if post.author_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="You can only delete your own posts"
-        )
+    await _require_post_editor(post, current_user, db, "delete")
     await db.delete(post)
+
+
+# ── Company page posts ─────────────────────────────────────────────────────────
+# A post published as an organisation is an ordinary `posts` row with
+# company_id set (author_id stays the member who wrote it). They are PUBLIC,
+# so they also reach the community feed, /posts/{id} and the sitemap.
+
+PostKind = Literal["all", "text", "link", "image"]
+
+
+def _kind_filter(kind: PostKind) -> list[ColumnElement[bool]]:
+    if kind == "image":
+        return [Post.image_url.is_not(None)]
+    if kind == "link":
+        return [Post.link_url.is_not(None)]
+    if kind == "text":
+        return [Post.image_url.is_(None), Post.link_url.is_(None)]
+    return []
+
+
+async def _company_or_404(company_id: uuid.UUID, db: AsyncSession) -> CompanyProfile:
+    company = await db.get(CompanyProfile, company_id)
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+    return company
+
+
+@router.get(
+    "/companies/{company_id}/posts",
+    response_model=CompanyPostsResponse,
+    summary="Posts published as an organisation (company page)",
+)
+async def list_company_posts(
+    company_id: uuid.UUID,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=50),
+    kind: PostKind = "all",
+    current_user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+) -> CompanyPostsResponse:
+    """Readable without signing in, like the company page itself."""
+    company = await _company_or_404(company_id, db)
+    filters: list[ColumnElement[bool]] = [
+        Post.company_id == company.id,
+        Post.visibility == "PUBLIC",
+        *_kind_filter(kind),
+    ]
+    total = await db.scalar(select(func.count(Post.id)).where(*filters)) or 0
+    offset = (page - 1) * page_size
+    posts = (
+        await db.execute(
+            select(Post)
+            .where(*filters)
+            .order_by(Post.created_at.desc(), Post.id.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+    ).scalars().all()
+    viewer = current_user.id if current_user else uuid.UUID(int=0)
+    return CompanyPostsResponse(
+        posts=await _enrich_posts(list(posts), viewer, db),
+        total=total,
+        page=page,
+        page_size=page_size,
+        has_more=(offset + len(posts)) < total,
+        can_post=await _can_manage_company(db, company, current_user),
+    )
+
+
+@router.post(
+    "/companies/{company_id}/posts",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PostResponse,
+    summary="Publish a post as an organisation",
+)
+async def create_company_post(
+    company_id: uuid.UUID,
+    data: CompanyPostCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PostResponse:
+    """Owner and admins of the organisation only; the post is always PUBLIC."""
+    company = await _company_or_404(company_id, db)
+    if not await _can_manage_company(db, company, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the organisation's owner or admins can post as it",
+        )
+    post = Post(
+        author_id=current_user.id,
+        company_id=company.id,
+        content=data.content,
+        image_url=data.image_url,
+        link_url=data.link_url,
+        link_preview_title=data.link_preview_title,
+        visibility="PUBLIC",
+    )
+    db.add(post)
+    await db.flush()
+    await db.refresh(post)
+    return (await _enrich_posts([post], current_user.id, db))[0]
 
 
 # ── Likes ──────────────────────────────────────────────────────────────────────

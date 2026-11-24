@@ -72,3 +72,18 @@ async def companies_for(
         if owned is None or company.id != owned.id:
             out.append(company)
     return out
+
+
+async def member_company_ids(db: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    """Organisations the user owns or is an active member of (any role)."""
+    owned = set((await db.execute(select(CompanyProfile.id).where(CompanyProfile.user_id == user_id))).scalars())
+    joined = set(
+        (
+            await db.execute(
+                select(OrganisationMember.company_id).where(
+                    OrganisationMember.user_id == user_id, OrganisationMember.status == "active"
+                )
+            )
+        ).scalars()
+    )
+    return owned | joined

@@ -23,6 +23,21 @@ class PostUpdate(BaseModel):
     visibility: str | None = Field(default=None, pattern="^(PUBLIC|CONNECTIONS|PRIVATE)$")
 
 
+class CompanyPostCreate(BaseModel):
+    """A post published as an organisation. Company page posts are always PUBLIC."""
+
+    content: str = Field(min_length=1, max_length=3000)
+    image_url: HttpUrlIn = None
+    link_url: HttpUrlIn = None
+    link_preview_title: str | None = Field(default=None, max_length=255)
+
+
+class CompanySummary(BaseModel):
+    id: uuid.UUID
+    name: str
+    logo_url: str | None = None
+
+
 class AuthorSummary(BaseModel):
     id: uuid.UUID
     full_name: str
@@ -47,6 +62,9 @@ class PostResponse(BaseModel):
     id: uuid.UUID
     author_id: uuid.UUID
     author: AuthorSummary | None = None
+    # Set on posts published as an organisation: show the page as the author.
+    company_id: uuid.UUID | None = None
+    company: CompanySummary | None = None
     content: str
     image_url: str | None = None
     link_url: str | None = None
@@ -73,6 +91,11 @@ class FeedResponse(BaseModel):
     page: int
     page_size: int
     has_more: bool
+
+
+class CompanyPostsResponse(FeedResponse):
+    # Whether the viewer may publish, edit and delete posts as this organisation.
+    can_post: bool = False
 
 
 REACTIONS = ("LIKE", "CELEBRATE", "SUPPORT", "INSIGHTFUL", "CURIOUS")

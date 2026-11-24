@@ -3,7 +3,8 @@ The home feed ("For you"): one infinite-scroll stream that is never empty.
 
 Order, tier by tier (each tier is a keyset scan, so pages are cheap at any depth):
 
-  member  1. network    posts by me and my accepted connections (last 30 days)
+  member  1. network    posts by me and my accepted connections, and page posts of
+                        organisations I own or belong to (last 30 days)
           2. community  other members' public posts (last 30 days)
           3. topics     external items tagged with a topic I follow (or, if I
                         follow none, my profile skills)
@@ -156,6 +157,7 @@ class Stream:
         self._sources: set[str] | None = None
         self._topics: list[str] | None = None
         self._network: set[uuid.UUID] | None = None
+        self._companies: set[uuid.UUID] | None = None
 
     async def sources(self) -> set[str]:
         if self._sources is None:
@@ -172,19 +174,33 @@ class Stream:
             self._network = await network_ids(self.db, self.user) if self.user else set()
         return self._network
 
+    async def companies(self) -> set[uuid.UUID]:
+        """Organisations I own or belong to: their page posts join my network tier."""
+        if self._companies is None:
+            from app.domains.companies.access import member_company_ids
+
+            self._companies = await member_company_ids(self.db, self.user.id) if self.user else set()
+        return self._companies
+
     async def _posts(self, tier: str, key: list[str] | None, n: int) -> list[tuple[Post, list[str]]]:
         filters: list[ColumnElement[bool]] = [Post.created_at >= self.since]
         if tier == "network":
             assert self.user is not None
             ids = await self.network()
-            filters += [
-                Post.author_id.in_(ids),
-                or_(Post.author_id == self.user.id, Post.visibility.in_(["PUBLIC", "CONNECTIONS"])),
-            ]
+            mine: ColumnElement[bool] = Post.author_id.in_(ids) & or_(
+                Post.author_id == self.user.id, Post.visibility.in_(["PUBLIC", "CONNECTIONS"])
+            )
+            companies = await self.companies()
+            if companies:
+                mine = or_(mine, Post.company_id.in_(companies) & (Post.visibility == "PUBLIC"))
+            filters.append(mine)
         else:
             filters.append(Post.visibility == "PUBLIC")
             if self.user:
                 filters.append(Post.author_id.not_in(await self.network()))
+                companies = await self.companies()
+                if companies:
+                    filters.append(or_(Post.company_id.is_(None), Post.company_id.not_in(companies)))
         filters += _after(Post.created_at, Post.id, key)
         rows = (
             await self.db.execute(
