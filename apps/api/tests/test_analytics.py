@@ -111,6 +111,17 @@ async def test_properties_are_sanitized_and_capped(client: AsyncClient):
     assert "nested" not in stored
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["upgrade_prompt_shown", "upgrade_clicked", "checkout_started"])
+async def test_conversion_events_accepted(client: AsyncClient, name: str):
+    resp = await client.post(
+        "/api/v1/analytics/events",
+        json={"event_name": name, "properties": {"source": "APPLICATION_LIMIT"}},
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["properties"]["source"] == "APPLICATION_LIMIT"
+
+
 def test_analytics_events_rate_limit_tier_is_stricter_than_default():
     default_tier = get_route_tier("/api/v1/network/conversations")
     analytics_tier = get_route_tier("/api/v1/analytics/events")

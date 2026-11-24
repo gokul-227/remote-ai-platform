@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import { displayName, isMember, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
 import { PeopleRail } from "./FeedCards";
+import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
 // in use. Notifications, messages and the assistant live in the top bar and the
@@ -798,6 +799,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   <Av name={me} s={48} />
                   <b>{me}</b>
                 </button>
+                {user && (
+                  <p className="px-3 pb-2">
+                    <PremiumEntry where="account_menu" />
+                  </p>
+                )}
                 <div className="rap-divider" />
                 {nav([
                   ["profile", "My profile", "user"],
@@ -834,6 +840,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           </div>
         </div>
       )}
+      {user && <UpgradeSheet />}
     </div>
   );
 }
@@ -879,6 +886,9 @@ function ProfileCard({ go, name }: { go: (route: string) => void; name: string }
           </button>
         )}
         {p.data?.location && <p className="rap-profile-meta">{p.data.location}</p>}
+        <p className="rap-profile-meta">
+          <PremiumEntry where="profile_card" />
+        </p>
         <div className="rap-card-stats">
           {stat("Connections", conns.data?.length, "network")}
           {stat("Saved jobs", saved.data?.length, "saved")}

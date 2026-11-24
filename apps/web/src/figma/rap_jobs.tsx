@@ -152,7 +152,9 @@ export function Jobs() {
       setNotice("Application sent to " + sel.co);
       appsQ.reload();
     } catch (e) {
-      setNotice(extractErrorMessage(e, "We couldn't submit your application."));
+      // The weekly-limit 402 opens the upgrade sheet (rap_upgrade.tsx) instead of a notice.
+      const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      if (code !== "APPLICATION_LIMIT") setNotice(extractErrorMessage(e, "We couldn't submit your application."));
       if (paymentRequired(e)) setApplyLimit(true);
     }
     setApply(false);
