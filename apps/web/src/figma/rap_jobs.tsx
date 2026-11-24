@@ -1116,6 +1116,7 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   const { user } = useAuth();
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
   const groups = useApi<any[]>(user ? "/groups/me/joined" : null);
+  const followed = useFollowedCompanies();
   const [notice, setNotice] = useState("");
   const all = conns.data ?? [];
   const inv = all.filter((c: any) => c.status === "PENDING" && c.receiver_id === user?.id);
@@ -1139,38 +1140,44 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-slate-100 py-5">
-      <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
-        <Card c="self-start rounded-lg" p={false}>
-          <p className="p-4 font-bold">Manage my network</p>
-          {[
-            ["users", "Connections", String(accepted.length), "network"],
-            ["users", "Groups", String(groups.data?.length ?? 0), "groups"],
-            ["chat", "Messages", "", "messenger"],
-          ].map((r) => (
-            <button
-              key={r[1]}
-              onClick={() => {
-                goRoute(r[3]);
-              }}
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              <Ic n={r[0]} s={18} />
-              <span className="flex-1">{r[1]}</span>
-              <span className="text-slate-400">{r[2]}</span>
-            </button>
-          ))}
-        </Card>
+    <div className="rap-network py-5">
+      <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-5 px-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="space-y-3 self-start">
+          <Card c="rap-network-manage" p={false}>
+            <p className="rap-network-manage-title">Manage my network</p>
+            {(
+              [
+                ["users", "Connections", accepted.length, "network"],
+                ["mail", "Invitations", inv.length, "invitations"],
+                ["building", "Companies you follow", followed?.size, "companies"],
+                ["users", "Groups", groups.data?.length, "groups"],
+                ["calendar", "Events", undefined, "events"],
+                ["chat", "Messages", undefined, "messenger"],
+              ] as [string, string, number | undefined, string][]
+            ).map(([icon, label, count, route]) => (
+              <button key={label} onClick={() => goRoute(route)} className="rap-network-manage-row">
+                <Ic n={icon} s={20} />
+                <span className="flex-1">{label}</span>
+                {count !== undefined && <span className="rap-network-count">{count}</span>}
+              </button>
+            ))}
+          </Card>
+          {user ? (
+            <Card c="overflow-hidden" p={false}>
+              <InviteLink onNotice={setNotice} />
+              <FindGoogleContacts onNotice={setNotice} />
+            </Card>
+          ) : null}
+        </div>
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
-          <PeopleYouMayKnow onNotice={setNotice} />
           {(view === "invitations" || inv.length > 0) && (
             <Card c="rounded-lg" p={false}>
               <div className="flex items-center justify-between p-4">
                 <p className="font-bold">Invitations ({inv.length})</p>
               </div>
               {inv.map((c: any) => (
-                <div key={c.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
+                <div key={c.id} className="rap-invite-row">
                   <Av name={displayName(c.sender)} s={64} />
                   <div className="flex-1">
                     <button onClick={() => open(c.sender?.engineer_profile_id)} className="font-bold hover:underline">
@@ -1210,6 +1217,7 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               )}
             </Card>
           )}
+          <PeopleYouMayKnow onNotice={setNotice} />
           {view === "invitations" && pendingOut.size > 0 && (
             <p className="text-sm text-slate-500">You have {pendingOut.size} sent invitation(s) awaiting a response.</p>
           )}
@@ -1262,12 +1270,6 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
             </Card>
           )}
         </section>
-        <aside className="self-start">
-          <Card c="rounded-lg" p={false}>
-            {user ? <InviteLink onNotice={setNotice} /> : null}
-            {user ? <FindGoogleContacts onNotice={setNotice} /> : null}
-          </Card>
-        </aside>
       </div>
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>

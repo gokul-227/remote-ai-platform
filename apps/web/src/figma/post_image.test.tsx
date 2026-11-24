@@ -24,7 +24,7 @@ beforeEach(() => {
 it("member composer uploads an image through Files and attaches it to a public post", async () => {
   get.mockResolvedValue({ data: { items: [], has_more: false } });
   render(<Feed />);
-  fireEvent.click(await screen.findByRole("button", { name: "Write a post" }));
+  fireEvent.click(await screen.findByRole("button", { name: /on your mind/ }));
   fireEvent.change(screen.getByLabelText("Post content"), { target: { value: "With a picture" } });
   fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [png()] } });
   await waitFor(() => expect(post).toHaveBeenCalledWith("/files/upload", expect.any(FormData)));
@@ -42,7 +42,7 @@ it("member composer uploads an image through Files and attaches it to a public p
 it("member composer refuses non-raster files and disables images for connections-only posts", async () => {
   get.mockResolvedValue({ data: { items: [], has_more: false } });
   render(<Feed />);
-  fireEvent.click(await screen.findByRole("button", { name: "Write a post" }));
+  fireEvent.click(await screen.findByRole("button", { name: /on your mind/ }));
   const svg = new File(["<svg/>"], "x.svg", { type: "image/svg+xml" });
   fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [svg] } });
   expect(await screen.findByText("Choose a JPEG, PNG, GIF or WebP image.")).toBeInTheDocument();

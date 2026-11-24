@@ -67,6 +67,7 @@ export function Feed() {
   const [draft, setDraft] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
   const [comment, setComment] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, any[]>>({});
   const [txt, setTxt] = useState("");
   const [report, setReport] = useState<string | null>(null);
@@ -183,22 +184,22 @@ export function Feed() {
         {user && !quiet && idx === 2 && <PeopleCarousel onNotice={setNotice} />}
         {idx === 5 && <JobsForYou />}
         <article className="rap-panel overflow-hidden">
-          <header className="flex items-start gap-3 p-5 pb-3">
-            {p.company ? <Lg name={by} s={44} /> : <Av name={by} s={44} />}
+          <header className="rap-post-head">
+            {p.company ? <Lg name={by} s={40} /> : <Av name={by} s={40} />}
             <div className="flex-1 min-w-0">
               {p.company ? (
                 <button
                   type="button"
-                  className="font-semibold hover:underline"
+                  className="rap-post-name hover:underline"
                   onClick={() => go(`company/${p.company.id}`)}
                 >
                   {by}
                 </button>
               ) : (
-                <b className="font-semibold">{by}</b>
+                <b className="rap-post-name">{by}</b>
               )}
-              {p.author?.headline && <p className="text-xs text-slate-500 truncate">{p.author.headline}</p>}
-              <p className="text-xs text-slate-500 mt-1">
+              {p.author?.headline && <p className="rap-post-meta truncate">{p.author.headline}</p>}
+              <p className="rap-post-meta">
                 {timeAgo(p.created_at)} ·{" "}
                 <Ic n={p.visibility === "CONNECTIONS" ? "users" : "globe"} s={11} c="inline" />
               </p>
@@ -239,7 +240,7 @@ export function Feed() {
               </details>
             )}
           </header>
-          <p className="px-5 pb-5 whitespace-pre-line leading-7">{p.content}</p>
+          <p className="rap-post-body">{p.content}</p>
           <PostImageView src={p.image_url} alt={`Image shared by ${by}`} />
           {p.link_url && (
             <a
@@ -251,28 +252,37 @@ export function Feed() {
               {p.link_preview_title || p.link_url}
             </a>
           )}
-          {p.visibility === "PUBLIC" && (
-            <details className="mx-5 mb-2 text-sm">
-              <summary className="cursor-pointer font-semibold text-slate-500">Share</summary>
-              <div className="mt-2">
+          {p.visibility === "PUBLIC" && sharing === p.id && (
+            <div className="rap-post-share">
+              <div>
                 <ShareButtons
                   url={`${window.location.origin}/posts/${p.id}`}
                   title={`${by} on Remote AI Platform`}
                   label="Share post"
                 />
               </div>
-            </details>
+            </div>
           )}
-          <div className="mx-5 flex items-center justify-between border-b border-slate-200 py-3 text-sm text-slate-500">
-            <span className="flex items-center gap-2">
-              <span className="rounded-full bg-brand p-1 text-white">
-                <Ic n="thumb" s={11} />
+          {(p.like_count > 0 || p.comment_count > 0) && (
+            <div className="rap-post-counts">
+              <span className="flex items-center gap-1.5">
+                {p.like_count > 0 && (
+                  <>
+                    <span className="rap-post-reaction-dot">
+                      <Ic n="thumb" s={11} />
+                    </span>
+                    {p.like_count}
+                  </>
+                )}
               </span>
-              {p.like_count}
-            </span>
-            <button onClick={() => openComments(p.id)}>{p.comment_count} comments</button>
-          </div>
-          <div className="flex p-2 px-4">
+              {p.comment_count > 0 && (
+                <button onClick={() => openComments(p.id)}>
+                  {p.comment_count} comment{p.comment_count === 1 ? "" : "s"}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="rap-post-actions">
             <button
               onClick={() => like(p)}
               className={cx(
@@ -303,6 +313,16 @@ export function Feed() {
               <Ic n="comment" s={19} />
               Comment
             </button>
+            {p.visibility === "PUBLIC" && (
+              <button
+                aria-expanded={sharing === p.id}
+                onClick={() => setSharing(sharing === p.id ? null : p.id)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm text-slate-500 hover:bg-slate-100"
+              >
+                <Ic n="share" s={19} />
+                Share
+              </button>
+            )}
           </div>
           {comment === p.id && (
             <div className="p-5 pt-1 space-y-4">
@@ -340,45 +360,38 @@ export function Feed() {
   return (
     <div className="space-y-5">
       {user && (
-        <div className="rap-panel p-4">
-          <div className="flex items-center gap-3">
-            <Av name={me} s={44} />
+        <div className="rap-panel rap-composer-card">
+          <div className="flex items-center gap-2">
+            <Av name={me} s={40} />
             <button
               onClick={() => {
                 setDraft("");
                 setEdit(null);
                 setCompose(true);
               }}
-              className="flex-1 rounded-full bg-slate-100 px-5 py-3 text-left text-slate-500 hover:bg-slate-200"
+              className="rap-composer-pill"
             >
-              Share an update, {first}
+              What&apos;s on your mind, {first}?
             </button>
           </div>
-          <div className="rap-composer-actions mt-3 border-t border-slate-200 pt-2">
+          <div className="rap-composer-actions">
             <button
-              className="flex items-center justify-center gap-2 rounded-lg py-2 font-semibold text-sm text-slate-600 hover:bg-slate-100"
               onClick={() => {
                 setDraft("");
                 setEdit(null);
                 setCompose(true);
               }}
             >
-              <Ic n="edit" c="text-link" />
-              Write a post
+              <Ic n="image" c="rap-ic-photo" />
+              Photo
             </button>
-            <button
-              className="flex items-center justify-center gap-2 rounded-lg py-2 font-semibold text-sm text-slate-600 hover:bg-slate-100"
-              onClick={() => go("postjob")}
-            >
-              <Ic n="briefcase" c="text-emerald-600" />
-              Share a role
+            <button onClick={() => go("postjob")}>
+              <Ic n="briefcase" c="rap-ic-job" />
+              Job
             </button>
-            <button
-              className="flex items-center justify-center gap-2 rounded-lg py-2 font-semibold text-sm text-slate-600 hover:bg-slate-100"
-              onClick={() => go("groups")}
-            >
-              <Ic n="users" c="text-link" />
-              Find a group
+            <button onClick={() => go("events")}>
+              <Ic n="calendar" c="rap-ic-event" />
+              Event
             </button>
           </div>
         </div>

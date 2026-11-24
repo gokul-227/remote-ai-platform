@@ -1,7 +1,7 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Av, Btn, Ic } from "./rap_kit";
+import { Av, Btn, Ic, Lg } from "./rap_kit";
 import { displayName, goRoute, useApi } from "./live";
 
 type Suggestion = {
@@ -147,17 +147,20 @@ export function JobsForYou() {
 export function PeopleRail() {
   const list = useApi<Suggestion[]>("/connections/suggestions", { limit: 3 });
   const [sent, setSent] = useState<Record<string, boolean>>({});
-  const people = Array.isArray(list.data) ? list.data : [];
+  const people = (Array.isArray(list.data) ? list.data : []).slice(0, 3);
   if (!people.length) return null;
   return (
-    <section aria-label="Suggested people">
-      <h3>People you may know</h3>
+    <section aria-label="Suggested people" className="rap-rail-card">
+      <div className="rap-rail-head">
+        <h3>People you may know</h3>
+        <button onClick={() => goRoute("suggestions")}>See all</button>
+      </div>
       {people.map((p) => (
-        <div key={p.id} className="rap-contact">
-          <Av name={displayName(p)} s={37} />
+        <div key={p.id} className="rap-rail-row">
+          <Av name={displayName(p)} s={40} />
           <span className="min-w-0 flex-1">
-            <b className="block truncate text-sm">{displayName(p)}</b>
-            {p.headline && <span className="block truncate text-xs text-slate-500">{p.headline}</span>}
+            <b className="block truncate">{displayName(p)}</b>
+            {(p.headline || p.reasons[0]) && <span className="block truncate">{p.headline || p.reasons[0]}</span>}
           </span>
           <Btn
             v={sent[p.id] ? "gray" : "soft"}
@@ -174,7 +177,76 @@ export function PeopleRail() {
           </Btn>
         </div>
       ))}
-      <div className="rap-divider" />
+    </section>
+  );
+}
+
+/** Right-rail "Jobs for you": AI matches when there are any, else the latest remote jobs. */
+export function JobsRail() {
+  const recs = useApi<{ job?: JobLite }[]>("/matching/recommendations", { limit: 3 });
+  const latest = useApi<JobLite[]>("/jobs", { limit: 3 });
+  const matched = (Array.isArray(recs.data) ? recs.data : []).map((r) => r.job).filter((j): j is JobLite => !!j);
+  const jobs = (matched.length ? matched : Array.isArray(latest.data) ? latest.data : []).slice(0, 3);
+  if (!jobs.length) return null;
+  return (
+    <section aria-label="Jobs for you" className="rap-rail-card">
+      <div className="rap-rail-head">
+        <h3>{matched.length ? "Jobs for you" : "New remote jobs"}</h3>
+        <button onClick={() => goRoute(matched.length ? "recs" : "jobs")}>See all</button>
+      </div>
+      {jobs.map((j) => (
+        <button
+          key={j.id}
+          className="rap-rail-row"
+          onClick={() => {
+            localStorage.setItem("rap-selected-job", j.id);
+            goRoute("jobs");
+          }}
+        >
+          <Lg name={j.company_name || "?"} s={40} />
+          <span className="min-w-0 flex-1 text-left">
+            <b className="block truncate">{j.title}</b>
+            <span className="block truncate">
+              {j.company_name} · {j.location || "Remote"}
+            </span>
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+type EventLite = { id: string; title: string; starts_at: string; is_cancelled?: boolean; location?: string | null };
+
+/** Right-rail "Upcoming events" from /events; hidden when there are none. */
+export function EventsRail() {
+  const list = useApi<EventLite[]>("/events", { when: "upcoming", limit: 3 });
+  const events = (Array.isArray(list.data) ? list.data : []).filter((e) => !e.is_cancelled).slice(0, 3);
+  if (!events.length) return null;
+  return (
+    <section aria-label="Upcoming events" className="rap-rail-card">
+      <div className="rap-rail-head">
+        <h3>Upcoming events</h3>
+        <button onClick={() => goRoute("events")}>See all</button>
+      </div>
+      {events.map((e) => {
+        const d = new Date(e.starts_at);
+        return (
+          <button key={e.id} className="rap-rail-row" onClick={() => goRoute("events")}>
+            <span className="rap-rail-date" aria-hidden="true">
+              <small>{d.toLocaleString(undefined, { month: "short" })}</small>
+              {d.getDate()}
+            </span>
+            <span className="min-w-0 flex-1 text-left">
+              <b className="block truncate">{e.title}</b>
+              <span className="block truncate">
+                {d.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                {e.location ? ` · ${e.location}` : ""}
+              </span>
+            </span>
+          </button>
+        );
+      })}
     </section>
   );
 }
