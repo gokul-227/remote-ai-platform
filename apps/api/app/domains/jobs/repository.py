@@ -758,9 +758,7 @@ class JobRepository:
             # With a keyword, sort on an expression the posted_at indexes cannot serve, so the
             # planner uses the full-text GIN index first and sorts only the matches. Walking
             # posted_at backwards instead recomputes to_tsvector per row (5 s -> 6 ms measured).
-            return stmt.order_by(
-                (JobPost.posted_at + literal_column("interval '0'")).desc(), JobPost.id.desc()
-            )
+            return stmt.order_by(*self._newest_first(keyword=True))
         # id breaks ties so consecutive pages never overlap or skip rows.
         return stmt.order_by(JobPost.posted_at.desc(), JobPost.id.desc())
 
@@ -801,7 +799,7 @@ class JobRepository:
             if filters.get("query"):
                 cap = settings.JOB_KEYWORD_COUNT_CAP
                 inner = self._filtered(select(JobPost.id), **filters).order_by(
-                    JobPost.posted_at.desc(), JobPost.id.desc()
+                    *self._newest_first(keyword=True)
                 )
             else:
                 # Large result sets are reported as "N+" (X-Total-Count-Capped):
@@ -918,10 +916,21 @@ class JobRepository:
             return stmt
         newest = (
             self._filtered(select(JobPost.id), skip_facet=skip, **filters)
-            .order_by(JobPost.posted_at.desc(), JobPost.id.desc())
+            .order_by(*self._newest_first(keyword=bool(filters.get("query"))))
             .limit(cap)
         )
         return stmt.where(JobPost.id.in_(newest))
+
+    def _newest_first(self, keyword: bool) -> tuple[Any, Any]:
+        """Newest-first order. With a keyword on PostgreSQL, order on an expression the
+        posted_at indexes cannot serve so the planner uses the full-text GIN index and
+        sorts only the matches (walking posted_at re-evaluates to_tsvector per row)."""
+        if keyword and self._pg():
+            return (
+                (JobPost.posted_at + literal_column("interval '0'")).desc(),
+                JobPost.id.desc(),
+            )
+        return (JobPost.posted_at.desc(), JobPost.id.desc())
 
     async def _facets_each(self, **filters: Any) -> dict[str, list[dict[str, Any]]]:
         """Portable version (SQLite tests): one query per facet value."""
