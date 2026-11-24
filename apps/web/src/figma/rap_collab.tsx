@@ -4,6 +4,7 @@ import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
 import { demoUrl } from "@/lib/demoUrl";
 import { ChannelSearch } from "./ChannelSearch";
+import { BookmarkManager, BookmarksBar, DownloadsPanel, HistoryPanel, hostOf, useBookmarks } from "./BrowserLibrary";
 import { Composer, MessageText } from "./Composer";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
@@ -2663,18 +2664,33 @@ const readRecent = (): string[] => {
     return [];
   }
 };
-const hostOf = (u: string) => {
-  try {
-    return new URL(u).hostname.replace(/^www\./, "");
-  } catch {
-    return u;
-  }
-};
+const VERTICAL_KEY = "rap-browser-vertical";
+type BrowserPanel = "history" | "downloads" | null;
 
-/** Brave-style in-app browser: a tab strip, toolbar with a pill omnibox, a
- * shields panel that states the protections in force, and a new-tab page with
- * recently visited sites. Pages load in a sandboxed, no-referrer frame. */
+/** Brave-style in-app browser: a tab strip (or vertical tabs), toolbar with a
+ * pill omnibox and bookmark star, a bookmarks bar and manager, private history,
+ * downloads saved into Files, a shields panel that states the protections in
+ * force, and a new-tab page with recently visited sites. Pages load in a
+ * sandboxed, no-referrer frame. */
 export function Browser() {
+  const { user } = useAuth();
+  const marks = useBookmarks(!!user);
+  const [panel, setPanel] = useState<BrowserPanel>(null);
+  const [manager, setManager] = useState(false);
+  const [visits, setVisits] = useState(0);
+  const [vertical, setVertical] = useState(() => {
+    try {
+      return localStorage.getItem(VERTICAL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleVertical = () => {
+    setVertical(!vertical);
+    try {
+      localStorage.setItem(VERTICAL_KEY, vertical ? "0" : "1");
+    } catch {}
+  };
   const [tabs, setTabs] = useState<BrowserTab[]>([{ id: 1, stack: [], pos: -1 }]);
   const [active, setActive] = useState(1);
   const [address, setAddress] = useState("");
@@ -2699,6 +2715,11 @@ export function Browser() {
     try {
       localStorage.setItem(RECENT_KEY, JSON.stringify(next));
     } catch {}
+    if (user)
+      api
+        .post("/browser/history", { url, title: hostOf(url) })
+        .then(() => setVisits((n) => n + 1))
+        .catch(() => undefined);
   };
   const step = (d: number) => {
     const n = tab.pos + d;
@@ -2730,163 +2751,220 @@ export function Browser() {
   return (
     <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
       <div className="rap-browser overflow-hidden rounded-xl border border-slate-200 bg-surface">
-        <div role="tablist" aria-label="Browser tabs" className="rap-browser-tabs">
-          {tabs.map((t) => {
-            const u = t.pos >= 0 ? t.stack[t.pos] : "";
-            return (
-              <div key={t.id} className={cx("rap-browser-tab", t.id === tab.id && "active")}>
-                <button
-                  role="tab"
-                  aria-selected={t.id === tab.id}
-                  className="min-w-0 flex-1 truncate text-left"
-                  onClick={() => {
-                    setActive(t.id);
-                    setAddress(u);
-                  }}
-                >
-                  <Ic n="globe" s={14} c="mr-1.5 inline" />
-                  {u ? hostOf(u) : "New tab"}
-                </button>
-                <button aria-label={`Close ${u ? hostOf(u) : "new tab"}`} onClick={() => closeTab(t.id)}>
-                  <Ic n="x" s={12} />
-                </button>
-              </div>
-            );
-          })}
-          <button aria-label="New tab" className="rap-browser-new" onClick={newTab}>
-            <Ic n="plus" s={16} />
-          </button>
-        </div>
-        <form
-          className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 p-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (address.trim()) load(address.trim());
-          }}
-        >
-          <button type="button" className={tool} aria-label="Back" disabled={tab.pos <= 0} onClick={() => step(-1)}>
-            ‹
-          </button>
-          <button
-            type="button"
-            className={tool}
-            aria-label="Forward"
-            disabled={tab.pos >= tab.stack.length - 1}
-            onClick={() => step(1)}
+        <div className={cx("rap-browser-body", vertical && "vertical")}>
+          <div
+            role="tablist"
+            aria-label="Browser tabs"
+            aria-orientation={vertical ? "vertical" : "horizontal"}
+            className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}
           >
-            ›
-          </button>
-          <button
-            type="button"
-            className={tool}
-            aria-label="Reload"
-            disabled={!current}
-            onClick={() => setReloads((n) => n + 1)}
-          >
-            ↻
-          </button>
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 ring-1 ring-slate-200">
-            <Ic n="lock" s={14} c="text-slate-500" />
-            <input
-              aria-label="Address"
-              className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
-              placeholder="Enter a web address, for example example.com"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-          </div>
-          <button
-            type="button"
-            aria-label="Shields"
-            aria-expanded={shields}
-            className={cx(tool, shields && "bg-brand-soft text-link")}
-            onClick={() => setShields(!shields)}
-          >
-            <Ic n="shield" s={18} />
-          </button>
-          <button
-            type="submit"
-            disabled={!address.trim()}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-          >
-            Go
-          </button>
-          {current && (
-            <a
-              className="px-2 text-sm font-semibold text-link hover:underline"
-              href={current}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open in new tab
-            </a>
-          )}
-        </form>
-        {shields && (
-          <section aria-label="Shields" className="border-b border-slate-200 bg-surface p-4 text-sm">
-            <p className="mb-2 font-semibold">Protections for {current ? hostOf(current) : "every tab"}</p>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {[
-                ["Sandboxed page", "No access to your account, cookies or this app."],
-                ["No referrer", "Sites don’t see which page you came from."],
-                ["HTTPS only", "Plain HTTP and addresses with credentials are refused."],
-                ["Public sites only", "Local and private network addresses are blocked."],
-              ].map(([t, d]) => (
-                <li key={t} className="flex gap-2">
-                  <Ic n="check" s={16} c="mt-0.5 text-success" />
-                  <span>
-                    <b className="block">{t}</b>
-                    <span className="text-slate-500">{d}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {err && (
-          <p role="alert" className="border-b border-slate-200 bg-red-50 px-4 py-2 text-sm text-red-700">
-            {err}
-          </p>
-        )}
-        {current && (
-          <p className="border-b border-slate-200 px-4 py-2 text-sm text-slate-600">
-            If this site blocks embedding or needs sign-in, use Open in new tab. The preview respects the site’s
-            security settings.
-          </p>
-        )}
-        {current ? (
-          <iframe
-            key={`${tab.id}:${tab.pos}:${reloads}`}
-            title="Web page"
-            src={current}
-            sandbox="allow-scripts allow-forms allow-popups"
-            referrerPolicy="no-referrer"
-            className="h-[70vh] w-full bg-surface"
-          />
-        ) : (
-          <div className="p-6">
-            {recent.length ? (
-              <section aria-label="Recently visited" className="mx-auto max-w-2xl">
-                <h3 className="mb-3 text-center">Recently visited</h3>
-                <div className="rap-top-sites">
-                  {recent.map((u) => (
-                    <button key={u} onClick={() => load(u)} className="rap-top-site">
-                      <span aria-hidden>{hostOf(u).slice(0, 1).toUpperCase()}</span>
-                      <small className="truncate">{hostOf(u)}</small>
-                    </button>
-                  ))}
+            {tabs.map((t) => {
+              const u = t.pos >= 0 ? t.stack[t.pos] : "";
+              return (
+                <div key={t.id} className={cx("rap-browser-tab", t.id === tab.id && "active")}>
+                  <button
+                    role="tab"
+                    aria-selected={t.id === tab.id}
+                    className="min-w-0 flex-1 truncate text-left"
+                    onClick={() => {
+                      setActive(t.id);
+                      setAddress(u);
+                    }}
+                  >
+                    <Ic n="globe" s={14} c="mr-1.5 inline" />
+                    {u ? hostOf(u) : "New tab"}
+                  </button>
+                  <button aria-label={`Close ${u ? hostOf(u) : "new tab"}`} onClick={() => closeTab(t.id)}>
+                    <Ic n="x" s={12} />
+                  </button>
                 </div>
-              </section>
-            ) : (
-              <Empty
-                icon="globe"
-                title="Start browsing"
-                text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
-              />
-            )}
+              );
+            })}
+            <button aria-label="New tab" className="rap-browser-new" onClick={newTab}>
+              <Ic n="plus" s={16} />
+            </button>
           </div>
-        )}
+          <div className="rap-browser-main">
+            <form
+              className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 p-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (address.trim()) load(address.trim());
+              }}
+            >
+              <button type="button" className={tool} aria-label="Back" disabled={tab.pos <= 0} onClick={() => step(-1)}>
+                ‹
+              </button>
+              <button
+                type="button"
+                className={tool}
+                aria-label="Forward"
+                disabled={tab.pos >= tab.stack.length - 1}
+                onClick={() => step(1)}
+              >
+                ›
+              </button>
+              <button
+                type="button"
+                className={tool}
+                aria-label="Reload"
+                disabled={!current}
+                onClick={() => setReloads((n) => n + 1)}
+              >
+                ↻
+              </button>
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 ring-1 ring-slate-200">
+                <Ic n="lock" s={14} c="text-slate-500" />
+                <input
+                  aria-label="Address"
+                  className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
+                  placeholder="Enter a web address, for example example.com"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+                {current && user && (
+                  <button
+                    type="button"
+                    aria-label={marks.find(current) ? "Remove bookmark" : "Bookmark this page"}
+                    aria-pressed={!!marks.find(current)}
+                    className={cx("rap-browser-icon", marks.find(current) && "text-link")}
+                    onClick={() => marks.toggle(current, hostOf(current)).catch(() => undefined)}
+                  >
+                    <Ic n="star" s={16} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                aria-label="Shields"
+                aria-expanded={shields}
+                className={cx(tool, shields && "bg-brand-soft text-link")}
+                onClick={() => setShields(!shields)}
+              >
+                <Ic n="shield" s={18} />
+              </button>
+              {user &&
+                (
+                  [
+                    ["history", "History", "history"],
+                    ["downloads", "Downloads", "download"],
+                  ] as const
+                ).map(([k, label, icon]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={panel === k}
+                    className={cx(tool, panel === k && "bg-brand-soft text-link")}
+                    onClick={() => setPanel(panel === k ? null : k)}
+                  >
+                    <Ic n={icon} s={18} />
+                  </button>
+                ))}
+              <button
+                type="button"
+                aria-label="Vertical tabs"
+                aria-pressed={vertical}
+                className={cx(tool, vertical && "bg-brand-soft text-link")}
+                onClick={toggleVertical}
+              >
+                <Ic n="columns" s={18} />
+              </button>
+              <button
+                type="submit"
+                disabled={!address.trim()}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+              >
+                Go
+              </button>
+              {current && (
+                <a
+                  className="px-2 text-sm font-semibold text-link hover:underline"
+                  href={current}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open in new tab
+                </a>
+              )}
+            </form>
+            {user && <BookmarksBar bookmarks={marks.list} open={load} manage={() => setManager(true)} />}
+            {shields && (
+              <section aria-label="Shields" className="border-b border-slate-200 bg-surface p-4 text-sm">
+                <p className="mb-2 font-semibold">Protections for {current ? hostOf(current) : "every tab"}</p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {[
+                    ["Sandboxed page", "No access to your account, cookies or this app."],
+                    ["No referrer", "Sites don’t see which page you came from."],
+                    ["HTTPS only", "Plain HTTP and addresses with credentials are refused."],
+                    ["Public sites only", "Local and private network addresses are blocked."],
+                  ].map(([t, d]) => (
+                    <li key={t} className="flex gap-2">
+                      <Ic n="check" s={16} c="mt-0.5 text-success" />
+                      <span>
+                        <b className="block">{t}</b>
+                        <span className="text-slate-500">{d}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {err && (
+              <p role="alert" className="border-b border-slate-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+                {err}
+              </p>
+            )}
+            {current && (
+              <p className="border-b border-slate-200 px-4 py-2 text-sm text-slate-600">
+                If this site blocks embedding or needs sign-in, use Open in new tab. The preview respects the site’s
+                security settings.
+              </p>
+            )}
+            <div className="rap-browser-content">
+              <div className="min-w-0 flex-1">
+                {current ? (
+                  <iframe
+                    key={`${tab.id}:${tab.pos}:${reloads}`}
+                    title="Web page"
+                    src={current}
+                    sandbox="allow-scripts allow-forms allow-popups"
+                    referrerPolicy="no-referrer"
+                    className="h-[70vh] w-full bg-surface"
+                  />
+                ) : (
+                  <div className="p-6">
+                    {recent.length ? (
+                      <section aria-label="Recently visited" className="mx-auto max-w-2xl">
+                        <h3 className="mb-3 text-center">Recently visited</h3>
+                        <div className="rap-top-sites">
+                          {recent.map((u) => (
+                            <button key={u} onClick={() => load(u)} className="rap-top-site">
+                              <span aria-hidden>{hostOf(u).slice(0, 1).toUpperCase()}</span>
+                              <small className="truncate">{hostOf(u)}</small>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    ) : (
+                      <Empty
+                        icon="globe"
+                        title="Start browsing"
+                        text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+              {panel === "history" && <HistoryPanel onClose={() => setPanel(null)} open={load} tick={visits} />}
+              {panel === "downloads" && <DownloadsPanel onClose={() => setPanel(null)} source={current} />}
+            </div>
+          </div>
+        </div>
       </div>
+      {manager && (
+        <BookmarkManager bookmarks={marks.list} onClose={() => setManager(false)} onChange={marks.reload} open={load} />
+      )}
     </Page>
   );
 }

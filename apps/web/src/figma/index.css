@@ -1805,6 +1805,189 @@ html {
   color: var(--rap-text-2);
 }
 
+/* Browser library: vertical tabs, bookmarks bar, side panels (Brave-style). */
+.rap-browser-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rap-browser-body.vertical {
+  flex-direction: row;
+}
+.rap-browser-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.rap-browser-vtabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 220px;
+  flex-shrink: 0;
+  padding: 8px 6px;
+  background: var(--rap-surface-2);
+  border-right: 1px solid var(--rap-border);
+  overflow-y: auto;
+}
+.rap-browser-vtabs .rap-browser-tab {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--rap-radius-control);
+}
+.rap-browser-vtabs .rap-browser-new {
+  width: 100%;
+  border-radius: var(--rap-radius-control);
+}
+.rap-browser-bookmarks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+  overflow-x: auto;
+}
+.rap-browser-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--rap-radius-pill);
+  font-size: 12px;
+  color: var(--rap-text-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rap-browser-chip:hover {
+  background: var(--rap-surface-hover);
+  color: var(--rap-text);
+}
+.rap-browser-folder {
+  position: relative;
+}
+.rap-browser-folder > summary {
+  list-style: none;
+}
+.rap-browser-folder > summary::-webkit-details-marker {
+  display: none;
+}
+.rap-browser-menu {
+  position: absolute;
+  z-index: 20;
+  top: 32px;
+  left: 0;
+  min-width: 220px;
+  padding: 4px;
+  border-radius: var(--rap-radius-control);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-browser-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--rap-radius-sm);
+  font-size: 13px;
+  text-align: left;
+}
+.rap-browser-menu-item:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-browser-fav {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rap-browser-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--rap-text-2);
+}
+.rap-browser-icon:hover {
+  background: var(--rap-surface-hover);
+  color: var(--rap-text);
+}
+.rap-browser-content {
+  display: flex;
+  min-height: 0;
+}
+.rap-browser-panel {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  flex-shrink: 0;
+  max-height: 70vh;
+  border-left: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+  overflow-y: auto;
+}
+.rap-browser-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rap-border-subtle);
+}
+.rap-browser-confirm {
+  margin: 8px 12px 0;
+  padding: 10px;
+  border: 1px solid var(--rap-danger-border);
+  border-radius: var(--rap-radius-control);
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
+}
+.rap-browser-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rap-browser-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--rap-radius-control);
+}
+.rap-browser-row:hover {
+  background: var(--rap-surface-hover);
+}
+@media (max-width: 768px) {
+  .rap-browser-body.vertical {
+    flex-direction: column;
+  }
+  .rap-browser-vtabs {
+    width: 100%;
+    max-height: 160px;
+    border-right: 0;
+  }
+  .rap-browser-content {
+    flex-direction: column;
+  }
+  .rap-browser-panel {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--rap-border);
+  }
+}
+
 /* Meetings agenda: time column (Zoom-style). */
 .rap-meeting-time {
   display: flex;

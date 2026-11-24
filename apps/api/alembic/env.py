@@ -21,6 +21,7 @@ import app.domains.assistant.models  # noqa: F401
 # All domain models must be imported here so Alembic can detect them
 import app.domains.auth.models  # noqa: F401
 import app.domains.billing.models  # noqa: F401
+import app.domains.browser.models  # noqa: F401
 import app.domains.channels.models  # noqa: F401
 import app.domains.companies.models  # noqa: F401
 import app.domains.contracts.models  # noqa: F401
