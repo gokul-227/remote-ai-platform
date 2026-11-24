@@ -17,7 +17,7 @@ beforeEach(() => {
   query.mockReset();
   query.mockReturnValue({ data: [], loading: false, error: null });
 });
-it("shows real company information and honest unavailable posts", () => {
+it("shows real company information and company posts", () => {
   render(
     <CompanySocialTabs
       company={{ id: "co", description: "Async collaboration", tech_stack: ["Python"], company_size: "11-50" }}
@@ -30,7 +30,8 @@ it("shows real company information and honest unavailable posts", () => {
   expect(screen.getByText("11-50")).toBeInTheDocument();
   expect(screen.getAllByText("Not provided")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Posts" }));
-  expect(screen.getByText(/Company posts are not available yet/)).toBeInTheDocument();
+  expect(query).toHaveBeenCalledWith("/social/companies/co/posts", { kind: "all", page: 1, page_size: 10 });
+  expect(screen.getByRole("button", { name: "Links" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Videos" })).not.toBeInTheDocument();
 });
 it("preserves Grow and loads activity on selection", () => {
@@ -91,4 +92,25 @@ it("distinguishes loading and failure from empty activity", () => {
   rerender(<NetworkCatchUp />);
   expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
   expect(screen.queryByText(/No connection activity/)).not.toBeInTheDocument();
+});
+
+it("lists company posts and offers the composer only to page managers", () => {
+  query.mockReturnValue({
+    data: {
+      can_post: true,
+      has_more: false,
+      posts: [
+        { id: "p1", content: "We are hiring", like_count: 2, comment_count: 0, created_at: new Date().toISOString() },
+      ],
+    },
+    loading: false,
+    error: null,
+  });
+  render(<CompanySocialTabs company={{ id: "co", name: "Acme" }} activeTab="Posts" />);
+  expect(screen.getByText("We are hiring")).toBeInTheDocument();
+  expect(screen.getByLabelText("Post as Acme")).toBeInTheDocument();
+  query.mockReturnValue({ data: { can_post: false, has_more: false, posts: [] }, loading: false, error: null });
+  render(<CompanySocialTabs company={{ id: "co2", name: "Beta" }} activeTab="Posts" />);
+  expect(screen.queryByLabelText("Post as Beta")).not.toBeInTheDocument();
+  expect(screen.getByText("Beta hasn’t posted yet.")).toBeInTheDocument();
 });
