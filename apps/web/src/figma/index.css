@@ -3036,3 +3036,9 @@ body[class] {
 .v2-empty > a {
   margin-top: 16px;
 }
+
+/* refine: shell — section pages use the full width beside the rail (no centred gutters). */
+.rap-main:not(.rap-main-feed) .rap-content {
+  max-width: none;
+  padding: 16px 24px 40px;
+}
