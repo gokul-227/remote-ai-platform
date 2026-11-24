@@ -38,6 +38,11 @@ class Post(Base):
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     image_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    # An image uploaded through Files. Served only while the post is PUBLIC, via
+    # GET /social/posts/{id}/image (a redirect to a short-lived signed link).
+    image_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("file_nodes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     link_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     link_preview_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # PUBLIC | CONNECTIONS | PRIVATE

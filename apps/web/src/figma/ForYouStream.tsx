@@ -4,6 +4,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { displayName, goRoute, timeAgo } from "./live";
 
+import { PostImageView } from "./PostImage";
 import { ExternalArticleCard, type ExternalArticle as External } from "./ExternalArticleCard";
 
 type Job = { id: string; title: string; slug: string; company_name: string; location?: string | null };
@@ -127,6 +128,9 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
                 </div>
               </header>
               <p className="mt-3 whitespace-pre-wrap">{it.post.content}</p>
+              <div className="-mx-5 mt-3">
+                <PostImageView src={it.post.image_url} />
+              </div>
             </article>
           );
         if (it.type === "external")

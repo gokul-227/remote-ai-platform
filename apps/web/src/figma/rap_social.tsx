@@ -9,6 +9,7 @@ import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
 import { CompanyPosts } from "./CompanyPosts";
+import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
 import { useState, useEffect } from "react";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -72,6 +73,7 @@ export function Feed() {
   const [reason, setReason] = useState("Spam or misleading content");
   const [notice, setNotice] = useState("");
   const [audience, setAudience] = useState("Public");
+  const [image, setImage] = useState<PostImageDraft | null>(null);
   const patch = (id: string, v: any) => setLocal((l) => ({ ...l, [id]: { ...(l[id] || {}), ...v } }));
   const fail = (e: unknown, m: string) => setNotice(extractErrorMessage(e, m));
   const like = async (p: any) => {
@@ -139,7 +141,9 @@ export function Feed() {
         await api.post("/social/posts", {
           content: draft.trim(),
           visibility: audience === "Connections" ? "CONNECTIONS" : "PUBLIC",
+          ...(image && audience !== "Connections" ? { image_file_id: image.fileId } : {}),
         });
+        setImage(null);
         feed.reload();
         setStreamVersion((v) => v + 1);
       }
@@ -236,6 +240,7 @@ export function Feed() {
             )}
           </header>
           <p className="px-5 pb-5 whitespace-pre-line leading-7">{p.content}</p>
+          <PostImageView src={p.image_url} alt={`Image shared by ${by}`} />
           {p.link_url && (
             <a
               href={safeHref(p.link_url)}
@@ -532,6 +537,14 @@ export function Feed() {
           placeholder="Share something with your network…"
           className="w-full resize-none outline-none text-lg"
         />
+        {!edit && (
+          <PostImagePicker
+            value={audience === "Connections" ? null : image}
+            onChange={setImage}
+            disabled={audience === "Connections"}
+            disabledReason="Images can be added to public posts."
+          />
+        )}
         <p className="text-xs text-slate-500 mb-4">
           {audience === "Connections" ? "Visible to your connections." : "Visible to everyone on Remote AI Platform."}
         </p>
