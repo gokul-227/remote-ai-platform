@@ -779,7 +779,7 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
     } catch {
       /* storage unavailable */
     }
-    nav(kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs");
+    nav(`${kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs"}/${encodeURIComponent(id)}`);
   };
   const create = async (kind: "DOC" | "SHEET" | "SLIDES") => {
     try {

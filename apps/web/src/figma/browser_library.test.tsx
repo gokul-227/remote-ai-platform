@@ -60,7 +60,7 @@ it("searches and clears history after confirmation", async () => {
 it("toggles vertical tabs and remembers the choice; opens downloads", async () => {
   render(<Browser />);
   fireEvent.click(screen.getByLabelText("Vertical tabs"));
-  expect(screen.getByRole("tablist").getAttribute("aria-orientation")).toBe("vertical");
+  expect(screen.getByRole("group", { name: "Browser tabs" })).toHaveClass("rap-browser-vtabs");
   expect(localStorage.getItem("rap-browser-vertical")).toBe("1");
   fireEvent.click(screen.getByLabelText("Downloads"));
   const panel = await screen.findByRole("complementary", { name: "Downloads" });

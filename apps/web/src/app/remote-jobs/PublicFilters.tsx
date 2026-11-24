@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {
   JOB_TYPES,
+  LIST_KEYS,
+  SCALAR_KEYS,
   POSTED,
   REGIONS,
   SENIORITY,
@@ -27,7 +29,7 @@ export async function fetchFilteredJobs(f: Filters, limit = 30): Promise<{ jobs:
   }
 }
 
-const selectCls = "h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
+const selectCls = "h-11 min-w-0 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
 
 function Select({
   name,
@@ -43,10 +45,11 @@ function Select({
   any: string;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600">
       {label}
       <select name={name} defaultValue={value ?? ""} className={selectCls}>
         <option value="">{any}</option>
+        {value && !options.some((o) => o.value === value) && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -60,22 +63,42 @@ function Select({
 /** Plain GET form: works without JavaScript, every result URL is shareable. */
 export function PublicFilterForm({ value }: { value: Filters }) {
   const active = chips(value);
+  // Preserve URL criteria not represented by a control, including repeated
+  // values. Editing one visible filter must not silently discard the others.
+  const visibleLists = new Set(["workplace", "region", "seniority", "job_type"]);
+  const visibleScalars = new Set(["query", "posted_within", "sort", "has_salary", "visa_sponsorship"]);
+  const hidden = [
+    ...LIST_KEYS.flatMap((key) => (value[key] ?? []).slice(visibleLists.has(key) ? 1 : 0).map((v) => [key, v])),
+    ...SCALAR_KEYS.flatMap((key) => (!visibleScalars.has(key) && value[key] ? [[key, value[key]!]] : [])),
+  ];
+  const filterHref = (filters: Filters) => {
+    const params = new URLSearchParams(toQueryString(filters));
+    if (filters.query) {
+      params.delete("query");
+      params.set("q", filters.query);
+    }
+    return `/remote-jobs${params.size ? `?${params}` : ""}`;
+  };
   return (
     <form
+      key={toQueryString(value)}
       method="get"
       action="/remote-jobs"
       role="search"
       aria-label="Filter remote jobs"
       className="mt-6 rounded-xl border border-slate-200 bg-white p-4"
     >
+      {hidden.map(([name, v]) => (
+        <input key={`${name}:${v}`} type="hidden" name={name} value={v} />
+      ))}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">
           Keywords
           <input
             name="q"
             defaultValue={value.query ?? ""}
             placeholder='Title, skill or company — "exact phrase"'
-            className="h-10 rounded-md border border-slate-300 px-3 text-sm"
+            className="h-11 min-w-0 w-full rounded-md border border-slate-300 px-3 text-sm"
           />
         </label>
         <Select
@@ -111,15 +134,32 @@ export function PublicFilterForm({ value }: { value: Filters }) {
           />
           Visa sponsorship
         </label>
-        <button type="submit" className="ml-auto h-10 rounded-full bg-brand px-6 text-sm font-bold text-white">
+        <button type="submit" className="ml-auto min-h-11 rounded-full bg-brand px-6 text-sm font-bold text-white">
           Show jobs
         </button>
-        {active.length > 0 && (
+        {(active.length > 0 || value.sort) && (
           <Link href="/remote-jobs" className="text-sm font-bold text-slate-600 underline">
             Clear all
           </Link>
         )}
       </div>
+      {active.length > 0 && (
+        <nav aria-label="Active job filters" className="mt-4 flex flex-wrap gap-2">
+          {active.map((chip) => (
+            <Link
+              key={`${chip.key}:${chip.value}`}
+              href={filterHref(chip.remove(value))}
+              aria-label={`Remove ${chip.label} filter`}
+              className="inline-flex min-h-11 max-w-full items-center gap-2 break-words rounded-full border border-slate-300 px-3 py-2 text-sm"
+            >
+              <span className="min-w-0 break-words">{chip.label}</span>
+              <span aria-hidden="true" className="shrink-0">
+                ×
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
     </form>
   );
 }

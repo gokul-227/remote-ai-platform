@@ -202,13 +202,13 @@ features:
   - route: invitations
     label: Invitations
   - route: suggestions
-    label: Build your network
+    label: People you may know
   - route: messenger
     label: Messages
   - route: channels
     label: Channels
   - route: meetings
-    label: See your meetings
+    label: Meeting
   - route: calls
     label: Calls
   - route: notifications
@@ -318,7 +318,7 @@ features:
   - route: project
     label: project
   - route: projects
-    label: Open project boards
+    label: Project board
   - route: backlog
     label: Backlog & sprints
   - route: timeline

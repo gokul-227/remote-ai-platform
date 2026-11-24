@@ -39,8 +39,8 @@ export default async function CompanyPage({ params }: Props) {
           [c.name, `/companies/${c.id}`],
         ]}
       />
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h1 className="text-2xl font-bold">{c.name}</h1>
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+        <h1 className="break-words text-2xl font-bold">{c.name}</h1>
         <p className="text-slate-600">
           {[c.industry, c.company_size ? `${c.company_size} employees` : "", c.location].filter(Boolean).join(" · ")}
         </p>
@@ -66,14 +66,14 @@ export default async function CompanyPage({ params }: Props) {
             label="Share company"
           />
         </div>
-        {c.description && <p className="mt-6 whitespace-pre-line">{c.description}</p>}
+        {c.description && <p className="mt-6 break-words whitespace-pre-line">{c.description}</p>}
       </section>
       <section className="mt-6">
-        <h2 className="mb-3 text-xl font-bold">Open jobs at {c.name}</h2>
+        <h2 className="mb-3 break-words text-xl font-bold">Open jobs at {c.name}</h2>
         {jobs.length ? (
           <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {jobs.map((j) => (
-              <li key={j.id} className="p-4">
+              <li key={j.id} className="break-words p-4">
                 <Link href={`/jobs/${j.id}`} className="font-semibold text-brand hover:underline">
                   {j.title}
                 </Link>
@@ -84,6 +84,12 @@ export default async function CompanyPage({ params }: Props) {
         ) : (
           <p className="text-slate-600">No open roles right now.</p>
         )}
+        <Link
+          href="/remote-jobs/at"
+          className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand underline"
+        >
+          Browse more companies hiring
+        </Link>
       </section>
       <script
         type="application/ld+json"

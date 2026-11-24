@@ -18,7 +18,7 @@ test.describe("staff roles and feature flags", () => {
 
     await page.goto(`${ADMIN}/#staff`);
     await expect(page.getByText("no roles assigned yet, so full access")).toBeVisible();
-    await expect(page.getByRole("cell", { name: new RegExp(email.split("@")[0]) })).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
 
     await page.goto(`${ADMIN}/#flags`);
     const row = page.getByRole("row", { name: /realtime_websockets/ });

@@ -89,3 +89,28 @@ describe("presence privacy", () => {
     expect(linkFor("https://other.test/documents/" + ID)).toBeUndefined();
   });
 });
+
+it("immediately hides old document presence and rejects a late old response", async () => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const member = { user_id: "other", name: "Ana", is_me: false, cursor: { head: 3 } };
+  let resolveOld: ((value: { data: unknown }) => void) | undefined;
+  vi.mocked(api.post).mockImplementation((url) =>
+    url === `/documents/${ID}/presence`
+      ? new Promise((resolve) => {
+          resolveOld = resolve;
+        })
+      : Promise.resolve({ data: { members: [], version: 2 } }),
+  );
+  const { result, rerender } = renderHook(({ id }) => useCollabPresence(id), { initialProps: { id: ID } });
+  await waitFor(() => expect(resolveOld).toBeDefined());
+  act(() => result.current.setCursor({ head: 9 }));
+  rerender({ id: "new-document" });
+  expect(result.current.others).toEqual([]);
+  expect(result.current.version).toBeNull();
+  expect(result.current.available).toBeNull();
+  await act(async () => resolveOld?.({ data: { members: [member], version: 1 } }));
+  await waitFor(() => expect(result.current.version).toBe(2));
+  expect(result.current.others).toEqual([]);
+  expect(api.post).toHaveBeenLastCalledWith("/documents/new-document/presence", { cursor: null });
+  vi.restoreAllMocks();
+});

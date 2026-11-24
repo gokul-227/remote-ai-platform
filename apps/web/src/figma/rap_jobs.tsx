@@ -1,7 +1,7 @@
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
@@ -94,6 +94,12 @@ export function Jobs() {
     limit: 50,
   });
   const [notice, setNotice] = useState("");
+  const detailRef = useRef<HTMLElement>(null);
+  const selectJob = (id: string) => {
+    setSelId(id);
+    setMobileDetail(true);
+    window.requestAnimationFrame(() => detailRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" }));
+  };
   const [applyLimit, setApplyLimit] = useState(false);
   const PAGE = 25;
   const [page, setPage] = useState(0);
@@ -251,7 +257,12 @@ export function Jobs() {
         onClose={() => setPanelOpen(false)}
         onSave={engineer ? saveSearch : undefined}
       />
-      <div className="rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
+      <div
+        className={cx(
+          "rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]",
+          !sel && "rap-jobs-split-empty",
+        )}
+      >
         <section className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")} aria-label="Job results">
           <div className="rap-jobs-list-head">
             <h2>{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</h2>
@@ -279,22 +290,12 @@ export function Jobs() {
             </div>
           )}
           {list.map((j) => (
-            <div
-              key={j.id}
-              onClick={() => {
-                setSelId(j.id);
-                setMobileDetail(true);
-              }}
-              className={cx("rap-job-row", sel?.id === j.id && "active")}
-            >
+            <div key={j.id} onClick={() => selectJob(j.id)} className={cx("rap-job-row", sel?.id === j.id && "active")}>
               {/* The row's keyboard/screen-reader control (UX-04). The save
                 button stays a sibling, never nested inside it. */}
               <button
                 type="button"
-                onClick={() => {
-                  setSelId(j.id);
-                  setMobileDetail(true);
-                }}
+                onClick={() => selectJob(j.id)}
                 aria-current={sel?.id === j.id ? "true" : undefined}
                 className="rap-job-row-main"
               >
@@ -370,7 +371,11 @@ export function Jobs() {
           {sel ? `Showing ${sel.t} at ${sel.co}` : ""}
         </p>
         {sel && (
-          <section aria-label="Job details" className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}>
+          <section
+            ref={detailRef}
+            aria-label="Job details"
+            className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}
+          >
             <button className="rap-link-btn mb-4 lg:hidden" onClick={() => setMobileDetail(false)}>
               Back to results
             </button>

@@ -2789,19 +2789,13 @@ export function Browser() {
     <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
       <div className="rap-browser overflow-hidden rounded-xl border border-slate-200 bg-surface">
         <div className={cx("rap-browser-body", vertical && "vertical")}>
-          <div
-            role="tablist"
-            aria-label="Browser tabs"
-            aria-orientation={vertical ? "vertical" : "horizontal"}
-            className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}
-          >
+          <div role="group" aria-label="Browser tabs" className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}>
             {tabs.map((t) => {
               const u = t.pos >= 0 ? t.stack[t.pos] : "";
               return (
                 <div key={t.id} className={cx("rap-browser-tab", t.id === tab.id && "active")}>
                   <button
-                    role="tab"
-                    aria-selected={t.id === tab.id}
+                    aria-pressed={t.id === tab.id}
                     className="min-w-0 flex-1 truncate text-left"
                     onClick={() => {
                       setActive(t.id);
@@ -3029,7 +3023,7 @@ export function ChannelCanvas({
     try {
       sessionStorage.setItem("rap-doc-id", id);
     } catch {}
-    goRoute("docs");
+    goRoute(`docs/${encodeURIComponent(id)}`);
   };
   const link = async (create: boolean) => {
     if (busy) return;

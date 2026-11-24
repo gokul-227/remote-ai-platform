@@ -38,3 +38,28 @@ it("uses a known initial state without fetching (company cards)", () => {
   expect(followersLabel(1)).toBe("1 follower");
   expect(followersLabel(1200)).toBe("1,200 followers");
 });
+
+it("resynchronizes an initial value and clears old company state immediately", async () => {
+  const { rerender } = render(<FollowButton companyId="c1" name="Acme" initial />);
+  rerender(<FollowButton companyId="c1" name="Acme" initial={false} />);
+  expect(screen.getByRole("button", { name: "Follow Acme" })).toHaveAttribute("aria-pressed", "false");
+  get.mockReturnValue(new Promise(() => {}));
+  rerender(<FollowButton companyId="c2" name="New company" />);
+  expect(screen.getByRole("button", { name: "Follow New company" })).toHaveAttribute("aria-pressed", "false");
+});
+
+it("does not publish an old company's late follow mutation", async () => {
+  let finish: ((value: unknown) => void) | undefined;
+  put.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const onChange = vi.fn();
+  const { rerender } = render(<FollowButton companyId="c1" name="Acme" initial={false} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Follow Acme" }));
+  rerender(<FollowButton companyId="c2" name="New company" initial={false} onChange={onChange} />);
+  finish?.({ data: { company_id: "c1", following: true, followers: 5 } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Follow New company" })).not.toBeDisabled());
+  expect(onChange).not.toHaveBeenCalled();
+});

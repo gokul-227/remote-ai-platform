@@ -3,6 +3,7 @@ import { Extension } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import api from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 /* Live collaborator cursors for Docs and Sheets, over the existing presence
    heartbeat (short polling, no extra service). Each client posts its caret or
@@ -102,54 +103,64 @@ export function installLinkHeader() {
 export const POLL_MS = 3000;
 
 export function useCollabPresence(docId: string) {
-  const cursor = useRef<Cursor | null>(null);
-  const [members, setMembers] = useState<Collaborator[]>([]);
-  const [version, setVersion] = useState<number | null>(null);
-  const [available, setAvailable] = useState<boolean | null>(null);
+  const { user } = useAuth();
+  const identity = JSON.stringify([docId, user?.id ?? null, linkFor(`/documents/${docId}`)]);
+  const cursor = useRef<{ identity: string; value: Cursor | null } | null>(null);
+  const [snapshot, setSnapshot] = useState<{
+    identity: string;
+    members: Collaborator[];
+    version: number | null;
+    available: boolean | null;
+  } | null>(null);
   useEffect(() => {
     let alive = true;
     let inFlight = false;
-    cursor.current = null;
-    setMembers([]);
-    setVersion(null);
-    setAvailable(null);
     const beat = async () => {
       if (inFlight) return;
-      if (typeof document !== "undefined" && document.hidden) {
-        setMembers([]);
-        return;
-      }
+      if (typeof document !== "undefined" && document.hidden) return;
       inFlight = true;
       try {
-        const { data } = await api.post(`/documents/${docId}/presence`, { cursor: cursor.current });
-        if (!alive) return;
-        setMembers(
-          (Array.isArray(data?.members) ? data.members : []).filter(
+        const { data } = await api.post(`/documents/${docId}/presence`, {
+          cursor: cursor.current?.identity === identity ? cursor.current.value : null,
+        });
+        if (!alive || document.hidden) return;
+        setSnapshot({
+          identity,
+          members: (Array.isArray(data?.members) ? data.members : []).filter(
             (m: Collaborator) => typeof m?.user_id === "string",
           ),
-        );
-        setVersion(typeof data?.version === "number" ? data.version : null);
-        setAvailable(true);
+          version: typeof data?.version === "number" ? data.version : null,
+          available: true,
+        });
       } catch {
-        if (alive) {
-          setAvailable(false);
-          setMembers([]);
-        }
+        if (alive) setSnapshot({ identity, members: [], version: null, available: false });
       } finally {
         inFlight = false;
       }
     };
+    const onVisibility = () => {
+      if (document.hidden) setSnapshot({ identity, members: [], version: null, available: null });
+      else void beat();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     void beat();
     const timer = window.setInterval(beat, POLL_MS);
     return () => {
       alive = false;
+      document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(timer);
     };
-  }, [docId]);
-  const setCursor = useCallback((c: Cursor | null) => {
-    cursor.current = c;
-  }, []);
+  }, [docId, identity]);
+  const setCursor = useCallback(
+    (c: Cursor | null) => {
+      cursor.current = { identity, value: c };
+    },
+    [identity],
+  );
+  const members = useMemo(() => (snapshot?.identity === identity ? snapshot.members : []), [snapshot, identity]);
   const others = useMemo(() => members.filter((m) => !m.is_me), [members]);
+  const version = snapshot?.identity === identity ? snapshot.version : null;
+  const available = snapshot?.identity === identity ? snapshot.available : null;
   return { members, others, version, available, setCursor };
 }
 

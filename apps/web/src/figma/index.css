@@ -2744,10 +2744,9 @@ html {
   }
   .rap-jobs-split > :first-child {
     border-right: 1px solid var(--rap-border) !important;
-    max-height: calc(100vh - 150px);
-    overflow-y: auto;
-    position: sticky;
-    top: 70px;
+    max-height: none;
+    overflow: visible;
+    position: static;
   }
   .rap-jobs-split > section:last-child {
     margin-top: 0 !important;
@@ -5017,6 +5016,12 @@ button.rap-rail-row:hover {
   padding: 12px 16px;
   border-bottom: 1px solid var(--rap-border);
 }
+.rap-jobs-split-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rap-jobs-split-empty > .rap-jobs-list {
+  border-right: 0 !important;
+}
 .rap-jobs-list-head h2 {
   margin: 0;
   font-size: 16px;
@@ -5073,13 +5078,16 @@ button.rap-rail-row:hover {
   line-height: 20px;
 }
 .rap-job-row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--rap-primary-text);
   font-size: 16px;
   font-weight: 600;
   line-height: 22px;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .rap-job-row-main:hover .rap-job-row-title {
   text-decoration: underline;
@@ -5126,6 +5134,7 @@ button.rap-rail-row:hover {
 /* Detail pane. */
 .rap-job-detail {
   padding: 24px;
+  scroll-margin-top: 76px;
 }
 .rap-job-detail-co {
   display: flex;
@@ -5550,4 +5559,20 @@ button.rap-rail-row:hover {
   line-height: 16px;
   white-space: nowrap;
   user-select: none;
+}
+
+/* The Jobs page uses document scrolling; filters stay compact on phones. */
+@media (max-width: 639px) {
+  .rap-jobs-search .rap-search-field {
+    flex: 1 1 0;
+  }
+  .rap-jobs-search-row > .rap-pill-btn {
+    flex-shrink: 0;
+    padding-inline: 14px;
+  }
+  .rap-jobs-search [role="toolbar"][aria-label="Quick filters"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
 }

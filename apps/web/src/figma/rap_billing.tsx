@@ -183,6 +183,11 @@ function requestedPlan(): string | null {
 
 /** Settings > Billing: plans, balances, invoices, the Stripe portal and purchases. */
 export function BillingPanel() {
+  const { user } = useAuth();
+  return <BillingPanelState key={user?.id ?? "guest"} />;
+}
+
+function BillingPanelState() {
   const { user, loading: authLoading } = useAuth();
   const me = useApi<MyBilling>("/billing/me");
   const cat = useApi<Catalog>("/billing/catalog");
@@ -196,15 +201,28 @@ export function BillingPanel() {
   const pendingDone = useRef(false);
   useEffect(() => {
     if (pendingDone.current || authLoading || !user || me.loading || !me.data || cat.loading || !cat.data) return;
-    pendingDone.current = true;
-    const plan = takePendingCheckout();
-    const item = plan ? cat.data.items.find((i) => i.slug === plan && i.is_active) : undefined;
-    if (!cat.data.enabled || !me.data.enabled || !item || item.target === "job") return;
-    setBusy(item.slug);
-    startCheckout(item.slug).catch((e) => {
-      setErr(extractErrorMessage(e, "Checkout didn't open. Nothing was charged."));
-      setBusy("");
-    });
+    const catalog = cat.data;
+    const billing = me.data;
+    let active = true;
+    // Consume only when the asynchronous handoff actually starts. Strict Mode's
+    // discarded subscription cannot consume the stored intent or start checkout.
+    const timer = window.setTimeout(() => {
+      if (!active || pendingDone.current) return;
+      pendingDone.current = true;
+      const plan = takePendingCheckout();
+      const item = plan ? catalog.items.find((i) => i.slug === plan && i.is_active) : undefined;
+      if (!catalog.enabled || !billing.enabled || !item || item.target === "job") return;
+      setBusy(item.slug);
+      startCheckout(item.slug).catch((e) => {
+        if (!active) return;
+        setErr(extractErrorMessage(e, "Checkout didn't open. Nothing was charged."));
+        setBusy("");
+      });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [authLoading, user, me.loading, me.data, cat.loading, cat.data]);
   if (me.loading || cat.loading) return <p className="text-sm text-slate-500">Loading billing…</p>;
   const enabled = !!cat.data?.enabled;

@@ -66,10 +66,12 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [channelId, setChannelId] = useState<string | null>(null);
   const [contractId, setContractId] = useState<string | null>(null);
-  const openDocument = (id: string) => {
+  const openDocument = (id: string, kind = "DOC") => {
     try {
       sessionStorage.setItem("rap-doc-id", id);
-      goRoute("docs");
+      goRoute(
+        `${kind === "SHEET" ? "sheets" : kind === "SLIDES" || kind === "SLIDE" ? "slides" : "docs"}/${encodeURIComponent(id)}`,
+      );
     } catch {
       setMessage("Browser storage is unavailable. Open the document from Files.");
     }
@@ -88,11 +90,11 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
         q.reload();
       } else {
         const result = await api.post("/documents", {
-          kind,
+          kind: kind === "SLIDE" ? "SLIDES" : kind,
           project_id: projectId,
           title: "Untitled project document",
         });
-        openDocument(result.data.id);
+        openDocument(result.data.id, kind);
       }
     } catch (error) {
       setMessage(extractErrorMessage(error, "Could not create the project resource."));
@@ -257,7 +259,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
               </div>
               {!data.documents.length && <p>No project documents yet.</p>}
               {data.documents.map((doc) => (
-                <button className="block py-2 text-link" key={doc.id} onClick={() => openDocument(doc.id)}>
+                <button className="block py-2 text-link" key={doc.id} onClick={() => openDocument(doc.id, doc.kind)}>
                   {doc.title} · {doc.kind}
                 </button>
               ))}

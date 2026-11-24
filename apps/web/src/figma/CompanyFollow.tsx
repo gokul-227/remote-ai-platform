@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ic, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -35,15 +35,45 @@ export function FollowButton({
   onChange?: (s: FollowState) => void;
 }) {
   const { user } = useAuth();
+  return (
+    <FollowButtonState
+      key={JSON.stringify([companyId, user?.id, initial])}
+      companyId={companyId}
+      name={name}
+      initial={initial}
+      sm={sm}
+      onChange={onChange}
+    />
+  );
+}
+
+function FollowButtonState({
+  companyId,
+  name,
+  initial,
+  sm,
+  onChange,
+}: {
+  companyId: string;
+  name?: string;
+  initial?: boolean;
+  sm?: boolean;
+  onChange?: (s: FollowState) => void;
+}) {
+  const { user } = useAuth();
   const [following, setFollowing] = useState<boolean | undefined>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
-    if (initial !== undefined) {
-      setFollowing(initial);
-      return;
-    }
+    if (initial !== undefined) return;
     let live = true;
     api
       .get<FollowState>(`/companies/${companyId}/follow`)
@@ -71,12 +101,13 @@ export function FollowButton({
       const r = following
         ? await api.delete<FollowState>(`/companies/${companyId}/follow`)
         : await api.put<FollowState>(`/companies/${companyId}/follow`);
+      if (!mounted.current) return;
       setFollowing(r.data.following);
       onChange?.(r.data);
     } catch (e) {
-      setError(extractErrorMessage(e, "Couldn't update follow."));
+      if (mounted.current) setError(extractErrorMessage(e, "Couldn't update follow."));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 

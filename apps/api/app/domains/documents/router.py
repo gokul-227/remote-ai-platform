@@ -605,9 +605,10 @@ async def heartbeat_presence(
     key = settings.redis_key(f"document-presence:{doc.id}")
     cursors = settings.redis_key(f"document-cursors:{doc.id}")
     now = datetime.now(UTC).timestamp()
+    request_token = _link_token.get()
     entry = json.dumps({
         "cursor": payload.cursor.model_dump(exclude_none=True) if payload and payload.cursor else None,
-        "link_hash": _hash(_link_token.get()) if _link_token.get() else None,
+        "link_hash": _hash(request_token) if request_token else None,
     })
     try:
         async with Redis.from_url(settings.redis_url, socket_connect_timeout=1, socket_timeout=1) as cache:

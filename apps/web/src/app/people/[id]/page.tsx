@@ -39,13 +39,13 @@ export default async function PersonPage({ params }: Props) {
           [name, `/people/${p.id}`],
         ]}
       />
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-4">
-          <div className="grid h-20 w-20 place-items-center rounded-full bg-brand text-3xl font-bold text-white">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-brand text-3xl font-bold text-white">
             {name.charAt(0)}
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">{name}</h1>
+          <div className="min-w-0 flex-1 break-words">
+            <h1 className="break-words text-2xl font-bold">{name}</h1>
             {p.headline && <p className="text-slate-600">{p.headline}</p>}
             <p className="text-sm text-slate-500">
               {[p.location, p.years_of_experience ? `${p.years_of_experience} years of experience` : ""]
@@ -67,13 +67,13 @@ export default async function PersonPage({ params }: Props) {
             label="Share profile"
           />
         </div>
-        {p.bio && <p className="mt-6 whitespace-pre-line">{p.bio}</p>}
+        {p.bio && <p className="mt-6 break-words whitespace-pre-line">{p.bio}</p>}
         {!!p.skills?.length && (
           <div className="mt-6">
             <h2 className="mb-2 font-bold">Skills</h2>
             <div className="flex flex-wrap gap-2">
               {p.skills.map((s) => (
-                <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-sm">
+                <span key={s} className="max-w-full break-words rounded-full bg-slate-100 px-3 py-1 text-sm">
                   {s}
                 </span>
               ))}
