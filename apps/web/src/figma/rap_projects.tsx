@@ -537,7 +537,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     className={cx("rounded-lg bg-slate-100 p-2 transition", over === c[0] && "ring-2 ring-brand")}
                   >
                     <p className="rap-board-head px-2 py-2 text-xs font-bold uppercase text-slate-600">
-                      {c[1]} <span className="ml-1 font-normal">{col.length}</span>
+                      {c[1]} <span className="rap-col-count">{col.length}</span>
                     </p>
                     {col.map((i) => (
                       <div
@@ -547,7 +547,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         onClick={() => setOpenId(i.id)}
                         className="rap-issue-card mb-2 cursor-grab bg-surface p-3 shadow-sm hover:bg-slate-50"
                       >
-                        <p className="text-sm text-slate-800">{i.t}</p>
+                        <p className="rap-card-title text-sm text-slate-800">{i.t}</p>
                         {i.ep !== "—" && (
                           <span className="mt-2 inline-block rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold text-accent">
                             {i.ep}
@@ -569,7 +569,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                           </div>
                           <div className="flex items-center gap-2">
                             {i.sp > 0 && (
-                              <span className="rounded-full bg-slate-200 px-1.5 text-[11px] font-bold text-slate-600">
+                              <span className="rap-points" title="Estimate">
                                 {i.sp}h
                               </span>
                             )}
@@ -617,59 +617,104 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               />
               <span className="text-sm text-slate-500">{shown.length} work items</span>
             </div>
-            {[
-              ["Open work", "", shown.filter((i) => i.st !== "done")],
-              ["Completed", "", shown.filter((i) => i.st === "done")],
-            ].map((s) => (
-              <div key={String(s[0])} className="rounded-lg border border-slate-200">
-                <div className="flex items-center justify-between bg-slate-50 p-3">
-                  <p className="font-semibold">
-                    {s[0] as string}{" "}
-                    <span className="ml-2 text-xs font-normal text-slate-500">{(s[2] as Issue[]).length} tasks</span>
-                  </p>
-                </div>
-                {!(s[2] as Issue[]).length && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {s[0] === "Open work" ? "Ready for your next task" : "Completed work appears here"}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {q
-                          ? "Try another search to find work in this project."
-                          : s[0] === "Open work"
-                            ? "Create a task, then organise it into your next sprint."
-                            : "Move finished tasks to Done on your board."}
-                      </p>
-                    </div>
-                    {s[0] === "Open work" && !q && (
-                      <Btn icon="plus" onClick={() => setCreate(true)}>
-                        Create task
-                      </Btn>
-                    )}
-                  </div>
-                )}
-                {(s[2] as Issue[]).map((i) => (
-                  <div
-                    key={i.id}
-                    onClick={() => setOpenId(i.id)}
-                    className="flex cursor-pointer items-center gap-3 border-t border-slate-100 px-3 py-2 text-sm hover:bg-slate-50"
-                  >
-                    <TI t={i.type} />
-                    <span className="w-16 text-xs text-slate-500">{i.k}</span>
-                    <span className="flex-1">{i.t}</span>
-                    {i.ep !== "—" && (
-                      <span className="hidden rounded bg-accent-soft px-1.5 text-[11px] font-bold text-accent md:inline">
-                        {i.ep}
+            {(() => {
+              const sprints = (Array.isArray(sprintsQ.data) ? sprintsQ.data : []).filter(
+                (sp: any) => sp.status !== "COMPLETED",
+              );
+              const known = new Set(sprints.map((sp: any) => sp.id));
+              const groups: [string, string, Issue[]][] = [
+                ...sprints.map(
+                  (sp: any) =>
+                    [
+                      sp.name,
+                      sp.status === "ACTIVE" ? "Active" : "Planned",
+                      shown.filter((i) => i.sprintId === sp.id),
+                    ] as [string, string, Issue[]],
+                ),
+                ["Backlog", "", shown.filter((i) => !(i.sprintId && known.has(i.sprintId)) && i.st !== "done")],
+                ["Completed", "", shown.filter((i) => !(i.sprintId && known.has(i.sprintId)) && i.st === "done")],
+              ];
+              return groups.map(([name, status, rows]) => {
+                const pts = rows.reduce((n, i) => n + (i.sp || 0), 0);
+                const fin = rows.filter((i) => i.st === "done").length;
+                return (
+                  <section key={name + status} aria-label={name} className="rap-backlog-group">
+                    <header className="rap-backlog-head">
+                      <h3>{name}</h3>
+                      {status && <Tag t={status === "Active" ? "blue" : "gray"}>{status}</Tag>}
+                      <span className="text-xs text-slate-500">
+                        {rows.length} work item{rows.length === 1 ? "" : "s"}
                       </span>
+                      <span className="ml-auto flex items-center gap-1 text-xs text-slate-500">
+                        {fin}/{rows.length} done
+                        {pts > 0 && <span className="rap-points">{pts}h</span>}
+                      </span>
+                    </header>
+                    {!rows.length && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            {name === "Backlog"
+                              ? "Ready for your next task"
+                              : name === "Completed"
+                                ? "Completed work appears here"
+                                : "Plan this sprint"}
+                          </p>
+                          <p className="mt-1 text-sm text-slate-500">
+                            {q
+                              ? "Try another search to find work in this project."
+                              : name === "Backlog"
+                                ? "Create a task, then organise it into your next sprint."
+                                : name === "Completed"
+                                  ? "Move finished tasks to Done on your board."
+                                  : "Open a task and choose this sprint to add it here."}
+                          </p>
+                        </div>
+                        {name === "Backlog" && !q && (
+                          <Btn icon="plus" onClick={() => setCreate(true)}>
+                            Create task
+                          </Btn>
+                        )}
+                      </div>
                     )}
-                    <Tag t="gray">{COLS.find((c) => c[0] === i.st)![1]}</Tag>
-                    <PI p={i.pri} />
-                    <Av name={i.as} s={22} />
-                  </div>
-                ))}
-              </div>
-            ))}
+                    {rows.map((i) => (
+                      <div
+                        key={i.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setOpenId(i.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setOpenId(i.id);
+                          }
+                        }}
+                        className="rap-backlog-row"
+                      >
+                        <TI t={i.type} />
+                        <span
+                          className={cx("w-16 text-xs font-semibold text-slate-500", i.st === "done" && "line-through")}
+                        >
+                          {i.k}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{i.t}</span>
+                        {i.ep !== "—" && (
+                          <span className="hidden rounded bg-accent-soft px-1.5 text-[11px] font-bold text-accent md:inline">
+                            {i.ep}
+                          </span>
+                        )}
+                        <Tag t={i.st === "done" ? "green" : i.st === "todo" ? "gray" : "blue"}>
+                          {COLS.find((c) => c[0] === i.st)![1]}
+                        </Tag>
+                        <span className="rap-points">{i.sp > 0 ? `${i.sp}h` : "–"}</span>
+                        <PI p={i.pri} />
+                        <Av name={i.as} s={22} />
+                      </div>
+                    ))}
+                  </section>
+                );
+              });
+            })()}
           </div>
         )}
 
@@ -719,8 +764,10 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         {m.title}
                       </div>
                       <div className="relative h-12">
+                        <span className="rap-tl-today" style={{ left: (2 / 12) * 100 + "%" }} aria-hidden />
                         <div
-                          className="absolute top-3 flex h-6 items-center overflow-hidden rounded px-2 text-xs font-semibold text-white"
+                          title={`${m.title}: ${pct}% · due ${new Date(m.due_date).toLocaleDateString()}`}
+                          className="rap-tl-bar absolute top-3 flex h-6 items-center overflow-hidden rounded px-2 text-xs font-semibold text-white"
                           style={{ left: (left / 12) * 100 + "%", width: (2.5 / 12) * 100 + "%", background: color }}
                         >
                           {pct}%

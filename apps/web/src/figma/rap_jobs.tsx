@@ -771,7 +771,7 @@ export function Profile() {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="bg-slate-100 py-5">
+    <div className="rap-li-profile bg-slate-100 py-5">
       <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
@@ -781,10 +781,10 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
+            <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
-                <div className="rounded-full border-4 border-surface bg-surface">
+                <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
                   <Av name={name} s={152} />
                 </div>
                 <button
@@ -806,7 +806,17 @@ export function Profile() {
                     )}
                   </h1>
                   <p className="text-lg">{p.headline || "Add a headline so people know what you do"}</p>
-                  <p className="mt-1 text-sm text-slate-500">{p.location || "Location not set"}</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {p.location || "Location not set"}
+                    {user?.email && (
+                      <>
+                        {" · "}
+                        <a className="rap-li-contact" href={`mailto:${user.email}`}>
+                          Contact info
+                        </a>
+                      </>
+                    )}
+                  </p>
                   <p className="mt-1 text-sm font-bold" style={{ color: LINK }}>
                     {(conns.data ?? []).length} connections
                   </p>
@@ -823,7 +833,7 @@ export function Profile() {
                   </div>
                 )}
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="rap-li-actions mt-4 flex flex-wrap gap-2">
                 <Btn
                   c="!px-5"
                   onClick={() =>
@@ -892,7 +902,7 @@ export function Profile() {
           <Card c="rounded-lg">
             <div className="flex items-center justify-between">
               <p className="text-xl font-bold">About</p>
-              <button aria-label="Edit about" onClick={startEdit}>
+              <button aria-label="Edit about" onClick={startEdit} className="rap-li-pencil">
                 <Ic n="edit" c="text-slate-500" />
               </button>
             </div>
@@ -956,6 +966,9 @@ export function Profile() {
           <Card c="rounded-lg">
             <div className="flex items-center justify-between">
               <p className="text-xl font-bold">Experience</p>
+              <button aria-label="Edit experience" onClick={startEdit} className="rap-li-pencil">
+                <Ic n="edit" c="text-slate-500" />
+              </button>
             </div>
             {(p.experience || []).map((e: any, i: number) => (
               <div key={i} className="mt-4 flex gap-3">
@@ -995,7 +1008,12 @@ export function Profile() {
             </Card>
           )}
           <Card c="rounded-lg">
-            <p className="text-xl font-bold">Skills</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xl font-bold">Skills</p>
+              <button aria-label="Edit skills" onClick={startEdit} className="rap-li-pencil">
+                <Ic n="edit" c="text-slate-500" />
+              </button>
+            </div>
             {uniqueSkills(p.skills).map((s: string) => (
               <div key={s} className="mt-3 border-b border-slate-100 pb-3">
                 <p className="font-bold">{s}</p>
@@ -1004,6 +1022,16 @@ export function Profile() {
             {!(p.skills || []).length && (
               <p className="mt-2 text-sm text-slate-500">Add skills so we can match you to the right roles.</p>
             )}
+          </Card>
+          <Card c="rounded-lg">
+            <p className="text-xl font-bold">Activity</p>
+            <p className="text-sm font-semibold" style={{ color: LINK }}>
+              {(conns.data ?? []).length} connections
+            </p>
+            <p className="mt-2 text-sm text-slate-600">Posts you share appear in your network’s feed.</p>
+            <Btn sm v="outline" c="mt-3" onClick={() => goRoute("home")}>
+              Start a post
+            </Btn>
           </Card>
           <Card c="rounded-lg">
             <p className="text-xl font-bold">Recommendations</p>

@@ -221,18 +221,24 @@ export function HelpCenter() {
           placeholder="Search help articles"
         />
         <div className="rap-setting-tiles">
-          <button onClick={() => go("settings")}>
-            <Ic n="settings" s={20} />
-            <span>Account preferences</span>
-          </button>
-          <button onClick={() => go("security")}>
-            <Ic n="lock" s={20} />
-            <span>Security and trust</span>
-          </button>
-          <button onClick={() => go("support")}>
-            <Ic n="chat" s={20} />
-            <span>Support tickets</span>
-          </button>
+          {(
+            [
+              ["settings", "settings", "Account preferences", "Name, theme and notifications"],
+              ["security", "lock", "Security and trust", "Sessions, devices and blocking"],
+              ["support", "chat", "Support tickets", "Ask our team and follow replies"],
+            ] as const
+          ).map(([to, icon, label, desc]) => (
+            <button key={to} onClick={() => go(to)}>
+              <span className="rap-fb-chip" aria-hidden>
+                <Ic n={icon} s={18} />
+              </span>
+              <span>
+                {label}
+                <small className="rap-fb-desc">{desc}</small>
+              </span>
+              <Ic n="right" s={16} />
+            </button>
+          ))}
         </div>
       </Card>
       <Card>

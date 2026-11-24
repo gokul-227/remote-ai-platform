@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
+import { Av, Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName } from "./live";
@@ -273,6 +273,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
       `${doc.title}-draft.json`,
     );
   const [presence, setPresence] = useState("Connecting presence…");
+  const [present, setPresent] = useState<string[]>([]);
   const [remoteVersion, setRemoteVersion] = useState(doc.version);
   useEffect(() => {
     let alive = true;
@@ -283,6 +284,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
           setPresence(
             `Active in last 45s: ${data.members.map((m: { name: string }) => m.name || "Member").join(", ")}`,
           );
+          setPresent(data.members.map((m: { name: string }) => m.name || "Member"));
           setRemoteVersion(data.version);
         }
       } catch {
@@ -306,7 +308,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
           A newer revision is available. Download any pending draft, then reopen this file.
         </p>
       )}
-      <div className="rap-editor-bar mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
+      <div className="rap-editor-bar rap-office-head mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
         <Btn
           sm
           v="ghost"
@@ -322,14 +324,17 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         >
           Files
         </Btn>
-        <Ic n={KIND_ICON[doc.kind]} s={18} />
+        <span className={cx("rap-office-kind", `rap-start-${doc.kind.toLowerCase()}`)} aria-hidden>
+          <Ic n={KIND_ICON[doc.kind]} s={18} />
+        </span>
         <label className="sr-only" htmlFor="doc-title">
           Title
         </label>
         <input
           id="doc-title"
           key={editorGeneration}
-          className="min-w-0 flex-1 rounded px-2 py-1 text-lg font-bold hover:bg-slate-50 focus:bg-surface"
+          className="rap-office-title min-w-0 flex-1 rounded px-2 py-1 text-lg font-bold hover:bg-slate-50 focus:bg-surface"
+          title={canEdit ? "Rename" : undefined}
           defaultValue={doc.title}
           readOnly={!canEdit || proposalDirty}
           maxLength={255}
@@ -338,8 +343,18 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         <span className="text-xs text-slate-500" aria-live="polite">
           {status || `Version ${doc.version}`}
         </span>
+        {present.length > 0 && (
+          <span className="rap-presence" aria-label={`${present.length} active now`}>
+            {present.slice(0, 4).map((n, i) => (
+              <span key={n + i} title={n}>
+                <Av name={n} s={28} />
+              </span>
+            ))}
+            {present.length > 4 && <span className="rap-presence-more">+{present.length - 4}</span>}
+          </span>
+        )}
         {canEdit && (
-          <Btn sm disabled={saving || conflict || proposalDirty} onClick={save}>
+          <Btn sm v="ghost" disabled={saving || conflict || proposalDirty} onClick={save}>
             Save
           </Btn>
         )}
@@ -360,7 +375,8 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         {doc.my_role === "OWNER" && (
           <Btn
             sm
-            v={panel === "share" ? "outline" : "ghost"}
+            icon="share"
+            v={panel === "share" ? "outline" : "primary"}
             onClick={() => setPanel(panel === "share" ? "" : "share")}
           >
             Share
