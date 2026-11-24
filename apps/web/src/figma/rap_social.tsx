@@ -1,3 +1,5 @@
+import { CompanyBranding } from "./rap_billing_extras";
+import type { ReactNode } from "react";
 import { MessageCreditNote } from "./rap_billing_extras";
 import { PrivateGroupAccess } from "./PrivateGroupAccess";
 import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
@@ -1280,5 +1282,189 @@ export function Notifications() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Mount alongside the company page's existing Home/About/Jobs content. */
+export function CompanySocialTabs({
+  company,
+  activeTab,
+}: {
+  activeTab?: "Posts" | "Life" | "Insights";
+  company: {
+    id: string;
+    description?: string | null;
+    location?: string | null;
+    industry?: string | null;
+    company_size?: string | null;
+    hiring_status?: string | null;
+    tech_stack?: string[];
+    updated_at?: string;
+  };
+}) {
+  const [selected, setTab] = useState("Life");
+  const tab = activeTab ?? selected;
+  return (
+    <Card c="rounded-lg">
+      <div className="flex flex-wrap gap-2" aria-label="Company updates" hidden={!!activeTab}>
+        {["Posts", "Life", "Insights"].map((t) => (
+          <button
+            key={t}
+            type="button"
+            className="rounded-lg border px-4 py-2"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <section className="mt-4" aria-label={`Company ${tab.toLowerCase()}`}>
+        {tab === "Posts" && (
+          <>
+            <h2>Company posts</h2>
+            <p>Company posts are not available yet. Member posts are not attributed to company pages.</p>
+            <p className="mt-2 text-sm text-slate-500">
+              Post-type filters will be available when company posts support them.
+            </p>
+          </>
+        )}
+        {tab === "Life" && (
+          <>
+            <h2>Life at this company</h2>
+            <p className="mt-2 whitespace-pre-line">
+              {company.description || "This company hasn’t shared its working culture yet."}
+            </p>
+            {company.location && <p className="mt-2">Location: {company.location}</p>}
+            {!!company.tech_stack?.length && <p className="mt-2">Technology: {company.tech_stack.join(", ")}</p>}
+            <CompanyBranding companyId={company.id} />
+          </>
+        )}
+        {tab === "Insights" && (
+          <>
+            <h2>Company profile insights</h2>
+            <p className="mt-2 text-sm text-slate-500">Details shared on this company’s profile.</p>
+            <dl className="mt-3 space-y-2">
+              {[
+                ["Industry", company.industry],
+                ["Company size", company.company_size],
+                ["Hiring status", company.hiring_status?.replaceAll("_", " ")],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="font-semibold">{label}</dt>
+                  <dd>{value || "Not provided"}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-slate-500">
+              Workforce growth and employee activity data are not available.
+            </p>
+          </>
+        )}
+      </section>
+    </Card>
+  );
+}
+
+type CatchUpConnection = {
+  id: string;
+  status: string;
+  sender_id: string;
+  receiver_id: string;
+  updated_at?: string;
+  sender?: { full_name?: string; display_name?: string };
+  receiver?: { full_name?: string; display_name?: string };
+};
+type CatchUpNotification = { id: string; kind: string; title: string; body?: string; created_at: string };
+
+/** Keep the existing network UI as children; private activity loads only on Catch up. */
+export function NetworkCatchUpTabs({ children }: { children: ReactNode }) {
+  const [tab, setTab] = useState("Grow");
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2" aria-label="Network views">
+        {["Grow", "Catch up"].map((t) => (
+          <button
+            key={t}
+            type="button"
+            className="rounded-lg border px-4 py-2"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === "Grow" ? children : <NetworkCatchUp />}
+    </div>
+  );
+}
+
+export function NetworkCatchUp() {
+  const { user } = useAuth();
+  const connections = useApi<CatchUpConnection[]>(user ? "/connections" : null, {
+    status: "ACCEPTED",
+    limit: 200,
+  });
+  const notifications = useApi<CatchUpNotification[]>(user ? "/notifications" : null, { limit: 200 });
+  if (!user)
+    return (
+      <Card>
+        <h2>Catch up with your network</h2>
+        <p>Sign in to see your connection activity.</p>
+        <Btn
+          onClick={() => {
+            sessionStorage.setItem("rap-return-to", "network");
+            go("login");
+          }}
+        >
+          Sign in
+        </Btn>
+      </Card>
+    );
+  const rows = [
+    ...(connections.data ?? [])
+      .filter((c) => c.status === "ACCEPTED" && (c.sender_id === user.id || c.receiver_id === user.id))
+      .map((c) => ({
+        id: `connection-${c.id}`,
+        at: c.updated_at,
+        title: `Connected with ${displayName(c.sender_id === user.id ? c.receiver : c.sender)}`,
+        body: "Connection record last updated",
+      })),
+    ...(notifications.data ?? [])
+      .filter((n) => n.kind.startsWith("connection"))
+      .map((n) => ({
+        id: `notification-${n.id}`,
+        at: n.created_at,
+        title: n.title,
+        body: n.body,
+      })),
+  ]
+    .filter((r) => r.at && Number.isFinite(Date.parse(r.at)))
+    .sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
+  return (
+    <Card>
+      <h2>Catch up with your network</h2>
+      <p className="mt-2 text-sm text-slate-500">
+        Recent connection records and notifications, ordered by their recorded timestamps.
+      </p>
+      {(connections.loading || notifications.loading) && <p role="status">Loading network activity…</p>}
+      {Boolean(connections.error || notifications.error) && (
+        <p role="alert">Some network activity could not be loaded.</p>
+      )}
+      {!connections.loading && !notifications.loading && !connections.error && !notifications.error && !rows.length && (
+        <p className="mt-3">No connection activity to catch up on yet.</p>
+      )}
+      <ul className="mt-3 space-y-3">
+        {rows.map((r) => (
+          <li key={r.id} className="border-t pt-3">
+            <p className="font-semibold">{r.title}</p>
+            {r.body && <p>{r.body}</p>}
+            <time dateTime={r.at}>{new Date(r.at!).toLocaleString()}</time>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-slate-500">Showing up to 200 connection records and 200 recent notifications.</p>
+    </Card>
   );
 }

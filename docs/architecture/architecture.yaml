@@ -118,6 +118,7 @@ components:
     - documents
     - endorsements
     - engineers
+    - events
     - files
     - github
     - groups

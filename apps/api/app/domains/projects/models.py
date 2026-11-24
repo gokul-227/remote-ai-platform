@@ -359,3 +359,63 @@ class Sprint(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class TaskSubItem(Base):
+    __tablename__ = "task_sub_items"
+    __table_args__ = (CheckConstraint("version > 0", name="ck_sub_item_version"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("project_tasks.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(255))
+    completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class ProjectRelease(Base):
+    __tablename__ = "project_releases"
+    __table_args__ = (
+        UniqueConstraint("project_id", "name", name="uq_project_release_name"),
+        CheckConstraint("status IN ('PLANNED', 'RELEASED')", name="ck_release_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    notes: Mapped[str] = mapped_column(Text, default="")
+    target_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="PLANNED")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReleaseTask(Base):
+    __tablename__ = "project_release_tasks"
+
+    release_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("project_releases.id", ondelete="CASCADE"), primary_key=True
+    )
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("project_tasks.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class SprintSnapshot(Base):
+    """Observed scope, not inferred historical completion dates."""
+
+    __tablename__ = "sprint_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sprint_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("project_sprints.id", ondelete="CASCADE"), index=True
+    )
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    total_tasks: Mapped[int] = mapped_column(Integer)
+    remaining_tasks: Mapped[int] = mapped_column(Integer)
+    total_hours: Mapped[float] = mapped_column(Float)
+    remaining_hours: Mapped[float] = mapped_column(Float)
+    unestimated_tasks: Mapped[int] = mapped_column(Integer)
