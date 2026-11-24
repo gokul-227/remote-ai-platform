@@ -7,7 +7,7 @@ import { ChannelSearch } from "./ChannelSearch";
 import { BookmarkManager, BookmarksBar, DownloadsPanel, HistoryPanel, hostOf, useBookmarks } from "./BrowserLibrary";
 import { Composer, MessageText } from "./Composer";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
+import { Ic, Av, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, safeHref, timeAgo, statusOf, displayName, goRoute } from "./live";
@@ -130,7 +130,9 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       .then(() => setInCall(m))
       .catch((e) => setMsg(extractErrorMessage(e, "Request admission before joining.")));
   };
-  const rows = q.data ?? [];
+  // Meetings: Upcoming is the agenda, Past keeps meetings that ended or were cancelled.
+  // Calls: Recent keeps live calls too, so a call that just started stays reachable.
+  const rows = (q.data ?? []).filter((m) => calls || !past || ["ENDED", "CANCELLED"].includes(m.phase));
   return (
     <Page
       title={calls ? "Calls" : "Meetings"}
@@ -163,7 +165,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
             {(
               [
                 [false, "Upcoming"],
-                [true, "Upcoming and previous"],
+                [true, calls ? "Recent" : "Past"],
               ] as const
             ).map(([v, label]) => (
               <button key={label} role="tab" aria-selected={past === v} onClick={() => setPast(v)}>
@@ -221,7 +223,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                 return (
                   <div key={m.id}>
                     {day !== prevDay && <h3 className="mb-2 mt-2 text-sm font-semibold text-slate-500">{day}</h3>}
-                    <Card c="rap-agenda-row">
+                    <Card c={cx("rap-agenda-row", m.phase === "JOINABLE" && "rap-agenda-live")}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="rap-meeting-time" aria-hidden>
                           <b>{new Date(m.starts_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</b>
@@ -233,8 +235,9 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                             <Tag t={PHASE_TONE[m.phase]}>{human(m.phase)}</Tag>
                             {m.provider === "EXTERNAL" && <Tag>External link</Tag>}
                             {m.series_id && (
-                              <Tag>
-                                {human(m.recurrence || "Recurring")} series · {m.recurrence_timezone}
+                              <Tag t="blue">
+                                <Ic n="history" s={12} /> {human(m.recurrence || "Recurring")} series ·{" "}
+                                {m.recurrence_timezone}
                               </Tag>
                             )}
                             {m.audio_only && <Tag>Audio huddle</Tag>}
@@ -269,7 +272,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                         <div className="flex flex-wrap gap-2">
                           {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
                             <Btn sm icon="video" onClick={() => join(m)}>
-                              Join
+                              {mine ? "Start" : "Join"}
                             </Btn>
                           )}
                           {me && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
@@ -1554,12 +1557,20 @@ export function Channels() {
                 key={c.id}
                 onClick={() => setSel(c.id)}
                 aria-pressed={sel === c.id}
-                className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${sel === c.id ? "bg-brand-soft font-semibold" : "hover:bg-slate-100"}`}
+                className={cx(
+                  "rap-chan-row",
+                  c.unread > 0 && !c.muted && "rap-chan-unread",
+                  c.muted && "rap-chan-muted",
+                )}
               >
-                <span>
-                  # {c.name} {c.muted && <span className="text-xs text-slate-400">(muted)</span>}
+                <span className="rap-chan-hash" aria-hidden="true">
+                  #
                 </span>
-                {c.unread > 0 && !c.muted && <Tag t="blue">{c.unread}</Tag>}
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="sr-only"># </span>
+                  {c.name} {c.muted && <span className="text-xs text-slate-400">(muted)</span>}
+                </span>
+                {c.unread > 0 && !c.muted && <span className="rap-chan-badge">{c.unread}</span>}
               </button>
             ))}
           {rows.length > 0 && !rows.some((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())) && (
@@ -1800,117 +1811,119 @@ export function ChannelView({ channel, onRead }: { channel: ChannelRow; onRead: 
               </>
             )}
           </div>
-          <ol className="grid max-h-[50vh] gap-2 overflow-y-auto" aria-live="polite">
+          <ol className="rap-slack-list" aria-live="polite">
             {messages.map((m) => (
-              <li
-                key={m.id}
-                className={`rounded-lg p-2 text-sm ${m.author_id === user?.id ? "bg-brand-soft" : "bg-slate-50"}`}
-              >
-                <p className="text-xs text-slate-500">
-                  <b className="text-slate-700">{m.author_name || "Former member"}</b> · {timeAgo(m.created_at)}
-                </p>
-                {m.deleted ? (
-                  <p className="italic text-slate-400">This message was deleted.</p>
-                ) : editing === m.id ? (
-                  <form
-                    className="mt-1 flex gap-2"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      await msgAction(() => api.patch(`/channels/${channel.id}/messages/${m.id}`, { body: draft }));
-                      setEditing(null);
-                    }}
-                  >
-                    <label className="sr-only" htmlFor={`edit-${m.id}`}>
-                      Edit message
-                    </label>
-                    <input
-                      id={`edit-${m.id}`}
-                      className={inputCls}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                    />
-                    <Btn sm>Save</Btn>
-                    <Btn sm v="ghost" onClick={() => setEditing(null)}>
-                      Cancel
-                    </Btn>
-                  </form>
-                ) : (
-                  <div>
-                    <MessageText text={m.body || ""} />
-                    {m.edited && <span className="text-xs text-slate-400">(edited)</span>}
-                  </div>
-                )}
-                {!m.deleted && (
-                  <MessageAttachments channelId={channel.id} messageId={m.id} attachments={m.attachments} />
-                )}
-                {!m.deleted && (
-                  <div className="mt-1 flex flex-wrap items-center gap-1">
-                    {Object.entries(m.reactions).map(([emoji, n]) => (
-                      <button
-                        key={emoji}
-                        aria-pressed={m.my_reactions.includes(emoji)}
-                        className={`rounded-full border px-2 text-xs ${m.my_reactions.includes(emoji) ? "border-brand bg-surface" : "border-slate-200"}`}
-                        onClick={() =>
-                          msgAction(() =>
-                            m.my_reactions.includes(emoji)
-                              ? api.delete(
-                                  `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(emoji)}`,
-                                )
-                              : api.put(
-                                  `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(emoji)}`,
-                                ),
-                          )
-                        }
-                      >
-                        {emoji} {n}
-                      </button>
-                    ))}
-                    <select
-                      aria-label="Add a reaction"
-                      className="rounded bg-transparent text-xs text-slate-500"
-                      value=""
-                      onChange={(e) =>
-                        e.target.value &&
-                        msgAction(() =>
-                          api.put(
-                            `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(e.target.value)}`,
-                          ),
-                        )
-                      }
+              <li key={m.id} className="rap-slack-msg">
+                <Av name={m.author_name || "Former member"} s={36} />
+                <div className="min-w-0">
+                  <p className="rap-slack-meta">
+                    <b>{m.author_name || "Former member"}</b> · <time>{timeAgo(m.created_at)}</time>
+                  </p>
+                  {m.deleted ? (
+                    <p className="italic text-slate-400">This message was deleted.</p>
+                  ) : editing === m.id ? (
+                    <form
+                      className="mt-1 flex gap-2"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        await msgAction(() => api.patch(`/channels/${channel.id}/messages/${m.id}`, { body: draft }));
+                        setEditing(null);
+                      }}
                     >
-                      <option value="">+ react</option>
-                      {QUICK_EMOJI.map((e) => (
-                        <option key={e} value={e}>
-                          {e}
-                        </option>
+                      <label className="sr-only" htmlFor={`edit-${m.id}`}>
+                        Edit message
+                      </label>
+                      <input
+                        id={`edit-${m.id}`}
+                        className={inputCls}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                      />
+                      <Btn sm>Save</Btn>
+                      <Btn sm v="ghost" onClick={() => setEditing(null)}>
+                        Cancel
+                      </Btn>
+                    </form>
+                  ) : (
+                    <div>
+                      <MessageText text={m.body || ""} />
+                      {m.edited && <span className="text-xs text-slate-400">(edited)</span>}
+                    </div>
+                  )}
+                  {!m.deleted && (
+                    <MessageAttachments channelId={channel.id} messageId={m.id} attachments={m.attachments} />
+                  )}
+                  {!m.deleted && (
+                    <div className="rap-slack-reactions">
+                      {Object.entries(m.reactions).map(([emoji, n]) => (
+                        <button
+                          key={emoji}
+                          aria-pressed={m.my_reactions.includes(emoji)}
+                          className={`rounded-full border px-2 text-xs ${m.my_reactions.includes(emoji) ? "border-brand bg-surface" : "border-slate-200"}`}
+                          onClick={() =>
+                            msgAction(() =>
+                              m.my_reactions.includes(emoji)
+                                ? api.delete(
+                                    `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(emoji)}`,
+                                  )
+                                : api.put(
+                                    `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(emoji)}`,
+                                  ),
+                            )
+                          }
+                        >
+                          {emoji} {n}
+                        </button>
                       ))}
-                    </select>
-                    {m.author_id === user?.id && (
-                      <button
-                        className="text-xs text-slate-500 underline"
-                        onClick={() => {
-                          setDraft(m.body);
-                          setEditing(m.id);
-                        }}
-                      >
-                        edit
-                      </button>
-                    )}
-                    {(m.author_id === user?.id || channel.owner_id === user?.id) && (
-                      <button
-                        className="text-xs text-red-600 underline"
-                        onClick={() => msgAction(() => api.delete(`/channels/${channel.id}/messages/${m.id}`))}
-                      >
-                        delete
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!thread && (
-                  <button className="mt-1 text-xs text-link underline" onClick={() => setThread(m)}>
-                    {m.reply_count ? `${m.reply_count} repl${m.reply_count === 1 ? "y" : "ies"}` : "Reply in thread"}
-                  </button>
-                )}
+                      <span className="rap-msg-actions">
+                        <select
+                          aria-label="Add a reaction"
+                          className="rounded bg-transparent text-xs text-slate-500"
+                          value=""
+                          onChange={(e) =>
+                            e.target.value &&
+                            msgAction(() =>
+                              api.put(
+                                `/channels/${channel.id}/messages/${m.id}/reactions/${encodeURIComponent(e.target.value)}`,
+                              ),
+                            )
+                          }
+                        >
+                          <option value="">+ react</option>
+                          {QUICK_EMOJI.map((e) => (
+                            <option key={e} value={e}>
+                              {e}
+                            </option>
+                          ))}
+                        </select>
+                        {m.author_id === user?.id && (
+                          <button
+                            className="text-xs text-slate-500 underline"
+                            onClick={() => {
+                              setDraft(m.body);
+                              setEditing(m.id);
+                            }}
+                          >
+                            edit
+                          </button>
+                        )}
+                        {(m.author_id === user?.id || channel.owner_id === user?.id) && (
+                          <button
+                            className="text-xs text-red-600 underline"
+                            onClick={() => msgAction(() => api.delete(`/channels/${channel.id}/messages/${m.id}`))}
+                          >
+                            delete
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {!thread && (
+                    <button className="mt-1 text-xs text-link underline" onClick={() => setThread(m)}>
+                      {m.reply_count ? `${m.reply_count} repl${m.reply_count === 1 ? "y" : "ies"}` : "Reply in thread"}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
             {messages.length === 0 && <li className="text-sm text-slate-500">No messages yet.</li>}
