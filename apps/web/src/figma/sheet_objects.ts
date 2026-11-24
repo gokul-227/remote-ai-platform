@@ -1,4 +1,4 @@
-import { colName, parseRef, type Cells } from "./sheet_formula";
+import { colName, parseRef, splitQualified, type Cells } from "./sheet_formula";
 
 /* Charts and pivot tables stored in a sheet document's content
  * (`content.charts`, `content.pivots`), so they share the document's
@@ -32,7 +32,7 @@ export type PivotSpec = {
 const MAX_CELLS = 10000;
 
 export function readRange(raw: string, cols = 52, rows = 5000) {
-  const parts = raw.trim().toUpperCase().split(":");
+  const parts = splitQualified(raw).range.toUpperCase().split(":");
   const a = parseRef(parts[0]),
     b = parseRef(parts[1] ?? parts[0]);
   if (
@@ -172,7 +172,15 @@ function inRange(ref: string, range: string) {
 }
 
 /** Write a pivot into raw cells at its target anchor; returns new cells and the written area. */
-export function placePivot(cells: Cells, values: Cells, spec: PivotSpec, cols = 52, rows = 5000) {
+export function placePivot(
+  cells: Cells,
+  values: Cells,
+  spec: PivotSpec,
+  cols = 52,
+  rows = 5000,
+  /** False when the source is on another tab, so no overlap is possible. */
+  sameSheet = true,
+) {
   const anchor = parseRef(spec.target.trim().toUpperCase().split(":")[0]);
   if (!anchor || anchor.r < 0 || anchor.c < 0) throw new Error("Choose a target cell such as F1.");
   const { table } = buildPivot(values, spec);
@@ -183,7 +191,7 @@ export function placePivot(cells: Cells, values: Cells, spec: PivotSpec, cols = 
     row.forEach((v, c) => {
       if (anchor.c + c >= cols || anchor.r + r >= rows) throw new Error("The pivot table does not fit in the sheet.");
       const ref = `${colName(anchor.c + c)}${anchor.r + r + 1}`;
-      if (inRange(ref, spec.source)) throw new Error("The pivot table would overlap its source range.");
+      if (sameSheet && inRange(ref, spec.source)) throw new Error("The pivot table would overlap its source range.");
       if (next[ref] !== undefined && next[ref] !== "")
         throw new Error(`The pivot table would overwrite ${ref}; choose an empty target.`);
       if (v !== "") next[ref] = v;
@@ -191,4 +199,14 @@ export function placePivot(cells: Cells, values: Cells, spec: PivotSpec, cols = 
     }),
   );
   return { cells: next, area };
+}
+
+/** Field names offered by the PivotTable dropdowns: the source range's non-empty header cells. */
+export function sourceHeaders(values: Cells, range: string): string[] {
+  try {
+    const head = grid(values, range)[0] ?? [];
+    return head.filter((h, i) => h !== "" && head.indexOf(h) === i);
+  } catch {
+    return [];
+  }
 }

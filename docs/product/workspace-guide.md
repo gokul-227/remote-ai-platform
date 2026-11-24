@@ -71,8 +71,15 @@ accepting or rejecting it is separate from ordinary editing. This is revision re
 not character-level simultaneous editing. Presence uses heartbeats and requires the
 presence service; it does not provide live cursors.
 
-Sheets supports saved freeze settings, value validation, duplicate removal, text-to-columns
-and category summaries. Select an ordered, bounded cell range. Duplicate removal and
+Sheets has Excel-style sheet tabs: add, rename (double-click), reorder and delete them; each
+tab keeps its own cells, charts, PivotTables and tools, and formulas can refer to another tab
+(`=Sheet2!A1`, `='My data'!A1:B5`). Renaming a tab updates formulas that name it; deleting one
+turns them into `#REF!`. Spreadsheets saved before tabs existed open as "Sheet1". Insert > Chart
+adds a chart; Insert > PivotTable picks its fields from the source's header row and places the
+table on a new tab (Pivot1, Pivot2, ...) or at a target cell, refreshing as the source changes.
+.xlsx import and export cover every worksheet; exported charts are native Excel charts. Sheets
+also supports saved freeze settings, value validation, duplicate removal and text-to-columns.
+Select an ordered, bounded cell range. Duplicate removal and
 splitting operate on values, reject formulas and protect occupied destinations. Keep a
 version before a bulk operation. Saved sheet tools remain part of the document.
 

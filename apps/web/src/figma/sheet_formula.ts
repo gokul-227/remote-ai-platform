@@ -2,7 +2,8 @@
  * Spreadsheet formula engine for the built-in Sheets app.
  *
  * Supports numbers, text, cell references (A1, $B$2), ranges (A1:C3), + - * / ^ & (concat),
- * comparisons (= <> < <= > >=), parentheses and the functions in FUNCTIONS. A pure
+ * comparisons (= <> < <= > >=), parentheses and the functions in FUNCTIONS. References may name
+ * another tab of the workbook (Sheet2!A1, 'My data'!A1:B3), as in Excel. A pure
  * evaluator: no code is ever executed from cell contents, and cycles return #CYCLE!.
  */
 
@@ -22,6 +23,35 @@ export const colIndex = (name: string): number =>
 export function parseRef(ref: string): { c: number; r: number } | null {
   const m = /^\$?([A-Z]{1,3})\$?(\d{1,6})$/.exec(ref.toUpperCase());
   return m ? { c: colIndex(m[1]), r: Number(m[2]) - 1 } : null;
+}
+
+/** Excel quoting: names that are not plain identifiers (or look like a cell) need 'single quotes'. */
+export const quoteSheet = (name: string): string =>
+  /^[A-Za-z_][A-Za-z0-9_.]*$/.test(name) && !/^[A-Za-z]{1,3}\d+$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
+
+const SHEET_PREFIX = /^('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!/;
+const REF_OR_RANGE = /^\$?[A-Za-z]{1,3}\$?\d{1,6}(:\$?[A-Za-z]{1,3}\$?\d{1,6})?/;
+const unquote = (s: string) => (s.startsWith("'") ? s.slice(1, -1).replace(/''/g, "'") : s);
+
+/** "Sheet2!A1:B3" -> { sheet: "Sheet2", range: "A1:B3" }; unqualified -> sheet null. */
+export function splitQualified(raw: string): { sheet: string | null; range: string } {
+  const t = raw.trim();
+  const m = SHEET_PREFIX.exec(t);
+  return m ? { sheet: unquote(m[1]), range: t.slice(m[0].length) } : { sheet: null, range: t };
+}
+
+/** Rewrite references to a renamed tab inside a formula or range (text in "quotes" is left alone). */
+export function renameSheetRefs(src: string, from: string, to: string): string {
+  return src
+    .split(/("[^"]*")/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(/('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!/g, (m, name: string) =>
+            unquote(name).toUpperCase() === from.toUpperCase() ? `${quoteSheet(to)}!` : m,
+          ),
+    )
+    .join("");
 }
 
 class FormulaError extends Error {
@@ -82,7 +112,7 @@ function truthy(v: Val | undefined): boolean {
   return v !== undefined && v !== "" && v.toUpperCase() !== "FALSE";
 }
 
-type Tok = { t: "num" | "str" | "ref" | "range" | "id" | "op" | "(" | ")" | ","; v: string };
+type Tok = { t: "num" | "str" | "ref" | "range" | "id" | "op" | "(" | ")" | ","; v: string; s?: string };
 
 function tokenize(src: string): Tok[] {
   const out: Tok[] = [];
@@ -98,6 +128,14 @@ function tokenize(src: string): Tok[] {
       if (end < 0) throw new FormulaError("#ERROR!");
       out.push({ t: "str", v: src.slice(i + 1, end) });
       i = end + 1;
+      continue;
+    }
+    const q = SHEET_PREFIX.exec(src.slice(i));
+    if (q) {
+      const qr = REF_OR_RANGE.exec(src.slice(i + q[0].length));
+      if (!qr) throw new FormulaError("#REF!");
+      out.push({ t: qr[1] ? "range" : "ref", v: qr[0].toUpperCase(), s: unquote(q[1]) });
+      i += q[0].length + qr[0].length;
       continue;
     }
     const n = /^\d+(\.\d+)?/.exec(src.slice(i));
@@ -150,48 +188,63 @@ const PREC: Record<string, number> = {
 };
 
 export function evaluateAll(cells: Cells): Record<string, string> {
+  return evaluateBook([{ name: "Sheet1", cells }]).Sheet1;
+}
+
+/** Evaluate every tab of a workbook; results are keyed by tab name, then cell. */
+export function evaluateBook(sheets: { name: string; cells: Cells }[]): Record<string, Record<string, string>> {
+  const byName = new Map(sheets.map((s) => [s.name.toUpperCase(), s]));
   const cache = new Map<string, Val>();
   const visiting = new Set<string>();
+  const keyOf = (sheet: string, ref: string) => `${sheet.toUpperCase()}\u0000${ref}`;
 
-  const cellValue = (ref: string): Val => {
-    if (cache.has(ref)) return cache.get(ref)!;
-    if (visiting.has(ref)) throw new FormulaError("#CYCLE!");
-    const raw = cells[ref] ?? "";
+  const cellValue = (sheet: string, ref: string): Val => {
+    const tab = byName.get(sheet.toUpperCase());
+    if (!tab) throw new FormulaError("#REF!");
+    const key = keyOf(tab.name, ref);
+    if (cache.has(key)) return cache.get(key)!;
+    if (visiting.has(key)) throw new FormulaError("#CYCLE!");
+    const raw = tab.cells[ref] ?? "";
     let v: Val;
     if (raw.startsWith("=")) {
-      visiting.add(ref);
+      visiting.add(key);
       try {
-        v = evalFormula(raw.slice(1));
+        v = evalFormula(raw.slice(1), tab.name);
       } finally {
-        visiting.delete(ref);
+        visiting.delete(key);
       }
     } else if (raw.trim() !== "" && !Number.isNaN(Number(raw))) v = Number(raw);
     else v = raw;
-    cache.set(ref, v);
+    cache.set(key, v);
     return v;
   };
 
-  const rangeValues = (range: string): Val[] => {
+  const rangeValues = (sheet: string, range: string): Val[] => {
     const [a, b] = range.split(":").map(parseRef);
     if (!a || !b) throw new FormulaError("#REF!");
+    if ((Math.abs(a.r - b.r) + 1) * (Math.abs(a.c - b.c) + 1) > 100_000) throw new FormulaError("#RANGE!");
     const vals: Val[] = [];
     for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r); r++)
-      for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++) vals.push(cellValue(`${colName(c)}${r + 1}`));
-    if (vals.length > 100_000) throw new FormulaError("#RANGE!");
+      for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++)
+        vals.push(cellValue(sheet, `${colName(c)}${r + 1}`));
     return vals;
   };
 
-  const evalFormula = (src: string): Val => {
+  const evalFormula = (src: string, sheet: string): Val => {
     const toks = tokenize(src);
     let pos = 0;
     const peek = () => toks[pos];
-    const parseArg = (): Arg => (peek()?.t === "range" ? rangeValues(toks[pos++].v) : parseExpr(0));
+    const parseArg = (): Arg => {
+      if (peek()?.t !== "range") return parseExpr(0);
+      const tok = toks[pos++];
+      return rangeValues(tok.s ?? sheet, tok.v.replace(/\$/g, ""));
+    };
     const parsePrimary = (): Val => {
       const tok = toks[pos++];
       if (!tok) throw new FormulaError("#ERROR!");
       if (tok.t === "num") return Number(tok.v);
       if (tok.t === "str") return tok.v;
-      if (tok.t === "ref") return cellValue(tok.v.replace(/\$/g, ""));
+      if (tok.t === "ref") return cellValue(tok.s ?? sheet, tok.v.replace(/\$/g, ""));
       if (tok.t === "op" && tok.v === "-") return -num(parsePrimary());
       if (tok.t === "op" && tok.v === "+") return num(parsePrimary());
       if (tok.t === "(") {
@@ -232,24 +285,28 @@ export function evaluateAll(cells: Cells): Record<string, string> {
     return v;
   };
 
-  const out: Record<string, string> = {};
-  for (const ref of Object.keys(cells)) {
-    try {
-      const v = cellValue(ref);
-      out[ref] =
-        typeof v === "number"
-          ? String(Number.isInteger(v) ? v : Math.round(v * 1e10) / 1e10)
-          : typeof v === "boolean"
-            ? v
-              ? "TRUE"
-              : "FALSE"
-            : v;
-    } catch (e) {
-      out[ref] = e instanceof FormulaError ? e.code : "#ERROR!";
-      cache.delete(ref);
+  const result: Record<string, Record<string, string>> = {};
+  for (const tab of sheets) {
+    const out: Record<string, string> = {};
+    for (const ref of Object.keys(tab.cells)) {
+      try {
+        const v = cellValue(tab.name, ref);
+        out[ref] =
+          typeof v === "number"
+            ? String(Number.isInteger(v) ? v : Math.round(v * 1e10) / 1e10)
+            : typeof v === "boolean"
+              ? v
+                ? "TRUE"
+                : "FALSE"
+              : v;
+      } catch (e) {
+        out[ref] = e instanceof FormulaError ? e.code : "#ERROR!";
+        cache.delete(keyOf(tab.name, ref));
+      }
     }
+    result[tab.name] = out;
   }
-  return out;
+  return result;
 }
 
 function apply(op: string, a: Val, b: Val): Val {

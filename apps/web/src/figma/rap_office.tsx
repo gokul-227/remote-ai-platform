@@ -5,9 +5,25 @@ import { Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName } from "./live";
-import { colName, colIndex, parseRef, evaluateAll, type Cells } from "./sheet_formula";
+import { colName, colIndex, parseRef, quoteSheet, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
-import { placePivot, readRange, type ChartSpec, type PivotSpec } from "./sheet_objects";
+import { readRange, sourceHeaders, type ChartSpec, type PivotSpec } from "./sheet_objects";
+import {
+  addSheet,
+  bookValues,
+  deleteSheet,
+  moveSheet,
+  nextSheetName,
+  readBook,
+  refreshPivots,
+  renameSheet,
+  resolveRange,
+  writeBook,
+  type Book,
+  type SheetRule,
+  type SheetTab,
+} from "./sheet_book";
+import { exportWorkbook, importWorkbook } from "./sheet_xlsx";
 import { ChartForm, PivotForm, SheetChart } from "./sheet_objects_view";
 
 /* Built-in Docs, Sheets and Slides. Content is saved to the API with the
@@ -1022,22 +1038,6 @@ export function sheetOperation(
   return next;
 }
 
-export function summarizeSheet(cells: Cells, range: string) {
-  const { a, b } = officeRange(range);
-  if (b.c !== a.c + 1) throw new Error("Choose two columns: category and numeric value, without headers.");
-  const result = new Map<string, number>();
-  for (let r = a.r; r <= b.r; r++) {
-    const label = cells[`${colName(a.c)}${r + 1}`] ?? "";
-    const raw = cells[`${colName(b.c)}${r + 1}`] ?? "";
-    if (!label && !raw) continue;
-    const value = Number(raw);
-    if (!raw.trim() || !Number.isFinite(value)) throw new Error(`Row ${r + 1} needs a numeric value.`);
-    result.set(label, (result.get(label) ?? 0) + value);
-  }
-  return Array.from(result, ([label, value]) => ({ label, value }));
-}
-
-type SheetRule = { range: string; kind: "number" | "list"; options: string };
 export function validateSheet(cells: Cells, rules: SheetRule[]) {
   for (const rule of rules) {
     const { a, b } = officeRange(rule.range);
@@ -1062,59 +1062,56 @@ export function validateSheet(cells: Cells, rules: SheetRule[]) {
 const ROWS_SHOWN = 60;
 
 function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolean; onChange: (c: any) => void }) {
-  const [cells, setCells] = useState<Cells>(() => ({ ...(doc.content?.cells ?? {}) }));
-  const cols = Math.min(Number(doc.content?.cols ?? 26), 52);
-  const [rows, setRows] = useState(Math.max(ROWS_SHOWN, Number(doc.content?.rows ?? 100)));
+  const [book, setBook] = useState<Book>(() => {
+    const b = readBook(doc.content);
+    return { ...b, sheets: b.sheets.map((s) => ({ ...s, rows: Math.max(ROWS_SHOWN, s.rows) })) };
+  });
+  const [activeId, setActiveId] = useState(() => book.sheets[0].id);
+  const tab = book.sheets.find((s) => s.id === activeId) ?? book.sheets[0];
+  const cells = tab.cells;
+  const rows = tab.rows;
+  const cols = book.cols;
   const [sel, setSel] = useState("A1");
-  const [settings, setSettings] = useState<any>(() => ({ ...doc.content }));
   const [range, setRange] = useState("A1:B10");
   const [delimiter, setDelimiter] = useState(",");
   const [ruleKind, setRuleKind] = useState<"number" | "list">("number");
   const [options, setOptions] = useState("");
   const [error, setError] = useState("");
   const [inserting, setInserting] = useState<"" | "chart" | "pivot">("");
-  const persist = (input: Cells, base = settings, count = rows) => {
-    if (!editable) return;
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const fail = (e: unknown) => setError((e as Error).message);
+  /** Refresh pivots, validate, then keep and report the new workbook. Returns false on error. */
+  const commit = (input: Book, active = tab.id) => {
+    if (!editable) return false;
     try {
-      // Pivot tables refresh on every change so they track their source.
-      let next = input;
-      let config = base;
-      if ((base.pivots ?? []).length) {
-        const pivots: PivotSpec[] = [];
-        for (const p of base.pivots as PivotSpec[]) {
-          const placed = placePivot(next, evaluateAll(next), p, cols, count);
-          next = placed.cells;
-          pivots.push({ ...p, area: placed.area });
-        }
-        config = { ...base, pivots };
-      }
-      validateSheet(evaluateAll(next), config.validation ?? []);
-      setCells(next);
-      setSettings(config);
-      setRows(count);
-      onChange({ ...config, cells: next, cols, rows: count });
+      const next = refreshPivots(input);
+      const all = bookValues(next);
+      for (const s of next.sheets) validateSheet(all[s.name] ?? {}, s.validation ?? []);
+      setBook(next);
+      setActiveId(active);
+      onChange(writeBook(next));
       setError("");
+      return true;
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
+      return false;
     }
   };
+  /** Update the active tab. */
+  const persist = (nextCells: Cells, patch: Partial<SheetTab> = {}) =>
+    commit({
+      ...book,
+      sheets: book.sheets.map((s) => (s.id === tab.id ? { ...s, ...patch, cells: nextCells } : s)),
+    });
   const operate = (operation: "duplicates" | "split") => {
     try {
       persist(sheetOperation(cells, range, operation, delimiter, cols, rows));
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   };
-  const visual = (kind: "chart" | "pivot") => {
-    try {
-      officeRange(range, cols, rows);
-      summarizeSheet(evaluateAll(cells), range);
-      persist(cells, { ...settings, [kind]: range });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-  const values = useMemo(() => evaluateAll(cells), [cells]);
+  const allValues = useMemo(() => bookValues(book), [book]);
+  const values = allValues[tab.name] ?? {};
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (ref: string, raw: string) => {
     if (!editable) return;
@@ -1130,33 +1127,39 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
     setSel(`${colName(c)}${r}`);
   };
   const exportXlsx = async () => {
-    const ExcelJS = (await import("exceljs")).default;
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Sheet1");
-    for (const [ref, raw] of Object.entries(cells)) {
-      const cell = ws.getCell(ref);
-      if (raw.startsWith("="))
-        cell.value = { formula: raw.slice(1), result: Number(values[ref]) || values[ref] } as any;
-      else cell.value = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+    try {
+      const bytes = await exportWorkbook(book, allValues);
+      download(new Blob([bytes as BlobPart]), `${doc.title}.xlsx`);
+    } catch (e) {
+      fail(e);
     }
-    download(new Blob([await wb.xlsx.writeBuffer()]), `${doc.title}.xlsx`);
   };
   const importXlsx = async (file: File) => {
     if (!editable) return;
-    const ExcelJS = (await import("exceljs")).default;
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(await file.arrayBuffer());
-    const ws = wb.worksheets[0];
-    const next: Cells = {};
-    ws?.eachRow((row, r) =>
-      row.eachCell((cell, c) => {
-        if (c > cols || r > 5000) return;
-        const v: any = cell.value;
-        next[`${colName(c - 1)}${r}`] =
-          v && typeof v === "object" && "formula" in v ? `=${v.formula}` : String(v?.text ?? v?.result ?? v ?? "");
-      }),
-    );
-    persist(next, settings, Math.min(5000, Math.max(rows, ws?.rowCount ?? rows)));
+    try {
+      const sheets = await importWorkbook(await file.arrayBuffer(), cols);
+      if (!sheets.length) throw new Error("The workbook has no worksheets.");
+      commit({ ...book, sheets }, sheets[0].id);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const tabAction = (fn: () => { book: Book; active?: string }) => {
+    try {
+      const r = fn();
+      return commit(r.book, r.active ?? tab.id);
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  };
+  const headersFor = (source: string) => {
+    try {
+      const src = resolveRange(book, allValues, tab, source);
+      return sourceHeaders(src.values, src.range);
+    } catch {
+      return [];
+    }
   };
   return (
     <Card p={false}>
@@ -1168,7 +1171,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
         <input
           id="formula-bar"
           className={cx(inputCls, "flex-1 font-mono")}
-          placeholder="Value or =SUM(A1:A5)"
+          placeholder="Value, =SUM(A1:A5) or =Sheet2!A1"
           value={cells[sel] ?? ""}
           readOnly={!editable}
           onChange={(e) => set(sel, e.target.value)}
@@ -1213,11 +1216,11 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           onCancel={() => setInserting("")}
           onInsert={(chart: ChartSpec) => {
             try {
-              readRange(chart.range, cols, rows);
-              persist(cells, { ...settings, charts: [...(settings.charts ?? []), chart] });
-              setInserting("");
+              const src = resolveRange(book, allValues, tab, chart.range);
+              readRange(src.range, cols, src.sheet.rows);
+              if (persist(cells, { charts: [...(tab.charts ?? []), chart] })) setInserting("");
             } catch (e) {
-              setError((e as Error).message);
+              fail(e);
             }
           }}
         />
@@ -1225,17 +1228,35 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
       {inserting === "pivot" && (
         <PivotForm
           range={range}
+          newSheetName={nextSheetName(book.sheets, "Pivot")}
+          headersFor={headersFor}
           onCancel={() => setInserting("")}
-          onInsert={(pivot: PivotSpec) => {
+          onInsert={(pivot: PivotSpec, placement: "new" | "range") => {
             try {
-              readRange(pivot.source, cols, rows);
+              const src = resolveRange(book, allValues, tab, pivot.source);
+              readRange(src.range, cols, src.sheet.rows);
               if (!pivot.rows.trim() || !pivot.values.trim())
                 throw new Error("Choose a rows field and a values field.");
-              placePivot(cells, evaluateAll(cells), pivot, cols, rows);
-              persist(cells, { ...settings, pivots: [...(settings.pivots ?? []), pivot] });
-              setInserting("");
+              // Qualify the source so the pivot keeps reading this tab wherever it is placed.
+              const spec = { ...pivot, source: `${quoteSheet(src.sheet.name)}!${src.range.toUpperCase()}` };
+              const ok =
+                placement === "new"
+                  ? tabAction(() => {
+                      const added = addSheet(book, nextSheetName(book.sheets, "Pivot"));
+                      return {
+                        book: {
+                          ...added.book,
+                          sheets: added.book.sheets.map((s) =>
+                            s.id === added.id ? { ...s, rows: ROWS_SHOWN, pivots: [{ ...spec, target: "A1" }] } : s,
+                          ),
+                        },
+                        active: added.id,
+                      };
+                    })
+                  : persist(cells, { pivots: [...(tab.pivots ?? []), spec] });
+              if (ok) setInserting("");
             } catch (e) {
-              setError((e as Error).message);
+              fail(e);
             }
           }}
         />
@@ -1244,15 +1265,11 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
         <Field label="Range">
           <input className={inputCls} value={range} onChange={(e) => setRange(e.target.value)} />
         </Field>
-        <Btn sm disabled={!editable} onClick={() => persist(cells, { ...settings, freezeRow: !settings.freezeRow })}>
-          {settings.freezeRow ? "Unfreeze first row" : "Freeze first row"}
+        <Btn sm disabled={!editable} onClick={() => persist(cells, { freezeRow: !tab.freezeRow })}>
+          {tab.freezeRow ? "Unfreeze first row" : "Freeze first row"}
         </Btn>
-        <Btn
-          sm
-          disabled={!editable}
-          onClick={() => persist(cells, { ...settings, freezeColumn: !settings.freezeColumn })}
-        >
-          {settings.freezeColumn ? "Unfreeze first column" : "Freeze first column"}
+        <Btn sm disabled={!editable} onClick={() => persist(cells, { freezeColumn: !tab.freezeColumn })}>
+          {tab.freezeColumn ? "Unfreeze first column" : "Freeze first column"}
         </Btn>
         <Btn sm disabled={!editable} onClick={() => operate("duplicates")}>
           Remove duplicate rows in range
@@ -1283,39 +1300,25 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
             try {
               officeRange(range, cols, rows);
               if (ruleKind === "list" && !options.trim()) throw new Error("Enter allowed values.");
-              persist(cells, {
-                ...settings,
-                validation: [...(settings.validation ?? []), { range, kind: ruleKind, options }],
-              });
+              persist(cells, { validation: [...(tab.validation ?? []), { range, kind: ruleKind, options }] });
             } catch (e) {
-              setError((e as Error).message);
+              fail(e);
             }
           }}
         >
           Apply validation
         </Btn>
-        <Btn sm disabled={!editable} onClick={() => visual("chart")}>
-          Chart category sums
-        </Btn>
-        <Btn sm disabled={!editable} onClick={() => visual("pivot")}>
-          Pivot category sums
-        </Btn>
         <p className="w-full text-xs text-slate-500">
-          Charts/pivots use two columns without headers. Duplicate removal compacts only the selected range; other cells
-          stay in place. Splitting uses a literal delimiter, without CSV quoting.
+          Duplicate removal compacts only the selected range; other cells stay in place. Splitting uses a literal
+          delimiter, without CSV quoting.
         </p>
-        {(settings.validation ?? []).map((rule: SheetRule, n: number) => (
+        {(tab.validation ?? []).map((rule: SheetRule, n: number) => (
           <span key={n} className="text-xs">
             {rule.range}: {rule.kind} {rule.options}
             <button
               disabled={!editable}
               className="ml-2 text-link underline"
-              onClick={() =>
-                persist(cells, {
-                  ...settings,
-                  validation: settings.validation.filter((_: SheetRule, k: number) => k !== n),
-                })
-              }
+              onClick={() => persist(cells, { validation: (tab.validation ?? []).filter((_, k) => k !== n) })}
             >
               Remove rule
             </button>
@@ -1323,31 +1326,28 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
         ))}
       </section>
       {error && <Notice text={error} onDismiss={() => setError("")} />}
-      {(["chart", "pivot"] as const).map(
-        (kind) =>
-          settings[kind] && (
-            <SheetSummary
-              key={kind}
-              kind={kind}
-              range={settings[kind]}
-              cells={values}
-              editable={editable}
-              onRemove={() => persist(cells, { ...settings, [kind]: undefined })}
-            />
-          ),
-      )}
-      {((settings.charts ?? []) as ChartSpec[]).map((chart) => (
-        <SheetChart
-          key={chart.id}
-          spec={chart}
-          values={values}
-          editable={editable}
-          onRemove={() =>
-            persist(cells, { ...settings, charts: settings.charts.filter((c: ChartSpec) => c.id !== chart.id) })
-          }
-        />
-      ))}
-      {((settings.pivots ?? []) as PivotSpec[]).map((p) => (
+      {(tab.charts ?? []).map((chart) => {
+        let chartValues: Cells = {},
+          chartRange = chart.range;
+        try {
+          const src = resolveRange(book, allValues, tab, chart.range);
+          chartValues = src.values;
+          chartRange = src.range;
+        } catch {
+          // SheetChart reports the empty range.
+        }
+        return (
+          <SheetChart
+            key={chart.id}
+            spec={{ ...chart, range: chartRange }}
+            label={chart.range}
+            values={chartValues}
+            editable={editable}
+            onRemove={() => persist(cells, { charts: (tab.charts ?? []).filter((c) => c.id !== chart.id) })}
+          />
+        );
+      })}
+      {(tab.pivots ?? []).map((p) => (
         <p key={p.id} className="border-b border-slate-200 px-3 py-1 text-xs">
           PivotTable at {p.target.toUpperCase()} from {p.source}: {p.agg} of {p.values} by {p.rows}
           {p.columns && ` and ${p.columns}`}
@@ -1357,7 +1357,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
               onClick={() => {
                 const next = { ...cells };
                 for (const ref of p.area ?? []) delete next[ref];
-                persist(next, { ...settings, pivots: settings.pivots.filter((x: PivotSpec) => x.id !== p.id) });
+                persist(next, { pivots: (tab.pivots ?? []).filter((x) => x.id !== p.id) });
               }}
             >
               Remove PivotTable
@@ -1365,7 +1365,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           )}
         </p>
       ))}
-      <div className="max-h-[65vh] overflow-auto" role="grid" aria-label="Spreadsheet">
+      <div className="max-h-[65vh] overflow-auto" role="grid" aria-label={`Spreadsheet ${tab.name}`}>
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
@@ -1394,8 +1394,8 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
                     <td
                       key={ref}
                       style={{
-                        ...(settings.freezeRow && r === 0 ? { position: "sticky", top: 28, zIndex: 2 } : {}),
-                        ...(settings.freezeColumn && c === 0 ? { position: "sticky", left: 40, zIndex: 3 } : {}),
+                        ...(tab.freezeRow && r === 0 ? { position: "sticky", top: 28, zIndex: 2 } : {}),
+                        ...(tab.freezeColumn && c === 0 ? { position: "sticky", left: 40, zIndex: 3 } : {}),
                       }}
                       role="gridcell"
                       aria-selected={sel === ref}
@@ -1424,12 +1424,45 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           </tbody>
         </table>
       </div>
+      <SheetTabs
+        book={book}
+        activeId={tab.id}
+        editable={editable}
+        renaming={renaming}
+        setRenaming={setRenaming}
+        onSelect={(id) => {
+          setActiveId(id);
+          setSel("A1");
+        }}
+        onAdd={() =>
+          tabAction(() => {
+            const added = addSheet(book);
+            return {
+              book: {
+                ...added.book,
+                sheets: added.book.sheets.map((s) => (s.id === added.id ? { ...s, rows: ROWS_SHOWN } : s)),
+              },
+              active: added.id,
+            };
+          })
+        }
+        onRename={(id, name) => tabAction(() => ({ book: renameSheet(book, id, name) }))}
+        onDelete={(id) => {
+          const i = book.sheets.findIndex((s) => s.id === id);
+          tabAction(() => {
+            const next = deleteSheet(book, id);
+            return { book: next, active: id === tab.id ? next.sheets[Math.max(0, i - 1)].id : tab.id };
+          });
+        }}
+        onMove={(id, delta) => tabAction(() => ({ book: moveSheet(book, id, delta) }))}
+      />
       <div className="flex items-center justify-between border-t border-slate-200 p-2 text-xs text-slate-500">
         <span>
-          Functions: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR, NOT, CONCAT, LEN, UPPER, LOWER
+          Functions: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR, NOT, CONCAT, LEN, UPPER, LOWER.
+          Refer to another sheet with Sheet2!A1.
         </span>
         {editable && (
-          <button className="text-link underline" onClick={() => persist(cells, settings, Math.min(rows + 50, 5000))}>
+          <button className="text-link underline" onClick={() => persist(cells, { rows: Math.min(rows + 50, 5000) })}>
             Add 50 rows
           </button>
         )}
@@ -1438,63 +1471,110 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
   );
 }
 
-function SheetSummary({
-  kind,
-  range,
-  cells,
+/** Excel-style sheet tabs: select, add, rename (double-click or button), delete and reorder. */
+function SheetTabs({
+  book,
+  activeId,
   editable,
-  onRemove,
+  renaming,
+  setRenaming,
+  onSelect,
+  onAdd,
+  onRename,
+  onDelete,
+  onMove,
 }: {
-  kind: "chart" | "pivot";
-  range: string;
-  cells: Cells;
+  book: Book;
+  activeId: string;
   editable: boolean;
-  onRemove: () => void;
+  renaming: string | null;
+  setRenaming: (v: string | null) => void;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+  onRename: (id: string, name: string) => boolean;
+  onDelete: (id: string) => void;
+  onMove: (id: string, delta: number) => void;
 }) {
-  let data: { label: string; value: number }[] = [],
-    error = "";
-  try {
-    data = summarizeSheet(cells, range);
-  } catch (e) {
-    error = (e as Error).message;
-  }
-  const max = Math.max(1, ...data.map((x) => Math.abs(x.value)));
+  const [draft, setDraft] = useState("");
+  const active = book.sheets.find((s) => s.id === activeId)!;
+  const index = book.sheets.indexOf(active);
+  const startRename = () => {
+    if (!editable) return;
+    setDraft(active.name);
+    setRenaming(active.id);
+  };
+  const finish = () => {
+    if (renaming && (draft.trim() === active.name || onRename(renaming, draft))) setRenaming(null);
+  };
   return (
-    <section aria-label={`${kind} ${range}`} className="border-b border-slate-200 p-3">
-      <b>
-        {kind === "chart" ? "Category sum chart" : "Pivot: sum by category"} · {range}
-      </b>
+    <div className="flex flex-wrap items-center gap-1 border-t border-slate-200 bg-slate-50 px-2 py-1">
+      <div role="tablist" aria-label="Sheets" className="flex flex-wrap items-center gap-1">
+        {book.sheets.map((s) =>
+          renaming === s.id ? (
+            <input
+              key={s.id}
+              autoFocus
+              aria-label="Sheet name"
+              className={cx(inputCls, "w-32 py-0.5 text-xs")}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={finish}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") finish();
+                else if (e.key === "Escape") setRenaming(null);
+              }}
+            />
+          ) : (
+            <button
+              key={s.id}
+              role="tab"
+              aria-selected={s.id === activeId}
+              className={cx(
+                "rounded-b border border-t-0 border-slate-200 px-3 py-0.5 text-xs",
+                s.id === activeId ? "bg-surface font-semibold text-brand" : "text-slate-600",
+              )}
+              onClick={() => onSelect(s.id)}
+              onDoubleClick={() => s.id === activeId && startRename()}
+            >
+              {s.name}
+            </button>
+          ),
+        )}
+      </div>
       {editable && (
-        <button className="ml-3 text-xs text-link underline" onClick={onRemove}>
-          Remove {kind}
-        </button>
+        <>
+          <button className="px-2 text-sm text-link" aria-label="Add sheet" title="Add sheet" onClick={onAdd}>
+            +
+          </button>
+          <span className="ml-auto flex items-center gap-2 text-xs">
+            <button className="text-link underline" onClick={startRename}>
+              Rename sheet
+            </button>
+            <button
+              className="text-link underline disabled:opacity-40"
+              disabled={index === 0}
+              onClick={() => onMove(activeId, -1)}
+            >
+              Move sheet left
+            </button>
+            <button
+              className="text-link underline disabled:opacity-40"
+              disabled={index === book.sheets.length - 1}
+              onClick={() => onMove(activeId, 1)}
+            >
+              Move sheet right
+            </button>
+            <button
+              className="text-link underline disabled:opacity-40"
+              disabled={book.sheets.length <= 1}
+              onClick={() => onDelete(activeId)}
+            >
+              Delete sheet
+            </button>
+          </span>
+        </>
       )}
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <th className="text-left">Category</th>
-              <th className="text-left">Sum</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((x) => (
-              <tr key={x.label}>
-                <td>{x.label || "(blank)"}</td>
-                <td>
-                  {x.value}
-                  {kind === "chart" && (
-                    <div className="h-3 bg-brand" style={{ width: `${(Math.abs(x.value) / max) * 100}%` }} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+    </div>
   );
 }
 

@@ -178,11 +178,14 @@ export function ChartSvg({ spec, data }: { spec: ChartSpec; data: ChartData }) {
 
 export function SheetChart({
   spec,
+  label = spec.range,
   values,
   editable,
   onRemove,
 }: {
   spec: ChartSpec;
+  /** Range as the user wrote it (may name another sheet); `spec.range` is local to `values`. */
+  label?: string;
   values: Cells;
   editable: boolean;
   onRemove: () => void;
@@ -196,11 +199,11 @@ export function SheetChart({
   }
   const keys = spec.type === "pie" ? (data?.categories ?? []) : (data?.series.map((s) => s.name) ?? []);
   return (
-    <figure aria-label={`Chart ${spec.title || spec.type} ${spec.range}`} className="m-0 border-b border-slate-200 p-3">
+    <figure aria-label={`Chart ${spec.title || spec.type} ${label}`} className="m-0 border-b border-slate-200 p-3">
       <figcaption className="flex items-center gap-3">
         <b>{spec.title || "Untitled chart"}</b>
         <span className="text-xs text-slate-500">
-          {spec.type} · {spec.range}
+          {spec.type} · {label}
         </span>
         {editable && (
           <button className="text-xs text-link underline" onClick={onRemove}>
@@ -294,11 +297,17 @@ export function ChartForm({
 
 export function PivotForm({
   range,
+  newSheetName,
+  headersFor,
   onInsert,
   onCancel,
 }: {
   range: string;
-  onInsert: (p: PivotSpec) => void;
+  /** Name the new tab will get, e.g. "Pivot1". */
+  newSheetName: string;
+  /** Header row of a source range: the fields the dropdowns offer. */
+  headersFor: (source: string) => string[];
+  onInsert: (p: PivotSpec, placement: "new" | "range") => void;
   onCancel: () => void;
 }) {
   const [p, setP] = useState<PivotSpec>({
@@ -310,18 +319,34 @@ export function PivotForm({
     agg: "sum",
     target: "",
   });
+  const [placement, setPlacement] = useState<"new" | "range">("new");
+  const headers = headersFor(p.source);
   const up = (x: Partial<PivotSpec>) => setP({ ...p, ...x });
-  const text = (key: "source" | "rows" | "columns" | "values" | "target", label: string) => (
+  const pick = (key: "rows" | "columns" | "values", label: string, optional = false) => (
     <Field label={label}>
-      <input className={inputCls} value={p[key]} onChange={(e) => up({ [key]: e.target.value })} />
+      <select
+        className={inputCls}
+        value={headers.includes(p[key]) ? p[key] : ""}
+        disabled={!headers.length}
+        onChange={(e) => up({ [key]: e.target.value })}
+      >
+        <option value="">{optional ? "(none)" : "Choose a field"}</option>
+        {headers.map((h) => (
+          <option key={h} value={h}>
+            {h}
+          </option>
+        ))}
+      </select>
     </Field>
   );
   return (
     <section aria-label="Insert PivotTable" className="flex flex-wrap items-end gap-2 border-b border-slate-200 p-2">
-      {text("source", "Source range")}
-      {text("rows", "Rows field")}
-      {text("columns", "Columns field (optional)")}
-      {text("values", "Values field")}
+      <Field label="Source range">
+        <input className={inputCls} value={p.source} onChange={(e) => up({ source: e.target.value })} />
+      </Field>
+      {pick("rows", "Rows field")}
+      {pick("columns", "Columns field (optional)", true)}
+      {pick("values", "Values field")}
       <Field label="Summarize by">
         <select className={inputCls} value={p.agg} onChange={(e) => up({ agg: e.target.value as Aggregate })}>
           {AGGREGATES.map((a) => (
@@ -331,15 +356,44 @@ export function PivotForm({
           ))}
         </select>
       </Field>
-      {text("target", "Target cell")}
-      <Btn sm onClick={() => onInsert(p)}>
+      <Field label="Place PivotTable">
+        <select
+          className={inputCls}
+          value={placement}
+          onChange={(e) => setPlacement(e.target.value as "new" | "range")}
+        >
+          <option value="new">New sheet ({newSheetName})</option>
+          <option value="range">Target cell on this sheet</option>
+        </select>
+      </Field>
+      {placement === "range" && (
+        <Field label="Target cell">
+          <input className={inputCls} value={p.target} onChange={(e) => up({ target: e.target.value })} />
+        </Field>
+      )}
+      <Btn
+        sm
+        onClick={() =>
+          onInsert(
+            {
+              ...p,
+              rows: headers.includes(p.rows) ? p.rows : "",
+              columns: headers.includes(p.columns) ? p.columns : "",
+              values: headers.includes(p.values) ? p.values : "",
+            },
+            placement,
+          )
+        }
+      >
         Insert PivotTable
       </Btn>
       <Btn sm v="ghost" onClick={onCancel}>
         Cancel
       </Btn>
       <p className="w-full text-xs text-slate-500">
-        Fields are header names from the source&apos;s first row. The table refreshes whenever source cells change.
+        {headers.length
+          ? "Fields come from the source's header row. The table refreshes whenever source cells change."
+          : "Enter a source range whose first row holds the field names (it may name another sheet, e.g. Sheet2!A1:C20)."}
       </p>
     </section>
   );
