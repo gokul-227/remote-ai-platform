@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({
   default: { get: (...a: unknown[]) => get(...a), post: vi.fn() },
@@ -9,6 +9,10 @@ vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "A
 import { Home } from "./rap_start";
 
 describe("Home overview", () => {
+  beforeEach(() => {
+    get.mockReset();
+    localStorage.clear();
+  });
   it("greets a new member with a checklist, empty-state CTAs and every area", async () => {
     get.mockImplementation((path: string) =>
       path === "/engineers/me"
@@ -26,5 +30,23 @@ describe("Home overview", () => {
     for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
       expect(screen.getByRole("heading", { level: 3, name: area })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hiring dashboard" })).toBeInTheDocument();
+  });
+  it("uses the Files sort contract and counts joined communities in setup progress", async () => {
+    get.mockImplementation((path: string) =>
+      path === "/engineers/me"
+        ? Promise.reject({ response: { status: 404 } })
+        : Promise.resolve({
+            data: path === "/groups/me/joined" ? { groups: [{ id: "community", name: "Team" }] } : [],
+            headers: {},
+          }),
+    );
+    render(<Home />);
+    const list = await screen.findByRole("list", { name: "Getting started" });
+    expect(within(list).getByRole("button", { name: "Join a community" })).toHaveClass("line-through");
+    expect(screen.getByRole("progressbar", { name: "Getting started progress" })).toHaveAttribute("value", "1");
+    expect(get).toHaveBeenCalledWith(
+      "/files",
+      expect.objectContaining({ params: { view: "recent", sort: "updated" } }),
+    );
   });
 });

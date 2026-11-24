@@ -50,7 +50,7 @@ function Tile({
   children: ReactNode;
 }) {
   return (
-    <Card c="flex flex-col rounded-xl">
+    <Card c="flex min-w-0 flex-col rounded-lg">
       <div className="mb-2 flex items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n={icon} s={16} />
@@ -78,8 +78,8 @@ export function Home() {
   const convs = useApi<Conv[]>(user ? "/conversations" : null);
   const recs = useApi<Rec[]>(profile.data ? "/matching/recommendations" : null, { limit: 3 });
   const projects = useApi<Named[]>(user ? "/projects" : null);
-  const files = useApi<Named[]>(user ? "/files" : null, { view: "recent", sort: "modified" });
-  const groups = useApi<Named[]>(user ? "/groups/me/joined" : null);
+  const files = useApi<Named[]>(user ? "/files" : null, { view: "recent", sort: "updated" });
+  const groups = useApi<{ groups: Named[] }>(user ? "/groups/me/joined" : null);
   const meetings = useApi<Named[]>(user ? "/meetings" : null);
   const saved = useApi<unknown[]>(user ? "/saved-jobs" : null, { limit: 100 });
   const [hidden, setHidden] = useState(() => read(HIDE_KEY));
@@ -95,7 +95,7 @@ export function Home() {
     [!!profile.data, "Create your professional profile", "onboarding"],
     [(saved.data ?? []).length > 0, "Save a job you like", "jobs"],
     [all.length > 0, "Connect with someone", "suggestions"],
-    [(groups.data ?? []).length > 0, "Join a community", "groups"],
+    [(groups.data?.groups ?? []).length > 0, "Join a community", "groups"],
     [(projects.data ?? []).length > 0, "Start a project board", "projects"],
     [(files.data ?? []).length > 0, "Upload or create a file", "files"],
     [
@@ -114,15 +114,20 @@ export function Home() {
   const upcoming = (meetings.data ?? []).filter((m) => m.starts_at && new Date(m.starts_at) > new Date()).slice(0, 2);
 
   return (
-    <div className="bg-slate-100 py-6">
-      <div className="mx-auto max-w-[1100px] px-4">
-        <header className="mb-4">
-          <h1 className="text-2xl font-bold text-slate-900">{first ? `Welcome, ${first}` : "Welcome"}</h1>
-          <p className="text-sm text-slate-500">Your jobs, conversations, network and work in one place.</p>
+    <div className="v2-page">
+      <div className="min-w-0">
+        <header className="v2-page-head mb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">{first ? `Welcome, ${first}` : "Welcome"}</h1>
+            <p className="text-sm text-slate-500">Your jobs, conversations, network and work in one place.</p>
+          </div>
+          <Btn icon="plus" onClick={() => goRoute("projects")}>
+            Start a project
+          </Btn>
         </header>
 
         {showChecklist && (
-          <Card c="mb-4 rounded-xl">
+          <Card c="mb-4 rounded-lg">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold">Get started</h2>
@@ -142,6 +147,12 @@ export function Home() {
                 Hide
               </Btn>
             </div>
+            <progress
+              aria-label="Getting started progress"
+              value={done}
+              max={steps.length}
+              className="mt-3 h-2 w-full accent-brand"
+            />
             <ol aria-label="Getting started" className="mt-3 grid gap-1 sm:grid-cols-2">
               {steps.map(([ok, label, route, extra]) => (
                 <li key={label}>

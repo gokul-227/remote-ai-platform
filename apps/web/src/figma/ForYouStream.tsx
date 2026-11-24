@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Av, Btn, Ic, Modal } from "./rap_kit";
+import { Av, Btn, Ic, Lg, Modal } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { displayName, goRoute, timeAgo } from "./live";
@@ -20,24 +20,30 @@ export type StreamItem =
 function JobCards({ jobs, title }: { jobs: Job[]; title: string }) {
   return (
     <section className="rap-panel p-5" aria-label={title}>
-      <h3 className="mb-2 text-sm font-semibold">
+      <h3 className="mb-3 text-base font-semibold">
         <Ic n="briefcase" s={14} c="mr-1 inline" />
         {title}
       </h3>
-      <ul className="space-y-2">
+      <ul className="divide-y divide-slate-100">
         {jobs.map((j) => (
-          <li key={j.id}>
-            <button
-              type="button"
-              className="text-left text-blue-600 hover:underline"
-              onClick={() => goRoute(`job/${j.id}`)}
-            >
-              {j.title}
-            </button>{" "}
-            <span className="text-sm text-slate-500">
-              {j.company_name}
-              {j.location ? ` · ${j.location}` : ""}
-            </span>
+          <li key={j.id} className="flex min-w-0 items-start gap-3 py-3 first:pt-0 last:pb-0">
+            <Lg name={j.company_name || "Company"} s={44} r={8} />
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                className="text-left text-base font-semibold leading-snug text-link hover:underline"
+                onClick={() => goRoute(`job/${j.id}`)}
+              >
+                {j.title}
+              </button>{" "}
+              <p className="mt-1 text-sm text-slate-500">
+                {j.company_name}
+                {j.location ? ` · ${j.location}` : ""}
+              </p>
+              <Btn sm v="outline" c="mt-2" onClick={() => goRoute(`job/${j.id}`)}>
+                View job
+              </Btn>
+            </div>
           </li>
         ))}
       </ul>
@@ -141,16 +147,20 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
           return (
             <section key={`pp${i}`} className="rap-panel p-5" aria-label="People you may know">
               <h3 className="mb-2 text-sm font-semibold">People you may know</h3>
-              <div className="flex flex-wrap gap-4">
+              <div className="grid gap-3 sm:grid-cols-3">
                 {it.people.map((p) => (
                   <button
                     key={p.id}
                     type="button"
-                    className="flex items-center gap-2"
+                    className="flex min-w-0 flex-col items-center gap-2 rounded-lg border border-slate-200 p-4 text-center hover:bg-slate-50"
                     onClick={() => goRoute(`engineer/${p.id}`)}
                   >
-                    <Av name={displayName(p)} s={32} />
-                    <span className="text-sm">{displayName(p)}</span>
+                    <Av name={displayName(p)} s={48} />
+                    <span className="text-sm font-semibold">{displayName(p)}</span>
+                    {!!p.reasons?.length && (
+                      <span className="text-xs text-slate-500">{p.reasons.slice(0, 2).join(" · ")}</span>
+                    )}
+                    <span className="text-sm font-semibold text-link">View profile</span>
                   </button>
                 ))}
               </div>
