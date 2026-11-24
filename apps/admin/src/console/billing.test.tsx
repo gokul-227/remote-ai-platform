@@ -53,7 +53,8 @@ describe("staff billing", () => {
 
   it("refunds through the API with an audit reason", async () => {
     render(<BillingPurchases writable />);
-    fireEvent.click(await screen.findByRole("button", { name: "Refund" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Actions for / }));
+    fireEvent.click(screen.getByRole("button", { name: "Refund" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Customer asked" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
@@ -86,3 +87,13 @@ describe("staff billing", () => {
     expect(eur(null)).toBe("—");
   });
 });
+
+it.each(["", "-1", "NaN", "1.001", "10001", "Infinity"])(
+  "rejects invalid price %s before confirmation",
+  async (value) => {
+    render(<BillingPrices writable />);
+    fireEvent.change(await screen.findByLabelText("Price for Hire"), { target: { value } });
+    expect((screen.getByRole("button", { name: "Save price" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  },
+);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, errText, useLoad, when } from "./kit";
+import { Drawer, ReasonDialog, RowMenu, Section, State, errText, useLoad, when } from "./kit";
 
 /* Staff roles and feature flags. The API decides every permission; this page
    only shows what the caller may do and sends changes with a reason. */
@@ -60,7 +60,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
                   <tr>
                     <th>Staff member</th>
                     <th>Roles</th>
-                    <th></th>
+                    <th className="actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -81,18 +81,20 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
                         ))}
                         {s.implicit && <div className="muted">default: full access</div>}
                       </td>
-                      <td>
-                        <button
-                          className="btn"
-                          disabled={!writable}
-                          onClick={() => {
-                            setEditing(s);
-                            setDraft(s.implicit ? [] : s.roles);
-                            setErr("");
-                          }}
-                        >
-                          Change roles
-                        </button>
+                      <td className="actions">
+                        <RowMenu label={`Actions for ${s.email}`}>
+                          <button
+                            className="menu-item"
+                            disabled={!writable}
+                            onClick={() => {
+                              setEditing(s);
+                              setDraft(s.implicit ? [] : s.roles);
+                              setErr("");
+                            }}
+                          >
+                            Change roles
+                          </button>
+                        </RowMenu>
                       </td>
                     </tr>
                   ))}
@@ -107,7 +109,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
         </>
       )}
       {editing && !confirm && (
-        <div className="dialog" role="dialog" aria-modal="true" aria-label={`Roles for ${editing.email}`}>
+        <Drawer title={`Roles for ${editing.email}`} onClose={() => setEditing(null)}>
           <div className="card">
             <h3>Roles for {editing.full_name}</h3>
             {Object.entries(ROLE_INFO).map(([role, info]) => (
@@ -131,7 +133,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
               </button>
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
       {editing && confirm && (
         <ReasonDialog
@@ -187,7 +189,7 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
                 <th>Effective</th>
                 <th>Default</th>
                 <th>Override</th>
-                <th></th>
+                <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -208,23 +210,25 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
                       </div>
                     )}
                   </td>
-                  <td className="row">
-                    <button
-                      className="btn"
-                      disabled={!canChange}
-                      onClick={() => setPending({ flag: f, value: !f.effective })}
-                    >
-                      Turn {f.effective ? "off" : "on"}
-                    </button>
-                    {f.override !== null && (
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${f.name}`}>
                       <button
-                        className="btn"
+                        className="menu-item"
                         disabled={!canChange}
-                        onClick={() => setPending({ flag: f, value: null })}
+                        onClick={() => setPending({ flag: f, value: !f.effective })}
                       >
-                        Use default
+                        Turn {f.effective ? "off" : "on"}
                       </button>
-                    )}
+                      {f.override !== null && (
+                        <button
+                          className="menu-item"
+                          disabled={!canChange}
+                          onClick={() => setPending({ flag: f, value: null })}
+                        >
+                          Use default
+                        </button>
+                      )}
+                    </RowMenu>
                   </td>
                 </tr>
               ))}

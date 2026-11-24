@@ -1,0 +1,98 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import Console from "./Console";
+
+const { api, publicGet, getSession, signOut } = vi.hoisted(() => ({
+  api: vi.fn(),
+  publicGet: vi.fn(),
+  getSession: vi.fn(),
+  signOut: vi.fn(),
+}));
+vi.mock("@/lib/client", () => ({ api, publicGet, ApiError: class extends Error {} }));
+vi.mock("@/lib/session", () => ({
+  getSession,
+  signOut,
+  onSessionChange: () => () => {},
+  sendCode: vi.fn(),
+  verifyCode: vi.fn(),
+}));
+const routes = [
+  ["overview", "Dashboard"],
+  ["users", "User directory"],
+  ["staff", "Staff & roles"],
+  ["companies", "Company directory"],
+  ["verifications", "Identity verification"],
+  ["reports", "Review queue"],
+  ["decisions", "Moderation history"],
+  ["restricted", "Restricted accounts"],
+  ["jobs", "Job listings"],
+  ["sources", "Job sources"],
+  ["background", "Background processing"],
+  ["contracts", "Contracts"],
+  ["portfolio", "Project portfolio"],
+  ["operations", "Platform operations"],
+  ["revenue", "Revenue"],
+  ["purchases", "Purchases & refunds"],
+  ["subscriptions", "Subscriptions"],
+  ["entitlements", "Entitlements"],
+  ["prices", "Prices"],
+  ["tickets", "Ticket queue"],
+  ["mytickets", "My assigned tickets"],
+  ["resolved", "Resolved tickets"],
+  ["ai", "AI usage & allowances"],
+  ["assistant", "Assistant activity"],
+  ["flags", "Feature flags"],
+  ["integrations", "Integrations"],
+  ["announcements", "Announcements"],
+  ["status", "System status"],
+  ["deploy", "Deploy & containers"],
+  ["incidents", "Incidents"],
+  ["inventory", "Operations inventory"],
+  ["catalogue", "Service catalogue"],
+  ["backups", "Backups"],
+  ["usage", "Usage & limits"],
+  ["google", "Google search"],
+  ["audit", "Audit log"],
+  ["security", "Security events"],
+];
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  getSession.mockResolvedValue({ access_token: "test" });
+  publicGet.mockResolvedValue({ environment: "local", git_sha: "test", version: "test" });
+  api.mockImplementation(async (path: string) => {
+    if (path === "/auth/me") return { data: { id: "staff", email: "staff@example.test", role: "ADMIN" } };
+    throw new Error("offline");
+  });
+});
+afterEach(cleanup);
+
+it.each(routes)("opens #%s and exposes a retryable failure without crashing", async (key, title) => {
+  window.location.hash = key;
+  render(<Console />);
+  await screen.findByRole("heading", { level: 1, name: title });
+  if (key !== "integrations")
+    expect((await screen.findAllByRole("button", { name: "Retry" })).length).toBeGreaterThan(0);
+  expect(api.mock.calls.every((args) => args.length === 1)).toBe(true);
+});
+
+it("blocks non-staff before loading admin data", async () => {
+  api.mockResolvedValue({ data: { id: "member", email: "member@example.test", role: "ENGINEER" } });
+  render(<Console />);
+  await screen.findByText("This account does not have staff access.");
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+it("keeps production data read only in a local console and persists the theme", async () => {
+  window.location.hash = "incidents";
+  publicGet.mockResolvedValue({ environment: "production", git_sha: "test", version: "test" });
+  render(<Console />);
+  const create = await screen.findByRole("button", { name: "New incident" });
+  expect((create as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/Environment mismatch/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
+  expect(localStorage.getItem("rap-theme")).toBe("dark");
+  fireEvent.click(screen.getByRole("button", { name: "Switch to light mode" }));
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
+});

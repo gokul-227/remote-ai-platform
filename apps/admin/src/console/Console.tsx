@@ -301,13 +301,22 @@ export default function Console() {
       setMe(null);
       return;
     }
+    let live = true;
+    setMe(null);
+    setMeErr("");
     api<Me>("/auth/me")
-      .then((r) => setMe(r.data))
+      .then((r) => {
+        if (live) setMe(r.data);
+      })
       .catch((e) => {
+        if (!live) return;
         // An expired or revoked session goes back to the sign-in screen.
         if (e instanceof ApiError && e.status === 401) void signOut();
         else setMeErr(errText(e));
       });
+    return () => {
+      live = false;
+    };
   }, [session]);
 
   const writable = envMatches(version?.environment);
@@ -516,21 +525,16 @@ export default function Console() {
               <Ic n={section.icon} s={20} />
             </span>
             <div>
-              <nav aria-label="Breadcrumb" className="crumb">
-                {section.groups.flatMap((g) => g.items).length > 1 ? (
-                  <>
-                    <span>{here.section}</span>
-                    {here.group && <span>{here.group}</span>}
-                    <h1>{here.label}</h1>
-                  </>
-                ) : (
-                  <h1>{here.section}</h1>
-                )}
-              </nav>
-              <p className="muted">{section.blurb}</p>
+              <h1 className="page-title">
+                {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
+              </h1>
+              <p className="muted">
+                {section.groups.flatMap((g) => g.items).length > 1 ? `${here.section} · ` : ""}
+                {section.blurb}
+              </p>
             </div>
           </div>
-          <div className="page" key={screen}>
+          <div className="page" key={screen} data-screen={screen}>
             {view[screen]}
           </div>
           <footer className="foot">
@@ -559,6 +563,7 @@ function SignIn() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const send = async () => {
     setErr("");
     // Existing accounts only: the staff console never creates users.
@@ -572,7 +577,23 @@ function SignIn() {
     if (error) setErr(error);
   };
   return (
-    <div style={{ maxWidth: 380, margin: "80px auto" }} className="card">
+    <form
+      style={{ maxWidth: 380, margin: "80px auto" }}
+      className="card"
+      aria-busy={busy}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        try {
+          await (sent ? verify() : send());
+        } catch {
+          setErr("Sign-in failed. Please try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" style={{ display: "block" }} />
       <h2>Staff sign in</h2>
@@ -583,6 +604,9 @@ function SignIn() {
           className="input"
           style={{ width: "100%" }}
           type="email"
+          autoComplete="email"
+          required
+          disabled={sent || busy}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -594,23 +618,44 @@ function SignIn() {
             className="input"
             style={{ width: "100%" }}
             inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            disabled={busy}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
         </label>
       )}
-      {err && <p className="error">{err}</p>}
+      {err && (
+        <p className="error" role="alert">
+          {err}
+        </p>
+      )}
       <div style={{ marginTop: 12 }}>
         {sent ? (
-          <button className="btn primary" onClick={verify} disabled={!code}>
-            Verify
+          <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
+            {busy ? "Verifying…" : "Verify"}
           </button>
         ) : (
-          <button className="btn primary" onClick={send} disabled={!email}>
-            Send code
+          <button className="btn primary" type="submit" disabled={busy || !email.trim()}>
+            {busy ? "Sending…" : "Send code"}
+          </button>
+        )}
+        {sent && (
+          <button
+            className="btn"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setSent(false);
+              setCode("");
+              setErr("");
+            }}
+          >
+            Change email
           </button>
         )}
       </div>
-    </div>
+    </form>
   );
 }
