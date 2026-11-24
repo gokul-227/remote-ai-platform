@@ -34,15 +34,19 @@ export function ChartSvg({ spec, data }: { spec: ChartSpec; data: ChartData }) {
   if (spec.type === "pie") {
     const vals = series[0]?.values.map((v) => Math.max(0, v)) ?? [];
     const total = vals.reduce((s, v) => s + v, 0) || 1;
-    let angle = -Math.PI / 2;
+    // Cumulative slice boundaries, computed up front (no mutation during render).
+    const bounds = vals.reduce<number[]>(
+      (acc, v) => [...acc, acc[acc.length - 1] + (v / total) * Math.PI * 2],
+      [-Math.PI / 2],
+    );
     const cx = H / 2,
       cy = H / 2,
       r = H / 2 - 16;
     return (
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-xl" role="img" aria-label={spec.title || "Pie chart"}>
         {vals.map((v, i) => {
-          const a0 = angle,
-            a1 = (angle += (v / total) * Math.PI * 2);
+          const a0 = bounds[i],
+            a1 = bounds[i + 1];
           const large = a1 - a0 > Math.PI ? 1 : 0;
           const d =
             v >= total
