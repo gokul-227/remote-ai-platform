@@ -555,9 +555,18 @@ class JobRepository:
         def want(name: str) -> Any:
             return None if name == skip_facet else f.get(name)
 
+        # With a keyword on PostgreSQL the full-text GIN index must drive the plan. The
+        # equality filters below each have a (column, posted_at) partial index; if the
+        # planner walks one of those it recomputes to_tsvector per row (6.6 s -> 3.5 ms
+        # measured for keyword + remote). `|| ''` keeps the filter but not that index.
+        keyword_first = bool(f.get("query")) and self._pg()
+
+        def nx(expr: Any) -> Any:
+            return expr.op("||")(literal_column("''")) if keyword_first else expr
+
         if employer := f.get("employer"):
             # Exact (case-insensitive) employer name, for /remote-jobs/at/<employer>.
-            stmt = stmt.where(func.lower(JobPost.company_name) == employer.strip().lower())
+            stmt = stmt.where(nx(func.lower(JobPost.company_name)) == employer.strip().lower())
 
         if f.get("company_id") is not None:
             stmt = stmt.where(JobPost.company_id == f["company_id"])
@@ -578,10 +587,10 @@ class JobRepository:
         # leaves it out exactly like the workplace filter.
         workplace = _as_list(want("workplace"))
         if workplace:
-            stmt = stmt.where(WORKPLACE_EXPR.in_(workplace))
+            stmt = stmt.where(nx(WORKPLACE_EXPR).in_(workplace))
         elif f.get("is_remote") is not None and skip_facet != "workplace":
             stmt = stmt.where(
-                WORKPLACE_EXPR == "remote"
+                nx(WORKPLACE_EXPR) == "remote"
                 if f["is_remote"]
                 else or_(WORKPLACE_EXPR.is_(None), WORKPLACE_EXPR != "remote")
             )
@@ -604,10 +613,12 @@ class JobRepository:
             if values:
                 if key == "country":
                     values = [v.upper() for v in values]
-                stmt = stmt.where(col.in_(values))
+                stmt = stmt.where(nx(col).in_(values))
 
         if companies := _as_list(want("company")):
-            stmt = stmt.where(func.lower(JobPost.company_name).in_([c.lower() for c in companies]))
+            stmt = stmt.where(
+                nx(func.lower(JobPost.company_name)).in_([c.lower() for c in companies])
+            )
 
         if sources := _as_list(want("source")):
             stmt = stmt.where(func.upper(JobPost.source).in_([s.upper() for s in sources]))
