@@ -329,7 +329,7 @@ async def test_concurrent_document_restores_create_distinct_revisions(sessions):
     document = await _request(sessions, create_document, DocumentCreate(kind="DOC", title="Original"), user)
     await _request(sessions, save_document, document.id, DocumentSave(expected_version=1, title="Edited"), user)
     results = await asyncio.gather(
-        *[_request(sessions, restore_version, document.id, 1, user) for _ in range(2)]
+        *[_request(sessions, restore_version, document.id, 1, None, user) for _ in range(2)]
     )
     assert all(not isinstance(r, HTTPException) for r in results)
     async with sessions() as db:
