@@ -2845,3 +2845,11 @@ body[class] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.v2-empty > svg:first-child {
+  display: block;
+  margin: 0 auto;
+}
+.v2-empty > button,
+.v2-empty > a {
+  margin-top: 16px;
+}
