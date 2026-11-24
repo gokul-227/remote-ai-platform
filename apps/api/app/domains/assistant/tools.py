@@ -336,7 +336,7 @@ async def _my_files(_: BaseModel, user: User, db: AsyncSession) -> dict[str, Any
 
 async def _list_files(a: BaseModel, user: User, db: AsyncSession) -> dict[str, Any]:
     assert isinstance(a, FileListArgs)
-    nodes = await list_nodes(user=user, db=db, parent_id=a.parent_id,
+    nodes = await list_nodes(user=user, db=db, parent_id=a.parent_id, tag=None,
                              view=f"project:{a.project_id}" if a.project_id else "mine", sort="name", limit=50)
     return {"items": [{"id": str(n.id), "title": n.name, "kind": n.kind,
                        "role": n.role, "link": _link("files")} for n in nodes]}

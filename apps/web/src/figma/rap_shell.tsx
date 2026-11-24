@@ -374,6 +374,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         key={path}
         onClick={() => {
           before?.();
+          setMenu("");
+          setDrawer(false);
           go(path);
         }}
         className={cx("rap-nav", r === path && "selected")}

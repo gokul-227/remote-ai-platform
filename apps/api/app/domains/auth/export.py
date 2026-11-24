@@ -52,6 +52,8 @@ SOURCES: tuple[Source, ...] = (
     Source("saved_job_searches", ("user_id",)),
     Source("file_nodes", ("owner_id",), drop=frozenset({"object_key"})),
     Source("file_node_tags", ("node_id",), scope="owned_file"),
+    Source("meeting_recordings", ("file_id",), scope="owned_file"),
+    Source("channel_canvases", ("channel_id",), scope="owned_channel"),
     Source("file_stars", ("user_id",)),
     # Emails sent to the user (MAIL-01); delivery internals are not personal data.
     Source(
@@ -223,6 +225,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, Any]:
     scopes: dict[str, Any] = {
         "user": [user.id],
         "owned_file": select(tables["file_nodes"].c.id).where(tables["file_nodes"].c.owner_id == user.id),
+        "owned_channel": select(tables["channels"].c.id).where(tables["channels"].c.owner_id == user.id),
         "engineer_profile": select(engineer.c.id).where(engineer.c.user_id == user.id),
         "company_profile": select(company.c.id).where(company.c.user_id == user.id),
         "conversation": select(conversations.c.id).where(

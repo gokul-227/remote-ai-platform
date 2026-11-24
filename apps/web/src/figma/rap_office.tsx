@@ -5,7 +5,7 @@ import { Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName } from "./live";
-import { colName, evaluateAll, type Cells } from "./sheet_formula";
+import { colName, colIndex, parseRef, evaluateAll, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
 
 /* Built-in Docs, Sheets and Slides. Content is saved to the API with the
@@ -93,14 +93,23 @@ export function Office({ initial }: { initial?: Kind }) {
     );
   const rows = list.data ?? [];
   return (
-    <div className="v2-page">
+    <div className="v2-page rap-office-home">
       <header className="v2-page-head">
         <div>
-          <h1>Docs, Sheets &amp; Slides</h1>
+          <h1>
+            {initial === "DOC"
+              ? "Docs"
+              : initial === "SHEET"
+                ? "Sheets"
+                : initial === "SLIDES"
+                  ? "Slides"
+                  : "Docs, Sheets & Slides"}
+          </h1>
           <p>Write, calculate and present together without leaving the platform.</p>
         </div>
       </header>
       {/* Office-style start page: "Create new" tiles above the recent files. */}
+      <h2 className="mb-2 text-base">Create new</h2>
       <section aria-label="Create new" className="rap-start-tiles mb-5">
         {(["DOC", "SHEET", "SLIDES"] as Kind[]).map((k) => (
           <button
@@ -123,6 +132,7 @@ export function Office({ initial }: { initial?: Kind }) {
           <button
             key={k}
             onClick={() => setTab(k)}
+            aria-pressed={tab === k}
             className={cx(
               "rounded-full px-3 py-1 text-sm font-semibold",
               tab === k ? "bg-brand-soft text-link" : "text-slate-600 hover:bg-slate-100",
@@ -142,21 +152,40 @@ export function Office({ initial }: { initial?: Kind }) {
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      <Card p={false}>
+      <Card p={false} c="overflow-x-auto">
         {!!list.error && !list.data ? (
           <p className="p-4 text-sm text-red-600">Couldn’t load your files.</p>
         ) : list.loading && !list.data ? (
           <p className="p-4 text-sm text-slate-500">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="p-6 text-center text-sm text-slate-500">No files yet. Create one above.</p>
+          <div className="v2-empty">
+            <Ic n={KIND_ICON[initial ?? "DOC"]} s={28} c="mx-auto" />
+            <h3>{q ? "No matching files" : "Your next idea starts here"}</h3>
+            <p>
+              {q
+                ? "Try a different title or switch file types to find what you need."
+                : "Create a document, spreadsheet or presentation above. Files you work on will appear in this recent files list."}
+            </p>
+            <Btn c="mt-4" onClick={() => (q ? setQ("") : create(initial ?? "DOC"))}>
+              {q ? "Clear search" : `New ${KIND_LABEL[initial ?? "DOC"].toLowerCase()}`}
+            </Btn>
+          </div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="rap-office-table w-full text-sm">
             <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="p-3">Name</th>
-                <th className="p-3">Type</th>
-                <th className="p-3">Access</th>
-                <th className="p-3">Updated</th>
+                <th scope="col" className="p-3">
+                  Name
+                </th>
+                <th scope="col" className="p-3">
+                  Type
+                </th>
+                <th scope="col" className="p-3">
+                  Access
+                </th>
+                <th scope="col" className="p-3">
+                  Updated
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -167,9 +196,18 @@ export function Office({ initial }: { initial?: Kind }) {
                   onClick={() => openDoc(d.id)}
                 >
                   <td className="p-3 font-semibold">
-                    <span className="inline-flex items-center gap-2">
-                      <Ic n={KIND_ICON[d.kind]} s={16} /> {d.title}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDoc(d.id);
+                      }}
+                      aria-label={`Open ${d.title}`}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Ic n={KIND_ICON[d.kind]} s={16} /> {d.title}
+                      </span>
+                    </button>
                   </td>
                   <td className="p-3">
                     <Tag t={KIND_TONE[d.kind]}>{KIND_LABEL[d.kind]}</Tag>
@@ -210,19 +248,57 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
   const { doc, dirty, status, saving, conflict, change, save, replace, draft } = useDocumentDraft(initial, canEdit);
   const [panel, setPanel] = useState<"" | "versions" | "share" | "comments">("");
   const [editorGeneration, setEditorGeneration] = useState(0);
+  const [proposalDirty, setProposalDirty] = useState(false);
   const recoverDraft = () =>
     download(
       new Blob([JSON.stringify({ kind: doc.kind, ...draft() }, null, 2)], { type: "application/json" }),
       `${doc.title}-draft.json`,
     );
+  const [presence, setPresence] = useState("Connecting presence…");
+  const [remoteVersion, setRemoteVersion] = useState(doc.version);
+  useEffect(() => {
+    let alive = true;
+    const beat = async () => {
+      try {
+        const { data } = await api.post(`/documents/${doc.id}/presence`);
+        if (alive) {
+          setPresence(
+            `Active in last 45s: ${data.members.map((m: { name: string }) => m.name || "Member").join(", ")}`,
+          );
+          setRemoteVersion(data.version);
+        }
+      } catch {
+        if (alive) setPresence("Presence unavailable");
+      }
+    };
+    void beat();
+    const timer = window.setInterval(beat, 15000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [doc.id]);
   return (
     <div className="v2-page">
+      <p className="mb-2 text-xs text-slate-500" role="status">
+        {presence} · Heartbeat presence, no live cursors
+      </p>
+      {remoteVersion > doc.version && (
+        <p className="mb-2 text-sm text-link">
+          A newer revision is available. Download any pending draft, then reopen this file.
+        </p>
+      )}
       <div className="rap-editor-bar mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2">
         <Btn
           sm
           v="ghost"
           onClick={() => {
-            if (!dirty || window.confirm("Leave with unsaved changes? Download your draft first to keep a copy."))
+            if (
+              !(dirty || proposalDirty) ||
+              window.confirm(
+                "Leave with unsaved changes? Download your document or proposal draft first to keep a copy.",
+              )
+            )
               onClose();
           }}
         >
@@ -237,7 +313,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
           key={editorGeneration}
           className="min-w-0 flex-1 rounded px-2 py-1 text-lg font-bold hover:bg-slate-50 focus:bg-surface"
           defaultValue={doc.title}
-          readOnly={!canEdit}
+          readOnly={!canEdit || proposalDirty}
           maxLength={255}
           onChange={(e) => change({ title: e.target.value || "Untitled" })}
         />
@@ -245,7 +321,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
           {status || `Version ${doc.version}`}
         </span>
         {canEdit && (
-          <Btn sm disabled={saving || conflict} onClick={save}>
+          <Btn sm disabled={saving || conflict || proposalDirty} onClick={save}>
             Save
           </Btn>
         )}
@@ -295,7 +371,19 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
       )}
       <div className={cx("grid gap-3", panel && "lg:grid-cols-[1fr_320px]")}>
         <div className="min-w-0" key={editorGeneration}>
-          {doc.kind === "DOC" && <DocEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />}
+          {doc.kind === "DOC" && (
+            <DocEditor
+              doc={doc}
+              editable={canEdit}
+              onChange={(content) => change({ content })}
+              dirty={dirty || saving || conflict}
+              onProposalChange={setProposalDirty}
+              onReviewed={(d) => {
+                replace(d);
+                setEditorGeneration((n) => n + 1);
+              }}
+            />
+          )}
           {doc.kind === "SHEET" && (
             <SheetEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
           )}
@@ -306,7 +394,8 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         {panel === "versions" && (
           <VersionsPanel
             id={doc.id}
-            canRestore={canEdit && !dirty && !saving}
+            version={doc.version}
+            canRestore={canEdit && !dirty && !saving && !proposalDirty}
             onRestored={(d) => {
               replace(d);
               setEditorGeneration((n) => n + 1);
@@ -332,15 +421,19 @@ function Side({ title, children }: { title: string; children: ReactNode }) {
 function VersionsPanel({
   id,
   canRestore,
+  version,
   onRestored,
 }: {
   id: string;
   canRestore: boolean;
+  version: number;
   onRestored: (d: DocFull) => void;
 }) {
+  const [error, setError] = useState("");
   const q = useApi<{ version: number; author: string | null; created_at: string }[]>(`/documents/${id}/versions`);
   return (
     <Side title="Version history">
+      {error && <Notice text={error} onDismiss={() => setError("")} />}
       <ul className="grid max-h-[60vh] gap-1 overflow-y-auto text-sm">
         {(q.data ?? []).map((v, i) => (
           <li key={v.version} className="flex items-center justify-between rounded p-1 hover:bg-slate-50">
@@ -352,9 +445,15 @@ function VersionsPanel({
               <button
                 className="text-xs text-link underline"
                 onClick={async () => {
-                  const r = await api.post<DocFull>(`/documents/${id}/versions/${v.version}/restore`);
-                  onRestored(r.data);
-                  q.reload();
+                  try {
+                    const r = await api.post<DocFull>(`/documents/${id}/versions/${v.version}/restore`, null, {
+                      params: { expected_version: version },
+                    });
+                    onRestored(r.data);
+                    q.reload();
+                  } catch (e) {
+                    setError(extractErrorMessage(e, "Could not restore. Reopen to get the latest version."));
+                  }
                 }}
               >
                 Restore
@@ -502,6 +601,13 @@ function CommentsPanel({ id, canComment }: { id: string; canComment: boolean }) 
   );
 }
 
+export function reviewText(node: any): string {
+  if (node.text) return node.text;
+  return (node.content ?? [])
+    .map(reviewText)
+    .join(["doc", "bulletList", "orderedList", "listItem"].includes(node.type) ? "\n" : "");
+}
+
 /* ---------------- Docs ---------------- */
 
 function ToolButton({
@@ -535,17 +641,61 @@ function ToolButton({
   );
 }
 
-function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolean; onChange: (c: any) => void }) {
+function DocEditor({
+  doc,
+  editable,
+  onChange,
+  dirty,
+  onReviewed,
+  onProposalChange,
+}: {
+  doc: DocFull;
+  editable: boolean;
+  onChange: (c: any) => void;
+  dirty: boolean;
+  onReviewed: (d: DocFull) => void;
+  onProposalChange: (dirty: boolean) => void;
+}) {
+  const [tracking, setTracking] = useState(false);
+  const [proposal, setProposal] = useState<any>(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    onProposalChange(!!proposal);
+    return () => onProposalChange(false);
+  }, [proposal, onProposalChange]);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const reviewAction = async (path: string, body: any) => {
+    setReviewBusy(true);
+    try {
+      const r = await api.post<DocFull>(path, body);
+      onReviewed(r.data);
+    } catch (e) {
+      setReviewError(extractErrorMessage(e, "Review could not be saved. Your proposal remains here."));
+    } finally {
+      setReviewBusy(false);
+    }
+  };
   const editor = useEditor({
     extensions: [StarterKit],
-    content: doc.content,
-    editable,
+    content: Object.fromEntries(Object.entries(doc.content).filter(([k]) => k !== "_office_review")),
+    editable: editable && !reviewBusy,
     immediatelyRender: false,
-    onUpdate: ({ editor }) => onChange(editor.getJSON()),
+    onUpdate: ({ editor }) => (tracking ? setProposal(editor.getJSON()) : onChange(editor.getJSON())),
     editorProps: { attributes: { class: "rap-doc min-h-[60vh] p-8 outline-none", "aria-label": "Document body" } },
   });
+  useEffect(() => {
+    if (!proposal) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [proposal]);
   const fileRef = useRef<HTMLInputElement>(null);
   const importDocx = async (file: File) => {
+    if (!editable) return;
     const mammoth = await import("mammoth");
     const { value } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
     editor?.commands.setContent(value);
@@ -677,7 +827,7 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
         />
         <ToolButton editable={editable} label="Divider" on={() => editor.chain().focus().setHorizontalRule().run()} />
         <span className="ml-auto flex gap-1">
-          <Btn sm v="ghost" onClick={() => fileRef.current?.click()}>
+          <Btn sm v="ghost" disabled={!editable} onClick={() => fileRef.current?.click()}>
             Import .docx
           </Btn>
           <Btn sm v="ghost" onClick={exportDocx}>
@@ -693,6 +843,104 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
           onChange={(e) => e.target.files?.[0] && importDocx(e.target.files[0])}
         />
       </div>
+      <section className="grid gap-2 border-b border-slate-200 p-3" aria-label="Track changes and review">
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn
+            sm
+            v="line"
+            disabled={!editable || dirty || reviewBusy || !!proposal}
+            onClick={() => setTracking(!tracking)}
+          >
+            {tracking ? "Stop tracking" : "Track changes"}
+          </Btn>
+          <span className="text-xs text-slate-500">
+            {tracking
+              ? "Edits form a document proposal; submit for review to persist them."
+              : "Track changes proposes a complete document revision for review."}
+          </span>
+        </div>
+        {tracking && (
+          <>
+            <input
+              className={inputCls}
+              aria-label="Review note"
+              maxLength={2000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Describe your proposed changes"
+            />
+            <Btn
+              sm
+              disabled={!proposal || reviewBusy}
+              onClick={() =>
+                reviewAction(`/documents/${doc.id}/review`, { expected_version: doc.version, content: proposal, note })
+              }
+            >
+              Submit for review
+            </Btn>
+            <Btn
+              sm
+              v="ghost"
+              disabled={reviewBusy}
+              onClick={() => {
+                editor.commands.setContent(doc.content, { emitUpdate: false });
+                setProposal(null);
+                setTracking(false);
+              }}
+            >
+              Discard proposal draft
+            </Btn>
+            {!!proposal && (
+              <Btn
+                sm
+                v="ghost"
+                onClick={() =>
+                  download(
+                    new Blob([JSON.stringify(proposal)], { type: "application/json" }),
+                    `${doc.title}-proposal.json`,
+                  )
+                }
+              >
+                Download proposal draft
+              </Btn>
+            )}
+          </>
+        )}
+        {reviewError && <Notice text={reviewError} onDismiss={() => setReviewError("")} />}
+        {(doc.content._office_review ?? []).map((r: any) => (
+          <details key={r.id} className="rounded border border-slate-200 p-2 text-sm">
+            <summary>
+              {r.author || "Member"}: {r.note || "Document revision"} · {r.status}
+            </summary>
+            <div className="grid gap-2 md:grid-cols-2">
+              <div>
+                <b>Before</b>
+                <pre className="whitespace-pre-wrap">{reviewText(r.before)}</pre>
+              </div>
+              <div>
+                <b>Proposed</b>
+                <pre className="whitespace-pre-wrap">{reviewText(r.after)}</pre>
+              </div>
+            </div>
+            {r.status === "pending" && editable && (
+              <div className="mt-2 flex gap-2">
+                {(["accept", "reject"] as const).map((decision) => (
+                  <Btn
+                    sm
+                    key={decision}
+                    disabled={dirty || tracking || reviewBusy}
+                    onClick={() =>
+                      reviewAction(`/documents/${doc.id}/review/${r.id}`, { expected_version: doc.version, decision })
+                    }
+                  >
+                    {decision === "accept" ? "Accept" : "Reject"}
+                  </Btn>
+                ))}
+              </div>
+            )}
+          </details>
+        ))}
+      </section>
       <div className="mx-auto max-w-4xl bg-surface">
         <EditorContent editor={editor} />
       </div>
@@ -702,6 +950,113 @@ function DocEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolea
 
 /* ---------------- Sheets ---------------- */
 
+export function officeRange(raw: string, cols = 52, rows = 5000) {
+  const parts = raw.toUpperCase().split(":");
+  const a = parseRef(parts[0]),
+    b = parseRef(parts[1] ?? parts[0]);
+  if (
+    parts.length > 2 ||
+    !a ||
+    !b ||
+    a.r < 0 ||
+    a.c < 0 ||
+    a.c > b.c ||
+    a.r > b.r ||
+    b.c >= cols ||
+    b.r >= rows ||
+    (b.c - a.c + 1) * (b.r - a.r + 1) > 10000
+  )
+    throw new Error("Use an ordered range within this sheet, up to 10,000 cells (e.g. A1:B10).");
+  return { a, b };
+}
+
+export function sheetOperation(
+  cells: Cells,
+  rawRange: string,
+  operation: "duplicates" | "split",
+  delimiter = ",",
+  cols = 52,
+  rows = 5000,
+): Cells {
+  const { a, b } = officeRange(rawRange, cols, rows);
+  const next = { ...cells };
+  if (operation === "duplicates") {
+    const seen = new Set<string>();
+    let target = a.r;
+    const kept: string[][] = [];
+    for (let r = a.r; r <= b.r; r++) {
+      const row = Array.from({ length: b.c - a.c + 1 }, (_, n) => cells[`${colName(a.c + n)}${r + 1}`] ?? "");
+      if (row.some((v) => v.startsWith("=")))
+        throw new Error("Duplicate removal requires values; formulas are not moved or rewritten.");
+      const key = JSON.stringify(row);
+      if (!seen.has(key)) {
+        seen.add(key);
+        kept.push(row);
+      }
+    }
+    for (let r = a.r; r <= b.r; r++) for (let c = a.c; c <= b.c; c++) delete next[`${colName(c)}${r + 1}`];
+    for (const row of kept) {
+      row.forEach((v, n) => {
+        if (v) next[`${colName(a.c + n)}${target + 1}`] = v;
+      });
+      target++;
+    }
+  } else {
+    if (a.c !== b.c || !delimiter) throw new Error("Select one column and a nonempty literal delimiter.");
+    for (let r = a.r; r <= b.r; r++) {
+      const ref = `${colName(a.c)}${r + 1}`,
+        raw = cells[ref] ?? "";
+      if (raw.startsWith("=")) throw new Error("Split requires text values, not formulas.");
+      const values = raw.split(delimiter);
+      if (a.c + values.length > cols) throw new Error("Split would exceed the sheet width.");
+      values.forEach((value, n) => {
+        const dest = `${colName(a.c + n)}${r + 1}`;
+        if (n && cells[dest]) throw new Error(`Split would overwrite ${dest}; clear destination cells first.`);
+        if (value) next[dest] = value;
+        else delete next[dest];
+      });
+    }
+  }
+  return next;
+}
+
+export function summarizeSheet(cells: Cells, range: string) {
+  const { a, b } = officeRange(range);
+  if (b.c !== a.c + 1) throw new Error("Choose two columns: category and numeric value, without headers.");
+  const result = new Map<string, number>();
+  for (let r = a.r; r <= b.r; r++) {
+    const label = cells[`${colName(a.c)}${r + 1}`] ?? "";
+    const raw = cells[`${colName(b.c)}${r + 1}`] ?? "";
+    if (!label && !raw) continue;
+    const value = Number(raw);
+    if (!raw.trim() || !Number.isFinite(value)) throw new Error(`Row ${r + 1} needs a numeric value.`);
+    result.set(label, (result.get(label) ?? 0) + value);
+  }
+  return Array.from(result, ([label, value]) => ({ label, value }));
+}
+
+type SheetRule = { range: string; kind: "number" | "list"; options: string };
+export function validateSheet(cells: Cells, rules: SheetRule[]) {
+  for (const rule of rules) {
+    const { a, b } = officeRange(rule.range);
+    for (let r = a.r; r <= b.r; r++)
+      for (let c = a.c; c <= b.c; c++) {
+        const ref = `${colName(c)}${r + 1}`,
+          value = cells[ref] ?? "";
+        if (!value) continue;
+        if (
+          rule.kind === "number"
+            ? !Number.isFinite(Number(value))
+            : !rule.options
+                .split(",")
+                .map((v) => v.trim())
+                .includes(value)
+        )
+          throw new Error(`${ref}: ${rule.kind === "number" ? "enter a number" : `choose ${rule.options}`}.`);
+      }
+  }
+}
+
 const ROWS_SHOWN = 60;
 
 function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolean; onChange: (c: any) => void }) {
@@ -709,18 +1064,53 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
   const cols = Math.min(Number(doc.content?.cols ?? 26), 52);
   const [rows, setRows] = useState(Math.max(ROWS_SHOWN, Number(doc.content?.rows ?? 100)));
   const [sel, setSel] = useState("A1");
+  const [settings, setSettings] = useState<any>(() => ({ ...doc.content }));
+  const [range, setRange] = useState("A1:B10");
+  const [delimiter, setDelimiter] = useState(",");
+  const [ruleKind, setRuleKind] = useState<"number" | "list">("number");
+  const [options, setOptions] = useState("");
+  const [error, setError] = useState("");
+  const persist = (next: Cells, config = settings, count = rows) => {
+    if (!editable) return;
+    try {
+      validateSheet(evaluateAll(next), config.validation ?? []);
+      setCells(next);
+      setSettings(config);
+      setRows(count);
+      onChange({ ...config, cells: next, cols, rows: count });
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const operate = (operation: "duplicates" | "split") => {
+    try {
+      persist(sheetOperation(cells, range, operation, delimiter, cols, rows));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const visual = (kind: "chart" | "pivot") => {
+    try {
+      officeRange(range, cols, rows);
+      summarizeSheet(evaluateAll(cells), range);
+      persist(cells, { ...settings, [kind]: range });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const values = useMemo(() => evaluateAll(cells), [cells]);
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (ref: string, raw: string) => {
+    if (!editable) return;
     const next = { ...cells };
     if (raw === "") delete next[ref];
     else next[ref] = raw;
-    setCells(next);
-    onChange({ cells: next, cols, rows });
+    persist(next);
   };
   const move = (dc: number, dr: number) => {
     const m = /^([A-Z]+)(\d+)$/.exec(sel)!;
-    const c = Math.max(0, Math.min(cols - 1, m[1].charCodeAt(0) - 65 + dc));
+    const c = Math.max(0, Math.min(cols - 1, colIndex(m[1]) + dc));
     const r = Math.max(1, Math.min(rows, Number(m[2]) + dr));
     setSel(`${colName(c)}${r}`);
   };
@@ -737,6 +1127,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
     download(new Blob([await wb.xlsx.writeBuffer()]), `${doc.title}.xlsx`);
   };
   const importXlsx = async (file: File) => {
+    if (!editable) return;
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await file.arrayBuffer());
@@ -750,9 +1141,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           v && typeof v === "object" && "formula" in v ? `=${v.formula}` : String(v?.text ?? v?.result ?? v ?? "");
       }),
     );
-    setCells(next);
-    setRows((n) => Math.max(n, ws?.rowCount ?? n));
-    onChange({ cells: next, cols, rows: Math.max(rows, ws?.rowCount ?? rows) });
+    persist(next, settings, Math.min(5000, Math.max(rows, ws?.rowCount ?? rows)));
   };
   return (
     <Card p={false}>
@@ -769,7 +1158,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           readOnly={!editable}
           onChange={(e) => set(sel, e.target.value)}
         />
-        <Btn sm v="ghost" onClick={() => fileRef.current?.click()}>
+        <Btn sm v="ghost" disabled={!editable} onClick={() => fileRef.current?.click()}>
           Import .xlsx
         </Btn>
         <Btn sm v="ghost" onClick={exportXlsx}>
@@ -784,13 +1173,112 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           onChange={(e) => e.target.files?.[0] && importXlsx(e.target.files[0])}
         />
       </div>
+      <section className="flex flex-wrap items-end gap-2 border-b border-slate-200 p-2" aria-label="Sheet tools">
+        <Field label="Range">
+          <input className={inputCls} value={range} onChange={(e) => setRange(e.target.value)} />
+        </Field>
+        <Btn sm disabled={!editable} onClick={() => persist(cells, { ...settings, freezeRow: !settings.freezeRow })}>
+          {settings.freezeRow ? "Unfreeze first row" : "Freeze first row"}
+        </Btn>
+        <Btn
+          sm
+          disabled={!editable}
+          onClick={() => persist(cells, { ...settings, freezeColumn: !settings.freezeColumn })}
+        >
+          {settings.freezeColumn ? "Unfreeze first column" : "Freeze first column"}
+        </Btn>
+        <Btn sm disabled={!editable} onClick={() => operate("duplicates")}>
+          Remove duplicate rows in range
+        </Btn>
+        <Field label="Literal delimiter">
+          <input className={inputCls} value={delimiter} onChange={(e) => setDelimiter(e.target.value)} />
+        </Field>
+        <Btn sm disabled={!editable} onClick={() => operate("split")}>
+          Text to columns
+        </Btn>
+        <Field label="Validation">
+          <select
+            className={inputCls}
+            value={ruleKind}
+            onChange={(e) => setRuleKind(e.target.value as "number" | "list")}
+          >
+            <option value="number">Number</option>
+            <option value="list">List</option>
+          </select>
+        </Field>
+        <Field label="Allowed values, comma separated">
+          <input className={inputCls} value={options} onChange={(e) => setOptions(e.target.value)} />
+        </Field>
+        <Btn
+          sm
+          disabled={!editable}
+          onClick={() => {
+            try {
+              officeRange(range, cols, rows);
+              if (ruleKind === "list" && !options.trim()) throw new Error("Enter allowed values.");
+              persist(cells, {
+                ...settings,
+                validation: [...(settings.validation ?? []), { range, kind: ruleKind, options }],
+              });
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          Apply validation
+        </Btn>
+        <Btn sm disabled={!editable} onClick={() => visual("chart")}>
+          Chart category sums
+        </Btn>
+        <Btn sm disabled={!editable} onClick={() => visual("pivot")}>
+          Pivot category sums
+        </Btn>
+        <p className="w-full text-xs text-slate-500">
+          Charts/pivots use two columns without headers. Duplicate removal compacts only the selected range; other cells
+          stay in place. Splitting uses a literal delimiter, without CSV quoting.
+        </p>
+        {(settings.validation ?? []).map((rule: SheetRule, n: number) => (
+          <span key={n} className="text-xs">
+            {rule.range}: {rule.kind} {rule.options}
+            <button
+              disabled={!editable}
+              className="ml-2 text-link underline"
+              onClick={() =>
+                persist(cells, {
+                  ...settings,
+                  validation: settings.validation.filter((_: SheetRule, k: number) => k !== n),
+                })
+              }
+            >
+              Remove rule
+            </button>
+          </span>
+        ))}
+      </section>
+      {error && <Notice text={error} onDismiss={() => setError("")} />}
+      {(["chart", "pivot"] as const).map(
+        (kind) =>
+          settings[kind] && (
+            <SheetSummary
+              key={kind}
+              kind={kind}
+              range={settings[kind]}
+              cells={values}
+              editable={editable}
+              onRemove={() => persist(cells, { ...settings, [kind]: undefined })}
+            />
+          ),
+      )}
       <div className="max-h-[65vh] overflow-auto" role="grid" aria-label="Spreadsheet">
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
-              <th className="w-10 border border-slate-200" />
+              <th className="h-7 w-10 min-w-10 border border-slate-200" />
               {Array.from({ length: cols }, (_, c) => (
-                <th key={c} className="min-w-[90px] border border-slate-200 px-1 text-xs font-semibold text-slate-500">
+                <th
+                  key={c}
+                  className="h-7 min-w-[90px] border border-slate-200 px-1 text-xs font-semibold text-slate-500"
+                >
                   {colName(c)}
                 </th>
               ))}
@@ -809,6 +1297,10 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
                   return (
                     <td
                       key={ref}
+                      style={{
+                        ...(settings.freezeRow && r === 0 ? { position: "sticky", top: 28, zIndex: 2 } : {}),
+                        ...(settings.freezeColumn && c === 0 ? { position: "sticky", left: 40, zIndex: 3 } : {}),
+                      }}
                       role="gridcell"
                       aria-selected={sel === ref}
                       tabIndex={sel === ref ? 0 : -1}
@@ -821,7 +1313,7 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
                         else if (e.key === "Delete" || e.key === "Backspace") editable && set(ref, "");
                       }}
                       className={cx(
-                        "h-7 max-w-[220px] truncate border border-slate-200 px-1",
+                        "h-7 max-w-[220px] truncate border border-slate-200 bg-surface px-1",
                         sel === ref && "outline outline-2 outline-brand",
                         !Number.isNaN(Number(v)) && v !== "" ? "text-right" : "",
                         isErr && "text-red-600",
@@ -841,12 +1333,72 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           Functions: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR, NOT, CONCAT, LEN, UPPER, LOWER
         </span>
         {editable && (
-          <button className="text-link underline" onClick={() => setRows((n) => Math.min(n + 50, 5000))}>
+          <button className="text-link underline" onClick={() => persist(cells, settings, Math.min(rows + 50, 5000))}>
             Add 50 rows
           </button>
         )}
       </div>
     </Card>
+  );
+}
+
+function SheetSummary({
+  kind,
+  range,
+  cells,
+  editable,
+  onRemove,
+}: {
+  kind: "chart" | "pivot";
+  range: string;
+  cells: Cells;
+  editable: boolean;
+  onRemove: () => void;
+}) {
+  let data: { label: string; value: number }[] = [],
+    error = "";
+  try {
+    data = summarizeSheet(cells, range);
+  } catch (e) {
+    error = (e as Error).message;
+  }
+  const max = Math.max(1, ...data.map((x) => Math.abs(x.value)));
+  return (
+    <section aria-label={`${kind} ${range}`} className="border-b border-slate-200 p-3">
+      <b>
+        {kind === "chart" ? "Category sum chart" : "Pivot: sum by category"} · {range}
+      </b>
+      {editable && (
+        <button className="ml-3 text-xs text-link underline" onClick={onRemove}>
+          Remove {kind}
+        </button>
+      )}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              <th className="text-left">Category</th>
+              <th className="text-left">Sum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((x) => (
+              <tr key={x.label}>
+                <td>{x.label || "(blank)"}</td>
+                <td>
+                  {x.value}
+                  {kind === "chart" && (
+                    <div className="h-3 bg-brand" style={{ width: `${(Math.abs(x.value) / max) * 100}%` }} />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
 
@@ -856,6 +1408,10 @@ interface Slide {
   title: string;
   body: string;
   layout?: "title" | "bullets";
+  transition?: "none" | "fade" | "slide";
+  duration?: number;
+  animation?: "all" | "by-point";
+  notes?: string;
 }
 
 function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boolean; onChange: (c: any) => void }) {
@@ -866,9 +1422,10 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
   const [presenting, setPresenting] = useState(false);
   const update = (next: Slide[]) => {
     setSlides(next);
-    onChange({ slides: next });
+    if (editable) onChange({ ...doc.content, slides: next });
   };
   const s = slides[Math.min(i, slides.length - 1)];
+  const patchSlide = (patch: Partial<Slide>) => update(slides.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const exportPptx = async () => {
     const PptxGen = (await import("pptxgenjs")).default;
     const pptx = new PptxGen();
@@ -962,6 +1519,55 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
             </select>
           )}
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Field label="Transition">
+            <select
+              className={inputCls}
+              disabled={!editable}
+              value={s.transition ?? "none"}
+              onChange={(e) => patchSlide({ transition: e.target.value as Slide["transition"] })}
+            >
+              <option value="none">None</option>
+              <option value="fade">Fade</option>
+              <option value="slide">Slide in</option>
+            </select>
+          </Field>
+          <Field label="Transition duration">
+            <select
+              className={inputCls}
+              disabled={!editable}
+              value={s.duration ?? 300}
+              onChange={(e) => patchSlide({ duration: Number(e.target.value) })}
+            >
+              <option value={150}>Fast (150ms)</option>
+              <option value={300}>Normal (300ms)</option>
+              <option value={600}>Slow (600ms)</option>
+            </select>
+          </Field>
+          <Field label="Text animation">
+            <select
+              className={inputCls}
+              disabled={!editable}
+              value={s.animation ?? "all"}
+              onChange={(e) => patchSlide({ animation: e.target.value as Slide["animation"] })}
+            >
+              <option value="all">Show all</option>
+              <option value="by-point">Reveal one line per advance</option>
+            </select>
+          </Field>
+          <p className="w-full text-xs text-slate-500">
+            Transitions and line reveals play in the built-in presentation viewer. PowerPoint export contains slide text
+            only.
+          </p>
+        </div>
+        <Field label="Speaker notes">
+          <textarea
+            className={inputCls}
+            readOnly={!editable}
+            value={s.notes ?? ""}
+            onChange={(e) => patchSlide({ notes: e.target.value })}
+          />
+        </Field>
         <Card c="aspect-video overflow-hidden" p={false}>
           <div className="h-2 bg-brand" />
           <div className="p-8">
@@ -996,6 +1602,46 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
 function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; onExit: () => void }) {
   const [i, setI] = useState(start);
   const box = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [presenterView, setPresenterView] = useState(false);
+  const [revealed, setRevealed] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const advance = () => {
+    const slide = slides[i];
+    const lines = slide.body.split("\n").filter(Boolean).length;
+    if (slide.animation === "by-point" && revealed < lines) setRevealed((n) => n + 1);
+    else {
+      setI((k) => Math.min(k + 1, slides.length - 1));
+      setRevealed(0);
+    }
+  };
+  const previous = () => {
+    setI((k) => Math.max(k - 1, 0));
+    setRevealed(0);
+  };
+  useEffect(() => {
+    const timer = window.setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    const slide = slides[i];
+    if (
+      slide.transition === "none" ||
+      !slide.transition ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const animation = stage.current?.animate?.(
+      slide.transition === "fade"
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { transform: "translateX(12%)", opacity: 0 },
+            { transform: "translateX(0)", opacity: 1 },
+          ],
+      { duration: Math.min(2000, Math.max(100, slide.duration ?? 300)), easing: "ease-out" },
+    );
+    return () => animation?.cancel();
+  }, [i, slides]);
   useEffect(() => {
     box.current?.focus();
     box.current?.requestFullscreen?.().catch(() => undefined);
@@ -1012,32 +1658,73 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
       aria-label="Presentation"
       className="fixed inset-0 z-[200] flex flex-col bg-surface outline-none"
       onKeyDown={(e) => {
-        if (["ArrowRight", " ", "PageDown"].includes(e.key)) setI((k) => Math.min(k + 1, slides.length - 1));
-        if (["ArrowLeft", "PageUp"].includes(e.key)) setI((k) => Math.max(k - 1, 0));
+        if (["ArrowRight", " ", "PageDown"].includes(e.key)) {
+          e.preventDefault();
+          advance();
+        }
+        if (["ArrowLeft", "PageUp"].includes(e.key)) {
+          e.preventDefault();
+          previous();
+        }
         if (e.key === "Escape") onExit();
       }}
-      onClick={() => setI((k) => Math.min(k + 1, slides.length - 1))}
+      onClick={advance}
     >
       <div className="h-3 bg-brand" />
-      <div className="flex-1 p-16">
+      <div ref={stage} className="flex-1 overflow-auto p-8 md:p-16">
         <h1 className="text-5xl font-bold">{s.title}</h1>
         {s.layout === "title" ? (
-          <p className="mt-8 whitespace-pre-line text-2xl text-slate-700">{s.body}</p>
+          <p className="mt-8 whitespace-pre-line text-2xl text-slate-700">
+            {s.animation === "by-point" ? s.body.split("\n").filter(Boolean).slice(0, revealed).join("\n") : s.body}
+          </p>
         ) : (
           <ul className="mt-8 list-disc space-y-3 pl-8 text-2xl text-slate-700">
             {s.body
               .split("\n")
               .filter(Boolean)
+              .slice(0, s.animation === "by-point" ? revealed : undefined)
               .map((l, k) => (
                 <li key={k}>{l}</li>
               ))}
           </ul>
         )}
       </div>
+      {presenterView && (
+        <aside
+          className="grid gap-3 border-t border-slate-200 p-4 md:grid-cols-2"
+          onClick={(e) => e.stopPropagation()}
+          aria-label="Presenter view"
+        >
+          <div>
+            <b>Speaker notes</b>
+            <p className="whitespace-pre-wrap">{s.notes || "No notes for this slide."}</p>
+          </div>
+          <div>
+            <b>Next slide</b>
+            <p>{slides[i + 1]?.title || "End of presentation"}</p>
+            <p className="whitespace-pre-wrap text-sm">{slides[i + 1]?.body}</p>
+          </div>
+          <p className="text-xs text-slate-500">
+            Presenter view is visible on this display. Elapsed {Math.floor(seconds / 60)}:
+            {String(seconds % 60).padStart(2, "0")}
+          </p>
+        </aside>
+      )}
       <div className="flex items-center justify-between p-4 text-sm text-slate-500">
         <span>
           {i + 1} / {slides.length}
         </span>
+        <div className="flex gap-3" onClick={(e) => e.stopPropagation()}>
+          <button className="underline" onClick={previous}>
+            Previous
+          </button>
+          <button className="underline" onClick={advance}>
+            Next
+          </button>
+          <button className="underline" onClick={() => setPresenterView(!presenterView)}>
+            {presenterView ? "Hide presenter view" : "Presenter view"}
+          </button>
+        </div>
         <button
           onClick={(e) => {
             e.stopPropagation();
