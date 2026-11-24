@@ -7872,6 +7872,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/posts/{post_id}/image:
+    get:
+      tags:
+      - Social Feed
+      summary: A public post's uploaded image (redirects to a short-lived signed link)
+      description: 'No sign-in: only images attached to PUBLIC posts of active members are served.'
+      operationId: post_image_api_v1_social_posts__post_id__image_get
+      parameters:
+      - name: post_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Post Id
+      responses:
+        '302':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/social/companies/{company_id}/posts:
     get:
       tags:
@@ -18096,6 +18120,12 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        image_file_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Image File Id
         link_url:
           anyOf:
           - type: string
@@ -23537,6 +23567,12 @@ components:
           - type: string
           - type: 'null'
           title: Image Url
+        image_file_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Image File Id
         link_url:
           anyOf:
           - type: string

@@ -10,18 +10,22 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.storage import generate_presigned_url
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole, display_name
 from app.domains.companies.access import followed_company_ids, member_company_ids, role_in
 from app.domains.companies.models import MANAGING_ROLES, CompanyProfile
 from app.domains.network.models import Connection
+from app.domains.social.images import check_attachable, post_image_url, servable_image
 from app.domains.social.models import Post, PostComment, PostLike
 from app.domains.social.schemas import (
     AuthorSummary,
@@ -38,6 +42,8 @@ from app.domains.social.schemas import (
 )
 
 router = APIRouter(prefix="/social", tags=["Social Feed"])
+
+POST_IMAGE_TTL = 300  # seconds a signed image link lives
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -160,7 +166,7 @@ async def _enrich_posts(
                 if company
                 else None,
                 content=post.content,
-                image_url=post.image_url,
+                image_url=post_image_url(post),
                 link_url=post.link_url,
                 link_preview_title=post.link_preview_title,
                 visibility=post.visibility,
@@ -293,10 +299,13 @@ async def create_post(
     db: AsyncSession = Depends(get_db),
 ) -> PostResponse:
     """Create a new post. The current user becomes the author."""
+    if data.image_file_id is not None:
+        await check_attachable(db, data.image_file_id, current_user.id, data.visibility)
     post = Post(
         author_id=current_user.id,
         content=data.content,
         image_url=data.image_url,
+        image_file_id=data.image_file_id,
         link_url=data.link_url,
         link_preview_title=data.link_preview_title,
         visibility=data.visibility,
@@ -310,7 +319,7 @@ async def create_post(
         author_id=post.author_id,
         author=_author_summary(current_user),
         content=post.content,
-        image_url=post.image_url,
+        image_url=post_image_url(post),
         link_url=post.link_url,
         link_preview_title=post.link_preview_title,
         visibility=post.visibility,
@@ -331,6 +340,30 @@ async def get_post(
     post = await _get_visible_post_or_404(post_id, current_user.id, db)
     enriched = await _enrich_posts([post], current_user.id, db)
     return enriched[0]
+
+
+@router.get(
+    "/posts/{post_id}/image",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    summary="A public post's uploaded image (redirects to a short-lived signed link)",
+)
+async def post_image(post_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+    """No sign-in: only images attached to PUBLIC posts of active members are served."""
+    post = await db.get(Post, post_id)
+    author = await db.get(User, post.author_id) if post else None
+    node = await servable_image(db, post) if post and author and author.is_active else None
+    url = (
+        generate_presigned_url(settings.FILES_BUCKET, node.object_key, expires_hours=POST_IMAGE_TTL / 3600)
+        if node and node.object_key
+        else None
+    )
+    if not url:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    # Cache the redirect for less than the signed link lives.
+    return RedirectResponse(
+        url, status_code=status.HTTP_302_FOUND, headers={"Cache-Control": "public, max-age=240"}
+    )
 
 
 @router.patch("/posts/{post_id}", response_model=PostResponse, summary="Update own post")
@@ -379,11 +412,11 @@ PostKind = Literal["all", "text", "link", "image"]
 
 def _kind_filter(kind: PostKind) -> list[ColumnElement[bool]]:
     if kind == "image":
-        return [Post.image_url.is_not(None)]
+        return [or_(Post.image_url.is_not(None), Post.image_file_id.is_not(None))]
     if kind == "link":
         return [Post.link_url.is_not(None)]
     if kind == "text":
-        return [Post.image_url.is_(None), Post.link_url.is_(None)]
+        return [Post.image_url.is_(None), Post.image_file_id.is_(None), Post.link_url.is_(None)]
     return []
 
 
@@ -455,11 +488,14 @@ async def create_company_post(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the organisation's owner or admins can post as it",
         )
+    if data.image_file_id is not None:
+        await check_attachable(db, data.image_file_id, current_user.id, "PUBLIC")
     post = Post(
         author_id=current_user.id,
         company_id=company.id,
         content=data.content,
         image_url=data.image_url,
+        image_file_id=data.image_file_id,
         link_url=data.link_url,
         link_preview_title=data.link_preview_title,
         visibility="PUBLIC",

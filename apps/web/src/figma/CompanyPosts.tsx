@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { displayName, goRoute, safeHref, timeAgo, useApi } from "./live";
 import { PostSkeleton } from "./FeedCards";
 import { ShareButtons } from "./ShareButtons";
+import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
 
 const KINDS = [
   ["all", "All"],
@@ -38,6 +39,7 @@ export function CompanyPosts({ company }: { company: { id: string; name?: string
   );
   const [draft, setDraft] = useState("");
   const [link, setLink] = useState("");
+  const [image, setImage] = useState<PostImageDraft | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [local, setLocal] = useState<Record<string, Partial<CompanyPost> & { hidden?: boolean }>>({});
   const [notice, setNotice] = useState("");
@@ -58,7 +60,9 @@ export function CompanyPosts({ company }: { company: { id: string; name?: string
         await api.post(`/social/companies/${company.id}/posts`, {
           content: draft.trim(),
           ...(link.trim() ? { link_url: link.trim() } : {}),
+          ...(image ? { image_file_id: image.fileId } : {}),
         });
+        setImage(null);
         list.reload();
       }
       setDraft("");
@@ -119,6 +123,7 @@ export function CompanyPosts({ company }: { company: { id: string; name?: string
                   onChange={(e) => setLink(e.target.value)}
                 />
               )}
+              {!editing && <PostImagePicker value={image} onChange={setImage} />}
               <div className="flex items-center justify-end gap-2">
                 <span className="mr-auto text-xs text-slate-500">
                   <Ic n="globe" s={11} c="inline" /> Public · shown on this page and in the feed
@@ -206,6 +211,7 @@ export function CompanyPosts({ company }: { company: { id: string; name?: string
             )}
           </header>
           <p className="whitespace-pre-line px-5 pb-5 leading-7">{p.content}</p>
+          <PostImageView src={p.image_url} alt={`Image shared by ${name}`} />
           {p.link_url && (
             <a
               href={safeHref(p.link_url)}
