@@ -3,9 +3,9 @@ import { AssistantDock } from "./rap_collab";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
-import { displayName, isMember, needsName, useApi } from "./live";
+import { displayName, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
-import { PeopleRail } from "./FeedCards";
+import { EventsRail, JobsRail, PeopleRail } from "./FeedCards";
 import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
@@ -254,9 +254,6 @@ const CREATE: NavItem[] = [
 ];
 type ShellPerson = { id: string; full_name?: string };
 type ShellConnection = { sender_id: string; sender?: ShellPerson; receiver?: ShellPerson };
-type ShellRecommendation = {
-  job?: { id: string; title: string; company_name?: string | null; location?: string | null };
-};
 
 export function AppShell({ r, go, children }: { r: string; go: (route: string) => void; children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -280,9 +277,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     } catch {}
   };
   const conns = useApi<ShellConnection[]>(user && r === "feed" ? "/connections" : null, { status: "ACCEPTED" });
-  const top = useApi<ShellRecommendation[]>(isMember(user) && r === "feed" ? "/matching/recommendations" : null, {
-    limit: 1,
-  });
   useEffect(() => {
     unreadN.reload();
     unreadM.reload();
@@ -301,7 +295,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   const contacts = (conns.data ?? [])
     .map((c) => (c.sender_id === user?.id ? c.receiver : c.sender))
     .filter((p, i, list): p is ShellPerson => Boolean(p) && list.findIndex((q) => q?.id === p?.id) === i);
-  const opp = top.data?.[0]?.job;
   const me = user ? displayName(user) : "Guest";
   const signOut = async () => {
     try {
@@ -621,50 +614,9 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       </main>
       {r === "feed" && (
         <aside className="rap-right">
-          {opp && (
-            <>
-              <h3>Recommended opportunity</h3>
-              <button
-                className="rap-opportunity"
-                onClick={() => {
-                  localStorage.setItem("rap-selected-job", opp.id);
-                  go("jobs");
-                }}
-              >
-                <span className="rap-company-mark">{(opp.company_name || "?").slice(0, 1).toUpperCase()}</span>
-                <b>{opp.title}</b>
-                <p>
-                  {opp.company_name} · {opp.location || "Remote"}
-                </p>
-                <span>View opportunity →</span>
-              </button>
-              <div className="rap-divider" />
-            </>
-          )}
           {user && <PeopleRail />}
-          {user && (
-            <section className="rap-next-step" aria-label="Your workspace">
-              <span className="rap-rail-eyebrow">YOUR WORKSPACE</span>
-              <h3>Make your next move</h3>
-              <p>Find an opportunity or pick up where you left off.</p>
-              {(
-                [
-                  ["jobs", "Find a remote role", "search"],
-                  ["suggestions", "Build your network", "users"],
-                  ["projects", "Open project boards", "board"],
-                  ["meetings", "See your meetings", "calendar"],
-                ] as NavItem[]
-              ).map(([route, label, icon]) => (
-                <button key={route} onClick={() => go(route)}>
-                  <span>
-                    <Ic n={icon} s={18} />
-                  </span>
-                  <b>{label}</b>
-                  <Ic n="right" s={14} />
-                </button>
-              ))}
-            </section>
-          )}
+          {user && <JobsRail />}
+          <EventsRail />
           {!!contacts.length && (
             <>
               <div className="flex items-center justify-between">

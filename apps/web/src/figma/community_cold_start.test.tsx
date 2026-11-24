@@ -33,7 +33,8 @@ describe("From around the web", () => {
     const title = await screen.findByRole("link", { name: "Async standups" });
     expect(title).toHaveAttribute("href", "https://example.org/a");
     expect(title).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    expect(screen.getByText("External")).toBeInTheDocument();
+    expect(screen.queryByText("External")).not.toBeInTheDocument();
+    expect(screen.getByText(/^From/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "DEV Community" })).toHaveAttribute("href", "https://dev.to/");
     expect(screen.getByRole("link", { name: /Read article/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Discussion" })).not.toBeInTheDocument();

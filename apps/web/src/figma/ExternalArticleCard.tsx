@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Ic } from "./rap_kit";
 import { safeHref, timeAgo } from "./live";
 
@@ -15,6 +16,31 @@ export type ExternalArticle = {
 };
 const outbound = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
 
+/** The source's own favicon, falling back to its initials when it can't load. */
+function SourceMark({ home, initials }: { home?: string; initials: string }) {
+  const [broken, setBroken] = useState(false);
+  let icon = "";
+  try {
+    if (home) icon = `${new URL(home).origin}/favicon.ico`;
+  } catch {}
+  return (
+    <span className="rap-source-mark" aria-hidden="true">
+      {icon && !broken ? (
+        <img
+          src={icon}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        initials
+      )}
+    </span>
+  );
+}
+
 /** One reading card across both feed views; attribution stays separate from member posts. */
 export function ExternalArticleCard({ item, onReport }: { item: ExternalArticle; onReport?: (id: string) => void }) {
   const href = safeHref(item.url);
@@ -23,31 +49,53 @@ export function ExternalArticleCard({ item, onReport }: { item: ExternalArticle;
   const discussion = safeHref(item.discussion_url);
   const social = item.source.name === "NEWS_MASTODON";
   const body = social ? item.excerpt || item.title : item.excerpt;
+  const [shared, setShared] = useState("");
   const initials = item.source.label
     .split(/\s+/)
     .slice(0, 2)
     .map((word) => word[0])
     .join("");
+  const share = async () => {
+    if (!href) return;
+    try {
+      if (navigator.share) await navigator.share({ title: item.title, url: href });
+      else {
+        await navigator.clipboard.writeText(href);
+        setShared("Link copied");
+      }
+    } catch {}
+  };
   return (
     <article className="rap-panel rap-reading-card" data-external="true">
       <header className="rap-reading-source">
-        <span className="rap-source-mark" aria-hidden="true">
-          {initials}
-        </span>
+        <SourceMark home={home} initials={initials} />
         <div>
-          {home ? (
-            <a href={home} {...outbound}>
-              {item.source.label}
-            </a>
-          ) : (
-            <b>{item.source.label}</b>
-          )}
+          <b>{item.author_name || item.source.label}</b>
           <p>
-            {item.author_name ? `${item.author_name} · ` : ""}
-            {timeAgo(item.published_at)}
+            From{" "}
+            {home ? (
+              <a href={home} {...outbound}>
+                {item.source.label}
+              </a>
+            ) : (
+              item.source.label
+            )}{" "}
+            · {timeAgo(item.published_at)}
           </p>
         </div>
-        <span className="rap-external-label">External</span>
+        {onReport && (
+          <details className="rap-reading-menu">
+            <summary aria-label={`More options for ${item.title}`}>
+              <Ic n="more" s={20} />
+            </summary>
+            <div className="rap-reading-menu-list">
+              <button type="button" onClick={() => onReport(item.id)}>
+                <Ic n="flag" s={16} />
+                Report
+              </button>
+            </div>
+          </details>
+        )}
       </header>
       <div className="rap-reading-body">
         {!social && (
@@ -80,18 +128,20 @@ export function ExternalArticleCard({ item, onReport }: { item: ExternalArticle;
       <footer className="rap-reading-footer">
         {href && (
           <a href={href} {...outbound}>
+            <Ic n="external" s={18} />
             Read {social ? "original post" : "article"}
-            <Ic n="right" s={14} />
           </a>
         )}
         {discussion && (
           <a href={discussion} {...outbound}>
+            <Ic n="comment" s={18} />
             Discussion
           </a>
         )}
-        {onReport && (
-          <button type="button" onClick={() => onReport(item.id)}>
-            Report
+        {href && (
+          <button type="button" onClick={share}>
+            <Ic n="share" s={18} />
+            {shared || "Share"}
           </button>
         )}
       </footer>

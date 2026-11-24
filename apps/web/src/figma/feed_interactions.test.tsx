@@ -53,7 +53,7 @@ describe("interactive For you feed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     expect(await screen.findByRole("button", { name: "Liked" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Comment" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Write a post" }));
+    fireEvent.click(screen.getByRole("button", { name: /on your mind/ }));
     fireEvent.change(screen.getByLabelText("Post content"), { target: { value: "My new update" } });
     fireEvent.click(screen.getByRole("button", { name: "Post" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

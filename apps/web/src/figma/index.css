@@ -3061,6 +3061,48 @@ body[class] {
   padding: 16px 16px 8px;
 }
 .rap-msgr-icon {
+/* refine: home+network */
+/* External reading cards: favicon mark, "From <source>" meta, icon action bar, overflow menu. */
+.rap-source-mark {
+  overflow: hidden;
+}
+.rap-source-mark img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.rap-reading-source b {
+  font-size: 15px;
+}
+.rap-reading-source p {
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-reading-source p a {
+  font-weight: 600;
+  color: var(--rap-text-2);
+}
+.rap-reading-excerpt,
+.rap-reading-post {
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.rap-reading-post {
+  -webkit-line-clamp: 6;
+  color: var(--rap-text);
+}
+.rap-reading-body h3 {
+  font-size: 17px;
+}
+.rap-reading-menu {
+  position: relative;
+}
+.rap-reading-menu summary {
+  list-style: none;
+  cursor: pointer;
   display: grid;
   place-items: center;
   width: 36px;
@@ -3103,6 +3145,33 @@ body[class] {
 .rap-msgr-pill {
   border-radius: 999px;
   padding: 6px 12px;
+  border-radius: var(--rap-radius-pill);
+  color: var(--rap-text-2);
+}
+.rap-reading-menu summary::-webkit-details-marker {
+  display: none;
+}
+.rap-reading-menu summary:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-reading-menu-list {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  z-index: 10;
+  min-width: 160px;
+  padding: 6px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-reading-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--rap-radius-sm);
   font-size: 15px;
   font-weight: 600;
   color: var(--rap-text);
@@ -3120,6 +3189,219 @@ body[class] {
   padding: 0 8px 8px;
 }
 .rap-msgr-row {
+.rap-reading-menu-list button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-reading-footer {
+  margin: 0 -12px;
+  padding-top: 4px;
+}
+.rap-reading-footer a,
+.rap-reading-footer button {
+  flex: 1;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 15px;
+  color: var(--rap-text-2);
+  margin-left: 0;
+}
+.rap-reading-footer a:first-child {
+  color: var(--rap-text-2);
+}
+
+/* Member post cards: Facebook-style header, body, counts and action bar. */
+.rap-post-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+.rap-post-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text);
+}
+.rap-post-meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rap-text-2);
+}
+.rap-post-body {
+  padding: 0 16px 12px;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: pre-line;
+  color: var(--rap-text);
+}
+.rap-post-share {
+  padding: 8px 16px;
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-post-counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 16px;
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--rap-text-2);
+}
+.rap-post-counts button:hover {
+  text-decoration: underline;
+}
+.rap-post-reaction-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-post-actions {
+  display: flex;
+  gap: 4px;
+  margin: 0 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-post-actions > button {
+  font-size: 15px;
+  color: var(--rap-text-2);
+}
+.rap-post-actions > button:hover,
+.rap-post-actions > select:hover {
+  background: var(--rap-surface-hover);
+}
+
+/* Composer: "What's on your mind" pill and coloured quick actions. */
+.rap-composer-card {
+  padding: 12px 16px 8px;
+}
+.rap-composer-pill {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-surface-2);
+  color: var(--rap-text-2);
+  font-size: 17px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rap-composer-pill:hover {
+  background: var(--rap-surface-3);
+}
+.rap-composer-card .rap-composer-actions {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-composer-card .rap-composer-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--rap-radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+}
+.rap-composer-card .rap-composer-actions > button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-ic-photo {
+  color: var(--rap-success);
+}
+.rap-ic-job {
+  color: var(--rap-chart-5);
+}
+.rap-ic-event {
+  color: var(--rap-danger);
+}
+
+/* Right rail modules. */
+.rap-right .rap-rail-card {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.rap-right .rap-rail-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+}
+.rap-rail-head button {
+  font-size: 15px;
+  color: var(--rap-primary-text);
+  padding: 4px 8px;
+  border-radius: var(--rap-radius-sm);
+}
+.rap-rail-head button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 4px;
+  border-radius: var(--rap-radius-sm);
+  font-size: 15px;
+  color: var(--rap-text);
+}
+button.rap-rail-row:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-rail-row b {
+  font-weight: 600;
+}
+.rap-rail-row span span {
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-rail-date {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+.rap-rail-date small {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* My Network: manage card, invitations, person grid. */
+.rap-network {
+  background: var(--rap-bg);
+}
+.rap-network-manage-title {
+  padding: 16px 16px 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.rap-network-manage-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -3514,4 +3796,121 @@ body[class] {
   .rap-msgr-msg {
     max-width: 88%;
   }
+}
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  text-align: left;
+}
+.rap-network-manage-row:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-network-manage-row:last-child {
+  border-bottom-left-radius: var(--rap-radius-card);
+  border-bottom-right-radius: var(--rap-radius-card);
+}
+.rap-network-count {
+  color: var(--rap-text-2);
+  font-weight: 400;
+}
+.rap-invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-pymk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .rap-pymk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1180px) {
+  .rap-pymk-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.rap-pymk-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  text-align: center;
+  border-radius: var(--rap-radius-card);
+  border: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+}
+.rap-pymk-card:hover {
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-pymk-cover,
+.rap-company-cover {
+  height: 56px;
+  background: linear-gradient(90deg, var(--rap-primary-soft), var(--rap-surface-3));
+}
+.rap-person-grid {
+  grid-auto-rows: 1fr;
+}
+
+/* Company directory cards. */
+.rap-company-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+}
+.rap-company-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  text-align: center;
+}
+.rap-company-logo {
+  align-self: center;
+  margin-top: -36px;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--rap-radius-sm);
+  border: 4px solid var(--rap-surface);
+  background: var(--rap-surface);
+}
+.rap-company-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rap-company-info {
+  flex: 1;
+  padding: 8px 16px 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-company-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--rap-text);
+}
+.rap-company-name:hover {
+  text-decoration: underline;
+}
+.rap-company-stats {
+  margin-top: 8px;
+}
+.rap-company-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px 16px;
 }
