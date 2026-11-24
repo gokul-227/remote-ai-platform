@@ -718,11 +718,27 @@ class JobRepository:
             if self._pg():
                 # Same expression as the partial GIN index ix_job_posts_live_fts
                 # (migration 070). websearch syntax: "exact phrase", -exclude, OR.
-                stmt = stmt.where(
-                    literal_column(JOB_FTS_EXPR).op("@@")(
-                        func.websearch_to_tsquery(literal_column("'simple'::regconfig"), query)
+                # Find the keyword matches through the partial GIN index first (a
+                # MATERIALIZED CTE the planner cannot inline), then apply every other
+                # filter to that set. Inlined, the planner often walks a btree index
+                # (e.g. workplace or posted_at) and re-evaluates to_tsvector on tens of
+                # thousands of rows: 6-14 s measured, versus 8-300 ms this way.
+                matches = (
+                    select(JobPost.id)
+                    .where(
+                        # Exactly the partial index predicate, so the GIN index applies.
+                        literal_column(
+                            "job_posts.is_active AND NOT job_posts.is_deleted"
+                            " AND job_posts.expired_at IS NULL"
+                        ),
+                        literal_column(JOB_FTS_EXPR).op("@@")(
+                            func.websearch_to_tsquery(literal_column("'simple'::regconfig"), query)
+                        ),
                     )
+                    .cte("keyword_matches")
+                    .prefix_with("MATERIALIZED")
                 )
+                stmt = stmt.where(JobPost.id.in_(select(matches.c.id)))
             else:
                 for term in keyword_terms(query):
                     keyword = f"%{term}%"
