@@ -6,6 +6,7 @@ import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName } from
 import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
+import { FollowButton, useFollowedCompanies } from "./CompanyFollow";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 const openJob = (id: string) => {
   localStorage.setItem("rap-selected-job", id);
@@ -780,7 +781,9 @@ export function Companies() {
   // Live: /companies/public with open-role counts from real postings.
   const [q, setQ] = useState("");
   const [hiring, setHiring] = useState(false);
+  const [onlyFollowed, setOnlyFollowed] = useState(false);
   const cos = useApi<any[]>("/companies/public", { limit: 100 });
+  const followed = useFollowedCompanies();
   const jobs = useApi<any[]>("/jobs", { source: "DIRECT", limit: 100 });
   const roles = (id: string) => (jobs.data ?? []).filter((j: any) => j.company_id === id).length;
   const COS = (cos.data ?? []).map((c: any) => ({
@@ -795,7 +798,10 @@ export function Companies() {
     verified: c.is_verified,
   }));
   const list = COS.filter(
-    (c: any) => (!hiring || c.hiring) && (c.n + c.ind + c.tag).toLowerCase().includes(q.toLowerCase()),
+    (c: any) =>
+      (!onlyFollowed || !!followed?.has(c.id)) &&
+      (!hiring || c.hiring) &&
+      (c.n + c.ind + c.tag).toLowerCase().includes(q.toLowerCase()),
   );
   const open = (id: string) => {
     goRoute(`company/${encodeURIComponent(String(id))}`);
@@ -824,6 +830,18 @@ export function Companies() {
           >
             Hiring now
           </button>
+          {followed && (
+            <button
+              aria-pressed={onlyFollowed}
+              onClick={() => setOnlyFollowed(!onlyFollowed)}
+              className={cx(
+                "h-10 rounded-full px-4 text-sm font-semibold",
+                onlyFollowed ? "bg-brand text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+              )}
+            >
+              Companies you follow ({followed.size})
+            </button>
+          )}
           <span className="text-sm text-slate-500">{cos.loading ? "Loading…" : `${list.length} companies`}</span>
         </div>
       </Card>
@@ -850,6 +868,7 @@ export function Companies() {
                 {c.jobs} open role{c.jobs === 1 ? "" : "s"}
               </span>
               <div className="flex gap-2">
+                <FollowButton sm companyId={c.id} name={c.n} initial={followed ? followed.has(c.id) : undefined} />
                 <Btn v="primary" sm onClick={() => open(c.id)}>
                   View page
                 </Btn>

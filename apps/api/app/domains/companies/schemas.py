@@ -49,3 +49,11 @@ class CompanyProfileResponse(CompanyProfileBase):
     is_verified: bool
     created_at: datetime
     updated_at: datetime
+
+
+class CompanyFollowState(BaseModel):
+    """Follow state of a company page for the viewer, and its follower count."""
+
+    company_id: uuid.UUID
+    following: bool
+    followers: int

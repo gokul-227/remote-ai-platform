@@ -41,6 +41,8 @@ SOURCES: tuple[Source, ...] = (
     Source("engineer_profiles", ("user_id",)),
     Source("company_profiles", ("user_id",)),
     Source("organisation_members", ("user_id",)),
+    # Company pages the member follows.
+    Source("company_follows", ("user_id",)),
     Source("user_skills", ("user_id",)),
     Source("user_trust_scores", ("user_id",)),
     Source("user_verifications", ("user_id",), drop=frozenset({"reviewed_by_id"})),
@@ -199,6 +201,10 @@ EXCLUDED: dict[tuple[str, str], str] = {
         "posts",
         "company_id",
     ): "company page posts are exported through author_id; colleagues' posts are their data",
+    (
+        "company_follows",
+        "company_id",
+    ): "the user's follows are exported through user_id; other followers are other people",
     ("billing_referrals", "referred_id"): "who referred the user identifies another member",
     ("billing_customers", "user_id"): "only the Stripe customer id, a provider internal",
     ("billing_referral_codes", "user_id"): "the user's own referral code, shown in Settings > Billing",

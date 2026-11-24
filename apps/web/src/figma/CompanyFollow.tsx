@@ -1,0 +1,111 @@
+import { useEffect, useState } from "react";
+import { Ic, cx } from "./rap_kit";
+import api, { extractErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { goRoute, useApi } from "./live";
+
+export type FollowState = { company_id: string; following: boolean; followers: number };
+
+/** Ids of the company pages the signed-in member follows (for card buttons). */
+export function useFollowedCompanies(): Set<string> | null {
+  const { user } = useAuth();
+  const q = useApi<{ id: string }[]>(user ? "/companies/following" : null);
+  return q.data ? new Set(q.data.map((c) => c.id)) : null;
+}
+
+export function followersLabel(n: number): string {
+  return `${n.toLocaleString()} follower${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * LinkedIn-style Follow / Following pill. Pass `initial` when the state is already
+ * known (company cards); otherwise it is read from /companies/{id}/follow.
+ */
+export function FollowButton({
+  companyId,
+  name,
+  initial,
+  sm,
+  onChange,
+}: {
+  companyId: string;
+  name?: string;
+  initial?: boolean;
+  sm?: boolean;
+  onChange?: (s: FollowState) => void;
+}) {
+  const { user } = useAuth();
+  const [following, setFollowing] = useState<boolean | undefined>(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (initial !== undefined) {
+      setFollowing(initial);
+      return;
+    }
+    let live = true;
+    api
+      .get<FollowState>(`/companies/${companyId}/follow`)
+      .then((r) => {
+        if (!live) return;
+        setFollowing(r.data.following);
+        onChange?.(r.data);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, initial]);
+
+  const toggle = async () => {
+    if (!user) {
+      goRoute("login");
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = following
+        ? await api.delete<FollowState>(`/companies/${companyId}/follow`)
+        : await api.put<FollowState>(`/companies/${companyId}/follow`);
+      setFollowing(r.data.following);
+      onChange?.(r.data);
+    } catch (e) {
+      setError(extractErrorMessage(e, "Couldn't update follow."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const on = !!following;
+  return (
+    <span className="inline-flex flex-col items-start">
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label={`${on ? "Unfollow" : "Follow"} ${name || "company"}`}
+        disabled={busy}
+        onClick={toggle}
+        className={cx(
+          "rap-follow inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          sm ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-[15px]",
+          on
+            ? "border border-slate-400 text-slate-600 hover:bg-slate-100 hover:shadow-[inset_0_0_0_1px_var(--rap-border)]"
+            : "border border-brand text-link hover:bg-brand-soft hover:shadow-[inset_0_0_0_1px_var(--rap-primary)]",
+        )}
+      >
+        <Ic n={on ? "check" : "plus"} s={sm ? 14 : 16} />
+        {on ? "Following" : "Follow"}
+      </button>
+      {error && (
+        <span role="alert" className="mt-1 text-xs text-[var(--rap-danger-fill)]">
+          {error}
+        </span>
+      )}
+    </span>
+  );
+}
