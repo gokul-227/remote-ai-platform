@@ -7767,6 +7767,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/social/companies/{company_id}/posts:
+    get:
+      tags:
+      - Social Feed
+      summary: Posts published as an organisation (company page)
+      description: Readable without signing in, like the company page itself.
+      operationId: list_company_posts_api_v1_social_companies__company_id__posts_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 10
+          title: Page Size
+      - name: kind
+        in: query
+        required: false
+        schema:
+          enum:
+          - all
+          - text
+          - link
+          - image
+          type: string
+          default: all
+          title: Kind
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyPostsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Social Feed
+      summary: Publish a post as an organisation
+      description: Owner and admins of the organisation only; the post is always PUBLIC.
+      operationId: create_company_post_api_v1_social_companies__company_id__posts_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyPostCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/social/posts/{post_id}/reaction:
     put:
       tags:
@@ -17515,6 +17609,65 @@ components:
       - content
       - created_at
       title: CommentResponse
+    CompanyPostCreate:
+      properties:
+        content:
+          type: string
+          maxLength: 3000
+          minLength: 1
+          title: Content
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        link_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Link Url
+        link_preview_title:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Link Preview Title
+      type: object
+      required:
+      - content
+      title: CompanyPostCreate
+      description: A post published as an organisation. Company page posts are always PUBLIC.
+    CompanyPostsResponse:
+      properties:
+        posts:
+          items:
+            $ref: '#/components/schemas/PostResponse'
+          type: array
+          title: Posts
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        page_size:
+          type: integer
+          title: Page Size
+        has_more:
+          type: boolean
+          title: Has More
+        can_post:
+          type: boolean
+          title: Can Post
+          default: false
+      type: object
+      required:
+      - posts
+      - total
+      - page
+      - page_size
+      - has_more
+      title: CompanyPostsResponse
     CompanyProfileCreate:
       properties:
         name:
@@ -17719,6 +17872,25 @@ components:
           title: Tech Stack
       type: object
       title: CompanyProfileUpdate
+    CompanySummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        logo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Logo Url
+      type: object
+      required:
+      - id
+      - name
+      title: CompanySummary
     ConnectionCreate:
       properties:
         receiver_id:
@@ -22827,6 +22999,16 @@ components:
           anyOf:
           - $ref: '#/components/schemas/AuthorSummary'
           - type: 'null'
+        company_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Company Id
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/CompanySummary'
+          - type: 'null'
         content:
           type: string
           title: Content
@@ -23181,6 +23363,25 @@ components:
       required:
       - name
       title: PublicAuthor
+    PublicCompany:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        logo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Logo Url
+      type: object
+      required:
+      - id
+      - name
+      title: PublicCompany
     PublicPost:
       properties:
         id:
@@ -23212,6 +23413,10 @@ components:
           title: Created At
         author:
           $ref: '#/components/schemas/PublicAuthor'
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/PublicCompany'
+          - type: 'null'
       type: object
       required:
       - id
