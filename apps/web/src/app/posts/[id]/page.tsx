@@ -35,8 +35,8 @@ export default async function PostPage({ params }: Props) {
           ["Post", `/posts/${p.id}`],
         ]}
       />
-      <article className="rounded-xl border border-slate-200 bg-white p-6">
-        <header className="mb-4">
+      <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+        <header className="mb-4 break-words">
           {p.author.profile_id ? (
             <Link href={`/people/${p.author.profile_id}`} className="font-bold hover:underline">
               {by}
@@ -45,9 +45,11 @@ export default async function PostPage({ params }: Props) {
             <b>{by}</b>
           )}
           {p.author.headline && <p className="text-sm text-slate-600">{p.author.headline}</p>}
-          <p className="text-xs text-slate-500">{new Date(p.created_at).toISOString().slice(0, 10)}</p>
+          <time dateTime={p.created_at} className="text-xs text-slate-500">
+            {new Date(p.created_at).toISOString().slice(0, 10)}
+          </time>
         </header>
-        <p className="whitespace-pre-line text-[17px]">{p.content}</p>
+        <p className="break-words whitespace-pre-line text-[17px]">{p.content}</p>
         {p.image_url?.startsWith("https://") || p.image_url?.startsWith("http://") ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -59,7 +61,7 @@ export default async function PostPage({ params }: Props) {
         <p className="mt-4 text-sm text-slate-500">
           {p.like_count} likes · {p.comment_count} comments
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <ActionLink href="/#feed" primary>
             Like
           </ActionLink>

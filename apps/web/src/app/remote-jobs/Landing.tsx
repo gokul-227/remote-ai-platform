@@ -76,7 +76,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   return (
     <PublicFrame wide>
       <Breadcrumbs trail={spec.trail} />
-      <h1 className="mt-3 text-3xl font-bold text-navy">
+      <h1 className="mt-3 break-words text-3xl font-bold text-navy">
         {spec.heading}
         {page > 1 ? ` – page ${page}` : ""}
       </h1>
@@ -89,14 +89,29 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
         {total.toLocaleString("en-US")} open roles, newest first.{" "}
         {spec.note ?? "Every listing links to the employer or original job board."}
       </p>
-      <div className="mt-6">
+      <div className="mt-4 flex flex-wrap gap-3 text-sm">
+        <Link href="/remote-jobs" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+          Search and filter all jobs
+        </Link>
+        <a href="#open-roles" className="inline-flex min-h-11 items-center text-brand underline">
+          Jump to open roles
+        </a>
+      </div>
+      <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
+        <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
+          Open roles
+        </h2>
         <FeaturedJobs />
         <JobList jobs={jobs} />
-      </div>
+      </section>
       {last > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
+        <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
           {page > 1 ? (
-            <a rel="prev" href={pageHref(spec.path, page - 1)} className="font-semibold text-brand underline">
+            <a
+              rel="prev"
+              href={pageHref(spec.path, page - 1)}
+              className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+            >
               ← Newer jobs
             </a>
           ) : (
@@ -106,7 +121,11 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
             Page {page} of {last}
           </span>
           {page < last ? (
-            <a rel="next" href={pageHref(spec.path, page + 1)} className="font-semibold text-brand underline">
+            <a
+              rel="next"
+              href={pageHref(spec.path, page + 1)}
+              className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+            >
               Older jobs →
             </a>
           ) : (

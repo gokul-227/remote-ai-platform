@@ -342,7 +342,23 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n="board" s={26} />
         </span>
-        <h1 className="text-2xl font-bold">Your team’s workspace starts here</h1>
+        <h1 className="text-2xl font-bold">
+          {initial === "backlog"
+            ? "Backlog & sprints"
+            : initial === "timeline"
+              ? "Timeline"
+              : initial === "board"
+                ? "Boards"
+                : "Your team’s workspace starts here"}
+        </h1>
+        {initial === "backlog" && (
+          <p className="mt-2 text-slate-600">
+            Prioritise work, plan sprint scope and track the next iteration in a project.
+          </p>
+        )}
+        {initial === "timeline" && (
+          <p className="mt-2 text-slate-600">See dated work and delivery milestones across your project schedule.</p>
+        )}
         <p className="mt-2 text-slate-500">
           {company
             ? "Create a project to plan tasks and milestones with your team."
@@ -370,13 +386,17 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             ["columns", "Organise your board", "Break work into tasks and move it from planning to completion."],
             ["list", "Plan a sprint", "Keep a prioritised backlog and choose the next work for your team."],
             ["timeline", "Track delivery dates", "Add milestones in your workspace to see the delivery timeline."],
-          ].map(([icon, title, text]) => (
-            <Card key={title}>
-              <Ic n={icon} s={24} c="text-link" />
-              <h2 className="mt-3 text-base font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-slate-500">{text}</p>
-            </Card>
-          ))}
+          ]
+            .filter(([icon]) =>
+              initial === "backlog" ? icon === "list" : initial === "timeline" ? icon === "timeline" : true,
+            )
+            .map(([icon, title, text]) => (
+              <Card key={title}>
+                <Ic n={icon} s={24} c="text-link" />
+                <h2 className="mt-3 text-base font-semibold">{title}</h2>
+                <p className="mt-1 text-sm text-slate-500">{text}</p>
+              </Card>
+            ))}
         </div>
         <Modal open={newProject} onClose={() => setNewProject(false)} title="Create project">
           <div className="space-y-3">

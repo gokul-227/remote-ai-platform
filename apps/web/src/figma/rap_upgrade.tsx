@@ -5,6 +5,7 @@
 // come from the billing catalogue (/billing/catalog); checkout is the existing
 // POST /billing/checkout. Events go to our own /analytics/events only.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { extractErrorMessage } from "@/lib/api";
 import { priceLabel, type Catalog } from "@/lib/billing";
 import { UPGRADE_EVENT, track, type UpgradeDetail, type UpgradeReason } from "@/lib/analytics";
@@ -97,9 +98,9 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
               {busy ? "Opening checkout…" : "Get Premium"}
             </Btn>
           )}
-          <a className="text-sm font-semibold text-link underline" href="/upgrade">
+          <Link className="text-sm font-semibold text-link underline" href="/upgrade">
             Compare plans
-          </a>
+          </Link>
           <button type="button" className="text-sm text-slate-500" onClick={onClose}>
             Not now
           </button>
@@ -127,13 +128,13 @@ export function PremiumEntry({ where }: { where: string }) {
   if (loading || !enabled) return null;
   if (premium) return <PremiumBadge />;
   return (
-    <a
+    <Link
       href="/upgrade"
       data-testid="try-premium"
       className="text-sm font-semibold text-amber-800 underline"
       onClick={() => track("upgrade_clicked", { source: where })}
     >
       Try Premium
-    </a>
+    </Link>
   );
 }
