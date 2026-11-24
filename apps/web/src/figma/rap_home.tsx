@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName } from "./live";
+import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName, safeHref } from "./live";
 import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
-import { FollowButton, useFollowedCompanies } from "./CompanyFollow";
+import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 const openJob = (id: string) => {
   localStorage.setItem("rap-selected-job", id);
@@ -777,6 +777,44 @@ export function Engineers() {
   );
 }
 
+/** LinkedIn-style company card: logo tile, follower count and a Follow pill. */
+function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
+  const [followers, setFollowers] = useState<number | null>(null);
+  return (
+    <Card c="rap-company-card" p={false}>
+      <div className="rap-company-cover" />
+      <button className="rap-company-logo" onClick={() => onOpen(c.id)} aria-label={`Open ${c.n}`}>
+        {c.logo ? <img src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Lg name={c.n} s={64} />}
+      </button>
+      <div className="rap-company-info">
+        <button className="rap-company-name" onClick={() => onOpen(c.id)}>
+          {c.n}
+        </button>
+        <p>
+          {c.ind}
+          {c.size !== "—" ? ` · ${c.size} employees` : ""}
+        </p>
+        <p>{c.loc}</p>
+        {c.tag && <p className="line-clamp-1">Focus: {c.tag}</p>}
+        <div className="mt-1 flex flex-wrap justify-center gap-1">
+          {c.hiring && <Tag v="blue">Hiring</Tag>}
+          {c.verified && <Tag v="gray">Verified</Tag>}
+        </div>
+        <p className="rap-company-stats">
+          {followers !== null && <>{followersLabel(followers)} · </>}
+          {c.jobs} open role{c.jobs === 1 ? "" : "s"}
+        </p>
+      </div>
+      <div className="rap-company-actions">
+        <FollowButton sm companyId={c.id} name={c.n} onChange={(s) => setFollowers(s.followers)} />
+        <Btn v="outline" sm onClick={() => onOpen(c.id)}>
+          View page
+        </Btn>
+      </div>
+    </Card>
+  );
+}
+
 export function Companies() {
   // Live: /companies/public with open-role counts from real postings.
   const [q, setQ] = useState("");
@@ -796,6 +834,7 @@ export function Companies() {
     hiring: c.hiring_status === "actively_hiring" || roles(c.id) > 0,
     tag: (c.tech_stack || []).join(", "),
     verified: c.is_verified,
+    logo: safeHref(c.logo_url),
   }));
   const list = COS.filter(
     (c: any) =>
@@ -845,39 +884,12 @@ export function Companies() {
           <span className="text-sm text-slate-500">{cos.loading ? "Loading…" : `${list.length} companies`}</span>
         </div>
       </Card>
-      <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
+      <div className="rap-company-grid">
         {list.map((c: any) => (
-          <Card key={c.id} c="rounded-xl" p="p-4">
-            <div className="flex items-start gap-4">
-              <Lg name={c.n} s={64} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[17px] font-bold text-link">{c.n}</p>
-                  {c.hiring && <Tag v="blue">Hiring</Tag>}
-                  {c.verified && <Tag v="gray">Verified</Tag>}
-                </div>
-                <p className="text-sm text-slate-700">
-                  {c.ind} - {c.size} employees
-                </p>
-                <p className="text-sm text-slate-500">{c.loc}</p>
-                {c.tag && <p className="mt-1 text-sm text-slate-500">Focus: {c.tag}</p>}
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-              <span className="text-sm text-slate-600">
-                {c.jobs} open role{c.jobs === 1 ? "" : "s"}
-              </span>
-              <div className="flex gap-2">
-                <FollowButton sm companyId={c.id} name={c.n} initial={followed ? followed.has(c.id) : undefined} />
-                <Btn v="primary" sm onClick={() => open(c.id)}>
-                  View page
-                </Btn>
-              </div>
-            </div>
-          </Card>
+          <CompanyCard key={c.id} c={c} onOpen={open} />
         ))}
         {!cos.loading && list.length === 0 && (
-          <Card c="xl:col-span-2">
+          <Card c="col-span-full">
             <div className="v2-empty">
               <Ic n="building" s={36} c="mx-auto text-slate-400" />
               <h2>{q || hiring ? "Find a team that fits" : "Discover your next team"}</h2>

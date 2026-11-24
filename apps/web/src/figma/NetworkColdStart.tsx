@@ -35,16 +35,13 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
       <p className="p-4 font-bold">People you may know</p>
       {list.loading && !list.data && <p className="border-t border-slate-100 p-4 text-sm text-slate-500">Loading…</p>}
       {people.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 border-t border-slate-100 p-4 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="rap-pymk-grid border-t border-slate-100 p-4">
           {people.map((p) => {
             const open = () =>
               p.engineer_profile_id && goRoute(`engineer/${encodeURIComponent(p.engineer_profile_id)}`);
             return (
-              <article
-                key={p.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-surface text-center"
-              >
-                <div className="h-14 bg-gradient-to-r from-[var(--rap-primary-soft)] to-[var(--rap-surface-3)]" />
+              <article key={p.id} className="rap-pymk-card">
+                <div className="rap-pymk-cover" />
                 <button onClick={open} className="-mt-10 self-center rounded-full border-4 border-surface">
                   <Av name={displayName(p)} s={80} />
                 </button>
@@ -52,7 +49,7 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
                   <button className="font-semibold leading-tight hover:underline" onClick={open}>
                     {displayName(p)}
                   </button>
-                  {p.headline && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{p.headline}</p>}
+                  <p className="mt-1 line-clamp-2 min-h-[2.5em] text-sm text-slate-500">{p.headline || ""}</p>
                   {p.reasons[0] && <p className="mt-2 text-xs text-slate-500">{p.reasons[0]}</p>}
                   <div className="mt-auto pt-3">
                     <Btn full v={sent[p.id] ? "gray" : "outline"} sm onClick={() => !sent[p.id] && connect(p.id)}>
