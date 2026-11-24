@@ -8,8 +8,9 @@ import { ExternalReading } from "./ExternalReading";
 import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
+import { CompanyPosts } from "./CompanyPosts";
 import { useState, useEffect } from "react";
-import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "./rap_kit";
+import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
@@ -170,17 +171,28 @@ export function Feed() {
     const p = { ...raw, ...(local[raw.id] || {}) };
     if (p.hidden) return null;
 
-    const by = displayName(p.author);
-    const mine = p.author_id === user?.id;
+    const by = p.company?.name ?? displayName(p.author);
+    // Company page posts are edited from the company page.
+    const mine = !p.company_id && p.author_id === user?.id;
     return (
       <div key={p.id} className="space-y-4">
         {user && !quiet && idx === 2 && <PeopleCarousel onNotice={setNotice} />}
         {idx === 5 && <JobsForYou />}
         <article className="rap-panel overflow-hidden">
           <header className="flex items-start gap-3 p-5 pb-3">
-            <Av name={by} s={44} />
+            {p.company ? <Lg name={by} s={44} /> : <Av name={by} s={44} />}
             <div className="flex-1 min-w-0">
-              <b className="font-semibold">{by}</b>
+              {p.company ? (
+                <button
+                  type="button"
+                  className="font-semibold hover:underline"
+                  onClick={() => go(`company/${p.company.id}`)}
+                >
+                  {by}
+                </button>
+              ) : (
+                <b className="font-semibold">{by}</b>
+              )}
               {p.author?.headline && <p className="text-xs text-slate-500 truncate">{p.author.headline}</p>}
               <p className="text-xs text-slate-500 mt-1">
                 {timeAgo(p.created_at)} ·{" "}
@@ -1293,6 +1305,7 @@ export function CompanySocialTabs({
   activeTab?: "Posts" | "Life" | "Insights";
   company: {
     id: string;
+    name?: string;
     description?: string | null;
     location?: string | null;
     industry?: string | null;
@@ -1322,11 +1335,8 @@ export function CompanySocialTabs({
       <section className="mt-4" aria-label={`Company ${tab.toLowerCase()}`}>
         {tab === "Posts" && (
           <>
-            <h2>Company posts</h2>
-            <p>Company posts are not available yet. Member posts are not attributed to company pages.</p>
-            <p className="mt-2 text-sm text-slate-500">
-              Post-type filters will be available when company posts support them.
-            </p>
+            <h2 className="mb-3">Company posts</h2>
+            <CompanyPosts company={company} />
           </>
         )}
         {tab === "Life" && (
