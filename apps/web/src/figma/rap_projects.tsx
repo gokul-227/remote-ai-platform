@@ -487,7 +487,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 ? "Backlog & sprints"
                 : page === "board"
                   ? "Boards"
-                  : page}
+                  : page.charAt(0).toUpperCase() + page.slice(1)}
           </h1>
           <div className="flex items-center gap-2">
             <div className="flex -space-x-2">

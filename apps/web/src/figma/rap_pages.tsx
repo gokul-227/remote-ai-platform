@@ -1514,6 +1514,7 @@ export function Search() {
   const [q0, setQ0] = useState(
     () => new URLSearchParams(window.location.search).get("q") || sessionStorage.getItem("rap-search") || "",
   );
+  const [t, setT] = useState(() => sessionStorage.getItem("rap-search-tab") || "All");
   useEffect(() => {
     const f = () => {
       setQ0(sessionStorage.getItem("rap-search") || "");
@@ -1522,7 +1523,6 @@ export function Search() {
     window.addEventListener("rap-search", f);
     return () => window.removeEventListener("rap-search", f);
   }, []);
-  const [t, setT] = useState(() => sessionStorage.getItem("rap-search-tab") || "All");
   const r = useApi<any>(q0.trim().length > 1 ? "/search" : null, { q: q0.trim(), limit: 20 });
   const d = r.data || { jobs: [], engineers: [], companies: [], projects: [], documents: [], channels: [] };
   const show = (x: string) => t === "All" || t === x;
