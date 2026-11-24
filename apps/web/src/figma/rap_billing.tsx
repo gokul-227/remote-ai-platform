@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import api, { extractErrorMessage } from "@/lib/api";
 import { PROMOTION_LABELS, formatPrice, priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
 import { goRoute, useApi } from "./live";
@@ -153,6 +154,27 @@ export async function startCheckout(plan: string, subjectId?: string): Promise<v
   window.location.assign(r.data.url);
 }
 
+const PENDING_CHECKOUT_KEY = "rap-pending-checkout";
+
+/** A signed-out visitor chose a plan: after sign-up, Settings > Billing starts its checkout once. */
+export function setPendingCheckout(plan: string): void {
+  try {
+    sessionStorage.setItem(PENDING_CHECKOUT_KEY, plan);
+  } catch {
+    // Storage blocked: they pick the plan again in Settings > Billing.
+  }
+}
+
+export function takePendingCheckout(): string | null {
+  try {
+    const plan = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+    sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+    return plan && /^[a-z0-9_]{1,100}$/.test(plan) ? plan : null;
+  } catch {
+    return null;
+  }
+}
+
 function requestedPlan(): string | null {
   if (typeof window === "undefined") return null;
   const query = window.location.hash.split("?")[1] || "";
@@ -161,6 +183,7 @@ function requestedPlan(): string | null {
 
 /** Settings > Billing: plans, balances, invoices, the Stripe portal and purchases. */
 export function BillingPanel() {
+  const { user, loading: authLoading } = useAuth();
   const me = useApi<MyBilling>("/billing/me");
   const cat = useApi<Catalog>("/billing/catalog");
   const jobs = useApi<{ id: string; title: string }[]>("/jobs/company");
@@ -170,6 +193,19 @@ export function BillingPanel() {
   const [job, setJob] = useState("");
   const [find, setFind] = useState("");
   const wanted = requestedPlan();
+  const pendingDone = useRef(false);
+  useEffect(() => {
+    if (pendingDone.current || authLoading || !user || me.loading || !me.data || cat.loading || !cat.data) return;
+    pendingDone.current = true;
+    const plan = takePendingCheckout();
+    const item = plan ? cat.data.items.find((i) => i.slug === plan && i.is_active) : undefined;
+    if (!cat.data.enabled || !me.data.enabled || !item || item.target === "job") return;
+    setBusy(item.slug);
+    startCheckout(item.slug).catch((e) => {
+      setErr(extractErrorMessage(e, "Checkout didn't open. Nothing was charged."));
+      setBusy("");
+    });
+  }, [authLoading, user, me.loading, me.data, cat.loading, cat.data]);
   if (me.loading || cat.loading) return <p className="text-sm text-slate-500">Loading billing…</p>;
   const enabled = !!cat.data?.enabled;
   const items = (cat.data?.items || []).filter((i) => i.is_active);

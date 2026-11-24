@@ -88,6 +88,25 @@ describe("pricing page", () => {
     expect(screen.getByText(/Prices are not available right now/)).toBeInTheDocument();
   });
 
+  it("renders server allowances instead of fixed free limits", () => {
+    render(
+      <PricingView
+        catalog={{
+          ...catalog(true),
+          limits: {
+            free_applications_weekly: 12,
+            free_ai_calls_weekly: 2,
+            premium_ai_calls_weekly: 6,
+            free_proposals_monthly: 7,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText(/12 job applications a week/)).toBeInTheDocument();
+    expect(screen.getByText(/2 AI calls a week.*Premium: 6 a week/)).toBeInTheDocument();
+    expect(screen.getByText(/7 proposals a month/)).toBeInTheDocument();
+  });
+
   it("formats euro prices", () => {
     expect(formatPrice(4900)).toBe("€49");
     expect(formatPrice(50)).toBe("€0.50");

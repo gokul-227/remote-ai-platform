@@ -5,7 +5,8 @@ import { PricingView } from "./PricingView";
 
 export const metadata: Metadata = {
   title: "Pricing | Remote AI Platform",
-  description: "Job search and applying are free. Optional paid plans for employers and members, prices in euros.",
+  description:
+    "Job search is free, with a weekly allowance of free applications. Optional paid plans for employers and members, prices in euros.",
   alternates: { canonical: "/pricing" },
 };
 
