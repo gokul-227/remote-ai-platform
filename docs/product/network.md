@@ -1,0 +1,68 @@
+# Network
+
+[Member guide](member-guide.md) › Network
+
+## Your profile
+
+Open **Network › My profile**.
+
+### How to build your profile
+
+- **Upload resume** (PDF or DOCX): the platform reads it and fills in your work history. Check the result.
+  Resume reading uses an AI call (see [plans and limits](account.md#plans-and-limits)).
+- Or use **Build my profile** to enter it by hand: headline, primary role, location, skills (comma
+  separated), hourly rate, timezone and availability.
+- Edit the intro, **About**, experience, education and skills from their cards.
+- **Profile strength** shows how complete your profile is and what to add next.
+
+### How to signal that you are available
+
+Select **Open to work**. Select **Pause open to work** to turn it off. Under **Account › Settings ›
+Privacy** you can also choose whether your profile is shown publicly.
+
+### AI profile review
+
+**Review my profile with AI** gives suggestions and suggested skills. It uses one AI call.
+
+### Recommendations and endorsements
+
+Your profile shows reviews from completed projects and skills endorsed by other members. Open another
+member's profile to endorse their skills.
+
+## Connections
+
+### How to connect with someone
+
+1. Open **Network › People** (search by name, role or skill; filter by timezone, rate and availability)
+   or **People you may know**.
+2. Select **Connect**. The other person sees the request in **Invitations**.
+
+### How to answer invitations
+
+Open **Network › Invitations** and accept or decline each request.
+
+### How to grow your network
+
+- On **Connections**, share your invite link, or use **Find Google contacts** to see which of your
+  contacts are already members and invite the others. Invites use signed, rate-limited links.
+- **Catch up with your network** shows recent connection activity.
+
+### How to block someone
+
+Open their profile and select **Block**. Blocks are private.
+
+## Companies
+
+### How to find and follow a company
+
+1. Open **Network › Company pages**. Search by name, industry or focus.
+2. Open a company to see its overview, open roles, posts, life and insights tabs.
+3. Select **Follow**. Followed companies' updates appear in your feed.
+
+### How to set up your company page
+
+Open **Network › My company page** and fill in the organisation name, industry, size, location, website,
+logo address and description. You need a company page before you post a job. Owners can invite team
+members from the company page; extra seats beyond the free allowance are a paid add-on.
+
+With the Employer branding plan you can also add a cover video and testimonials.
