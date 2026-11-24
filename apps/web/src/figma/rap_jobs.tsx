@@ -36,6 +36,22 @@ import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCl
 
 const BL = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
+/**
+ * The description as shown in "About the job": line breaks kept, common
+ * bullet marks (•, *, –) read as list items, and never the job title
+ * repeated as its own first line or as the whole description. Display only;
+ * the stored text is untouched.
+ */
+export function jobDescription(text: string | null | undefined, jobTitle: string): string {
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const lines = String(text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.replace(/^\s*[•*–·]\s+/, "- ").trimEnd());
+  while (lines.length && !lines[0].trim()) lines.shift();
+  if (lines.length && norm(lines[0]) === norm(jobTitle)) lines.shift();
+  return lines.join("\n").trim();
+}
 export function Jobs() {
   // Live: real jobs, saved jobs, applications and AI match (markup is the Figma design).
   const { user } = useAuth();
@@ -47,6 +63,7 @@ export function Jobs() {
   );
   const [q, setQ] = useState(filters.query ?? "");
   const [panelOpen, setPanelOpen] = useState(false);
+  const [mobileDetail, setMobileDetail] = useState(false);
   useEffect(() => {
     const onHash = () => {
       if (!window.location.hash.toLowerCase().startsWith("#jobs")) return;
@@ -188,322 +205,289 @@ export function Jobs() {
   };
   const m = matchQ.data;
   return (
-    <div className="bg-slate-100">
+    <div className="rap-jobs-page">
       {engineer && <PreferenceBar />}
-      <div className="border-b border-slate-200 bg-surface">
+      <div className="rap-jobs-search">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setFilters(withValue(filters, "query", q.trim() || undefined));
           }}
-          className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-4 py-2.5"
+          className="rap-jobs-search-row"
           role="search"
         >
-          <div className="flex h-10 min-w-0 flex-1 basis-60 items-center gap-2 rounded-md bg-brand-soft px-3">
-            <Ic n="search" s={18} c="text-slate-500" />
+          <div className="rap-search-field">
+            <Ic n="search" s={18} />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder='Title, skill or company — "exact phrase"'
               aria-label="Search jobs"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
             />
           </div>
-          <button
-            type="submit"
-            className="h-10 rounded-full px-6 text-sm font-bold text-white"
-            style={{ background: BL }}
-          >
+          <button type="submit" className="rap-pill-btn primary">
             Search
           </button>
           {engineer && (
-            <button
-              type="button"
-              onClick={saveSearch}
-              className="h-10 rounded-full border border-brand px-4 text-sm font-bold text-link"
-            >
+            <button type="button" onClick={saveSearch} className="rap-pill-btn outline">
               Save this search
             </button>
           )}
         </form>
-        <div className="mx-auto max-w-[1400px] px-4 pb-2.5">
-          <JobFilterChips
-            value={filters}
-            onChange={setFilters}
-            facets={facetsQ.data?.facets}
-            open={panelOpen}
-            onOpen={setPanelOpen}
-          />
-        </div>
+        <JobFilterChips
+          value={filters}
+          onChange={setFilters}
+          facets={facetsQ.data?.facets}
+          open={panelOpen}
+          onOpen={setPanelOpen}
+        />
       </div>
-      <div className="mx-auto flex max-w-[1400px] items-start gap-4 px-4 py-4">
-        <div>
-          <JobFilterPanel
-            value={filters}
-            onChange={setFilters}
-            facets={facetsQ.data?.facets}
-            total={total}
-            open={panelOpen}
-            onClose={() => setPanelOpen(false)}
-            onSave={engineer ? saveSearch : undefined}
-          />
-        </div>
-        <div className="rap-jobs-split grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
-          <section className="overflow-hidden rounded-lg border border-slate-200 bg-surface">
-            <div className="border-b border-slate-200 p-4">
-              <p className="text-lg font-bold">{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</p>
-              <p className="text-sm text-slate-500">
-                Live remote roles - {jobsQ.loading ? "loading…" : `${totalLabel} results`}
-              </p>
+      <JobFilterPanel
+        value={filters}
+        onChange={setFilters}
+        facets={facetsQ.data?.facets}
+        total={total}
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        onSave={engineer ? saveSearch : undefined}
+      />
+      <div className="rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
+        <section className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")} aria-label="Job results">
+          <div className="rap-jobs-list-head">
+            <h2>{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</h2>
+            <p>{jobsQ.loading ? "Loading…" : `${totalLabel} results · ${filters.location || "Remote roles"}`}</p>
+          </div>
+          {!!jobsQ.error && (
+            <div className="rap-jobs-empty">
+              <Ic n="flag" s={32} />
+              <p>We couldn’t load jobs.</p>
+              <button className="rap-link-btn" onClick={jobsQ.reload}>
+                Try again
+              </button>
             </div>
-            {!!jobsQ.error && (
-              <div className="p-10 text-center text-slate-500">
-                <Ic n="flag" s={32} c="mx-auto mb-2" />
-                We couldn’t load jobs.{" "}
-                <button className="font-bold" style={{ color: LINK }} onClick={jobsQ.reload}>
-                  Try again
+          )}
+          <PaidPlacements />
+          {!jobsQ.loading && !jobsQ.error && list.length === 0 && (
+            <div className="rap-jobs-empty">
+              <Ic n="search" s={32} />
+              <p>No jobs match your filters.</p>
+              {Object.keys(apiParams).length > 0 && (
+                <button className="rap-link-btn" onClick={() => setFilters({})}>
+                  Clear all filters
                 </button>
-              </div>
-            )}
-            <PaidPlacements />
-            {!jobsQ.loading && !jobsQ.error && list.length === 0 && (
-              <div className="p-10 text-center text-slate-500">
-                <Ic n="search" s={32} c="mx-auto mb-2" />
-                No jobs match your filters.
-              </div>
-            )}
-            {list.map((j) => (
-              <div
-                key={j.id}
-                onClick={() => setSelId(j.id)}
-                className={cx(
-                  "flex cursor-pointer gap-3 border-b border-slate-100 p-4 hover:bg-slate-50",
-                  sel?.id === j.id && "border-l-4 bg-brand-soft",
-                )}
-                style={sel?.id === j.id ? { borderLeftColor: BL } : {}}
-              >
-                {/* The row's keyboard/screen-reader control (UX-04). The save
-                  button stays a sibling, never nested inside it. */}
-                <button
-                  type="button"
-                  onClick={() => setSelId(j.id)}
-                  aria-current={sel?.id === j.id ? "true" : undefined}
-                  className="flex min-w-0 flex-1 gap-3 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <Lg name={j.co} s={56} r={4} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold" style={{ color: LINK }}>
-                      {j.t}
-                    </p>
-                    <p className="text-sm">{j.co}</p>
-                    <p className="text-sm text-slate-500">
-                      {j.loc}
-                      {j.type && ` (${j.type})`}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-emerald-700">{j.post}</span>
-                      {(j.raw?.promotions ?? []).map((p) => (
-                        <PromotionChip key={p} kind={p} />
-                      ))}
-                      {j.m != null && <Tag t="indigo">{j.m}% match</Tag>}
-                      {j.easy && (
-                        <span className="flex items-center gap-1 font-semibold">
-                          <Ic n="bolt" s={12} c="text-link" />
-                          Easy Apply
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </button>
-                {engineer && (
-                  <button
-                    aria-label={saved.has(j.id) ? `Unsave ${j.t}` : `Save ${j.t}`}
-                    aria-pressed={saved.has(j.id)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleSave(j.id);
-                    }}
-                    className="self-start p-1 text-slate-500"
-                  >
-                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
-                  </button>
-                )}
-              </div>
-            ))}
-            {total > PAGE && (
-              <div className="flex items-center justify-between border-t border-slate-200 p-3 text-sm text-slate-600">
-                <span>
-                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} of {totalLabel}
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    className="rounded-full px-3 py-1 font-semibold hover:bg-slate-100 disabled:opacity-40"
-                    disabled={page === 0 || jobsQ.loading}
-                    onClick={() => {
-                      setPage(page - 1);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    Previous
-                  </button>
-                  <button
-                    className="rounded-full px-3 py-1 font-semibold hover:bg-slate-100 disabled:opacity-40"
-                    disabled={(page + 1) * PAGE >= total || jobsQ.loading}
-                    onClick={() => {
-                      setPage(page + 1);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-          <p className="sr-only" aria-live="polite">
-            {sel ? `Showing ${sel.t} at ${sel.co}` : ""}
-          </p>
-          {sel && (
-            <section
-              aria-label="Job details"
-              className="mt-4 max-h-[calc(100vh-190px)] self-start overflow-y-auto rounded-lg border border-slate-200 bg-surface lg:mt-0 lg:sticky lg:top-40 lg:block"
+              )}
+            </div>
+          )}
+          {list.map((j) => (
+            <div
+              key={j.id}
+              onClick={() => {
+                setSelId(j.id);
+                setMobileDetail(true);
+              }}
+              className={cx("rap-job-row", sel?.id === j.id && "active")}
             >
-              <div className="p-6">
-                <div className="flex items-start gap-4">
-                  <Lg name={sel.co} s={64} r={4} />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-slate-600">{sel.co}</p>
-                    <h2 className="text-2xl font-black leading-tight">{sel.t}</h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {sel.loc} - {sel.post}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[
-                    ["briefcase", sel.type],
-                    ["globe", sel.raw.is_remote === false ? "On-site" : "Remote"],
-                    ["award", sel.lvl],
-                    ["dollar", sel.pay],
-                  ]
-                    .filter(([, l]) => l)
-                    .map(([i, l]) => (
-                      <span
-                        key={i}
-                        className="flex items-center gap-1.5 rounded bg-slate-100 px-2.5 py-1 text-sm font-semibold text-slate-700"
-                      >
-                        <Ic n={i} s={14} />
-                        {l}
-                      </span>
+              {/* The row's keyboard/screen-reader control (UX-04). The save
+                button stays a sibling, never nested inside it. */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelId(j.id);
+                  setMobileDetail(true);
+                }}
+                aria-current={sel?.id === j.id ? "true" : undefined}
+                className="rap-job-row-main"
+              >
+                <Lg name={j.co} s={56} r={4} />
+                <span className="rap-job-row-text">
+                  <span className="rap-job-row-title">{j.t}</span>
+                  <span className="rap-job-row-co">{j.co}</span>
+                  <span className="rap-job-row-loc">
+                    {j.loc}
+                    {j.type && ` (${j.type})`}
+                  </span>
+                  <span className="rap-job-row-meta">
+                    <span className="rap-job-row-fresh">{j.post}</span>
+                    {(j.raw?.promotions ?? []).map((p) => (
+                      <PromotionChip key={p} kind={p} />
                     ))}
+                    {j.m != null && <span>{j.m}% match</span>}
+                    {j.easy && (
+                      <span className="rap-job-row-easy">
+                        <Ic n="bolt" s={12} />
+                        Easy Apply
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+              {engineer && (
+                <button
+                  aria-label={saved.has(j.id) ? `Unsave ${j.t}` : `Save ${j.t}`}
+                  aria-pressed={saved.has(j.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleSave(j.id);
+                  }}
+                  className="rap-icon-btn"
+                >
+                  <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
+                </button>
+              )}
+            </div>
+          ))}
+          {total > PAGE && (
+            <div className="rap-jobs-pager">
+              <span>
+                {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} of {totalLabel}
+              </span>
+              <div>
+                <button
+                  className="rap-pill-btn ghost"
+                  disabled={page === 0 || jobsQ.loading}
+                  onClick={() => {
+                    setPage(page - 1);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Previous
+                </button>
+                <button
+                  className="rap-pill-btn ghost"
+                  disabled={(page + 1) * PAGE >= total || jobsQ.loading}
+                  onClick={() => {
+                    setPage(page + 1);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+        <p className="sr-only" aria-live="polite">
+          {sel ? `Showing ${sel.t} at ${sel.co}` : ""}
+        </p>
+        {sel && (
+          <section aria-label="Job details" className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}>
+            <button className="rap-link-btn mb-4 lg:hidden" onClick={() => setMobileDetail(false)}>
+              Back to results
+            </button>
+            <div className="rap-job-detail-co">
+              <Lg name={sel.co} s={32} r={4} />
+              <span>{sel.co}</span>
+            </div>
+            <h2 className="rap-job-detail-title">{sel.t}</h2>
+            <p className="rap-job-detail-meta">{[sel.loc, sel.post].filter(Boolean).join(" · ")}</p>
+            <ul className="rap-job-chips" aria-label="Job highlights">
+              {[sel.type, sel.raw.is_remote === false ? "On-site" : "Remote", sel.lvl, sel.pay]
+                .filter(Boolean)
+                .map((l) => (
+                  <li key={l} className="rap-job-chip">
+                    <Ic n="check" s={14} />
+                    {l}
+                  </li>
+                ))}
+            </ul>
+            <div className="rap-job-actions">
+              {applied.has(sel.id) ? (
+                <span className="rap-pill-btn applied">
+                  <Ic n="check" s={16} />
+                  Applied
+                </span>
+              ) : (
+                (!user || engineer || !sel.easy) && (
+                  <button onClick={startApply} className="rap-pill-btn primary">
+                    {sel.easy && <Ic n="bolt" s={16} />}
+                    {!user ? "Sign up to apply" : !sel.easy ? "Apply on original site" : "Easy Apply"}
+                  </button>
+                )
+              )}
+              {engineer && (
+                <button onClick={() => toggleSave(sel.id)} className="rap-pill-btn outline">
+                  {saved.has(sel.id) ? "Saved" : "Save"}
+                </button>
+              )}
+            </div>
+            {engineer && (
+              <div className="rap-job-match">
+                <div className="rap-job-match-head">
+                  <h3>
+                    <Ic n="spark" s={18} />
+                    How you match
+                  </h3>
+                  {m && <span>{Math.round(m.overall_score)}%</span>}
                 </div>
-                <div className="mt-4 flex gap-2">
-                  {applied.has(sel.id) ? (
-                    <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-6 py-2 text-sm font-bold text-emerald-700">
-                      <Ic n="check" s={16} />
-                      Applied
-                    </span>
-                  ) : (
-                    (!user || engineer || !sel.easy) && (
-                      <button
-                        onClick={startApply}
-                        className="flex items-center gap-1.5 rounded-full px-6 py-2 text-sm font-bold text-white"
-                        style={{ background: BL }}
-                      >
-                        {sel.easy && <Ic n="bolt" s={16} />}
-                        {!user ? "Sign up to apply" : !sel.easy ? "Apply on original site" : "Easy Apply"}
-                      </button>
-                    )
-                  )}
-                  {engineer && (
-                    <button
-                      onClick={() => toggleSave(sel.id)}
-                      className="rounded-full border px-6 py-2 text-sm font-bold"
-                      style={{ borderColor: LINK, color: LINK }}
-                    >
-                      {saved.has(sel.id) ? "Saved" : "Save"}
-                    </button>
-                  )}
-                </div>
-                {engineer && (
-                  <div className="mt-5 rounded-xl border border-accent/25 bg-accent-soft p-4">
-                    <div className="flex items-center justify-between">
-                      <p className="flex items-center gap-2 font-black text-accent">
-                        <Ic n="spark" s={18} />
-                        How you match
-                      </p>
-                      {m && <span className="text-2xl font-black text-accent">{Math.round(m.overall_score)}%</span>}
-                    </div>
-                    {m ? (
-                      <>
-                        <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                          {[
-                            ["Skills", m.skill_score],
-                            ["Experience", m.experience_score],
-                            ["Time zone", m.timezone_score],
-                            ["Compensation", m.compensation_score],
-                          ].map(([l, v]) => (
-                            <div key={String(l)}>
-                              <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
-                                <span>{l}</span>
-                                <span>{Math.round(Number(v))}%</span>
-                              </div>
-                              <Bar v={Number(v)} c="bg-accent" />
-                            </div>
-                          ))}
+                {m ? (
+                  <>
+                    <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                      {[
+                        ["Skills", m.skill_score],
+                        ["Experience", m.experience_score],
+                        ["Time zone", m.timezone_score],
+                        ["Compensation", m.compensation_score],
+                      ].map(([l, v]) => (
+                        <div key={String(l)}>
+                          <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
+                            <span>{l}</span>
+                            <span>{Math.round(Number(v))}%</span>
+                          </div>
+                          <Bar v={Number(v)} c="bg-accent" />
                         </div>
-                        {m.matching_skills.length > 0 && (
-                          <p className="mt-3 text-sm text-emerald-700">
-                            Strong: {m.matching_skills.slice(0, 4).join(", ")}.
-                          </p>
-                        )}
-                        {m.missing_skills.length > 0 && (
-                          <p className="text-sm text-amber-700">
-                            Gap: {m.missing_skills.slice(0, 3).join(", ")} appear in the requirements but not on your
-                            profile.
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="mt-3 text-sm text-slate-600">
-                        {matchQ.loading
-                          ? "Calculating your match…"
-                          : statusOf(matchQ.error) === 404
-                            ? "Complete your professional profile to see how you match this role."
-                            : "Your match isn’t available right now."}
+                      ))}
+                    </div>
+                    {m.matching_skills.length > 0 && (
+                      <p className="mt-3 text-sm text-emerald-700">
+                        Strong: {m.matching_skills.slice(0, 4).join(", ")}.
                       </p>
                     )}
-                  </div>
-                )}
-                <h3 className="mt-6 text-lg font-bold">About the job</h3>
-                <RichText c="mt-2" text={sel.raw.description || "No description provided."} />
-                {sel.tags.length > 0 && (
-                  <>
-                    <p className="mt-4 font-bold">Skills</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {sel.tags.map((t) => (
-                        <Tag key={t} t="blue">
-                          {t}
-                        </Tag>
-                      ))}
-                    </div>
-                  </>
-                )}
-                <div className="mt-4 rounded-xl border border-slate-200 p-4">
-                  <div className="flex items-center gap-3">
-                    <Lg name={sel.co} s={48} r={4} />
-                    <div className="flex-1">
-                      <p className="font-bold">About {sel.co}</p>
-                      <p className="text-sm text-slate-500">
-                        <JobSource source={sel.raw.source} url={user ? sel.raw.external_url : undefined} />
+                    {m.missing_skills.length > 0 && (
+                      <p className="text-sm text-amber-700">
+                        Gap: {m.missing_skills.slice(0, 3).join(", ")} appear in the requirements but not on your
+                        profile.
                       </p>
-                    </div>
-                  </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-600">
+                    {matchQ.loading
+                      ? "Calculating your match…"
+                      : statusOf(matchQ.error) === 404
+                        ? "Complete your professional profile to see how you match this role."
+                        : "Your match isn’t available right now."}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="rap-job-about">
+              <h3>About the job</h3>
+              <RichText c="mt-2" text={jobDescription(sel.raw.description, sel.t) || "No description provided."} />
+              {sel.tags.length > 0 && (
+                <>
+                  <h4>Skills</h4>
+                  <ul className="rap-job-skills" aria-label="Skills">
+                    {uniqueSkills(sel.tags).map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            <div className="rap-job-company">
+              <h3>About the company</h3>
+              <div className="rap-job-company-row">
+                <Lg name={sel.co} s={56} r={4} />
+                <div>
+                  <p className="rap-job-company-name">{sel.co}</p>
+                  <p className="rap-job-company-src">
+                    <JobSource source={sel.raw.source} url={user ? sel.raw.external_url : undefined} />
+                  </p>
                 </div>
               </div>
-            </section>
-          )}
-        </div>
+            </div>
+          </section>
+        )}
       </div>
       <Modal open={apply && !!sel} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
         <div className="mb-4">
@@ -632,7 +616,7 @@ export function Jobs() {
         </div>
       </Modal>
       {applyLimit && (
-        <div className="mx-auto max-w-[1400px] px-4 py-2" data-testid="apply-upgrade">
+        <div className="py-2" data-testid="apply-upgrade">
           <ApplicationsLeft />
         </div>
       )}

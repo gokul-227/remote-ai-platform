@@ -20,7 +20,7 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 | Meetings | Schedule with connections, bounded daily/weekly recurrence, passcode and waiting room, channel audio huddles; attach accessible audio/video files to a recording library | Working; uses Jitsi or an external meeting link, no automatic recording |
 | Projects | Boards, sprints, work items (task/bug/story/epic), labels, watchers, dependencies, activity; sub-items, releases and observed sprint burndown; project workspace tabs | Working |
 | Files | My files, shared, recent, starred, trash (retention), versions, sharing with roles, Office/PDF previews, owner-private colour tags | Working |
-| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export, document revision review and heartbeat presence, saved sheet tools and presentation motion | Working |
+| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export, document revision review, scoped share links (view/comment/edit, organisation-only, expiry, revoke) and live collaborator cursors over the presence heartbeat, saved sheet tools and presentation motion | Working |
 | Demos | Project demo registry, sandboxed viewer, review notes | Working |
 | AI assistant | Answers about your jobs, tasks, contracts, meetings; drafts text; creates items only after you confirm; metered allowance | Working when a free AI provider is configured |
 | Notifications | In-app, email digests (Brevo), browser push; per-category preferences | Working |

@@ -4,7 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Av, Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo, useApi, displayName } from "./live";
+import { timeAgo, useApi, displayName, rememberReturnTo, goRoute } from "./live";
 import { colName, colIndex, parseRef, quoteSheet, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
 import { readRange, sourceHeaders, type ChartSpec, type PivotSpec } from "./sheet_objects";
@@ -25,6 +25,22 @@ import {
 } from "./sheet_book";
 import { exportWorkbook, importWorkbook } from "./sheet_xlsx";
 import { ChartForm, PivotForm, SheetChart } from "./sheet_objects_view";
+import {
+  CollabContext,
+  RemoteCursors,
+  collabColor,
+  cursorsKey,
+  installLinkHeader,
+  linkFromHash,
+  rememberDocLink,
+  rememberPendingDocLink,
+  takePendingDocLink,
+  shareUrl,
+  useCollab,
+  useCollabPresence,
+} from "./office_collab";
+
+installLinkHeader();
 
 /* Built-in Docs, Sheets and Slides. Content is saved to the API with the
    version it was edited from (a 409 means someone else saved first), every
@@ -76,6 +92,26 @@ export function Office({ initial }: { initial?: Kind }) {
     }
   });
   const [msg, setMsg] = useState("");
+  // "#docs?link=TOKEN": resolve the share link, remember it for this document, open it.
+  useEffect(() => {
+    const hashToken = linkFromHash(window.location.hash);
+    if (!user) {
+      if (hashToken && rememberPendingDocLink(hashToken)) rememberReturnTo("docs");
+      return;
+    }
+    const pendingToken = takePendingDocLink();
+    const token = hashToken || pendingToken;
+    if (!token) return;
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#docs`);
+    api
+      .post<{ document_id: string }>("/documents/links/resolve", { token })
+      .then((r) => {
+        rememberDocLink(r.data.document_id, token);
+        openDoc(r.data.document_id);
+      })
+      .catch((e) => setMsg(extractErrorMessage(e, "This link isn’t valid or has expired.")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
   const openDoc = (id: string | null) => {
     setOpen(id);
     try {
@@ -96,7 +132,29 @@ export function Office({ initial }: { initial?: Kind }) {
   if (!user)
     return (
       <div className="v2-page">
-        <Card c="text-center">Sign in to use Docs, Sheets and Slides.</Card>
+        <Card c="text-center">
+          <h1>Open your shared document</h1>
+          <p className="mt-2">Sign in to use Docs, Sheets and Slides.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Btn
+              onClick={() => {
+                rememberReturnTo("docs");
+                goRoute("login");
+              }}
+            >
+              Sign in
+            </Btn>
+            <Btn
+              v="outline"
+              onClick={() => {
+                rememberReturnTo("docs");
+                goRoute("register");
+              }}
+            >
+              Create an account
+            </Btn>
+          </div>
+        </Card>
       </div>
     );
   if (open)
@@ -272,37 +330,31 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
       new Blob([JSON.stringify({ kind: doc.kind, ...draft() }, null, 2)], { type: "application/json" }),
       `${doc.title}-draft.json`,
     );
-  const [presence, setPresence] = useState("Connecting presence…");
-  const [present, setPresent] = useState<string[]>([]);
-  const [remoteVersion, setRemoteVersion] = useState(doc.version);
-  useEffect(() => {
-    let alive = true;
-    const beat = async () => {
-      try {
-        const { data } = await api.post(`/documents/${doc.id}/presence`);
-        if (alive) {
-          setPresence(
-            `Active in last 45s: ${data.members.map((m: { name: string }) => m.name || "Member").join(", ")}`,
-          );
-          setPresent(data.members.map((m: { name: string }) => m.name || "Member"));
-          setRemoteVersion(data.version);
-        }
-      } catch {
-        if (alive) setPresence("Presence unavailable");
-      }
-    };
-    void beat();
-    const timer = window.setInterval(beat, 15000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [doc.id]);
+  const collab = useCollabPresence(doc.id);
+  const remoteVersion = collab.version ?? doc.version;
+  const present = collab.members.map((m) => m.name || "Member");
   return (
     <div className="v2-page">
-      <p className="mb-2 text-xs text-slate-500" role="status">
-        {presence} · Heartbeat presence, no live cursors
-      </p>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500" role="status">
+        {collab.available === null && "Connecting presence…"}
+        {collab.available === false && "Presence unavailable"}
+        {collab.available && (
+          <>
+            <span>Here now:</span>
+            {collab.members.map((m) => (
+              <span key={m.user_id} className="inline-flex items-center gap-1">
+                <span
+                  aria-hidden
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ background: collabColor(m.user_id) }}
+                />
+                {m.is_me ? "You" : m.name || "Member"}
+                {!m.is_me && m.cursor?.cell && <span className="font-mono">({m.cursor.cell})</span>}
+              </span>
+            ))}
+          </>
+        )}
+      </div>
       {remoteVersion > doc.version && (
         <p className="mb-2 text-sm text-link">
           A newer revision is available. Download any pending draft, then reopen this file.
@@ -403,42 +455,44 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
           You have {doc.my_role.toLowerCase()} access. Changes can’t be saved.
         </p>
       )}
-      <div className={cx("grid gap-3", panel && "lg:grid-cols-[1fr_320px]")}>
-        <div className="min-w-0" key={editorGeneration}>
-          {doc.kind === "DOC" && (
-            <DocEditor
-              doc={doc}
-              editable={canEdit}
-              onChange={(content) => change({ content })}
-              dirty={dirty || saving || conflict}
-              onProposalChange={setProposalDirty}
-              onReviewed={(d) => {
+      <CollabContext.Provider value={{ others: collab.others, setCursor: collab.setCursor }}>
+        <div className={cx("grid gap-3", panel && "lg:grid-cols-[1fr_320px]")}>
+          <div className="min-w-0" key={editorGeneration}>
+            {doc.kind === "DOC" && (
+              <DocEditor
+                doc={doc}
+                editable={canEdit}
+                onChange={(content) => change({ content })}
+                dirty={dirty || saving || conflict}
+                onProposalChange={setProposalDirty}
+                onReviewed={(d) => {
+                  replace(d);
+                  setEditorGeneration((n) => n + 1);
+                }}
+              />
+            )}
+            {doc.kind === "SHEET" && (
+              <SheetEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
+            )}
+            {doc.kind === "SLIDES" && (
+              <SlidesEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
+            )}
+          </div>
+          {panel === "versions" && (
+            <VersionsPanel
+              id={doc.id}
+              version={doc.version}
+              canRestore={canEdit && !dirty && !saving && !proposalDirty}
+              onRestored={(d) => {
                 replace(d);
                 setEditorGeneration((n) => n + 1);
               }}
             />
           )}
-          {doc.kind === "SHEET" && (
-            <SheetEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
-          )}
-          {doc.kind === "SLIDES" && (
-            <SlidesEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
-          )}
+          {panel === "share" && <SharePanel id={doc.id} />}
+          {panel === "comments" && <CommentsPanel id={doc.id} canComment={doc.my_role !== "VIEW"} />}
         </div>
-        {panel === "versions" && (
-          <VersionsPanel
-            id={doc.id}
-            version={doc.version}
-            canRestore={canEdit && !dirty && !saving && !proposalDirty}
-            onRestored={(d) => {
-              replace(d);
-              setEditorGeneration((n) => n + 1);
-            }}
-          />
-        )}
-        {panel === "share" && <SharePanel id={doc.id} />}
-        {panel === "comments" && <CommentsPanel id={doc.id} canComment={doc.my_role !== "VIEW"} />}
-      </div>
+      </CollabContext.Provider>
     </div>
   );
 }
@@ -562,8 +616,126 @@ function SharePanel({ id }: { id: string }) {
             </li>
           ))}
         </ul>
+        <LinksSection id={id} />
       </div>
     </Side>
+  );
+}
+
+interface ShareLink {
+  id: string;
+  role: string;
+  audience: "ANYONE" | "ORG";
+  company_id: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  active: boolean;
+}
+
+const LINK_SCOPE: Record<string, string> = { VIEW: "can view", COMMENT: "can comment", EDIT: "can edit" };
+
+function LinksSection({ id }: { id: string }) {
+  const links = useApi<ShareLink[]>(`/documents/${id}/links`);
+  const orgs = useApi<{ status: string; organisation: { id: string; name: string } }[]>(
+    "/organisations/memberships/me",
+  );
+  const myOrgs = (orgs.data ?? []).filter((m) => m.status === "active").map((m) => m.organisation);
+  const [role, setRole] = useState("VIEW");
+  const [audience, setAudience] = useState("ANYONE");
+  const [days, setDays] = useState("7");
+  const [created, setCreated] = useState("");
+  const [err, setErr] = useState("");
+  const orgName = (cid: string | null) => myOrgs.find((o) => o.id === cid)?.name ?? "organisation";
+  return (
+    <div className="mt-4 grid gap-2 border-t border-slate-200 pt-3">
+      <h4 className="text-sm font-semibold">Links</h4>
+      <Field label="Who">
+        <select className={inputCls} value={audience} onChange={(e) => setAudience(e.target.value)}>
+          <option value="ANYONE">Anyone with the link (signed in)</option>
+          {myOrgs.map((o) => (
+            <option key={o.id} value={o.id}>
+              Members of {o.name} only
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Access">
+        <select className={inputCls} value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="VIEW">Can view</option>
+          <option value="COMMENT">Can comment</option>
+          <option value="EDIT">Can edit</option>
+        </select>
+      </Field>
+      <Field label="Expires">
+        <select className={inputCls} value={days} onChange={(e) => setDays(e.target.value)}>
+          <option value="1">In 1 day</option>
+          <option value="7">In 7 days</option>
+          <option value="30">In 30 days</option>
+          <option value="">Never</option>
+        </select>
+      </Field>
+      <Btn
+        sm
+        onClick={async () => {
+          try {
+            const r = await api.post<{ token: string }>(`/documents/${id}/links`, {
+              role,
+              ...(audience === "ANYONE" ? { audience } : { audience: "ORG", company_id: audience }),
+              expires_at: days ? new Date(Date.now() + Number(days) * 86_400_000).toISOString() : null,
+            });
+            const url = shareUrl(r.data.token);
+            setCreated(url);
+            setErr("");
+            void navigator.clipboard?.writeText(url).catch(() => {});
+            links.reload();
+          } catch (e) {
+            setErr(extractErrorMessage(e, "Couldn’t create the link."));
+          }
+        }}
+      >
+        Create link
+      </Btn>
+      {created && (
+        <div className="grid gap-1">
+          <p className="text-xs text-slate-500">Copy this link now. It is shown only once:</p>
+          <input
+            className={inputCls}
+            readOnly
+            value={created}
+            aria-label="New share link"
+            onFocus={(e) => e.target.select()}
+          />
+        </div>
+      )}
+      {err && <p className="text-xs text-red-600">{err}</p>}
+      <ul className="grid gap-1 text-sm">
+        {(links.data ?? []).map((l) => (
+          <li key={l.id} className="flex items-center justify-between gap-2">
+            <span className={cx(!l.active && "text-slate-400 line-through")}>
+              {l.audience === "ORG" ? `${orgName(l.company_id)} members` : "Anyone with the link"} {LINK_SCOPE[l.role]}
+              <span className="block text-xs text-slate-500">
+                {l.revoked_at
+                  ? "Revoked"
+                  : l.expires_at
+                    ? `${l.active ? "Expires" : "Expired"} ${new Date(l.expires_at).toLocaleDateString()}`
+                    : "No expiry"}
+              </span>
+            </span>
+            {!l.revoked_at && (
+              <button
+                className="text-xs text-red-600 underline"
+                onClick={async () => {
+                  await api.delete(`/documents/${id}/links/${l.id}`);
+                  links.reload();
+                }}
+              >
+                Revoke
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -710,14 +882,21 @@ function DocEditor({
       setReviewBusy(false);
     }
   };
+  const { others, setCursor } = useCollab();
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, RemoteCursors],
+    onSelectionUpdate: ({ editor }) =>
+      setCursor({ anchor: editor.state.selection.anchor, head: editor.state.selection.head }),
     content: Object.fromEntries(Object.entries(doc.content).filter(([k]) => k !== "_office_review")),
     editable: editable && !reviewBusy,
     immediatelyRender: false,
     onUpdate: ({ editor }) => (tracking ? setProposal(editor.getJSON()) : onChange(editor.getJSON())),
     editorProps: { attributes: { class: "rap-doc min-h-[60vh] p-8 outline-none", "aria-label": "Document body" } },
   });
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.view.dispatch(editor.state.tr.setMeta(cursorsKey, others).setMeta("addToHistory", false));
+  }, [editor, others]);
   useEffect(() => {
     if (!proposal) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -1088,6 +1267,15 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
   const rows = tab.rows;
   const cols = book.cols;
   const [sel, setSel] = useState("A1");
+  const { others, setCursor } = useCollab();
+  useEffect(() => setCursor({ cell: sel, sheet: tab.name }), [sel, tab.name, setCursor]);
+  const remoteCells = useMemo(() => {
+    const m = new Map<string, { color: string; name: string }>();
+    for (const o of others)
+      if (o.cursor?.cell && (!o.cursor.sheet || o.cursor.sheet === tab.name))
+        m.set(o.cursor.cell, { color: collabColor(o.user_id), name: o.name || "Member" });
+    return m;
+  }, [others, tab.name]);
   const [range, setRange] = useState("A1:B10");
   const [delimiter, setDelimiter] = useState(",");
   const [ruleKind, setRuleKind] = useState<"number" | "list">("number");
@@ -1406,13 +1594,16 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
                   const ref = `${colName(c)}${r + 1}`;
                   const v = values[ref] ?? "";
                   const isErr = v.startsWith("#");
+                  const remote = sel === ref ? undefined : remoteCells.get(ref);
                   return (
                     <td
                       key={ref}
                       style={{
                         ...(tab.freezeRow && r === 0 ? { position: "sticky", top: 28, zIndex: 2 } : {}),
                         ...(tab.freezeColumn && c === 0 ? { position: "sticky", left: 40, zIndex: 3 } : {}),
+                        ...(remote ? { outline: `2px solid ${remote.color}`, outlineOffset: -2 } : {}),
                       }}
+                      title={remote ? `${remote.name} is here` : undefined}
                       role="gridcell"
                       aria-selected={sel === ref}
                       tabIndex={sel === ref ? 0 : -1}

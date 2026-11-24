@@ -13,6 +13,7 @@ const openJob = (id: string) => {
   goRoute("jobs");
 };
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, cx, Field, inputCls, TableScroll, Notice } from "./rap_kit";
+import { AI_TAB, WorkTabs } from "./rap_work";
 
 const visit = (page: string) => {
   goRoute(page);
@@ -176,7 +177,14 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
       title="Matches for you"
       sub="Compare your skills, experience, role, timezone, availability, rate and remote preferences."
     >
-      <Tabs items={["All", "Contract", "Full-time"]} v={filter} set={setFilter} />
+      {kind === "freelance" ? (
+        <WorkTabs
+          items={["Best matches", "Most recent", "Saved", AI_TAB].map((k) => ({ key: k, label: k }))}
+          v={AI_TAB}
+        />
+      ) : (
+        <Tabs items={["All", "Contract", "Full-time"]} v={filter} set={setFilter} />
+      )}
       <div className="mt-5 space-y-4">
         {matches.loading && (
           <Card>
@@ -216,6 +224,29 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
     </Page>
   );
 }
+// Application status as a readable, coloured pill (never the raw enum).
+const STATUS_LABEL: Record<string, string> = {
+  INVITED: "Invited",
+  SUBMITTED: "Applied",
+  APPLIED: "Applied",
+  REVIEWING: "In review",
+  SHORTLISTED: "Interviewing",
+  WITHDRAWN: "Withdrawn",
+  REJECTED: "Not selected",
+  ACCEPTED: "Accepted",
+  CANCELLED: "Cancelled",
+};
+const statusLabel = (s: string) => STATUS_LABEL[s] ?? s.replaceAll("_", " ").toLowerCase();
+const statusTone = (s: string) =>
+  ["ACCEPTED", "SHORTLISTED"].includes(s)
+    ? "green"
+    : s === "REJECTED"
+      ? "red"
+      : ["WITHDRAWN", "CANCELLED"].includes(s)
+        ? "gray"
+        : s === "INVITED"
+          ? "amber"
+          : "blue";
 // One job tracker (spec gap 1): saved jobs and every application stage behind status pills.
 const TRACKER: Record<string, string[]> = {
   "In progress": ["INVITED"],
@@ -262,19 +293,10 @@ export function Applications({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title="Job tracker" sub="Saved jobs and every application, with a clear next step">
-      <div role="tablist" aria-label="Job tracker" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={cx(
-              "rounded-full border px-4 py-1.5 text-sm font-semibold",
-              tab === t ? "border-brand bg-brand-soft text-link" : "border-slate-300 text-slate-600 hover:bg-slate-50",
-            )}
-          >
-            {t} <span className="tabular-nums">{count(t)}</span>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {t} <span className="rap-myjobs-count">{count(t)}</span>
           </button>
         ))}
       </div>
@@ -284,21 +306,19 @@ export function Applications({ initial }: { initial?: string } = {}) {
           {err}
         </p>
       )}
-      <div className="mt-4 space-y-3">
-        {apps.loading && (
-          <Card>
-            <p className="text-slate-500">Loading your applications…</p>
-          </Card>
-        )}
+      <div className={cx("rap-myjobs-list", tab === "Saved" && "hidden")}>
+        {apps.loading && <p className="rap-myjobs-loading">Loading your applications…</p>}
         {shown.map((x) => (
-          <Card key={x.id}>
-            <div className="flex flex-wrap items-center gap-4">
-              <Lg name={x.company} />
-              <div className="flex-1">
-                <h3>{x.title}</h3>
+          <div key={x.id} className="rap-myjobs-row">
+            <div className="flex flex-wrap items-center gap-3">
+              <Lg name={x.company} s={56} r={4} />
+              <div className="min-w-0 flex-1">
+                <button className="rap-myjobs-title" onClick={() => openJob(x.jobId)}>
+                  {x.title}
+                </button>
                 <p className="text-sm text-slate-500">{x.company}</p>
               </div>
-              <Tag t={x.status === "REJECTED" ? "red" : "blue"}>{x.status.replaceAll("_", " ")}</Tag>
+              <span className={cx("rap-status-pill", statusTone(x.status))}>{statusLabel(x.status)}</span>
               <Btn v="gray" onClick={() => setSelected(x)}>
                 View details
               </Btn>
@@ -335,10 +355,10 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 </>
               )}
             </div>
-          </Card>
+          </div>
         ))}
         {tab !== "Saved" && !apps.loading && !shown.length && (
-          <Card>
+          <div className="rap-myjobs-emptycard">
             <div className="v2-empty">
               <Ic n="briefcase" s={36} c="mx-auto text-slate-400" />
               <h2>
@@ -371,7 +391,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 </p>
               </div>
             </div>
-          </Card>
+          </div>
         )}
       </div>
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Application details">
@@ -479,18 +499,16 @@ function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: 
   const rows = (q.data ?? []).map(toFigmaJob);
   return (
     <>
-      <div className="mt-4 space-y-3">
-        {q.loading && (
-          <Card>
-            <p className="text-slate-500">Loading…</p>
-          </Card>
-        )}
+      <div className="rap-myjobs-list">
+        {q.loading && <p className="rap-myjobs-loading">Loading…</p>}
         {rows.map((j) => (
-          <Card key={j.id}>
+          <div key={j.id} className="rap-myjobs-row">
             <div className="flex flex-wrap items-center gap-3">
-              <Lg name={j.co} />
-              <div className="flex-1">
-                <h3>{j.t}</h3>
+              <Lg name={j.co} s={56} r={4} />
+              <div className="min-w-0 flex-1">
+                <button className="rap-myjobs-title" onClick={() => openJob(j.id)}>
+                  {j.t}
+                </button>
                 <p className="text-sm text-slate-500">{[j.co, j.pay].filter(Boolean).join(" · ")}</p>
               </div>
               <Btn onClick={() => openJob(j.id)}>View job</Btn>
@@ -504,7 +522,7 @@ function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: 
                 Remove
               </Btn>
             </div>
-          </Card>
+          </div>
         ))}
         {!q.loading && !rows.length && <Empty text="Your saved jobs will appear here" />}
       </div>

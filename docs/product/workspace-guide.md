@@ -66,7 +66,8 @@ recent file.
 - **Version history**: restore an earlier version.
 - **Share**: give a connection view, comment or edit access.
 - **Comments**: comment on a cell, slide or phrase.
-- Presence shows who was active in the last 45 seconds. There are no live cursors.
+- Presence polls every three seconds and expires after 45 seconds. Docs shows remote carets and selections; Sheets shows active cells. These are approximate positions, not simultaneous content synchronization. Reopen to load a newer saved revision.
+- Owners can create signed-in member links with view, comment or edit scope, optionally restricted to an organisation, with expiry and revocation. Tokens are shown once; only hashes are stored in the database and presence cache.
 
 ### Docs
 
