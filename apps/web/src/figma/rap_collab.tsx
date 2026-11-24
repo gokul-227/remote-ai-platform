@@ -1542,7 +1542,7 @@ export function Channels() {
           {!!list.error && !list.data && <Failed retry={list.reload} />}
           {list.data && rows.length === 0 && (
             <div className="p-4 text-sm text-slate-500">
-              <h2 className="font-semibold">Your channels</h2>
+              <h3 className="font-semibold">No channels yet</h3>
               <p>Create a channel to keep project conversations, files and decisions together.</p>
             </div>
           )}
