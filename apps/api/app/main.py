@@ -41,6 +41,7 @@ from app.domains.auth.router import router as auth_router
 from app.domains.auth.workos_router import router as workos_auth_router
 from app.domains.billing.admin_router import router as billing_admin_router
 from app.domains.billing.router import router as billing_router
+from app.domains.browser.library import router as browser_library_router
 from app.domains.browser.router import router as browser_router
 from app.domains.channels.router import router as channels_router
 from app.domains.companies.members_router import router as organisation_members_router
@@ -369,6 +370,7 @@ def create_app() -> FastAPI:
     app.include_router(quality_router, prefix=prefix)
     app.include_router(analytics_router, prefix=prefix)
     app.include_router(browser_router, prefix=prefix)
+    app.include_router(browser_library_router, prefix=prefix)
     app.include_router(admin_operations_router, prefix=prefix)
     app.include_router(admin_portfolio_router, prefix=prefix)
     app.include_router(background_router, prefix=prefix)
