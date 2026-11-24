@@ -58,7 +58,7 @@ export default async function Home() {
                 Discover opportunities, connect with professionals and bring your work together.
                 {stats?.total ? ` Explore ${fmt(stats.total)} open remote roles.` : ""}
               </p>
-              <form action="/remote-jobs" method="get" role="search" className="mt-6 flex max-w-xl gap-2">
+              <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-6 max-w-xl">
                 <label htmlFor="home-q" className="sr-only">
                   Search remote jobs
                 </label>
@@ -67,23 +67,27 @@ export default async function Home() {
                   name="q"
                   type="search"
                   placeholder="Role, skill or company"
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3"
+                  className="min-w-0 flex-1"
                 />
-                <button type="submit" className="rounded-lg bg-brand px-5 py-3 font-semibold text-white">
-                  Search
-                </button>
+                <button type="submit">Search</button>
               </form>
+              {topics.length > 0 && (
+                <ul className="rap-pub-chips mt-5" aria-label="Popular searches">
+                  {topics.slice(0, 6).map(({ item: t }) => (
+                    <li key={t.slug}>
+                      <Link href={`/remote-jobs/${t.slug}`}>{topicHeading(t)}</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="mt-4 text-sm text-slate-500">Free to join. Built for your next step.</p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+            <div className="rap-pub-card p-7 sm:p-9">
               <h2 className="text-xl font-bold">Make your next move</h2>
               <p className="mt-3 text-slate-600">
                 Create your free profile to connect, save opportunities and manage your work in one place.
               </p>
-              <a
-                href="#register"
-                className="mt-6 block rounded-lg bg-brand px-5 py-3 text-center font-semibold text-white"
-              >
+              <a href="#register" className="rap-pub-cta mt-6">
                 Create your free account
               </a>
               <p className="mt-5 text-center text-sm text-slate-600">

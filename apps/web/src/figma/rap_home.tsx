@@ -1412,15 +1412,35 @@ export function Onboarding() {
       w="max-w-[900px]"
     >
       <Card>
-        <div className="mb-7 flex gap-2">
-          {steps.map((label, i) => (
-            <div key={label} className="flex-1">
-              <div className={cx("mb-2 h-1 rounded-full", i <= step ? "bg-brand" : "bg-slate-200")} />
-              <span className="text-xs text-slate-500">
-                {i + 1}. {label}
-              </span>
-            </div>
-          ))}
+        <div className="rap-steps">
+          <div className="rap-steps-head">
+            <span>
+              Step {step + 1} of {steps.length}: <b>{steps[step]}</b>
+            </span>
+            <span>{Math.round(((step + 1) / steps.length) * 100)}%</span>
+          </div>
+          <div
+            className="rap-steps-bar"
+            role="progressbar"
+            aria-label="Profile setup progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={step + 1}
+          >
+            <span style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+          </div>
+          <ol className="rap-steps-list">
+            {steps.map((label, i) => (
+              <li
+                key={label}
+                aria-current={i === step ? "step" : undefined}
+                className={cx(i < step && "done", i === step && "current")}
+              >
+                <span className="rap-steps-dot">{i < step ? <Ic n="check" s={14} /> : i + 1}</span>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         {step === 0 ? (
           <>
@@ -1548,7 +1568,7 @@ export function Onboarding() {
           </p>
         )}
         {step > 0 && step < 4 && (
-          <div className="mt-6 flex justify-between border-t border-slate-200 pt-4">
+          <div className="mt-6 flex gap-2 border-t border-slate-200 pt-4">
             <Btn
               v="gray"
               onClick={() => {
@@ -1558,6 +1578,18 @@ export function Onboarding() {
             >
               Back
             </Btn>
+            <span className="flex-1" />
+            {step === 1 && (
+              <Btn
+                v="gray"
+                onClick={() => {
+                  setError("");
+                  setStep(2);
+                }}
+              >
+                Skip for now
+              </Btn>
+            )}
             <Btn
               onClick={() => {
                 if (step === 2 && (!data.headline.trim() || !data.skills.trim())) {
