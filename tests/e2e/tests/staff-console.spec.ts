@@ -24,7 +24,11 @@ test.describe("staff roles and feature flags", () => {
     const row = page.getByRole("row", { name: /realtime_websockets/ });
     await expect(row).toBeVisible();
     const before = (await row.getByRole("cell").nth(1).innerText()).trim();
-    await row.getByRole("button", { name: /Turn (on|off)/ }).click();
+    await row.getByRole("button", { name: "Actions for realtime_websockets", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Actions for realtime_websockets", exact: true })
+      .getByRole("button", { name: /Turn (on|off)/ })
+      .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: "Confirm", exact: true })).toBeDisabled();
     await dialog.getByLabel("Reason (recorded in the audit log)").fill("E2E flag verification");
@@ -32,7 +36,11 @@ test.describe("staff roles and feature flags", () => {
     await expect(dialog).toHaveCount(0);
     await expect(row.getByRole("cell").nth(1)).not.toHaveText(before);
     await expect(row).toContainText("E2E flag verification");
-    await row.getByRole("button", { name: "Use default", exact: true }).click();
+    await row.getByRole("button", { name: "Actions for realtime_websockets", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Actions for realtime_websockets", exact: true })
+      .getByRole("button", { name: "Use default", exact: true })
+      .click();
     await page.getByRole("dialog").getByLabel("Reason (recorded in the audit log)").fill("Back to default");
     await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(row.getByRole("cell").nth(1)).toHaveText(before);
