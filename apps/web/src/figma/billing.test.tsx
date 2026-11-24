@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "member" } }) }));
-import { BillingPanel, PaidPlacements, PromotionChip } from "./rap_billing";
+import { BillingPanel, PaidPlacements, PromotionChip, setPendingCheckout } from "./rap_billing";
 
 const item = {
   slug: "premium_monthly",
@@ -59,6 +60,7 @@ const me = {
 };
 
 beforeEach(() => {
+  sessionStorage.clear();
   mocks.get.mockReset();
   mocks.post.mockReset();
   mocks.get.mockImplementation((path: string) => {
@@ -90,6 +92,42 @@ describe("billing gate", () => {
     expect(await screen.findByText(/Paid features are coming soon/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Buy" })).toBeNull();
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("starts the checkout a visitor chose before signing up, once", async () => {
+    mocks.enabled = true;
+    mocks.post.mockResolvedValue({ data: { url: "https://checkout.example/p" } });
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", { value: { ...window.location, assign, hash: "" }, writable: true });
+    setPendingCheckout("premium_monthly");
+    render(
+      <StrictMode>
+        <BillingPanel />
+      </StrictMode>,
+    );
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "premium_monthly", subject_id: undefined }),
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.example/p"));
+    expect(mocks.post.mock.calls.filter(([path]) => path === "/billing/checkout")).toHaveLength(1);
+    expect(sessionStorage.getItem("rap-pending-checkout")).toBeNull();
+  });
+
+  it.each(["premium_monthly", "unknown_plan"])("does not resume %s while billing is off", async (plan) => {
+    mocks.enabled = false;
+    setPendingCheckout(plan);
+    render(<BillingPanel />);
+    await screen.findByText(/Paid features are coming soon/);
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("shows a checkout failure without granting a paid entitlement", async () => {
+    mocks.enabled = true;
+    mocks.post.mockRejectedValue(new Error("offline"));
+    setPendingCheckout("premium_monthly");
+    render(<BillingPanel />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was charged");
+    expect(sessionStorage.getItem("rap-pending-checkout")).toBeNull();
   });
 
   it("lists plans, invoices and starts checkout when billing is on", async () => {

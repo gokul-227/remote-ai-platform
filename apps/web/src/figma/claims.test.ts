@@ -5,10 +5,13 @@ import { describe, expect, it } from "vitest";
 // Product copy must not promise what the platform doesn't do (launch contract,
 // Phase 02): money is not held or moved, the public job feed is not
 // personalised, and there are no audited usage statistics or certifications.
-const dir = join(__dirname);
-const sources = readdirSync(dir)
-  .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-  .map((f) => ({ f, text: readFileSync(join(dir, f), "utf8") }));
+// Scans the product UI (src/figma) and the public site (src/app, src/components), recursively.
+const src = join(__dirname, "..");
+const sources = ["figma", "app", "components"].flatMap((root) =>
+  (readdirSync(join(src, root), { recursive: true }) as string[])
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .map((f) => ({ f: `${root}/${f}`, text: readFileSync(join(src, root, f), "utf8") })),
+);
 
 const banned: [RegExp, string][] = [
   [/escrow-backed|funds are held until/i, "claims payments are held in escrow"],
@@ -21,6 +24,8 @@ const banned: [RegExp, string][] = [
   [/applying[^.]*(is|are) (always free|never paid|free)\b/i, "claims applying is always free"],
   [/(applications?|applying)[^.]*never (need|needs|require|requires) payment/i, "claims applying never needs payment"],
   [/unlimited (free )?applications? for free|free unlimited applications?/i, "claims unlimited free applications"],
+  // Applying opens a form (note, screening questions); imported jobs apply on the source site.
+  [/one-click appl/i, "claims one-click applications"],
   [/monthly AI allowance/i, "AI is one free call a week, not a monthly allowance"],
 ];
 

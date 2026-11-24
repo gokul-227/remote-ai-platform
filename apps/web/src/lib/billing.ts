@@ -23,7 +23,20 @@ export type Catalog = {
   /** Stripe Tax on: VAT is worked out at checkout. Off: prices are final amounts. */
   tax_calculated?: boolean;
   items: CatalogItem[];
+  /** Free-plan allowances from the API (absent when the API is unreachable). */
+  limits?: CatalogLimits | null;
 };
+export type CatalogLimits = {
+  free_applications_weekly: number;
+  free_ai_calls_weekly: number;
+  premium_ai_calls_weekly: number;
+  free_proposals_monthly: number;
+};
+
+/** "30 a week" from the API's limits, or a number-free fallback. */
+export function perWeek(n: number | undefined, fallback = "A weekly allowance"): string {
+  return typeof n === "number" ? `${n} a week` : fallback;
+}
 
 export const EMPTY_CATALOG: Catalog = { enabled: false, currency: "eur", prices_include_vat: true, items: [] };
 

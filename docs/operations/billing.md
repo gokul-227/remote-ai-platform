@@ -86,7 +86,12 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
   `APPLICATION_LIMIT` or `AI_ALLOWANCE_USED` into a `rap:upgrade` window event; the shell's upgrade sheet
   (`apps/web/src/figma/rap_upgrade.tsx`) shows the Premium price from `/billing/catalog` and one "Get
   Premium" button (`POST /billing/checkout`). Free members see "Try Premium" in the account menu and
-  profile card, Premium members a badge. `/upgrade` compares Free, Premium and Hire at catalogue prices.
+  profile card, Premium members a badge. `/upgrade` compares Free, Premium and Hire at catalogue prices;
+  its plan buttons start Stripe checkout directly (signed-out visitors sign up first: the plan is kept in
+  `sessionStorage` and Settings > Billing starts that checkout once after sign-up and the existing onboarding return step). `/billing/catalog`
+  carries `limits` (free weekly applications, free and Premium weekly AI calls, free monthly proposals,
+  from `BILLING_FREE_*` / `AI_FREE_CALLS_PER_WEEK` and the database Premium plan multiplier); `/pricing` and `/upgrade`
+  render those, never hard-coded numbers.
   Conversion events go to the first-party `/analytics/events` only: `upgrade_prompt_shown`,
   `upgrade_clicked`, `checkout_started` (plus `cta_clicked` for sign-up links on public job pages).
 - **Directory.** `GET /connections/suggestions` (free): mutual connections, same organisation or previous

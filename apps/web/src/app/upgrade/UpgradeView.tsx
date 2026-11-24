@@ -1,20 +1,26 @@
 import Link from "next/link";
+import { CheckoutButton } from "@/components/CheckoutButton";
 import { TrackedLink } from "@/components/TrackedLink";
-import { priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
+import { perWeek, priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
 
 type Col = "free" | "premium" | "hire";
 
-/** What each plan includes, from the catalogue's grants (apps/api/app/domains/billing/catalog.py). */
-export const ROWS: [string, Record<Col, string>][] = [
-  ["Search and view jobs", { free: "Yes", premium: "Yes", hire: "Yes" }],
-  ["Job applications", { free: "30 a week", premium: "No weekly limit", hire: "30 a week" }],
-  ["AI calls (assistant, resume, cover letters)", { free: "1 a week", premium: "5 a week", hire: "1 a week" }],
-  ["Profile insights", { free: "No", premium: "Yes", hire: "No" }],
-  ["Premium badge and priority applicant flag", { free: "No", premium: "Yes", hire: "No" }],
-  ["Post jobs and review applicants", { free: "Yes", premium: "Yes", hire: "Yes" }],
-  ["Featured job posts while subscribed", { free: "No", premium: "No", hire: "Yes" }],
-  ["Applicant pipeline and featured company page", { free: "No", premium: "No", hire: "Yes" }],
-];
+/** What each plan includes: grants from the catalogue (billing/catalog.py), allowances from the API's `limits`. */
+export function rows(limits?: CatalogLimits | null): [string, Record<Col, string>][] {
+  const apps = perWeek(limits?.free_applications_weekly);
+  const ai = perWeek(limits?.free_ai_calls_weekly);
+  const premiumAi = perWeek(limits?.premium_ai_calls_weekly, "More than Free");
+  return [
+    ["Search and view jobs", { free: "Yes", premium: "Yes", hire: "Yes" }],
+    ["Job applications", { free: apps, premium: "No weekly limit", hire: apps }],
+    ["AI calls (assistant, resume, cover letters)", { free: ai, premium: premiumAi, hire: ai }],
+    ["Profile insights", { free: "No", premium: "Yes", hire: "No" }],
+    ["Premium badge and priority applicant flag", { free: "No", premium: "Yes", hire: "No" }],
+    ["Post jobs and review applicants", { free: "Yes", premium: "Yes", hire: "Yes" }],
+    ["Featured job posts while subscribed", { free: "No", premium: "No", hire: "Yes" }],
+    ["Applicant pipeline and featured company page", { free: "No", premium: "No", hire: "Yes" }],
+  ];
+}
 
 function find(catalog: Catalog, slug: string): CatalogItem | undefined {
   return catalog.items.find((i) => i.slug === slug && i.is_active);
@@ -24,15 +30,11 @@ function Cta({ item, enabled }: { item?: CatalogItem; enabled: boolean }) {
   if (!item || !enabled)
     return <span className="text-sm text-slate-500">{item ? "Coming soon" : "Not available yet"}</span>;
   return (
-    <TrackedLink
-      href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
-      event="upgrade_clicked"
-      properties={{ source: "upgrade_page", plan: item.slug }}
-      testId={`choose-${item.slug}`}
-      className="inline-flex justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white"
-    >
-      Choose {item.name.replace(/ \(monthly\)$/, "")}
-    </TrackedLink>
+    <CheckoutButton
+      plan={item.slug}
+      source="upgrade_page"
+      label={item.slug.startsWith("premium_") ? "Get Premium" : `Choose ${item.name.replace(/ \(monthly\)$/, "")}`}
+    />
   );
 }
 
@@ -46,8 +48,8 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
     <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
       <h1 className="text-3xl font-bold">Compare plans</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
-        Free covers searching, your profile and 30 applications a week. Premium is for job seekers who want more; Hire
-        is for teams hiring.
+        Free covers searching, your profile and a weekly allowance of applications. Premium is for job seekers who want
+        more; Hire is for teams hiring.
       </p>
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">
@@ -78,7 +80,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
             </tr>
           </thead>
           <tbody>
-            {ROWS.map(([label, v]) => (
+            {rows(catalog.limits).map(([label, v]) => (
               <tr key={label} className="border-b border-slate-100">
                 <th scope="row" className="p-3 font-normal text-slate-700">
                   {label}

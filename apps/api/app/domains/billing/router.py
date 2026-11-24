@@ -52,6 +52,27 @@ class PlanOut(BaseModel):
     entitlements: dict[str, Any]
 
 
+class LimitsOut(BaseModel):
+    """Free-plan allowances, so pricing pages never hard-code them."""
+
+    free_applications_weekly: int
+    free_ai_calls_weekly: int
+    premium_ai_calls_weekly: int
+    free_proposals_monthly: int
+
+
+def free_limits(plans: list[Plan]) -> LimitsOut:
+    premium = next((p for p in plans if p.slug == "premium_monthly"), None)
+    multiplier = int(premium.entitlements.get("ai_allowance_multiplier", 1)) if premium else 1
+    base = settings.AI_FREE_CALLS_PER_WEEK
+    return LimitsOut(
+        free_applications_weekly=settings.BILLING_FREE_APPLICATIONS_WEEKLY,
+        free_ai_calls_weekly=base,
+        premium_ai_calls_weekly=base * max(multiplier, 1),
+        free_proposals_monthly=settings.BILLING_FREE_PROPOSALS_MONTHLY,
+    )
+
+
 class CatalogOut(BaseModel):
     enabled: bool
     currency: str = "eur"
@@ -59,6 +80,7 @@ class CatalogOut(BaseModel):
     # False: prices are final gross amounts; no tax is calculated at checkout.
     tax_calculated: bool = False
     items: list[PlanOut]
+    limits: LimitsOut | None = None
 
 
 class CheckoutIn(BaseModel):
@@ -177,7 +199,12 @@ class BadgesIn(BaseModel):
 @router.get("/catalog", response_model=CatalogOut)
 async def catalog(db: AsyncSession = Depends(get_db)) -> CatalogOut:
     plans = await service.sellable_plans(db)
-    return CatalogOut(enabled=settings.BILLING_ENABLED, tax_calculated=settings.STRIPE_TAX_ENABLED, items=[PlanOut.model_validate(p) for p in plans])
+    return CatalogOut(
+        enabled=settings.BILLING_ENABLED,
+        tax_calculated=settings.STRIPE_TAX_ENABLED,
+        items=[PlanOut.model_validate(p) for p in plans],
+        limits=free_limits(plans),
+    )
 
 
 @router.post("/checkout", response_model=UrlOut, dependencies=enabled)
