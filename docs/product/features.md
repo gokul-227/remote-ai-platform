@@ -1,6 +1,6 @@
 # Features
 
-One member account does everything; staff use a separate console ([staff-console.md](staff-console.md)).
+One member account does everything; staff use a separate console ([staff console manual](../operations/staff-console.md)).
 The navigation has seven sections: Home, Network, Jobs, Work, Messages, Notifications and Workspace.
 Status reflects the code; "partial" items are labelled honestly in the product.
 
@@ -34,4 +34,4 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 Public, indexable pages: home, `/remote-jobs`, `/jobs/<id>` (with schema.org JobPosting where the source
 allows), privacy and terms, sitemap. Everything else is behind sign-in.
 
-See the [workspace guide](workspace-guide.md) for member instructions and feature limits.
+See the [member guide](member-guide.md) for member instructions and feature limits.

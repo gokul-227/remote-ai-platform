@@ -1,0 +1,128 @@
+# Staff console manual
+
+The staff console is `apps/admin`, served at the `admin.` hostname and marked `noindex`.
+
+## Access
+
+- **Staff sign in** with a work email and the code sent to it. Only existing accounts with role `ADMIN`
+  get in; every staff endpoint checks this on the server.
+- The first admin is bootstrapped from the `ADMIN_EMAILS` setting. Afterwards, change a member's role in
+  **User directory**.
+- Staff roles refine what an admin may do. An admin with no role yet has full access.
+
+| Role | Can do |
+| --- | --- |
+| Super admin | Everything, including staff roles |
+| Ops admin | Everything except staff roles |
+| Support | Support desk; read users |
+| Moderator | Moderation and verification |
+| Engineering operator | Health, jobs, incidents, imports, usage |
+| Auditor | Read-only everywhere |
+
+- Every change asks for a **reason** and is written to the audit log. Privileged changes also post to
+  Slack `#security`.
+- If the console is pointed at an API of a different environment, it shows "Environment mismatch" and
+  refuses all changes.
+- Light or dark theme is chosen in the header. On phones, a section's screens fold behind a toggle.
+
+## Modules
+
+### Dashboard
+
+| Screen | What it does |
+| --- | --- |
+| Operations overview | KPI cards, queues (open tickets, overdue first responses, open reports, matches computed), service health and deploy status |
+
+### User Management
+
+| Screen | What it does |
+| --- | --- |
+| User directory | Search by email or name; open details; suspend or reactivate; change role (member or staff admin); sign a person out of every session |
+| Staff & roles | Super admins only: view and set staff roles. You cannot remove your own super admin role |
+| Company directory | List organisations with industry and location |
+| Identity verification | Verify or reject members' verification requests |
+
+### Trust & Safety
+
+| Screen | What it does |
+| --- | --- |
+| Review queue | Open reports. **Act** applies the decision for the target (hide a job, suspend a user, remove a post); **Dismiss** closes it with no action |
+| Moderation history | Past decisions |
+| Restricted accounts | Suspended accounts, with the same actions as User directory |
+
+### Marketplace
+
+| Screen | What it does |
+| --- | --- |
+| Job listings | Search jobs; hide or restore; delete permanently |
+| Job sources | Recent import runs per source: fetched, new, updated, duration, errors |
+| Background processing | Worker and scheduler heartbeats, dead letters (retry), undispatched outbox events, recent runs. Per import source: enable or disable, change the cron schedule (UTC), confirm or withdraw permission, validate company boards, import now |
+| Contracts | Filter and inspect contracts (client, professional, rate, status) for support cases |
+
+### Delivery Operations
+
+| Screen | What it does |
+| --- | --- |
+| Project portfolio | Search projects; change a project's status |
+| Platform operations | Open and overdue work items, upcoming meetings, workspace document counts, support and email queues |
+
+### Billing & Revenue
+
+See [billing](billing.md).
+
+| Screen | What it does |
+| --- | --- |
+| Revenue | Active subscriptions, trials, churn, one-off, invoice and sponsored-job revenue from recorded Stripe webhooks. Says when billing is off |
+| Purchases & refunds | All purchases; mark a purchase fulfilled (for example a social boost); refund through Stripe |
+| Subscriptions | Member subscriptions with status and period end |
+| Entitlements | List entitlements; revoke one |
+| Prices | Change a price (EUR, including VAT) or withdraw/offer a product |
+
+### Customer Support
+
+| Screen | What it does |
+| --- | --- |
+| Ticket queue | Filter (active, overdue first response, assigned to me, unassigned, resolved, closed); reply, add internal notes, set status and severity |
+| My assigned tickets | Tickets assigned to you |
+| Resolved tickets | Resolved tickets |
+
+### AI & Automation
+
+| Screen | What it does |
+| --- | --- |
+| AI usage & allowances | Calls, tokens and list-price equivalent by model and by feature |
+| Assistant activity | Assistant tool calls by member, tool, summary and status |
+
+### Platform Configuration
+
+| Screen | What it does |
+| --- | --- |
+| Feature flags | Effective value, default and override. Ops or super admins can turn a flag on or off or return it to default |
+| Integrations | External services with purpose, owner and runbook; link your Slack account for the `/rap` command |
+| Announcements | Create site-wide notices (information, warning, critical) and turn them on or off |
+| System status | Health and latency per service |
+| Deploy & containers | Container status and Git SHA |
+| Incidents | Create incidents, filter by status and severity, update and resolve them |
+| Operations inventory | Mounted API domains and routes, with backup evidence |
+| Service catalogue | Components, where they run, dependencies, runbooks and backups |
+| Backups | Recent backups and restore checks (ok means a backup within 26 hours and a verified restore within 35 days) |
+| Usage & limits | Database size, users, emails, live jobs, posts, AI calls and import runs against free-tier limits ([free-tier limits](free-tier-limits.md)) |
+| Google search | Search Console impressions, clicks, position, indexed pages, top searches and pages (needs `GOOGLE_INDEXING_CREDENTIALS_B64`) |
+
+### Compliance & Audit
+
+| Screen | What it does |
+| --- | --- |
+| Audit log | Who did what, when and why |
+| Security events | Sign-in, user-administration and bootstrap events |
+
+## Rules
+
+- Least data access; no impersonation.
+- Prefer suspension to deletion. Members with signed contracts cannot delete themselves.
+- Never reveal a reporter's identity.
+
+## Not in the console
+
+Granting an entitlement and moderation appeals exist only in the API or by email; there is no screen for
+them yet.

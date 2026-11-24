@@ -1,98 +1,143 @@
 # Workspace guide
 
-This guide describes the implemented member workspace. Availability of paid features,
-sign-in providers, storage and meeting services depends on the deployment's configuration.
-Use the **All features** button in the header and **Find a tool** to find a screen.
-On a phone, use **Menu** to reach every workspace section.
+[Member guide](member-guide.md) › Workspace
 
-## Find work and keep track
+Workspace covers project boards, documents, spreadsheets, presentations, files, repositories and the
+in-app browser. Availability of storage and some services depends on the deployment's configuration.
+Events, channels, meetings and huddles are described in [Messages](messages.md).
 
-Search Jobs and open a listing to read the complete description. Public job descriptions
-remain available without an account; an account is required to apply. Check the source,
-location restrictions and employment terms before applying. The job tracker brings saved
-jobs and applications together. Application status reflects recorded platform activity;
-external applications may require updates from you or the employer.
+## Workspace overview
 
-## Events
+**Workspace › Workspace** shows your open tasks, active contracts, projects, upcoming deadlines and a
+**time tracker**: choose a task, start the timer, pause or resume, and the time is logged to the task.
 
-Open **Messages → Events**. Browse upcoming or past events, or choose **My events**.
-**Create event** requires a title, start time and either a place or an online link.
-Times use your device timezone. You can optionally set an end time, capacity and community.
-Private community events follow community access rules.
+## Project boards
 
-The host is placed on the guest list. Choose **Going** or **Interested** to RSVP; choose
-your current response again to remove it. A full event still accepts interest, but cannot
-accept another going response. The host can edit or cancel an event. Cancellation keeps
-existing RSVPs and moves the event to My events. Restore it there if needed.
+### How to create a project
 
-## Channels, meetings and recordings
+Open **Workspace › Boards** and select **Create project** with a name and description. You need an
+organisation page first. Projects you are added to, or whose tasks you accept, also appear here.
 
-Channels support messages, threads, attachments and a linked document canvas. The owner
-manages the canvas; opening it requires both channel and document access. Group membership
-changes update access granted through the canvas. Project canvases follow project access.
+### Board
 
-Start a channel huddle to join an audio-first meeting. Huddles use the existing meeting
-service and current channel access; this is not a separate recording service. The meeting
-form supports bounded daily or weekly recurrence with a timezone. Each occurrence remains
-a meeting with its own attendance. Review the scope offered before changing a series.
+- Columns: To do, In progress, In review, Done. Drag or move tasks between them.
+- **Create task**: title, type (task, bug, story, epic), labels, estimate in hours, due date, sprint,
+  assignee, priority and milestone or epic.
+- Open a task for its description, comments, history, labels and watchers (**watch** to be notified).
+- **Sub-items**: break a task into steps. Finish them before completing the parent.
+- Copy the board link to share it with people who have access.
 
-The recordings library contains audio or video files attached by a meeting organiser.
-Upload the recording through Files first. Attendees need both meeting and file access to
-open it; attaching a file does not grant file access. The platform does not automatically
-record a meeting or create provider recordings.
+Conflicting edits are rejected rather than overwriting another change. Refresh the item and try again.
 
-## Plan delivery
+### Backlog, sprints and burndown
 
-Open a project to use its board, backlog and planning views. Task sub-items persist with
-the task; finish them before completing the parent. Conflicting edits are rejected rather
-than silently overwriting another change. Refresh the item before trying again.
+- **Backlog & sprints** keeps a prioritised backlog. Create a sprint, move tasks into it, start it and
+  complete it.
+- **Reports** shows status overview, team workload, sprint velocity (estimated hours completed per
+  sprint) and tasks completed per week.
+- **Sprint burndown** plots remaining tasks and hours from recorded observations. It begins when
+  observations exist; no earlier progress is inferred. Unestimated work is shown separately.
 
-Releases collect project tasks and track planned or released status. Sprint reports use
-recorded task counts and estimated hours. Burndown begins when observations are available;
-it is not a reconstruction of work performed before tracking started. Unestimated work
-is shown separately. A release label is a planning record, not proof of deployment.
+### Releases
 
-## Organise files
+**Releases** groups project tasks with notes and a planned or released status. A release label is a
+planning record, not proof of deployment.
 
-Switch between the available file views without changing sharing. Owners can add, rename,
-recolour or remove tags and filter their files by a tag. Tags are private owner metadata:
-sharing the file does not expose the tags or let another editor change them. Trashing a
-file keeps its tags; restoring it restores the same metadata. Account export includes
-tags on files you own.
+### Timeline
 
-## Write, calculate and present
+**Workspace › Timeline** shows milestones and delivery dates. Add milestones in the project workspace.
 
-Docs, Sheets and Slides save to versioned documents. Saving requires the version you
-edited; a conflict means another change was saved first. Review current content instead
-of overwriting it. Share roles control whether someone can view, comment or edit.
+### Project workspace
 
-Document review proposes a complete document revision. Submit the proposal for review;
-accepting or rejecting it is separate from ordinary editing. This is revision review,
-not character-level simultaneous editing. Presence uses heartbeats and requires the
-presence service; it does not provide live cursors.
+Open a project for its tabs: overview, activity, work, milestones, demos (a sandboxed demo registry with
+review notes), members, resources (project files and documents), discussions, linked contracts and
+deliverables, linked meetings and settings (status). **Analyse risks** asks the AI to review delivery
+risk across tasks and milestones (uses one AI call).
 
-Sheets has Excel-style sheet tabs: add, rename (double-click), reorder and delete them; each
-tab keeps its own cells, charts, PivotTables and tools, and formulas can refer to another tab
-(`=Sheet2!A1`, `='My data'!A1:B5`). Renaming a tab updates formulas that name it; deleting one
-turns them into `#REF!`. Spreadsheets saved before tabs existed open as "Sheet1". Insert > Chart
-adds a chart; Insert > PivotTable picks its fields from the source's header row and places the
-table on a new tab (Pivot1, Pivot2, ...) or at a target cell, refreshing as the source changes.
-.xlsx import and export cover every worksheet; exported charts are native Excel charts. Sheets
-also supports saved freeze settings, value validation, duplicate removal and text-to-columns.
-Select an ordered, bounded cell range. Duplicate removal and
-splitting operate on values, reject formulas and protect occupied destinations. Keep a
-version before a bulk operation. Saved sheet tools remain part of the document.
+## Docs, Sheets and Slides
 
-Slides supports saved transitions, text animation, presentation mode and presenter notes.
-Presenter view shows notes and the next topic. Import and export retain the supported
-document content; do not assume every effect from an external Office file is supported.
+Open **Workspace › Documents**, **Spreadsheets** or **Presentations**, then **Create new** or open a
+recent file.
 
-## Account and support
+### Common to all three
 
-Guests use the light appearance. Members can choose light, dark or device appearance
-through the account menu. Settings contains account preferences, security and billing.
-Paid product availability follows server configuration. Contract amounts and milestone
-records do not establish that money moved between members.
+- Every save is a version. Saving requires the version you edited; if someone saved first, your draft is
+  kept so you can download it before reopening.
+- **Version history**: restore an earlier version.
+- **Share**: give a connection view, comment or edit access.
+- **Comments**: comment on a cell, slide or phrase.
+- Presence shows who was active in the last 45 seconds. There are no live cursors.
 
-Use Help and Support for a problem, or the report action for unsafe content. Account
-export and deletion follow the documented [privacy rules](privacy-and-data.md).
+### Docs
+
+Rich text with formatting, code, quotes, code blocks and dividers. **Import .docx** and **Export
+.docx**. **Track changes** turns your edits into a proposed revision: add a review note and submit it;
+a reviewer accepts or rejects it. This is revision review, not simultaneous character-level editing.
+
+### Sheets
+
+- **Tabs**: add, rename (double-click), reorder and delete sheets. Each tab keeps its own cells, charts,
+  PivotTables and tools.
+- **Formulas**: for example `=SUM(A1:A5)`; refer to another tab with `=Sheet2!A1` or
+  `='My data'!A1:B5`. Renaming a tab updates formulas that name it; deleting it turns them into `#REF!`.
+  Spreadsheets saved before tabs existed open as "Sheet1".
+- **Insert › Chart**: column, bar, line, area, pie or scatter chart from a range.
+- **Insert › PivotTable**: choose a rows field and a values field from the source's header row. The table
+  goes on a new tab (Pivot1, Pivot2 …) or at a target cell and refreshes as the source changes.
+- **Sheet tools**: freeze the first row or column, value validation (number or list), remove duplicates
+  and text to columns. Select a bounded range. Duplicate removal and splitting reject formulas and do
+  not overwrite occupied cells. Keep a version before a bulk change.
+- **Import .xlsx** and **Export .xlsx** cover every worksheet; exported charts are native Excel charts.
+
+### Slides
+
+Layouts (title and bullets, title and text), transitions (none, fade, slide in) with duration, text
+animation (show all, or one line per advance), speaker notes, **Present** (presentation mode with
+presenter view showing notes and the next slide) and **Export .pptx**. Effects from external Office
+files are not all supported.
+
+## Files
+
+### Views
+
+My files, Shared with me, Recent, Starred, by type (documents, spreadsheets, presentations, images,
+videos), Docs/Sheets/Slides, project files, organisation files and Trash. Show them as a list, icons,
+columns or gallery. Changing the view never changes sharing.
+
+### How to manage files
+
+- **Upload files** or create a folder. Rename, star, download or move to trash.
+- Trash keeps items for 30 days; restore them there or delete for good.
+- Details: version history (upload a new version, restore an old one as a new version), preview (Office,
+  PDF, images; text shows the first 200 KB), comments and **review and approval** (ask a member to
+  approve or request changes on a version).
+
+### How to share a file
+
+In Details › Sharing, enter the email of an existing member and choose Viewer, Commenter or Editor.
+Access on a folder applies to everything inside it. You can also create a view-only link that expires
+in 30 days.
+
+### Tags
+
+Owners can add, rename, recolour or remove tags and filter files by tag. Tags are private to you: people
+you share with cannot see or edit them. Trashing a file keeps its tags and restoring brings them back.
+Your data export includes tags on files you own.
+
+## Repositories and code review
+
+**Workspace › Repositories** connects your GitHub account, so you can reference repositories and commits
+in deliverables and reviews. The status shows the connected login and whether private repositories are
+allowed. **Code review** sends a pasted snippet for an AI review of correctness, security and
+maintainability with a score, findings and suggestions (uses one AI call).
+
+## Web browser
+
+**Workspace › Web browser** opens public HTTPS pages in a sandboxed frame with tabs (optionally vertical).
+
+- Only public HTTPS sites; local and private addresses and addresses with credentials are refused.
+  Pages have no access to your account or cookies and no referrer is sent. Sites that block embedding,
+  or need sign-in, must be opened in a new tab.
+- **Bookmarks**: star a page; manage bookmarks by name, address and folder; show the bookmarks bar.
+- **History**: only you can see it. Search, remove entries or clear it all.
+- **Downloads**: save a file into Files; the list keeps the page it came from.
