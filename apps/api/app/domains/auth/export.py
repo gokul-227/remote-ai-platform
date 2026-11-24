@@ -103,6 +103,7 @@ SOURCES: tuple[Source, ...] = (
     Source("document_versions", ("author_id",)),
     Source("document_shares", ("user_id",)),
     Source("document_comments", ("author_id",)),
+    Source("document_share_links", ("created_by_id",), drop=frozenset({"token_hash"})),
     Source("github_connections", ("user_id",), drop=frozenset({"token_encrypted"})),
     Source("support_tickets", ("requester_id",), drop=frozenset({"assignee_id", "version"})),
     Source("support_messages", ("author_id",)),
@@ -196,6 +197,7 @@ EXCLUDED: dict[tuple[str, str], str] = {
     ): "grants on files; the user's own files are exported through file_nodes",
     ("file_activity", "actor_id"): "actions on files that may belong to other people",
     ("file_nodes", "project_id"): "project-scoped files are exported through owner_id",
+    ("document_share_links", "company_id"): "link metadata is exported through its creator; organisation membership is not ownership",
     ("file_nodes", "company_id"): "organisation-scoped files are exported through owner_id",
     (
         "posts",

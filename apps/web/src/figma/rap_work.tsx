@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyBilling } from "./rap_billing";
@@ -29,7 +29,7 @@ export function Work() {
   // Live: contract / freelance roles from /jobs, real saved jobs, proposals submitted as applications.
   const { user } = useAuth();
   const eng = isMember(user);
-  const [tab, setTab] = useState("Best matches");
+  const [tab, setTab] = useState(() => initialWorkTab());
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [sel, setSel] = useState<any>(null);
@@ -48,7 +48,16 @@ export function Work() {
   const score: Record<string, number> = Object.fromEntries(
     (recs.data ?? []).map((m: any) => [m.job_id, m.overall_score]),
   );
-  const all = [...(contract.data ?? []), ...(freelance.data ?? [])];
+  const savedWork = (savedQ.data ?? []).filter(
+    (j) =>
+      ["contract", "freelance"].includes(String(j.job_type).toLowerCase()) &&
+      (!term || `${j.title} ${j.description ?? ""} ${j.company_name ?? ""}`.toLowerCase().includes(term.toLowerCase())),
+  );
+  const all = Array.from(
+    new Map(
+      (tab === "Saved" ? savedWork : [...(contract.data ?? []), ...(freelance.data ?? [])]).map((j) => [j.id, j]),
+    ).values(),
+  );
   const WORK = all.map((j: any) => {
     const f = toFigmaJob(j);
     return {
@@ -73,8 +82,12 @@ export function Work() {
       goRoute("login");
       return;
     }
-    await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
-    savedQ.reload();
+    try {
+      await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
+      savedQ.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn't update your saved project."));
+    }
   };
   const startApply = () => {
     if (!user) {
@@ -106,160 +119,167 @@ export function Work() {
   };
   const loading = contract.loading || freelance.loading;
   return (
-    <div className="bg-surface">
-      <div className="mx-auto max-w-[1300px] px-4 py-6">
+    <div className="rap-work-page">
+      <div className="rap-work-head">
         <h1>Projects for you</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setTerm(q.trim());
           }}
-          className="mt-4 flex gap-2"
+          className="rap-jobs-search-row"
         >
-          <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-300 px-4">
-            <Ic n="search" c="text-slate-500" />
+          <div className="rap-search-field">
+            <Ic n="search" s={18} />
             <input
               aria-label="Search for projects"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search for projects"
-              className="min-w-0 flex-1 outline-none"
             />
           </div>
-          <button className="rounded-full px-6 font-semibold text-white" style={{ background: GR }}>
-            Search
-          </button>
+          <button className="rap-pill-btn primary">Search</button>
         </form>
-        <div className="mt-5 grid gap-8 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="min-w-0">
-            <Tabs
-              items={["Best matches", "Most recent", "Saved projects " + WORK.filter((w) => saved.has(w.id)).length]}
-              v={tab}
-              set={setTab}
-            />
-            <p className="py-3 text-sm text-slate-500">
-              Contract and freelance roles{eng ? ", ordered by how well they match your profile" : ""}.
-            </p>
-            {loading && <p className="border-t border-slate-200 p-4 text-sm text-slate-500">Loading…</p>}
-            {list.map((w) => (
-              <div
-                key={w.id}
-                onClick={() => setSel(w)}
-                className="cursor-pointer border-t border-slate-200 p-4 hover:bg-slate-50"
-              >
-                <div className="flex justify-between">
-                  <p className="text-xs text-slate-500">{w.tm}</p>
-                  {eng && (
-                    <button
-                      aria-label={saved.has(w.id) ? "Unsave project" : "Save project"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggle(w.id);
-                      }}
-                      className={cx(
-                        "rounded-full border p-1.5",
-                        saved.has(w.id) ? "border-brand text-link" : "border-slate-300 text-slate-500",
-                      )}
-                    >
-                      <Ic n="heart" s={16} c={saved.has(w.id) ? "fill-current" : ""} />
-                    </button>
-                  )}
-                </div>
-                <h3 className="mt-1 text-lg font-semibold hover:underline" style={{ color: LINK }}>
-                  {w.t}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">{[w.kind, w.lvl, w.est].filter(Boolean).join(" - ")}</p>
-                <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-slate-700">
-                  {String(w.d ?? "").slice(0, 320)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {uniqueSkills(w.sk).map((s: string) => (
-                    <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                  <span>{w.co}</span>
-                  <span className="flex items-center gap-1">
-                    <Ic n="pin" s={12} />
-                    {w.loc}
-                  </span>
-                  {score[w.id] != null && (
-                    <span className="font-semibold text-link">{Math.round(score[w.id])}% match</span>
-                  )}
-                </p>
+      </div>
+      <div className="rap-work-grid">
+        <section className="rap-work-list" aria-label="Projects">
+          <WorkTabs
+            items={[
+              { key: "Best matches", label: "Best matches" },
+              { key: "Most recent", label: "Most recent" },
+              { key: "Saved", label: `Saved (${savedWork.length})` },
+              ...(eng ? [{ key: AI_TAB, label: AI_TAB }] : []),
+            ]}
+            v={tab}
+            set={setTab}
+          />
+          <p className="rap-work-hint">
+            Contract and freelance roles
+            {eng && tab === "Best matches" ? ", ordered by how well they match your profile" : ""}.
+          </p>
+          {loading && <p className="rap-work-hint">Loading…</p>}
+          {list.map((w) => (
+            <article key={w.id} onClick={() => setSel(w)} className="rap-work-card">
+              <div className="rap-work-card-top">
+                <p className="rap-work-posted">{w.tm}</p>
+                {eng && (
+                  <button
+                    aria-label={saved.has(w.id) ? "Unsave project" : "Save project"}
+                    aria-pressed={saved.has(w.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggle(w.id);
+                    }}
+                    className="rap-icon-btn round"
+                  >
+                    <Ic n="heart" s={16} c={saved.has(w.id) ? "fill-current text-link" : ""} />
+                  </button>
+                )}
               </div>
-            ))}
-            {!loading && !list.length && (
-              <p className="border-t border-slate-200 p-6 text-sm text-slate-500">
-                {tab.startsWith("Saved")
-                  ? "No saved roles yet."
-                  : "No contract or freelance roles right now — check back soon or browse all jobs."}
-              </p>
-            )}
-          </div>
-          <aside className="hidden space-y-4 lg:block">
-            {eng && <ProposalCredits />}
-            {eng && prof.data && (
-              <Card c="rounded-lg">
-                <div className="flex items-center gap-3">
-                  <Av name={user?.full_name || "You"} s={64} />
-                  <div>
-                    <p className="font-semibold">{displayName(user)}</p>
-                    <p className="text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>
-                  </div>
-                </div>
-                <Btn
-                  v="outline"
-                  full
-                  sm
-                  c="mt-3"
-                  onClick={() => {
-                    goRoute("profile");
+              <h3>
+                <button
+                  className="rap-work-title"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSel(w);
                   }}
                 >
-                  Complete your profile
-                </Btn>
-                <div className="mt-3">
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span>Profile completeness</span>
-                    <b>{Math.round(prof.data.profile_score || 0)}%</b>
-                  </div>
-                  <Bar v={prof.data.profile_score || 0} c="bg-brand" />
+                  {w.t}
+                </button>
+              </h3>
+              <p className="rap-work-terms">
+                {[w.pay, w.type, w.lvl, w.est].filter(Boolean).join(" · ")}
+                {score[w.id] != null && <span className="rap-work-match"> · {Math.round(score[w.id])}% match</span>}
+              </p>
+              {w.d && <p className="rap-work-desc">{String(w.d).slice(0, 400)}</p>}
+              {uniqueSkills(w.sk).length > 0 && (
+                <ul className="rap-job-skills" aria-label="Skills">
+                  {uniqueSkills(w.sk).map((s: string) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="rap-work-client">
+                <Lg name={w.co} s={24} r={4} />
+                <span className="rap-work-client-name">{w.co}</span>
+                <span className="rap-work-client-loc">
+                  <Ic n="pin" s={12} />
+                  {w.loc}
+                </span>
+              </div>
+            </article>
+          ))}
+          {!loading && !list.length && (
+            <div className="rap-jobs-empty">
+              <Ic n={tab === "Saved" ? "heart" : "briefcase"} s={32} />
+              <p>
+                {tab === "Saved"
+                  ? "No saved projects yet. Tap the heart on a project to keep it here."
+                  : "No contract or freelance roles right now — check back soon or browse all jobs."}
+              </p>
+              <button
+                className="rap-link-btn"
+                onClick={() => (tab === "Saved" ? setTab("Best matches") : goRoute("jobs"))}
+              >
+                {tab === "Saved" ? "Browse projects" : "Browse all jobs"}
+              </button>
+            </div>
+          )}
+        </section>
+        <aside className="rap-work-aside">
+          {eng && <ProposalCredits />}
+          {eng && prof.data && (
+            <Card c="rounded-lg">
+              <div className="flex items-center gap-3">
+                <Av name={user?.full_name || "You"} s={56} />
+                <div className="min-w-0">
+                  <p className="font-semibold">{displayName(user)}</p>
+                  <p className="truncate text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>
                 </div>
-              </Card>
-            )}
-            {eng && prof.data && (
-              <Card c="rounded-lg">
-                <p className="font-semibold">Availability</p>
-                <p className="text-sm text-slate-600">{prof.data.availability || "Not set"}</p>
-                <p className="mt-3 font-semibold">Rate</p>
-                <p className="text-sm text-slate-600">
-                  {prof.data.hourly_rate != null ? `$${prof.data.hourly_rate}/hr` : "Not set"}
-                </p>
-              </Card>
-            )}
-            {eng && (prof.data?.skills ?? []).length > 0 && (
-              <Card c="rounded-lg">
-                <p className="mb-2 font-semibold">Your skills</p>
-                {prof.data.skills.slice(0, 6).map((c: string) => (
-                  <button
-                    key={c}
-                    onClick={() => {
-                      setQ(c);
-                      setTerm(c);
-                    }}
-                    className="block w-full border-b border-slate-100 py-2 text-left text-sm"
-                    style={{ color: LINK }}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </Card>
-            )}
-          </aside>
-        </div>
+              </div>
+              {prof.data.profile_score != null && (
+                <div className="mt-4">
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span className="font-semibold">Your profile completeness</span>
+                    <b>{Math.round(prof.data.profile_score)}%</b>
+                  </div>
+                  <Bar v={prof.data.profile_score} c="bg-brand" />
+                </div>
+              )}
+              <Btn v="outline" full sm c="mt-3" onClick={() => goRoute("profile")}>
+                Complete your profile
+              </Btn>
+            </Card>
+          )}
+          {eng && prof.data && (
+            <Card c="rounded-lg">
+              <p className="font-semibold">Availability</p>
+              <p className="text-sm text-slate-600">{prof.data.availability || "Not set"}</p>
+              <p className="mt-3 font-semibold">Rate</p>
+              <p className="text-sm text-slate-600">
+                {prof.data.hourly_rate != null ? `$${prof.data.hourly_rate}/hr` : "Not set"}
+              </p>
+            </Card>
+          )}
+          {eng && (prof.data?.skills ?? []).length > 0 && (
+            <Card c="rounded-lg">
+              <p className="mb-2 font-semibold">Your skills</p>
+              {prof.data.skills.slice(0, 6).map((c: string) => (
+                <button
+                  key={c}
+                  onClick={() => {
+                    setQ(c);
+                    setTerm(c);
+                  }}
+                  className="block w-full border-b border-slate-100 py-2 text-left text-sm"
+                  style={{ color: LINK }}
+                >
+                  {c}
+                </button>
+              ))}
+            </Card>
+          )}
+        </aside>
       </div>
       {sel && (
         <div className="fixed inset-0 z-[90] flex justify-end bg-black/40" onClick={() => setSel(null)}>
@@ -636,6 +656,8 @@ export function Contracts() {
   const [offer, setOffer] = useState(false);
   const [f, setF] = useState<any>({ worker: "", title: "", scope: "", rate_type: "FIXED", amount: "", ms: "" });
   const [notice, setNotice] = useState("");
+  const fb = useFeedbackTargets(user?.id);
+  const [reviewing, setReviewing] = useState<FeedbackTarget | null>(null);
   const all = q.data ?? [];
   const rows = all.filter((c: any) => CTABS[tab].includes(c.status));
   const cur = all.find((c: any) => c.id === openId) || rows[0];
@@ -691,8 +713,8 @@ export function Contracts() {
       setTab("Pending signature");
     }, "Offer sent — it will appear in the professional’s contracts to sign.");
   return (
-    <div className="bg-slate-100 py-6">
-      <div className="mx-auto max-w-[1300px] px-4">
+    <div className="rap-work-page">
+      <div className="rap-work-stack">
         <div className="rap-page-head mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1>Contracts</h1>
@@ -743,6 +765,18 @@ export function Contracts() {
                   <p className="mt-1 text-xs text-slate-500">{progress(c)}% complete</p>
                 </div>
                 <p className="w-24 text-right font-semibold">{money(total(c), c.currency)}</p>
+                {fb.targets.some((t) => t.key === c.id) && (
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <Btn
+                      v="outline"
+                      sm
+                      icon="star"
+                      onClick={() => setReviewing(fb.targets.find((t) => t.key === c.id) ?? null)}
+                    >
+                      Leave feedback
+                    </Btn>
+                  </span>
+                )}
               </div>
             );
           })}
@@ -1000,6 +1034,15 @@ export function Contracts() {
         </div>
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
+      <FeedbackModal
+        target={reviewing}
+        onClose={() => setReviewing(null)}
+        onSent={(m) => {
+          if (reviewing) fb.markSent(reviewing.key);
+          setReviewing(null);
+          setNotice(m);
+        }}
+      />
     </div>
   );
 }
@@ -1060,8 +1103,8 @@ function PaymentsView({ company }: { company: boolean }) {
         ["Transactions", null, "history"],
       ];
   return (
-    <div className="bg-slate-100 py-6">
-      <div className="mx-auto max-w-[1300px] px-4">
+    <div className="rap-work-page">
+      <div className="rap-work-stack">
         <div className="rap-page-head mb-4">
           <h1>{company ? "Payments" : "Earnings"}</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -1215,6 +1258,8 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
   const repQ = useApi<any>(user ? `/projects/reputation/${user.id}` : null);
   const sentQ = useApi<any[]>(user ? "/projects/task-offers" : null);
   const [tab, setTab] = useState(initial || "offers");
+  const fb = useFeedbackTargets(user?.id);
+  const [reviewing, setReviewing] = useState<FeedbackTarget | null>(null);
   const [submit, setSubmit] = useState<any>(null);
   const [summary, setSummary] = useState("");
   const [links, setLinks] = useState("");
@@ -1246,8 +1291,8 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["reviews", "Reviews"],
   ];
   return (
-    <div className="bg-slate-100 py-6">
-      <div className="mx-auto max-w-[1300px] px-4">
+    <div className="rap-work-page">
+      <div className="rap-work-stack">
         <div className="rap-page-head mb-4">
           <h1>{tab === "reviews" ? "Reviews" : "Proposals & offers"}</h1>
           <p className="text-sm text-slate-500">
@@ -1441,6 +1486,26 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
 
         {tab === "reviews" && (
           <>
+            {fb.targets.length > 0 && (
+              <Card c="mb-4 rounded-lg">
+                <p className="font-semibold">Waiting for your feedback</p>
+                <p className="text-sm text-slate-500">Rate the people you worked with on completed projects.</p>
+                {fb.targets.map((t) => (
+                  <div
+                    key={t.key}
+                    className="flex min-h-12 items-center gap-3 border-t border-slate-100 py-2 first:mt-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{t.title}</p>
+                      <p className="text-sm text-slate-500">{t.name}</p>
+                    </div>
+                    <Btn v="outline" sm icon="star" onClick={() => setReviewing(t)}>
+                      Leave feedback
+                    </Btn>
+                  </div>
+                ))}
+              </Card>
+            )}
             <div className="mb-4 grid gap-4 grid-cols-1 md:grid-cols-3">
               {[
                 [
@@ -1607,6 +1672,16 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
         </div>
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
+      <FeedbackModal
+        target={reviewing}
+        onClose={() => setReviewing(null)}
+        onSent={(m) => {
+          if (reviewing) fb.markSent(reviewing.key);
+          setReviewing(null);
+          setNotice(m);
+          repQ.reload();
+        }}
+      />
     </div>
   );
 }
@@ -1637,5 +1712,270 @@ function ProposalCredits() {
         </button>
       </div>
     </Card>
+  );
+}
+
+export const AI_TAB = "AI-matched for you";
+const KEY = "rap-work-tab";
+
+/** The tab to open #work on (a tab picked from #freelancework). */
+export function initialWorkTab(fallback = "Best matches"): string {
+  try {
+    const t = sessionStorage.getItem(KEY);
+    sessionStorage.removeItem(KEY);
+    return t || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * One tab row for freelance work: the list views of #work plus the
+ * AI-matched view (#freelancework), replacing the shell's separate toggle.
+ */
+export function WorkTabs({
+  items,
+  v,
+  set,
+}: {
+  items: { key: string; label: string }[];
+  v: string;
+  set?: (k: string) => void;
+}) {
+  const pick = (k: string) => {
+    if (k === AI_TAB) {
+      if (v !== AI_TAB) goRoute("freelancework");
+      return;
+    }
+    if (set) {
+      set(k);
+      return;
+    }
+    try {
+      sessionStorage.setItem(KEY, k);
+    } catch {}
+    goRoute("work");
+  };
+  return (
+    <div className="rap-work-tabs" role="tablist" aria-label="Projects">
+      {items.map((t) => (
+        <button key={t.key} role="tab" aria-selected={v === t.key} onClick={() => pick(t.key)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Who = { id: string; full_name?: string | null; email?: string | null };
+type ContractLite = {
+  id: string;
+  title: string;
+  project_id?: string | null;
+  client_id: string;
+  worker_id: string;
+  client?: Who | null;
+  worker?: Who | null;
+};
+export type FeedbackTarget = {
+  key: string;
+  projectId: string;
+  revieweeId: string;
+  name: string;
+  title: string;
+};
+
+/**
+ * Offer feedback only between actual participants of completed projects,
+ * excluding reviews already stored by the backend. Contracts supply display context.
+ */
+export function useFeedbackTargets(userId: string | undefined) {
+  const [snapshot, setSnapshot] = useState<{ userId: string; targets: FeedbackTarget[] } | null>(null);
+  const [sent, setSent] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!userId) return;
+    const load = async () => {
+      const [contractsResponse, projects] = await Promise.all([
+        api.get<ContractLite[]>("/contracts/me"),
+        (async () => {
+          const rows: { id: string; status: string }[] = [];
+          for (let skip = 0; ; skip += 100) {
+            const page = await api.get<{ id: string; status: string }[]>("/projects", { params: { skip, limit: 100 } });
+            rows.push(...page.data);
+            if (page.data.length < 100) return rows;
+          }
+        })(),
+      ]);
+      const groups = await Promise.all(
+        projects
+          .filter((p) => p.status === "COMPLETED")
+          .map(async (p) => {
+            try {
+              const [detail, reviews] = await Promise.all([
+                api.get(`/projects/${p.id}`),
+                api.get(`/projects/${p.id}/reviews`),
+              ]);
+              const { project, member_ids, people } = detail.data;
+              if (project.status !== "COMPLETED") return [];
+              const owner = (await api.get(`/companies/${project.company_id}`)).data;
+              const participants = new Set<string>([...(member_ids ?? []), owner.user_id]);
+              if (!participants.has(userId)) return [];
+              return [...participants]
+                .filter(
+                  (id) =>
+                    id !== userId &&
+                    !reviews.data.some(
+                      (r: { reviewer_id: string; reviewee_id: string }) =>
+                        r.reviewer_id === userId && r.reviewee_id === id,
+                    ),
+                )
+                .map((revieweeId): FeedbackTarget => {
+                  const contract = contractsResponse.data.find(
+                    (c) =>
+                      c.project_id === p.id &&
+                      ((c.client_id === userId && c.worker_id === revieweeId) ||
+                        (c.worker_id === userId && c.client_id === revieweeId)),
+                  );
+                  const other = contract && (contract.client_id === userId ? contract.worker : contract.client);
+                  return {
+                    key: contract?.id ?? `${p.id}:${revieweeId}`,
+                    projectId: p.id,
+                    revieweeId,
+                    name: other
+                      ? displayName(other)
+                      : revieweeId === owner.user_id
+                        ? owner.name
+                        : people?.[revieweeId]
+                          ? displayName(people[revieweeId])
+                          : "the professional",
+                    title: project.title,
+                  };
+                });
+            } catch {
+              // Inaccessible projects and failed permission reads must never offer a review.
+              return [];
+            }
+          }),
+      );
+      if (active) setSnapshot({ userId, targets: groups.flat() });
+    };
+    void load().catch(() => {
+      if (active) setSnapshot({ userId, targets: [] });
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  const targets =
+    snapshot && snapshot.userId === userId
+      ? snapshot.targets.filter((t) => !sent.includes(`${userId}:${t.projectId}:${t.revieweeId}`))
+      : [];
+  return {
+    targets,
+    markSent: (key: string) => {
+      const target = targets.find((t) => t.key === key);
+      if (target) setSent((s) => [...s, `${userId}:${target.projectId}:${target.revieweeId}`]);
+    },
+  };
+}
+
+/** Upwork-style feedback: a 1–5 star rating and a written review. */
+export function FeedbackModal({
+  target,
+  onClose,
+  onSent,
+}: {
+  target: FeedbackTarget | null;
+  onClose: () => void;
+  onSent: (message: string) => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setRating(0);
+    setComment("");
+    setErr("");
+    onClose();
+  };
+  const send = async () => {
+    if (!target || busy || rating < 1 || rating > 5 || !comment.trim()) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await api.post(`/projects/${target.projectId}/reviews`, {
+        reviewee_id: target.revieweeId,
+        rating,
+        comment: comment.trim(),
+      });
+      setRating(0);
+      setComment("");
+      onSent(`Feedback sent to ${target.name}`);
+    } catch (e) {
+      setErr(extractErrorMessage(e, "We couldn't send your feedback."));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal
+      open={!!target}
+      onClose={() => {
+        if (!busy) close();
+      }}
+      title="Leave feedback"
+    >
+      {target && (
+        <>
+          <p className="text-sm text-slate-500">
+            {target.title} · Feedback for {target.name}
+          </p>
+          <p className="mt-4 font-semibold" id="feedback-rating">
+            Rating
+          </p>
+          <div className="rap-star-pick mt-1" role="radiogroup" aria-labelledby="feedback-rating">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                onClick={() => setRating(n)}
+              >
+                <Ic n="star" s={28} c={cx(rating >= n && "fill-current")} />
+              </button>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Field label="Share your experience">
+              <textarea
+                rows={5}
+                maxLength={10000}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                className={cx(inputCls, "mt-2 h-auto py-2")}
+                placeholder="What went well? What could be better?"
+              />
+            </Field>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Your feedback appears on their profile under Reviews & ratings.</p>
+          {err && (
+            <p role="alert" className="mt-3 text-sm text-red-600">
+              {err}
+            </p>
+          )}
+          <div className="mt-5 flex justify-end gap-2">
+            <Btn v="outline" onClick={close} disabled={busy}>
+              Cancel
+            </Btn>
+            <Btn onClick={send} disabled={busy || rating < 1 || !comment.trim()}>
+              Submit feedback
+            </Btn>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 }

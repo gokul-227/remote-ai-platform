@@ -3,16 +3,22 @@ Documents domain FastAPI router — built-in Docs, Sheets and Slides.
 
 Access, highest first: owner (everything) → EDIT share or a member of the
 linked project / party to the linked contract (edit) → COMMENT share → VIEW
-share. Everyone else gets 404. Saves need the version they were made from.
+share. A share link (header `X-Document-Link`) adds the link's scope for a
+signed-in member while it is unexpired and unrevoked; organisation links only
+for members of the link's organisation. Everyone else gets 404. Saves need the
+version they were made from.
 """
 
 import copy
+import hashlib
 import json
+import secrets
 import uuid
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,14 +26,34 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
+from app.domains.companies.access import member_company_ids
 from app.domains.contracts.lifecycle import party_of
 from app.domains.contracts.models import Contract
-from app.domains.documents.models import Document, DocumentComment, DocumentShare, DocumentVersion
+from app.domains.documents.models import (
+    Document,
+    DocumentComment,
+    DocumentShare,
+    DocumentShareLink,
+    DocumentVersion,
+)
 from app.domains.projects.models import Project
 from app.domains.projects.router import can_access
 from app.services.notifications import notify_user
 
-router = APIRouter(prefix="/documents", tags=["Documents"])
+# The share-link token the current request presented (X-Document-Link). Set by
+# a router-level async dependency, so it is visible to every handler of the request.
+_link_token: ContextVar[str | None] = ContextVar("document_link_token", default=None)
+
+
+async def _capture_link(x_document_link: str | None = Header(default=None, max_length=128)):
+    marker = _link_token.set(x_document_link or None)
+    try:
+        yield
+    finally:
+        _link_token.reset(marker)
+
+
+router = APIRouter(prefix="/documents", tags=["Documents"], dependencies=[Depends(_capture_link)])
 
 MAX_CONTENT_BYTES = 1_000_000
 KEEP_VERSIONS = 100
@@ -89,15 +115,41 @@ class DocumentOut(DocumentSummary):
     content: dict[str, Any]
 
 
-async def _role(db: AsyncSession, doc: Document, user: User) -> str | None:
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _aware(at: datetime) -> datetime:
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
+
+
+async def _link_role(db: AsyncSession, doc: Document, user: User, token: str | None, *, hashed: bool = False) -> int:
+    """Rank granted by a presented share link, 0 when it is missing, wrong, expired, revoked or out of audience."""
+    if not token:
+        return 0
+    link = await db.scalar(
+        select(DocumentShareLink).where(
+            DocumentShareLink.token_hash == (token if hashed else _hash(token)), DocumentShareLink.document_id == doc.id
+        )
+    )
+    if link is None or link.revoked_at is not None:
+        return 0
+    if link.expires_at is not None and _aware(link.expires_at) <= datetime.now(UTC):
+        return 0
+    if link.audience == "ORG" and (link.company_id is None or link.company_id not in await member_company_ids(db, user.id)):
+        return 0
+    return RANK[link.role]
+
+
+async def _role(db: AsyncSession, doc: Document, user: User, link: str | None = None, *, hashed: bool = False) -> str | None:
     if doc.owner_id == user.id:
         return "OWNER"
-    best = 0
+    best = await _link_role(db, doc, user, link, hashed=hashed)
     share = await db.scalar(
         select(DocumentShare).where(DocumentShare.document_id == doc.id, DocumentShare.user_id == user.id)
     )
     if share:
-        best = RANK[share.role]
+        best = max(best, RANK[share.role])
     if best < RANK["EDIT"] and doc.project_id:
         project = await db.get(Project, doc.project_id)
         if project is not None and await can_access(project, user, db):
@@ -118,7 +170,7 @@ async def _doc(
     doc = await db.scalar(
         select(Document).where(Document.id == doc_id).with_for_update().execution_options(populate_existing=True)
     ) if lock else await db.get(Document, doc_id)
-    role = await _role(db, doc, user) if doc and not doc.is_deleted else None
+    role = await _role(db, doc, user, _link_token.get()) if doc and not doc.is_deleted else None
     if doc is None or role is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
     if RANK[role] < RANK[need]:
@@ -200,6 +252,43 @@ async def list_documents(
             out.append(_summary(doc, role))
     response.headers["X-Total-Count"] = str(len(out))
     return out
+
+
+class LinkIn(BaseModel):
+    role: Literal["VIEW", "COMMENT", "EDIT"]
+    audience: Literal["ANYONE", "ORG"] = "ANYONE"
+    # Required for ORG links: an organisation the owner belongs to.
+    company_id: uuid.UUID | None = None
+    expires_at: datetime | None = None
+
+
+class LinkResolveIn(BaseModel):
+    token: str = Field(min_length=16, max_length=128)
+
+
+def _link_out(link: DocumentShareLink) -> dict[str, Any]:
+    expired = link.expires_at is not None and _aware(link.expires_at) <= datetime.now(UTC)
+    return {
+        "id": str(link.id), "role": link.role, "audience": link.audience,
+        "company_id": str(link.company_id) if link.company_id else None,
+        "expires_at": link.expires_at.isoformat() if link.expires_at else None,
+        "revoked_at": link.revoked_at.isoformat() if link.revoked_at else None,
+        "active": link.revoked_at is None and not expired,
+        "created_at": link.created_at.isoformat() if link.created_at else None,
+    }
+
+
+@router.post("/links/resolve")
+async def resolve_link(
+    payload: LinkResolveIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Which document a link opens and with what access; 404 for invalid, expired, revoked or out-of-audience links."""
+    link = await db.scalar(select(DocumentShareLink).where(DocumentShareLink.token_hash == _hash(payload.token)))
+    doc = await db.get(Document, link.document_id) if link else None
+    role = await _role(db, doc, current_user, payload.token) if doc and not doc.is_deleted and await _link_role(db, doc, current_user, payload.token) else None
+    if doc is None or role is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This link isn’t valid or has expired")
+    return {"document_id": str(doc.id), "kind": doc.kind, "title": doc.title, "my_role": role}
 
 
 @router.get("/{doc_id}", response_model=DocumentOut)
@@ -307,6 +396,55 @@ async def unshare_document(
     if share is not None:
         await db.delete(share)
     return {"user_id": str(user_id), "role": None}
+
+
+@router.get("/{doc_id}/links")
+async def list_links(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
+    doc, _ = await _doc(db, doc_id, current_user, "OWNER")
+    rows = await db.execute(
+        select(DocumentShareLink).where(DocumentShareLink.document_id == doc.id).order_by(DocumentShareLink.created_at.desc())
+    )
+    return [_link_out(link) for link in rows.scalars()]
+
+
+@router.post("/{doc_id}/links", status_code=status.HTTP_201_CREATED)
+async def create_link(
+    doc_id: uuid.UUID, payload: LinkIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    """Owner only. The token is returned once; only its hash is stored."""
+    doc, _ = await _doc(db, doc_id, current_user, "OWNER")
+    if doc.owner_id != current_user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the owner can create links")
+    if payload.audience == "ORG":
+        if payload.company_id is None or payload.company_id not in await member_company_ids(db, current_user.id):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choose an organisation you belong to")
+    elif payload.company_id is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Only organisation links take an organisation")
+    if payload.expires_at is not None and _aware(payload.expires_at) <= datetime.now(UTC):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Expiry must be in the future")
+    token = secrets.token_urlsafe(32)
+    link = DocumentShareLink(
+        document_id=doc.id, created_by_id=current_user.id, token_hash=_hash(token), role=payload.role,
+        audience=payload.audience, company_id=payload.company_id,
+        expires_at=_aware(payload.expires_at) if payload.expires_at else None, created_at=datetime.now(UTC),
+    )
+    db.add(link)
+    await db.flush()
+    return {**_link_out(link), "token": token}
+
+
+@router.delete("/{doc_id}/links/{link_id}")
+async def revoke_link(
+    doc_id: uuid.UUID, link_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    doc, _ = await _doc(db, doc_id, current_user, "OWNER")
+    link = await db.scalar(select(DocumentShareLink).where(DocumentShareLink.id == link_id, DocumentShareLink.document_id == doc.id))
+    if link is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found")
+    if link.revoked_at is None:
+        link.revoked_at = datetime.now(UTC)
+        await db.flush()
+    return _link_out(link)
 
 
 @router.get("/{doc_id}/comments")
@@ -430,10 +568,34 @@ async def decide_review(
     return _out(doc, role)
 
 
+class CursorIn(BaseModel):
+    """Where the caller's caret is: a text selection (Docs) or an active cell (Sheets)."""
+
+    anchor: int | None = Field(default=None, ge=0, le=10_000_000)
+    head: int | None = Field(default=None, ge=0, le=10_000_000)
+    cell: str | None = Field(default=None, max_length=16, pattern=r"^[A-Za-z]{1,3}[0-9]{1,6}$")
+    sheet: str | None = Field(default=None, max_length=100)
+
+
+class PresenceIn(BaseModel):
+    cursor: CursorIn | None = None
+
+
+PRESENCE_SECONDS = 45
+
+
 @router.post("/{doc_id}/presence")
 async def heartbeat_presence(
-    doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+    doc_id: uuid.UUID,
+    payload: PresenceIn | None = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    """Heartbeat plus live cursor: clients poll this every few seconds with their caret.
+
+    Members are re-checked on every read: a member whose own access (share,
+    project, contract or the link they joined with) was removed drops out.
+    """
     from redis.asyncio import Redis
     from redis.exceptions import RedisError
 
@@ -441,20 +603,41 @@ async def heartbeat_presence(
 
     doc, _ = await _doc(db, doc_id, current_user)
     key = settings.redis_key(f"document-presence:{doc.id}")
+    cursors = settings.redis_key(f"document-cursors:{doc.id}")
     now = datetime.now(UTC).timestamp()
+    entry = json.dumps({
+        "cursor": payload.cursor.model_dump(exclude_none=True) if payload and payload.cursor else None,
+        "link_hash": _hash(_link_token.get()) if _link_token.get() else None,
+    })
     try:
         async with Redis.from_url(settings.redis_url, socket_connect_timeout=1, socket_timeout=1) as cache:
             async with cache.pipeline(transaction=True) as pipe:
                 pipe.zadd(key, {str(current_user.id): now})
-                pipe.zremrangebyscore(key, "-inf", now - 45)
+                pipe.hset(cursors, str(current_user.id), entry)
+                pipe.zremrangebyscore(key, "-inf", now - PRESENCE_SECONDS)
                 pipe.expire(key, 60)
+                pipe.expire(cursors, 60)
                 pipe.zrange(key, 0, -1)
+                pipe.hgetall(cursors)
                 result = await pipe.execute()
     except (RedisError, OSError) as exc:
         raise HTTPException(503, "Document presence is temporarily unavailable") from exc
+
+    def text(v: Any) -> str:
+        return v.decode() if isinstance(v, bytes) else str(v)
+
+    stored = {text(k): text(v) for k, v in (result[-1] or {}).items()}
     members = []
-    for raw in result[-1]:
-        member = await db.get(User, uuid.UUID(raw.decode() if isinstance(raw, bytes) else raw))
-        if member and member.is_active and await _role(db, doc, member):
-            members.append({"user_id": str(member.id), "name": member.full_name})
-    return {"members": members, "expires_after_seconds": 45, "version": doc.version}
+    for raw in result[-2]:
+        uid = text(raw)
+        try:
+            info = json.loads(stored.get(uid, "{}"))
+        except ValueError:
+            info = {}
+        member = await db.get(User, uuid.UUID(uid))
+        if member and member.is_active and await _role(db, doc, member, info.get("link_hash"), hashed=True):
+            members.append({
+                "user_id": str(member.id), "name": member.full_name,
+                "cursor": info.get("cursor"), "is_me": member.id == current_user.id,
+            })
+    return {"members": members, "expires_after_seconds": PRESENCE_SECONDS, "version": doc.version}
