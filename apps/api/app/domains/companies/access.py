@@ -87,3 +87,11 @@ async def member_company_ids(db: AsyncSession, user_id: uuid.UUID) -> set[uuid.U
         ).scalars()
     )
     return owned | joined
+
+
+async def followed_company_ids(db: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    """Company pages the user follows."""
+    from app.domains.companies.models import CompanyFollow
+
+    rows = await db.execute(select(CompanyFollow.company_id).where(CompanyFollow.user_id == user_id))
+    return set(rows.scalars())

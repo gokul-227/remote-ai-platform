@@ -965,6 +965,111 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/following:
+    get:
+      tags:
+      - Company Profiles
+      summary: Companies I follow
+      operationId: list_followed_companies_api_v1_companies_following_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CompanyProfileResponse'
+                type: array
+                title: Response List Followed Companies Api V1 Companies Following Get
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/{company_id}/follow:
+    get:
+      tags:
+      - Company Profiles
+      summary: Follower count, and whether I follow this company
+      description: Readable without signing in, like the company page itself.
+      operationId: get_follow_state_api_v1_companies__company_id__follow_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyFollowState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Company Profiles
+      summary: Follow a company
+      description: 'Idempotent: following twice keeps one row.'
+      operationId: follow_company_api_v1_companies__company_id__follow_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyFollowState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Company Profiles
+      summary: Unfollow a company
+      operationId: unfollow_company_api_v1_companies__company_id__follow_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyFollowState'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/{company_id}:
     get:
       tags:
@@ -17960,6 +18065,25 @@ components:
       - content
       - created_at
       title: CommentResponse
+    CompanyFollowState:
+      properties:
+        company_id:
+          type: string
+          format: uuid
+          title: Company Id
+        following:
+          type: boolean
+          title: Following
+        followers:
+          type: integer
+          title: Followers
+      type: object
+      required:
+      - company_id
+      - following
+      - followers
+      title: CompanyFollowState
+      description: Follow state of a company page for the viewer, and its follower count.
     CompanyPostCreate:
       properties:
         content:

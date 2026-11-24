@@ -4,7 +4,7 @@ The home feed ("For you"): one infinite-scroll stream that is never empty.
 Order, tier by tier (each tier is a keyset scan, so pages are cheap at any depth):
 
   member  1. network    posts by me and my accepted connections, and page posts of
-                        organisations I own or belong to (last 30 days)
+                        organisations I own, belong to or follow (last 30 days)
           2. community  other members' public posts (last 30 days)
           3. topics     external items tagged with a topic I follow (or, if I
                         follow none, my profile skills)
@@ -175,11 +175,15 @@ class Stream:
         return self._network
 
     async def companies(self) -> set[uuid.UUID]:
-        """Organisations I own or belong to: their page posts join my network tier."""
+        """Organisations I own, belong to or follow: their page posts join my network
+        tier, so followed companies rank above general public posts."""
         if self._companies is None:
-            from app.domains.companies.access import member_company_ids
+            from app.domains.companies.access import followed_company_ids, member_company_ids
 
-            self._companies = await member_company_ids(self.db, self.user.id) if self.user else set()
+            self._companies = set()
+            if self.user:
+                self._companies = await member_company_ids(self.db, self.user.id)
+                self._companies |= await followed_company_ids(self.db, self.user.id)
         return self._companies
 
     async def _posts(self, tier: str, key: list[str] | None, n: int) -> list[tuple[Post, list[str]]]:

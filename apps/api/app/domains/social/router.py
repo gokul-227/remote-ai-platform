@@ -19,7 +19,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole, display_name
-from app.domains.companies.access import member_company_ids, role_in
+from app.domains.companies.access import followed_company_ids, member_company_ids, role_in
 from app.domains.companies.models import MANAGING_ROLES, CompanyProfile
 from app.domains.network.models import Connection
 from app.domains.social.models import Post, PostComment, PostLike
@@ -217,8 +217,9 @@ async def get_feed(
     visible = or_(Post.author_id == current_user.id, Post.visibility.in_(["PUBLIC", "CONNECTIONS"]))
     network_post: ColumnElement[bool] = Post.author_id.in_(feed_author_ids) & visible
     my_companies = await member_company_ids(db, current_user.id)
+    my_companies |= await followed_company_ids(db, current_user.id)
     if my_companies:
-        # Page posts of organisations I own or belong to.
+        # Page posts of organisations I own, belong to or follow.
         network_post = or_(network_post, Post.company_id.in_(my_companies) & (Post.visibility == "PUBLIC"))
     filters: list[ColumnElement[bool]] = [network_post]
     if q.strip():
