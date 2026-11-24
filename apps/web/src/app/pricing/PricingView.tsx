@@ -1,15 +1,22 @@
 import Link from "next/link";
-import { priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
+import { priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
 
-const FREE_FEATURES = [
-  "Search and view jobs",
-  "30 job applications a week (Premium: no limit, or add an Apply pack)",
-  "Your profile, matches and job alerts",
-  "Messaging with your connections",
-  "1 AI call a week for the assistant, resume and cover letters (Premium: 5 a week)",
-  "20 proposals a month on freelance projects",
-  "Posting jobs and reviewing applicants",
-];
+/** The free plan, with allowances from the API's `limits` (number-free wording if the API is unreachable). */
+export function freeFeatures(l?: CatalogLimits | null): string[] {
+  return [
+    "Search and view jobs",
+    `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (Premium: no limit, or add an Apply pack)`,
+    "Your profile, matches and job alerts",
+    "Messaging with your connections",
+    l
+      ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, resume and cover letters (Premium: ${l.premium_ai_calls_weekly} a week)`
+      : "Weekly AI calls for the assistant, resume and cover letters (Premium: more)",
+    l
+      ? `${l.free_proposals_monthly} proposals a month on freelance projects`
+      : "Monthly proposals on freelance projects",
+    "Posting jobs and reviewing applicants",
+  ];
+}
 
 const GROUPS: { title: string; audience: CatalogItem["audience"]; mode: CatalogItem["mode"] }[] = [
   { title: "Employer plans", audience: "employer", mode: "subscription" },
@@ -53,8 +60,9 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
     <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
       <h1 className="text-3xl font-bold">Pricing</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
-        Searching and viewing jobs is free, and so are your first 30 applications each week. Paid options add visibility
-        and extra capacity on top of a free product you can use without paying.
+        Searching and viewing jobs is free, and so are your first {catalog.limits?.free_applications_weekly ?? "few"}{" "}
+        applications each week. Paid options add visibility and extra capacity on top of a free product you can use
+        without paying.
       </p>
       <p className="mt-2">
         <Link className="text-link underline" href="/upgrade">
@@ -74,7 +82,7 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         </div>
         <p className="text-sm text-slate-700">Everything you need to find work and hire, at no cost.</p>
         <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
-          {FREE_FEATURES.map((f) => (
+          {freeFeatures(catalog.limits).map((f) => (
             <li key={f} className="flex gap-2">
               <span aria-hidden className="font-bold text-link">
                 ✓

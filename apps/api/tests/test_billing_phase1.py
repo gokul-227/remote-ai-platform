@@ -202,6 +202,26 @@ def test_live_key_only_in_production_with_billing_on(monkeypatch, key, env, enab
 
 
 @pytest.mark.asyncio
+async def test_catalog_limits_follow_settings_and_database_plan(client: AsyncClient, monkeypatch):
+    await seed_catalog()
+    monkeypatch.setattr(settings, "BILLING_FREE_APPLICATIONS_WEEKLY", 12)
+    monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 2)
+    monkeypatch.setattr(settings, "BILLING_FREE_PROPOSALS_MONTHLY", 7)
+    async with TestingSessionLocal() as db:
+        plan = await db.scalar(select(Plan).where(Plan.slug == "premium_monthly"))
+        plan.entitlements = {**plan.entitlements, "ai_allowance_multiplier": 3}
+        await db.commit()
+    response = await client.get("/api/v1/billing/catalog")
+    assert response.status_code == 200
+    assert response.json()["limits"] == {
+        "free_applications_weekly": 12,
+        "free_ai_calls_weekly": 2,
+        "premium_ai_calls_weekly": 6,
+        "free_proposals_monthly": 7,
+    }
+
+
+@pytest.mark.asyncio
 async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: AsyncClient, fake_stripe):
     await seed_catalog()
     user = await make_user()
@@ -212,6 +232,14 @@ async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: 
     assert slugs["featured_job"]["price_cents"] == 4900
     assert slugs["premium_yearly"]["price_cents"] == 7900
     assert slugs["verified_badge"]["is_active"] is False
+    from app.core.config import settings as cfg
+
+    assert cat["limits"] == {
+        "free_applications_weekly": cfg.BILLING_FREE_APPLICATIONS_WEEKLY,
+        "free_ai_calls_weekly": cfg.AI_FREE_CALLS_PER_WEEK,
+        "premium_ai_calls_weekly": cfg.AI_FREE_CALLS_PER_WEEK * 5,
+        "free_proposals_monthly": cfg.BILLING_FREE_PROPOSALS_MONTHLY,
+    }
     assert (await client.post("/api/v1/billing/checkout", headers=hdr(user), json={"plan": "hire"})).status_code == 404
     assert (await client.post("/api/v1/billing/portal", headers=hdr(user))).status_code == 404
     assert (await client.post("/api/v1/billing/sponsored", headers=hdr(user), json={"job_id": str(uuid.uuid4()), "daily_budget_cents": 500})).status_code == 404
