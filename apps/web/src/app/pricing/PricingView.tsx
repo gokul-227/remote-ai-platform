@@ -53,8 +53,13 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
     <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
       <h1 className="text-3xl font-bold">Pricing</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
-        Searching, viewing and applying for jobs is free. Paid options add visibility and extra capacity on top of a
-        free product you can use without paying.
+        Searching and viewing jobs is free, and so are your first 30 applications each week. Paid options add visibility
+        and extra capacity on top of a free product you can use without paying.
+      </p>
+      <p className="mt-2">
+        <Link className="text-link underline" href="/upgrade">
+          Compare Free, Premium and Hire
+        </Link>
       </p>
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JobApplyLink } from "@/components/JobApplyLink";
+import { JobSignupBenefits } from "@/components/JobSignupBenefits";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { socialMetadata } from "@/lib/share";
 import Link from "next/link";
@@ -99,6 +100,7 @@ export default async function JobPage({ params }: Props) {
         <p className="mt-6">
           <JobApplyLink id={job.id} />
         </p>
+        <JobSignupBenefits id={job.id} />
         <div className="mt-4">
           <ShareButtons
             url={`${site}/jobs/${job.id}`}
@@ -180,7 +182,9 @@ export default async function JobPage({ params }: Props) {
       )}
       <div className="mt-8 rounded-xl bg-navy p-6 text-white">
         <p className="text-lg font-bold">Get matched to jobs like this</p>
-        <p className="mt-1 text-sm text-[#DCE8FF]">Free profile, one-click applications, and alerts for new roles.</p>
+        <p className="mt-1 text-sm text-[#DCE8FF]">
+          Free profile, Easy Apply on jobs posted here, and alerts for new roles.
+        </p>
         <Link href="/#register" className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy">
           Join free
         </Link>

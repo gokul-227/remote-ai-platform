@@ -34,6 +34,11 @@ EVENT_NAMES: frozenset[str] = frozenset(
         "project_created",
         # Message sent stage.
         "message_sent",
+        # Free -> paid conversion: an upgrade prompt was shown (limit reached,
+        # menu entry, comparison page), its CTA was clicked, checkout opened.
+        "upgrade_prompt_shown",
+        "upgrade_clicked",
+        "checkout_started",
     }
 )
 

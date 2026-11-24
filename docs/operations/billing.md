@@ -82,6 +82,13 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
   "APPLICATION_LIMIT", upgrade_url: "/pricing?feature=applications"}`. Invitations and freelance proposals
   do not count. `GET /applications/me/allowance` drives the "N of 30 free applications left" indicator.
   Enforced only while `BILLING_ENABLED`.
+- **Upgrade prompts (web).** The API client (`apps/web/src/lib/api.ts`) turns a 402 with code
+  `APPLICATION_LIMIT` or `AI_ALLOWANCE_USED` into a `rap:upgrade` window event; the shell's upgrade sheet
+  (`apps/web/src/figma/rap_upgrade.tsx`) shows the Premium price from `/billing/catalog` and one "Get
+  Premium" button (`POST /billing/checkout`). Free members see "Try Premium" in the account menu and
+  profile card, Premium members a badge. `/upgrade` compares Free, Premium and Hire at catalogue prices.
+  Conversion events go to the first-party `/analytics/events` only: `upgrade_prompt_shown`,
+  `upgrade_clicked`, `checkout_started` (plus `cta_clicked` for sign-up links on public job pages).
 - **Directory.** `GET /connections/suggestions` (free): mutual connections, same organisation or previous
   company, shared skills, public groups and location, with `display_name`; accounts still on the "Member"
   placeholder name are not suggested. The advanced candidate search (`/billing/candidates`) stays paid.

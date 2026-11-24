@@ -127,6 +127,19 @@ api.interceptors.response.use(
       }
     }
 
+    // A free allowance is used up (weekly applications or AI calls): tell the
+    // shell so it can show the upgrade sheet (see figma/rap_upgrade.tsx).
+    const code = error.response?.data?.code;
+    if (
+      error.response?.status === 402 &&
+      (code === "APPLICATION_LIMIT" || code === "AI_ALLOWANCE_USED") &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("rap:upgrade", { detail: { reason: code, message: extractErrorMessage(error, "") } }),
+      );
+    }
+
     return Promise.reject(error);
   },
 );
