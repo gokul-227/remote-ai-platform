@@ -968,17 +968,41 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
     <>
       <Card c={cx("grid gap-3", compact && "border-0 shadow-none")} p={compact ? "p-3" : true}>
         {turns.length === 0 && (
-          <div className="text-sm text-slate-500">
-            Try: “Find React jobs”, “Freelance work for me”, “Open my spreadsheets”, “Post that I’m hiring a designer”,
-            “What are my open tasks?”, “Schedule a call tomorrow at 10:00 UTC”, or “Create a doc called Kickoff notes”.
+          <div className="rap-chat-intro">
+            <span className="rap-area-icon">
+              <Ic n="spark" s={20} />
+            </span>
+            <p>
+              Ask about your jobs, tasks, contracts or meetings. Pick a suggestion to start, then edit it if you like.
+            </p>
+            <ul className="rap-chat-chips" aria-label="Suggestions">
+              {[
+                "Find React jobs",
+                "Freelance work for me",
+                "Open my spreadsheets",
+                "Post that I’m hiring a designer",
+                "What are my open tasks?",
+                "Schedule a call tomorrow at 10:00 UTC",
+                "Create a doc called Kickoff notes",
+              ].map((s) => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(s);
+                      document.getElementById(inputId)?.focus();
+                    }}
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         <ol className={cx("grid gap-2", compact && "max-h-[50vh] overflow-y-auto")} aria-live="polite">
           {turns.map((t, i) => (
-            <li
-              key={i}
-              className={`rounded-lg p-3 text-sm ${t.role === "user" ? "ml-10 bg-slate-50" : "mr-10 bg-brand-soft"}`}
-            >
+            <li key={i} className={cx("rap-chat-bubble", t.role === "user" ? "user" : "bot")}>
               <p className="whitespace-pre-line">{t.text}</p>
               {t.out?.kind === "READ" && t.out.result && <ResultList result={t.out.result} go={go} />}
               {t.out?.kind === "DRAFT" && t.out.result?.draft && (
@@ -1022,10 +1046,10 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
               )}
             </li>
           ))}
-          {busy && <li className="mr-10 text-sm text-slate-500">Thinking…</li>}
+          {busy && <li className="rap-chat-bubble bot rap-chat-typing">Thinking…</li>}
         </ol>
         <form
-          className="flex gap-2"
+          className="rap-chat-composer"
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -1044,7 +1068,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
           />
           <Btn icon="spark">Send</Btn>
         </form>
-        <p className="text-xs text-slate-500">
+        <p className="rap-chat-usage">
           AI answers can be wrong. Each message uses one of your weekly AI calls.{" "}
           {turns.some((t) => t.role === "assistant" && /AI call|AI credits|allowance/i.test(t.text)) && (
             <>

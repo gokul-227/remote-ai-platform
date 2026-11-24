@@ -69,122 +69,138 @@ export default async function JobPage({ params }: Props) {
   const employerJobs = others(sameEmployer.jobs);
   const related = others(sameTopic.jobs.filter((j) => !employerJobs.some((e) => e.id === j.id)));
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       {!job.expired_at && permitsGoogleJobs(job.source) && jobPostingJsonLd(job, site) && (
         <JsonLd data={jobPostingJsonLd(job, site)!} />
       )}
       <JsonLd data={breadcrumbJsonLd(site, trail)} />
       <Breadcrumbs trail={trail} />
-      <article className="mt-4 rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <p className="text-sm font-semibold text-slate-600">
-          {job.company_id ? (
-            <Link href={`/companies/${job.company_id}`} className="hover:text-brand hover:underline">
-              {job.company_name}
-            </Link>
-          ) : (
-            job.company_name
-          )}
-        </p>
-        <h1 className="mt-1 text-3xl font-bold text-navy">{job.title}</h1>
-        <p className="mt-1 text-slate-600">
-          {where}
-          {job.posted_at ? ` · posted ${new Date(job.posted_at).toISOString().slice(0, 10)}` : ""}
-          {job.company_id ? "" : " · listed from another job board"}
-        </p>
-        {job.expired_at && (
-          <p role="status" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            This job is no longer available: its source stopped listing it or it was posted more than 6 months ago.
-          </p>
-        )}
-        <p className="mt-4 text-sm text-slate-600">Source: {jobSourceName(job.source)}</p>
-        <p className="mt-6">
-          <JobApplyLink id={job.id} />
-        </p>
-        <JobSignupBenefits id={job.id} />
-        <div className="mt-4">
-          <ShareButtons
-            url={`${site}/jobs/${job.id}`}
-            title={`${job.title} at ${job.company_name}`}
-            label="Share this job"
-          />
-        </div>
-        {highlights.length > 0 && (
-          <section className="mt-8 rounded-lg bg-slate-50 p-4" aria-labelledby="job-glance">
-            <h2 id="job-glance" className="mb-2 text-lg font-bold">
-              At a glance
-            </h2>
-            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-              {highlights.map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="font-semibold text-slate-700">{k}</dt>
-                  <dd className="text-slate-700">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-        <section className="mt-8" aria-labelledby="about-job">
-          <h2 id="about-job" className="mb-3 text-xl font-bold">
-            About the job
-          </h2>
-          <RichText text={job.description || "No description provided."} />
-        </section>
-      </article>
-      {employerJobs.length > 0 && (
-        <section className="mt-8" aria-labelledby="employer-jobs">
-          <h2 id="employer-jobs" className="mb-3 text-lg font-bold">
-            More remote jobs at {job.company_name}
-          </h2>
-          <JobList jobs={employerJobs} />
-          {sameEmployer.total > 2 && (
-            <p className="mt-2 text-sm">
-              <Link href={`/remote-jobs/at/${employerSlug(job.company_name)}`} className="text-brand underline">
-                All {sameEmployer.total} remote jobs at {job.company_name}
-              </Link>
+      <div className="rap-pub-detail">
+        <div className="min-w-0">
+          <article className="rap-pub-card mt-4 p-6 sm:p-8">
+            <p className="text-sm font-semibold text-slate-600">
+              {job.company_id ? (
+                <Link href={`/companies/${job.company_id}`} className="hover:text-brand hover:underline">
+                  {job.company_name}
+                </Link>
+              ) : (
+                job.company_name
+              )}
             </p>
+            <h1 className="mt-1 text-3xl font-bold text-navy">{job.title}</h1>
+            <p className="mt-1 text-slate-600">
+              {where}
+              {job.posted_at ? ` · posted ${new Date(job.posted_at).toISOString().slice(0, 10)}` : ""}
+              {job.company_id ? "" : " · listed from another job board"}
+            </p>
+            {job.expired_at && (
+              <p role="status" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                This job is no longer available: its source stopped listing it or it was posted more than 6 months ago.
+              </p>
+            )}
+            <p className="mt-4 text-sm text-slate-600">Source: {jobSourceName(job.source)}</p>
+            <p className="mt-6">
+              <JobApplyLink id={job.id} />
+            </p>
+            <JobSignupBenefits id={job.id} />
+            <div className="mt-4">
+              <ShareButtons
+                url={`${site}/jobs/${job.id}`}
+                title={`${job.title} at ${job.company_name}`}
+                label="Share this job"
+              />
+            </div>
+            {highlights.length > 0 && (
+              <section className="mt-8 rounded-lg bg-slate-50 p-4" aria-labelledby="job-glance">
+                <h2 id="job-glance" className="mb-2 text-lg font-bold">
+                  At a glance
+                </h2>
+                <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                  {highlights.map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="font-semibold text-slate-700">{k}</dt>
+                      <dd className="text-slate-700">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+            <section className="mt-8" aria-labelledby="about-job">
+              <h2 id="about-job" className="mb-3 text-xl font-bold">
+                About the job
+              </h2>
+              <RichText text={job.description || "No description provided."} />
+            </section>
+          </article>
+          {employerJobs.length > 0 && (
+            <section className="mt-8" aria-labelledby="employer-jobs">
+              <h2 id="employer-jobs" className="mb-3 text-lg font-bold">
+                More remote jobs at {job.company_name}
+              </h2>
+              <JobList jobs={employerJobs} />
+              {sameEmployer.total > 2 && (
+                <p className="mt-2 text-sm">
+                  <Link href={`/remote-jobs/at/${employerSlug(job.company_name)}`} className="text-brand underline">
+                    All {sameEmployer.total} remote jobs at {job.company_name}
+                  </Link>
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
-      {related.length > 0 && (
-        <section className="mt-8" aria-labelledby="related-jobs">
-          <h2 id="related-jobs" className="mb-3 text-lg font-bold">
-            Related jobs
-          </h2>
-          <JobList jobs={related} />
-        </section>
-      )}
-      {(topics.length > 0 || places.length > 0) && (
-        <section className="mt-8" aria-labelledby="similar-jobs">
-          <h2 id="similar-jobs" className="mb-3 text-lg font-bold">
-            More jobs like this
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {topics.map((t) => (
-              <Link
-                key={t.slug}
-                href={`/remote-jobs/${t.slug}`}
-                className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
-              >
-                {t.jobType ? `${t.name} remote jobs` : `Remote ${t.name} jobs`}
-              </Link>
-            ))}
-            {places.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/remote-jobs/in/${p.slug}`}
-                className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
-              >
-                Remote jobs in {p.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+          {related.length > 0 && (
+            <section className="mt-8" aria-labelledby="related-jobs">
+              <h2 id="related-jobs" className="mb-3 text-lg font-bold">
+                Related jobs
+              </h2>
+              <JobList jobs={related} />
+            </section>
+          )}
+          {(topics.length > 0 || places.length > 0) && (
+            <section className="mt-8" aria-labelledby="similar-jobs">
+              <h2 id="similar-jobs" className="mb-3 text-lg font-bold">
+                More jobs like this
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {topics.map((t) => (
+                  <Link
+                    key={t.slug}
+                    href={`/remote-jobs/${t.slug}`}
+                    className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
+                  >
+                    {t.jobType ? `${t.name} remote jobs` : `Remote ${t.name} jobs`}
+                  </Link>
+                ))}
+                {places.map((p) => (
+                  <Link
+                    key={p.slug}
+                    href={`/remote-jobs/in/${p.slug}`}
+                    className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
+                  >
+                    Remote jobs in {p.name}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+        <aside className="rap-pub-apply" aria-label="Apply">
+          <p className="font-bold text-navy">{job.title}</p>
+          <p className="mt-1 text-sm text-slate-600">{job.company_name}</p>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/#register" className="rap-pub-cta mt-4">
+            Join to apply
+          </a>
+          <p className="mt-3 text-center text-sm text-slate-600">
+            Already a member? {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/#login" className="font-semibold text-brand underline">
+              Sign in
+            </a>
+          </p>
+        </aside>
+      </div>
       <div className="mt-8 rounded-xl bg-navy p-6 text-white">
         <p className="text-lg font-bold">Get matched to jobs like this</p>
-        <p className="mt-1 text-sm text-[#DCE8FF]">
-          Free profile, Easy Apply on jobs posted here, and alerts for new roles.
-        </p>
+        <p className="mt-1 text-sm text-[#DCE8FF]">Free profile, Easy Apply on jobs posted here, and alerts for new roles.</p>
         <Link href="/#register" className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy">
           Join free
         </Link>
