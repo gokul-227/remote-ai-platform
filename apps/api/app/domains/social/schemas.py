@@ -13,6 +13,8 @@ from app.core.schemas import HttpUrlIn
 class PostCreate(BaseModel):
     content: str = Field(min_length=1, max_length=3000)
     image_url: HttpUrlIn = None
+    # An image uploaded through POST /files/upload (public posts only).
+    image_file_id: uuid.UUID | None = None
     link_url: HttpUrlIn = None
     link_preview_title: str | None = Field(default=None, max_length=255)
     visibility: str = Field(default="PUBLIC", pattern="^(PUBLIC|CONNECTIONS|PRIVATE)$")
@@ -28,6 +30,8 @@ class CompanyPostCreate(BaseModel):
 
     content: str = Field(min_length=1, max_length=3000)
     image_url: HttpUrlIn = None
+    # An image uploaded through POST /files/upload (public posts only).
+    image_file_id: uuid.UUID | None = None
     link_url: HttpUrlIn = None
     link_preview_title: str | None = Field(default=None, max_length=255)
 

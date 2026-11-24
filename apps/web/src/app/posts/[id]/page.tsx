@@ -48,6 +48,14 @@ export default async function PostPage({ params }: Props) {
           <p className="text-xs text-slate-500">{new Date(p.created_at).toISOString().slice(0, 10)}</p>
         </header>
         <p className="whitespace-pre-line text-[17px]">{p.content}</p>
+        {p.image_url?.startsWith("https://") || p.image_url?.startsWith("http://") ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={p.image_url}
+            alt={`Image shared by ${by}`}
+            className="mt-4 max-h-[560px] w-full rounded-lg object-contain"
+          />
+        ) : null}
         <p className="mt-4 text-sm text-slate-500">
           {p.like_count} likes · {p.comment_count} comments
         </p>

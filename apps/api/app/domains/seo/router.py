@@ -21,6 +21,7 @@ from app.domains.auth.models import User
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.jobs.repository import JobRepository
+from app.domains.social.images import post_image_url
 from app.domains.social.models import Post
 
 router = APIRouter(prefix="/public", tags=["Public pages"])
@@ -74,7 +75,7 @@ async def public_post(post_id: uuid.UUID, db: AsyncSession = Depends(get_db)) ->
     return PublicPost(
         id=post.id,
         content=post.content,
-        image_url=post.image_url,
+        image_url=post_image_url(post),
         link_url=post.link_url,
         like_count=post.like_count,
         comment_count=post.comment_count,
