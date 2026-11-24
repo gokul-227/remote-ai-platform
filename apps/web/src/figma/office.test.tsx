@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: mocks, extractErrorMessage: () => "Request failed" }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
-import { Office, officeRange, sheetOperation, summarizeSheet, validateSheet } from "./rap_office";
+import { Office, officeRange, sheetOperation, validateSheet } from "./rap_office";
 const makeDoc = (kind: string, content: unknown, my_role = "OWNER") => ({
   id: "doc",
   title: "Test",
@@ -30,48 +30,71 @@ it("splits into empty destinations and rejects invalid or oversized ranges", () 
   expect(() => sheetOperation({ A1: "a,b", B1: "keep" }, "A1", "split")).toThrow("overwrite");
   for (const range of ["B2:A1", "A0:B4", "A1:AZ5000", "A1:B2:C3"]) expect(() => officeRange(range)).toThrow();
 });
-it("validates numeric/list values and builds category sums", () => {
+it("validates numeric and list values", () => {
   expect(() => validateSheet({ A1: "oops" }, [{ range: "A1:A3", kind: "number", options: "" }])).toThrow("A1");
   expect(() => validateSheet({ A1: "Yes" }, [{ range: "A1", kind: "list", options: "Yes, No" }])).not.toThrow();
-  expect(summarizeSheet({ A1: "Dev", B1: "2", A2: "Dev", B2: "3", A3: "Ops", B3: "-1" }, "A1:B3")).toEqual([
-    { label: "Dev", value: 5 },
-    { label: "Ops", value: -1 },
-  ]);
-  expect(() => summarizeSheet({ A1: "Dev", B1: "text" }, "A1:B2")).toThrow("numeric");
 });
-it("persists sheet tools and preserves existing metadata", async () => {
-  const doc = makeDoc("SHEET", { cells: { A1: "Dev", B1: "2" }, cols: 3, rows: 60, custom: "keep" });
+it("reads a legacy single-sheet document as Sheet1 and saves the tabbed shape", async () => {
+  const doc = makeDoc("SHEET", {
+    cells: { A1: "Dev", B1: "2" },
+    cols: 3,
+    rows: 60,
+    custom: "keep",
+    chart: "A1:B10",
+  });
   mocks.get.mockResolvedValue({ data: doc });
   mocks.put.mockImplementation((_path, payload) => Promise.resolve({ data: { ...doc, ...payload, version: 2 } }));
   render(<Office />);
-  fireEvent.click(await screen.findByRole("button", { name: "Freeze first row" }));
-  fireEvent.click(screen.getByRole("button", { name: "Chart category sums" }));
+  expect(await screen.findByRole("tab", { name: "Sheet1" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("button", { name: "Chart category sums" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Freeze first row" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() =>
-    expect(mocks.put).toHaveBeenCalledWith(
-      "/documents/doc",
-      expect.objectContaining({
-        expected_version: 1,
-        content: expect.objectContaining({ freezeRow: true, chart: "A1:B10", custom: "keep" }),
-      }),
-    ),
-  );
-  expect(screen.getByRole("region", { name: "chart A1:B10" })).toHaveTextContent("Dev");
+  await waitFor(() => expect(mocks.put).toHaveBeenCalled());
+  const content = mocks.put.mock.calls[0][1].content;
+  expect(mocks.put.mock.calls[0][1].expected_version).toBe(1);
+  expect(content).toMatchObject({
+    custom: "keep",
+    cols: 3,
+    sheets: [{ name: "Sheet1", cells: { A1: "Dev", B1: "2" }, freezeRow: true }],
+  });
+  expect(content).not.toHaveProperty("cells");
+  expect(content).not.toHaveProperty("chart");
 });
-it("renders saved charts but disables mutation for viewers", async () => {
+it("disables mutation for viewers", async () => {
   mocks.get.mockResolvedValue({
-    data: makeDoc(
-      "SHEET",
-      { cells: { A1: "Ops", B1: "4" }, cols: 3, rows: 60, freezeRow: true, chart: "A1:B10" },
-      "VIEW",
-    ),
+    data: makeDoc("SHEET", { cells: { A1: "Ops", B1: "4" }, cols: 3, rows: 60, freezeRow: true }, "VIEW"),
   });
   render(<Office />);
   expect(await screen.findByRole("button", { name: "Unfreeze first row" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Text to columns" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Import .xlsx" })).toBeDisabled();
-  expect(screen.getByRole("region", { name: "chart A1:B10" })).toHaveTextContent("Ops");
+  expect(screen.queryByRole("button", { name: "Add sheet" })).not.toBeInTheDocument();
   expect(mocks.put).not.toHaveBeenCalled();
+});
+it("adds, renames, reorders and deletes sheet tabs with cross-sheet formulas", async () => {
+  const doc = makeDoc("SHEET", { cells: { A1: "5" }, cols: 4, rows: 60 });
+  mocks.get.mockResolvedValue({ data: doc });
+  mocks.put.mockImplementation((_path, payload) => Promise.resolve({ data: { ...doc, ...payload, version: 2 } }));
+  render(<Office />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add sheet" }));
+  expect(screen.getByRole("tab", { name: "Sheet2" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.change(screen.getByLabelText("Cell contents"), { target: { value: "=Sheet1!A1*2" } });
+  expect(screen.getAllByRole("gridcell")[0]).toHaveTextContent("10");
+  fireEvent.click(screen.getByRole("tab", { name: "Sheet1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rename sheet" }));
+  fireEvent.change(screen.getByLabelText("Sheet name"), { target: { value: "Data set" } });
+  fireEvent.keyDown(screen.getByLabelText("Sheet name"), { key: "Enter" });
+  fireEvent.click(screen.getByRole("button", { name: "Move sheet right" }));
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Sheet2", "Data set"]);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(mocks.put).toHaveBeenCalled());
+  const sheets = mocks.put.mock.calls[0][1].content.sheets;
+  expect(sheets.map((s: { name: string }) => s.name)).toEqual(["Sheet2", "Data set"]);
+  expect(sheets[0].cells.A1).toBe("='Data set'!A1*2");
+  fireEvent.click(screen.getByRole("tab", { name: "Sheet2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete sheet" }));
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]);
+  expect(screen.getByRole("button", { name: "Delete sheet" })).toBeDisabled();
 });
 it("persists slide settings and reveals points with presenter notes", async () => {
   const doc = makeDoc("SLIDES", {
@@ -126,8 +149,15 @@ it("inserts a chart and a refreshing PivotTable from the Insert ribbon", async (
   expect(screen.getByRole("figure", { name: "Chart Hours A1:B3" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "PivotTable" }));
   fireEvent.change(screen.getByLabelText("Source range"), { target: { value: "A1:B3" } });
+  // Field dropdowns are built from the source's header row.
+  expect(Array.from((screen.getByLabelText("Rows field") as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+    "",
+    "Team",
+    "Hours",
+  ]);
   fireEvent.change(screen.getByLabelText("Rows field"), { target: { value: "Team" } });
   fireEvent.change(screen.getByLabelText("Values field"), { target: { value: "Hours" } });
+  fireEvent.change(screen.getByLabelText("Place PivotTable"), { target: { value: "range" } });
   fireEvent.change(screen.getByLabelText("Target cell"), { target: { value: "D1" } });
   fireEvent.click(screen.getByRole("button", { name: "Insert PivotTable" }));
   // Editing the source refreshes the pivot.
@@ -139,11 +169,40 @@ it("inserts a chart and a refreshing PivotTable from the Insert ribbon", async (
       "/documents/doc",
       expect.objectContaining({
         content: expect.objectContaining({
-          charts: [expect.objectContaining({ type: "line", range: "A1:B3", title: "Hours" })],
-          pivots: [expect.objectContaining({ rows: "Team", target: "D1" })],
-          cells: expect.objectContaining({ D2: "Dev", E2: "2", D4: "Grand Total", E4: "8" }),
+          sheets: [
+            expect.objectContaining({
+              charts: [expect.objectContaining({ type: "line", range: "A1:B3", title: "Hours" })],
+              pivots: [expect.objectContaining({ rows: "Team", target: "D1", source: "Sheet1!A1:B3" })],
+              cells: expect.objectContaining({ D2: "Dev", E2: "2", D4: "Grand Total", E4: "8" }),
+            }),
+          ],
         }),
       }),
     ),
   );
+});
+it("places a new PivotTable on a new Pivot1 tab that tracks its source", async () => {
+  const doc = makeDoc("SHEET", {
+    cells: { A1: "Team", B1: "Hours", A2: "Dev", B2: "2", A3: "Ops", B3: "5", A4: "Dev", B4: "1" },
+    cols: 6,
+    rows: 60,
+  });
+  mocks.get.mockResolvedValue({ data: doc });
+  render(<Office />);
+  fireEvent.click(await screen.findByRole("button", { name: "PivotTable" }));
+  fireEvent.change(screen.getByLabelText("Source range"), { target: { value: "A1:B4" } });
+  expect(screen.getByLabelText("Place PivotTable")).toHaveDisplayValue("New sheet (Pivot1)");
+  fireEvent.change(screen.getByLabelText("Rows field"), { target: { value: "Team" } });
+  fireEvent.change(screen.getByLabelText("Values field"), { target: { value: "Hours" } });
+  fireEvent.click(screen.getByRole("button", { name: "Insert PivotTable" }));
+  expect(screen.getByRole("tab", { name: "Pivot1" })).toHaveAttribute("aria-selected", "true");
+  const text = () => screen.getAllByRole("gridcell").map((c) => c.textContent);
+  expect(text().slice(0, 6)).toEqual(["Team", "Sum of Hours", "", "", "", ""]);
+  expect(text()).toContain("Grand Total");
+  expect(text()).toContain("8");
+  fireEvent.click(screen.getByRole("tab", { name: "Sheet1" }));
+  fireEvent.click(screen.getAllByRole("gridcell").find((c) => c.textContent === "5")!);
+  fireEvent.change(screen.getByLabelText("Cell contents"), { target: { value: "15" } });
+  fireEvent.click(screen.getByRole("tab", { name: "Pivot1" }));
+  expect(text()).toContain("18");
 });
