@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName } from "./live";
 import { colName, colIndex, parseRef, evaluateAll, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
+import { placePivot, readRange, type ChartSpec, type PivotSpec } from "./sheet_objects";
+import { ChartForm, PivotForm, SheetChart } from "./sheet_objects_view";
 
 /* Built-in Docs, Sheets and Slides. Content is saved to the API with the
    version it was edited from (a 409 means someone else saved first), every
@@ -1070,9 +1072,22 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
   const [ruleKind, setRuleKind] = useState<"number" | "list">("number");
   const [options, setOptions] = useState("");
   const [error, setError] = useState("");
-  const persist = (next: Cells, config = settings, count = rows) => {
+  const [inserting, setInserting] = useState<"" | "chart" | "pivot">("");
+  const persist = (input: Cells, base = settings, count = rows) => {
     if (!editable) return;
     try {
+      // Pivot tables refresh on every change so they track their source.
+      let next = input;
+      let config = base;
+      if ((base.pivots ?? []).length) {
+        const pivots: PivotSpec[] = [];
+        for (const p of base.pivots as PivotSpec[]) {
+          const placed = placePivot(next, evaluateAll(next), p, cols, count);
+          next = placed.cells;
+          pivots.push({ ...p, area: placed.area });
+        }
+        config = { ...base, pivots };
+      }
       validateSheet(evaluateAll(next), config.validation ?? []);
       setCells(next);
       setSettings(config);
@@ -1173,6 +1188,58 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           onChange={(e) => e.target.files?.[0] && importXlsx(e.target.files[0])}
         />
       </div>
+      <div
+        className="rap-ribbon flex flex-wrap items-center gap-1 border-b border-slate-200 p-2"
+        role="toolbar"
+        aria-label="Insert"
+      >
+        <span className="px-1 text-xs font-semibold text-slate-500">Insert</span>
+        <ToolButton
+          editable={editable}
+          label="Chart"
+          active={inserting === "chart"}
+          on={() => setInserting(inserting === "chart" ? "" : "chart")}
+        />
+        <ToolButton
+          editable={editable}
+          label="PivotTable"
+          active={inserting === "pivot"}
+          on={() => setInserting(inserting === "pivot" ? "" : "pivot")}
+        />
+      </div>
+      {inserting === "chart" && (
+        <ChartForm
+          range={range}
+          onCancel={() => setInserting("")}
+          onInsert={(chart: ChartSpec) => {
+            try {
+              readRange(chart.range, cols, rows);
+              persist(cells, { ...settings, charts: [...(settings.charts ?? []), chart] });
+              setInserting("");
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        />
+      )}
+      {inserting === "pivot" && (
+        <PivotForm
+          range={range}
+          onCancel={() => setInserting("")}
+          onInsert={(pivot: PivotSpec) => {
+            try {
+              readRange(pivot.source, cols, rows);
+              if (!pivot.rows.trim() || !pivot.values.trim())
+                throw new Error("Choose a rows field and a values field.");
+              placePivot(cells, evaluateAll(cells), pivot, cols, rows);
+              persist(cells, { ...settings, pivots: [...(settings.pivots ?? []), pivot] });
+              setInserting("");
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        />
+      )}
       <section className="flex flex-wrap items-end gap-2 border-b border-slate-200 p-2" aria-label="Sheet tools">
         <Field label="Range">
           <input className={inputCls} value={range} onChange={(e) => setRange(e.target.value)} />
@@ -1269,6 +1336,35 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
             />
           ),
       )}
+      {((settings.charts ?? []) as ChartSpec[]).map((chart) => (
+        <SheetChart
+          key={chart.id}
+          spec={chart}
+          values={values}
+          editable={editable}
+          onRemove={() =>
+            persist(cells, { ...settings, charts: settings.charts.filter((c: ChartSpec) => c.id !== chart.id) })
+          }
+        />
+      ))}
+      {((settings.pivots ?? []) as PivotSpec[]).map((p) => (
+        <p key={p.id} className="border-b border-slate-200 px-3 py-1 text-xs">
+          PivotTable at {p.target.toUpperCase()} from {p.source}: {p.agg} of {p.values} by {p.rows}
+          {p.columns && ` and ${p.columns}`}
+          {editable && (
+            <button
+              className="ml-2 text-link underline"
+              onClick={() => {
+                const next = { ...cells };
+                for (const ref of p.area ?? []) delete next[ref];
+                persist(next, { ...settings, pivots: settings.pivots.filter((x: PivotSpec) => x.id !== p.id) });
+              }}
+            >
+              Remove PivotTable
+            </button>
+          )}
+        </p>
+      ))}
       <div className="max-h-[65vh] overflow-auto" role="grid" aria-label="Spreadsheet">
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50">
