@@ -779,7 +779,7 @@ export function Engineers() {
 
 /** LinkedIn-style company card: logo tile, follower count and a Follow pill. */
 function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
-  const [followers, setFollowers] = useState<number | null>(null);
+  const [followers, setFollowers] = useState<number | null>(c.followers ?? null);
   return (
     <Card c="rap-company-card" p={false}>
       <div className="rap-company-cover" />
@@ -806,7 +806,13 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
         </p>
       </div>
       <div className="rap-company-actions">
-        <FollowButton sm companyId={c.id} name={c.n} onChange={(s) => setFollowers(s.followers)} />
+        <FollowButton
+          sm
+          companyId={c.id}
+          name={c.n}
+          initial={c.following}
+          onChange={(s) => setFollowers(s.followers)}
+        />
         <Btn v="outline" sm onClick={() => onOpen(c.id)}>
           View page
         </Btn>
@@ -835,6 +841,8 @@ export function Companies() {
     tag: (c.tech_stack || []).join(", "),
     verified: c.is_verified,
     logo: safeHref(c.logo_url),
+    followers: typeof c.follower_count === "number" ? c.follower_count : null,
+    following: typeof c.is_following === "boolean" ? c.is_following : "follower_count" in c ? false : undefined,
   }));
   const list = COS.filter(
     (c: any) =>
