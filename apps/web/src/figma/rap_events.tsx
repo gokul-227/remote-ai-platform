@@ -222,18 +222,18 @@ export function Events() {
           <Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>
         </section>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="rap-event-grid">
         {rows.map((event) => {
           const date = new Date(event.starts_at);
           const owner = user?.id === event.organizer_id;
           const href = safeHref(event.online_url);
           return (
-            <article key={event.id} className="rap-panel overflow-hidden">
+            <article
+              key={event.id}
+              className={`rap-panel rap-event-card${event.is_cancelled ? " rap-event-cancelled" : ""}`}
+            >
               <div className="flex gap-4 border-b border-slate-200 p-5">
-                <div
-                  aria-hidden="true"
-                  className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-soft text-link"
-                >
+                <div aria-hidden="true" className="rap-event-date">
                   <span className="text-xs font-bold uppercase">
                     {date.toLocaleString(undefined, { month: "short" })}
                   </span>
@@ -249,16 +249,21 @@ export function Events() {
                   <p className="mt-1 text-sm text-slate-500">Hosted by {event.organizer_name}</p>
                 </div>
               </div>
-              <div className="space-y-3 p-5">
-                <p className="text-sm font-semibold">
-                  {dateLabel(event.starts_at)}
-                  {event.ends_at ? ` – ${dateLabel(event.ends_at)}` : ""}
+              <div className="rap-event-body">
+                <p className="rap-event-meta font-semibold">
+                  <Ic n="clock" s={16} />
+                  <span>
+                    {dateLabel(event.starts_at)}
+                    {event.ends_at ? ` – ${dateLabel(event.ends_at)}` : ""}
+                  </span>
                 </p>
-                <p className="text-sm text-slate-500">{event.location || "Online event"}</p>
-                {event.description && (
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{event.description}</p>
-                )}
-                <p className="text-xs text-slate-500">
+                <p className="rap-event-meta text-slate-500">
+                  <Ic n={event.location ? "pin" : "video"} s={16} />
+                  <span>{event.location || "Online event"}</span>
+                </p>
+                {event.description && <p className="rap-event-desc">{event.description}</p>}
+                <p className="rap-event-meta text-xs text-slate-500">
+                  <Ic n="users" s={14} />
                   {event.going} going · {event.interested} interested
                   {event.capacity ? ` · ${event.capacity} places` : ""}
                 </p>
@@ -273,7 +278,7 @@ export function Events() {
                   </a>
                 )}
               </div>
-              <footer className="flex flex-wrap gap-2 border-t border-slate-200 p-4">
+              <footer className="rap-event-foot">
                 <Btn
                   sm
                   v={event.my_rsvp === "going" ? "primary" : "outline"}

@@ -10,7 +10,7 @@ import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
 import { CompanyPosts } from "./CompanyPosts";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
@@ -869,9 +869,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </Btn>
             ))}
           </form>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="rap-group-grid">
             {list.map((g: any) => (
-              <div key={g.id} className="rap-panel overflow-hidden">
+              <div key={g.id} className="rap-panel rap-group-card overflow-hidden">
                 <button
                   className="w-full h-24 flex items-center justify-center"
                   aria-label={`Open ${g.name}`}
@@ -883,7 +883,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 >
                   <Ic n="users" s={56} c="text-slate-500" />
                 </button>
-                <div className="p-4">
+                <div className="rap-group-card-body">
                   <button
                     onClick={() => {
                       setSelected(g.id);
@@ -896,7 +896,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                   <p className="text-xs text-slate-500 mt-1">
                     {g.member_count} member{g.member_count === 1 ? "" : "s"} · {g.is_private ? "Private" : "Public"}
                   </p>
-                  <p className="text-sm text-slate-500 my-4 min-h-10">{g.description}</p>
+                  <p className="rap-group-card-desc">{g.description}</p>
                   <Btn
                     full
                     v={g.is_member ? "gray" : "outline"}
@@ -1042,82 +1042,83 @@ export function Messenger() {
     }
   };
   return (
-    <div className="rap-panel flex overflow-hidden" style={{ height: "calc(100vh - 150px)", minHeight: 520 }}>
-      <aside className="w-[290px] shrink-0 border-r border-slate-200 p-4 hidden md:block overflow-auto">
-        <div className="mb-4 flex items-center justify-between">
+    <div className="rap-panel rap-msgr" style={{ height: "calc(100vh - 150px)", minHeight: 520 }}>
+      <aside className="rap-msgr-list hidden md:flex">
+        <div className="rap-msgr-head">
           <h1 className="!text-2xl">Chats</h1>
-          <button
-            aria-label="New message"
-            title="New message"
-            onClick={() => go("network")}
-            className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
-          >
+          <button aria-label="New message" title="New message" onClick={() => go("network")} className="rap-msgr-icon">
             <Ic n="edit" s={18} />
           </button>
         </div>
-        <input
-          aria-label="Search conversations"
-          placeholder="Search messages"
-          className="rounded-full bg-slate-100 px-4 py-2.5 w-full text-sm mb-4"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <div role="tablist" aria-label="Show chats" className="mb-3 flex gap-2">
+        <label className="rap-msgr-search">
+          <Ic n="search" s={16} />
+          <input
+            aria-label="Search conversations"
+            placeholder="Search messages"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <div role="tablist" aria-label="Show chats" className="rap-msgr-pills">
           {(
             [
               ["all", "All"],
               ["unread", "Unread"],
             ] as const
           ).map(([k, label]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={only === k}
-              onClick={() => setOnly(k)}
-              className={cx(
-                "rounded-full px-3 py-1 text-sm font-semibold",
-                only === k ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-600",
-              )}
-            >
+            <button key={k} role="tab" aria-selected={only === k} onClick={() => setOnly(k)} className="rap-msgr-pill">
               {label}
             </button>
           ))}
         </div>
-        {list.map((c: any) => (
-          <button
-            key={c.id}
-            onClick={() => setWho(c.id)}
-            className={cx(
-              "flex w-full items-center gap-3 p-3 rounded-lg text-left",
-              cur?.id === c.id ? "bg-brand-soft" : "hover:bg-slate-50",
-            )}
-          >
-            <Av name={displayName(c.other_participant)} s={44} />
-            <div className="min-w-0 flex-1">
-              <b className="text-sm">{displayName(c.other_participant)}</b>
-              <p className="text-xs text-slate-500 truncate mt-1">
-                {c.last_message?.content || "Start a conversation"}
+        <div className="rap-msgr-rows">
+          {list.map((c: any) => {
+            const unread = c.unread_count > 0;
+            const when = c.last_message?.created_at || c.updated_at;
+            return (
+              <button
+                key={c.id}
+                onClick={() => setWho(c.id)}
+                aria-current={cur?.id === c.id ? "true" : undefined}
+                className={cx("rap-msgr-row", unread && "rap-msgr-unread")}
+              >
+                <Av name={displayName(c.other_participant)} s={56} />
+                <div className="min-w-0 flex-1">
+                  <div className="rap-msgr-row-top">
+                    <b className="truncate">{displayName(c.other_participant)}</b>
+                    {when && <time>{timeAgo(when)}</time>}
+                  </div>
+                  <p className="rap-msgr-preview">
+                    {c.last_message?.sender_id === user?.id && c.last_message ? "You: " : ""}
+                    {c.last_message?.content || "Start a conversation"}
+                  </p>
+                </div>
+                {unread && (
+                  <span className="rap-msgr-dot" aria-label={`${c.unread_count} unread`}>
+                    {c.unread_count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          {!convs.loading && !list.length && (
+            <div className="rap-msgr-none">
+              <Ic n="chat" s={28} />
+              <p>
+                {only === "unread" ? "No unread chats. " : "No conversations yet. "}Message someone from{" "}
+                <button className="font-semibold text-link" onClick={() => go("network")}>
+                  your network
+                </button>
+                .
               </p>
             </div>
-            {c.unread_count > 0 && (
-              <span className="rounded-full bg-brand px-2 text-xs font-bold text-white">{c.unread_count}</span>
-            )}
-          </button>
-        ))}
-        {!convs.loading && !list.length && (
-          <p className="text-sm text-slate-500">
-            No conversations yet. Message someone from{" "}
-            <button className="font-semibold text-link" onClick={() => go("network")}>
-              your network
-            </button>
-            .
-          </p>
-        )}
+          )}
+        </div>
       </aside>
       <section className="flex flex-1 flex-col min-w-0">
         {cur ? (
           <>
-            <header className="flex items-center gap-3 p-5 border-b border-slate-200">
+            <header className="rap-msgr-thread-head">
               <select
                 aria-label="Switch conversation"
                 value={cur.id}
@@ -1159,25 +1160,43 @@ export function Messenger() {
                 )}
               </div>
             )}
-            <div className="flex-1 overflow-auto p-6 space-y-5">
-              {msgs.map((m: any) => {
+            <div className="rap-msgr-thread">
+              {msgs.map((m: any, i: number) => {
                 const mine = m.sender_id === user?.id;
+                const day = m.created_at ? new Date(m.created_at).toDateString() : "";
+                const prev = i > 0 && msgs[i - 1].created_at ? new Date(msgs[i - 1].created_at).toDateString() : "";
                 return (
-                  <div key={m.id} className={cx("flex flex-col", mine ? "items-end" : "items-start")}>
-                    <div
-                      title={timeAgo(m.created_at)}
-                      className={cx(
-                        "max-w-[75%] rounded-2xl px-4 py-3 text-sm",
-                        mine ? "bg-brand text-white" : "bg-slate-100",
-                      )}
-                    >
-                      <MessageText text={m.content || ""} />
+                  <Fragment key={m.id}>
+                    {day && day !== prev && (
+                      <div className="rap-msgr-day" role="separator">
+                        <span>
+                          {new Date(m.created_at).toLocaleDateString(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
+                      </div>
+                    )}
+                    <div className={cx("rap-msgr-msg", mine ? "rap-msgr-mine" : "rap-msgr-theirs")}>
+                      {!mine && <Av name={name} s={28} />}
+                      <div className="min-w-0">
+                        <div title={timeAgo(m.created_at)} className="rap-bubble">
+                          <MessageText text={m.content || ""} />
+                        </div>
+                        <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
+                      </div>
                     </div>
-                    <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
-                  </div>
+                  </Fragment>
                 );
               })}
-              {!msgs.length && <p className="text-center text-xs text-slate-400">No messages yet — say hello.</p>}
+              {!msgs.length && (
+                <div className="rap-msgr-hello">
+                  <Av name={name} s={72} />
+                  <b>{name}</b>
+                  <p>No messages yet — say hello.</p>
+                </div>
+              )}
             </div>
             {err && (
               <p role="alert" className="px-5 text-sm text-red-600">
@@ -1190,7 +1209,7 @@ export function Messenger() {
               conversationId={String(cur.id)}
               refresh={msgs.length}
             />
-            <div className="border-t border-slate-100 p-4">
+            <div className="rap-msgr-composer">
               <Composer
                 label="Message"
                 placeholder="Write a message…"
@@ -1241,6 +1260,15 @@ export function Notifications() {
             : k?.includes("payment")
               ? "earnings"
               : "feed";
+  // Icon and inline action for kinds that open a specific screen (LinkedIn pattern).
+  const KIND: Record<string, [string, string]> = {
+    messenger: ["chat", "Reply"],
+    network: ["users", "View"],
+    applications: ["briefcase", "View application"],
+    contracts: ["file", "Open contract"],
+    earnings: ["wallet", "View payment"],
+    feed: ["bell", ""],
+  };
   const open = async (n: any) => {
     if (!n.read) {
       setRead((r) => ({ ...r, [n.id]: true }));
@@ -1282,8 +1310,8 @@ export function Notifications() {
               key={x.id}
               onClick={() => open(x)}
               className={cx(
-                "flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
-                !x.read ? "bg-brand-soft/50 hover:bg-brand-soft" : "hover:bg-slate-50",
+                "rap-notif-row flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
+                !x.read && "rap-notif-unread",
               )}
             >
               {!x.read ? (
@@ -1291,10 +1319,20 @@ export function Notifications() {
               ) : (
                 <span className="w-2 shrink-0" />
               )}
-              <Av name={x.title} s={56} />
-              <p className="min-w-0 flex-1 text-[15px] leading-snug">
-                <b>{x.title}</b> {x.body}
-              </p>
+              <span className="rap-notif-badge-wrap">
+                <Av name={x.title} s={56} />
+                <span className="rap-notif-kind" aria-hidden="true">
+                  <Ic n={(KIND[routeOf(x.kind)] ?? KIND.feed)[0]} s={12} />
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-snug">
+                  <b>{x.title}</b> {x.body}
+                </span>
+                {(KIND[routeOf(x.kind)] ?? KIND.feed)[1] && (
+                  <span className="rap-notif-action">{(KIND[routeOf(x.kind)] ?? KIND.feed)[1]}</span>
+                )}
+              </span>
               <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
             </button>
           ))}
