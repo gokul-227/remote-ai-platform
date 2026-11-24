@@ -128,13 +128,22 @@ export function EngineerDetail() {
   };
   return (
     <Wrap>
-      <Card p={false} c="overflow-hidden rounded-xl">
-        <div className="h-44 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
+      <Card p={false} c="rap-li-profile overflow-hidden rounded-xl">
+        <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
         <div className="px-6 pb-4">
-          <div className="-mt-14 flex flex-wrap items-end justify-between gap-3">
-            <div className="rounded-full border-4 border-surface">
-              <Av name={p.n} s={112} />
+          <div className="-mt-20 flex flex-wrap items-end justify-between gap-3">
+            <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
+              <Av name={p.n} s={152} />
             </div>
+            {self && (
+              <button
+                aria-label="Edit intro"
+                className="rap-li-pencil rounded-full p-2 hover:bg-slate-100"
+                onClick={() => goRoute("profile")}
+              >
+                <Ic n="edit" />
+              </button>
+            )}
             {!self && user && blocked && (
               <div className="flex gap-2">
                 <Btn v="gray" onClick={() => setBlock(false)}>
@@ -143,7 +152,7 @@ export function EngineerDetail() {
               </div>
             )}
             {!self && !blocked && (
-              <div className="flex flex-wrap gap-2">
+              <div className="rap-li-actions flex flex-wrap gap-2">
                 <Btn v={conn ? "gray" : "primary"} icon={conn ? "check" : "plus"} onClick={() => !conn && connect()}>
                   {conn ? (conn.status === "ACCEPTED" ? "Connected" : "Pending") : "Connect"}
                 </Btn>
@@ -163,8 +172,8 @@ export function EngineerDetail() {
               </div>
             )}
           </div>
-          <h1 className="mt-3">{p.n}</h1>
-          <p className="text-slate-700">{p.t}</p>
+          <h1 className="mt-3 text-2xl font-black">{p.n}</h1>
+          <p className="text-lg text-slate-700">{p.t}</p>
           {p0?.id && p0.is_public !== false && (
             <div className="my-2">
               <ShareButtons
@@ -734,6 +743,125 @@ export function ContractSign() {
   );
 }
 
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+type WsDoc = {
+  id: string;
+  kind: "DOC" | "SHEET" | "SLIDES";
+  title: string;
+  owner_id: string;
+  updated_at: string;
+  my_role: string;
+};
+const WS_KIND: Record<string, [string, string, string]> = {
+  DOC: ["Document", "file", "rap-ws-doc"],
+  SHEET: ["Spreadsheet", "grid", "rap-ws-sheet"],
+  SLIDES: ["Presentation", "layers", "rap-ws-slides"],
+};
+const ago = (iso: string) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "Just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 1440) return `${Math.round(m / 60)} h ago`;
+  return new Date(iso).toLocaleDateString();
+};
+
+/* Microsoft 365-style start: quick-create tiles, recent files, files shared with you. */
+function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
+  const { user } = useAuth();
+  const docsQ = useApi<WsDoc[]>(user ? "/documents" : null);
+  const docs = docsQ.data ?? [];
+  const openDoc = (id: string, kind: string) => {
+    try {
+      sessionStorage.setItem("rap-doc-id", id);
+    } catch {
+      /* storage unavailable */
+    }
+    nav(kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs");
+  };
+  const create = async (kind: "DOC" | "SHEET" | "SLIDES") => {
+    try {
+      const r = await api.post<WsDoc>("/documents", {
+        kind,
+        title: `Untitled ${WS_KIND[kind][0].toLowerCase()}`,
+      });
+      openDoc(r.data.id, kind);
+    } catch (e) {
+      onError(extractErrorMessage(e, "Couldn’t create the file."));
+    }
+  };
+  const tiles: [string, string, string, () => void][] = [
+    ["Doc", "file", "rap-ws-doc", () => create("DOC")],
+    ["Sheet", "grid", "rap-ws-sheet", () => create("SHEET")],
+    ["Slide", "layers", "rap-ws-slides", () => create("SLIDES")],
+    ["Board", "columns", "rap-ws-board", () => nav("projects")],
+    ["Meeting", "video", "rap-ws-meet", () => nav("meetings")],
+  ];
+  const table = (rows: WsDoc[], label: string, empty: string) => (
+    <Card p={false} c="rap-ws-table mb-4 overflow-x-auto">
+      <h2 className="px-4 pt-4 text-[17px] font-bold">{label}</h2>
+      {docsQ.loading && !docsQ.data ? (
+        <p className="p-4 text-sm text-slate-500">Loading…</p>
+      ) : !rows.length ? (
+        <p className="p-4 text-sm text-slate-500">{empty}</p>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Modified</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((d) => (
+              <tr key={d.id}>
+                <td>
+                  <button
+                    type="button"
+                    className="rap-ws-name"
+                    onClick={() => openDoc(d.id, d.kind)}
+                    aria-label={`Open ${d.title}`}
+                  >
+                    <span className={cx("rap-ws-ficon", WS_KIND[d.kind]?.[2])} aria-hidden>
+                      <Ic n={WS_KIND[d.kind]?.[1] ?? "file"} s={16} />
+                    </span>
+                    <span className="truncate">{d.title}</span>
+                  </button>
+                </td>
+                <td className="text-slate-600">{d.owner_id === user?.id ? "You" : "Shared with you"}</td>
+                <td className="text-slate-500">{ago(d.updated_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+  return (
+    <>
+      <section aria-label="Create new" className="rap-ws-create mb-4">
+        {tiles.map(([label, icon, tone, go]) => (
+          <button key={label} type="button" onClick={go} aria-label={`New ${label.toLowerCase()}`}>
+            <span className={cx("rap-ws-ficon", tone)} aria-hidden>
+              <Ic n={icon} s={20} />
+            </span>
+            <b>{label}</b>
+          </button>
+        ))}
+      </section>
+      {table(docs.slice(0, 8), "Recent", "Files you create or open appear here.")}
+      {table(
+        docs.filter((d) => d.owner_id !== user?.id).slice(0, 8),
+        "Shared with you",
+        "Nothing has been shared with you yet.",
+      )}
+    </>
+  );
+}
+
 export function Workspace() {
   // Live: my tasks, active contracts, offers, reputation; the timer logs real time to a task's work ledger.
   const { user } = useAuth();
@@ -818,10 +946,14 @@ export function Workspace() {
       ];
   return (
     <Wrap w="max-w-none">
-      <div className="mb-4">
+      <div className="rap-ws-hello mb-4">
         <h1 className="text-2xl font-bold">My workspace</h1>
-        <p className="text-sm text-slate-500">Active contracts, tasks and time in one place</p>
+        <p className="text-sm text-slate-500">
+          {greeting()}
+          {user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Active contracts, tasks and time in one place
+        </p>
       </div>
+      <WorkspaceHome onError={setNotice} />
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((x) => (
           <Card key={x[0]} c="rounded-xl" p="p-4">
@@ -1229,18 +1361,24 @@ export function Security() {
           className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
         />
         <div className="rap-setting-tiles">
-          <button onClick={() => setFind("verifications")}>
-            <Ic n="shieldcheck" s={20} />
-            <span>Verifications</span>
-          </button>
-          <button onClick={() => setFind("signed in")}>
-            <Ic n="lock" s={20} />
-            <span>Active sessions</span>
-          </button>
-          <button onClick={() => setFind("")}>
-            <Ic n="settings" s={20} />
-            <span>All security settings</span>
-          </button>
+          {(
+            [
+              ["verifications", "shieldcheck", "Verifications", "Identity, GitHub and skills checks"],
+              ["signed in", "lock", "Active sessions", "Where you are signed in"],
+              ["", "settings", "All security settings", "Show every security section"],
+            ] as const
+          ).map(([f, icon, label, desc]) => (
+            <button key={label} onClick={() => setFind(f)}>
+              <span className="rap-fb-chip" aria-hidden>
+                <Ic n={icon} s={18} />
+              </span>
+              <span>
+                {label}
+                <small className="rap-fb-desc">{desc}</small>
+              </span>
+              <Ic n="right" s={16} />
+            </button>
+          ))}
         </div>
       </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">

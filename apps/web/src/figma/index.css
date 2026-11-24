@@ -3329,6 +3329,355 @@ body[class] {
 .rap-right .rap-rail-card {
   margin-bottom: 16px;
   padding: 12px;
+/* refine: workspace+account */
+/* Workspace overview (Microsoft 365 home): quick-create tiles and file tables. */
+.rap-ws-create {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+.rap-ws-create > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--rap-radius-card);
+  border: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+  color: var(--rap-text);
+  font-size: 14px;
+  text-align: left;
+}
+.rap-ws-create > button:hover {
+  background: var(--rap-surface-hover);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-ws-create > button:focus-visible,
+.rap-ws-name:focus-visible,
+.rap-sort-head:focus-visible,
+.rap-backlog-row:focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 2px;
+}
+.rap-ws-ficon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 6px;
+  color: var(--rap-on-primary);
+  background: var(--rap-chart-6);
+}
+.rap-ws-table .rap-ws-ficon {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+.rap-ws-doc {
+  background: var(--rap-chart-1);
+}
+.rap-ws-sheet {
+  background: var(--rap-chart-2);
+}
+.rap-ws-slides {
+  background: var(--rap-chart-4);
+}
+.rap-ws-board {
+  background: var(--rap-chart-5);
+}
+.rap-ws-meet {
+  background: var(--rap-chart-3);
+}
+.rap-ws-hello p {
+  margin-top: 2px;
+}
+.rap-ws-table table th {
+  height: 36px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  border-bottom: 1px solid var(--rap-border);
+}
+.rap-ws-table table td {
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--rap-border-subtle);
+}
+.rap-ws-table table tr:last-child td {
+  border-bottom: 0;
+}
+.rap-ws-table tbody tr:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-ws-name {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--rap-text);
+  text-align: left;
+}
+.rap-ws-name:hover {
+  color: var(--rap-primary-text);
+  text-decoration: underline;
+}
+
+/* Boards / backlog / timeline (Jira). */
+.rap-col-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rap-project-layout .rap-issue-card {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 4px;
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-project-layout .rap-issue-card:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 20px;
+}
+.rap-issue-card .mt-3 {
+  margin-top: 8px;
+}
+.rap-points {
+  display: inline-grid;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rap-backlog-group {
+  border: 1px solid var(--rap-border);
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  overflow: hidden;
+}
+.rap-backlog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--rap-surface-2);
+  border-bottom: 1px solid var(--rap-border);
+}
+.rap-backlog-head h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.rap-backlog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-backlog-head + .rap-backlog-row {
+  border-top: 0;
+}
+.rap-backlog-row:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-tl-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--rap-primary);
+  opacity: 0.6;
+}
+.rap-tl-bar {
+  box-shadow: var(--rap-shadow-1);
+}
+
+/* Docs / Sheets / Slides header (Office): kind badge, inline title, presence, share. */
+.rap-office-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-office-kind {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--rap-on-primary);
+  background: var(--rap-chart-1);
+}
+.rap-office-kind.rap-start-sheet {
+  background: var(--rap-chart-2);
+}
+.rap-office-kind.rap-start-slides {
+  background: var(--rap-chart-4);
+}
+.rap-office-title {
+  border: 1px solid transparent;
+}
+.rap-office-title:hover:not([readonly]) {
+  border-color: var(--rap-border);
+}
+.rap-office-title:focus {
+  border-color: var(--rap-primary);
+  outline: none;
+}
+.rap-presence {
+  display: inline-flex;
+  align-items: center;
+}
+.rap-presence > span {
+  margin-left: -8px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--rap-surface);
+}
+.rap-presence > span:first-child {
+  margin-left: 0;
+}
+.rap-presence-more {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Files: sortable headers, typed icons, tag chips. */
+.rap-sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.rap-sort-head:hover {
+  color: var(--rap-text);
+}
+.rap-ftype {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+}
+.rap-ftype-inbox {
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
+}
+.rap-ftype-image,
+.rap-ftype-video {
+  background: var(--rap-accent-soft);
+  color: var(--rap-accent);
+}
+.rap-ftype-grid {
+  background: var(--rap-success-soft);
+  color: var(--rap-success-text);
+}
+.rap-ftype-layers {
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
+}
+.rap-ftype-file {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-tag-chip {
+  border-radius: var(--rap-radius-pill);
+  font-weight: 600;
+}
+
+/* Profile (LinkedIn): cover, overlapping 152 px avatar, pill actions, section cards. */
+.rap-li-cover {
+  border-radius: 8px 8px 0 0;
+}
+.rap-li-avatar {
+  position: relative;
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-li-actions button,
+.rap-li-actions label {
+  border-radius: var(--rap-radius-pill);
+}
+.rap-li-pencil {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+}
+.rap-li-pencil:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-li-pencil:focus-visible {
+  outline: 2px solid var(--rap-focus);
+}
+.rap-li-contact {
+  font-weight: 600;
+  color: var(--rap-primary-text);
+}
+.rap-li-contact:hover {
+  text-decoration: underline;
+}
+
+/* Settings / Billing / Security / Help (Facebook Settings). */
+.rap-fb-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-fb-desc {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--rap-text-2);
+  line-height: 16px;
+}
+.rap-fb-nav {
+  align-self: start;
+  padding: 8px;
   border-radius: var(--rap-radius-card);
   background: var(--rap-surface);
   box-shadow: var(--rap-shadow-card);
@@ -3913,4 +4262,82 @@ button.rap-rail-row:hover {
   justify-content: center;
   gap: 8px;
   padding: 12px 16px 16px;
+.rap-fb-nav > button[aria-current="page"] .rap-fb-chip {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-setting-tiles > button > span.rap-fb-chip {
+  flex: none;
+}
+.v2-help-list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.v2-help-list summary::-webkit-details-marker {
+  display: none;
+}
+.v2-help-list summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--rap-text-2);
+  border-bottom: 2px solid var(--rap-text-2);
+  transform: rotate(45deg);
+}
+.v2-help-list details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.rap-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--rap-surface);
+}
+.rap-plan-card > button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.rap-plan-price {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--rap-text);
+  font-variant-numeric: tabular-nums;
+}
+.rap-plan-current {
+  background: var(--rap-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--rap-primary);
+}
+.rap-plan-badge {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rap-invoice-table td,
+.rap-invoice-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rap-border-subtle);
+  text-align: left;
+}
+.rap-invoice-table th {
+  font-size: 12px;
+  color: var(--rap-text-2);
+  background: var(--rap-surface-2);
+}
+.rap-fb-settings {
+  align-items: start;
+}
+.rap-li-profile .rap-li-pencil {
+  color: var(--rap-text-2);
+}
+.rap-plan-grid {
+  align-items: stretch;
 }
