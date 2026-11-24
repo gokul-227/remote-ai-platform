@@ -109,3 +109,41 @@ it("persists slide settings and reveals points with presenter notes", async () =
   expect(screen.getByText("Speak slowly")).toBeInTheDocument();
   expect(screen.getByText("Next topic")).toBeInTheDocument();
 });
+it("inserts a chart and a refreshing PivotTable from the Insert ribbon", async () => {
+  const doc = makeDoc("SHEET", {
+    cells: { A1: "Team", B1: "Hours", A2: "Dev", B2: "2", A3: "Ops", B3: "5" },
+    cols: 6,
+    rows: 60,
+  });
+  mocks.get.mockResolvedValue({ data: doc });
+  mocks.put.mockImplementation((_path, payload) => Promise.resolve({ data: { ...doc, ...payload, version: 2 } }));
+  render(<Office />);
+  fireEvent.click(await screen.findByRole("button", { name: "Chart" }));
+  fireEvent.change(screen.getByLabelText("Chart type"), { target: { value: "line" } });
+  fireEvent.change(screen.getByLabelText("Data range"), { target: { value: "A1:B3" } });
+  fireEvent.change(screen.getByLabelText("Chart title"), { target: { value: "Hours" } });
+  fireEvent.click(screen.getByRole("button", { name: "Insert chart" }));
+  expect(screen.getByRole("figure", { name: "Chart Hours A1:B3" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "PivotTable" }));
+  fireEvent.change(screen.getByLabelText("Source range"), { target: { value: "A1:B3" } });
+  fireEvent.change(screen.getByLabelText("Rows field"), { target: { value: "Team" } });
+  fireEvent.change(screen.getByLabelText("Values field"), { target: { value: "Hours" } });
+  fireEvent.change(screen.getByLabelText("Target cell"), { target: { value: "D1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Insert PivotTable" }));
+  // Editing the source refreshes the pivot.
+  fireEvent.click(screen.getAllByRole("gridcell").find((c) => c.textContent === "5")!);
+  fireEvent.change(screen.getByLabelText("Cell contents"), { target: { value: "6" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(mocks.put).toHaveBeenCalledWith(
+      "/documents/doc",
+      expect.objectContaining({
+        content: expect.objectContaining({
+          charts: [expect.objectContaining({ type: "line", range: "A1:B3", title: "Hours" })],
+          pivots: [expect.objectContaining({ rows: "Team", target: "D1" })],
+          cells: expect.objectContaining({ D2: "Dev", E2: "2", D4: "Grand Total", E4: "8" }),
+        }),
+      }),
+    ),
+  );
+});
