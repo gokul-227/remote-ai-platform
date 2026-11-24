@@ -921,8 +921,12 @@ paths:
       tags:
       - Company Profiles
       summary: List Public Companies
-      description: List public company directory.
+      description: |-
+        List public company directory, with follower counts (one grouped query, so the
+        directory never needs a follow request per card).
       operationId: list_public_companies_api_v1_companies_public_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: skip
         in: query
@@ -11350,6 +11354,16 @@ paths:
       operationId: create_document_api_v1_documents_post
       security:
       - HTTPBearer: []
+      parameters:
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11412,6 +11426,15 @@ paths:
             maxLength: 100
           - type: 'null'
           title: Q
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11422,6 +11445,46 @@ paths:
                 items:
                   $ref: '#/components/schemas/DocumentSummary'
                 title: Response List Documents Api V1 Documents Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/links/resolve:
+    post:
+      tags:
+      - Documents
+      summary: Resolve Link
+      description: Which document a link opens and with what access; 404 for invalid, expired, revoked or out-of-audience links.
+      operationId: resolve_link_api_v1_documents_links_resolve_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkResolveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Resolve Link Api V1 Documents Links Resolve Post
         '422':
           description: Validation Error
           content:
@@ -11444,6 +11507,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11472,6 +11544,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11506,6 +11587,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '204':
           description: Successful Response
@@ -11531,6 +11621,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11579,6 +11678,15 @@ paths:
             minimum: 1
           - type: 'null'
           title: Expected Version
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11608,6 +11716,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11640,6 +11757,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11684,6 +11810,15 @@ paths:
           type: string
           format: uuid
           title: User Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11693,6 +11828,141 @@ paths:
                 type: object
                 additionalProperties: true
                 title: Response Unshare Document Api V1 Documents  Doc Id  Shares  User Id  Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/links:
+    get:
+      tags:
+      - Documents
+      summary: List Links
+      operationId: list_links_api_v1_documents__doc_id__links_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response List Links Api V1 Documents  Doc Id  Links Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Documents
+      summary: Create Link
+      description: Owner only. The token is returned once; only its hash is stored.
+      operationId: create_link_api_v1_documents__doc_id__links_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Create Link Api V1 Documents  Doc Id  Links Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/links/{link_id}:
+    delete:
+      tags:
+      - Documents
+      summary: Revoke Link
+      operationId: revoke_link_api_v1_documents__doc_id__links__link_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      - name: link_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Link Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Revoke Link Api V1 Documents  Doc Id  Links  Link Id  Delete
         '422':
           description: Validation Error
           content:
@@ -11715,6 +11985,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11747,6 +12026,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11791,6 +12079,15 @@ paths:
           type: string
           format: uuid
           title: Comment Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       responses:
         '200':
           description: Successful Response
@@ -11822,6 +12119,15 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11863,6 +12169,15 @@ paths:
         schema:
           type: string
           title: Review Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
       requestBody:
         required: true
         content:
@@ -11887,6 +12202,11 @@ paths:
       tags:
       - Documents
       summary: Heartbeat Presence
+      description: |-
+        Heartbeat plus live cursor: clients poll this every few seconds with their caret.
+
+        Members are re-checked on every read: a member whose own access (share,
+        project, contract or the link they joined with) was removed drops out.
       operationId: heartbeat_presence_api_v1_documents__doc_id__presence_post
       security:
       - HTTPBearer: []
@@ -11898,6 +12218,23 @@ paths:
           type: string
           format: uuid
           title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/PresenceIn'
+              - type: 'null'
+              title: Payload
       responses:
         '200':
           description: Successful Response
@@ -17748,6 +18085,10 @@ components:
             $ref: '#/components/schemas/PlanOut'
           type: array
           title: Items
+        limits:
+          anyOf:
+          - $ref: '#/components/schemas/LimitsOut'
+          - type: 'null'
       type: object
       required:
       - enabled
@@ -18302,6 +18643,16 @@ components:
         is_verified:
           type: boolean
           title: Is Verified
+        follower_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Follower Count
+        is_following:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Following
         created_at:
           type: string
           format: date-time
@@ -18753,6 +19104,38 @@ components:
       - total_spent
       - total_released
       title: CurrencyBalance
+    CursorIn:
+      properties:
+        anchor:
+          anyOf:
+          - type: integer
+            maximum: 10000000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Anchor
+        head:
+          anyOf:
+          - type: integer
+            maximum: 10000000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Head
+        cell:
+          anyOf:
+          - type: string
+            maxLength: 16
+            pattern: ^[A-Za-z]{1,3}[0-9]{1,6}$
+          - type: 'null'
+          title: Cell
+        sheet:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sheet
+      type: object
+      title: CursorIn
+      description: 'Where the caller''s caret is: a text selection (Docs) or an active cell (Sheets).'
     DeadLetterOut:
       properties:
         id:
@@ -22399,6 +22782,28 @@ components:
       - name
       - count
       title: LandingSkill
+    LimitsOut:
+      properties:
+        free_applications_weekly:
+          type: integer
+          title: Free Applications Weekly
+        free_ai_calls_weekly:
+          type: integer
+          title: Free Ai Calls Weekly
+        premium_ai_calls_weekly:
+          type: integer
+          title: Premium Ai Calls Weekly
+        free_proposals_monthly:
+          type: integer
+          title: Free Proposals Monthly
+      type: object
+      required:
+      - free_applications_weekly
+      - free_ai_calls_weekly
+      - premium_ai_calls_weekly
+      - free_proposals_monthly
+      title: LimitsOut
+      description: Free-plan allowances, so pricing pages never hard-code them.
     LinkCodeOut:
       properties:
         code:
@@ -22417,6 +22822,49 @@ components:
       - expires_at
       - command
       title: LinkCodeOut
+    LinkIn:
+      properties:
+        role:
+          type: string
+          enum:
+          - VIEW
+          - COMMENT
+          - EDIT
+          title: Role
+        audience:
+          type: string
+          enum:
+          - ANYONE
+          - ORG
+          title: Audience
+          default: ANYONE
+        company_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Company Id
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Expires At
+      type: object
+      required:
+      - role
+      title: LinkIn
+    LinkResolveIn:
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 16
+          title: Token
+      type: object
+      required:
+      - token
+      title: LinkResolveIn
     LogoutIn:
       properties:
         everywhere:
@@ -23710,6 +24158,14 @@ components:
           default: 15
       type: object
       title: PreferencesIn
+    PresenceIn:
+      properties:
+        cursor:
+          anyOf:
+          - $ref: '#/components/schemas/CursorIn'
+          - type: 'null'
+      type: object
+      title: PresenceIn
     ProjectCreate:
       properties:
         title:

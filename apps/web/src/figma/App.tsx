@@ -140,7 +140,7 @@ export const REG: Record<string, any> = {
   candidates: Candidates,
   cojobs: CoJobs,
   admin: AdminMoved,
-  projects: Projects,
+  projects: () => <Projects initial="board" />,
   ride: TalentMatching,
   jobs: Jobs,
   profile: Profile,
@@ -207,7 +207,7 @@ export function readRoute(): { route: string; id: string | null } {
       // Storage unavailable (private mode): the URL id still identifies the page.
     }
   }
-  return { route, id: spec ? id : null };
+  return { route, id: spec || ["docs", "sheets", "slides"].includes(route) ? id : null };
 }
 
 function App() {

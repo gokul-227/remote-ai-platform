@@ -85,6 +85,9 @@ export function Office({ initial }: { initial?: Kind }) {
     ...(q ? { q } : {}),
   });
   const [open, setOpen] = useState<string | null>(() => {
+    const resource = window.location.hash.split("?")[0].split("/")[1];
+    if (resource && /^[A-Za-z0-9_-]{1,128}$/.test(resource)) return resource;
+    if (initial) return null;
     try {
       return sessionStorage.getItem("rap-doc-id");
     } catch {
@@ -92,6 +95,11 @@ export function Office({ initial }: { initial?: Kind }) {
     }
   });
   const [msg, setMsg] = useState("");
+  const openDoc = (id: string | null, kind: Kind = initial ?? "DOC") => {
+    setOpen(id);
+    const route = kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs";
+    goRoute(id ? `${route}/${encodeURIComponent(id)}` : route);
+  };
   // "#docs?link=TOKEN": resolve the share link, remember it for this document, open it.
   useEffect(() => {
     const hashToken = linkFromHash(window.location.hash);
@@ -104,27 +112,18 @@ export function Office({ initial }: { initial?: Kind }) {
     if (!token) return;
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#docs`);
     api
-      .post<{ document_id: string }>("/documents/links/resolve", { token })
+      .post<{ document_id: string; kind: Kind }>("/documents/links/resolve", { token })
       .then((r) => {
         rememberDocLink(r.data.document_id, token);
-        openDoc(r.data.document_id);
+        openDoc(r.data.document_id, r.data.kind);
       })
       .catch((e) => setMsg(extractErrorMessage(e, "This link isn’t valid or has expired.")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-  const openDoc = (id: string | null) => {
-    setOpen(id);
-    try {
-      if (id) sessionStorage.setItem("rap-doc-id", id);
-      else sessionStorage.removeItem("rap-doc-id");
-    } catch {
-      /* storage unavailable */
-    }
-  };
   const create = async (kind: Kind) => {
     try {
       const r = await api.post<DocFull>("/documents", { kind, title: `Untitled ${KIND_LABEL[kind].toLowerCase()}` });
-      openDoc(r.data.id);
+      openDoc(r.data.id, kind);
     } catch (e) {
       setMsg(extractErrorMessage(e, "Couldn’t create the file."));
     }
@@ -187,7 +186,7 @@ export function Office({ initial }: { initial?: Kind }) {
       {/* Office-style start page: "Create new" tiles above the recent files. */}
       <h2 className="mb-2 text-base">Create new</h2>
       <section aria-label="Create new" className="rap-start-tiles mb-5">
-        {(["DOC", "SHEET", "SLIDES"] as Kind[]).map((k) => (
+        {(initial ? [initial] : (["DOC", "SHEET", "SLIDES"] as Kind[])).map((k) => (
           <button
             key={k}
             aria-label={`New ${KIND_LABEL[k].toLowerCase()}`}
@@ -204,7 +203,7 @@ export function Office({ initial }: { initial?: Kind }) {
       <h2 className="mb-2 text-base">Recent files</h2>
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {(["ALL", "DOC", "SHEET", "SLIDES"] as const).map((k) => (
+        {(!initial ? (["ALL", "DOC", "SHEET", "SLIDES"] as const) : []).map((k) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -269,14 +268,14 @@ export function Office({ initial }: { initial?: Kind }) {
                 <tr
                   key={d.id}
                   className="cursor-pointer border-b border-slate-100 hover:bg-slate-50"
-                  onClick={() => openDoc(d.id)}
+                  onClick={() => openDoc(d.id, d.kind)}
                 >
                   <td className="p-3 font-semibold">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        openDoc(d.id);
+                        openDoc(d.id, d.kind);
                       }}
                       aria-label={`Open ${d.title}`}
                     >
