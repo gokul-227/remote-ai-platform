@@ -34,7 +34,7 @@ export const MAIN_SECTIONS: [string, string][] = [
 /** Header for public, crawlable pages: brand, the main sections, sign-in. */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="rap-pub-top">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -52,12 +52,12 @@ export function SiteNav({ home = false }: { home?: boolean }) {
         <div className="flex items-center gap-4 text-sm font-semibold">
           {/* Native hash navigation notifies AppEntry; Next Link pushState does not emit hashchange. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#login" className={`text-navy hover:underline ${focus}`}>
-            Sign in
+          <a href="/#register" className={`rap-pub-join ${focus}`}>
+            Join now
           </a>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#register" className={`rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-hover ${focus}`}>
-            Join free
+          <a href="/#login" className={`rap-pub-signin ${focus}`}>
+            Sign in
           </a>
         </div>
       </nav>
@@ -72,7 +72,7 @@ export function PublicFooter() {
   const year = new Date().getUTCFullYear();
   const linkClass = `hover:text-brand hover:underline ${focus}`;
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
+    <footer className="rap-pub-footer">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <BrandLockup size={48} variant="primary" />

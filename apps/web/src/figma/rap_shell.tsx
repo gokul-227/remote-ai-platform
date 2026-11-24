@@ -309,6 +309,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   const menuBox = useRef<HTMLDivElement>(null);
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   // Appearance: light, dark or follow the device (default).
   const [theme, setTheme] = useTheme();
   useEffect(() => {
@@ -409,6 +410,13 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   const activeTab = r === "notifications" ? "Notifications" : section;
   const home = !!user && section === "Home" && r !== "notifications";
   // Guests' tabs share one area, so the route decides which one is current.
+  const runSearch = (tab: string) => {
+    sessionStorage.setItem("rap-search", q);
+    sessionStorage.setItem("rap-search-tab", tab);
+    setSearchOpen(false);
+    window.dispatchEvent(new Event("rap-search"));
+    go("search");
+  };
   const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
     <div className={cx("rap-app", r === "feed" && "rap-app-feed")}>
@@ -420,9 +428,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              sessionStorage.setItem("rap-search", q);
-              window.dispatchEvent(new Event("rap-search"));
-              go("search");
+              runSearch("All");
+            }}
+            onFocus={() => setSearchOpen(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSearchOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearchOpen(false);
             }}
           >
             <Ic n="search" s={19} />
@@ -432,6 +445,23 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
+            {searchOpen && q.trim().length > 1 && (
+              <div className="rap-search-drop" aria-label="Search suggestions">
+                {(
+                  [
+                    ["All", "search", `See all results for “${q.trim()}”`],
+                    ["People", "users", `${q.trim()} in People`],
+                    ["Jobs", "briefcase", `${q.trim()} in Jobs`],
+                    ["Companies", "building", `${q.trim()} in Companies`],
+                  ] as const
+                ).map(([tab, icon, label]) => (
+                  <button key={tab} type="button" onClick={() => runSearch(tab)}>
+                    <Ic n={icon} s={18} />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
         </div>
         <nav className="rap-primary" aria-label="Main navigation">
@@ -690,8 +720,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               <div className="rap-create-grid">
                 {CREATE.map(([path, label, icon]) => (
                   <button key={path} className="rap-create-tile" onClick={() => go(path)}>
-                    <span className="rap-area-icon">
-                      <Ic n={icon} s={20} />
+                    <span className="rap-app-tile-icon">
+                      <Ic n={icon} s={22} />
                     </span>
                     <span>{label}</span>
                   </button>
@@ -706,6 +736,23 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   onChange={(event) => setToolSearch(event.target.value)}
                   className="mb-4 w-full rounded-full bg-slate-100 px-4 py-3 text-sm"
                 />
+                {!toolSearch.trim() && (
+                  <ul className="rap-app-tiles" aria-label="Apps">
+                    {Object.entries(catalog)
+                      .map(([name, area]) => [name, area, area.groups[0]?.items[0]] as const)
+                      .filter(([, , first]) => first)
+                      .map(([name, area, first]) => (
+                        <li key={name}>
+                          <button className="rap-app-tile" onClick={() => go(first![0])}>
+                            <span className="rap-app-tile-icon">
+                              <Ic n={area.icon} s={24} />
+                            </span>
+                            <span>{name}</span>
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
                 <div className="rap-menu-grid">
                   {Object.entries(catalog)
                     .map(([name, area]) => ({

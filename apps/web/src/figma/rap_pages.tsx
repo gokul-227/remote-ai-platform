@@ -1515,11 +1515,14 @@ export function Search() {
     () => new URLSearchParams(window.location.search).get("q") || sessionStorage.getItem("rap-search") || "",
   );
   useEffect(() => {
-    const f = () => setQ0(sessionStorage.getItem("rap-search") || "");
+    const f = () => {
+      setQ0(sessionStorage.getItem("rap-search") || "");
+      setT(sessionStorage.getItem("rap-search-tab") || "All");
+    };
     window.addEventListener("rap-search", f);
     return () => window.removeEventListener("rap-search", f);
   }, []);
-  const [t, setT] = useState("All");
+  const [t, setT] = useState(() => sessionStorage.getItem("rap-search-tab") || "All");
   const r = useApi<any>(q0.trim().length > 1 ? "/search" : null, { q: q0.trim(), limit: 20 });
   const d = r.data || { jobs: [], engineers: [], companies: [], projects: [], documents: [], channels: [] };
   const show = (x: string) => t === "All" || t === x;
@@ -1528,11 +1531,62 @@ export function Search() {
     ["Documents", "Document", d.documents || []],
     ["Channels", "Channel", d.channels || []],
   ];
-  const tabs = ["All", "Jobs", "People", "Companies", ...(d.signed_in ? ["Projects", "Documents", "Channels"] : [])];
+  const tabs = ["All", "People", "Jobs", "Companies", ...(d.signed_in ? ["Projects", "Documents", "Channels"] : [])];
+  type Hit = { key: string; name: string; sub?: string | null; logo?: "av" | "lg"; kind: string; open: () => void };
+  const groups: [string, Hit[]][] = [
+    [
+      "People",
+      (d.engineers || []).map((p: any) => ({
+        key: String(p.id),
+        name: displayName(p),
+        sub: p.headline || p.primary_role,
+        logo: "av",
+        kind: "Person",
+        open: () => nav(`engineer/${encodeURIComponent(String(p.id))}`),
+      })),
+    ],
+    [
+      "Jobs",
+      (d.jobs || []).map((j: any) => ({
+        key: String(j.id),
+        name: j.title,
+        sub: `${j.company_name || ""}${j.company_name ? " · " : ""}${j.location || "Remote"}`,
+        logo: "lg",
+        kind: "Job",
+        open: () => nav(`jobdetail/${encodeURIComponent(String(j.id))}`),
+      })),
+    ],
+    [
+      "Companies",
+      (d.companies || []).map((c: any) => ({
+        key: String(c.id),
+        name: c.name,
+        logo: "lg",
+        kind: "Company",
+        open: () => nav(`company/${encodeURIComponent(String(c.id))}`),
+      })),
+    ],
+    ...mine.map(
+      ([tabName, kind, hits]) =>
+        [
+          tabName,
+          hits.map((h) => ({
+            key: h.id,
+            name: h.title,
+            sub: h.subtitle,
+            kind,
+            open: () => goRoute(h.route.replace(/^#/, "")),
+          })),
+        ] as [string, Hit[]],
+    ),
+  ];
+  const visibleGroups = groups.filter(([name, hits]) => show(name) && hits.length);
   return (
     <Wrap w="max-w-[900px]">
-      <h1 className="mb-3">{q0 ? `Results for "${q0}"` : "Search"}</h1>
-      <Tabs items={tabs} v={t} set={setT} />
+      <div className="rap-search-head">
+        <h1>{q0 ? `Results for “${q0}”` : "Search"}</h1>
+        <Tabs items={tabs} v={t} set={setT} />
+      </div>
       <div className="mt-4 space-y-3">
         {r.loading && (
           <Card c="rounded-xl">
@@ -1544,86 +1598,46 @@ export function Search() {
             <p className="text-slate-500">Type at least two characters in the search bar.</p>
           </Card>
         )}
-        {show("Jobs") &&
-          d.jobs.map((j: any) => (
-            <Card key={j.id} c="rounded-xl">
-              <button
-                className="flex w-full items-center gap-3 text-left"
-                onClick={() => {
-                  nav(`jobdetail/${encodeURIComponent(String(j.id))}`);
-                }}
-              >
-                <Lg name={j.company_name || j.title} s={44} r={8} />
-                <div className="flex-1">
-                  <p className="font-semibold text-link">{j.title}</p>
-                  <p className="text-sm text-slate-500">
-                    {j.company_name} - {j.location || "Remote"}
-                  </p>
-                </div>
-                <Tag t="gray">Job</Tag>
-              </button>
-            </Card>
-          ))}
-        {show("People") &&
-          d.engineers.map((p: any) => (
-            <Card key={p.id} c="rounded-xl">
-              <button
-                className="flex w-full items-center gap-3 text-left"
-                onClick={() => {
-                  nav(`engineer/${encodeURIComponent(String(p.id))}`);
-                }}
-              >
-                <Av name={displayName(p)} s={44} />
-                <div className="flex-1">
-                  <p className="font-semibold text-link">{displayName(p)}</p>
-                  <p className="text-sm text-slate-500">{p.headline || p.primary_role}</p>
-                </div>
-                <Tag t="gray">Person</Tag>
-              </button>
-            </Card>
-          ))}
-        {show("Companies") &&
-          (d.companies || []).map((c: any) => (
-            <Card key={c.id} c="rounded-xl">
-              <button
-                className="flex w-full items-center gap-3 text-left"
-                onClick={() => {
-                  nav(`company/${encodeURIComponent(String(c.id))}`);
-                }}
-              >
-                <Lg name={c.name} s={44} r={8} />
-                <p className="flex-1 font-semibold text-link">{c.name}</p>
-                <Tag t="gray">Company</Tag>
-              </button>
-            </Card>
-          ))}
-        {mine.map(([tabName, kind, hits]) =>
-          show(tabName)
-            ? hits.map((h) => (
-                <Card key={h.id} c="rounded-xl">
-                  <button
-                    className="flex w-full items-center gap-3 text-left"
-                    onClick={() => goRoute(h.route.replace(/^#/, ""))}
-                  >
-                    <div className="flex-1">
-                      <p className="font-semibold text-link">{h.title}</p>
-                      {h.subtitle && <p className="text-sm text-slate-500">{h.subtitle}</p>}
-                    </div>
-                    <Tag t="gray">{kind}</Tag>
-                  </button>
-                </Card>
-              ))
-            : null,
+        {visibleGroups.map(([name, hits]) => {
+          const list = t === "All" ? hits.slice(0, 3) : hits;
+          return (
+            <section key={name} className="rap-search-group" aria-labelledby={`search-${name}`}>
+              <h2 id={`search-${name}`}>{name}</h2>
+              <ul>
+                {list.map((h) => (
+                  <li key={h.key}>
+                    <button className="rap-search-hit" onClick={h.open}>
+                      {h.logo === "av" ? (
+                        <Av name={h.name} s={48} />
+                      ) : h.logo === "lg" ? (
+                        <Lg name={h.name} s={48} r={8} />
+                      ) : (
+                        <span className="rap-area-icon">
+                          <Ic n="file" s={20} />
+                        </span>
+                      )}
+                      <span className="flex-1">
+                        <span className="rap-search-name">{h.name}</span>
+                        {h.sub && <span className="rap-search-sub">{h.sub}</span>}
+                      </span>
+                      <Tag t="gray">{h.kind}</Tag>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {t === "All" && hits.length > list.length && (
+                <button className="rap-search-more" onClick={() => setT(name)}>
+                  See all {name.toLowerCase()} results
+                </button>
+              )}
+            </section>
+          );
+        })}
+        {r.data && !groups.some(([, hits]) => hits.length) && (
+          <Card c="rounded-xl">
+            <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
+          </Card>
         )}
-        {r.data &&
-          !d.jobs.length &&
-          !d.engineers.length &&
-          !(d.companies || []).length &&
-          !mine.some(([, , hits]) => hits.length) && (
-            <Card c="rounded-xl">
-              <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
-            </Card>
-          )}
       </div>
     </Wrap>
   );

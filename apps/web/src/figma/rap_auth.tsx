@@ -170,9 +170,9 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
   };
 
   const button =
-    "flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
+    "rap-auth-primary flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
+    <div className="rap-auth-page min-h-screen text-slate-900">
       <main className="mx-auto grid min-h-[calc(100vh-110px)] max-w-[1080px] items-center gap-16 px-6 py-12 lg:grid-cols-[1fr_420px]">
         <section>
           <Logo variant="primary" h={64} />
@@ -207,7 +207,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
           </div>
         </section>
         <section>
-          <div className="rounded-xl border border-slate-200 bg-surface p-7 shadow-[var(--rap-shadow-2)]">
+          <div className="rap-auth-card">
             {reset ? (
               <>
                 <h2>Passwords are no longer used</h2>
@@ -286,7 +286,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                     {/* Provider sign-in first: it needs no email delivery, which
                         the free email plan caps at 100 messages a day. */}
                     <div className="mt-5">
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="rap-auth-providers">
                         {OAUTH_LABELS.filter(([id]) => providers === null || providers.includes(id)).map(
                           ([id, label]) => (
                             <button
@@ -294,19 +294,19 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                               type="button"
                               onClick={() => oauth(id)}
                               aria-label={`Continue with ${label}`}
-                              className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface py-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+                              className="rap-auth-provider"
                             >
                               <OAuthIcon provider={id} />
-                              {label}
+                              <span>Continue with {label}</span>
                             </button>
                           ),
                         )}
                       </div>
                     </div>
-                    <div className="mt-5 flex items-center gap-3 text-xs text-slate-400">
-                      <span className="h-px flex-1 bg-slate-200" />
+                    <div className="rap-auth-divider">
+                      <span />
                       or use an email code
-                      <span className="h-px flex-1 bg-slate-200" />
+                      <span />
                     </div>
                   </>
                 )}
@@ -372,8 +372,9 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               </>
             )}
             {error && (
-              <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {error}
+              <p role="alert" className="rap-auth-error">
+                <Ic n="flag" s={18} />
+                <span>{error}</span>
               </p>
             )}
           </div>
