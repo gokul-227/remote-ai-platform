@@ -754,6 +754,13 @@ class JobRepository:
             first = (keyword_terms(query) or [query])[0]
             title_hit = case((JobPost.title.ilike(f"%{first}%"), 0), else_=1)
             return stmt.order_by(title_hit, JobPost.posted_at.desc(), JobPost.id.desc())
+        if query and self._pg():
+            # With a keyword, sort on an expression the posted_at indexes cannot serve, so the
+            # planner uses the full-text GIN index first and sorts only the matches. Walking
+            # posted_at backwards instead recomputes to_tsvector per row (5 s -> 6 ms measured).
+            return stmt.order_by(
+                (JobPost.posted_at + literal_column("interval '0'")).desc(), JobPost.id.desc()
+            )
         # id breaks ties so consecutive pages never overlap or skip rows.
         return stmt.order_by(JobPost.posted_at.desc(), JobPost.id.desc())
 
