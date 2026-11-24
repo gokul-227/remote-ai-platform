@@ -47,6 +47,9 @@ class CompanyProfileResponse(CompanyProfileBase):
     id: uuid.UUID
     user_id: uuid.UUID
     is_verified: bool
+    # Directory listings only: follower count, and whether the viewer follows the page.
+    follower_count: int | None = None
+    is_following: bool | None = None
     created_at: datetime
     updated_at: datetime
 

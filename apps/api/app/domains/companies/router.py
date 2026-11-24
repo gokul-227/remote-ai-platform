@@ -74,10 +74,40 @@ async def list_public_companies(
     limit: int = Query(20, ge=1, le=100),
     is_verified: bool | None = Query(None),
     service: CompanyService = Depends(get_company_service),
+    current_user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ) -> list[CompanyProfileResponse]:
-    """List public company directory."""
+    """List public company directory, with follower counts (one grouped query, so the
+    directory never needs a follow request per card)."""
     results = await service.list_companies(skip=skip, limit=limit, is_verified=is_verified)
-    return [CompanyProfileResponse.model_validate(c) for c in results]
+    ids = [c.id for c in results]
+    counts: dict[uuid.UUID, int] = {}
+    mine: set[uuid.UUID] = set()
+    if ids:
+        rows = await db.execute(
+            select(CompanyFollow.company_id, func.count())
+            .where(CompanyFollow.company_id.in_(ids))
+            .group_by(CompanyFollow.company_id)
+        )
+        counts = {cid: int(n) for cid, n in rows.all()}
+        if current_user is not None:
+            mine = set(
+                (
+                    await db.execute(
+                        select(CompanyFollow.company_id).where(
+                            CompanyFollow.company_id.in_(ids),
+                            CompanyFollow.user_id == current_user.id,
+                        )
+                    )
+                ).scalars()
+            )
+    out = []
+    for c in results:
+        item = CompanyProfileResponse.model_validate(c)
+        item.follower_count = counts.get(c.id, 0)
+        item.is_following = (c.id in mine) if current_user is not None else None
+        out.append(item)
+    return out
 
 
 # ── Follows (LinkedIn-style) ─────────────────────────────────────────────────
@@ -101,9 +131,13 @@ async def list_followed_companies(
     return [CompanyProfileResponse.model_validate(c) for c in rows.scalars().all()]
 
 
-async def _follow_state(db: AsyncSession, company_id: uuid.UUID, user: User | None) -> CompanyFollowState:
+async def _follow_state(
+    db: AsyncSession, company_id: uuid.UUID, user: User | None
+) -> CompanyFollowState:
     followers = (
-        await db.scalar(select(func.count(CompanyFollow.id)).where(CompanyFollow.company_id == company_id))
+        await db.scalar(
+            select(func.count(CompanyFollow.id)).where(CompanyFollow.company_id == company_id)
+        )
         or 0
     )
     following = False
@@ -162,7 +196,9 @@ async def follow_company(
     return await _follow_state(db, company_id, current_user)
 
 
-@router.delete("/{company_id}/follow", response_model=CompanyFollowState, summary="Unfollow a company")
+@router.delete(
+    "/{company_id}/follow", response_model=CompanyFollowState, summary="Unfollow a company"
+)
 async def unfollow_company(
     company_id: uuid.UUID,
     current_user: User = Depends(get_current_user),

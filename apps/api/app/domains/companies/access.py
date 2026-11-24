@@ -76,7 +76,11 @@ async def companies_for(
 
 async def member_company_ids(db: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
     """Organisations the user owns or is an active member of (any role)."""
-    owned = set((await db.execute(select(CompanyProfile.id).where(CompanyProfile.user_id == user_id))).scalars())
+    owned = set(
+        (
+            await db.execute(select(CompanyProfile.id).where(CompanyProfile.user_id == user_id))
+        ).scalars()
+    )
     joined = set(
         (
             await db.execute(
@@ -93,5 +97,7 @@ async def followed_company_ids(db: AsyncSession, user_id: uuid.UUID) -> set[uuid
     """Company pages the user follows."""
     from app.domains.companies.models import CompanyFollow
 
-    rows = await db.execute(select(CompanyFollow.company_id).where(CompanyFollow.user_id == user_id))
+    rows = await db.execute(
+        select(CompanyFollow.company_id).where(CompanyFollow.user_id == user_id)
+    )
     return set(rows.scalars())
