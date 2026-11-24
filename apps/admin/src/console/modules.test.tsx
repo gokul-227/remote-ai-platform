@@ -1,0 +1,166 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Jobs, People, Support, Verifications, Moderation } from "./modules";
+import { FeatureFlags } from "./staff";
+import { ProjectPortfolio } from "./operations";
+import { Background } from "./background";
+const { api } = vi.hoisted(() => ({ api: vi.fn() }));
+vi.mock("@/lib/client", () => ({ api, ApiError: class extends Error {} }));
+afterEach(cleanup);
+beforeEach(() => {
+  api.mockReset();
+});
+const now = "2026-11-24T12:00:00Z";
+async function confirm(reason = "Reviewed by staff") {
+  const dialog = screen.getByRole("dialog");
+  fireEvent.change(within(dialog).getAllByRole("textbox")[0], { target: { value: reason } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
+}
+it("keeps user suspension behind both the audit reason and typed identity", async () => {
+  api.mockResolvedValue({
+    data: [
+      {
+        id: "member",
+        email: "member@example.test",
+        full_name: "Member",
+        role: "ENGINEER",
+        is_active: true,
+        created_at: now,
+      },
+    ],
+  });
+  render(<People writable meId="staff" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for member@example.test" }));
+  fireEvent.click(screen.getByRole("button", { name: "Suspend" }));
+  await confirm();
+  expect(api.mock.calls.some(([, init]) => init?.method)).toBe(false);
+  fireEvent.change(screen.getByLabelText(/Type/), { target: { value: "member@example.test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/admin/users/member/status", {
+      method: "PATCH",
+      json: { is_active: false, reason: "Reviewed by staff" },
+    }),
+  );
+});
+it("hides jobs using the existing API contract", async () => {
+  api.mockResolvedValue({ data: [{ id: "job", title: "Example role", company_name: "Example", is_active: true }] });
+  render(<Jobs writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for Example role" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/admin/jobs/job/status", { method: "PATCH", json: { is_active: false } }),
+  );
+});
+it("reviews identity with verifier notes", async () => {
+  api.mockResolvedValue({
+    data: [{ id: "v", user_id: "member", verification_type: "IDENTITY", status: "PENDING", created_at: now }],
+  });
+  render(<Verifications writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Decide verification v" }));
+  fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
+      method: "PATCH",
+      json: { status: "VERIFIED", verifier_notes: "Reviewed by staff" },
+    }),
+  );
+});
+it("dismisses a moderation report with the decision note", async () => {
+  api.mockResolvedValue({
+    data: [{ id: "r", target_type: "POST", target_id: "post", reason: "Spam", status: "OPEN", created_at: now }],
+  });
+  render(<Moderation writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/moderation/reports/r", {
+      method: "PATCH",
+      json: { status: "DISMISSED", decision: "NO_ACTION", note: "Reviewed by staff" },
+    }),
+  );
+});
+it("updates projects with their expected state", async () => {
+  api.mockResolvedValue({
+    data: [{ id: "p", title: "Launch", organisation: "Example", status: "ACTIVE", task_count: 1, created_at: now }],
+    total: 1,
+  });
+  render(<ProjectPortfolio writable />);
+  fireEvent.change(await screen.findByLabelText("Change status for Launch"), { target: { value: "COMPLETED" } });
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/admin/operations/projects/p/status", {
+      method: "PATCH",
+      json: { status: "COMPLETED", expected_status: "ACTIVE", reason: "Reviewed by staff" },
+    }),
+  );
+});
+it("changes feature flags only with the required staff permissions", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data:
+      path === "/admin/me/permissions"
+        ? { roles: ["ops_admin"] }
+        : [{ name: "EXAMPLE", effective: false, env_default: false, override: null }],
+  }));
+  render(<FeatureFlags writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for EXAMPLE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/admin/feature-flags/EXAMPLE", {
+      method: "PUT",
+      json: { enabled: true, reason: "Reviewed by staff" },
+    }),
+  );
+});
+it("opens support from a keyboard-accessible button and versions status changes", async () => {
+  const ticket = {
+    id: "t",
+    subject: "Need help",
+    category: "ACCOUNT",
+    severity: "NORMAL",
+    status: "OPEN",
+    assignee_id: null,
+    version: 4,
+    overdue: false,
+    requester_email: "member@example.test",
+    sla_due_at: now,
+    created_at: now,
+  };
+  api.mockImplementation(async (path: string) => ({
+    data: path === "/admin/support/tickets/t" ? { ticket, messages: [] } : [ticket],
+  }));
+  render(<Support writable meId="staff" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Need help" }));
+  fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/admin/support/tickets/t", {
+      method: "PATCH",
+      json: { status: "RESOLVED", expected_version: 4, reason: "Reviewed by staff" },
+    }),
+  );
+});
+it("keeps background imports blocked without source permission", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.endsWith("/overview")
+      ? { runs_by_status: {}, dead_letters_open: 0, undispatched_outbox: 0, liveness: {}, dispatch_disabled: false }
+      : path.endsWith("/sources")
+        ? [
+            {
+              name: "example",
+              enabled: true,
+              cron: "0 * * * *",
+              max_per_run: 100,
+              permission_confirmed: false,
+              consecutive_failures: 0,
+            },
+          ]
+        : [],
+  }));
+  render(<Background writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for example" }));
+  expect((screen.getByRole("button", { name: "Import now" }) as HTMLButtonElement).disabled).toBe(true);
+});
