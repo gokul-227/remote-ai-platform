@@ -37,10 +37,10 @@ test("planning destinations and Office libraries open distinct views after editi
   }
   await page.goto("/#backlog");
   await expect(page.getByRole("heading", { name: "Backlog & sprints", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create sprint", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add sprint", exact: true }).first()).toBeVisible();
   await page.goto("/#timeline");
   await expect(page.getByRole("heading", { name: "Timeline", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create sprint", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add sprint", exact: true })).toHaveCount(0);
   await page.goto("/#projects");
   await expect(page.getByRole("heading", { name: "Boards", exact: true })).toBeVisible();
 });
