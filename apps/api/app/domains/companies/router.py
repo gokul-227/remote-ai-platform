@@ -5,14 +5,18 @@ API Router for Company domain.
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.domains.auth.dependencies import get_current_user, require_role
+from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import resolve_company_for
+from app.domains.companies.models import CompanyFollow, CompanyProfile
 from app.domains.companies.repository import CompanyRepository
 from app.domains.companies.schemas import (
+    CompanyFollowState,
     CompanyProfileCreate,
     CompanyProfileResponse,
     CompanyProfileUpdate,
@@ -74,6 +78,103 @@ async def list_public_companies(
     """List public company directory."""
     results = await service.list_companies(skip=skip, limit=limit, is_verified=is_verified)
     return [CompanyProfileResponse.model_validate(c) for c in results]
+
+
+# ── Follows (LinkedIn-style) ─────────────────────────────────────────────────
+
+
+@router.get(
+    "/following",
+    response_model=list[CompanyProfileResponse],
+    summary="Companies I follow",
+)
+async def list_followed_companies(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[CompanyProfileResponse]:
+    rows = await db.execute(
+        select(CompanyProfile)
+        .join(CompanyFollow, CompanyFollow.company_id == CompanyProfile.id)
+        .where(CompanyFollow.user_id == current_user.id)
+        .order_by(CompanyFollow.created_at.desc())
+    )
+    return [CompanyProfileResponse.model_validate(c) for c in rows.scalars().all()]
+
+
+async def _follow_state(db: AsyncSession, company_id: uuid.UUID, user: User | None) -> CompanyFollowState:
+    followers = (
+        await db.scalar(select(func.count(CompanyFollow.id)).where(CompanyFollow.company_id == company_id))
+        or 0
+    )
+    following = False
+    if user is not None:
+        following = (
+            await db.scalar(
+                select(CompanyFollow.id).where(
+                    CompanyFollow.company_id == company_id, CompanyFollow.user_id == user.id
+                )
+            )
+        ) is not None
+    return CompanyFollowState(company_id=company_id, following=following, followers=followers)
+
+
+async def _company_or_404(db: AsyncSession, company_id: uuid.UUID) -> CompanyProfile:
+    company = await db.get(CompanyProfile, company_id)
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+    return company
+
+
+@router.get(
+    "/{company_id}/follow",
+    response_model=CompanyFollowState,
+    summary="Follower count, and whether I follow this company",
+)
+async def get_follow_state(
+    company_id: uuid.UUID,
+    current_user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+) -> CompanyFollowState:
+    """Readable without signing in, like the company page itself."""
+    await _company_or_404(db, company_id)
+    return await _follow_state(db, company_id, current_user)
+
+
+@router.put("/{company_id}/follow", response_model=CompanyFollowState, summary="Follow a company")
+async def follow_company(
+    company_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CompanyFollowState:
+    """Idempotent: following twice keeps one row."""
+    await _company_or_404(db, company_id)
+    exists = await db.scalar(
+        select(CompanyFollow.id).where(
+            CompanyFollow.company_id == company_id, CompanyFollow.user_id == current_user.id
+        )
+    )
+    if exists is None:
+        try:
+            async with db.begin_nested():
+                db.add(CompanyFollow(user_id=current_user.id, company_id=company_id))
+        except IntegrityError:
+            pass  # a concurrent follow won the race; the pair is unique
+    return await _follow_state(db, company_id, current_user)
+
+
+@router.delete("/{company_id}/follow", response_model=CompanyFollowState, summary="Unfollow a company")
+async def unfollow_company(
+    company_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CompanyFollowState:
+    await _company_or_404(db, company_id)
+    await db.execute(
+        delete(CompanyFollow).where(
+            CompanyFollow.company_id == company_id, CompanyFollow.user_id == current_user.id
+        )
+    )
+    return await _follow_state(db, company_id, current_user)
 
 
 @router.get("/{company_id}", response_model=CompanyProfileResponse)

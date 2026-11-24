@@ -7,6 +7,7 @@ import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { PeopleCarousel } from "./FeedCards";
 import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
+import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
 import {
   describe as describeFilters,
   parseFilters,
@@ -1280,6 +1281,8 @@ export function Company() {
   const jobs = useApi<any[]>(id ? `/jobs/company/${id}` : null, { limit: 50 });
   const others = useApi<any[]>("/companies/public", { limit: 6 });
   const [tab, setTab] = useState("Home");
+  const [followers, setFollowers] = useState<number | null>(null);
+  const followed = useFollowedCompanies();
   const c = q.data;
   if (!id || q.error)
     return (
@@ -1387,8 +1390,10 @@ export function Company() {
                 {[c.industry, c.location, c.company_size ? `${c.company_size} employees` : null]
                   .filter(Boolean)
                   .join(" - ")}
+                {followers !== null && <> · {followersLabel(followers)}</>}
               </p>
-              <div className="my-3 flex gap-2">
+              <div className="my-3 flex flex-wrap gap-2">
+                <FollowButton companyId={c.id} name={c.name} onChange={(s) => setFollowers(s.followers)} />
                 {c.website && (
                   <a href={safeHref(c.website)} target="_blank" rel="noopener noreferrer">
                     <Btn v="outline" icon="external">
@@ -1425,9 +1430,17 @@ export function Company() {
                   <Lg name={o.name} s={44} r={4} />
                   <div className="flex-1">
                     <p className="font-bold leading-tight">{o.name}</p>
-                    <Btn v="line" sm c="mt-1" onClick={() => visit(o.id)}>
-                      View
-                    </Btn>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      <FollowButton
+                        sm
+                        companyId={o.id}
+                        name={o.name}
+                        initial={followed ? followed.has(o.id) : undefined}
+                      />
+                      <Btn v="line" sm onClick={() => visit(o.id)}>
+                        View
+                      </Btn>
+                    </div>
                   </div>
                 </div>
               ))}
