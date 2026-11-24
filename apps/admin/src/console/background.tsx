@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, errText, useLoad, when } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, errText, useLoad, when } from "./kit";
 
 /* Background processing: workers, scheduler, task runs, dead letters and import
    sources. Every number is read from PostgreSQL task history; nothing is
@@ -150,11 +150,11 @@ export function Background({ writable }: { writable: boolean }) {
                 <th>Enabled</th>
                 <th>Permission</th>
                 <th>Schedule (cron, UTC)</th>
-                <th>Cap / run</th>
+                <th className="num">Cap / run</th>
                 <th>Company boards</th>
                 <th>Last success</th>
-                <th>Failures</th>
-                <th>Actions</th>
+                <th className="num">Failures</th>
+                <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -172,7 +172,7 @@ export function Background({ writable }: { writable: boolean }) {
                   <td>
                     <code>{s.cron}</code>
                   </td>
-                  <td>{s.max_per_run}</td>
+                  <td className="num">{s.max_per_run.toLocaleString()}</td>
                   <td className="muted">
                     {s.boards
                       ? Object.entries(s.boards)
@@ -184,79 +184,84 @@ export function Background({ writable }: { writable: boolean }) {
                     {when(s.last_success_at)}
                     {s.last_error && <div className="muted">{s.last_error}</div>}
                   </td>
-                  <td>{s.consecutive_failures}</td>
-                  <td className="row">
-                    <button
-                      className="btn"
-                      disabled={!writable}
-                      onClick={() =>
-                        act(`${s.enabled ? "Disable" : "Enable"} ${s.name}`, async (reason) => {
-                          await api(`/admin/background/sources/${s.name}`, {
-                            method: "PATCH",
-                            json: { reason, enabled: !s.enabled },
-                          });
-                        })
-                      }
-                    >
-                      {s.enabled ? "Disable" : "Enable"}
-                    </button>
-                    <button
-                      className="btn"
-                      disabled={!writable}
-                      onClick={() => {
-                        const cron = window.prompt(`Cron schedule for ${s.name} (UTC)`, s.cron);
-                        if (!cron || cron === s.cron) return;
-                        act(`Change schedule for ${s.name} to ${cron}`, async (reason) => {
-                          await api(`/admin/background/sources/${s.name}`, { method: "PATCH", json: { reason, cron } });
-                        });
-                      }}
-                    >
-                      Schedule
-                    </button>
-                    <button
-                      className="btn"
-                      disabled={!writable}
-                      onClick={() =>
-                        act(
-                          `${s.permission_confirmed ? "Withdraw" : "Confirm"} permission for ${s.name}`,
-                          async (reason) => {
-                            await api(`/admin/background/sources/${s.name}`, {
-                              method: "PATCH",
-                              json: { reason, permission_confirmed: !s.permission_confirmed },
-                            });
-                          },
-                        )
-                      }
-                    >
-                      {s.permission_confirmed ? "Withdraw permission" : "Confirm permission"}
-                    </button>
-                    {s.boards && (
+                  <td className={`num${s.consecutive_failures ? " error" : ""}`}>{s.consecutive_failures}</td>
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${s.name}`}>
                       <button
-                        className="btn"
+                        className="menu-item"
                         disabled={!writable}
                         onClick={() =>
-                          act(`Validate up to 100 ${s.name} boards (rate-limited)`, async (reason) => {
-                            await api(`/admin/background/sources/${s.name}/boards/validate`, {
-                              method: "POST",
-                              json: { reason, limit: 100 },
+                          act(`${s.enabled ? "Disable" : "Enable"} ${s.name}`, async (reason) => {
+                            await api(`/admin/background/sources/${s.name}`, {
+                              method: "PATCH",
+                              json: { reason, enabled: !s.enabled },
                             });
                           })
                         }
                       >
-                        Validate boards
+                        {s.enabled ? "Disable" : "Enable"}
                       </button>
-                    )}
-                    <button
-                      className="btn primary"
-                      disabled={!writable || !s.permission_confirmed}
-                      onClick={() =>
-                        act(`Import ${s.name} now`, async (reason) => {
-                          await api(`/admin/background/sources/${s.name}/run`, { method: "POST", json: { reason } });
-                        })
-                      }
-                    >
-                      Import now
-                    </button>
+                      <button
+                        className="menu-item"
+                        disabled={!writable}
+                        onClick={() => {
+                          const cron = window.prompt(`Cron schedule for ${s.name} (UTC)`, s.cron);
+                          if (!cron || cron === s.cron) return;
+                          act(`Change schedule for ${s.name} to ${cron}`, async (reason) => {
+                            await api(`/admin/background/sources/${s.name}`, {
+                              method: "PATCH",
+                              json: { reason, cron },
+                            });
+                          });
+                        }}
+                      >
+                        Schedule
+                      </button>
+                      <button
+                        className="menu-item"
+                        disabled={!writable}
+                        onClick={() =>
+                          act(
+                            `${s.permission_confirmed ? "Withdraw" : "Confirm"} permission for ${s.name}`,
+                            async (reason) => {
+                              await api(`/admin/background/sources/${s.name}`, {
+                                method: "PATCH",
+                                json: { reason, permission_confirmed: !s.permission_confirmed },
+                              });
+                            },
+                          )
+                        }
+                      >
+                        {s.permission_confirmed ? "Withdraw permission" : "Confirm permission"}
+                      </button>
+                      {s.boards && (
+                        <button
+                          className="menu-item"
+                          disabled={!writable}
+                          onClick={() =>
+                            act(`Validate up to 100 ${s.name} boards (rate-limited)`, async (reason) => {
+                              await api(`/admin/background/sources/${s.name}/boards/validate`, {
+                                method: "POST",
+                                json: { reason, limit: 100 },
+                              });
+                            })
+                          }
+                        >
+                          Validate boards
+                        </button>
+                      )}
+                      <button
+                        className="menu-item"
+                        disabled={!writable || !s.permission_confirmed}
+                        onClick={() =>
+                          act(`Import ${s.name} now`, async (reason) => {
+                            await api(`/admin/background/sources/${s.name}/run`, { method: "POST", json: { reason } });
+                          })
+                        }
+                      >
+                        Import now
+                      </button>
+                    </RowMenu>
                   </td>
                 </tr>
               ))}
@@ -281,7 +286,7 @@ export function Background({ writable }: { writable: boolean }) {
                 <th>Task</th>
                 <th>Arguments</th>
                 <th>Error</th>
-                <th></th>
+                <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -293,21 +298,23 @@ export function Background({ writable }: { writable: boolean }) {
                     <code>{JSON.stringify(d.args)}</code>
                   </td>
                   <td className="muted">{d.error}</td>
-                  <td>
-                    <button
-                      className="btn"
-                      disabled={!writable}
-                      onClick={() =>
-                        act(`Retry ${d.task_name}`, async (reason) => {
-                          await api(`/admin/background/dead-letters/${d.id}/retry`, {
-                            method: "POST",
-                            json: { reason },
-                          });
-                        })
-                      }
-                    >
-                      Retry
-                    </button>
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${d.task_name}`}>
+                      <button
+                        className="menu-item"
+                        disabled={!writable}
+                        onClick={() =>
+                          act(`Retry ${d.task_name}`, async (reason) => {
+                            await api(`/admin/background/dead-letters/${d.id}/retry`, {
+                              method: "POST",
+                              json: { reason },
+                            });
+                          })
+                        }
+                      >
+                        Retry
+                      </button>
+                    </RowMenu>
                   </td>
                 </tr>
               ))}

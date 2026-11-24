@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, State, useLoad, when } from "./kit";
+import { Section, State, StatusDot, useLoad, when } from "./kit";
 
 export interface Kpis {
   users: number | null;
@@ -21,6 +21,53 @@ const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleStrin
 const eur = (cents: number | null | undefined) =>
   cents == null ? "—" : `€${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
+/** " · +12% vs 7-day average" for a 24 h figure against its 7-day total. */
+const delta = (day: number | null, week: number | null) => {
+  if (day == null || !week) return "";
+  const avg = week / 7;
+  const pct = Math.round(((day - avg) / avg) * 100);
+  return ` · ${pct >= 0 ? "+" : ""}${pct}% vs avg`;
+};
+
+/** Horizontal bar chart (SVG, token colours) comparing a few figures on one scale. */
+export function BarChart({ label, rows }: { label: string; rows: { name: string; value: number; tone?: string }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const h = 28;
+  return (
+    <svg
+      className="chart"
+      role="img"
+      aria-label={`${label}. ${rows.map((r) => `${r.name}: ${r.value.toLocaleString()}`).join("; ")}`}
+      viewBox={`0 0 400 ${rows.length * h + 4}`}
+    >
+      {rows.map((r, i) => (
+        <g key={r.name} transform={`translate(0 ${i * h})`}>
+          <text x="0" y="17">
+            {r.name}
+          </text>
+          <rect x="140" y="6" width="220" height="14" rx="4" fill="var(--surface-2)" />
+          <rect className={`bar ${r.tone ?? ""}`} x="140" y="6" width={(r.value / max) * 220} height="14" rx="4" />
+          <text x="396" y="17" textAnchor="end">
+            {r.value.toLocaleString()}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Dashboard activity chart from the KPI payload. */
+export function ActivityChart({ k }: { k: Kpis }) {
+  const rows = [
+    { name: "Sign-ups (24 h)", value: k.signups_24h ?? 0 },
+    { name: "Sign-ups / day (7 d)", value: Math.round((k.signups_7d ?? 0) / 7) },
+    { name: "Posts (24 h)", value: k.posts_24h ?? 0 },
+    { name: "Imports OK (24 h)", value: k.imports_ok_24h ?? 0, tone: "ok" },
+    { name: "Imports failed (24 h)", value: k.imports_failed_24h ?? 0, tone: "bad" },
+  ];
+  return <BarChart label="Activity in the last 24 hours" rows={rows} />;
+}
+
 /** One KPI card: a module-coloured marker, the figure and a short context line. */
 function Kpi({
   label,
@@ -28,25 +75,28 @@ function Kpi({
   hint,
   accent,
   href,
+  tone,
 }: {
   label: string;
   value: string;
   hint?: string;
   accent: string;
   href: string;
+  tone?: "good" | "bad";
 }) {
   return (
     <a className={`card kpi accent-${accent}`} href={`#${href}`}>
       <span className="kpi-label">{label}</span>
       <strong>{value}</strong>
-      {hint && <span className="kpi-hint">{hint}</span>}
+      <span className={`kpi-hint${tone ? ` ${tone}` : ""}`}>{hint ?? "\u00a0"}</span>
     </a>
   );
 }
 
 /** Dashboard KPI cards (GET /admin/kpis; Slack: `/rap kpis`). */
-export function KpiCards() {
-  const q = useLoad<Kpis>("/admin/kpis");
+export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } = {}) {
+  const own = useLoad<Kpis>(given ? null : "/admin/kpis");
+  const q = given ?? own;
   const k = q.data;
   return (
     <>
@@ -57,7 +107,7 @@ export function KpiCards() {
           <Kpi
             label="Sign-ups (24 h)"
             value={n(k.signups_24h)}
-            hint={`${n(k.signups_7d)} in 7 days`}
+            hint={`${n(k.signups_7d)} in 7 days${delta(k.signups_24h, k.signups_7d)}`}
             accent="indigo"
             href="users"
           />
@@ -65,7 +115,14 @@ export function KpiCards() {
           <Kpi
             label="Imports OK / failed (24 h)"
             value={`${n(k.imports_ok_24h)} / ${n(k.imports_failed_24h)}`}
-            hint={k.imports_failed_24h ? "Failures need a look" : "All clean"}
+            hint={
+              k.imports_failed_24h == null
+                ? "Import health unavailable"
+                : k.imports_failed_24h
+                  ? "Failures need a look"
+                  : "All clean"
+            }
+            tone={k.imports_failed_24h == null ? undefined : k.imports_failed_24h ? "bad" : "good"}
             accent={k.imports_failed_24h ? "red" : "teal"}
             href="background"
           />
@@ -124,9 +181,9 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
                 <tr key={c.name}>
                   <td>{c.name}</td>
                   <td>
-                    <span className={`pill ${c.status === "healthy" ? "green" : c.status === "unknown" ? "" : "red"}`}>
+                    <StatusDot tone={c.status === "healthy" ? "ok" : c.status === "unknown" ? "off" : "bad"}>
                       {c.status}
-                    </span>
+                    </StatusDot>
                   </td>
                   <td>{c.git_sha ? <code>{c.git_sha.slice(0, 7)}</code> : "—"}</td>
                   <td className="muted">{c.detail ?? ""}</td>

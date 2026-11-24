@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, useLoad, when } from "./kit";
+import { DetailHeader, Facts, ReasonDialog, Section, State, useLoad, when } from "./kit";
 
 interface Incident {
   id: string;
@@ -93,10 +93,11 @@ export function Incidents({ writable }: { writable: boolean }) {
           </button>
         </form>
       )}
-      <div className="row">
+      <div className="toolbar">
         <label>
-          Status
+          Status{" "}
           <select
+            className="input"
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
@@ -110,8 +111,9 @@ export function Incidents({ writable }: { writable: boolean }) {
           </select>
         </label>
         <label>
-          Severity filter
+          Severity filter{" "}
           <select
+            className="input"
             value={severity}
             onChange={(e) => {
               setSeverity(e.target.value);
@@ -129,45 +131,58 @@ export function Incidents({ writable }: { writable: boolean }) {
         </button>
       </div>
       <State loading={list.loading} error={list.error} empty={list.data?.length === 0} retry={list.reload} />
-      {list.data && (
-        <table>
-          <thead>
-            <tr>
-              <th>Incident</th>
-              <th>Service</th>
-              <th>Severity</th>
-              <th>Status</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((i) => (
-              <tr key={i.id}>
-                <td>
-                  <button className="btn" onClick={() => setSelected(i.id)}>
-                    {i.title}
-                  </button>
-                </td>
-                <td>{i.service}</td>
-                <td>{i.severity}</td>
-                <td>{i.status}</td>
-                <td>{when(i.created_at)}</td>
+      {!!list.data?.length && (
+        <div className="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Incident</th>
+                <th>Service</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Created</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.data.map((i) => (
+                <tr key={i.id}>
+                  <td>
+                    <button className="linkish" onClick={() => setSelected(i.id)}>
+                      {i.title}
+                    </button>
+                  </td>
+                  <td>{i.service}</td>
+                  <td>
+                    <span className={`pill ${i.severity === "SEV1" || i.severity === "SEV2" ? "red" : "amber"}`}>
+                      {i.severity}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`pill ${i.status === "RESOLVED" || i.status === "CLOSED" ? "green" : "blue"}`}>
+                      {i.status}
+                    </span>
+                  </td>
+                  <td className="muted">{when(i.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      <div className="row">
-        <button className="btn" disabled={!offset || list.loading} onClick={() => setOffset(offset - 25)}>
-          Previous incidents
-        </button>
-        <button
-          className="btn"
-          disabled={list.data?.length !== 25 || list.loading}
-          onClick={() => setOffset(offset + 25)}
-        >
-          Next incidents
-        </button>
+      <div className="pager">
+        <span className="muted">Page {offset / 25 + 1}</span>
+        <div className="row">
+          <button className="btn" disabled={!offset || list.loading} onClick={() => setOffset(offset - 25)}>
+            Previous incidents
+          </button>
+          <button
+            className="btn"
+            disabled={list.data?.length !== 25 || list.loading}
+            onClick={() => setOffset(offset + 25)}
+          >
+            Next incidents
+          </button>
+        </div>
       </div>
       {selected && <IncidentDetail key={selected} id={selected} writable={writable} changed={list.reload} />}
       {dialog && (
@@ -206,36 +221,49 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
       <State loading={detail.loading} error={detail.error} retry={detail.reload} />
       {item && (
         <>
-          <h3>{item.title}</h3>
+          <DetailHeader
+            title={item.title}
+            subtitle={`${item.service} · version ${item.version}`}
+            status={
+              <span className={`pill ${item.status === "RESOLVED" || item.status === "CLOSED" ? "green" : "blue"}`}>
+                {item.status}
+              </span>
+            }
+            actions={
+              <>
+                {transitions[item.status]?.map((status) => (
+                  <button
+                    className="btn primary"
+                    key={status}
+                    disabled={!writable || detail.loading}
+                    onClick={() => mutate(`Set status to ${status}`, { status })}
+                  >
+                    {status === "OPEN" ? "Reopen" : status}
+                  </button>
+                ))}
+                <button
+                  className="btn"
+                  onClick={() => {
+                    detail.reload();
+                    activity.reload();
+                  }}
+                >
+                  Refresh detail
+                </button>
+              </>
+            }
+          />
           <p>{item.description}</p>
-          <p>
-            {item.service} · {item.severity} · {item.status} · version {item.version}
-          </p>
-          <p>
-            Assignee: {item.assignee_id ?? "Unassigned"} · Resolved: {when(item.resolved_at)}
-          </p>
-          <button
-            className="btn"
-            onClick={() => {
-              detail.reload();
-              activity.reload();
-            }}
-          >
-            Refresh detail
-          </button>
-          <div className="row">
-            {transitions[item.status]?.map((status) => (
-              <button
-                className="btn"
-                key={status}
-                disabled={!writable || detail.loading}
-                onClick={() => mutate(`Set status to ${status}`, { status })}
-              >
-                {status === "OPEN" ? "Reopen" : status}
-              </button>
-            ))}
-          </div>
+          <Facts
+            items={[
+              ["Severity", item.severity],
+              ["Assignee", item.assignee_id ?? "Unassigned"],
+              ["Resolved", when(item.resolved_at)],
+            ]}
+          />
           <form
+            className="toolbar"
+            style={{ marginTop: 12 }}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -247,8 +275,8 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
             key={item.version}
           >
             <label>
-              Incident severity
-              <select name="severity" defaultValue={item.severity}>
+              Incident severity{" "}
+              <select className="input" name="severity" defaultValue={item.severity}>
                 {severities.map((s) => (
                   <option key={s}>{s}</option>
                 ))}

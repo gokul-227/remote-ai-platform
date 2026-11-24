@@ -2,9 +2,24 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { Drawer, Facts, ReasonDialog, Section, State, errText, useLoad, when } from "./kit";
+import {
+  DetailHeader,
+  Drawer,
+  Facts,
+  Pager,
+  ReasonDialog,
+  RowMenu,
+  Section,
+  State,
+  StatusDot,
+  Tabs,
+  errText,
+  useLoad,
+  when,
+} from "./kit";
 import { SlackLink } from "./slack";
-import { DeployStatus, KpiCards } from "./dashboard";
+import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
+import { Ic } from "./icons";
 
 /* ---------------- Overview ---------------- */
 
@@ -13,66 +28,69 @@ interface Health {
   services: { service: string; status: string; latency_ms: number | null; details: string | null }[];
 }
 
+const healthTone = (s: string) =>
+  s === "OPERATIONAL" ? "ok" : s === "DEGRADED" ? "warn" : s === "DISABLED" ? "off" : "bad";
+
 export function Overview() {
   const stats = useLoad<Record<string, number | string>>("/admin/stats");
   const health = useLoad<Health>("/admin/health/details");
   const active = useLoad<unknown[]>("/admin/support/tickets?status=active&limit=1");
   const overdue = useLoad<unknown[]>("/admin/support/tickets?overdue=true&limit=1");
   const reports = useLoad<{ status: string }[]>("/moderation/reports");
-  const metric = (label: string, value: string | number | null | undefined) => (
-    <div className="card metric" key={label}>
-      <span>{label}</span>
-      <strong>{typeof value === "number" ? value.toLocaleString() : (value ?? "—")}</strong>
-    </div>
+  const kpis = useLoad<Kpis>("/admin/kpis");
+  const queue = (label: string, value: number | null | undefined, icon: string, href: string) => (
+    <a className="card queue" key={label} href={`#${href}`}>
+      <span className="nav-icon" aria-hidden>
+        <Ic n={icon} s={18} />
+      </span>
+      <div>
+        <span>{label}</span>
+        <strong>{typeof value === "number" ? value.toLocaleString() : "—"}</strong>
+      </div>
+    </a>
   );
   return (
     <Section title="Operations overview">
-      <KpiCards />
+      <KpiCards q={kpis} />
       <h3>Queues</h3>
-      <div className="grid">
-        {metric("Open support tickets", active.total)}
-        {metric("Overdue first responses", overdue.total)}
-        {metric("Open content reports", reports.data?.filter((r) => r.status === "OPEN").length)}
-        {metric("Matches computed", stats.data?.total_matches as number | undefined)}
+      <div className="queue-grid">
+        {queue("Open support tickets", active.total, "inbox", "tickets")}
+        {queue("Overdue first responses", overdue.total, "clock", "tickets")}
+        {queue("Open content reports", reports.data?.filter((r) => r.status === "OPEN").length, "flag", "reports")}
+        {queue("Matches computed", stats.data?.total_matches as number | undefined, "spark", "ai")}
       </div>
-      <h3>Service health</h3>
-      <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
-      {health.data && (
+      <div className="dash-cols">
         <div className="card">
-          <p>
-            Overall:{" "}
-            <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
-              {health.data.overall_status}
-            </span>
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th>Status</th>
-                <th>Latency</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {health.data.services.map((s) => (
-                <tr key={s.service}>
-                  <td>{s.service}</td>
-                  <td>
-                    <span
-                      className={`pill ${s.status === "OPERATIONAL" ? "green" : s.status === "DEGRADED" ? "amber" : s.status === "DISABLED" ? "" : "red"}`}
-                    >
+          <h3>Service health</h3>
+          <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
+          {health.data && (
+            <>
+              <p>
+                Overall:{" "}
+                <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
+                  {health.data.overall_status}
+                </span>
+              </p>
+              <ul className="status-list" aria-label="Services">
+                {health.data.services.map((s) => (
+                  <li key={s.service}>
+                    <StatusDot tone={healthTone(s.status)}>{s.service}</StatusDot>
+                    <span className="muted num">
                       {s.status}
+                      {s.latency_ms != null ? ` · ${Math.round(s.latency_ms)} ms` : ""}
                     </span>
-                  </td>
-                  <td>{s.latency_ms != null ? `${Math.round(s.latency_ms)} ms` : "—"}</td>
-                  <td className="muted">{s.details ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    {s.details && <small>{s.details}</small>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      )}
+        <div className="card">
+          <h3>Activity (24 h)</h3>
+          {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
+        </div>
+      </div>
       <h3>Deploy & containers</h3>
       <DeployStatus compact />
     </Section>
@@ -106,6 +124,9 @@ interface TicketDetail {
   }[];
 }
 
+const statusTone = (s: string) =>
+  ["RESOLVED", "CLOSED"].includes(s) ? "green" : s === "WAITING_ON_USER" ? "amber" : "blue";
+
 export function Support({
   writable,
   meId,
@@ -121,10 +142,13 @@ export function Support({
   const q = useLoad<Ticket[]>(`/admin/support/tickets?${filter}&limit=100`);
   const [sel, setSel] = useState<string | null>(null);
   return (
-    <Section
-      title={title}
-      action={
+    <Section title={title}>
+      <div className="toolbar">
+        <label className="muted" htmlFor="ticket-filter">
+          Show
+        </label>
         <select
+          id="ticket-filter"
           className="input"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -137,9 +161,17 @@ export function Support({
           <option value="status=RESOLVED">Resolved</option>
           <option value="status=CLOSED">Closed</option>
         </select>
-      }
-    >
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+        {q.total != null && <span className="muted">{q.total.toLocaleString()} tickets</span>}
+      </div>
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No tickets in this view"
+        emptyHint="Pick another filter above, or check Resolved tickets for recently closed requests."
+        emptyIcon="inbox"
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -160,14 +192,22 @@ export function Support({
                   style={{ cursor: "pointer", background: sel === t.id ? "var(--rap-primary-soft)" : undefined }}
                 >
                   <td>
-                    {t.subject} <span className="muted">· {t.category.toLowerCase()}</span>
+                    <button className="linkish" onClick={() => setSel(t.id)}>
+                      {t.subject}
+                    </button>{" "}
+                    <span className="muted">· {t.category.toLowerCase()}</span>
                   </td>
                   <td>{t.requester_email}</td>
                   <td>
                     <span className={`pill ${["URGENT", "HIGH"].includes(t.severity) ? "red" : ""}`}>{t.severity}</span>
                   </td>
-                  <td>{t.status.replace(/_/g, " ").toLowerCase()}</td>
-                  <td className={t.overdue ? "error" : ""}>{when(t.sla_due_at)}</td>
+                  <td>
+                    <span className={`pill ${statusTone(t.status)}`}>{t.status.replace(/_/g, " ").toLowerCase()}</span>
+                  </td>
+                  <td className={t.overdue ? "error" : ""}>
+                    {when(t.sla_due_at)}
+                    {t.overdue && <div className="field-error">Overdue</div>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -195,6 +235,7 @@ function TicketPanel({
   const [internal, setInternal] = useState(false);
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
+  const [tab, setTab] = useState<"thread" | "details">("thread");
   if (!q.data) return <State loading={q.loading} error={q.error} retry={q.reload} />;
   const t = q.data.ticket;
   const reply = async () => {
@@ -209,10 +250,19 @@ function TicketPanel({
   };
   return (
     <div className="card">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ margin: 0 }}>{t.subject}</h3>
-        <span className="muted">v{t.version}</span>
-      </div>
+      <DetailHeader
+        title={t.subject}
+        subtitle={`${t.requester_email ?? "Unknown requester"} · ${t.category.toLowerCase()} · v${t.version}`}
+        status={<span className={`pill ${statusTone(t.status)}`}>{t.status.replace(/_/g, " ").toLowerCase()}</span>}
+      />
+      <Tabs
+        tabs={[
+          ["thread", "Conversation"],
+          ["details", "Details"],
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       <div className="row" style={{ margin: "10px 0" }}>
         <select
           className="input"
@@ -255,7 +305,18 @@ function TicketPanel({
           </button>
         )}
       </div>
-      <ul className="thread" style={{ padding: 0 }}>
+      {tab === "details" && (
+        <Facts
+          items={[
+            ["Severity", t.severity.toLowerCase()],
+            ["Status", t.status.replace(/_/g, " ").toLowerCase()],
+            ["Assignee", t.assignee_id ? (t.assignee_id === meId ? "You" : t.assignee_id) : "Unassigned"],
+            ["First response due", when(t.sla_due_at)],
+            ["Created", when(t.created_at)],
+          ]}
+        />
+      )}
+      <ul className="thread" style={{ padding: 0 }} hidden={tab !== "thread"}>
         {q.data.messages.map((m) => (
           <li key={m.id} className={m.internal ? "internal" : m.from_staff ? "staff" : ""}>
             <div className="muted" style={{ fontSize: 12 }}>
@@ -352,8 +413,7 @@ export function People({
   return (
     <Section title={title}>
       <form
-        className="row"
-        style={{ marginBottom: 10 }}
+        className="toolbar"
         onSubmit={(e) => {
           e.preventDefault();
           setPage(0);
@@ -379,7 +439,9 @@ export function People({
                 <th>Role</th>
                 <th>Status</th>
                 <th>Joined</th>
-                <th>Actions</th>
+                <th className="actions">
+                  <span className="muted">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -409,47 +471,61 @@ export function People({
                     </span>
                   </td>
                   <td className="muted">{when(u.created_at)}</td>
-                  <td>
-                    <div className="row">
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${u.email}`}>
+                      <button className="menu-item" onClick={() => setDetail(u)}>
+                        View details
+                      </button>
                       <button
-                        className="btn"
+                        className={`menu-item${u.is_active ? " danger" : ""}`}
                         disabled={!writable || u.id === meId}
                         onClick={() => setPending({ user: u, kind: u.is_active ? "suspend" : "reactivate" })}
                       >
                         {u.is_active ? "Suspend" : "Reactivate"}
                       </button>
                       <button
-                        className="btn"
+                        className="menu-item"
                         disabled={!writable}
                         onClick={() => setPending({ user: u, kind: "revoke" })}
                       >
                         Sign out everywhere
                       </button>
-                    </div>
+                    </RowMenu>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </button>
-            <button className="btn" disabled={(q.data?.length ?? 0) < 50} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </button>
-          </div>
         </div>
       )}
+      {q.data && <Pager page={page} size={50} count={q.data.length} total={q.total} onPage={setPage} />}
       {detail && (
         <Drawer title={detail.full_name || detail.email} onClose={() => setDetail(null)}>
+          <DetailHeader
+            title={detail.email}
+            subtitle={`Joined ${when(detail.created_at)}`}
+            status={
+              <span className={`pill ${detail.is_active ? "green" : "red"}`}>
+                {detail.is_active ? "Active" : "Suspended"}
+              </span>
+            }
+            actions={
+              <button
+                className={`btn ${detail.is_active ? "danger" : "primary"}`}
+                disabled={!writable || detail.id === meId}
+                onClick={() => setPending({ user: detail, kind: detail.is_active ? "suspend" : "reactivate" })}
+              >
+                {detail.is_active ? "Suspend" : "Reactivate"}
+              </button>
+            }
+          />
           <Facts
             items={(Object.entries(detail) as [string, unknown][]).map(([k, v]) => [
               k.replace(/_/g, " "),
               v == null ? "—" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v),
             ])}
           />
-          <p className="muted">Actions (suspend, role, sign out) stay in the table row and ask for a reason.</p>
+          <p className="muted">Every action asks for a reason, which is recorded in the audit log.</p>
         </Drawer>
       )}
       {pending && (
@@ -491,23 +567,34 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
   const rows = (q.data ?? []).filter((r) => (history ? r.status !== "OPEN" : showClosed || r.status === "OPEN"));
   return (
-    <Section
-      title={history ? "Moderation history" : "Review queue"}
-      action={
+    <Section title={history ? "Moderation history" : "Review queue"}>
+      <div className="toolbar">
         <label>
           <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} /> Show decided
           reports
         </label>
-      }
-    >
-      <State loading={q.loading && !q.data} error={q.error} empty={!q.loading && rows.length === 0} retry={q.reload} />
+        <span className="muted">{rows.length.toLocaleString()} shown</span>
+      </div>
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={!q.loading && rows.length === 0}
+        retry={q.reload}
+        emptyTitle={history ? "No decided reports yet" : "The review queue is clear"}
+        emptyHint={
+          history
+            ? "Decisions appear here once a report is actioned or dismissed in the review queue."
+            : "New member reports land here. Tick “Show decided reports” to look back at earlier decisions."
+        }
+        emptyIcon="flag"
+      />
       {rows.map((r) => (
         <div className="card" key={r.id}>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <strong>
               {r.target_type} <span className="muted">{r.target_id}</span>
             </strong>
-            <span className={`pill ${r.status === "OPEN" ? "amber" : ""}`}>{r.status}</span>
+            <span className={`pill ${r.status === "OPEN" ? "amber" : "green"}`}>{r.status}</span>
           </div>
           <pre style={{ margin: "8px 0" }}>{r.reason}</pre>
           <div className="muted">Reported {when(r.created_at)}</div>
@@ -565,19 +652,29 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
     `/admin/audit-events?limit=100&skip=${page * 100}${prefix ? `&action_prefix=${encodeURIComponent(prefix)}` : ""}${action ? `&action=${encodeURIComponent(action)}` : ""}`,
   );
   return (
-    <Section
-      title={title}
-      action={
+    <Section title={title}>
+      <div className="toolbar">
         <input
           className="input"
+          type="search"
           placeholder="Filter by exact action, e.g. admin.user.role"
           value={action}
-          onChange={(e) => setAction(e.target.value)}
+          onChange={(e) => {
+            setPage(0);
+            setAction(e.target.value);
+          }}
           aria-label="Filter by action"
         />
-      }
-    >
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      </div>
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No audit events match"
+        emptyHint="Clear the action filter or check the exact action name (for example admin.user.role)."
+        emptyIcon="list"
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -611,7 +708,12 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
               ))}
             </tbody>
           </table>
-          <div className="row" style={{ marginTop: 8 }}>
+        </div>
+      )}
+      {q.data && (
+        <div className="pager">
+          <span className="muted">Page {page + 1}</span>
+          <div className="row">
             <button className="btn" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
               Newer
             </button>
@@ -641,16 +743,16 @@ export function AiUsage() {
       <State loading={q.loading && !d} error={q.error} retry={q.reload} />
       {d && (
         <>
-          <div className="grid">
-            <div className="card metric">
+          <div className="kpi-grid">
+            <div className="card metric kpi">
               <span>Calls</span>
-              <strong>{d.total_calls}</strong>
+              <strong>{d.total_calls.toLocaleString()}</strong>
             </div>
-            <div className="card metric">
+            <div className="card metric kpi">
               <span>Tokens</span>
               <strong>{d.total_tokens.toLocaleString()}</strong>
             </div>
-            <div className="card metric">
+            <div className="card metric kpi">
               <span>List-price equivalent</span>
               <strong>${d.estimated_cost_usd.toFixed(2)}</strong>
             </div>
@@ -662,16 +764,16 @@ export function AiUsage() {
           {(["model_breakdown", "feature_breakdown"] as const).map((k) => (
             <div className="card" key={k}>
               <h3 style={{ marginTop: 0 }}>{k === "model_breakdown" ? "By model" : "By feature"}</h3>
-              <table>
-                <tbody>
-                  {Object.entries(d[k]).map(([name, n]) => (
-                    <tr key={name}>
-                      <td>{name}</td>
-                      <td>{n}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {Object.keys(d[k]).length ? (
+                <BarChart
+                  label={k === "model_breakdown" ? "Calls by model" : "Calls by feature"}
+                  rows={Object.entries(d[k])
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([name, value]) => ({ name: name.length > 22 ? `${name.slice(0, 21)}…` : name, value }))}
+                />
+              ) : (
+                <p className="muted">No AI calls recorded yet.</p>
+              )}
             </div>
           ))}
         </>
@@ -697,7 +799,7 @@ export function Flags() {
               {Object.entries(q.data.flags).map(([name, on]) => (
                 <tr key={name}>
                   <td>{name}</td>
-                  <td>
+                  <td className="actions">
                     <span className={`pill ${on ? "green" : ""}`}>{on ? "on" : "off"}</span>
                   </td>
                 </tr>
@@ -737,8 +839,8 @@ export function JobSources() {
                 <th>When</th>
                 <th>Source</th>
                 <th>Status</th>
-                <th>Fetched / new / updated</th>
-                <th>Duration</th>
+                <th className="num">Fetched / new / updated</th>
+                <th className="num">Duration</th>
                 <th>Error</th>
               </tr>
             </thead>
@@ -750,10 +852,11 @@ export function JobSources() {
                   <td>
                     <span className={`pill ${s.status === "SUCCESS" ? "green" : "red"}`}>{s.status}</span>
                   </td>
-                  <td>
-                    {s.jobs_fetched} / {s.jobs_inserted} / {s.jobs_updated}
+                  <td className="num">
+                    {s.jobs_fetched.toLocaleString()} / {s.jobs_inserted.toLocaleString()} /{" "}
+                    {s.jobs_updated.toLocaleString()}
                   </td>
-                  <td>{(s.duration_ms / 1000).toFixed(1)} s</td>
+                  <td className="num">{(s.duration_ms / 1000).toFixed(1)} s</td>
                   <td className="error">{s.error_message ?? ""}</td>
                 </tr>
               ))}
@@ -852,8 +955,7 @@ export function Jobs({ writable }: { writable: boolean }) {
   return (
     <Section title="Job listings">
       <form
-        className="row"
-        style={{ marginBottom: 10 }}
+        className="toolbar"
         onSubmit={(e) => {
           e.preventDefault();
           setPage(0);
@@ -879,7 +981,9 @@ export function Jobs({ writable }: { writable: boolean }) {
                 <th>Source</th>
                 <th>Status</th>
                 <th>Posted</th>
-                <th>Actions</th>
+                <th className="actions">
+                  <span className="muted">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -894,38 +998,31 @@ export function Jobs({ writable }: { writable: boolean }) {
                     <span className={`pill ${j.is_active ? "green" : ""}`}>{j.is_active ? "Live" : "Hidden"}</span>
                   </td>
                   <td className="muted">{when(j.posted_at)}</td>
-                  <td>
-                    <div className="row">
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${j.title}`}>
                       <button
-                        className="btn"
+                        className="menu-item"
                         disabled={!writable}
                         onClick={() => setPending({ job: j, kind: "toggle" })}
                       >
                         {j.is_active ? "Hide" : "Restore"}
                       </button>
                       <button
-                        className="btn danger"
+                        className="menu-item danger"
                         disabled={!writable}
                         onClick={() => setPending({ job: j, kind: "delete" })}
                       >
                         Delete
                       </button>
-                    </div>
+                    </RowMenu>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </button>
-            <button className="btn" disabled={(q.data?.length ?? 0) < 50} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </button>
-          </div>
         </div>
       )}
+      {q.data && <Pager page={page} size={50} count={q.data.length} total={q.total} onPage={setPage} />}
       {pending && (
         <ReasonDialog
           title={
@@ -933,6 +1030,7 @@ export function Jobs({ writable }: { writable: boolean }) {
               ? `Delete “${pending.job.title}” permanently`
               : `${pending.job.is_active ? "Hide" : "Restore"} “${pending.job.title}”`
           }
+          reasonStored={false}
           danger={pending.kind === "delete"}
           confirmWord={pending.kind === "delete" ? "DELETE" : undefined}
           onCancel={() => setPending(null)}
@@ -972,7 +1070,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                 <th>User</th>
                 <th>Status</th>
                 <th>Submitted</th>
-                <th>Decision</th>
+                <th className="actions">Decision</th>
               </tr>
             </thead>
             <tbody>
@@ -988,24 +1086,26 @@ export function Verifications({ writable }: { writable: boolean }) {
                     </span>
                   </td>
                   <td className="muted">{when(v.created_at)}</td>
-                  <td>
-                    {v.status === "PENDING" && (
-                      <div className="row">
+                  <td className="actions">
+                    {v.status === "PENDING" ? (
+                      <RowMenu label={`Decide verification ${v.id}`}>
                         <button
-                          className="btn primary"
+                          className="menu-item"
                           disabled={!writable}
                           onClick={() => setPending({ id: v.id, status: "VERIFIED" })}
                         >
                           Verify
                         </button>
                         <button
-                          className="btn"
+                          className="menu-item danger"
                           disabled={!writable}
                           onClick={() => setPending({ id: v.id, status: "REJECTED" })}
                         >
                           Reject
                         </button>
-                      </div>
+                      </RowMenu>
+                    ) : (
+                      <span className="muted">Decided</span>
                     )}
                   </td>
                 </tr>
@@ -1113,7 +1213,7 @@ export function Contracts() {
                 <th>Contract</th>
                 <th>Client</th>
                 <th>Professional</th>
-                <th>Rate</th>
+                <th className="num">Rate</th>
                 <th>Status</th>
                 <th>Created</th>
               </tr>
@@ -1124,13 +1224,17 @@ export function Contracts() {
                   <td>{c.title}</td>
                   <td>{c.client.name || c.client.email || "—"}</td>
                   <td>{c.worker.name || c.worker.email || "—"}</td>
-                  <td>
+                  <td className="num">
                     {c.rate_amount} {c.currency} {c.rate_type === "HOURLY" ? "/ h" : ""}
                   </td>
                   <td>
-                    <span className="pill">{c.status}</span>
+                    <span
+                      className={`pill ${c.status === "ACTIVE" ? "green" : ["TERMINATED"].includes(c.status) ? "red" : c.status === "COMPLETED" ? "blue" : ""}`}
+                    >
+                      {c.status}
+                    </span>
                   </td>
-                  <td>{when(c.created_at)}</td>
+                  <td className="muted">{when(c.created_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -1294,7 +1398,9 @@ export function Announcements({ writable }: { writable: boolean }) {
                 <th>Severity</th>
                 <th>Published</th>
                 <th>Status</th>
-                <th />
+                <th className="actions">
+                  <span className="muted">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1304,13 +1410,23 @@ export function Announcements({ writable }: { writable: boolean }) {
                     <b>{a.title}</b>
                     <div className="muted">{a.body}</div>
                   </td>
-                  <td>{a.severity}</td>
-                  <td>{when(a.created_at)}</td>
-                  <td>{a.active ? "Live" : "Off"}</td>
                   <td>
-                    <button className="btn" disabled={!writable} onClick={() => toggle(a)}>
-                      {a.active ? "Turn off" : "Turn on"}
-                    </button>
+                    <span
+                      className={`pill ${a.severity === "CRITICAL" ? "red" : a.severity === "WARNING" ? "amber" : "blue"}`}
+                    >
+                      {a.severity}
+                    </span>
+                  </td>
+                  <td className="muted">{when(a.created_at)}</td>
+                  <td>
+                    <span className={`pill ${a.active ? "green" : ""}`}>{a.active ? "Live" : "Off"}</span>
+                  </td>
+                  <td className="actions">
+                    <RowMenu label={`Actions for ${a.title}`}>
+                      <button className="menu-item" disabled={!writable} onClick={() => toggle(a)}>
+                        {a.active ? "Turn off" : "Turn on"}
+                      </button>
+                    </RowMenu>
                   </td>
                 </tr>
               ))}
@@ -1339,14 +1455,17 @@ export function SystemStatus() {
       {health.data && (
         <div className="card">
           <p>
-            Overall: <span className="pill">{health.data.overall_status}</span>
+            Overall:{" "}
+            <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
+              {health.data.overall_status}
+            </span>
           </p>
           <table>
             <thead>
               <tr>
                 <th>Service</th>
                 <th>Status</th>
-                <th>Latency</th>
+                <th className="num">Latency</th>
                 <th>Details</th>
               </tr>
             </thead>
@@ -1355,10 +1474,10 @@ export function SystemStatus() {
                 <tr key={x.service}>
                   <td>{x.service}</td>
                   <td>
-                    <span className="pill">{x.status}</span>
+                    <StatusDot tone={healthTone(x.status)}>{x.status}</StatusDot>
                   </td>
-                  <td>{x.latency_ms == null ? "—" : `${Math.round(x.latency_ms)} ms`}</td>
-                  <td>{x.details ?? "—"}</td>
+                  <td className="num">{x.latency_ms == null ? "—" : `${Math.round(x.latency_ms)} ms`}</td>
+                  <td className="muted">{x.details ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -1474,10 +1593,10 @@ export function UsageLimits() {
               <thead>
                 <tr>
                   <th>Source</th>
-                  <th>Live jobs</th>
+                  <th className="num">Live jobs</th>
                   <th>Last run</th>
                   <th>Status</th>
-                  <th>Fetched / new</th>
+                  <th className="num">Fetched / new</th>
                 </tr>
               </thead>
               <tbody>
@@ -1486,8 +1605,8 @@ export function UsageLimits() {
                   return (
                     <tr key={src}>
                       <td>{src}</td>
-                      <td>{n.toLocaleString()}</td>
-                      <td>{run ? when(run.at) : "—"}</td>
+                      <td className="num">{n.toLocaleString()}</td>
+                      <td className="muted">{run ? when(run.at) : "—"}</td>
                       <td>
                         {run ? (
                           <span
@@ -1499,7 +1618,7 @@ export function UsageLimits() {
                           "—"
                         )}
                       </td>
-                      <td>{run ? `${run.fetched} / ${run.new}` : "—"}</td>
+                      <td className="num">{run ? `${run.fetched} / ${run.new}` : "—"}</td>
                     </tr>
                   );
                 })}
@@ -1553,22 +1672,22 @@ function SearchTable({ title, rows, first }: { title: string; rows: SearchRow[];
           <thead>
             <tr>
               <th>{first}</th>
-              <th>Position</th>
-              <th>Impressions</th>
-              <th>Clicks</th>
+              <th className="num">Position</th>
+              <th className="num">Impressions</th>
+              <th className="num">Clicks</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.key}>
                 <td style={{ wordBreak: "break-all" }}>{r.key}</td>
-                <td>
+                <td className="num">
                   <span className={`pill ${r.position <= 10 ? "green" : r.position <= 30 ? "amber" : ""}`}>
                     {r.position}
                   </span>
                 </td>
-                <td>{r.impressions}</td>
-                <td>{r.clicks}</td>
+                <td className="num">{r.impressions.toLocaleString()}</td>
+                <td className="num">{r.clicks.toLocaleString()}</td>
               </tr>
             ))}
           </tbody>

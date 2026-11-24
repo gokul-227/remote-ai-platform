@@ -132,8 +132,7 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
         Delivery across all organisations. Changes require an audit reason and the current project state.
       </p>
       <form
-        className="row"
-        style={{ gap: 8, flexWrap: "wrap", marginBottom: 16 }}
+        className="toolbar"
         onSubmit={(event) => {
           event.preventDefault();
           setQuery(search.trim());
@@ -165,14 +164,14 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
       </form>
       <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
       {!!q.data?.length && (
-        <div className="card" style={{ overflowX: "auto" }}>
+        <div className="card">
           <table aria-label="Project portfolio">
             <thead>
               <tr>
                 <th>Project</th>
                 <th>Organisation</th>
                 <th>Status</th>
-                <th>Work items</th>
+                <th className="num">Work items</th>
                 <th>Created</th>
                 <th>Manage</th>
               </tr>
@@ -186,10 +185,14 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
                   </td>
                   <td>{project.organisation}</td>
                   <td>
-                    <span className="pill">{project.status}</span>
+                    <span
+                      className={`pill ${project.status === "ACTIVE" ? "green" : project.status === "CANCELLED" ? "red" : project.status === "COMPLETED" ? "blue" : ""}`}
+                    >
+                      {project.status}
+                    </span>
                   </td>
-                  <td>{project.task_count}</td>
-                  <td>{when(project.created_at)}</td>
+                  <td className="num">{project.task_count.toLocaleString()}</td>
+                  <td className="muted">{when(project.created_at)}</td>
                   <td>
                     <select
                       aria-label={`Change status for ${project.title}`}
@@ -209,14 +212,20 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
           </table>
         </div>
       )}
-      <div className="row" style={{ gap: 12, marginTop: 16 }}>
-        <button className="btn" disabled={skip === 0 || q.loading} onClick={() => setSkip(Math.max(0, skip - 30))}>
-          Previous
-        </button>
-        <span>{q.total ?? "—"} projects</span>
-        <button className="btn" disabled={q.loading || skip + 30 >= (q.total ?? 0)} onClick={() => setSkip(skip + 30)}>
-          Next
-        </button>
+      <div className="pager">
+        <span className="muted">{q.total?.toLocaleString() ?? "—"} projects</span>
+        <div className="row">
+          <button className="btn" disabled={skip === 0 || q.loading} onClick={() => setSkip(Math.max(0, skip - 30))}>
+            Previous
+          </button>
+          <button
+            className="btn"
+            disabled={q.loading || skip + 30 >= (q.total ?? 0)}
+            onClick={() => setSkip(skip + 30)}
+          >
+            Next
+          </button>
+        </div>
       </div>
       {change && (
         <ReasonDialog
