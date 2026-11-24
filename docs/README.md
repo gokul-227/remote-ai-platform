@@ -7,14 +7,15 @@ docs contain no secrets, personal data or account identifiers. Settings are refe
 Generated, never hand-edited: [`architecture/`](architecture/) (diagrams + models, `make docs-sync`) and
 [`api/`](api/) (OpenAPI). CI fails when they drift (`make docs-check`).
 
-Member instructions: [Workspace guide](product/workspace-guide.md).
+Member instructions start at the [member guide](product/member-guide.md); staff use the [staff console manual](operations/staff-console.md).
 
 | Area | Documents |
 | --- | --- |
 | Overview | [architecture.md](architecture.md) |
-| Operations | [deploy](operations/deploy.md) · [rollback](operations/rollback.md) · [backups and restore](operations/backups-restore.md) · [incident runbook](operations/incident-runbook.md) · [monitoring and alerts](operations/monitoring-and-alerts.md) · [Slack: alerts and /rap](operations/slack.md) · [job imports](operations/job-imports.md) · [secrets and config](operations/secrets-and-config.md) · [sign-in providers](operations/auth.md) · [free-tier limits and costs](operations/free-tier-limits.md) · [billing (paid features)](operations/billing.md) · [cut-over history](operations/cutover-history.md) · [support](operations/support.md) · [operations cadence](operations/cadence.md) · [Google Contacts invite](operations/google-contacts.md) · [LinkedIn sign-in](operations/linkedin-signin.md) |
+| Operations | [deploy](operations/deploy.md) · [rollback](operations/rollback.md) · [backups and restore](operations/backups-restore.md) · [incident runbook](operations/incident-runbook.md) · [monitoring and alerts](operations/monitoring-and-alerts.md) · [Slack: alerts and /rap](operations/slack.md) · [job imports](operations/job-imports.md) · [secrets and config](operations/secrets-and-config.md) · [sign-in providers](operations/auth.md) · [free-tier limits and costs](operations/free-tier-limits.md) · [billing (paid features)](operations/billing.md) · [cut-over history](operations/cutover-history.md) · [support](operations/support.md) · [operations cadence](operations/cadence.md) · [Google Contacts invite](operations/google-contacts.md) · [LinkedIn sign-in](operations/linkedin-signin.md) · [staff console manual](operations/staff-console.md) |
+| Member guides | [member guide](product/member-guide.md) · [home and feed](product/home-and-feed.md) · [network](product/network.md) · [jobs](product/jobs.md) · [work](product/work.md) · [messages](product/messages.md) · [notifications](product/notifications.md) · [workspace](product/workspace-guide.md) · [AI assistant](product/ai-assistant.md) · [account](product/account.md) · [help and support](product/help-and-support.md) |
 | Development | [local setup](development/local-setup.md) · [testing](development/testing.md) · [end-to-end](development/e2e.md) · [migrations](development/migrations.md) · [conventions](development/conventions.md) |
-| Product | [features](product/features.md) · [feature visibility audit](product/feature-audit.md) · [staff console manual](product/staff-console.md) · [job ingestion and sources](product/job-ingestion.md) · [privacy and data handling](product/privacy-and-data.md) · [community content](product/community-content.md) |
+| Product | [features](product/features.md) · [feature visibility audit](product/feature-audit.md) · [job ingestion and sources](product/job-ingestion.md) · [privacy and data handling](product/privacy-and-data.md) · [community content](product/community-content.md) |
 | Decisions | [ADR log](decisions/README.md) · [companion repo absorbed](decisions/internal-repo-absorbed.md) |
 | Research | [competitor research](research/competitors.md) |
 
