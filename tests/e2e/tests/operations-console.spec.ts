@@ -45,7 +45,7 @@ test.describe("staff delivery operations", () => {
     const console = new StaffConsole(page);
     await console.signIn(email);
     await page.goto(`${ADMIN}/#operations`);
-    await expect(page.getByRole("heading", { name: "Platform operations", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Platform operations", level: 1, exact: true })).toBeVisible();
     await expect(page.getByText("Open work items", { exact: true })).toBeVisible();
     await console.portfolio(title);
     await expect(console.status(title)).toHaveValue("CREATED");
