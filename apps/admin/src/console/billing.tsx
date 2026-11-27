@@ -150,6 +150,8 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
         loading={list.loading && !list.data}
         error={list.error}
         empty={list.data?.length === 0}
+        emptyTitle="No purchases in this view"
+        emptyHint="One-off payments and refunds appear here. Pick All to see every status."
         retry={list.reload}
       />
       {!!list.data?.length && (
@@ -258,6 +260,8 @@ export function BillingSubscriptions() {
         loading={list.loading && !list.data}
         error={list.error}
         empty={list.data?.length === 0}
+        emptyTitle="No subscriptions yet"
+        emptyHint="Paid plans members start through Stripe are listed here."
         retry={list.reload}
       />
       {!!list.data?.length && (
@@ -323,6 +327,8 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
         loading={list.loading && !list.data}
         error={list.error}
         empty={list.data?.length === 0}
+        emptyTitle="No entitlements granted"
+        emptyHint="Access granted by purchases, subscriptions or staff grants appears here."
         retry={list.reload}
       />
       {!!list.data?.length && (
