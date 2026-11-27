@@ -5576,3 +5576,52 @@ button.rap-rail-row:hover {
     padding-bottom: 6px;
   }
 }
+
+/* refine: home-network */
+.rap-try-premium {
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rap-try-premium:hover {
+  text-decoration: underline;
+}
+.rap-start-progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-border-subtle);
+  overflow: hidden;
+}
+.rap-start-progress::-webkit-progress-bar {
+  background: var(--rap-border-subtle);
+  border-radius: var(--rap-radius-pill);
+}
+.rap-start-progress::-webkit-progress-value {
+  background: var(--rap-primary);
+  border-radius: var(--rap-radius-pill);
+}
+.rap-start-progress::-moz-progress-bar {
+  background: var(--rap-primary);
+  border-radius: var(--rap-radius-pill);
+}
+.rap-pill-tab {
+  border-radius: var(--rap-radius-pill);
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text);
+  background: transparent;
+}
+.rap-pill-tab:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-pill-tab.is-on {
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+}
+.rap-notif-head h1 {
+  line-height: 1.2;
+}

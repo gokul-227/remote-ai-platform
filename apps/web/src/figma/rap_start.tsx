@@ -151,7 +151,7 @@ export function Home() {
               aria-label="Getting started progress"
               value={done}
               max={steps.length}
-              className="mt-3 h-2 w-full accent-brand"
+              className="rap-start-progress mt-3 w-full"
             />
             <ol aria-label="Getting started" className="mt-3 grid gap-1 sm:grid-cols-2">
               {steps.map(([ok, label, route, extra]) => (
