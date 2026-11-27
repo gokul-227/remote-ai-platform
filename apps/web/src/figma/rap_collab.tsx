@@ -963,9 +963,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
             <span className="rap-area-icon">
               <Ic n="spark" s={20} />
             </span>
-            <p>
-              Ask about your jobs, tasks, contracts or meetings. Pick a suggestion to start, then edit it if you like.
-            </p>
+            <p>Ask about your jobs, tasks, contracts or meetings, or start from a suggestion.</p>
             <ul className="rap-chat-chips" aria-label="Suggestions">
               {[
                 "Find React jobs",
@@ -1055,7 +1053,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask anything about your jobs, tasks, contracts or meetings…"
+            placeholder="Ask about jobs, tasks, contracts…"
           />
           <Btn icon="spark">Send</Btn>
         </form>
@@ -1114,13 +1112,12 @@ export function AssistantDock({ go }: { go: (r: string) => void }) {
           <AssistantChat go={go} compact />
         </div>
       )}
-      <button
-        className="rap-dock-bubble"
-        aria-label={open ? "Hide AI assistant" : "Chat with the AI assistant"}
-        onClick={() => setOpen(!open)}
-      >
-        <Ic n={open ? "x" : "spark"} s={26} />
-      </button>
+      {/* The sheet has its own close button, so the bubble steps aside instead of overlapping the composer. */}
+      {!open && (
+        <button className="rap-dock-bubble" aria-label="Chat with the AI assistant" onClick={() => setOpen(true)}>
+          <Ic n="spark" s={26} />
+        </button>
+      )}
     </div>
   );
 }
@@ -2277,7 +2274,6 @@ interface GhStatus {
 export function GithubConnect() {
   const q = useApi<GhStatus>("/github/status");
   const [err, setErr] = useState("");
-  const [find, setFind] = useState("");
   const result = typeof window !== "undefined" ? /github=([a-z]+)/.exec(window.location.hash)?.[1] : undefined;
   const connect = async (access: "public" | "private") => {
     try {
@@ -2291,21 +2287,6 @@ export function GithubConnect() {
   const s = q.data;
   return (
     <div className="rap-repository-settings">
-      <Card c="mb-4">
-        <h2>Find a connected service</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">Manage repository access for deliverables and reviews.</p>
-        <input
-          aria-label="Search connected services"
-          className={inputCls}
-          placeholder="Search connected services"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-        />
-      </Card>
-      <h2>Connected accounts</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Connect GitHub to pick commits for code deliverables and verify private repositories.
-      </p>
       {result === "connected" && (
         <p className="mt-3 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">GitHub connected.</p>
       )}
@@ -2314,13 +2295,7 @@ export function GithubConnect() {
           The GitHub connection didn’t finish ({result}). Try again.
         </p>
       )}
-      {find && !"github repositories commits code".includes(find.toLowerCase()) && (
-        <p className="mt-3 text-sm text-slate-500">No matching services. Try GitHub or repositories.</p>
-      )}
-      <div
-        hidden={!!find && !"github repositories commits code".includes(find.toLowerCase())}
-        className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4"
-      >
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4">
         <Ic n="code" s={22} />
         <div className="flex-1">
           <b>GitHub</b>
@@ -2337,10 +2312,10 @@ export function GithubConnect() {
         {s?.configured && !s.connected && (
           <>
             <Btn sm onClick={() => connect("public")}>
-              Connect (public repos)
+              Connect public repos
             </Btn>
             <Btn sm v="line" onClick={() => connect("private")}>
-              Connect incl. private
+              Include private repos
             </Btn>
           </>
         )}
@@ -2766,7 +2741,7 @@ export function Browser() {
   };
   const tool = "grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-40";
   return (
-    <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
+    <Page title="Web browser" sub="Open client demos, documentation and research in a tab.">
       <div className="rap-browser overflow-hidden rounded-xl border border-slate-200 bg-surface">
         <div className={cx("rap-browser-body", vertical && "vertical")}>
           <div role="group" aria-label="Browser tabs" className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}>
@@ -2960,8 +2935,8 @@ export function Browser() {
                     ) : (
                       <Empty
                         icon="globe"
-                        title="Start browsing"
-                        text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
+                        title="New tab"
+                        text="Enter a public HTTPS address. Sites that require sign-in or block embedding open in a separate browser tab."
                       />
                     )}
                   </div>
