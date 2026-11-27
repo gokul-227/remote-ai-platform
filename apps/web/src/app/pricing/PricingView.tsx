@@ -29,11 +29,11 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
   const available = enabled && item.is_active;
   return (
     <li
-      className="flex flex-col rounded-xl border border-slate-200 bg-surface p-5 shadow-card transition-shadow hover:shadow-menu"
+      className="flex flex-col rounded-xl border border-slate-200 bg-surface p-4 shadow-card transition-shadow hover:shadow-menu"
       data-testid={`plan-${item.slug}`}
     >
-      <h3 className="text-lg font-semibold">{item.name}</h3>
-      <p className="mt-1 text-xl font-bold">{priceLabel(item)}</p>
+      <h3 className="text-[15px] font-semibold">{item.name}</h3>
+      <p className="mt-1 text-[17px] font-bold">{priceLabel(item)}</p>
       {item.trial_days ? (
         <p className="text-sm text-slate-600">{item.trial_days}-day free trial, once per member</p>
       ) : null}
@@ -41,12 +41,12 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
       {available ? (
         <Link
           href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
-          className="mt-4 inline-flex justify-center rounded-full bg-brand px-4 py-2 font-semibold text-white"
+          className="mt-3 inline-flex justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
         >
           {item.target === "job" ? "Choose a job and buy" : "Buy"}
         </Link>
       ) : (
-        <span className="mt-4 inline-flex justify-center rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
+        <span className="mt-3 inline-flex justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
           {item.is_active ? "Coming soon" : "Not available yet"}
         </span>
       )}
@@ -57,8 +57,8 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
-      <h1 className="text-3xl font-bold">Pricing</h1>
+    <article className="rounded-xl border border-slate-200 bg-surface p-4 sm:p-6">
+      <h1 className="text-2xl font-bold">Pricing</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
         Searching and viewing jobs is free, and so are your first {catalog.limits?.free_applications_weekly ?? "few"}{" "}
         applications each week. Paid options add visibility and extra capacity on top of a free product you can use
@@ -75,13 +75,13 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         </p>
       )}
 
-      <section className="mt-8 rounded-xl border-2 border-brand bg-brand-soft p-6">
+      <section className="mt-5 rounded-xl border-2 border-brand bg-brand-soft p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-semibold">Free</h2>
           <p className="text-2xl font-bold">€0</p>
         </div>
         <p className="text-sm text-slate-700">Everything you need to find work and hire, at no cost.</p>
-        <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
           {freeFeatures(catalog.limits).map((f) => (
             <li key={f} className="flex gap-2">
               <span aria-hidden className="font-bold text-link">
@@ -100,9 +100,9 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
           const items = catalog.items.filter((i) => i.audience === g.audience && i.mode === g.mode);
           if (!items.length) return null;
           return (
-            <section key={g.title} className="mt-8">
-              <h2 className="text-xl font-semibold">{g.title}</h2>
-              <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <section key={g.title} className="mt-6">
+              <h2 className="text-[17px] font-semibold">{g.title}</h2>
+              <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {items.map((item) => (
                   <Item key={item.slug} item={item} enabled={catalog.enabled} />
                 ))}
@@ -112,8 +112,8 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         })
       )}
 
-      <section className="mt-10 space-y-2 text-sm text-slate-700">
-        <h2 className="text-xl font-semibold text-slate-900">Good to know</h2>
+      <section className="mt-8 space-y-2 text-sm text-slate-700">
+        <h2 className="text-[17px] font-semibold text-slate-900">Good to know</h2>
         <p>
           {catalog.tax_calculated
             ? "Prices are in euros and include VAT where it applies. VAT is worked out at checkout from your billing address; businesses can add a VAT number."

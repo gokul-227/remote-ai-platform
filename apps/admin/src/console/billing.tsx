@@ -79,7 +79,10 @@ export function BillingRevenue() {
       {d && (
         <div className="card">
           {!d.billing_enabled && (
-            <p className="muted">Billing is off (BILLING_ENABLED=false); nothing is chargeable.</p>
+            <p className="muted">
+              Billing is turned off, so nothing can be charged.{" "}
+              <span className="setting-hint">Setting: BILLING_ENABLED=false</span>
+            </p>
           )}
           <div className="kpi-grid">
             {(

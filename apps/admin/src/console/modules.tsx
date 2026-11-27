@@ -1718,7 +1718,10 @@ export function GoogleSearch() {
       </p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {s && !s.configured && (
-        <div className="card">Search Console isn’t connected (GOOGLE_INDEXING_CREDENTIALS_B64).</div>
+        <div className="card">
+          Search Console is not connected yet.{" "}
+          <span className="setting-hint">Setting: GOOGLE_INDEXING_CREDENTIALS_B64</span>
+        </div>
       )}
       {s?.error && <div className="card error">Search Console didn’t answer: {s.error}</div>}
       {s?.configured && !s.error && (
