@@ -5864,3 +5864,34 @@ button.rap-rail-row:hover {
     line-height: 1.35;
   }
 }
+/* Member profile actions: one row (Connect, Message, More…) with a dropdown menu. */
+.rap-li-more {
+  position: relative;
+}
+.rap-li-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-li-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--rap-text);
+  text-align: left;
+}
+.rap-li-menu button:hover,
+.rap-li-menu button:focus-visible {
+  background: var(--rap-surface-hover);
+}
