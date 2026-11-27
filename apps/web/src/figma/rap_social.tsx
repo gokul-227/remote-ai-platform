@@ -1235,16 +1235,16 @@ export function Messenger() {
             </div>
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
             {convs.loading ? (
               <p className="text-slate-500">Loading conversations…</p>
             ) : (
               <>
-                <span className="grid h-24 w-24 place-items-center rounded-full bg-slate-100 text-slate-500">
-                  <Ic n="chat" s={44} />
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-slate-100 text-slate-500">
+                  <Ic n="chat" s={28} />
                 </span>
-                <h3>Your messages</h3>
-                <p className="max-w-sm text-slate-500">Select a conversation or start one from your network.</p>
+                <h3 className="text-base font-semibold">No conversation selected</h3>
+                <p className="max-w-sm text-sm text-slate-500">Choose a chat from the list or start a new one.</p>
                 <Btn icon="plus" onClick={() => go("network")}>
                   New message
                 </Btn>
