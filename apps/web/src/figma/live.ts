@@ -258,3 +258,40 @@ export const uniqueSkills = (skills: string[] | null | undefined): string[] => {
     return true;
   });
 };
+
+const RUN_IN_HEADINGS = [
+  "About the role",
+  "About the job",
+  "About the team",
+  "About the position",
+  "About us",
+  "About you",
+  "The role",
+  "Key responsibilities",
+  "Responsibilities",
+  "Requirements",
+  "Qualifications",
+  "What you'll do",
+  "What you will do",
+  "What we offer",
+  "Who you are",
+  "Benefits",
+  "Nice to have",
+  "Your role",
+  "Your profile",
+  "Job description",
+];
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Imported plain-text descriptions often lose the line break after a heading ("About Acme Acme
+ * is…", "Requirements You have…"). Put known headings on their own line when they start the text
+ * or a sentence and run straight into a capitalised word. */
+export function splitRunInHeadings(text: string, company?: string): string {
+  const heads = RUN_IN_HEADINGS.map(escRe);
+  if (company && company.trim().length > 1) heads.push(`About ${escRe(company.trim())}`);
+  const re = new RegExp(`(^|[.!?]\\s+|\\n)(${heads.join("|")}):?[ \\t]+(?=[A-Z])`, "g");
+  return text.replace(re, (_m, pre: string, head: string) => {
+    const lead = pre === "" ? "" : pre === "\n" ? "\n" : `${pre.trimEnd()}\n\n`;
+    return `${lead}${head}\n`;
+  });
+}
