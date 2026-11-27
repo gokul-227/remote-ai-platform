@@ -31,6 +31,7 @@ import {
   isMember,
   uniqueSkills,
   displayName,
+  UNNAMED,
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
@@ -755,7 +756,9 @@ export function Profile() {
     );
   };
   const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
-  const suggest = (people.data ?? []).filter((e: any) => e.user_id !== user?.id && !known.has(e.user_id)).slice(0, 5);
+  const suggest = (people.data ?? [])
+    .filter((e: any) => e.user_id !== user?.id && !known.has(e.user_id) && displayName(e) !== UNNAMED)
+    .slice(0, 5);
   const openPerson = (id: string) => {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
@@ -770,7 +773,7 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
+            <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
@@ -838,7 +841,7 @@ export function Profile() {
                 <Btn v="outline" onClick={startEdit}>
                   Edit profile
                 </Btn>
-                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50">
+                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand px-4 py-2 text-[15px] font-semibold text-link hover:bg-brand-soft">
                   {busy === "resume" ? "Uploading…" : p.resume_url ? "Replace resume" : "Upload resume"}
                   <input
                     type="file"
@@ -1237,26 +1240,6 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
           <PeopleYouMayKnow onNotice={setNotice} />
           {view === "invitations" && pendingOut.size > 0 && (
             <p className="text-sm text-slate-500">You have {pendingOut.size} sent invitation(s) awaiting a response.</p>
-          )}
-          {view === "connections" && !accepted.length && (
-            <Card c="rounded-lg">
-              <p className="font-bold">Start your network</p>
-              <p className="mt-1 text-sm text-slate-500">
-                Connect with people you know from your organisation and communities, join groups that match your work,
-                or invite colleagues with a personal link.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Btn v="outline" sm onClick={() => goRoute("engineers")}>
-                  Browse professionals
-                </Btn>
-                <Btn v="outline" sm onClick={() => goRoute("groups")}>
-                  Join a community
-                </Btn>
-                <Btn v="outline" sm onClick={() => goRoute("companies")}>
-                  Browse companies
-                </Btn>
-              </div>
-            </Card>
           )}
           {view === "connections" && user && <PeopleCarousel grid limit={12} onNotice={setNotice} />}
           {view === "connections" && accepted.length > 0 && (

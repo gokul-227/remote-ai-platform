@@ -877,9 +877,15 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               onChange={(e) => setQ(e.target.value)}
             />
             {["Discover", "Your groups"].map((t) => (
-              <Btn key={t} v={tab === t ? "primary" : "gray"} onClick={() => setTab(t)}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={tab === t}
+                className={cx("rap-pill-tab", tab === t && "is-on")}
+                onClick={() => setTab(t)}
+              >
                 {t}
-              </Btn>
+              </button>
             ))}
           </form>
           <div className="rap-group-grid">
@@ -924,6 +930,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </div>
             ))}
           </div>
+          {(discover.loading || joined.loading) && !list.length && (
+            <p className="rap-panel mt-4 p-4 text-sm text-slate-500">Loading groups…</p>
+          )}
           {!(discover.loading || joined.loading) && !list.length && (
             <div className="rap-panel v2-empty mt-4">
               <Ic n="users" s={36} c="mx-auto" />
@@ -1295,24 +1304,27 @@ export function Notifications() {
   };
   return (
     <div className="mx-auto max-w-[760px] space-y-2">
-      <div className="rap-panel flex flex-wrap items-center gap-2 px-4 py-3">
-        <h1 className="sr-only">Notifications</h1>
-        {["All", "Unread"].map((x) => (
-          <button
-            key={x}
-            onClick={() => setFilter(x)}
-            aria-pressed={filter === x}
-            className={cx(
-              "rounded-full border px-4 py-1.5 text-sm font-semibold",
-              filter === x ? "border-brand bg-brand text-white" : "border-slate-300 text-slate-600 hover:bg-slate-100",
-            )}
-          >
-            {x}
-          </button>
-        ))}
-        <button className="ml-auto text-sm font-semibold text-link hover:underline" onClick={readAll}>
-          Mark all as read
-        </button>
+      <div className="rap-panel rap-notif-head px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
+          {rows.some((n: any) => !n.read) && (
+            <button className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
+              Mark all as read
+            </button>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {["All", "Unread"].map((x) => (
+            <button
+              key={x}
+              onClick={() => setFilter(x)}
+              aria-pressed={filter === x}
+              className={cx("rap-pill-tab", filter === x && "is-on")}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="rap-panel overflow-hidden">
         {q.loading && <p className="p-4 text-sm text-slate-500">Loading…</p>}
@@ -1388,7 +1400,7 @@ export function CompanySocialTabs({
           <button
             key={t}
             type="button"
-            className="rounded-lg border px-4 py-2"
+            className={cx("rap-pill-tab", tab === t && "is-on")}
             aria-pressed={tab === t}
             onClick={() => setTab(t)}
           >
@@ -1456,12 +1468,12 @@ export function NetworkCatchUpTabs({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState("Grow");
   return (
     <div className="space-y-3">
-      <div className="flex gap-2" aria-label="Network views">
+      <div className="mx-auto flex max-w-[1200px] gap-2 px-4" aria-label="Network views">
         {["Grow", "Catch up"].map((t) => (
           <button
             key={t}
             type="button"
-            className="rounded-lg border px-4 py-2"
+            className={cx("rap-pill-tab", tab === t && "is-on")}
             aria-pressed={tab === t}
             onClick={() => setTab(t)}
           >
