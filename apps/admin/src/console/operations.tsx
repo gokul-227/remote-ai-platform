@@ -162,7 +162,14 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
         </select>
         <button className="btn">Search</button>
       </form>
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No projects in this view"
+        emptyHint="Member projects appear here. Pick All statuses to widen the list."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table aria-label="Project portfolio">
