@@ -19,6 +19,7 @@ norm = BaseAggregator.normalize_job_type
         ("Fixed-term", "temporary"),
         ("Contract / Freelance", "contract"),
         ("Freelance", "freelance"),
+        ("Gig", "freelance"),
         ("Part time", "part-time"),
         (None, "unspecified"),
         ("Remote", "unspecified"),
