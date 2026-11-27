@@ -66,7 +66,10 @@ function Tile({
 }
 
 const Line = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button onClick={onClick} className="flex w-full items-center gap-2 truncate py-1 text-left hover:underline">
+  <button
+    onClick={onClick}
+    className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-slate-100"
+  >
     {children}
   </button>
 );
@@ -190,8 +193,11 @@ export function Home() {
                       goRoute("jobs");
                     }}
                   >
-                    <span className="flex-1 truncate">
-                      <b>{m.job!.title}</b> {m.job!.company_name ? `· ${m.job!.company_name}` : ""}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-slate-900">{m.job!.title}</span>
+                      {m.job!.company_name && (
+                        <span className="block truncate text-[13px] text-slate-500">{m.job!.company_name}</span>
+                      )}
                     </span>
                     {m.overall_score != null && <Tag t="blue">{Math.round(m.overall_score)}%</Tag>}
                   </Line>

@@ -773,7 +773,7 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
+            <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
