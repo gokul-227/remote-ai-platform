@@ -1403,3 +1403,31 @@ dl.facts dd {
     margin: 16px;
   }
 }
+/* refine: admin-public. Server setting named under a plain-language message. */
+.setting-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+/* refine: admin-public. Compact empty states and module tables at phone width. */
+.empty-state {
+  padding: 24px 16px;
+}
+.empty-state h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.empty-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+@media (max-width: 640px) {
+  th,
+  td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

@@ -94,11 +94,8 @@ export function State({
         <span className="empty-icon" aria-hidden>
           <Ic n={emptyIcon ?? "inbox"} s={24} />
         </span>
-        <h3>{emptyTitle ?? "Nothing to review yet"}</h3>
-        <p className="muted">
-          {emptyHint ??
-            "Records will appear here when available. Check the current filters or choose another view from the navigation."}
-        </p>
+        <h3>{emptyTitle ?? "No records yet"}</h3>
+        <p className="muted">{emptyHint ?? "Nothing matches this view. Clear the filters or check back later."}</p>
       </div>
     );
   return null;
