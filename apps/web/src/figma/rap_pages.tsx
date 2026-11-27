@@ -793,9 +793,9 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
     }
   };
   const tiles: [string, string, string, () => void][] = [
-    ["Doc", "file", "rap-ws-doc", () => create("DOC")],
-    ["Sheet", "grid", "rap-ws-sheet", () => create("SHEET")],
-    ["Slide", "layers", "rap-ws-slides", () => create("SLIDES")],
+    ["Document", "file", "rap-ws-doc", () => create("DOC")],
+    ["Spreadsheet", "grid", "rap-ws-sheet", () => create("SHEET")],
+    ["Presentation", "layers", "rap-ws-slides", () => create("SLIDES")],
     ["Board", "columns", "rap-ws-board", () => nav("projects")],
     ["Meeting", "video", "rap-ws-meet", () => nav("meetings")],
   ];
@@ -926,7 +926,7 @@ export function Workspace() {
         [
           "Completion rate",
           repQ.data?.completion_rate != null ? `${repQ.data.completion_rate}%` : "—",
-          "Of assigned tasks",
+          "Assigned tasks done",
         ],
         [
           "Client rating",
