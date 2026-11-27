@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { Drawer, ReasonDialog, RowMenu, Section, State, errText, useLoad, when } from "./kit";
+import { Drawer, ReasonDialog, RowMenu, Section, State, errText, human, useLoad, when } from "./kit";
 
 /* Staff roles and feature flags. The API decides every permission; this page
    only shows what the caller may do and sends changes with a reason. */
@@ -40,7 +40,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
       <State loading={perms.loading && !perms.data} error={perms.error} retry={perms.reload} />
       {perms.data && (
         <p className="muted">
-          Your roles: <b>{perms.data.roles.join(", ")}</b>
+          Your roles: <b>{perms.data.roles.map(human).join(", ")}</b>
           {perms.data.implicit_super_admin && " (no roles assigned yet, so full access)"}.
         </p>
       )}
@@ -76,7 +76,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
                       <td>
                         {s.roles.map((r) => (
                           <span key={r} className="pill" title={ROLE_INFO[r]} style={{ marginRight: 4 }}>
-                            {r.replace("_", " ")}
+                            {human(r)}
                           </span>
                         ))}
                         {s.implicit && <div className="muted">default: full access</div>}

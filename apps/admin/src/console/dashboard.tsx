@@ -29,30 +29,26 @@ const delta = (day: number | null, week: number | null) => {
   return ` · ${pct >= 0 ? "+" : ""}${pct}% vs avg`;
 };
 
-/** Horizontal bar chart (SVG, token colours) comparing a few figures on one scale. */
+/** Horizontal bar chart (HTML, token colours) comparing a few figures on one scale. Text keeps the
+    console's type sizes instead of scaling with the card width as the old SVG did. */
 export function BarChart({ label, rows }: { label: string; rows: { name: string; value: number; tone?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
-  const h = 28;
   return (
-    <svg
-      className="chart"
+    <div
+      className="bar-chart"
       role="img"
       aria-label={`${label}. ${rows.map((r) => `${r.name}: ${r.value.toLocaleString()}`).join("; ")}`}
-      viewBox={`0 0 400 ${rows.length * h + 4}`}
     >
-      {rows.map((r, i) => (
-        <g key={r.name} transform={`translate(0 ${i * h})`}>
-          <text x="0" y="17">
-            {r.name}
-          </text>
-          <rect x="140" y="6" width="220" height="14" rx="4" fill="var(--surface-2)" />
-          <rect className={`bar ${r.tone ?? ""}`} x="140" y="6" width={(r.value / max) * 220} height="14" rx="4" />
-          <text x="396" y="17" textAnchor="end">
-            {r.value.toLocaleString()}
-          </text>
-        </g>
+      {rows.map((r) => (
+        <div className="bar-row" key={r.name} aria-hidden>
+          <span className="bar-name">{r.name}</span>
+          <span className="bar-track">
+            <span className={`bar-fill ${r.tone ?? ""}`} style={{ width: `${(r.value / max) * 100}%` }} />
+          </span>
+          <span className="bar-value">{r.value.toLocaleString()}</span>
+        </div>
       ))}
-    </svg>
+    </div>
   );
 }
 
