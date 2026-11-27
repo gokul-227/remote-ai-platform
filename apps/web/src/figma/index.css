@@ -5843,3 +5843,24 @@ button.rap-rail-row:hover {
     display: none;
   }
 }
+/* Companies empty state: tighter padding inside the card. */
+.rap-company-empty .v2-empty {
+  padding: 16px 12px 20px;
+}
+@media (max-width: 639px) {
+  /* Member profile on phones: shorter cover, Facebook-size name and headline, 16px gutters. */
+  .rap-li-profile .rap-li-cover {
+    height: 112px;
+  }
+  .rap-li-profile > .px-6 {
+    padding-inline: 16px;
+  }
+  .rap-li-profile h1 {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  .rap-li-profile h1 + p {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
