@@ -5576,3 +5576,51 @@ button.rap-rail-row:hover {
     padding-bottom: 6px;
   }
 }
+
+/* refine: messages-workspace */
+/* Chats and Channels fill the viewport below the 56px top bar like Messenger/Slack, no dead band underneath. */
+.rap-fill-pane {
+  height: calc(100dvh - 56px - 40px);
+  min-height: 480px;
+}
+.rap-channel-layout.rap-fill-pane {
+  align-items: stretch;
+}
+.rap-channel-layout.rap-fill-pane > .rap-channel-list {
+  overflow-y: auto;
+}
+.rap-channel-layout.rap-fill-pane > :not(.rap-channel-list) {
+  min-height: 0;
+  overflow: auto;
+}
+/* Channel search uses the same pill search as the Chats list. */
+.rap-chan-search {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--rap-surface-2);
+  color: var(--rap-text);
+  font-size: 15px;
+}
+.rap-chan-search:focus-visible {
+  outline: 2px solid var(--rap-blue);
+  outline-offset: 1px;
+}
+/* Quick-create tiles stretch across the row instead of leaving empty columns. */
+.rap-ws-create {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+@media (max-width: 760px) {
+  .rap-fill-pane {
+    height: auto;
+    min-height: 0;
+  }
+  .rap-msgr.rap-fill-pane {
+    height: calc(100dvh - 56px - 64px - 24px);
+  }
+  .rap-ws-create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
