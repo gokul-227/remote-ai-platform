@@ -36,6 +36,18 @@ _JOB_TYPES = {
     "intern": "internship",
     "volunteer": "volunteer",
     "volunteering": "volunteer",
+    # Employment wording that means a salaried role, not freelance work.
+    "permanent": "full-time",
+    "fulltimepermanent": "full-time",
+    "regular": "full-time",
+    "vollzeit": "full-time",
+    "festanstellung": "full-time",
+    "cdi": "full-time",
+    "contratadureeindeterminee": "full-time",
+    "fixedterm": "temporary",
+    "befristet": "temporary",
+    "cdd": "temporary",
+    "teilzeit": "part-time",
 }
 
 
@@ -422,8 +434,18 @@ class BaseAggregator(ABC):
     @staticmethod
     def normalize_job_type(value: str | None) -> str:
         """One spelling per type; anything the source doesn't state is "unspecified"."""
-        key = re.sub(r"[\s_-]+", "", (value or "").lower())
-        return _JOB_TYPES.get(key, "unspecified")
+        # Sources send lists such as "Full-time, Permanent" or "Contract / Freelance":
+        # the first recognised part wins, and a full-time part beats any contract part so a
+        # salaried role is never shown as freelance work.
+        parts = [p for p in re.split(r"[,/;|]+", unicodedata.normalize("NFKD", value or "").lower()) if p.strip()]
+        found = [
+            _JOB_TYPES[k]
+            for k in (re.sub(r"[^a-z]+", "", p) for p in parts)
+            if k in _JOB_TYPES
+        ]
+        if "full-time" in found:
+            return "full-time"
+        return found[0] if found else "unspecified"
 
     def extract_skills(self, text: str) -> list[str]:
         """Simple keyword matching for tech stack extraction."""

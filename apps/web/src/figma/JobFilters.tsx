@@ -102,7 +102,7 @@ export function JobFilterChips({
             )}
           >
             {q.label}
-            {q.label === "Easy Apply" && facetCount(facets, "apply", "platform") != null
+            {q.label === "Easy Apply" && (facetCount(facets, "apply", "platform") ?? 0) > 0
               ? ` (${facetCount(facets, "apply", "platform")})`
               : ""}
           </button>

@@ -96,7 +96,6 @@ export const catalog: Record<string, Area> = {
         label: "Hiring",
         items: [
           ["codash", "Hiring dashboard", "chart"],
-          ["postjob", "Post a job", "plus"],
           ["cojobs", "Manage postings", "layers"],
           ["candidates", "Applicants", "users"],
           ["ride", "Talent matching", "zap"],
@@ -202,6 +201,7 @@ const HOME_OF: Record<string, string> = {
   recs: "Jobs",
   freelancework: "Work",
   jobdetail: "Jobs",
+  postjob: "Jobs",
   talent: "Jobs",
   engineer: "Network",
   company: "Network",
