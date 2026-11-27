@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function Page() {
   const catalog = await fetchCatalog();
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       <PricingView catalog={catalog} />
     </PublicFrame>
   );
