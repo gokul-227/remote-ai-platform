@@ -29,6 +29,8 @@ _JOB_TYPES = {
     "contract": "contract",
     "contractor": "contract",
     "freelance": "freelance",
+    "freelancer": "freelance",
+    "gig": "freelance",
     "internship": "internship",
     "temporary": "temporary",
     "temp": "temporary",
