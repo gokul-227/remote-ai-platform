@@ -30,7 +30,7 @@ export const catalog: Record<string, Area> = {
   },
   Network: {
     icon: "users",
-    blurb: "Profile, connections and companies",
+    blurb: "People, connections, communities, events and companies",
     groups: [
       {
         label: "My network",
@@ -49,19 +49,24 @@ export const catalog: Record<string, Area> = {
           ["coprofile", "My company page", "briefcase"],
         ],
       },
+      {
+        label: "Groups & events",
+        items: [
+          ["groups", "Communities", "globe"],
+          ["events", "Events", "calendar"],
+        ],
+      },
     ],
   },
   Messages: {
     icon: "chat",
-    blurb: "Chats, channels, communities and meetings",
+    blurb: "Chats, channels, meetings and calls",
     groups: [
       {
         label: "Communicate",
         items: [
           ["messenger", "Chats", "chat"],
           ["channels", "Channels", "inbox"],
-          ["groups", "Communities", "globe"],
-          ["events", "Events", "calendar"],
         ],
       },
       {
@@ -205,7 +210,7 @@ const HOME_OF: Record<string, string> = {
   talent: "Jobs",
   engineer: "Network",
   company: "Network",
-  group: "Messages",
+  group: "Network",
   contractsign: "Work",
   copayments: "Work",
   search: "Home",
