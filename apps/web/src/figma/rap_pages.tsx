@@ -1,6 +1,6 @@
 import { SeatsNote } from "./rap_billing_extras";
 import { JobSource } from "@/components/JobSource";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ABOUT,
   CONTACT,
@@ -52,6 +52,26 @@ export function EngineerDetail() {
   const [invOpen, setInvOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  // The More… menu closes on an outside click or Escape; Escape returns focus to its button.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMoreOpen(false);
+      moreBtn.current?.focus();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
   const [notice, setNotice] = useState("");
   if (!id || q.error)
     return (
@@ -152,6 +172,11 @@ export function EngineerDetail() {
           <p className="mt-1 text-sm text-slate-500">
             {[
               p.loc,
+              typeof p0.connection_count === "number"
+                ? p0.connection_count >= 500
+                  ? "500+ connections"
+                  : `${p0.connection_count} connection${p0.connection_count === 1 ? "" : "s"}`
+                : null,
               p.rate != null ? `$${p.rate}/hr` : null,
               trust.data?.review_count
                 ? `${trust.data.rating_avg.toFixed(1)}★ from ${trust.data.review_count} review${trust.data.review_count > 1 ? "s" : ""}`
@@ -175,8 +200,9 @@ export function EngineerDetail() {
               <Btn v="outline" icon="chat" onClick={message}>
                 Message
               </Btn>
-              <div className="rap-li-more">
+              <div className="rap-li-more" ref={moreRef}>
                 <button
+                  ref={moreBtn}
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={moreOpen}

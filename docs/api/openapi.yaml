@@ -20070,6 +20070,11 @@ components:
           type: array
           title: Matching Keywords
           default: []
+        connection_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Connection Count
         created_at:
           type: string
           format: date-time
@@ -20397,6 +20402,11 @@ components:
           - type: string
           - type: 'null'
           title: Full Name
+        connection_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Connection Count
         created_at:
           type: string
           format: date-time
