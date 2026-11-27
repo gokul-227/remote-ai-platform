@@ -402,10 +402,18 @@ async def list_company_jobs(
     company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
     if not company and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
-    query = select(JobPost).order_by(JobPost.posted_at.desc())
-    if company:
-        query = query.where(JobPost.company_id == company.id)
-    query = query.offset(skip).limit(limit)
+    if not company:
+        # An admin without an organisation has posted nothing; never fall back to every job.
+        return []
+    # Only roles the organisation posted here: imported feed listings can carry a matched
+    # company_id but are not the member's postings.
+    query = (
+        select(JobPost)
+        .where(JobPost.company_id == company.id, JobPost.source == "DIRECT")
+        .order_by(JobPost.posted_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
     result = await service.repo.db.execute(query)
     return [JobPostResponse.model_validate(job) for job in result.scalars().all()]
 
