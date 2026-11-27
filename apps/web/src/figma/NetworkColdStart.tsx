@@ -110,12 +110,12 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
       )}`
     : undefined;
   return (
-    <div style={{ background: "var(--rap-primary)" }} className="rounded-lg p-4">
-      <p className="font-black text-white">Invite people you work with</p>
-      <p className="mt-1 text-sm" style={{ color: "var(--rap-on-primary)" }}>
+    <div className="rap-panel rap-invite-card p-4">
+      <p className="font-bold text-slate-900">Invite people you work with</p>
+      <p className="mt-1 text-sm text-slate-500">
         Create a personal link. Anyone who joins with it sends you a connection request.
       </p>
-      <Btn v="gray" sm c="mt-3" onClick={create}>
+      <Btn v="outline" sm c="mt-3" onClick={create}>
         Create invite link
       </Btn>
       {link && (
@@ -124,10 +124,10 @@ export function InviteLink({ onNotice }: { onNotice: (m: string) => void }) {
             readOnly
             aria-label="Your invite link"
             value={link}
-            className="w-full rounded bg-surface px-2 py-1 text-xs"
+            className="w-full rounded border border-slate-300 bg-surface px-2 py-1 text-xs"
             onFocus={(e) => e.currentTarget.select()}
           />
-          <a href={mail} className="text-sm font-semibold text-white underline">
+          <a href={mail} className="text-sm font-semibold text-link hover:underline">
             Send it from your email app
           </a>
         </div>

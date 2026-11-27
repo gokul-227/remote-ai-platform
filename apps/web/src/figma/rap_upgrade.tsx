@@ -131,7 +131,7 @@ export function PremiumEntry({ where }: { where: string }) {
     <Link
       href="/upgrade"
       data-testid="try-premium"
-      className="text-sm font-semibold text-amber-800 underline"
+      className="rap-try-premium"
       onClick={() => track("upgrade_clicked", { source: where })}
     >
       Try Premium

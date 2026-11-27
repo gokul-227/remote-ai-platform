@@ -557,11 +557,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           <>
             <div className={cx("rap-section-head", home && !drawer && "sr-only")}>
               <span className="rap-area-icon">
-                <Ic n={catalog[section]?.icon ?? "layers"} s={20} />
+                <Ic n={r === "notifications" ? "bell" : (catalog[section]?.icon ?? "layers")} s={20} />
               </span>
               <div>
-                <h1>{section}</h1>
-                {catalog[section] && <p>{catalog[section].blurb}</p>}
+                <h1>{r === "notifications" ? "Notifications" : section}</h1>
+                {r !== "notifications" && catalog[section] && <p>{catalog[section].blurb}</p>}
               </div>
             </div>
             {user && !home && !drawer && RAIL_ACTION[section] && (
