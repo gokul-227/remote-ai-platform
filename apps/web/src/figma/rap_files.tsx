@@ -274,7 +274,7 @@ export function Files() {
   return (
     <div className="v2-page">
       <div className="grid min-w-0 gap-5 md:grid-cols-[230px_minmax(0,1fr)]">
-        <nav aria-label="Files navigation" className="space-y-4">
+        <nav aria-label="Files navigation" className="rap-files-nav space-y-4">
           <div className="space-y-1">
             {VIEWS.map((v) => (
               <NavButton view={view} go={go} key={v.key} k={v.key} label={v.label} icon={v.icon} />
@@ -385,7 +385,7 @@ export function Files() {
               </header>
               {!folder.length && view !== "trash" && (
                 <section aria-label="Create or upload files" className="rap-file-actions">
-                  <h2>Start something new</h2>
+                  <h2>Create new</h2>
                   <div>
                     {OFFICE_VIEWS.map((o) => (
                       <button key={o.key} onClick={() => go(o.key)}>
@@ -394,16 +394,15 @@ export function Files() {
                           New{" "}
                           {o.initial === "DOC" ? "document" : o.initial === "SHEET" ? "spreadsheet" : "presentation"}
                         </b>
-                        <span>Create and collaborate</span>
+                        <span>
+                          {o.initial === "DOC"
+                            ? "Blank document"
+                            : o.initial === "SHEET"
+                              ? "Blank workbook"
+                              : "Blank deck"}
+                        </span>
                       </button>
                     ))}
-                    {canCreateHere && (
-                      <button disabled={busy} onClick={() => fileInput.current?.click()}>
-                        <Ic n="upload" s={24} />
-                        <b>Upload a file</b>
-                        <span>Bring your existing work</span>
-                      </button>
-                    )}
                   </div>
                 </section>
               )}
@@ -419,7 +418,7 @@ export function Files() {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 whitespace-nowrap text-sm">
                   Filter by tag
                   <select className={inputCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
                     <option value="">All tags</option>
@@ -560,19 +559,15 @@ export function Files() {
                   <div className="v2-empty">
                     <Ic n="file" s={28} c="mx-auto" />
                     <h3>
-                      {q || tagFilter
-                        ? "No matching files"
-                        : view === "trash"
-                          ? "All clear"
-                          : "Keep your work in one place"}
+                      {q || tagFilter ? "No matching files" : view === "trash" ? "Trash is empty" : "No files yet"}
                     </h3>
                     <p>
                       {view === "trash"
-                        ? "Trash is empty. Items stay here for 30 days."
+                        ? "Deleted items stay here for 30 days."
                         : q || tagFilter
                           ? "Nothing matches the current filters."
                           : canCreateHere
-                            ? "No files here yet. Upload a file or create a folder."
+                            ? "Upload a file or create a folder to get started."
                             : "Nothing here yet."}
                     </p>
                     {q || tagFilter ? (

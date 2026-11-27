@@ -194,8 +194,8 @@ const sections: Record<string, string[][]> = Object.fromEntries(
 const RAIL_ACTION: Record<string, [route: string, label: string]> = {
   Jobs: ["postjob", "Post a job"],
   Network: ["groups", "Find a community"],
-  Messages: ["meetings", "Schedule a meeting"],
-  Workspace: ["projects", "Open project boards"],
+  Messages: ["meetings", "Schedule meeting"],
+  Workspace: ["projects", "New board"],
 };
 // Screens reached from inside another screen belong to that screen's section.
 const HOME_OF: Record<string, string> = {
@@ -555,7 +555,13 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         {home && !drawer && <ProfileCard go={go} name={me} />}
         {
           <>
-            <div className={cx("rap-section-head", home && !drawer && "sr-only")}>
+            {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
+            <div
+              className={cx(
+                "rap-section-head",
+                ((home && !drawer) || (section === "Messages" && !drawer)) && "sr-only",
+              )}
+            >
               <span className="rap-area-icon">
                 <Ic n={r === "notifications" ? "bell" : (catalog[section]?.icon ?? "layers")} s={20} />
               </span>

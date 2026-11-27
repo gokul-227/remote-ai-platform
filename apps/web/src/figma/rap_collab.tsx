@@ -138,8 +138,8 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       title={calls ? "Calls" : "Meetings"}
       sub={
         calls
-          ? "Start an audio or video call with your connections now, or rejoin a recent one."
-          : "Schedule and hold video calls with your connections and contract partners, right here."
+          ? "Audio and video calls with your connections."
+          : "Video meetings with your connections and contract partners."
       }
       action={
         <Btn icon={calls ? "video" : "plus"} onClick={() => setOpen(true)}>
@@ -148,31 +148,35 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       }
     >
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-      <div className="mb-3 flex gap-2">
-        <Btn v={library ? "line" : "primary"} onClick={() => setLibrary(false)}>
-          Agenda
-        </Btn>
-        <Btn v={library ? "primary" : "line"} onClick={() => setLibrary(true)}>
-          Recordings library
-        </Btn>
+      {/* One tab strip: agenda (upcoming / past) and recordings, Zoom-portal style. */}
+      <div role="tablist" aria-label={calls ? "Calls" : "Meetings"} className="rap-segmented mb-3">
+        {(
+          [
+            ["upcoming", "Upcoming"],
+            ["past", calls ? "Recent" : "Past"],
+            ["recordings", "Recordings"],
+          ] as const
+        ).map(([k, label]) => {
+          const on = k === "recordings" ? library : !library && past === (k === "past");
+          return (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                setLibrary(k === "recordings");
+                if (k !== "recordings") setPast(k === "past");
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       {library ? (
         <RecordingsLibrary meetings={rows} />
       ) : (
         <>
-          {/* Zoom-style tabs: upcoming agenda, or everything including previous meetings. */}
-          <div role="tablist" aria-label="Meetings" className="rap-segmented mb-4">
-            {(
-              [
-                [false, "Upcoming"],
-                [true, calls ? "Recent" : "Past"],
-              ] as const
-            ).map(([v, label]) => (
-              <button key={label} role="tab" aria-selected={past === v} onClick={() => setPast(v)}>
-                {label}
-              </button>
-            ))}
-          </div>
           {!!q.error && !q.data ? (
             <Failed retry={q.reload} />
           ) : q.loading && !q.data ? (
@@ -181,26 +185,13 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
             <Card>
               <Empty
                 icon={calls ? "video" : "calendar"}
-                title={calls ? "Your next conversation starts here" : "Make time to connect"}
+                title={calls ? "No recent calls" : past ? "No past meetings" : "No upcoming meetings"}
                 text={
                   calls
-                    ? "Start a call with a connection. Recent calls will appear here so you can pick up where you left off."
-                    : "Schedule a meeting with a connection or contract partner. Your upcoming agenda will appear here."
+                    ? "Calls you start or join appear here."
+                    : "Meetings you schedule or are invited to appear here."
                 }
               />
-              <div className="flex justify-center pb-4">
-                <Btn icon={calls ? "video" : "plus"} onClick={() => setOpen(true)}>
-                  {calls ? "Start a call" : "Schedule meeting"}
-                </Btn>
-              </div>
-              <div className="rap-channel-guide">
-                <h3>{calls ? "Ready when you are" : "Plan a productive meeting"}</h3>
-                <p>
-                  {calls
-                    ? "Choose audio or video, check your microphone and camera, then invite the people you want to talk with."
-                    : "Add an agenda, choose a time and invite participants. You can manage responses and join from your agenda."}
-                </p>
-              </div>
             </Card>
           ) : (
             <div className="grid gap-3">
@@ -972,9 +963,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
             <span className="rap-area-icon">
               <Ic n="spark" s={20} />
             </span>
-            <p>
-              Ask about your jobs, tasks, contracts or meetings. Pick a suggestion to start, then edit it if you like.
-            </p>
+            <p>Ask about your jobs, tasks, contracts or meetings, or start from a suggestion.</p>
             <ul className="rap-chat-chips" aria-label="Suggestions">
               {[
                 "Find React jobs",
@@ -1064,7 +1053,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask anything about your jobs, tasks, contracts or meetings…"
+            placeholder="Ask about jobs, tasks, contracts…"
           />
           <Btn icon="spark">Send</Btn>
         </form>
@@ -1123,13 +1112,12 @@ export function AssistantDock({ go }: { go: (r: string) => void }) {
           <AssistantChat go={go} compact />
         </div>
       )}
-      <button
-        className="rap-dock-bubble"
-        aria-label={open ? "Hide AI assistant" : "Chat with the AI assistant"}
-        onClick={() => setOpen(!open)}
-      >
-        <Ic n={open ? "x" : "spark"} s={26} />
-      </button>
+      {/* The sheet has its own close button, so the bubble steps aside instead of overlapping the composer. */}
+      {!open && (
+        <button className="rap-dock-bubble" aria-label="Chat with the AI assistant" onClick={() => setOpen(true)}>
+          <Ic n="spark" s={26} />
+        </button>
+      )}
     </div>
   );
 }
@@ -1555,25 +1543,19 @@ export function Channels() {
         </Btn>
       }
     >
-      <div className="rap-channel-layout">
+      <div className="rap-channel-layout rap-fill-pane">
         <nav aria-label="Channels" className="rap-channel-list">
           <div className="px-3 pb-2 pt-2">
-            <h2 className="mb-2 font-semibold">Your channels</h2>
             <input
               aria-label="Search channels"
-              placeholder="Find a channel"
+              placeholder="Search channels"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={inputCls}
+              className="rap-chan-search"
             />
           </div>
           {!!list.error && !list.data && <Failed retry={list.reload} />}
-          {list.data && rows.length === 0 && (
-            <div className="p-4 text-sm text-slate-500">
-              <h3 className="font-semibold">No channels yet</h3>
-              <p>Create a channel to keep project conversations, files and decisions together.</p>
-            </div>
-          )}
+          {list.data && rows.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">No channels yet.</p>}
           {rows
             .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
             .map((c) => (
@@ -1607,18 +1589,13 @@ export function Channels() {
           <Card>
             <Empty
               icon="chat"
-              title="Bring your team together"
-              text="Choose a channel to catch up on messages, or create a space for your next project."
+              title={rows.length ? "No channel selected" : "No channels yet"}
+              text={
+                rows.length
+                  ? "Choose a channel from the list to read and reply."
+                  : "Create a channel to keep project conversations, files and decisions together."
+              }
             />
-            <div className="flex justify-center pb-4">
-              <Btn icon="plus" onClick={() => setCreating(true)}>
-                Create channel
-              </Btn>
-            </div>
-            <div className="rap-channel-guide">
-              <h3>One space for every conversation</h3>
-              <p>Keep replies in threads, share files and search past decisions from your channel.</p>
-            </div>
           </Card>
         )}
       </div>
@@ -2297,7 +2274,6 @@ interface GhStatus {
 export function GithubConnect() {
   const q = useApi<GhStatus>("/github/status");
   const [err, setErr] = useState("");
-  const [find, setFind] = useState("");
   const result = typeof window !== "undefined" ? /github=([a-z]+)/.exec(window.location.hash)?.[1] : undefined;
   const connect = async (access: "public" | "private") => {
     try {
@@ -2311,21 +2287,6 @@ export function GithubConnect() {
   const s = q.data;
   return (
     <div className="rap-repository-settings">
-      <Card c="mb-4">
-        <h2>Find a connected service</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">Manage repository access for deliverables and reviews.</p>
-        <input
-          aria-label="Search connected services"
-          className={inputCls}
-          placeholder="Search connected services"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-        />
-      </Card>
-      <h2>Connected accounts</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Connect GitHub to pick commits for code deliverables and verify private repositories.
-      </p>
       {result === "connected" && (
         <p className="mt-3 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">GitHub connected.</p>
       )}
@@ -2334,13 +2295,7 @@ export function GithubConnect() {
           The GitHub connection didn’t finish ({result}). Try again.
         </p>
       )}
-      {find && !"github repositories commits code".includes(find.toLowerCase()) && (
-        <p className="mt-3 text-sm text-slate-500">No matching services. Try GitHub or repositories.</p>
-      )}
-      <div
-        hidden={!!find && !"github repositories commits code".includes(find.toLowerCase())}
-        className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4"
-      >
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4">
         <Ic n="code" s={22} />
         <div className="flex-1">
           <b>GitHub</b>
@@ -2357,10 +2312,10 @@ export function GithubConnect() {
         {s?.configured && !s.connected && (
           <>
             <Btn sm onClick={() => connect("public")}>
-              Connect (public repos)
+              Connect public repos
             </Btn>
             <Btn sm v="line" onClick={() => connect("private")}>
-              Connect incl. private
+              Include private repos
             </Btn>
           </>
         )}
@@ -2786,7 +2741,7 @@ export function Browser() {
   };
   const tool = "grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100 disabled:opacity-40";
   return (
-    <Page title="Web browser" sub="Open client demos, documentation and research without leaving the workspace.">
+    <Page title="Web browser" sub="Open client demos, documentation and research in a tab.">
       <div className="rap-browser overflow-hidden rounded-xl border border-slate-200 bg-surface">
         <div className={cx("rap-browser-body", vertical && "vertical")}>
           <div role="group" aria-label="Browser tabs" className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}>
@@ -2980,8 +2935,8 @@ export function Browser() {
                     ) : (
                       <Empty
                         icon="globe"
-                        title="Start browsing"
-                        text="Enter a public HTTPS address. The preview respects each site’s embedding rules. For sign-in or a site that blocks embedding, open it in a new tab."
+                        title="New tab"
+                        text="Enter a public HTTPS address. Sites that require sign-in or block embedding open in a separate browser tab."
                       />
                     )}
                   </div>
