@@ -34,14 +34,14 @@ export const MAIN_SECTIONS: [string, string][] = [
 /** Header for public, crawlable pages: brand, the main sections, sign-in. */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
-    <header className="rap-pub-top">
+    <header className="rap-pub-top" data-home={home || undefined}>
       <nav
         aria-label="Main navigation"
         className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3"
       >
-        <BrandLockup size={home ? 40 : 36} />
-        <ul className="order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm font-semibold sm:order-none sm:w-auto">
-          {(home ? [MAIN_SECTIONS[0], MAIN_SECTIONS[3]] : MAIN_SECTIONS).map(([label, href]) => (
+        <BrandLockup size={32} />
+        <ul className="rap-pub-sections order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm font-semibold sm:order-none sm:w-auto">
+          {MAIN_SECTIONS.map(([label, href]) => (
             <li key={href}>
               <Link href={href} className={`text-navy hover:text-brand hover:underline ${focus}`}>
                 {label}
@@ -49,7 +49,7 @@ export function SiteNav({ home = false }: { home?: boolean }) {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-4 text-sm font-semibold">
+        <div className="rap-pub-auth flex items-center gap-4 text-sm font-semibold">
           {/* Native hash navigation notifies AppEntry; Next Link pushState does not emit hashchange. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/#register" className={`rap-pub-join ${focus}`}>
@@ -229,7 +229,7 @@ export function PublicFrame({ children, wide }: { children: ReactNode; wide?: bo
         Skip to content
       </a>
       <PublicHeader />
-      <main id="main" className={`mx-auto ${wide ? "max-w-6xl" : "max-w-4xl"} px-4 py-8`}>
+      <main id="main" className={`rap-pub-main mx-auto ${wide ? "max-w-6xl" : "max-w-4xl"} px-4 py-8`}>
         {children}
       </main>
       <PublicFooter />
