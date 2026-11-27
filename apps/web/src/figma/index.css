@@ -5576,3 +5576,42 @@ button.rap-rail-row:hover {
     padding-bottom: 6px;
   }
 }
+
+/* refine: admin-public. Public pages at phone width: one header row plus one scrolling
+   section row, and edge-to-edge page cards (spec §2.1 mobile). */
+@media (max-width: 639px) {
+  .rap-pub-sections {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    padding-bottom: 2px;
+  }
+  .rap-pub-sections::-webkit-scrollbar {
+    display: none;
+  }
+  .rap-pub-auth {
+    gap: var(--rap-space-2);
+  }
+  .rap-pub-auth .rap-pub-join,
+  .rap-pub-auth .rap-pub-signin {
+    min-height: 36px;
+    padding: 0 var(--rap-space-3);
+  }
+  .rap-pub-main {
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: var(--rap-space-2);
+  }
+  .rap-pub-main > :not(article):not(section),
+  .rap-pub-main > section:not(.rounded-xl) {
+    margin-left: var(--rap-space-4);
+    margin-right: var(--rap-space-4);
+  }
+  .rap-pub-main > article,
+  .rap-pub-main > section.rounded-xl {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+}
