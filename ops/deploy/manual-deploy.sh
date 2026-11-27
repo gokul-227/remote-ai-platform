@@ -22,6 +22,18 @@ BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
 DSN="${WEB_SENTRY_DSN:-$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)}"
+# A logged-out infisical CLI prints its login prompt on stdout, which once got baked into the
+# bundle as the DSN. Accept only a real browser DSN; otherwise read the web project's public
+# key from GlitchTip on the VM (the source of truth); otherwise build without error reporting.
+DSN_RE='^https://[0-9a-f]{32}@errors\.remoteaiplatform\.com/[0-9]+$'
+if ! [[ "$DSN" =~ $DSN_RE ]]; then
+  GT_KEY=$(ssh -i "$KEY" -o ConnectTimeout=15 "$TARGET" \
+    "sudo docker exec rap-ops-glitchtip-postgres-1 psql -U glitchtip -d glitchtip -At -c \"select replace(k.public_key::text,'-','') from projects_projectkey k join projects_project p on p.id=k.project_id where p.slug='web' order by k.id limit 1\"" 2>/dev/null || true)
+  GT_ID=$(ssh -i "$KEY" -o ConnectTimeout=15 "$TARGET" \
+    "sudo docker exec rap-ops-glitchtip-postgres-1 psql -U glitchtip -d glitchtip -At -c \"select id from projects_project where slug='web'\"" 2>/dev/null || true)
+  DSN="https://$GT_KEY@errors.remoteaiplatform.com/$GT_ID"
+  [[ "$DSN" =~ $DSN_RE ]] || { echo "warning: no valid browser DSN; building without error reporting" >&2; DSN=""; }
+fi
 args=(--platform linux/arm64
   --build-arg "GIT_SHA=$SHA" --build-arg NEXT_PUBLIC_DEPLOY_ENV=production
   --build-arg "NEXT_PUBLIC_AUTH_PROVIDER=${AUTH_PROVIDER:-workos}"
