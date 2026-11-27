@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyBilling } from "./rap_billing";
-import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName } from "./live";
+import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName, splitRunInHeadings } from "./live";
 import {
   Ic,
   Av,
@@ -25,6 +25,16 @@ import {
 
 const GR = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
+/** Two-line card preview: skip a leading heading ("About Acme") so the snippet starts with prose. */
+export function cardSnippet(text: string, company?: string): string {
+  const lines = splitRunInHeadings(text, company)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length > 1 && lines[0].length <= 60 && !/[.!?]$/.test(lines[0])) lines.shift();
+  return lines.join(" ");
+}
+
 export function Work() {
   // Live: contract / freelance roles from /jobs, real saved jobs, proposals submitted as applications.
   const { user } = useAuth();
@@ -64,9 +74,9 @@ export function Work() {
       ...f,
       id: j.id,
       tm: `Posted ${f.post}`,
-      kind: [f.type, f.pay].filter(Boolean).join(" - "),
+      kind: [f.type, f.pay].filter(Boolean).join(" · "),
       est: j.timeline ? `Est. time: ${j.timeline}` : "",
-      d: j.description || "",
+      d: cardSnippet(j.description || "", f.co),
       sk: f.tags,
       co: f.co,
       raw: j,
