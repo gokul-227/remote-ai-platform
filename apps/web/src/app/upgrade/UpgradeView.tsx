@@ -61,11 +61,11 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
           <thead>
             <tr className="border-b border-slate-200">
               <th scope="col" className="p-3" />
-              <th scope="col" className="p-3">
+              <th scope="col" className="p-3 align-top">
                 <span className="block text-lg">Free</span>
                 <span className="font-bold">€0</span>
               </th>
-              <th scope="col" className="p-3" data-testid="col-premium">
+              <th scope="col" className="p-3 align-top" data-testid="col-premium">
                 <span className="block text-lg">Premium</span>
                 <span className="font-bold">{price(premium)}</span>
                 {yearly && <span className="block text-xs text-slate-500">or {priceLabel(yearly)}</span>}
@@ -73,7 +73,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
                   <span className="block text-xs text-slate-500">{premium.trial_days}-day free trial</span>
                 ) : null}
               </th>
-              <th scope="col" className="p-3" data-testid="col-hire">
+              <th scope="col" className="p-3 align-top" data-testid="col-hire">
                 <span className="block text-lg">Hire</span>
                 <span className="font-bold">{price(hire)}</span>
               </th>
@@ -97,7 +97,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
                   href="/#register"
                   event="cta_clicked"
                   properties={{ source: "upgrade_page", cta: "signup" }}
-                  className="text-sm font-semibold text-link underline"
+                  className="inline-flex h-9 items-center rounded-md border border-brand px-4 text-[15px] font-semibold text-link hover:bg-brand-soft"
                 >
                   Join free
                 </TrackedLink>

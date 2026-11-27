@@ -1050,43 +1050,15 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title="Settings" sub="Manage your account and how your profile appears">
-      <Card c="mb-4">
-        <h2>Find the setting you need</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">
-          Your account, preferences and connected services, in one place.
-        </p>
-        <input
-          aria-label="Search settings"
-          placeholder="Search settings"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-          className="mb-2 h-9 w-full rounded-full bg-slate-100 px-3 text-sm"
-        />
-        <div className="rap-setting-tiles">
-          {["Account", "Privacy", "Notifications", "Appearance"].map((t) => (
-            <button
-              key={t}
-              aria-pressed={tab === t}
-              onClick={() => {
-                setTab(t);
-                setNotice("");
-              }}
-            >
-              <span className="rap-fb-chip" aria-hidden>
-                <Ic n={SETTINGS_META[t][0]} s={18} />
-              </span>
-              <span>
-                {t}
-                <small className="rap-fb-desc">{SETTINGS_META[t][1]}</small>
-              </span>
-              <Ic n="right" s={16} />
-            </button>
-          ))}
-        </div>
-      </Card>
       <div className="rap-fb-settings grid gap-5 md:grid-cols-[260px_1fr]">
         <nav aria-label="Settings categories" className="rap-fb-nav">
-          <h2 className="mb-2 px-3 text-sm font-semibold text-slate-500">Your settings</h2>
+          <input
+            aria-label="Search settings"
+            placeholder="Search settings"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            className="mb-3 h-9 w-full rounded-full bg-slate-100 px-3 text-[15px]"
+          />
           {find.trim() &&
             !Object.entries(SETTINGS_KEYWORDS).some(([label, words]) =>
               `${label} ${words}`.toLowerCase().includes(find.trim().toLowerCase()),
