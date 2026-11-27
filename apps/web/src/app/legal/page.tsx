@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PublicFrame>
-      <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-10">
-        <h1 className="text-3xl font-bold">Legal</h1>
+      <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-8">
+        <h1 className="text-2xl font-bold">Legal</h1>
         <p className="mt-2 text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
         <p className="mt-4 text-sm leading-relaxed text-slate-700">
           The policies that apply when you use Remote AI Platform. Questions about any of them:{" "}

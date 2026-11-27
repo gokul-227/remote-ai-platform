@@ -49,7 +49,7 @@ export default async function SiteMapPage() {
   return (
     <PublicFrame wide>
       <Breadcrumbs trail={trail} />
-      <h1 className="mt-3 text-3xl font-bold text-navy">Site map</h1>
+      <h1 className="mt-3 text-2xl font-bold text-navy">Site map</h1>
       <p className="mt-2 text-slate-600">
         Every public section of the site. Job pages are linked from the category, location and employer pages.
       </p>
