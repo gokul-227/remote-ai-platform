@@ -430,7 +430,14 @@ export function People({
         />
         <button className="btn">Search</button>
       </form>
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No users match"
+        emptyHint="Try a different name or email address."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -456,7 +463,7 @@ export function People({
                   </td>
                   <td>
                     <select
-                      className="input"
+                      className="input input-compact"
                       disabled={!writable || u.id === meId}
                       value={u.role === "ADMIN" ? "ADMIN" : "ENGINEER"}
                       aria-label={`Role for ${u.email}`}
@@ -646,6 +653,26 @@ interface AuditRow {
   created_at: string;
 }
 
+/** Account role in plain words: ENGINEER and COMPANY are both a member account, ADMIN is staff. */
+const roleWord = (r: unknown) =>
+  r === "ADMIN" ? "Staff" : r === "ENGINEER" || r === "COMPANY" ? "Member" : human(String(r));
+
+/** Audit payload: a plain-words summary of role changes, with the raw JSON one click away. */
+export function AuditPayload({ payload }: { payload: Record<string, unknown> }) {
+  const raw = JSON.stringify(payload);
+  const { old_role: from, new_role: to } = payload ?? {};
+  if (from == null && to == null) return <pre>{raw}</pre>;
+  return (
+    <details className="audit-payload" title={raw}>
+      <summary>
+        Role: {from != null ? `${roleWord(from)} → ` : ""}
+        {to != null ? roleWord(to) : "—"}
+      </summary>
+      <pre>{raw}</pre>
+    </details>
+  );
+}
+
 export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; title?: string }) {
   const [action, setAction] = useState("");
   const [page, setPage] = useState(0);
@@ -703,7 +730,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                     {e.resource_type} <span className="muted">{e.resource_id}</span>
                   </td>
                   <td>
-                    <pre>{JSON.stringify(e.payload)}</pre>
+                    <AuditPayload payload={e.payload} />
                   </td>
                 </tr>
               ))}
@@ -834,7 +861,14 @@ export function JobSources() {
   >("/admin/sync-logs");
   return (
     <Section title="Job sources">
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No job sources configured"
+        emptyHint="Import sources appear here with their schedule and last run."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -975,7 +1009,14 @@ export function Jobs({ writable }: { writable: boolean }) {
         />
         <button className="btn">Search</button>
       </form>
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No job listings match"
+        emptyHint="Change the search or status filter. Imported jobs appear here after each source run."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -1064,7 +1105,14 @@ export function Verifications({ writable }: { writable: boolean }) {
   const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
   return (
     <Section title="Identity verification">
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No verification requests"
+        emptyHint="Identity checks members submit wait here for review."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -1145,7 +1193,14 @@ export function Organisations() {
     >("/companies/public?limit=100");
   return (
     <Section title="Company directory">
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No companies yet"
+        emptyHint="Company pages appear here once members create them."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -1208,7 +1263,14 @@ export function Contracts() {
         </select>
       }
     >
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No contracts in this view"
+        emptyHint="Contracts appear here once members draft one. Pick All to see every status."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -1278,7 +1340,14 @@ export function AssistantActivity() {
       <p className="muted">
         Actions the AI assistant proposed and members confirmed. Arguments are hidden: they can contain private content.
       </p>
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No assistant actions yet"
+        emptyHint="Actions the AI assistant proposes and members confirm are listed here."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
@@ -1392,7 +1461,14 @@ export function Announcements({ writable }: { writable: boolean }) {
         </div>
         {err && <p className="error">{err}</p>}
       </div>
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyTitle="No announcements yet"
+        emptyHint="Banners you publish to members are listed here with their schedule."
+      />
       {!!q.data?.length && (
         <div className="card">
           <table>
