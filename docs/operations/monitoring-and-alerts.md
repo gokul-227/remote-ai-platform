@@ -91,3 +91,13 @@ webhooks, collaborators or Actions secrets, a repo made public, Actions re-enabl
 INFO for every push and branch create/delete. A GitHub outage of over an hour is reported once.
 Renew the token before it expires (GitHub → Settings → Developer settings → Fine-grained tokens,
 "rap-security-watch (read-only)") and replace the value in `/opt/rap/github-watch.env`.
+
+## VM security watch (added 2026-11-28)
+
+`ops/vm/security-watch.py` (env `/opt/rap/github-watch.env`):
+- `rap-security-ssh.timer` (every 5 min): Slack #security on SSH logins from outside the home ranges
+  (`TRUSTED_SSH_PREFIXES`, default `79.222.`), 50+ failed logins from one address, and any change to
+  `authorized_keys`, `/etc/passwd`, sudoers or `sshd_config`.
+- `rap-security-weekly.timer` (Mondays 08:00 Berlin): failed/successful SSH logins, open Dependabot alerts,
+  watch-token expiry, last backup, disk, TLS certificate days left, pending OS security updates.
+Uptime Kuma already checks web/API/admin every 60 s with certificate-expiry alerts to #alerts-critical.
