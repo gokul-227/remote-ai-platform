@@ -31,6 +31,7 @@ import {
   isMember,
   uniqueSkills,
   displayName,
+  splitRunInHeadings,
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
@@ -42,9 +43,9 @@ const LINK = "var(--rap-primary-text)";
  * repeated as its own first line or as the whole description. Display only;
  * the stored text is untouched.
  */
-export function jobDescription(text: string | null | undefined, jobTitle: string): string {
+export function jobDescription(text: string | null | undefined, jobTitle: string, company?: string): string {
   const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
-  const lines = String(text ?? "")
+  const lines = splitRunInHeadings(String(text ?? ""), company)
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((l) => l.replace(/^\s*[•*–·]\s+/, "- ").trimEnd());
@@ -467,7 +468,10 @@ export function Jobs() {
             )}
             <div className="rap-job-about">
               <h3>About the job</h3>
-              <RichText c="mt-2" text={jobDescription(sel.raw.description, sel.t) || "No description provided."} />
+              <RichText
+                c="mt-2"
+                text={jobDescription(sel.raw.description, sel.t, sel.co) || "No description provided."}
+              />
               {sel.tags.length > 0 && (
                 <>
                   <h4>Skills</h4>
