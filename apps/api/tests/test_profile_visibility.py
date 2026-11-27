@@ -210,3 +210,23 @@ async def test_candidate_search_considers_more_than_the_first_30_profiles(client
     resp = await client.get(f"/api/v1/matching/candidates/{job.id}", headers=company)
     assert resp.status_code == 200
     assert resp.json()[0]["engineer"]["full_name"] == "Pool 39"
+
+
+@pytest.mark.asyncio
+async def test_profile_reports_accepted_connection_count(client: AsyncClient, db: AsyncSession):
+    from app.domains.network.models import Connection
+
+    owner, user_id, profile_id = await _engineer(client, is_public=True)
+    _, a = await _register(client, "ENGINEER")
+    _, b = await _register(client, "COMPANY")
+    _, c = await _register(client, "ENGINEER")
+    me = uuid.UUID(user_id)
+    db.add(Connection(sender_id=me, receiver_id=uuid.UUID(a), status="ACCEPTED"))
+    db.add(Connection(sender_id=uuid.UUID(b), receiver_id=me, status="ACCEPTED"))
+    db.add(Connection(sender_id=uuid.UUID(c), receiver_id=me, status="PENDING"))
+    await db.commit()
+
+    public = (await client.get(f"/api/v1/engineers/{profile_id}")).json()
+    assert public["connection_count"] == 2
+    mine = (await client.get(f"/api/v1/engineers/{profile_id}", headers=owner)).json()
+    assert mine["connection_count"] == 2

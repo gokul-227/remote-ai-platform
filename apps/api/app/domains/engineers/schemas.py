@@ -135,6 +135,8 @@ class EngineerProfileResponse(EngineerProfileBase):
     profile_score: float | None = None
     missing_skills: list[str] = []
     matching_keywords: list[str] = []
+    # Accepted connections; set only by GET /engineers/{id}.
+    connection_count: int | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -156,6 +158,8 @@ class EngineerPublicProfileResponse(EngineerProfileBase):
     user_id: uuid.UUID
     full_name: str | None = None
     desired_salary_min: float | None = Field(default=None, exclude=True)
+    # Accepted connections; set only by GET /engineers/{id}.
+    connection_count: int | None = None
     created_at: datetime
     updated_at: datetime
 
