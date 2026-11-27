@@ -438,7 +438,7 @@ export function Jobs() {
                             <span>{l}</span>
                             <span>{Math.round(Number(v))}%</span>
                           </div>
-                          <Bar v={Number(v)} c="bg-accent" />
+                          <Bar v={Number(v)} c="bg-brand" />
                         </div>
                       ))}
                     </div>
@@ -1526,8 +1526,8 @@ export function PreferenceBar() {
     }
   };
   return (
-    <div className="border-b border-slate-200 bg-surface">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-4 py-2 text-sm">
+    <div className="rap-pref-bar">
+      <div className="rap-pref-bar-row">
         <Ic n="settings" s={16} c="text-slate-500" />
         <span className="text-slate-700">{summary.data?.summary ?? "Jobs based on your preferences"}</span>
         <button type="button" className="font-semibold text-link" onClick={edit}>
