@@ -24,16 +24,18 @@ async def get_matching_service(db: AsyncSession = Depends(get_db)) -> MatchingSe
     return MatchingService(db)
 
 
-# Compared case- and separator-insensitively: posted jobs store FREELANCE/PART_TIME,
-# imported ones may store freelance/part-time.
-FREELANCE_TYPES = ("FREELANCE", "CONTRACT", "PART_TIME", "TEMPORARY")
+# Freelance work is contract/freelance/gig roles only. Part-time and fixed-term
+# (normalised to "temporary") are employment and show only under Jobs.
+# Compared case- and separator-insensitively: posted jobs store FREELANCE/CONTRACT,
+# imported ones may store freelance/contract.
+FREELANCE_TYPES = ("FREELANCE", "CONTRACT")
 
 
 @router.get("/recommendations", response_model=list[JobMatchResponse])
 async def get_my_job_recommendations(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
-    kind: Literal["all", "freelance"] = Query("all", description="'freelance' = contract/freelance/part-time work"),
+    kind: Literal["all", "freelance"] = Query("all", description="'freelance' = contract/freelance/gig work only"),
     current_user: User = Depends(get_current_user),
     service: MatchingService = Depends(get_matching_service),
 ) -> list[JobMatchResponse]:
