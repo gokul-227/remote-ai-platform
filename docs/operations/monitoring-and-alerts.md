@@ -81,3 +81,13 @@ them through an SSH tunnel; admin passwords are `GLITCHTIP_ADMIN_PASSWORD` and
    through Caddy.
 2. Dedup and rate limits are per process; a restart can repeat an alert once.
 3. Audit-driven alerts fire on flush; a request that later rolls back can alert on a change that did not persist.
+
+## GitHub repository watch (added 2026-11-27)
+
+`ops/vm/github-watch.py` runs every 5 minutes on the VM (`rap-github-watch.timer`) with a fine-grained,
+read-only GitHub token (`/opt/rap/github-watch.env`, root-only, expires every 90 days). It posts to Slack
+#security: HIGH alerts for workflow-file changes, known attack file/branch/commit patterns, new deploy keys,
+webhooks, collaborators or Actions secrets, a repo made public, Actions re-enabled, new or vanished repos;
+INFO for every push and branch create/delete. A GitHub outage of over an hour is reported once.
+Renew the token before it expires (GitHub → Settings → Developer settings → Fine-grained tokens,
+"rap-security-watch (read-only)") and replace the value in `/opt/rap/github-watch.env`.
