@@ -121,7 +121,14 @@ export function Backups() {
   const q = useLoad<{ summary: Backup; runs: Run[] }>("/admin/backups");
   return (
     <Section title="Backups & restores">
-      <State loading={q.loading && !q.data} error={q.error} empty={q.data?.runs.length === 0} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.runs.length === 0}
+        retry={q.reload}
+        emptyTitle="No backup runs recorded"
+        emptyHint="Nightly backup and restore-test runs are listed here once they report in."
+      />
       {q.data && <BackupSummary b={q.data.summary} />}
       {!!q.data?.runs.length && (
         <div className="card">

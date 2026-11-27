@@ -275,6 +275,8 @@ export function Background({ writable }: { writable: boolean }) {
         loading={dead.loading && !dead.data}
         error={dead.error}
         empty={dead.data?.length === 0}
+        emptyTitle="No dead letters"
+        emptyHint="Tasks that fail every retry land here for a manual retry or discard."
         retry={dead.reload}
       />
       {!!dead.data?.length && (
@@ -344,6 +346,8 @@ export function Background({ writable }: { writable: boolean }) {
         loading={runs.loading && !runs.data}
         error={runs.error}
         empty={runs.data?.length === 0}
+        emptyTitle="No runs recorded yet"
+        emptyHint="Each scheduled or manual background run is logged here."
         retry={runs.reload}
       />
       {!!runs.data?.length && (
