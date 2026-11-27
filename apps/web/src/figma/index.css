@@ -5678,5 +5678,109 @@ button.rap-rail-row:hover {
     border-radius: 0;
     border-left: 0;
     border-right: 0;
+/* refine: messages-workspace */
+/* Chats and Channels fill the viewport below the 56px top bar like Messenger/Slack, no dead band underneath. */
+.rap-fill-pane {
+  height: calc(100dvh - 56px - 40px);
+  min-height: 480px;
+}
+.rap-channel-layout.rap-fill-pane {
+  align-items: stretch;
+}
+.rap-channel-layout.rap-fill-pane > .rap-channel-list {
+  overflow-y: auto;
+}
+.rap-channel-layout.rap-fill-pane > :not(.rap-channel-list) {
+  min-height: 0;
+  overflow: auto;
+}
+/* Channel search uses the same pill search as the Chats list. */
+.rap-chan-search {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--rap-surface-2);
+  color: var(--rap-text);
+  font-size: 15px;
+}
+.rap-chan-search:focus-visible {
+  outline: 2px solid var(--rap-blue);
+  outline-offset: 1px;
+}
+/* Quick-create tiles stretch across the row instead of leaving empty columns. */
+.rap-ws-create {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+@media (max-width: 760px) {
+  .rap-fill-pane {
+    height: auto;
+    min-height: 0;
+  }
+  /* Top bar, 62px fixed bottom nav (.rap-mobile) and 12px top/bottom breathing room. */
+  .rap-msgr.rap-fill-pane {
+    height: calc(100dvh - var(--rap-topbar) - 62px - 24px);
+  }
+  .rap-ws-create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* refine: messages-workspace (pass 2) */
+/* Assistant sheet: composer pinned to the bottom like Copilot/Messenger, suggestions as a left-aligned list. */
+.rap-dock-panel > :last-child {
+  display: flex;
+  flex-direction: column;
+}
+.rap-dock-panel .rap-chat-composer {
+  margin-top: auto;
+}
+.rap-dock-panel .rap-chat-intro {
+  justify-items: start;
+  text-align: left;
+}
+.rap-dock-panel .rap-chat-chips {
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* In-app browser fills the remaining viewport height. */
+.v2-page > .rap-browser {
+  min-height: calc(100dvh - var(--rap-topbar) - 170px);
+}
+.v2-page > .rap-browser > .rap-browser-body {
+  flex: 1;
+}
+/* Office start: the Create new strip hugs its tiles instead of spanning an empty row. */
+.rap-office-home .rap-start-tiles-row {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+.rap-office-home .rap-start-tiles-row > .rap-start-tile {
+  width: 150px;
+}
+/* Files on phones: folder navigation becomes one horizontal strip, like Drive/OneDrive, so files show first. */
+@media (max-width: 767px) {
+  .rap-files-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .rap-files-nav > * {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+    margin: 0 !important;
+  }
+  .rap-files-nav p,
+  .rap-files-nav > :last-child:not(:has(button)) {
+    display: none;
+  }
+  .rap-files-nav button {
+    white-space: nowrap;
+    width: auto;
   }
 }
