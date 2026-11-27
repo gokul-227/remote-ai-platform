@@ -157,7 +157,7 @@ export function Work() {
             Contract and freelance roles
             {eng && tab === "Best matches" ? ", ordered by how well they match your profile" : ""}.
           </p>
-          {loading && <p className="rap-work-hint">Loading…</p>}
+          {loading && list.length === 0 && <p className="rap-work-hint">Loading…</p>}
           {list.map((w) => (
             <article key={w.id} onClick={() => setSel(w)} className="rap-work-card">
               <div className="rap-work-card-top">
