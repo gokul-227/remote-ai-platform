@@ -87,10 +87,12 @@ export default async function JobPage({ params }: Props) {
                 job.company_name
               )}
             </p>
-            <h1 className="mt-1 text-3xl font-bold text-navy">{job.title}</h1>
+            <h1 className="mt-1 text-2xl font-bold text-navy sm:text-3xl">{job.title}</h1>
             <p className="mt-1 text-slate-600">
               {where}
-              {job.posted_at ? ` · posted ${new Date(job.posted_at).toISOString().slice(0, 10)}` : ""}
+              {job.posted_at
+                ? ` · posted ${new Date(job.posted_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`
+                : ""}
               {job.company_id ? "" : " · listed from another job board"}
             </p>
             {job.expired_at && (
