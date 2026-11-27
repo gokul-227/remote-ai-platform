@@ -5,7 +5,7 @@ API Router for Engineer Profile domain.
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -26,6 +26,7 @@ from app.domains.engineers.schemas import (
 )
 from app.domains.engineers.service import EngineerService
 from app.domains.jobs.models import JobPost
+from app.domains.network.models import Connection
 
 router = APIRouter(prefix="/engineers", tags=["Engineer Profiles"])
 
@@ -171,14 +172,29 @@ async def get_engineer_by_id(
         current_user.id == profile.user_id or current_user.role == UserRole.ADMIN
     )
     if is_owner_or_admin:
-        return service.to_response(profile)
+        return service.to_response(profile).model_copy(
+            update={"connection_count": await _connection_count(db, profile.user_id)}
+        )
     # A hidden profile answers 404 (not 403) so its existence isn't revealed,
     # except to a company the engineer chose to apply to.
     if not profile.is_public and not (
         current_user is not None and await _engineer_applied_to_company(db, profile.user_id, current_user.id)
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
-    return EngineerPublicProfileResponse.model_validate(profile)
+    return EngineerPublicProfileResponse.model_validate(profile).model_copy(
+        update={"connection_count": await _connection_count(db, profile.user_id)}
+    )
+
+
+async def _connection_count(db: AsyncSession, user_id: uuid.UUID) -> int:
+    """Accepted connections in either direction, in one COUNT query."""
+    count = await db.scalar(
+        select(func.count(Connection.id)).where(
+            Connection.status == "ACCEPTED",
+            or_(Connection.sender_id == user_id, Connection.receiver_id == user_id),
+        )
+    )
+    return int(count or 0)
 
 
 async def _engineer_applied_to_company(
