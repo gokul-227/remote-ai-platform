@@ -107,8 +107,8 @@ export function Background({ writable }: { writable: boolean }) {
         <>
           {overview.data.dispatch_disabled && (
             <p role="alert" className="card">
-              Dispatch is disabled on this API (TASKS_DISPATCH_DISABLED): runs are recorded but never sent to the
-              broker.
+              Background dispatch is turned off on this API: runs are recorded but never sent to the broker.{" "}
+              <span className="setting-hint">Setting: TASKS_DISPATCH_DISABLED</span>
             </p>
           )}
           <div className="grid">

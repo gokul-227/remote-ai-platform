@@ -1358,3 +1358,76 @@ dl.facts dd {
     transition: none;
   }
 }
+
+/* refine: admin-public. Enterprise pass: one brand blue for every module (no rainbow accents),
+   8px button radius per the spec, and a legible sign-in card in dark mode. */
+:root,
+:root[data-theme="dark"] {
+  --accent-indigo: var(--accent-blue);
+  --accent-red: var(--accent-blue);
+  --accent-teal: var(--accent-blue);
+  --accent-violet: var(--accent-blue);
+  --accent-green: var(--accent-blue);
+  --accent-orange: var(--accent-blue);
+  --accent-pink: var(--accent-blue);
+  --accent-slate: var(--accent-blue);
+  --accent-amber: var(--accent-blue);
+}
+.btn {
+  border-radius: 8px;
+}
+.signin-card {
+  max-width: 396px;
+  margin: 72px auto;
+  padding: 20px 16px;
+}
+.signin-card h2 {
+  margin: 16px 0 4px;
+  font-size: 20px;
+}
+.signin-card .btn.primary {
+  width: 100%;
+  height: 40px;
+  font-size: 15px;
+}
+.signin-logo {
+  display: block;
+}
+:root[data-theme="dark"] .signin-logo {
+  background: var(--rap-white);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+@media (max-width: 480px) {
+  .signin-card {
+    margin: 16px;
+  }
+}
+/* refine: admin-public. Server setting named under a plain-language message. */
+.setting-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+/* refine: admin-public. Compact empty states and module tables at phone width. */
+.empty-state {
+  padding: 24px 16px;
+}
+.empty-state h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.empty-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+@media (max-width: 640px) {
+  th,
+  td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

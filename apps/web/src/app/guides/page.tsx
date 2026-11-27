@@ -24,7 +24,7 @@ export default function GuidesIndex() {
   return (
     <PublicFrame>
       <Breadcrumbs trail={trail} />
-      <h1 className="mt-3 text-3xl font-bold text-navy">Remote work guides</h1>
+      <h1 className="mt-3 text-2xl font-bold text-navy">Remote work guides</h1>
       <p className="mt-2 text-slate-600">
         Written by the Remote AI Platform team. Figures come from the live job listings on this site.
       </p>
