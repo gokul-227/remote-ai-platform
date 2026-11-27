@@ -45,8 +45,8 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
   const hire = find(catalog, "hire");
   const price = (i?: CatalogItem) => (i ? priceLabel(i) : "—");
   return (
-    <article className="rounded-xl border border-slate-200 bg-surface p-6 sm:p-10">
-      <h1 className="text-3xl font-bold">Compare plans</h1>
+    <article className="rounded-xl border border-slate-200 bg-surface p-4 sm:p-8">
+      <h1 className="text-2xl font-bold">Compare plans</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
         Free covers searching, your profile and a weekly allowance of applications. Premium is for job seekers who want
         more; Hire is for teams hiring.

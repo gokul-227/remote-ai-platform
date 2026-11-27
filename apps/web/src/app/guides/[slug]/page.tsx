@@ -257,7 +257,7 @@ export default async function GuidePage({ params }: Props) {
     <PublicFrame>
       <Breadcrumbs trail={trail} />
       <article className="mt-4 rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <h1 className="text-3xl font-bold text-navy">{guide.title}</h1>
+        <h1 className="text-2xl font-bold text-navy">{guide.title}</h1>
         <p className="mt-2 text-sm text-slate-600">
           By the Remote AI Platform team · updated {guide.updated} · figures from live listings, refreshed hourly
         </p>

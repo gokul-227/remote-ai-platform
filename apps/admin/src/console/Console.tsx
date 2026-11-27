@@ -578,8 +578,7 @@ function SignIn() {
   };
   return (
     <form
-      style={{ maxWidth: 380, margin: "80px auto" }}
-      className="card"
+      className="card signin-card"
       aria-busy={busy}
       onSubmit={async (event) => {
         event.preventDefault();
@@ -595,7 +594,7 @@ function SignIn() {
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" style={{ display: "block" }} />
+      <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
       <h2>Staff sign in</h2>
       <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
       <label>
