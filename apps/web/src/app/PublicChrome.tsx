@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Brand";
 import { OPERATOR } from "@/figma/legal_content";
 import type { ReactNode } from "react";
+import { PubAuth } from "./PubAuth";
 
 const LEGAL_EXTRA: [string, string][] = [
   ["/employer-terms", "Employer terms"],
@@ -49,17 +50,7 @@ export function SiteNav({ home = false }: { home?: boolean }) {
             </li>
           ))}
         </ul>
-        <div className="rap-pub-auth flex items-center gap-4 text-sm font-semibold">
-          {/* Native hash navigation notifies AppEntry; Next Link pushState does not emit hashchange. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#register" className={`rap-pub-join ${focus}`}>
-            Join now
-          </a>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#login" className={`rap-pub-signin ${focus}`}>
-            Sign in
-          </a>
-        </div>
+        <PubAuth />
       </nav>
     </header>
   );
@@ -259,10 +250,15 @@ export function Breadcrumbs({ trail }: { trail: [string, string][] }) {
     <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
       <ol className="flex flex-wrap items-center gap-1">
         {trail.map(([name, href], i) => (
-          <li key={href} className="flex items-center gap-1">
+          <li
+            key={href}
+            className={`flex min-w-0 items-center gap-1${i === trail.length - 1 && i > 0 ? " rap-crumb-last" : ""}`}
+          >
             {i > 0 && <span aria-hidden="true">›</span>}
             {i === trail.length - 1 ? (
-              <span aria-current="page">{name}</span>
+              <span aria-current="page" className="truncate">
+                {name}
+              </span>
             ) : (
               <Link href={href} className={`hover:underline ${focus}`}>
                 {name}

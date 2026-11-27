@@ -5825,3 +5825,21 @@ button.rap-rail-row:hover {
     scrollbar-width: none;
   }
 }
+
+/* refine: nav-files */
+/* Empty-state titles (h2 or h3) read as headings in primary text, not muted grey. */
+.v2-empty h2,
+.v2-empty h3 {
+  color: var(--rap-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+/* Public breadcrumb: the current page (a long job title) truncates, and hides on phones. */
+.rap-crumb-last {
+  max-width: 100%;
+}
+@media (max-width: 639px) {
+  .rap-crumb-last {
+    display: none;
+  }
+}
