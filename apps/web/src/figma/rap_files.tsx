@@ -8,7 +8,7 @@ import { Btn, Card, Ic, Modal, Notice, Tag, cx, inputCls } from "./rap_kit";
 /*
  * Files: one place for every file the member can reach.
  * Live: /files (views, folders, upload, versions, shares, trash) and the native
- * Docs/Sheets/Slides editors (rap_office) under "Office".
+ * Docs/Sheets/Slides editors (rap_office) merged into the Documents/Spreadsheets/Presentations views.
  * Bytes are only ever fetched through short-lived signed URLs from the API.
  */
 
@@ -76,11 +76,18 @@ const TYPE_VIEWS: { key: string; label: string; icon: string }[] = [
   { key: "type:images", label: "Images", icon: "image" },
   { key: "type:videos", label: "Videos", icon: "video" },
 ];
+// One list per file type: editor-created files (Office) above uploaded files of that type.
 const OFFICE_VIEWS: { key: string; label: string; initial: "DOC" | "SHEET" | "SLIDES" }[] = [
-  { key: "office:DOC", label: "Docs", initial: "DOC" },
-  { key: "office:SHEET", label: "Sheets", initial: "SHEET" },
-  { key: "office:SLIDES", label: "Slides", initial: "SLIDES" },
+  { key: "type:documents", label: "Documents", initial: "DOC" },
+  { key: "type:spreadsheets", label: "Spreadsheets", initial: "SHEET" },
+  { key: "type:presentations", label: "Presentations", initial: "SLIDES" },
 ];
+// Old ?view=office:DOC links open the merged type view.
+const LEGACY_VIEW: Record<string, string> = {
+  "office:DOC": "type:documents",
+  "office:SHEET": "type:spreadsheets",
+  "office:SLIDES": "type:presentations",
+};
 
 const fmtSize = (n: number) =>
   n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 ** 2).toFixed(1)} MB`;
@@ -131,7 +138,7 @@ export function Files() {
   const { user } = useAuth();
   const [view, setView] = useState(() => {
     const v = new URLSearchParams(window.location.hash.split("?")[1] || "").get("view");
-    return v || "mine";
+    return (v && LEGACY_VIEW[v]) || v || "mine";
   });
   const [folder, setFolder] = useState<Crumb[]>([]);
   const [sort, setSort] = useState("name");
@@ -164,7 +171,7 @@ export function Files() {
   const current = folder[folder.length - 1] ?? null;
   const spaceView = view.startsWith("project:") || view.startsWith("organisation:");
   const listQ = useApi<Node[]>(
-    user && !office ? "/files" : null,
+    user ? "/files" : null,
     current
       ? { parent_id: current.id, sort, ...(tagFilter ? { tag: tagFilter } : {}) }
       : { view, sort, ...(tagFilter ? { tag: tagFilter } : {}) },
@@ -259,17 +266,15 @@ export function Files() {
   };
 
   const rows = (listQ.data ?? []).filter((n) => !q.trim() || n.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const title = office
-    ? office.label
-    : current
-      ? current.name
-      : ([...VIEWS, ...TYPE_VIEWS].find((v) => v.key === view)?.label ??
-        (view === "trash"
-          ? "Trash"
-          : view.startsWith("project:")
-            ? (projects.data ?? []).find((p) => `project:${p.id}` === view)?.title || "Project files"
-            : (orgs.data ?? []).find((o) => `organisation:${o.organisation.id}` === view)?.organisation.name ||
-              "Organisation files"));
+  const title = current
+    ? current.name
+    : ([...VIEWS, ...TYPE_VIEWS].find((v) => v.key === view)?.label ??
+      (view === "trash"
+        ? "Trash"
+        : view.startsWith("project:")
+          ? (projects.data ?? []).find((p) => `project:${p.id}` === view)?.title || "Project files"
+          : (orgs.data ?? []).find((o) => `organisation:${o.organisation.id}` === view)?.organisation.name ||
+            "Organisation files"));
 
   return (
     <div className="v2-page">
@@ -278,19 +283,6 @@ export function Files() {
           <div className="space-y-1">
             {VIEWS.map((v) => (
               <NavButton view={view} go={go} key={v.key} k={v.key} label={v.label} icon={v.icon} />
-            ))}
-          </div>
-          <div>
-            <p className="px-3 text-xs font-semibold uppercase text-slate-500">Office</p>
-            {OFFICE_VIEWS.map((v) => (
-              <NavButton
-                view={view}
-                go={go}
-                key={v.key}
-                k={v.key}
-                label={v.label}
-                icon={v.initial === "DOC" ? "file" : v.initial === "SHEET" ? "grid" : "layers"}
-              />
             ))}
           </div>
           <div>
@@ -339,411 +331,401 @@ export function Files() {
         </nav>
 
         <section aria-label={title} className="min-w-0">
-          {office ? (
-            <Office key={office.initial} initial={office.initial} />
-          ) : (
-            <>
-              <header className="mb-3 flex flex-wrap items-center gap-2">
-                <nav
-                  aria-label="Folder path"
-                  className="flex flex-1 flex-wrap items-center gap-1 text-lg font-semibold"
-                >
-                  <button type="button" className={cx(folder.length && "text-link")} onClick={() => setFolder([])}>
-                    {folder.length ? ([...VIEWS, ...TYPE_VIEWS].find((v) => v.key === view)?.label ?? "Files") : title}
-                  </button>
-                  {folder.map((c, i) => (
-                    <span key={c.id} className="flex items-center gap-1">
-                      <span className="text-slate-400">/</span>
-                      <button
-                        type="button"
-                        className={cx(i < folder.length - 1 && "text-link")}
-                        onClick={() => setFolder(folder.slice(0, i + 1))}
-                      >
-                        {c.name}
-                      </button>
-                    </span>
-                  ))}
-                </nav>
-                {canCreateHere && view !== "trash" && (
-                  <>
-                    <Btn v="line" icon="plus" onClick={newFolder} disabled={busy}>
-                      New folder
-                    </Btn>
-                    <Btn v="primary" icon="upload" onClick={() => fileInput.current?.click()} disabled={busy}>
-                      Upload
-                    </Btn>
-                    <input
-                      ref={fileInput}
-                      type="file"
-                      multiple
-                      className="hidden"
-                      aria-label="Upload files"
-                      onChange={(e) => upload(e.target.files)}
-                    />
-                  </>
-                )}
-              </header>
-              {!folder.length && view !== "trash" && (
-                <section aria-label="Create or upload files" className="rap-file-actions">
-                  <h2>Create new</h2>
-                  <div>
-                    {OFFICE_VIEWS.map((o) => (
-                      <button key={o.key} onClick={() => go(o.key)}>
-                        <Ic n={o.initial === "DOC" ? "file" : o.initial === "SHEET" ? "grid" : "layers"} s={24} />
-                        <b>
-                          New{" "}
-                          {o.initial === "DOC" ? "document" : o.initial === "SHEET" ? "spreadsheet" : "presentation"}
-                        </b>
-                        <span>
-                          {o.initial === "DOC"
-                            ? "Blank document"
-                            : o.initial === "SHEET"
-                              ? "Blank workbook"
-                              : "Blank deck"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <label className="sr-only" htmlFor="files-search">
-                  Filter by name
-                </label>
-                <input
-                  id="files-search"
-                  className={cx(inputCls, "max-w-xs")}
-                  placeholder="Filter by name"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                />
-                <label className="flex items-center gap-2 whitespace-nowrap text-sm">
-                  Filter by tag
-                  <select className={inputCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-                    <option value="">All tags</option>
-                    {[...new Set([...(tagNames.data ?? []), ...(tagFilter ? [tagFilter] : [])])].map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {!!tagNames.error && <p role="alert">Couldn’t load tag filters.</p>}
-                <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
-                  Sort
-                  <select
-                    className="rounded border border-slate-300 px-2 py-1"
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value)}
-                  >
-                    <option value="name">Name</option>
-                    <option value="updated">Last modified</option>
-                    <option value="size">Size</option>
-                  </select>
-                </label>
-              </div>
-              <div role="radiogroup" aria-label="View" className="rap-segmented mb-3 max-w-full flex-wrap">
-                {(
-                  [
-                    ["list", "List", "list"],
-                    ["grid", "Icons", "grid"],
-                    ["columns", "Columns", "layers"],
-                    ["gallery", "Gallery", "image"],
-                  ] as const
-                ).map(([k, label, icon]) => (
-                  <button
-                    key={k}
-                    role="radio"
-                    aria-checked={mode === k}
-                    className="flex items-center gap-1.5"
-                    onClick={() => pickMode(k)}
-                  >
-                    <Ic n={icon} s={14} />
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && (
-                <div className={cx(mode === "columns" && "grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]")}>
-                  <Card p={false}>
-                    <ul
-                      aria-label={title}
-                      className={cx(
-                        mode === "gallery"
-                          ? "grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3"
-                          : mode === "grid"
-                            ? "grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5"
-                            : "max-h-[60vh] divide-y divide-slate-100 overflow-y-auto",
-                      )}
+          {office && !folder.length && <Office key={office.initial} initial={office.initial} />}
+          <>
+            <header className="mb-3 flex flex-wrap items-center gap-2">
+              <nav aria-label="Folder path" className="flex flex-1 flex-wrap items-center gap-1 text-lg font-semibold">
+                <button type="button" className={cx(folder.length && "text-link")} onClick={() => setFolder([])}>
+                  {folder.length
+                    ? ([...VIEWS, ...TYPE_VIEWS].find((v) => v.key === view)?.label ?? "Files")
+                    : office
+                      ? `Uploaded ${title.toLowerCase()}`
+                      : title}
+                </button>
+                {folder.map((c, i) => (
+                  <span key={c.id} className="flex items-center gap-1">
+                    <span className="text-slate-400">/</span>
+                    <button
+                      type="button"
+                      className={cx(i < folder.length - 1 && "text-link")}
+                      onClick={() => setFolder(folder.slice(0, i + 1))}
                     >
-                      {rows.map((n) => (
-                        <li key={n.id}>
-                          <button
-                            type="button"
-                            onClick={() => (mode === "columns" && n.kind === "file" ? setSelected(n) : open(n))}
-                            onDoubleClick={() => open(n)}
-                            className={cx(
-                              "w-full rounded-lg text-left hover:bg-slate-100",
-                              mode === "grid" || mode === "gallery"
-                                ? "flex flex-col items-center gap-2 p-3 text-center"
-                                : "flex items-center gap-3 px-3 py-2",
-                              selected?.id === n.id && "bg-brand-soft",
-                            )}
-                          >
-                            {mode === "gallery" ? (
-                              <GalleryThumb node={n} />
-                            ) : (
-                              <Ic
-                                n={iconFor(n)}
-                                s={mode === "grid" ? 40 : 18}
-                                c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"}
-                              />
-                            )}
-                            <span className={cx("min-w-0 truncate text-sm font-medium", mode === "grid" && "w-full")}>
-                              {n.name}
-                            </span>
-                            {mode === "columns" && n.kind === "folder" && (
-                              <Ic n="right" s={14} c="ml-auto text-slate-400" />
-                            )}
-                          </button>
-                          <FileTagBadges tags={n.tags} />
-                          {n.owner_id === user.id && !n.trashed_at && (
-                            <Btn v="ghost" onClick={() => setTagNode(n)}>
-                              Edit tags for {n.name}
-                            </Btn>
+                      {c.name}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+              {canCreateHere && view !== "trash" && (
+                <>
+                  <Btn v="line" icon="plus" onClick={newFolder} disabled={busy}>
+                    New folder
+                  </Btn>
+                  <Btn v="primary" icon="upload" onClick={() => fileInput.current?.click()} disabled={busy}>
+                    Upload
+                  </Btn>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    aria-label="Upload files"
+                    onChange={(e) => upload(e.target.files)}
+                  />
+                </>
+              )}
+            </header>
+            {!folder.length && !office && view !== "trash" && (
+              <section aria-label="Create or upload files" className="rap-file-actions">
+                <h2>Create new</h2>
+                <div>
+                  {OFFICE_VIEWS.map((o) => (
+                    <button key={o.key} onClick={() => go(o.key)}>
+                      <Ic n={o.initial === "DOC" ? "file" : o.initial === "SHEET" ? "grid" : "layers"} s={24} />
+                      <b>
+                        New {o.initial === "DOC" ? "document" : o.initial === "SHEET" ? "spreadsheet" : "presentation"}
+                      </b>
+                      <span>
+                        {o.initial === "DOC"
+                          ? "Blank document"
+                          : o.initial === "SHEET"
+                            ? "Blank workbook"
+                            : "Blank deck"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="files-search">
+                Filter by name
+              </label>
+              <input
+                id="files-search"
+                className={cx(inputCls, "max-w-xs")}
+                placeholder="Filter by name"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+                Filter by tag
+                <select className={inputCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                  <option value="">All tags</option>
+                  {[...new Set([...(tagNames.data ?? []), ...(tagFilter ? [tagFilter] : [])])].map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!!tagNames.error && <p role="alert">Couldn’t load tag filters.</p>}
+              <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
+                Sort
+                <select
+                  className="rounded border border-slate-300 px-2 py-1"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  <option value="name">Name</option>
+                  <option value="updated">Last modified</option>
+                  <option value="size">Size</option>
+                </select>
+              </label>
+            </div>
+            <div role="radiogroup" aria-label="View" className="rap-segmented mb-3 max-w-full flex-wrap">
+              {(
+                [
+                  ["list", "List", "list"],
+                  ["grid", "Icons", "grid"],
+                  ["columns", "Columns", "layers"],
+                  ["gallery", "Gallery", "image"],
+                ] as const
+              ).map(([k, label, icon]) => (
+                <button
+                  key={k}
+                  role="radio"
+                  aria-checked={mode === k}
+                  className="flex items-center gap-1.5"
+                  onClick={() => pickMode(k)}
+                >
+                  <Ic n={icon} s={14} />
+                  {label}
+                </button>
+              ))}
+            </div>
+            {mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && (
+              <div className={cx(mode === "columns" && "grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]")}>
+                <Card p={false}>
+                  <ul
+                    aria-label={title}
+                    className={cx(
+                      mode === "gallery"
+                        ? "grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3"
+                        : mode === "grid"
+                          ? "grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5"
+                          : "max-h-[60vh] divide-y divide-slate-100 overflow-y-auto",
+                    )}
+                  >
+                    {rows.map((n) => (
+                      <li key={n.id}>
+                        <button
+                          type="button"
+                          onClick={() => (mode === "columns" && n.kind === "file" ? setSelected(n) : open(n))}
+                          onDoubleClick={() => open(n)}
+                          className={cx(
+                            "w-full rounded-lg text-left hover:bg-slate-100",
+                            mode === "grid" || mode === "gallery"
+                              ? "flex flex-col items-center gap-2 p-3 text-center"
+                              : "flex items-center gap-3 px-3 py-2",
+                            selected?.id === n.id && "bg-brand-soft",
                           )}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                  {mode === "columns" && (
-                    <Card c="hidden md:block">
-                      {selected ? (
-                        <div className="space-y-2 text-sm">
-                          <Ic n={iconFor(selected)} s={48} c="mx-auto block text-slate-500" />
-                          <p className="break-words text-center font-semibold">{selected.name}</p>
-                          <p className="text-slate-500">
-                            {fmtSize(selected.size)} · modified {timeAgo(selected.updated_at)}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Btn sm onClick={() => setPreview(selected)}>
-                              Preview
-                            </Btn>
-                            <Btn sm v="line" onClick={() => download(selected)}>
-                              Download
-                            </Btn>
-                            <Btn sm v="line" onClick={() => setDetails(selected)}>
-                              Details
-                            </Btn>
-                          </div>
+                        >
+                          {mode === "gallery" ? (
+                            <GalleryThumb node={n} />
+                          ) : (
+                            <Ic
+                              n={iconFor(n)}
+                              s={mode === "grid" ? 40 : 18}
+                              c={n.kind === "folder" ? "text-amber-600" : "text-slate-500"}
+                            />
+                          )}
+                          <span className={cx("min-w-0 truncate text-sm font-medium", mode === "grid" && "w-full")}>
+                            {n.name}
+                          </span>
+                          {mode === "columns" && n.kind === "folder" && (
+                            <Ic n="right" s={14} c="ml-auto text-slate-400" />
+                          )}
+                        </button>
+                        <FileTagBadges tags={n.tags} />
+                        {n.owner_id === user.id && !n.trashed_at && (
+                          <Btn v="ghost" onClick={() => setTagNode(n)}>
+                            Edit tags for {n.name}
+                          </Btn>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+                {mode === "columns" && (
+                  <Card c="hidden md:block">
+                    {selected ? (
+                      <div className="space-y-2 text-sm">
+                        <Ic n={iconFor(selected)} s={48} c="mx-auto block text-slate-500" />
+                        <p className="break-words text-center font-semibold">{selected.name}</p>
+                        <p className="text-slate-500">
+                          {fmtSize(selected.size)} · modified {timeAgo(selected.updated_at)}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Btn sm onClick={() => setPreview(selected)}>
+                            Preview
+                          </Btn>
+                          <Btn sm v="line" onClick={() => download(selected)}>
+                            Download
+                          </Btn>
+                          <Btn sm v="line" onClick={() => setDetails(selected)}>
+                            Details
+                          </Btn>
                         </div>
-                      ) : (
-                        <p className="text-sm text-slate-500">Select a file to see its preview and details.</p>
-                      )}
-                    </Card>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500">Select a file to see its preview and details.</p>
+                    )}
+                  </Card>
+                )}
+              </div>
+            )}
+            <Card p={false} c={cx(mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && "hidden")}>
+              {!!listQ.error && !listQ.data ? (
+                <p role="alert" className="p-4 text-sm text-red-600">
+                  Couldn’t load these files.{" "}
+                  <button className="underline" onClick={listQ.reload}>
+                    Retry
+                  </button>
+                </p>
+              ) : listQ.loading && !listQ.data ? (
+                <p className="p-4 text-sm text-slate-500">Loading…</p>
+              ) : rows.length === 0 ? (
+                <div className="v2-empty">
+                  <Ic n="file" s={28} c="mx-auto" />
+                  <h3>{q || tagFilter ? "No matching files" : view === "trash" ? "Trash is empty" : "No files yet"}</h3>
+                  <p>
+                    {view === "trash"
+                      ? "Deleted items stay here for 30 days."
+                      : q || tagFilter
+                        ? "Nothing matches the current filters."
+                        : canCreateHere
+                          ? "Upload a file or create a folder to get started."
+                          : "Nothing here yet."}
+                  </p>
+                  {q || tagFilter ? (
+                    <Btn
+                      c="mt-4"
+                      onClick={() => {
+                        setQ("");
+                        setTagFilter("");
+                      }}
+                    >
+                      Clear filters
+                    </Btn>
+                  ) : canCreateHere && view !== "trash" ? (
+                    <Btn c="mt-4" icon="upload" disabled={busy} onClick={() => fileInput.current?.click()}>
+                      Upload a file
+                    </Btn>
+                  ) : (
+                    <Btn c="mt-4" onClick={() => go("mine")}>
+                      Go to My files
+                    </Btn>
                   )}
                 </div>
-              )}
-              <Card p={false} c={cx(mode !== "list" && rows.length > 0 && !(listQ.loading && !listQ.data) && "hidden")}>
-                {!!listQ.error && !listQ.data ? (
-                  <p role="alert" className="p-4 text-sm text-red-600">
-                    Couldn’t load these files.{" "}
-                    <button className="underline" onClick={listQ.reload}>
-                      Retry
-                    </button>
-                  </p>
-                ) : listQ.loading && !listQ.data ? (
-                  <p className="p-4 text-sm text-slate-500">Loading…</p>
-                ) : rows.length === 0 ? (
-                  <div className="v2-empty">
-                    <Ic n="file" s={28} c="mx-auto" />
-                    <h3>
-                      {q || tagFilter ? "No matching files" : view === "trash" ? "Trash is empty" : "No files yet"}
-                    </h3>
-                    <p>
-                      {view === "trash"
-                        ? "Deleted items stay here for 30 days."
-                        : q || tagFilter
-                          ? "Nothing matches the current filters."
-                          : canCreateHere
-                            ? "Upload a file or create a folder to get started."
-                            : "Nothing here yet."}
-                    </p>
-                    {q || tagFilter ? (
-                      <Btn
-                        c="mt-4"
-                        onClick={() => {
-                          setQ("");
-                          setTagFilter("");
-                        }}
-                      >
-                        Clear filters
-                      </Btn>
-                    ) : canCreateHere && view !== "trash" ? (
-                      <Btn c="mt-4" icon="upload" disabled={busy} onClick={() => fileInput.current?.click()}>
-                        Upload a file
-                      </Btn>
-                    ) : (
-                      <Btn c="mt-4" onClick={() => go("mine")}>
-                        Go to My files
-                      </Btn>
-                    )}
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="rap-office-table w-full text-sm">
-                      <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
-                        <tr>
-                          {(
-                            [
-                              ["name", "Name", "px-4"],
-                              ["size", "Size", "px-3 text-right"],
-                              ["updated", "Modified", "px-3 text-right"],
-                            ] as const
-                          ).map(([k, label, c]) => (
-                            <th key={k} scope="col" className={c} aria-sort={sort === k ? "ascending" : "none"}>
-                              <button type="button" className="rap-sort-head" onClick={() => setSort(k)}>
-                                {label}
-                                {sort === k && <Ic n="down" s={12} />}
-                              </button>
-                            </th>
-                          ))}
-                          <th scope="col" className="px-3 text-right">
-                            Actions
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="rap-office-table w-full text-sm">
+                    <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
+                      <tr>
+                        {(
+                          [
+                            ["name", "Name", "px-4"],
+                            ["size", "Size", "px-3 text-right"],
+                            ["updated", "Modified", "px-3 text-right"],
+                          ] as const
+                        ).map(([k, label, c]) => (
+                          <th key={k} scope="col" className={c} aria-sort={sort === k ? "ascending" : "none"}>
+                            <button type="button" className="rap-sort-head" onClick={() => setSort(k)}>
+                              {label}
+                              {sort === k && <Ic n="down" s={12} />}
+                            </button>
                           </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {rows.map((n) => (
-                          <tr key={n.id} className="hover:bg-slate-50">
-                            <td className="min-w-40 px-4 py-2">
-                              <button
-                                type="button"
-                                className="flex min-w-0 items-center gap-3 text-left"
-                                onClick={() => (view === "trash" ? undefined : open(n))}
-                              >
-                                <span className={cx("rap-ftype", `rap-ftype-${iconFor(n)}`)} aria-hidden>
-                                  <Ic n={iconFor(n)} s={18} />
-                                </span>
-                                <span className="truncate font-medium">{n.name}</span>
-                                {n.starred && <Ic n="star" s={14} c="text-amber-500" />}
-                              </button>
-                              <FileTagBadges tags={n.tags} />
-                              {n.owner_id === user.id && !n.trashed_at && (
-                                <Btn v="ghost" onClick={() => setTagNode(n)}>
-                                  Edit tags for {n.name}
-                                </Btn>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
-                              {n.kind === "file" ? fmtSize(n.size) : "—"}
-                            </td>
-                            <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
-                              {timeAgo(n.updated_at)}
-                            </td>
-                            <td className="px-3 py-2">
-                              <span className="flex justify-end gap-1">
-                                {view === "trash" ? (
-                                  <>
-                                    <Btn
-                                      v="line"
-                                      onClick={() => run(() => api.post(`/files/${n.id}/restore`), "Restored.")}
-                                      disabled={busy}
+                        ))}
+                        <th scope="col" className="px-3 text-right">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {rows.map((n) => (
+                        <tr key={n.id} className="hover:bg-slate-50">
+                          <td className="min-w-40 px-4 py-2">
+                            <button
+                              type="button"
+                              className="flex min-w-0 items-center gap-3 text-left"
+                              onClick={() => (view === "trash" ? undefined : open(n))}
+                            >
+                              <span className={cx("rap-ftype", `rap-ftype-${iconFor(n)}`)} aria-hidden>
+                                <Ic n={iconFor(n)} s={18} />
+                              </span>
+                              <span className="truncate font-medium">{n.name}</span>
+                              {n.starred && <Ic n="star" s={14} c="text-amber-500" />}
+                            </button>
+                            <FileTagBadges tags={n.tags} />
+                            {n.owner_id === user.id && !n.trashed_at && (
+                              <Btn v="ghost" onClick={() => setTagNode(n)}>
+                                Edit tags for {n.name}
+                              </Btn>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
+                            {n.kind === "file" ? fmtSize(n.size) : "—"}
+                          </td>
+                          <td className="whitespace-nowrap px-3 text-right text-xs text-slate-500">
+                            {timeAgo(n.updated_at)}
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="flex justify-end gap-1">
+                              {view === "trash" ? (
+                                <>
+                                  <Btn
+                                    v="line"
+                                    onClick={() => run(() => api.post(`/files/${n.id}/restore`), "Restored.")}
+                                    disabled={busy}
+                                  >
+                                    Restore
+                                  </Btn>
+                                  <Btn
+                                    v="line"
+                                    onClick={() => {
+                                      if (window.confirm(`Delete “${n.name}” for good? This cannot be undone.`))
+                                        void run(() => api.delete(`/files/${n.id}/permanent`), "Deleted permanently.");
+                                    }}
+                                    disabled={busy}
+                                  >
+                                    Delete forever
+                                  </Btn>
+                                </>
+                              ) : (
+                                <>
+                                  {n.kind === "file" && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Download ${n.name}`}
+                                      className="rounded p-1.5 hover:bg-slate-100"
+                                      onClick={() => download(n)}
                                     >
-                                      Restore
-                                    </Btn>
-                                    <Btn
-                                      v="line"
-                                      onClick={() => {
-                                        if (window.confirm(`Delete “${n.name}” for good? This cannot be undone.`))
-                                          void run(
-                                            () => api.delete(`/files/${n.id}/permanent`),
-                                            "Deleted permanently.",
-                                          );
-                                      }}
-                                      disabled={busy}
-                                    >
-                                      Delete forever
-                                    </Btn>
-                                  </>
-                                ) : (
-                                  <>
-                                    {n.kind === "file" && (
+                                      <Ic n="download" s={16} />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    aria-label={n.starred ? `Unstar ${n.name}` : `Star ${n.name}`}
+                                    className="rounded p-1.5 hover:bg-slate-100"
+                                    onClick={() =>
+                                      run(() =>
+                                        n.starred ? api.delete(`/files/${n.id}/star`) : api.put(`/files/${n.id}/star`),
+                                      )
+                                    }
+                                  >
+                                    <Ic n="star" s={16} c={n.starred ? "text-amber-500" : ""} />
+                                  </button>
+                                  {canEdit(n.role ?? (view === "mine" ? "owner" : null)) && (
+                                    <>
                                       <button
                                         type="button"
-                                        aria-label={`Download ${n.name}`}
+                                        aria-label={`Rename ${n.name}`}
                                         className="rounded p-1.5 hover:bg-slate-100"
-                                        onClick={() => download(n)}
+                                        onClick={() => rename(n)}
                                       >
-                                        <Ic n="download" s={16} />
+                                        <Ic n="edit" s={16} />
                                       </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      aria-label={n.starred ? `Unstar ${n.name}` : `Star ${n.name}`}
-                                      className="rounded p-1.5 hover:bg-slate-100"
-                                      onClick={() =>
-                                        run(() =>
-                                          n.starred
-                                            ? api.delete(`/files/${n.id}/star`)
-                                            : api.put(`/files/${n.id}/star`),
-                                        )
-                                      }
-                                    >
-                                      <Ic n="star" s={16} c={n.starred ? "text-amber-500" : ""} />
-                                    </button>
-                                    {canEdit(n.role ?? (view === "mine" ? "owner" : null)) && (
-                                      <>
-                                        <button
-                                          type="button"
-                                          aria-label={`Rename ${n.name}`}
-                                          className="rounded p-1.5 hover:bg-slate-100"
-                                          onClick={() => rename(n)}
-                                        >
-                                          <Ic n="edit" s={16} />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          aria-label={`Move ${n.name} to trash`}
-                                          className="rounded p-1.5 hover:bg-slate-100"
-                                          onClick={() =>
-                                            run(
-                                              () => api.delete(`/files/${n.id}`),
-                                              "Moved to trash. Restore it from Trash within 30 days.",
-                                            )
-                                          }
-                                        >
-                                          <Ic n="trash" s={16} />
-                                        </button>
-                                      </>
-                                    )}
-                                    <button
-                                      type="button"
-                                      aria-label={`Details for ${n.name}`}
-                                      className="rounded p-1.5 hover:bg-slate-100"
-                                      onClick={() => setDetails(n)}
-                                    >
-                                      <Ic n="more" s={16} />
-                                    </button>
-                                  </>
-                                )}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
-              <p className="mt-2 text-xs text-slate-500">
-                Files are private unless you share them. Uploads up to{" "}
-                {quota.data ? fmtSize(quota.data.max_upload_bytes) : "25 MB"}; executables and macro-enabled Office
-                files are not accepted.
-              </p>
-            </>
-          )}
+                                      <button
+                                        type="button"
+                                        aria-label={`Move ${n.name} to trash`}
+                                        className="rounded p-1.5 hover:bg-slate-100"
+                                        onClick={() =>
+                                          run(
+                                            () => api.delete(`/files/${n.id}`),
+                                            "Moved to trash. Restore it from Trash within 30 days.",
+                                          )
+                                        }
+                                      >
+                                        <Ic n="trash" s={16} />
+                                      </button>
+                                    </>
+                                  )}
+                                  <button
+                                    type="button"
+                                    aria-label={`Details for ${n.name}`}
+                                    className="rounded p-1.5 hover:bg-slate-100"
+                                    onClick={() => setDetails(n)}
+                                  >
+                                    <Ic n="more" s={16} />
+                                  </button>
+                                </>
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+            <p className="mt-2 text-xs text-slate-500">
+              Files are private unless you share them. Uploads up to{" "}
+              {quota.data ? fmtSize(quota.data.max_upload_bytes) : "25 MB"}; executables and macro-enabled Office files
+              are not accepted.
+            </p>
+          </>
         </section>
       </div>
       {preview && <Preview node={preview} onClose={() => setPreview(null)} onDownload={() => download(preview)} />}
