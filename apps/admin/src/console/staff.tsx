@@ -51,6 +51,8 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
             loading={list.loading && !list.data}
             error={list.error}
             empty={list.data?.length === 0}
+            emptyTitle="No staff roles assigned"
+            emptyHint="Give a staff account a role to list it here."
             retry={list.reload}
           />
           {!!list.data?.length && (

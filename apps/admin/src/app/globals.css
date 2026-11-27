@@ -1504,3 +1504,28 @@ body {
     font-size: 20px;
   }
 }
+/* Even KPI and queue rows: 4 across on wide screens, 2 across below, never a half-empty row. */
+.kpi-grid,
+.queue-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1100px) {
+  .kpi-grid,
+  .queue-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Inline table controls sized to the row, not to a form field. */
+.input.input-compact {
+  min-height: 30px;
+  padding: 4px 28px 4px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.audit-payload summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.audit-payload pre {
+  margin: 6px 0 0;
+}

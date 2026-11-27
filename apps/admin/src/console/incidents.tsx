@@ -130,7 +130,14 @@ export function Incidents({ writable }: { writable: boolean }) {
           Refresh incidents
         </button>
       </div>
-      <State loading={list.loading} error={list.error} empty={list.data?.length === 0} retry={list.reload} />
+      <State
+        loading={list.loading}
+        error={list.error}
+        empty={list.data?.length === 0}
+        retry={list.reload}
+        emptyTitle="No incidents"
+        emptyHint="Nothing is open. Incidents you declare appear here with their timeline."
+      />
       {!!list.data?.length && (
         <div className="card">
           <table>
@@ -323,6 +330,8 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
         loading={activity.loading}
         error={activity.error}
         empty={activity.data?.length === 0}
+        emptyTitle="No activity yet"
+        emptyHint="Updates, status changes and notes on this incident appear here."
         retry={activity.reload}
       />
       {activity.data?.map((a) => (
