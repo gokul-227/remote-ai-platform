@@ -5625,3 +5625,22 @@ button.rap-rail-row:hover {
 .rap-notif-head h1 {
   line-height: 1.2;
 }
+/* refine: home-network (2) */
+@media (min-width: 1024px) {
+  .rap-content > .v2-page {
+    margin-left: 0;
+  }
+}
+.rap-li-cover {
+  aspect-ratio: 4 / 1;
+  max-height: 200px;
+  min-height: 96px;
+}
+.rap-invite-card {
+  border: 1px solid var(--rap-border-subtle);
+}
+@media (max-width: 640px) {
+  .rap-li-avatar {
+    zoom: 0.66;
+  }
+}
