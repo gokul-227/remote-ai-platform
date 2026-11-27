@@ -872,7 +872,7 @@ export function Companies() {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
-    <Page title="Companies" sub="Discover teams hiring remote professionals" w="max-w-none">
+    <Page title="Companies" sub="Discover teams hiring remote professionals" w="max-w-[1100px]">
       <Card c="mb-4 rounded-xl" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3" style={{ minWidth: 220 }}>
@@ -915,7 +915,7 @@ export function Companies() {
           <CompanyCard key={c.id} c={c} onOpen={open} />
         ))}
         {!cos.loading && list.length === 0 && (
-          <Card c="col-span-full">
+          <Card c="rap-company-empty col-span-full">
             <div className="v2-empty">
               <Ic n="building" s={36} c="mx-auto text-slate-400" />
               <h2>{q || hiring ? "Find a team that fits" : "Discover your next team"}</h2>
