@@ -50,6 +50,8 @@ export function EngineerDetail() {
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
   const [t, setT] = useState("About");
   const [invOpen, setInvOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [notice, setNotice] = useState("");
   if (!id || q.error)
     return (
@@ -131,7 +133,7 @@ export function EngineerDetail() {
       <Card p={false} c="rap-li-profile overflow-hidden rounded-xl">
         <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
         <div className="px-6 pb-4">
-          <div className="-mt-20 flex flex-wrap items-end justify-between gap-3">
+          <div className="-mt-20 flex items-end justify-between gap-3">
             <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
               <Av name={p.n} s={152} />
             </div>
@@ -144,46 +146,10 @@ export function EngineerDetail() {
                 <Ic n="edit" />
               </button>
             )}
-            {!self && user && blocked && (
-              <div className="flex gap-2">
-                <Btn v="gray" onClick={() => setBlock(false)}>
-                  Unblock
-                </Btn>
-              </div>
-            )}
-            {!self && !blocked && (
-              <div className="rap-li-actions flex flex-wrap gap-2">
-                <Btn v={conn ? "gray" : "primary"} icon={conn ? "check" : "plus"} onClick={() => !conn && connect()}>
-                  {conn ? (conn.status === "ACCEPTED" ? "Connected" : "Pending") : "Connect"}
-                </Btn>
-                {isMember(user) && (
-                  <Btn v="outline" onClick={() => setInvOpen(true)}>
-                    Invite to job
-                  </Btn>
-                )}
-                <Btn v="gray" icon="chat" onClick={message}>
-                  Message
-                </Btn>
-                {user && (
-                  <Btn v="gray" onClick={() => setBlockOpen(true)}>
-                    Block
-                  </Btn>
-                )}
-              </div>
-            )}
           </div>
           <h1 className="mt-3 text-2xl font-black">{p.n}</h1>
           <p className="text-lg text-slate-700">{p.t}</p>
-          {p0?.id && p0.is_public !== false && (
-            <div className="my-2">
-              <ShareButtons
-                url={`${window.location.origin}/people/${p0.id}`}
-                title={`${p.n} on Remote AI Platform`}
-                label="Share profile"
-              />
-            </div>
-          )}
-          <p className="text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {[
               p.loc,
               p.rate != null ? `$${p.rate}/hr` : null,
@@ -192,8 +158,92 @@ export function EngineerDetail() {
                 : null,
             ]
               .filter(Boolean)
-              .join(" - ")}
+              .join(" · ")}
           </p>
+          {!self && user && blocked && (
+            <div className="rap-li-actions mt-3 flex gap-2">
+              <Btn v="gray" onClick={() => setBlock(false)}>
+                Unblock
+              </Btn>
+            </div>
+          )}
+          {!self && !blocked && (
+            <div className="rap-li-actions mt-3 flex flex-nowrap items-center gap-2">
+              <Btn v={conn ? "gray" : "primary"} icon={conn ? "check" : "plus"} onClick={() => !conn && connect()}>
+                {conn ? (conn.status === "ACCEPTED" ? "Connected" : "Pending") : "Connect"}
+              </Btn>
+              <Btn v="outline" icon="chat" onClick={message}>
+                Message
+              </Btn>
+              <div className="rap-li-more">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  className="inline-flex h-9 items-center rounded-full bg-slate-100 px-4 text-[15px] font-semibold text-slate-800 hover:bg-slate-200"
+                  onClick={() => setMoreOpen(!moreOpen)}
+                >
+                  More…
+                </button>
+                {moreOpen && (
+                  <div role="menu" aria-label="More actions" className="rap-li-menu">
+                    {isMember(user) && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreOpen(false);
+                          setInvOpen(true);
+                        }}
+                      >
+                        <Ic n="briefcase" s={16} />
+                        Invite to job
+                      </button>
+                    )}
+                    {p0?.id && p0.is_public !== false && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreOpen(false);
+                          setShareOpen(true);
+                        }}
+                      >
+                        <Ic n="link" s={16} />
+                        Share profile
+                      </button>
+                    )}
+                    {user && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreOpen(false);
+                          setBlockOpen(true);
+                        }}
+                      >
+                        <Ic n="lock" s={16} />
+                        Block
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {self && p0?.id && p0.is_public !== false && (
+            <div className="rap-li-actions mt-3 flex gap-2">
+              <Btn v="outline" icon="link" onClick={() => setShareOpen(true)}>
+                Share profile
+              </Btn>
+            </div>
+          )}
+          {shareOpen && p0?.id && (
+            <Modal open onClose={() => setShareOpen(false)} title="Share profile">
+              <ShareButtons
+                url={`${window.location.origin}/people/${p0.id}`}
+                title={`${p.n} on Remote AI Platform`}
+                label="Share profile"
+              />
+            </Modal>
+          )}
         </div>
         <Tabs items={["About", "Experience", "Projects", "Reviews"]} v={t} set={setT} c="px-4" />
       </Card>
