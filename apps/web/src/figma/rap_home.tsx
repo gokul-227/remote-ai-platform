@@ -31,7 +31,7 @@ function Empty({
     <Card c="p-10 text-center">
       <Ic n="inbox" s={36} c="mx-auto mb-3 text-slate-400" />
       <h2>{text}</h2>
-      <p className="my-3 text-slate-500">Try another filter or explore the opportunities available.</p>
+      <p className="my-3 text-slate-500">Browse open roles and save the ones you want to come back to.</p>
       <Btn onClick={() => visit(to)}>{action}</Btn>
     </Card>
   );
@@ -205,10 +205,10 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
                 </div>
                 <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
               </div>
-              <p className="my-4 text-sm text-slate-600">
-                {m.reasoning || "Review the complete requirements before applying."}
-              </p>
-              <div className="flex gap-2">
+              {m.reasoning && !/doesn.t state an experience level/i.test(m.reasoning) && (
+                <p className="my-4 text-sm text-slate-600">{m.reasoning}</p>
+              )}
+              <div className="mt-4 flex gap-2">
                 <Btn onClick={() => openJob(j.id)}>View match & apply</Btn>
                 <Btn v="gray" icon="bookmark" onClick={() => toggle(j.id)}>
                   {saved.has(j.id) ? "Saved" : "Save job"}
@@ -1668,7 +1668,7 @@ export function CoDash() {
           ].map(([n, title, path]) => (
             <button key={n} onClick={() => visit(path)} className="rounded-lg bg-slate-50 p-4 text-left">
               <span className="text-link">{n}</span>
-              <b className="mt-2 block">{title} →</b>
+              <b className="mt-2 block">{title}</b>
             </button>
           ))}
         </div>
@@ -1746,7 +1746,11 @@ export function PostJob() {
   };
   const lbl = "mb-1 block text-sm font-semibold";
   return (
-    <Page title="Post a job" sub="Publish a role — AI ranks applicants by explainable match" w="max-w-none">
+    <Page
+      title="Post a job"
+      sub="Describe the role, set the budget and publish. Applicants are ranked by match score."
+      w="max-w-none"
+    >
       <div className="grid gap-4 grid-cols-1 2xl:grid-cols-[220px_minmax(0,1fr)_300px]">
         <Card c="rounded-xl h-fit flex flex-wrap gap-1 2xl:block" p="p-2">
           {steps.map((x, i) => (
@@ -1988,7 +1992,7 @@ export function PostJob() {
                 <div className="space-y-3 text-sm">
                   {[
                     ["Title", title],
-                    ["Engagement", kind + " - " + level],
+                    ["Engagement", kind + " · " + level],
                     ["Skills", skills.join(", ")],
                     ["Timezone", tz],
                     ["Budget", "USD " + rate + "/hr x " + hours + " hrs/week"],
@@ -2029,10 +2033,10 @@ export function PostJob() {
               <Lg name={coName} s={48} />
               <div>
                 <p className="font-bold text-link">{title || "Job title"}</p>
-                <p className="text-sm text-slate-600">{coName} - Remote</p>
+                <p className="text-sm text-slate-600">{coName} · Remote</p>
                 <p className="text-sm text-slate-500">
-                  {kind} - {level}
-                  {rate ? ` - USD ${rate}/hr` : ""}
+                  {kind} · {level}
+                  {rate ? ` · USD ${rate}/hr` : ""}
                 </p>
               </div>
             </div>
@@ -2139,7 +2143,7 @@ export function Candidates() {
   return (
     <Page
       title="Candidates"
-      sub="Applicants across your job postings - ranked by explainable match"
+      sub="Applicants across all your job postings, ranked by match score"
       w="max-w-none"
       act={
         <>
