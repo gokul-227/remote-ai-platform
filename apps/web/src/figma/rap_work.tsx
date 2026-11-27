@@ -1116,10 +1116,12 @@ function PaymentsView({ company }: { company: boolean }) {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <div className="rap-page-head mb-4">
-          <h1>{company ? "Payments" : "Earnings"}</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Review recorded amounts, delivery activity and transaction history.
-          </p>
+          <div>
+            <h1>{company ? "Payments" : "Earnings"}</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Review recorded amounts, delivery activity and transaction history.
+            </p>
+          </div>
         </div>
         <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
           {stats.map((s: any) => (
@@ -1145,7 +1147,13 @@ function PaymentsView({ company }: { company: boolean }) {
               {mixed ? ` (${cur} only)` : ""}
             </p>
             <div className="mt-4">
-              <Bars d={monthly} c="var(--rap-chart-1)" h={180} />
+              {monthly.some((v) => Number(v) > 0) ? (
+                <Bars d={monthly} c="var(--rap-chart-1)" h={180} />
+              ) : (
+                <div className="flex h-[180px] items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-500">
+                  Nothing recorded in the last nine months
+                </div>
+              )}
             </div>
             <div className="mt-2 flex justify-between text-xs text-slate-500">
               {byMonth.map((d) => (
@@ -1304,10 +1312,12 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <div className="rap-page-head mb-4">
-          <h1>{tab === "reviews" ? "Reviews" : "Proposals & offers"}</h1>
-          <p className="text-sm text-slate-500">
-            Respond to task offers, track the offers you’ve sent, submit work for review and build your reputation.
-          </p>
+          <div>
+            <h1>{tab === "reviews" ? "Reviews" : "Proposals & offers"}</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Respond to offers, track the ones you’ve sent and submit work for review.
+            </p>
+          </div>
         </div>
         <Card p={false} c="mb-4">
           <div className="flex gap-1 overflow-x-auto">
