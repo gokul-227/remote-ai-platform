@@ -5642,6 +5642,9 @@ button.rap-rail-row:hover {
 @media (max-width: 640px) {
   .rap-li-avatar {
     zoom: 0.66;
+  }
+}
+
 /* refine: admin-public. Public pages at phone width: one header row plus one scrolling
    section row, and edge-to-edge page cards (spec §2.1 mobile). */
 @media (max-width: 639px) {
@@ -5678,6 +5681,9 @@ button.rap-rail-row:hover {
     border-radius: 0;
     border-left: 0;
     border-right: 0;
+  }
+}
+
 /* refine: messages-workspace */
 /* Chats and Channels fill the viewport below the 56px top bar like Messenger/Slack, no dead band underneath. */
 .rap-fill-pane {
@@ -5782,6 +5788,9 @@ button.rap-rail-row:hover {
   .rap-files-nav button {
     white-space: nowrap;
     width: auto;
+  }
+}
+
 /* refine: jobs-work */
 /* Preference prompt sits as a slim card above the search card instead of a full-bleed strip. */
 .rap-pref-bar {
