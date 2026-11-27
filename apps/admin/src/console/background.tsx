@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, errText, useLoad, when } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, errText, human, useLoad, when } from "./kit";
 
 /* Background processing: workers, scheduler, task runs, dead letters and import
    sources. Every number is read from PostgreSQL task history; nothing is
@@ -367,7 +367,7 @@ export function Background({ writable }: { writable: boolean }) {
                   <td className="muted">{when(r.created_at)}</td>
                   <td>{r.task_name}</td>
                   <td>
-                    <span className={`pill ${pillFor(r.status)}`}>{r.status}</span>
+                    <span className={`pill ${pillFor(r.status)}`}>{human(r.status)}</span>
                     {r.next_retry_at && <div className="muted">retry {when(r.next_retry_at)}</div>}
                   </td>
                   <td>

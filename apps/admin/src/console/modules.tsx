@@ -14,6 +14,7 @@ import {
   StatusDot,
   Tabs,
   errText,
+  human,
   useLoad,
   when,
 } from "./kit";
@@ -76,7 +77,7 @@ export function Overview() {
                   <li key={s.service}>
                     <StatusDot tone={healthTone(s.status)}>{s.service}</StatusDot>
                     <span className="muted num">
-                      {s.status}
+                      {human(s.status)}
                       {s.latency_ms != null ? ` · ${Math.round(s.latency_ms)} ms` : ""}
                     </span>
                     {s.details && <small>{s.details}</small>}
@@ -697,7 +698,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                       {e.actor_id}
                     </div>
                   </td>
-                  <td>{e.action}</td>
+                  <td title={e.action}>{human(e.action)}</td>
                   <td>
                     {e.resource_type} <span className="muted">{e.resource_id}</span>
                   </td>
@@ -769,7 +770,10 @@ export function AiUsage() {
                   label={k === "model_breakdown" ? "Calls by model" : "Calls by feature"}
                   rows={Object.entries(d[k])
                     .sort((a, b) => b[1] - a[1])
-                    .map(([name, value]) => ({ name: name.length > 22 ? `${name.slice(0, 21)}…` : name, value }))}
+                    .map(([raw, value]) => {
+                      const name = k === "feature_breakdown" ? human(raw) : raw;
+                      return { name: name.length > 22 ? `${name.slice(0, 21)}…` : name, value };
+                    })}
                 />
               ) : (
                 <p className="muted">No AI calls recorded yet.</p>
@@ -1474,7 +1478,7 @@ export function SystemStatus() {
                 <tr key={x.service}>
                   <td>{x.service}</td>
                   <td>
-                    <StatusDot tone={healthTone(x.status)}>{x.status}</StatusDot>
+                    <StatusDot tone={healthTone(x.status)}>{human(x.status)}</StatusDot>
                   </td>
                   <td className="num">{x.latency_ms == null ? "—" : `${Math.round(x.latency_ms)} ms`}</td>
                   <td className="muted">{x.details ?? "—"}</td>

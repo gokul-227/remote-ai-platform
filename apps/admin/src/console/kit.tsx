@@ -94,14 +94,22 @@ export function State({
         <span className="empty-icon" aria-hidden>
           <Ic n={emptyIcon ?? "inbox"} s={24} />
         </span>
-        <h3>{emptyTitle ?? "No records yet"}</h3>
-        <p className="muted">{emptyHint ?? "Nothing matches this view. Clear the filters or check back later."}</p>
+        <h3>{emptyTitle ?? "Nothing here yet"}</h3>
+        <p className="muted">{emptyHint ?? "New records show up here as soon as they are created."}</p>
       </div>
     );
   return null;
 }
 
-export const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+export const when = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+
+/** Plain words for an internal code: "partially_refunded" -> "Partially refunded", "USER_LOGIN" -> "User login". */
+export const human = (code?: string | null) => {
+  if (!code) return "—";
+  const t = code.replace(/[_.]+/g, " ").trim().toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 /**
  * Sensitive actions: a reason is required (it goes into the audit trail), and
