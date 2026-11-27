@@ -877,9 +877,15 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               onChange={(e) => setQ(e.target.value)}
             />
             {["Discover", "Your groups"].map((t) => (
-              <Btn key={t} v={tab === t ? "primary" : "gray"} onClick={() => setTab(t)}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={tab === t}
+                className={cx("rap-pill-tab", tab === t && "is-on")}
+                onClick={() => setTab(t)}
+              >
                 {t}
-              </Btn>
+              </button>
             ))}
           </form>
           <div className="rap-group-grid">
@@ -924,6 +930,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </div>
             ))}
           </div>
+          {(discover.loading || joined.loading) && !list.length && (
+            <p className="rap-panel mt-4 p-4 text-sm text-slate-500">Loading groups…</p>
+          )}
           {!(discover.loading || joined.loading) && !list.length && (
             <div className="rap-panel v2-empty mt-4">
               <Ic n="users" s={36} c="mx-auto" />
