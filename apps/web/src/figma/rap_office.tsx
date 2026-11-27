@@ -171,21 +171,21 @@ export function Office({ initial }: { initial?: Kind }) {
     <div className="v2-page rap-office-home">
       <header className="v2-page-head">
         <div>
-          <h1>
+          <h1>{initial ? `${KIND_LABEL[initial]}s` : "Documents, spreadsheets & presentations"}</h1>
+          <p>
             {initial === "DOC"
-              ? "Docs"
+              ? "Write and edit documents with your team."
               : initial === "SHEET"
-                ? "Sheets"
+                ? "Build and share spreadsheets with formulas and charts."
                 : initial === "SLIDES"
-                  ? "Slides"
-                  : "Docs, Sheets & Slides"}
-          </h1>
-          <p>Write, calculate and present together without leaving the platform.</p>
+                  ? "Create and present slide decks."
+                  : "Write, calculate and present with your team."}
+          </p>
         </div>
       </header>
       {/* Office-style start page: "Create new" tiles above the recent files. */}
       <h2 className="mb-2 text-base">Create new</h2>
-      <section aria-label="Create new" className="rap-start-tiles mb-5">
+      <section aria-label="Create new" className="rap-start-tiles rap-start-tiles-row mb-5">
         {(initial ? [initial] : (["DOC", "SHEET", "SLIDES"] as Kind[])).map((k) => (
           <button
             key={k}
@@ -200,9 +200,9 @@ export function Office({ initial }: { initial?: Kind }) {
           </button>
         ))}
       </section>
-      <h2 className="mb-2 text-base">Recent files</h2>
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="mr-2 text-base">Recent files</h2>
         {(!initial ? (["ALL", "DOC", "SHEET", "SLIDES"] as const) : []).map((k) => (
           <button
             key={k}
@@ -235,12 +235,8 @@ export function Office({ initial }: { initial?: Kind }) {
         ) : rows.length === 0 ? (
           <div className="v2-empty">
             <Ic n={KIND_ICON[initial ?? "DOC"]} s={28} c="mx-auto" />
-            <h3>{q ? "No matching files" : "Your next idea starts here"}</h3>
-            <p>
-              {q
-                ? "Try a different title or switch file types to find what you need."
-                : "Create a document, spreadsheet or presentation above. Files you work on will appear in this recent files list."}
-            </p>
+            <h3>{q ? "No matching files" : "No files yet"}</h3>
+            <p>{q ? "Try a different title or file type." : "Files you create or open appear here."}</p>
             <Btn c="mt-4" onClick={() => (q ? setQ("") : create(initial ?? "DOC"))}>
               {q ? "Clear search" : `New ${KIND_LABEL[initial ?? "DOC"].toLowerCase()}`}
             </Btn>

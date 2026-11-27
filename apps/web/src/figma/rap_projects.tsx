@@ -338,66 +338,54 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   if (list.loading && !list.data) return <div className="p-10 text-center text-slate-500">Loading projects…</div>;
   if (!projects.length)
     return (
-      <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
-        <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
-          <Ic n="board" s={26} />
-        </span>
-        <h1 className="text-2xl font-bold">
-          {initial === "backlog"
-            ? "Backlog & sprints"
-            : initial === "timeline"
-              ? "Timeline"
-              : initial === "board"
-                ? "Boards"
-                : "Your team’s workspace starts here"}
-        </h1>
-        {initial === "backlog" && (
-          <p className="mt-2 text-slate-600">
-            Prioritise work, plan sprint scope and track the next iteration in a project.
-          </p>
-        )}
-        {initial === "timeline" && (
-          <p className="mt-2 text-slate-600">See dated work and delivery milestones across your project schedule.</p>
-        )}
-        <p className="mt-2 text-slate-500">
-          {company
-            ? "Create a project to plan tasks and milestones with your team."
-            : "Projects you’re added to, or whose tasks you accept, appear here."}
-        </p>
-        {needsOrg ? (
-          <div role="status" className="mt-4 rounded-lg border border-slate-200 bg-surface p-4 text-left">
-            <b>Set up your organisation page first</b>
-            <p className="mt-1 text-sm text-slate-500">
-              Project boards belong to an organisation so you can invite your team. It takes a minute.
+      <div className="v2-page">
+        {/* Same page head as Meetings/Channels: title and subtitle left, primary action right. */}
+        <header className="v2-page-head">
+          <div>
+            <h1>{initial === "backlog" ? "Backlog & sprints" : initial === "timeline" ? "Timeline" : "Boards"}</h1>
+            <p>
+              {initial === "backlog"
+                ? "Prioritise work and plan sprint scope."
+                : initial === "timeline"
+                  ? "Dated work and delivery milestones across your projects."
+                  : "Plan tasks and milestones with your team."}
             </p>
-            <Btn c="mt-3" onClick={() => goRoute("coprofile")}>
-              Set up organisation page
-            </Btn>
           </div>
-        ) : (
-          company && (
-            <Btn c="mt-4" icon="plus" onClick={() => setNewProject(true)}>
+          {!needsOrg && company && (
+            <Btn icon="plus" onClick={() => setNewProject(true)}>
               Create project
             </Btn>
-          )
+          )}
+        </header>
+        {needsOrg ? (
+          <Card>
+            <div role="status">
+              <b>Set up your organisation page first</b>
+              <p className="mt-1 text-sm text-slate-500">
+                Project boards belong to an organisation so you can invite your team.
+              </p>
+              <Btn c="mt-3" onClick={() => goRoute("coprofile")}>
+                Set up organisation page
+              </Btn>
+            </div>
+          </Card>
+        ) : (
+          <Card>
+            <div className="v2-empty">
+              <Ic
+                n={initial === "backlog" ? "list" : initial === "timeline" ? "timeline" : "columns"}
+                s={28}
+                c="mx-auto"
+              />
+              <h3>No projects yet</h3>
+              <p>
+                {company
+                  ? "Create a project to get a board, backlog and timeline."
+                  : "Projects you’re added to, or whose tasks you accept, appear here."}
+              </p>
+            </div>
+          </Card>
         )}
-        <div className="mt-6 grid gap-3 md:grid-cols-3">
-          {[
-            ["columns", "Organise your board", "Break work into tasks and move it from planning to completion."],
-            ["list", "Plan a sprint", "Keep a prioritised backlog and choose the next work for your team."],
-            ["timeline", "Track delivery dates", "Add milestones in your workspace to see the delivery timeline."],
-          ]
-            .filter(([icon]) =>
-              initial === "backlog" ? icon === "list" : initial === "timeline" ? icon === "timeline" : true,
-            )
-            .map(([icon, title, text]) => (
-              <Card key={title}>
-                <Ic n={icon} s={24} c="text-link" />
-                <h2 className="mt-3 text-base font-semibold">{title}</h2>
-                <p className="mt-1 text-sm text-slate-500">{text}</p>
-              </Card>
-            ))}
-        </div>
         <Modal open={newProject} onClose={() => setNewProject(false)} title="Create project">
           <div className="space-y-3">
             <Field label="Project name">

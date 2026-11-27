@@ -555,7 +555,13 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         {home && !drawer && <ProfileCard go={go} name={me} />}
         {
           <>
-            <div className={cx("rap-section-head", home && !drawer && "sr-only")}>
+            {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
+            <div
+              className={cx(
+                "rap-section-head",
+                ((home && !drawer) || (section === "Messages" && !drawer)) && "sr-only",
+              )}
+            >
               <span className="rap-area-icon">
                 <Ic n={catalog[section]?.icon ?? "layers"} s={20} />
               </span>
