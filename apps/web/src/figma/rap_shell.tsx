@@ -194,8 +194,8 @@ const sections: Record<string, string[][]> = Object.fromEntries(
 const RAIL_ACTION: Record<string, [route: string, label: string]> = {
   Jobs: ["postjob", "Post a job"],
   Network: ["groups", "Find a community"],
-  Messages: ["meetings", "Schedule a meeting"],
-  Workspace: ["projects", "Open project boards"],
+  Messages: ["meetings", "Schedule meeting"],
+  Workspace: ["projects", "New board"],
 };
 // Screens reached from inside another screen belong to that screen's section.
 const HOME_OF: Record<string, string> = {

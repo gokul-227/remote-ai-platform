@@ -1055,7 +1055,7 @@ export function Messenger() {
     }
   };
   return (
-    <div className="rap-panel rap-msgr" style={{ height: "calc(100vh - 150px)", minHeight: 520 }}>
+    <div className="rap-panel rap-msgr rap-fill-pane">
       <aside className="rap-msgr-list hidden md:flex">
         <div className="rap-msgr-head">
           <h1 className="!text-2xl">Chats</h1>
