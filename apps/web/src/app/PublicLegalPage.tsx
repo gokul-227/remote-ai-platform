@@ -13,8 +13,8 @@ export const anchor = (heading: string) =>
 export function PublicLegalPage({ title, sections }: { title: string; sections: Section[] }) {
   return (
     <PublicFrame>
-      <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-10">
-        <h1 className="text-3xl font-bold">{title}</h1>
+      <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-8">
+        <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mt-2 text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
         <p className="mt-2 text-sm text-slate-600">
           Contact:{" "}
@@ -23,8 +23,8 @@ export function PublicLegalPage({ title, sections }: { title: string; sections: 
           </a>
         </p>
         {sections.map((section) => (
-          <section key={section.h} id={anchor(section.h)} className="mt-8">
-            <h2 className="text-xl font-semibold">{section.h}</h2>
+          <section key={section.h} id={anchor(section.h)} className="mt-6">
+            <h2 className="text-[17px] font-semibold">{section.h}</h2>
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-700">
               {section.body.map((block, index) =>
                 Array.isArray(block) ? (

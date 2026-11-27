@@ -48,13 +48,13 @@ export default async function Home() {
     <AppEntry>
       <div className="min-h-screen bg-white text-charcoal">
         <SiteNav home />
-        <main id="main" className="mx-auto max-w-6xl px-5 py-12 sm:py-20">
-          <section className="grid grid-cols-1 items-center gap-10 lg:gap-20 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10">
+          <section className="grid grid-cols-1 items-center gap-6 lg:gap-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div>
-              <h1 className="font-bold" style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)", lineHeight: 1.12 }}>
+              <h1 className="font-bold" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", lineHeight: 1.15 }}>
                 Find your next remote job.
               </h1>
-              <p className="mt-4 max-w-xl text-lg text-slate-600">
+              <p className="mt-3 max-w-xl text-[17px] leading-6 text-slate-600">
                 Discover opportunities, connect with professionals and bring your work together.
                 {stats?.total ? ` Explore ${fmt(stats.total)} open remote roles.` : ""}
               </p>
@@ -80,9 +80,8 @@ export default async function Home() {
                   ))}
                 </ul>
               )}
-              <p className="mt-4 text-sm text-slate-500">Free to join. Built for your next step.</p>
             </div>
-            <div className="rap-pub-card p-7 sm:p-9">
+            <div className="rap-pub-card p-5 sm:p-6">
               <h2 className="text-xl font-bold">Make your next move</h2>
               <p className="mt-3 text-slate-600">
                 Create your free profile to connect, save opportunities and manage your work in one place.
@@ -99,8 +98,8 @@ export default async function Home() {
             </div>
           </section>
 
-          <section className="mt-12" aria-labelledby="latest">
-            <h2 id="latest" className="mb-4 text-2xl font-bold">
+          <section className="mt-8" aria-labelledby="latest">
+            <h2 id="latest" className="mb-3 text-xl font-bold">
               Latest remote jobs
             </h2>
             <JobList jobs={latest.jobs.slice(0, 6)} />
