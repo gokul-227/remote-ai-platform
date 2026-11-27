@@ -29,8 +29,11 @@ Wiring:
 
 * API / worker: `SENTRY_DSN=$GLITCHTIP_DSN` (`http://<key>@glitchtip-web:8080/1`; glitchtip-web
   joins `rap-prod_edge`, the API's network). Sentry SaaS keeps working by changing only the DSN.
-* Web / admin (browser) DSNs `GLITCHTIP_DSN_WEB` / `GLITCHTIP_DSN_ADMIN` point at localhost until a
-  public ingest hostname is routed through Caddy (e.g. `errors.remoteaiplatform.com -> glitchtip-web:8080`).
+* Web / admin (browser) DSNs `GLITCHTIP_DSN_WEB` / `GLITCHTIP_DSN_ADMIN` (Infisical prod, `/automation`) use the
+  public ingest host `https://<key>@errors.remoteaiplatform.com/<project>`; Caddy forwards only
+  `/api/<id>/envelope|store` there. `ops/deploy/manual-deploy.sh` rejects anything that is not such a DSN
+  (a logged-out infisical CLI once baked its login prompt into the bundle) and falls back to reading the
+  web project's key from GlitchTip on the VM.
 * GlitchTip project alerts (api, web, admin): webhook `http://slack-relay:8080/errors`.
 * Uptime Kuma notification "Slack #alerts-critical (relay)": `http://slack-relay:8080/critical`.
 * `infra/ops/slack-notify.sh` posts one line from scripts/CI (used by `.github/workflows/deploy-notify.yml`).
