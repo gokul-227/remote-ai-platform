@@ -16,8 +16,15 @@ const names: Record<string, string> = {
   THEMUSE: "The Muse",
   USAJOBS: "USAJOBS",
 };
+/** Unlisted source codes read as words ("REMOTE_RSS" -> "Remote RSS"), never as a raw enum. */
+const humanise = (code: string) =>
+  code
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => (w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(" ");
 export const jobSourceName = (source?: string | null) =>
-  names[(source ?? "").toUpperCase()] ?? source ?? "Original source";
+  names[(source ?? "").toUpperCase()] ?? (source ? humanise(source) : "Original source");
 
 /** Imported URLs are untrusted; never render executable or relative schemes. */
 export function originalJobUrl(value?: string | null): string | undefined {

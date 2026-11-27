@@ -5782,5 +5782,37 @@ button.rap-rail-row:hover {
   .rap-files-nav button {
     white-space: nowrap;
     width: auto;
+/* refine: jobs-work */
+/* Preference prompt sits as a slim card above the search card instead of a full-bleed strip. */
+.rap-pref-bar {
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-pref-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+/* Match breakdown uses the brand blue, not the purple accent. */
+.rap-job-match {
+  background: var(--rap-blue-soft);
+}
+.rap-job-match-head {
+  color: var(--rap-blue);
+}
+@media (max-width: 640px) {
+  /* Keep the query field full width on phones; the buttons drop to their own row. */
+  .rap-jobs-search-row .rap-search-field {
+    flex-basis: 100%;
+  }
+  .rap-jobs-search-row .rap-pill-btn {
+    flex: 1 1 0;
+  }
+  .rap-jobs-search [role="toolbar"][aria-label="Quick filters"] {
+    scrollbar-width: none;
   }
 }

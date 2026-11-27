@@ -32,6 +32,7 @@ import {
   uniqueSkills,
   displayName,
   UNNAMED,
+  splitRunInHeadings,
 } from "./live";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
@@ -43,9 +44,9 @@ const LINK = "var(--rap-primary-text)";
  * repeated as its own first line or as the whole description. Display only;
  * the stored text is untouched.
  */
-export function jobDescription(text: string | null | undefined, jobTitle: string): string {
+export function jobDescription(text: string | null | undefined, jobTitle: string, company?: string): string {
   const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
-  const lines = String(text ?? "")
+  const lines = splitRunInHeadings(String(text ?? ""), company)
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((l) => l.replace(/^\s*[•*–·]\s+/, "- ").trimEnd());
@@ -439,7 +440,7 @@ export function Jobs() {
                             <span>{l}</span>
                             <span>{Math.round(Number(v))}%</span>
                           </div>
-                          <Bar v={Number(v)} c="bg-accent" />
+                          <Bar v={Number(v)} c="bg-brand" />
                         </div>
                       ))}
                     </div>
@@ -468,7 +469,10 @@ export function Jobs() {
             )}
             <div className="rap-job-about">
               <h3>About the job</h3>
-              <RichText c="mt-2" text={jobDescription(sel.raw.description, sel.t) || "No description provided."} />
+              <RichText
+                c="mt-2"
+                text={jobDescription(sel.raw.description, sel.t, sel.co) || "No description provided."}
+              />
               {sel.tags.length > 0 && (
                 <>
                   <h4>Skills</h4>
@@ -1509,8 +1513,8 @@ export function PreferenceBar() {
     }
   };
   return (
-    <div className="border-b border-slate-200 bg-surface">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-4 py-2 text-sm">
+    <div className="rap-pref-bar">
+      <div className="rap-pref-bar-row">
         <Ic n="settings" s={16} c="text-slate-500" />
         <span className="text-slate-700">{summary.data?.summary ?? "Jobs based on your preferences"}</span>
         <button type="button" className="font-semibold text-link" onClick={edit}>
