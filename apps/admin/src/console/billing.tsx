@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, useLoad } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, human, useLoad } from "./kit";
 import { BarChart } from "./dashboard";
 
 interface Revenue {
@@ -139,7 +139,9 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
           <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All</option>
             {["pending", "paid", "partially_refunded", "refunded", "expired"].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {human(s)}
+              </option>
             ))}
           </select>
         </label>
@@ -416,7 +418,7 @@ export function BillingPrices({ writable }: { writable: boolean }) {
               {list.data.map((p) => (
                 <tr key={p.slug}>
                   <td>{p.name}</td>
-                  <td>{p.billing_interval}</td>
+                  <td>{human(p.billing_interval)}</td>
                   <td className="num">
                     <input
                       style={{ width: 110, textAlign: "right" }}

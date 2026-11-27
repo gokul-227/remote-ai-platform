@@ -1431,3 +1431,76 @@ dl.facts dd {
     padding-right: 10px;
   }
 }
+
+/* refine: admin-visual. Facebook-like type (system stack, 15px body, 17/20/24px headings), fixed
+   queue icons, phone-friendly KPI grid and an HTML bar chart with fixed type sizes. */
+:root {
+  --rap-font-sans: "Segoe UI Historic", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+body {
+  font-family: var(--rap-font-sans);
+}
+.kpi strong {
+  font-size: 24px;
+}
+.queue .nav-icon {
+  display: grid;
+}
+.nav-group h2 {
+  font-size: 12px;
+}
+.bar-chart {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 38%) 1fr minmax(40px, auto);
+  align-items: center;
+  gap: 12px;
+}
+.bar-name {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 5px;
+  background: var(--brand);
+}
+.bar-fill.ok {
+  background: var(--ok);
+}
+.bar-fill.bad {
+  background: var(--danger);
+}
+.bar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .kpi-grid,
+  .queue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi {
+    min-height: 0;
+    padding: 12px;
+  }
+  .kpi strong {
+    font-size: 20px;
+  }
+}
