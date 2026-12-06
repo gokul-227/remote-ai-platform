@@ -10,7 +10,7 @@ messages, and GitHub Actions (`deploy-notify.yml`, `infra/ops/slack-notify.sh`).
 | Channel | Setting holding its id | What arrives |
 | --- | --- | --- |
 | `#alerts-critical` | `SLACK_CHANNEL_ALERTS_CRITICAL` | Health DOWN/DEGRADED, stale worker/scheduler, dead letters, failed or missed backups, incidents, uptime and TLS expiry |
-| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | GlitchTip new issues (api, web, admin) |
+| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Sentry alerts (api, web, admin) via Sentry's Slack integration; GlitchTip during the switch-over |
 | `#deploys` | `SLACK_CHANNEL_DEPLOYS` | Deploy start / success / failure / cancel |
 | `#backups` | `SLACK_CHANNEL_BACKUPS` | Every backup and restore-verify report, missed backups |
 | `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures, daily import summary |
@@ -44,7 +44,7 @@ Non-production senders prefix messages with `[<APP_ENV>]`.
 | Rejected-token burst | ≥ `SLACK_AUTH_FAILURE_BURST` (30) 401s in 10 min | security | per 15 min |
 | Identity conflict | email claimed by another identity / unverified | security | per account per 15 min |
 | Free-tier usage | `cost_guard` every 6 h, ≥ `COST_WARN_PERCENT` / `COST_CRITICAL_PERCENT` | costs | per metric+level per day |
-| Application error | GlitchTip new issue | errors | grouped by issue |
+| Application error | Sentry alert rules: new issue, regression, >50 events/h (GlitchTip until removal) | errors | grouped by issue |
 | Uptime (on VM) | Uptime Kuma: API ready, web, admin; 60 s, 3 failures | critical | on down and up |
 | TLS expiry | Uptime Kuma, 21/14/7 days | critical | per threshold |
 | Deploys and CI | `deploy-notify.yml` (deploy, CI, API image, CodeQL, Release) | deploys | every run |
@@ -101,3 +101,25 @@ Renew the token before it expires (GitHub → Settings → Developer settings �
 - `rap-security-weekly.timer` (Mondays 08:00 Berlin): failed/successful SSH logins, open Dependabot alerts,
   watch-token expiry, last backup, disk, TLS certificate days left, pending OS security updates.
 Uptime Kuma already checks web/API/admin every 60 s with certificate-expiry alerts to #alerts-critical.
+
+## Error tracking: Sentry (sentry.io)
+
+Decision 2026-12-06: errors move from self-hosted GlitchTip to sentry.io (free Developer plan, no card).
+GlitchTip keeps running for two weeks as a fallback, then is removed from `docker-compose.ops.yml`.
+
+| App | SDK | DSN source |
+|---|---|---|
+| API + worker | `sentry_sdk` (`app/main.py` `init_sentry`; no PII, no local variables) | `SENTRY_DSN` in Infisical `prod:/vm` → `/opt/rap/.env` via `ops/vm/render-env.sh` |
+| Web | `@sentry/nextjs` (client, server, edge, `app/global-error.tsx`) | `SENTRY_DSN_WEB` in Infisical `prod:/automation`, baked in at build by `ops/deploy/manual-deploy.sh`; CSP `connect-src` follows the DSN host |
+| Staff console | `@sentry/browser` (`apps/admin/src/app/ErrorReporting.tsx`; query strings stripped) | `SENTRY_DSN_ADMIN` in Infisical `prod:/automation`, build arg |
+
+Every SDK is a no-op without a DSN. Releases are tagged with the git SHA.
+
+### Owner setup (one time)
+1. Create a sentry.io account (Developer plan; no card), organisation, and three projects: `api` (Python/FastAPI),
+   `web` (Next.js), `admin` (Browser JavaScript). Pick the EU data region.
+2. Put the three DSNs into Infisical: `prod:/vm` `SENTRY_DSN` (api), `prod:/automation` `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN`.
+3. Sentry → Settings → Integrations → Slack → install into the Remote-AI-Platform workspace.
+4. In each project, add alert rules sending to `#alerts-errors`: a new issue is created; an issue regresses;
+   more than 50 events in 1 hour.
+5. Then run `ops/vm/render-env.sh` and `ops/deploy/manual-deploy.sh` (Claude can do both).
