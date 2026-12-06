@@ -8,6 +8,7 @@ work with the organiser (an accepted connection or a shared contract), and
 blocked pairs can never be invited.
 """
 
+import base64
 import hashlib
 import hmac
 import json
@@ -24,6 +25,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, delete, false, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
@@ -725,10 +727,29 @@ async def receive_signals(
             for r in rows
         ],
         "cursor": rows[-1].id if rows else after,
-        "ice_servers": [
-            {"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}
-        ],
+        "ice_servers": ice_servers(current_user.id),
     }
+
+
+STUN_SERVERS = ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]
+
+
+def ice_servers(user_id: uuid.UUID, now: datetime | None = None) -> list[dict[str, Any]]:
+    """STUN always; plus short-lived TURN credentials when the relay is configured."""
+    servers: list[dict[str, Any]] = [{"urls": STUN_SERVERS}]
+    if settings.TURN_SECRET and settings.TURN_HOST:
+        expiry = int((now or datetime.now(UTC)).timestamp()) + settings.TURN_TTL_SECONDS
+        username = f"{expiry}:{user_id}"
+        digest = hmac.new(settings.TURN_SECRET.encode(), username.encode(), hashlib.sha1).digest()
+        host = settings.TURN_HOST
+        servers.append(
+            {
+                "urls": [f"turn:{host}:3478?transport=udp", f"turn:{host}:3478?transport=tcp"],
+                "username": username,
+                "credential": base64.b64encode(digest).decode(),
+            }
+        )
+    return servers
 
 
 async def _hash_passcode(value: str, salt: str | None = None) -> str:

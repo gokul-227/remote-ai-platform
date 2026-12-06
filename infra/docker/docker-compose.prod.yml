@@ -224,6 +224,48 @@ services:
       resources:
         limits: { memory: 64M }
 
+  turn:
+    # TURN relay for in-app calls behind strict NAT (docs/operations/turn-relay.md).
+    # Starts only when TURN_SECRET is set (profile "turn" via COMPOSE_PROFILES).
+    # Hardened: time-limited credentials only (use-auth-secret), no relaying to
+    # private/loopback/metadata ranges (no SSRF into the VCN), per-user and total
+    # session quotas, 1 Mbit/s per session, no admin CLI, no TLS listener.
+    image: coturn/coturn:4.6.3
+    profiles: ["turn"]
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_EXTERNAL_IP: ${TURN_EXTERNAL_IP:-}
+    # The secret goes into a file inside the container, not onto the command line (ps).
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        [ -n "$$TURN_SECRET" ] || { echo "TURN_SECRET is empty" >&2; exit 1; }
+        umask 077
+        printf 'static-auth-secret=%s\n' "$$TURN_SECRET" > /tmp/turnserver.conf
+        exec turnserver -c /tmp/turnserver.conf \
+          --listening-port=3478 --realm=remoteaiplatform.com --use-auth-secret --fingerprint \
+          --external-ip="$$TURN_EXTERNAL_IP" --min-port=49160 --max-port=49200 \
+          --no-cli --no-tls --no-dtls --no-multicast-peers --no-software-attribute \
+          --user-quota=6 --total-quota=200 --max-bps=1000000 --stale-nonce=600 \
+          --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 \
+          --denied-peer-ip=100.64.0.0-100.127.255.255 --denied-peer-ip=127.0.0.0-127.255.255.255 \
+          --denied-peer-ip=169.254.0.0-169.254.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255 \
+          --denied-peer-ip=192.0.0.0-192.0.0.255 --denied-peer-ip=192.168.0.0-192.168.255.255 \
+          --denied-peer-ip=198.18.0.0-198.19.255.255 --denied-peer-ip=224.0.0.0-255.255.255.255 \
+          --denied-peer-ip=::1 --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --log-file=stdout --simple-log
+    deploy:
+      resources:
+        limits: { memory: 128M }
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
   caddy:
     # Custom build with the Cloudflare DNS (ACME DNS-01) and rate-limit plugins.
     image: ${CADDY_IMAGE:-ghcr.io/gokul-227/remote-ai-platform-caddy:latest}
