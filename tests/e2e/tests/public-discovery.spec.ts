@@ -51,7 +51,7 @@ test("public discovery fits narrow phones through desktop widths", async ({ page
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    await expect(page.getByRole("link", { name: "Join free", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Join now", exact: true })).toBeVisible();
   }
 });
 

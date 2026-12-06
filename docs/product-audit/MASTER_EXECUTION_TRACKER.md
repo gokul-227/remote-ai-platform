@@ -5,13 +5,13 @@ Statuses: Not started · In progress · Blocked · Ready for review · Completed
 
 | Phase | Status | Evidence | Tests | Risks |
 |---|---|---|---|---|
-| 0 Product discovery | Ready for review | This folder (11 discovery docs + issue register + roadmap + baseline) | Baseline recorded in BASELINE.md | Source-based only; no live signed-in walk yet |
-| 1 Bug audit | Not started | ISSUE_REGISTER.md (initial) | Baseline | Needs local E2E stack |
+| 0 Product discovery | Completed | This folder (11 discovery docs + issue register + roadmap + baseline) | Baseline recorded in BASELINE.md | Source-based only; no live signed-in walk yet |
+| 1 Bug audit | In progress | ISSUE_REGISTER.md (ISS-12…21) | E2E baseline 71/16 → green after fixes | Actions disabled: local E2E is the only gate |
 | 2 Product strategy | Not started | — | N/A | |
 | 3 Design system | Not started | — | Component tests | Visual direction needs owner approval |
 | 4 Global shell | Not started | — | Regression | Touches every screen |
 | 5 Page redesign | Not started | — | E2E | |
-| 6 Feature improvements | Not started | — | Integration | |
+| 6 Feature improvements | In progress | Feed search restored; Jobs/Work LinkedIn-style filters | Unit + E2E | |
 | 7 Backend | Not started | — | Integration | Additive only |
 | 8 Performance | Not started | — | Measurements | |
 | 9 Accessibility | Not started | — | axe | |

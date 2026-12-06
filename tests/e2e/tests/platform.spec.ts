@@ -17,7 +17,8 @@ test("top tabs open a section and the sidebar shows only that section", async ({
   await expect(side.getByRole("button", { name: "Timeline", exact: true })).toBeVisible();
   // Other sections stay out of the sidebar.
   await expect(side.getByRole("button", { name: "Job search", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Workspace");
+  // The member app has no breadcrumb; the rail heading names the section.
+  await expect(page.getByRole("heading", { level: 1, name: "Workspace", exact: true })).toBeVisible();
   await side.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page).toHaveURL(/#timeline$/);
   // Messages and notifications are top tabs; Create and All features open as panels.
@@ -52,7 +53,7 @@ test("the in-app browser refuses private addresses", async ({ page }) => {
 test("a spreadsheet calculates, saves and keeps its history", async ({ page, request }) => {
   await signUp(page, { as: "professional", name: "Sheet User", email: unique("sheets") });
   await page.goto("/#sheets");
-  await page.getByRole("button", { name: "New spreadsheet" }).click();
+  await page.getByRole("button", { name: "New spreadsheet" }).first().click();
   const bar = page.getByLabel("Cell contents");
   await bar.fill("12");
   await page.getByRole("gridcell").nth(1).click(); // B1
@@ -65,7 +66,8 @@ test("a spreadsheet calculates, saves and keeps its history", async ({ page, req
   const docs = await (await apiAs(request, page, "get", "/documents?kind=SHEET")).json();
   expect(docs).toHaveLength(1);
   const full = await (await apiAs(request, page, "get", `/documents/${docs[0].id}`)).json();
-  expect(full.content.cells.C1).toBe("=SUM(A1:B1)*2");
+  // Workbooks store one entry per sheet tab (sheet_book.ts).
+  expect(full.content.sheets[0].cells.C1).toBe("=SUM(A1:B1)*2");
   const versions = await (await apiAs(request, page, "get", `/documents/${docs[0].id}/versions`)).json();
   expect(versions.length).toBeGreaterThanOrEqual(2);
 });
@@ -73,7 +75,7 @@ test("a spreadsheet calculates, saves and keeps its history", async ({ page, req
 test("a conflicting spreadsheet preserves a downloadable local draft", async ({ page, request }) => {
   await signUp(page, { as: "professional", name: "Draft Recovery", email: unique("draft") });
   await page.goto("/#sheets");
-  await page.getByRole("button", { name: "New spreadsheet" }).click();
+  await page.getByRole("button", { name: "New spreadsheet" }).first().click();
   await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
   const [doc] = await (await apiAs(request, page, "get", "/documents?kind=SHEET")).json();
   const concurrent = await apiAs(request, page, "put", `/documents/${doc.id}`, {
@@ -100,7 +102,7 @@ test("a document can be written and is private to its owner", async ({ browser, 
   const owner = await (await browser.newContext()).newPage();
   await signUp(owner, { as: "professional", name: "Doc Owner", email: unique("docowner") });
   await owner.goto("/#docs");
-  await owner.getByRole("button", { name: "New document" }).click();
+  await owner.getByRole("button", { name: "New document" }).first().click();
   await owner.getByLabel("Document body").click();
   await owner.keyboard.type("Kickoff notes for the remote team");
   await owner.getByRole("button", { name: "Save", exact: true }).click();
@@ -118,7 +120,7 @@ test("a document can be written and is private to its owner", async ({ browser, 
 test("support tickets go from the user to a thread they can follow", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Help Me", email: unique("support") });
   await page.goto("/#support");
-  await page.getByRole("button", { name: "New ticket" }).click();
+  await page.getByRole("button", { name: "New ticket" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Contact support" });
   await dialog.getByLabel("Subject").fill("Cannot find my contract");
   await dialog.getByLabel("What happened?").fill("The contract page shows an error.");
@@ -143,7 +145,7 @@ test("the assistant chat is available everywhere and honest when AI is down", as
 test("meetings: scheduling needs a connection, and the page explains it", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Meet Me", email: unique("meet") });
   await page.goto("/#meetings");
-  await expect(page.getByText("No meetings yet")).toBeVisible();
-  await page.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(page.getByText("No upcoming meetings")).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Schedule meeting" }).click();
   await expect(page.getByText("You can invite people once you’re connected with them.")).toBeVisible();
 });

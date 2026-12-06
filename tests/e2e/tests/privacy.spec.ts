@@ -12,7 +12,7 @@ test("a user downloads their data and deletes their account", async ({ page, req
   const token = await tokenOf(page);
 
   await page.goto("/#settings");
-  await page.getByRole("main").getByRole("button", { name: "Privacy", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: /^Privacy\b/ }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download my data" }).click();
   const file = await download;
