@@ -23,7 +23,7 @@ test("email code sign-up, refresh, sign-out and sign-in with WorkOS", async ({ p
   // An expired/invalid access token is refreshed silently through the API.
   await page.evaluate(() => localStorage.setItem("remote_ai_platform_token", "expired.token.value"));
   await page.goto("/#settings");
-  await expect(page.getByRole("main").getByRole("button", { name: "Privacy", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button", { name: /^Privacy\b/ })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("remote_ai_platform_token")))
     .not.toBe("expired.token.value");
@@ -72,7 +72,7 @@ test("deleting the account erases the WorkOS user and refuses the old session", 
   await signUp(page, { as: "professional", name: "Lee Ver", email });
   const token = await tokenOf(page);
   await page.goto("/#settings");
-  await page.getByRole("main").getByRole("button", { name: "Privacy", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: /^Privacy\b/ }).click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
   await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");

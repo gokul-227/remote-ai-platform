@@ -1651,6 +1651,20 @@ html {
   padding-left: 12px;
   font-size: 14px;
 }
+/* Feed search, audience and order: one card above the stream. */
+.rap-feed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--rap-radius-lg);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-feed-controls .rap-feed-toolbar.flex-1 {
+  min-width: min(100%, 280px);
+}
 .rap-segmented {
   display: inline-flex;
   gap: 4px;
@@ -3258,6 +3272,8 @@ body[class] {
 }
 .rap-msgr-composer {
   padding: 8px 12px 12px;
+  /* Keep the send button clear of the floating assistant button (56px, fixed 20px from the corner). */
+  padding-right: 72px;
   border-top: 1px solid var(--rap-border-subtle);
 }
 
@@ -4895,6 +4911,10 @@ button.rap-rail-row:hover {
   background: var(--rap-surface-2);
   color: var(--rap-text-2);
 }
+/* Second field in a search row: location ("where"), narrower than the keyword field. */
+.rap-search-field.rap-search-where {
+  flex: 0 1 220px;
+}
 .rap-search-field:focus-within {
   box-shadow: 0 0 0 2px var(--rap-focus);
 }
@@ -5632,6 +5652,9 @@ button.rap-rail-row:hover {
   }
 }
 .rap-li-cover {
+  /* Fill the card: with a fixed height, aspect-ratio alone would derive a narrower width. */
+  width: 100%;
+  height: auto;
   aspect-ratio: 4 / 1;
   max-height: 200px;
   min-height: 96px;
@@ -5811,7 +5834,7 @@ button.rap-rail-row:hover {
   background: var(--rap-blue-soft);
 }
 .rap-job-match-head {
-  color: var(--rap-blue);
+  color: var(--rap-primary-text); /* AA on the soft-blue match panel in light and dark */
 }
 @media (max-width: 640px) {
   /* Keep the query field full width on phones; the buttons drop to their own row. */

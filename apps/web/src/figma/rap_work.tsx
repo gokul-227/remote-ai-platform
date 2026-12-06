@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { JobFilterChips, JobFilterPanel } from "./JobFilters";
+import { toApiParams, withValue, type Facets, type Filters } from "@/lib/jobFilters";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyBilling } from "./rap_billing";
@@ -49,8 +51,19 @@ export function Work() {
   const [bid, setBid] = useState(0);
   const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
-  const contract = useApi<any[]>("/jobs", { query: term || undefined, job_type: "contract", limit: 50 });
-  const freelance = useApi<any[]>("/jobs", { query: term || undefined, job_type: "freelance", limit: 50 });
+  const [where, setWhere] = useState("");
+  const [filters, setFilters] = useState<Filters>({});
+  const [panelOpen, setPanelOpen] = useState(false);
+  // Every Jobs filter applies here; the job type is always narrowed to contract and freelance work.
+  const WORK_TYPES = ["contract", "freelance"];
+  const picked = (filters.job_type ?? []).filter((t) => WORK_TYPES.includes(t));
+  const workParams = {
+    ...toApiParams(filters),
+    query: term || undefined,
+    job_type: picked.length ? picked : WORK_TYPES,
+  };
+  const work = useApi<any[]>("/jobs", { ...workParams, limit: 50 });
+  const workFacets = useApi<{ total: number; facets: Facets }>("/jobs/facets", workParams);
   const savedQ = useApi<any[]>(eng ? "/saved-jobs" : null, { limit: 100 });
   const recs = useApi<any[]>(eng ? "/matching/recommendations" : null, { limit: 50 });
   const prof = useApi<any>(eng ? "/engineers/me" : null);
@@ -63,11 +76,7 @@ export function Work() {
       ["contract", "freelance"].includes(String(j.job_type).toLowerCase()) &&
       (!term || `${j.title} ${j.description ?? ""} ${j.company_name ?? ""}`.toLowerCase().includes(term.toLowerCase())),
   );
-  const all = Array.from(
-    new Map(
-      (tab === "Saved" ? savedWork : [...(contract.data ?? []), ...(freelance.data ?? [])]).map((j) => [j.id, j]),
-    ).values(),
-  );
+  const all = Array.from(new Map((tab === "Saved" ? savedWork : (work.data ?? [])).map((j) => [j.id, j])).values());
   const WORK = all.map((j: any) => {
     const f = toFigmaJob(j);
     return {
@@ -127,7 +136,7 @@ export function Work() {
       setNotice(extractErrorMessage(e, "We couldn't send your proposal."));
     }
   };
-  const loading = contract.loading || freelance.loading;
+  const loading = work.loading;
   return (
     <div className="rap-work-page">
       <div className="rap-work-head">
@@ -136,8 +145,10 @@ export function Work() {
           onSubmit={(e) => {
             e.preventDefault();
             setTerm(q.trim());
+            setFilters(withValue(filters, "location", where.trim() || undefined));
           }}
           className="rap-jobs-search-row"
+          role="search"
         >
           <div className="rap-search-field">
             <Ic n="search" s={18} />
@@ -148,8 +159,35 @@ export function Work() {
               placeholder="Search for projects"
             />
           </div>
+          <div className="rap-search-field rap-search-where">
+            <Ic n="pin" s={18} />
+            <input
+              aria-label="Project location"
+              value={where}
+              onChange={(e) => setWhere(e.target.value)}
+              placeholder="City, country or region"
+            />
+          </div>
           <button className="rap-pill-btn primary">Search</button>
         </form>
+        <JobFilterChips
+          value={filters}
+          onChange={setFilters}
+          facets={workFacets.data?.facets}
+          open={panelOpen}
+          onOpen={setPanelOpen}
+        />
+        <JobFilterPanel
+          value={filters}
+          onChange={(f) => {
+            setFilters(f);
+            setWhere(f.location ?? "");
+          }}
+          facets={workFacets.data?.facets}
+          total={workFacets.data?.total}
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+        />
       </div>
       <div className="rap-work-grid">
         <section className="rap-work-list" aria-label="Projects">

@@ -37,7 +37,7 @@ export function Feed() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("latest");
-  const [view] = useState<"foryou" | "members" | "web">("foryou");
+  const [view, setView] = useState<"foryou" | "members" | "web">("foryou");
   const feed = useApi<any>(
     view !== "members" ? null : user && scope === "connections" ? "/social/feed" : "/social/posts/public",
     {
@@ -396,72 +396,92 @@ export function Feed() {
           </div>
         </div>
       )}
+      <div className="rap-feed-controls" role="search" aria-label="Search and sort posts">
+        <div className="rap-feed-toolbar">
+          {user && (
+            <select
+              aria-label="Feed audience"
+              className="max-w-full"
+              value={scope}
+              onChange={(e) => {
+                setScope(e.target.value);
+                setView("members");
+                setPage(1);
+              }}
+            >
+              <option value="connections">My connections</option>
+              <option value="public">Discover public posts</option>
+            </select>
+          )}
+          <select
+            aria-label="Feed order"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setView("members");
+              setPage(1);
+            }}
+          >
+            <option value="latest">Latest</option>
+            <option value="most_liked">Most liked</option>
+          </select>
+        </div>
+        <form
+          className="rap-feed-toolbar flex-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setQuery(search.trim());
+            setView("members");
+            setPage(1);
+          }}
+        >
+          <input
+            aria-label="Search post content"
+            maxLength={200}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search post content"
+            className="min-w-0 flex-1"
+          />
+          <button type="submit" className="h-9 rounded-lg bg-brand px-4 text-sm font-semibold text-white">
+            Search posts
+          </button>
+          {query && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setSearch("");
+                setQuery("");
+                setPage(1);
+              }}
+            >
+              Clear search
+            </button>
+          )}
+          {view === "members" && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setSearch("");
+                setQuery("");
+                setSort("latest");
+                setPage(1);
+                setView("foryou");
+              }}
+            >
+              Back to For you
+            </button>
+          )}
+        </form>
+      </div>
       {view === "foryou" ? (
         <ForYouStream key={`${user?.id ?? "guest"}:${streamVersion}`} renderPost={renderPost} />
       ) : view === "web" ? (
         <ExternalReading />
       ) : (
         <>
-          <div className="rap-feed-toolbar">
-            {user && (
-              <select
-                aria-label="Feed audience"
-                className="max-w-full"
-                value={scope}
-                onChange={(e) => {
-                  setScope(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="connections">My connections</option>
-                <option value="public">Discover public posts</option>
-              </select>
-            )}
-            <select
-              aria-label="Feed order"
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="latest">Latest</option>
-              <option value="most_liked">Most liked</option>
-            </select>
-          </div>
-          <form
-            className="rap-feed-toolbar flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setQuery(search.trim());
-              setPage(1);
-            }}
-          >
-            <input
-              aria-label="Search post content"
-              maxLength={200}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search post content"
-              className="min-w-0 flex-1"
-            />
-            <button type="submit" className="h-9 rounded-lg bg-brand px-4 text-sm font-semibold text-white">
-              Search posts
-            </button>
-            {query && (
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => {
-                  setSearch("");
-                  setQuery("");
-                  setPage(1);
-                }}
-              >
-                Clear search
-              </button>
-            )}
-          </form>
           {feed.error && (
             <div role="alert">
               Couldn’t load posts.{" "}

@@ -119,7 +119,8 @@ test("the organisation invites the professional to its second role and they acce
   const orgPage = await asUser(browser, org.email);
   await orgPage.goto(`/#engineer/${proProfileId}`);
   await expect(orgPage.getByRole("heading", { name: pro.name })).toBeVisible();
-  await orgPage.getByRole("button", { name: "Invite to job" }).click();
+  await orgPage.getByRole("button", { name: "More…" }).click();
+  await orgPage.getByRole("menuitem", { name: "Invite to job" }).click();
   await orgPage.getByRole("dialog").getByRole("button", { name: new RegExp(`Packaging designer ${run}`) }).click();
   await expect(orgPage.getByText(/was invited to apply/i)).toBeVisible();
 
@@ -170,7 +171,7 @@ test("the API refuses what the UI doesn't offer", async ({ browser, request }) =
 test("hiding a profile removes it from shared links, but not from organisations applied to", async ({ browser, request }) => {
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#settings");
-  await proPage.getByRole("main").getByRole("button", { name: "Privacy", exact: true }).click();
+  await proPage.getByRole("main").getByRole("button", { name: /^Privacy\b/ }).click();
   await expect(proPage.getByLabel(/show my profile publicly/i)).toBeEnabled();
   await proPage.getByLabel(/show my profile publicly/i).uncheck();
   await proPage.getByRole("button", { name: "Save preferences" }).click();
@@ -216,7 +217,7 @@ test("signing out ends the session; signing out everywhere revokes other devices
 
   const again = await asUser(browser, pro.email);
   await again.goto("/#settings");
-  await again.getByRole("main").getByRole("button", { name: "Security", exact: true }).click();
+  await again.getByRole("main").getByRole("button", { name: /^Security\b/ }).click();
   await again.getByRole("button", { name: "Sign out all sessions" }).click();
   await expect(again).toHaveURL(/#login/);
   const stale = await request.get(`${API}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${phoneToken}` } });
@@ -240,7 +241,7 @@ test("an API failure shows an error with a working retry, not an empty result", 
   await expect(page.getByText(/no jobs match/i)).toHaveCount(0);
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText(/live remote roles - [\d,]+ results/i)).toBeVisible();
+  await expect(page.getByText(/^[\d,]+\+? results? · /i)).toBeVisible();
   await expect(page.getByText(/couldn’t load jobs/i)).toHaveCount(0);
 });
 

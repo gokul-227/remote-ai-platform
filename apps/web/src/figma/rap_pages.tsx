@@ -151,7 +151,7 @@ export function EngineerDetail() {
   return (
     <Wrap>
       <Card p={false} c="rap-li-profile overflow-hidden rounded-xl">
-        <div className="rap-li-cover h-48 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
+        <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
         <div className="px-6 pb-4">
           <div className="-mt-20 flex items-end justify-between gap-3">
             <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">

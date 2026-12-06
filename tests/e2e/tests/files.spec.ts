@@ -5,7 +5,7 @@ test("files: create a folder, upload, preview, trash and restore; Office lives i
   await signUp(page, { as: "professional", name: "Files Tester", email: unique("files") });
   await page.goto("/#files");
   await expect(page.getByRole("navigation", { name: "Files navigation" })).toBeVisible();
-  await expect(page.getByText("No files here yet. Upload a file or create a folder.")).toBeVisible();
+  await expect(page.getByText("No files yet", { exact: true })).toBeVisible();
 
   page.once("dialog", (d) => d.accept("Proposals"));
   await page.getByRole("button", { name: "New folder", exact: true }).click();
@@ -32,6 +32,6 @@ test("files: create a folder, upload, preview, trash and restore; Office lives i
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByText("Restored.")).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Files navigation" }).getByRole("button", { name: "Word documents", exact: true }).click();
-  await expect(page.getByRole("button", { name: "New document", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Files navigation" }).getByRole("button", { name: "Documents", exact: true }).click();
+  await expect(page.getByRole("button", { name: "New document", exact: true }).first()).toBeVisible();
 });

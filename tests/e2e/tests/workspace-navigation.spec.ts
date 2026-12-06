@@ -21,26 +21,26 @@ test("planning destinations and Office libraries open distinct views after editi
     );
   }
   await page.goto("/#docs");
-  await expect(page.getByRole("heading", { name: "Docs", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Documents", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "New document", exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Open Navigation DOC", exact: true }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Navigation DOC");
   for (const [route, title, file] of [
-    ["sheets", "Sheets", "SHEET"],
-    ["slides", "Slides", "SLIDES"],
-    ["docs", "Docs", "DOC"],
+    ["sheets", "Spreadsheets", "SHEET"],
+    ["slides", "Presentations", "SLIDES"],
+    ["docs", "Documents", "DOC"],
   ]) {
     await page.goto(`/#${route}`);
-    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: `Open Navigation ${file}`, exact: true })).toBeVisible();
     await expect(page.getByLabel("Title", { exact: true })).toHaveCount(0);
   }
   await page.goto("/#backlog");
-  await expect(page.getByRole("heading", { name: "Backlog & sprints", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Backlog & sprints", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add sprint", exact: true }).first()).toBeVisible();
   await page.goto("/#timeline");
-  await expect(page.getByRole("heading", { name: "Timeline", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Timeline", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add sprint", exact: true })).toHaveCount(0);
   await page.goto("/#projects");
-  await expect(page.getByRole("heading", { name: "Boards", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Boards", exact: true })).toBeVisible();
 });

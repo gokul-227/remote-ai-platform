@@ -64,6 +64,13 @@ export function Jobs() {
     typeof window === "undefined" ? {} : parseFilters(window.location.hash),
   );
   const [q, setQ] = useState(filters.query ?? "");
+  const [where, setWhere] = useState(filters.location ?? "");
+  // The panel's City field and chip removal also change the location: keep the bar in step.
+  const [whereFor, setWhereFor] = useState(filters.location);
+  if (whereFor !== filters.location) {
+    setWhereFor(filters.location);
+    setWhere(filters.location ?? "");
+  }
   const [panelOpen, setPanelOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
   useEffect(() => {
@@ -219,7 +226,9 @@ export function Jobs() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setFilters(withValue(filters, "query", q.trim() || undefined));
+            setFilters(
+              withValue(withValue(filters, "query", q.trim() || undefined), "location", where.trim() || undefined),
+            );
           }}
           className="rap-jobs-search-row"
           role="search"
@@ -231,6 +240,15 @@ export function Jobs() {
               onChange={(e) => setQ(e.target.value)}
               placeholder='Title, skill or company — "exact phrase"'
               aria-label="Search jobs"
+            />
+          </div>
+          <div className="rap-search-field rap-search-where">
+            <Ic n="pin" s={18} />
+            <input
+              value={where}
+              onChange={(e) => setWhere(e.target.value)}
+              placeholder="City, country or region"
+              aria-label="Job location"
             />
           </div>
           <button type="submit" className="rap-pill-btn primary">
@@ -268,7 +286,7 @@ export function Jobs() {
         <section className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")} aria-label="Job results">
           <div className="rap-jobs-list-head">
             <h2>{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</h2>
-            <p>{jobsQ.loading ? "Loading…" : `${totalLabel} results · ${filters.location || "Remote roles"}`}</p>
+            <p>{jobsQ.loading ? "Loading…" : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}</p>
           </div>
           {!!jobsQ.error && (
             <div className="rap-jobs-empty">
