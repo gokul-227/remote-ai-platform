@@ -4,7 +4,7 @@ Severity: S1 critical · S2 high · S3 medium · S4 low. Phase 1 will verify eac
 
 | ID | Sev | Area | Issue | Evidence | Proposed action | Needs approval |
 |---|---|---|---|---|---|---|
-| ISS-01 | S2 | Calls | WebRTC calls use free STUN only, no TURN: calls fail behind symmetric NAT / corporate networks | `apps/api/app/domains/meetings/router.py:728` (Google STUN only), `rap_collab.tsx:2428` | Offer Jitsi fallback prominently; evaluate free TURN | Infra |
+| ISS-01 | S2 | Calls | **Fixed 2026-12-07 (coturn relay, docs/operations/turn-relay.md)** — WebRTC calls used free STUN only, no TURN: calls fail behind symmetric NAT / corporate networks | `apps/api/app/domains/meetings/router.py:728` (Google STUN only), `rap_collab.tsx:2428` | Offer Jitsi fallback prominently; evaluate free TURN | Infra |
 | ISS-02 | S2 | Auth | Dual auth providers (Supabase + WorkOS) during migration; Google OAuth client was deleted | `auth/supabase_auth.py`, `workos_router.py` | Out of redesign scope; track owner action | Yes (auth) |
 | ISS-03 | S3 | UX | Native `confirm()/alert()` in 11 places | grep `apps/web/src/figma` | Replace with accessible modal | No |
 | ISS-04 | S3 | A11y | 362 buttons, many without explicit `type`; 5 `<img>` without `alt` | grep | Fix during page redesign; axe in E2E | No |
