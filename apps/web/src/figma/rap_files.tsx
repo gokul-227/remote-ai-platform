@@ -333,7 +333,8 @@ export function Files() {
         <section aria-label={title} className="min-w-0">
           {office && !folder.length && <Office key={office.initial} initial={office.initial} />}
           <>
-            <header className="mb-3 flex flex-wrap items-center gap-2">
+            <header className="rap-page-head rap-files-head">
+              <h1 className="sr-only">Files</h1>
               <nav aria-label="Folder path" className="flex flex-1 flex-wrap items-center gap-1 text-lg font-semibold">
                 <button type="button" className={cx(folder.length && "text-link")} onClick={() => setFolder([])}>
                   {folder.length

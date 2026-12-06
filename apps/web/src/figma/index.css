@@ -1127,6 +1127,28 @@ p {
     bottom: 76px;
     right: 12px;
   }
+  /* Phones and tablets: a smaller bubble that slides away while scrolling down. */
+  .rap-dock-bubble {
+    width: 44px;
+    height: 44px;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .rap-dock-bubble svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rap-dock[data-tucked="true"] .rap-dock-bubble {
+    transform: translateX(calc(100% + 16px));
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .rap-dock-bubble {
+    transition: none;
+  }
 }
 
 /* Left sidebar: only the section picked in the menu, with its groups. */
@@ -5917,4 +5939,21 @@ button.rap-rail-row:hover {
 .rap-li-menu button:hover,
 .rap-li-menu button:focus-visible {
   background: var(--rap-surface-hover);
+}
+
+/* Files: the folder path is the visible title inside the shared header card. */
+.rap-files-head {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.rap-files-head > nav {
+  flex: 1 1 auto;
+}
+
+/* Network screens sit under the shared page header: align with it. */
+.rap-network {
+  padding-top: 0;
+}
+.rap-network > .mx-auto {
+  padding-inline: 0;
 }

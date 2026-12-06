@@ -419,3 +419,30 @@ export function Stars({ v }: { v: number }) {
     </span>
   );
 }
+
+/**
+ * The one page header used on every member screen: a white card with the
+ * page's h1, a short description and its primary actions on the right.
+ */
+export function PageHeader({
+  title,
+  sub,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="rap-page-head">
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+        {children}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
