@@ -45,6 +45,18 @@ for (const vp of [
         .slice(0, 300)
         .replace(/\s+/g, " ");
       out.push({ r, h1, errs: [...new Set(errs)], text });
+      // AUDIT_SHOTS=1 also saves a screenshot of each screen in light and dark.
+      if (process.env.AUDIT_SHOTS) {
+        for (const theme of ["light", "dark"] as const) {
+          await page.evaluate((t) => {
+            localStorage.setItem("rap-theme", t);
+            document.documentElement.dataset.theme = t;
+          }, theme);
+          await page.waitForTimeout(150);
+          await page.screenshot({ path: `${process.env.AUDIT_OUT}/${vp.n}-${theme}-${r}.png` });
+        }
+        await page.evaluate(() => localStorage.setItem("rap-theme", "light"));
+      }
     }
     writeFileSync(`${process.env.AUDIT_OUT}/audit-${vp.n}.json`, JSON.stringify(out, null, 1));
   });

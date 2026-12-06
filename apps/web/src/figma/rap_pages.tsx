@@ -21,7 +21,24 @@ import { useAuth } from "@/lib/auth";
 import { useApi, toFigmaJob, goRoute, rememberReturnTo, safeHref, isMember, uniqueSkills, displayName } from "./live";
 import { Groups } from "./rap_social";
 import { Deliverables, Endorsements } from "./rap_collab";
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Bar, Stars, Modal, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
+import {
+  Ic,
+  Av,
+  Lg,
+  Btn,
+  Card,
+  Tag,
+  Tabs,
+  Bar,
+  Stars,
+  Modal,
+  cx,
+  Field,
+  inputCls,
+  RichText,
+  Notice,
+  PageHeader,
+} from "./rap_kit";
 
 const nav = (h: string) => {
   goRoute(h);
@@ -1022,13 +1039,10 @@ export function Workspace() {
       ];
   return (
     <Wrap w="max-w-none">
-      <div className="rap-ws-hello mb-4">
-        <h1 className="text-2xl font-bold">My workspace</h1>
-        <p className="text-sm text-slate-500">
-          {greeting()}
-          {user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Active contracts, tasks and time in one place
-        </p>
-      </div>
+      <PageHeader
+        title="My workspace"
+        sub={`${greeting()}${user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Active contracts, tasks and time in one place`}
+      />
       <WorkspaceHome onError={setNotice} />
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((x) => (
@@ -1228,17 +1242,17 @@ export function Quality() {
   };
   return (
     <Wrap w="max-w-none">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">AI code quality review</h1>
-          <p className="text-sm text-slate-500">Paste a snippet for an explainable evaluation report</p>
-        </div>
-        {state === "done" && (
-          <Btn v="outline" icon="download" onClick={exportReport}>
-            Export report
-          </Btn>
-        )}
-      </div>
+      <PageHeader
+        title="AI code quality review"
+        sub="Paste a snippet for an explainable evaluation report"
+        actions={
+          state === "done" && (
+            <Btn v="outline" icon="download" onClick={exportReport}>
+              Export report
+            </Btn>
+          )
+        }
+      />
       <Card c="mb-4 rounded-xl" p="p-4">
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
@@ -1786,14 +1800,14 @@ export function CoProfile() {
   };
   return (
     <Wrap w="max-w-[900px]">
-      <div className="mb-4">
-        <h1>Company profile</h1>
-        <p className="text-sm text-slate-500">
-          {exists
+      <PageHeader
+        title="Company profile"
+        sub={
+          exists
             ? "This is how candidates see your organization"
-            : "Set up your organization so candidates can learn about your team"}
-        </p>
-      </div>
+            : "Set up your organization so candidates can learn about your team"
+        }
+      />
       {loading ? (
         <Card c="rounded-xl">
           <p className="text-slate-500">Loading…</p>

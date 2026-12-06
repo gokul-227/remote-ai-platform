@@ -42,3 +42,14 @@ since the November incident, so this suite had not guarded releases since 27 Nov
 ## Owner-requested enhancements (2026-12-06)
 - Jobs: keyword **+ location** search row; filter panel gains **Distance** (browser location, 10–250 km) and **Minimum yearly salary**.
 - Freelance (`#work`): keyword + location search, quick filter chips and the full Jobs filter panel, always limited to contract/freelance.
+
+## Phase 1 screen audit (all 53 member screens × desktop/phone × light/dark, 2026-12-07)
+No page errors on any screen. Fixed in this unit:
+
+| ID | Sev | Issue | Status |
+|---|---|---|---|
+| ISS-22 | S2 | Phone: floating assistant button covered primary actions (e.g. Post a job "Continue") | **Fixed** per owner: 44px on phones/tablets, tucks away on scroll down until scroll up |
+| ISS-23 | S3 | Inconsistent page headers (6 screens bare or none) | **Fixed** per owner: shared `PageHeader` card (`rap_kit.tsx`) on Workspace, Code review, Company profile, Files, My network, Invitations |
+| ISS-24 | S3 | No main heading on Feed, Jobs, Network, Invitations, Files | **Fixed** (visible or screen-reader h1) |
+| ISS-25 | S4 | 14 E2E specs always skipped locally (staff console, WorkOS, refinement audit) | Run and green; auth-workos Google selector drift fixed |
+| ISS-26 | S4 | Expected 404s (`/engineers/me`, `/matching/*` without profile) logged as console errors | Open (TD-08; changing to 200 alters tested contracts) |
