@@ -12,6 +12,7 @@ import {
   SORTS,
   WORKPLACE,
   BENEFITS,
+  SALARY_YEARLY,
   activeCount,
   chips,
   clearAll,
@@ -378,6 +379,9 @@ export function JobFilterPanel({
               className="mt-2 h-8 w-full rounded-md border border-slate-300 px-2 text-sm"
             />
           </Section>
+          <Section title="Distance">
+            <DistanceFilter value={value} onChange={onChange} />
+          </Section>
           <Section title="Experience level">
             <Checks name="seniority" options={SENIORITY} value={value} onChange={onChange} facets={facets} />
           </Section>
@@ -437,6 +441,19 @@ export function JobFilterPanel({
               </select>
             </div>
             <p className="mt-1 text-xs text-slate-500">Only jobs stating a salary in this currency and period.</p>
+            <select
+              value={value.min_salary_yearly ?? ""}
+              onChange={(e) => onChange(withValue(value, "min_salary_yearly", e.target.value || undefined))}
+              aria-label="Minimum yearly salary"
+              className="mt-2 h-8 w-full rounded-md border border-slate-300 px-1 text-sm"
+            >
+              <option value="">Any yearly salary</option>
+              {SALARY_YEARLY.map((n) => (
+                <option key={n} value={String(n)}>
+                  {`${(n / 1000).toLocaleString()}k+ per year`}
+                </option>
+              ))}
+            </select>
           </Section>
           <Section title="Company">
             <FacetPicker name="company" value={value} onChange={onChange} facets={facets} placeholder="Add a company" />
@@ -568,5 +585,59 @@ export function JobFilterPanel({
         </div>
       </div>
     </>
+  );
+}
+
+const RADII = [10, 25, 50, 100, 250];
+
+/** LinkedIn-style "within N km": uses the browser's location once the member asks for it. */
+function DistanceFilter({ value, onChange }: { value: Filters; onChange: (f: Filters) => void }) {
+  const [error, setError] = useState("");
+  const located = !!(value.near_lat && value.near_lng);
+  const locate = (radius: string) => {
+    if (!navigator.geolocation) {
+      setError("Your browser can't share a location.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setError("");
+        onChange({
+          ...value,
+          near_lat: pos.coords.latitude.toFixed(3),
+          near_lng: pos.coords.longitude.toFixed(3),
+          radius_km: radius,
+        });
+      },
+      () => setError("Location permission was refused. Allow it in your browser to search by distance."),
+      { maximumAge: 600_000, timeout: 10_000 },
+    );
+  };
+  return (
+    <div>
+      <select
+        aria-label="Distance"
+        value={located ? (value.radius_km ?? "") : ""}
+        onChange={(e) => {
+          const r = e.target.value;
+          if (!r) {
+            const { near_lat: _a, near_lng: _b, radius_km: _c, ...rest } = value;
+            onChange(rest);
+          } else if (located) onChange({ ...value, radius_km: r });
+          else locate(r);
+        }}
+        className="h-8 w-full rounded-md border border-slate-300 px-1 text-sm"
+      >
+        <option value="">Any distance</option>
+        {RADII.map((r) => (
+          <option key={r} value={String(r)}>
+            {`Within ${r} km of me`}
+          </option>
+        ))}
+      </select>
+      <p className="mt-1 text-xs text-slate-500">
+        {error || "Only jobs with a known office location; remote roles are not limited by distance."}
+      </p>
+    </div>
   );
 }

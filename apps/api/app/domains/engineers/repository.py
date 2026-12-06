@@ -9,6 +9,7 @@ from sqlalchemy import Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.schemas import EngineerProfileCreate, EngineerProfileUpdate
 
@@ -96,6 +97,9 @@ class EngineerRepository:
             select(EngineerProfile)
             .options(selectinload(EngineerProfile.user))
             .where(EngineerProfile.is_public.is_(True))
+            # Suspended or deactivated members never appear in public listings.
+            .join(User, User.id == EngineerProfile.user_id)
+            .where(User.is_active.is_(True))
         )
 
         if is_open_to_work is not None:

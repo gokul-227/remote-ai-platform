@@ -9,23 +9,22 @@ vi.mock("@/lib/api", () => ({
 }));
 const job = { id: "j1", title: "Contract design", job_type: "contract", company_name: "Acme", posted_at: "2026-11-23" };
 const saved = { ...job, id: "older", title: "Older saved contract" };
+const calls: { path: string | null; params?: Record<string, unknown> }[] = vi.hoisted(() => []);
 vi.mock("./live", async (importOriginal) => {
   const real = await importOriginal<typeof import("./live")>();
   return {
     ...real,
-    useApi: (path: string | null, params?: { job_type?: string }) => ({
-      data:
-        path === "/jobs"
-          ? params?.job_type === "contract"
-            ? [job]
-            : []
-          : path === "/saved-jobs"
-            ? [saved]
-            : undefined,
-      loading: false,
-      error: null,
-      reload: vi.fn(),
-    }),
+    useApi: (path: string | null, params?: Record<string, unknown>) => {
+      calls.push({ path, params });
+      const types = ([] as unknown[]).concat(params?.job_type ?? []);
+      return {
+        data:
+          path === "/jobs" ? (types.includes("contract") ? [job] : []) : path === "/saved-jobs" ? [saved] : undefined,
+        loading: false,
+        error: null,
+        reload: vi.fn(),
+      };
+    },
   };
 });
 import { Work, WorkTabs, AI_TAB } from "./rap_work";
@@ -52,5 +51,31 @@ describe("Work refinements", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Saved" }));
     expect(sessionStorage.getItem("rap-work-tab")).toBe("Saved");
     expect(window.location.hash).toBe("#work");
+  });
+});
+
+describe("Work filters (same as Jobs, limited to contract and freelance)", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    window.location.hash = "work";
+  });
+  const lastJobs = () => [...calls].reverse().find((c) => c.path === "/jobs")?.params ?? {};
+  it("always narrows the job type to contract and freelance work", () => {
+    render(<Work />);
+    expect(lastJobs().job_type).toEqual(["contract", "freelance"]);
+  });
+  it("searches by keyword and location together", async () => {
+    render(<Work />);
+    await userEvent.type(screen.getByLabelText("Search for projects"), "figma");
+    await userEvent.type(screen.getByLabelText("Project location"), "Berlin");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(lastJobs()).toMatchObject({ query: "figma", location: "Berlin", job_type: ["contract", "freelance"] });
+  });
+  it("offers the full filter panel", async () => {
+    render(<Work />);
+    await userEvent.click(screen.getByRole("button", { name: /all filters/i }));
+    expect(screen.getByRole("region", { name: "Job filters" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Distance")).toBeInTheDocument();
+    expect(screen.getByLabelText("Minimum yearly salary")).toBeInTheDocument();
   });
 });

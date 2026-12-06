@@ -22,7 +22,8 @@ test("a professional blocks someone: no messages or requests until they unblock"
   const aliceMe = await (await apiAs(request, alice, "get", "/auth/me")).json();
 
   await alice.goto(`/#engineer/${bobProfile.id}`);
-  await alice.getByRole("button", { name: "Block", exact: true }).click();
+  await alice.getByRole("button", { name: "More…" }).click();
+  await alice.getByRole("menuitem", { name: "Block", exact: true }).click();
   const dialog = alice.getByRole("dialog", { name: /block bob blocked/i });
   await dialog.getByRole("button", { name: "Block", exact: true }).click();
   await expect(alice.getByText(/is blocked\. They can.t message you/).first()).toBeVisible();
