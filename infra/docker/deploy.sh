@@ -85,6 +85,11 @@ roll_out() {
     [ "${SKIP_PULL:-0}" = "1" ] || compose pull caddy || return $?
     compose up -d --no-deps caddy || return $?
   fi
+  # TURN relay for calls: only when a shared secret is configured. A relay
+  # failure must not fail the app deploy (calls fall back to STUN/Jitsi).
+  if [ -n "$(env_get TURN_SECRET)" ]; then
+    compose --profile turn up -d --no-deps turn || echo "warning: TURN relay did not start" >&2
+  fi
 }
 
 if [ "${1:-}" = "--rollback" ]; then

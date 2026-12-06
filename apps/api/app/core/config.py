@@ -592,6 +592,13 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = ""
     SENTRY_TRACES_SAMPLE_RATE: float = 0.1
 
+    # Self-hosted TURN relay (coturn on the VM) for calls behind strict NAT.
+    # Members get time-limited credentials (TURN REST API: HMAC-SHA1 of
+    # "expiry:user"); the shared secret never leaves the server. Empty = STUN only.
+    TURN_SECRET: str = ""
+    TURN_HOST: str = ""  # e.g. turn.remoteaiplatform.com
+    TURN_TTL_SECONDS: int = 3600
+
     # ── Slack (owner notifications; app/services/slack.py) ───────────────────
     # Disabled while SLACK_BOT_TOKEN is empty; a channel with an empty id is skipped.
     SLACK_BOT_TOKEN: str = ""
