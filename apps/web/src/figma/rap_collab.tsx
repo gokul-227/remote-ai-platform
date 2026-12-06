@@ -1084,10 +1084,36 @@ export function Assistant({ go }: { go?: (r: string) => void }) {
 }
 
 /** Messenger-style assistant bubble available on every page. */
+/**
+ * While the page scrolls down the bubble tucks away so it never covers the
+ * content being read (including the button it stopped on); it returns on
+ * scrolling up or back to the top.
+ * CSS applies the tuck on phones and tablets only.
+ */
+export function useTuckOnScroll(): boolean {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    const last = new WeakMap<object, number>();
+    const onScroll = (e: Event) => {
+      const el = e.target === document ? document.scrollingElement : (e.target as Element | null);
+      if (!el) return;
+      const top = el.scrollTop;
+      const prev = last.get(el) ?? top;
+      last.set(el, top);
+      if (top < 24 || top < prev - 4) setTucked(false);
+      else if (top > prev + 4) setTucked(true);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
+  return tucked;
+}
+
 export function AssistantDock({ go }: { go: (r: string) => void }) {
   const [open, setOpen] = useState(false);
+  const tucked = useTuckOnScroll();
   return (
-    <div className="rap-dock">
+    <div className="rap-dock" data-tucked={tucked && !open ? "true" : undefined}>
       {open && (
         <div className="rap-dock-panel" role="dialog" aria-label="AI assistant chat">
           <div className="rap-dock-head">

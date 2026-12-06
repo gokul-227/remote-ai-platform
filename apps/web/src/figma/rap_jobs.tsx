@@ -34,7 +34,24 @@ import {
   UNNAMED,
   splitRunInHeadings,
 } from "./live";
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
+import {
+  Ic,
+  Av,
+  Lg,
+  Btn,
+  Card,
+  Tag,
+  Tabs,
+  Modal,
+  Bar,
+  Stars,
+  cx,
+  Field,
+  inputCls,
+  RichText,
+  Notice,
+  PageHeader,
+} from "./rap_kit";
 
 const BL = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
@@ -221,6 +238,7 @@ export function Jobs() {
   const m = matchQ.data;
   return (
     <div className="rap-jobs-page">
+      <h1 className="sr-only">Jobs</h1>
       {engineer && <PreferenceBar />}
       <div className="rap-jobs-search">
         <form
@@ -286,7 +304,11 @@ export function Jobs() {
         <section className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")} aria-label="Job results">
           <div className="rap-jobs-list-head">
             <h2>{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</h2>
-            <p>{jobsQ.loading ? "Loading…" : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}</p>
+            <p>
+              {jobsQ.loading
+                ? "Loading…"
+                : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}
+            </p>
           </div>
           {!!jobsQ.error && (
             <div className="rap-jobs-empty">
@@ -1144,12 +1166,24 @@ export function Profile() {
 }
 
 export function Network({ view = "connections" }: { view?: "connections" | "invitations" } = {}) {
+  const header =
+    view === "connections" ? (
+      <PageHeader title="My network" sub="Your connections, invitations and the people you may know" />
+    ) : (
+      <PageHeader title="Invitations" sub="Connection requests you have received and sent" />
+    );
   return view === "connections" ? (
-    <NetworkCatchUpTabs>
-      <NetworkContent view={view} />
-    </NetworkCatchUpTabs>
+    <>
+      {header}
+      <NetworkCatchUpTabs>
+        <NetworkContent view={view} />
+      </NetworkCatchUpTabs>
+    </>
   ) : (
-    <NetworkContent view={view} />
+    <>
+      {header}
+      <NetworkContent view={view} />
+    </>
   );
 }
 

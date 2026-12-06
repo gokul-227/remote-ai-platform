@@ -396,6 +396,7 @@ export function Feed() {
           </div>
         </div>
       )}
+      <h1 className="sr-only">Feed</h1>
       <div className="rap-feed-controls" role="search" aria-label="Search and sort posts">
         <div className="rap-feed-toolbar">
           {user && (

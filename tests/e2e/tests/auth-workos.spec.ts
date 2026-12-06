@@ -56,7 +56,7 @@ test("a wrong code is refused with the app's own message", async ({ page }) => {
 
 test("Google sign-in through AuthKit lands on the app", async ({ page }) => {
   await page.goto("/#login");
-  await page.getByRole("button", { name: "Google", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
   await expect(page).not.toHaveURL(/auth\/callback|#login/, { timeout: 20_000 });
   const me = await page.evaluate(async (api) => {
     const r = await fetch(`${api}/api/v1/auth/me`, {
