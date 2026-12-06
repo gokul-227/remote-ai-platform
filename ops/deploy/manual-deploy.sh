@@ -21,11 +21,18 @@ SHA=$(git rev-parse HEAD)
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
-DSN="${WEB_SENTRY_DSN:-$(infisical secrets get GLITCHTIP_DSN_WEB --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true)}"
+secret() { infisical secrets get "$1" --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true; }
+# sentry.io first (decision 2026-12-06); GlitchTip stays the fallback during the switch-over.
+DSN="${WEB_SENTRY_DSN:-$(secret SENTRY_DSN_WEB)}"
+ADMIN_DSN="${ADMIN_SENTRY_DSN:-$(secret SENTRY_DSN_ADMIN)}"
+SENTRY_RE='^https://[0-9a-f]{32}@o[0-9]+\.ingest(\.[a-z]{2})?\.sentry\.io/[0-9]+$'
+[[ "$ADMIN_DSN" =~ $SENTRY_RE ]] || ADMIN_DSN=""
+[[ "$DSN" =~ $SENTRY_RE ]] || DSN="$(secret GLITCHTIP_DSN_WEB)"
 # A logged-out infisical CLI prints its login prompt on stdout, which once got baked into the
 # bundle as the DSN. Accept only a real browser DSN; otherwise read the web project's public
 # key from GlitchTip on the VM (the source of truth); otherwise build without error reporting.
 DSN_RE='^https://[0-9a-f]{32}@errors\.remoteaiplatform\.com/[0-9]+$'
+if [[ "$DSN" =~ $SENTRY_RE ]]; then DSN_RE="$SENTRY_RE"; fi
 if ! [[ "$DSN" =~ $DSN_RE ]]; then
   GT_KEY=$(ssh -i "$KEY" -o ConnectTimeout=15 "$TARGET" \
     "sudo docker exec rap-ops-glitchtip-postgres-1 psql -U glitchtip -d glitchtip -At -c \"select replace(k.public_key::text,'-','') from projects_projectkey k join projects_project p on p.id=k.project_id where p.slug='web' order by k.id limit 1\"" 2>/dev/null || true)
@@ -47,6 +54,8 @@ build() { # name context dockerfile target
   docker build "${build_args[@]}" "$2"
 }
 build web . apps/web/Dockerfile runner
+# The staff console reports to its own Sentry project (empty = no reporting).
+args+=(--build-arg "NEXT_PUBLIC_SENTRY_DSN=$ADMIN_DSN")
 build admin . apps/admin/Dockerfile ""
 build api apps/api apps/api/Dockerfile production
 echo "== shipping images to the VM"
