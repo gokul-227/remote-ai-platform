@@ -41,7 +41,7 @@ describe("Jobs section states", () => {
     );
     render(<Recs />);
     expect(await screen.findByText("Role A")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Full-time" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Full-time" }));
     fireEvent.click(screen.getByRole("button", { name: "Show all matches" }));
     expect(screen.getByText("Role A")).toBeInTheDocument();
   });
