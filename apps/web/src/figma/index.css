@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./brand-tokens.css";
+@import "./styles/foundation.css";
 @import "./styles/network-messages.css";
 @import "./styles/jobs.css";
 @import "./styles/work-workspace.css";
