@@ -665,6 +665,7 @@ export function Support() {
           Search your tickets or browse guidance before contacting the team.
         </p>
         <input
+          type="search"
           aria-label="Search support tickets"
           placeholder="Search tickets by subject, category or status"
           className={inputCls}
@@ -672,12 +673,12 @@ export function Support() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <div className="rap-setting-tiles">
-          <button onClick={() => setOpen(true)}>
+          <button type="button" onClick={() => setOpen(true)}>
             <Ic n="chat" s={20} />
             <span>Contact support</span>
             <Ic n="right" s={16} />
           </button>
-          <button onClick={() => goRoute("help")}>
+          <button type="button" onClick={() => goRoute("help")}>
             <Ic n="question" s={20} />
             <span>Help center</span>
             <Ic n="right" s={16} />

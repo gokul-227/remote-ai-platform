@@ -13,7 +13,7 @@ const openJob = (id: string) => {
   localStorage.setItem("rap-selected-job", id);
   goRoute("jobs");
 };
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, cx, Field, inputCls, TableScroll, Notice } from "./rap_kit";
+import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, cx, Field, inputCls, TableScroll, Notice, PageHeader } from "./rap_kit";
 import { AI_TAB, WorkTabs } from "./rap_work";
 
 const visit = (page: string) => {
@@ -42,13 +42,7 @@ function Page({ title, sub, act, children, w }: { title: string; sub?: string; a
   return (
     <div className="py-2">
       <div className={cx("mx-auto", w || "max-w-[1200px]")}>
-        <div className="rap-page-head">
-          <div>
-            <h1>{title}</h1>
-            {sub && <p>{sub}</p>}
-          </div>
-          <div className="flex gap-2">{act}</div>
-        </div>
+        <PageHeader title={title} sub={sub} actions={act} />
         {children}
       </div>
     </div>
@@ -1054,6 +1048,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
       <div className="rap-fb-settings grid gap-5 md:grid-cols-[260px_1fr]">
         <nav aria-label="Settings categories" className="rap-fb-nav">
           <input
+            type="search"
             aria-label="Search settings"
             placeholder="Search settings"
             value={find}
@@ -1071,6 +1066,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
             .map((t) => (
               <button
                 key={t}
+                type="button"
                 onClick={() => {
                   setTab(t);
                   setNotice("");
@@ -1078,7 +1074,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                 aria-current={tab === t ? "page" : undefined}
                 className={cx(
                   "mb-1 flex w-full items-center gap-3 rounded-lg p-2 text-left",
-                  tab === t ? "bg-brand-soft font-semibold text-link" : "hover:bg-slate-200",
+                  tab === t ? "bg-brand-soft font-semibold text-link" : "hover:bg-slate-100",
                 )}
               >
                 <span className="rap-fb-chip" aria-hidden>
@@ -1092,6 +1088,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
               </button>
             ))}
         </nav>
+        <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
         <Card>
           {tab === "Connected accounts" ? (
             <GithubConnect />
@@ -1244,7 +1241,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                   Type DELETE to confirm
                   <input className={inputCls + " mt-2"} value={delText} onChange={(e) => setDelText(e.target.value)} />
                 </label>
-                <div className="mt-5 flex justify-end gap-2">
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
                   <Btn v="gray" onClick={() => setDelOpen(false)}>
                     Cancel
                   </Btn>
@@ -1269,12 +1266,12 @@ export function Settings({ initial }: { initial?: string } = {}) {
             <>
               <h2>Sign-in & security</h2>
               <p className="my-4 text-slate-500">Sign in with an email code or your connected identity provider.</p>
+              <div className="flex flex-wrap gap-2">
               <Btn v="outline" onClick={() => visit("forgot")}>
                 Account recovery
               </Btn>
               <Btn
                 v="gray"
-                c="ml-2"
                 onClick={() =>
                   run(async () => {
                     await api.post("/auth/logout-all");
@@ -1285,6 +1282,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
               >
                 Sign out all sessions
               </Btn>
+              </div>
             </>
           )}
           {notice && (
@@ -1293,6 +1291,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
             </p>
           )}
         </Card>
+        </section>
       </div>
     </Page>
   );
@@ -2495,7 +2494,19 @@ export function NotificationPreferences() {
   const digest = digestEdited ?? q.data?.digest_minutes ?? 15;
   const setDigest = (m: number) => setDigestEdited(m);
   if (!cats)
-    return <p className="text-slate-500">{q.error ? "Couldn’t load your notification settings." : "Loading…"}</p>;
+    return q.error ? (
+      <div role="alert" className="space-y-3">
+        <h2>Notifications</h2>
+        <p className="text-slate-500">Couldn’t load your notification settings.</p>
+        <Btn v="outline" onClick={q.reload}>
+          Try again
+        </Btn>
+      </div>
+    ) : (
+      <p className="text-slate-500" aria-busy="true">
+        Loading…
+      </p>
+    );
   const set = (k: string, patch: Partial<CatPref>) =>
     setEdited((c) => ({ ...(c ?? cats), [k]: { ...(c ?? cats)[k], ...patch } }));
   const save = async () => {
@@ -2519,7 +2530,7 @@ export function NotificationPreferences() {
           aria-label="Digest frequency"
           value={digest}
           onChange={(e) => setDigest(Number(e.target.value))}
-          className="rounded border border-slate-300 px-1"
+          className="rounded border border-slate-300 bg-surface px-1"
         >
           {[15, 30, 60, 240, 1440].map((m) => (
             <option key={m} value={m}>
@@ -2533,10 +2544,11 @@ export function NotificationPreferences() {
         {NOTIFY_CATEGORIES.map(([k, label]) => (
           <div key={k} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span className="font-medium">{label}</span>
-            <span className="flex items-center gap-4 text-sm">
+            <span className="flex flex-wrap items-center gap-4 text-sm">
               <label className="flex items-center gap-1">
                 <input
                   type="checkbox"
+                  aria-label={`In app for ${label}`}
                   checked={cats[k]?.in_app ?? true}
                   onChange={(e) => set(k, { in_app: e.target.checked })}
                 />
@@ -2548,7 +2560,7 @@ export function NotificationPreferences() {
                   aria-label={`Email for ${label}`}
                   value={cats[k]?.email ?? "immediate"}
                   onChange={(e) => set(k, { email: e.target.value as CatPref["email"] })}
-                  className="rounded border border-slate-300 px-1"
+                  className="rounded border border-slate-300 bg-surface px-1"
                 >
                   <option value="immediate">immediately</option>
                   <option value="digest">digest</option>
