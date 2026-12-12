@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ErrorState, LoadingState } from "./rap_workkit";
 import { ProjectWorkspace } from "./ProjectWorkspace";
 import { SprintBar } from "./rap_collab";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -335,7 +336,13 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         </Btn>
       </div>
     );
-  if (list.loading && !list.data) return <div className="p-10 text-center text-slate-500">Loading projects…</div>;
+  if (list.loading && !list.data) return <LoadingState label="Loading projects…" />;
+  if (list.error && !list.data)
+    return (
+      <div className="v2-page">
+        <ErrorState title="We couldn't load your projects." onRetry={list.reload} />
+      </div>
+    );
   if (!projects.length)
     return (
       <div className="v2-page">
@@ -383,6 +390,15 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   ? "Create a project to get a board, backlog and timeline."
                   : "Projects you’re added to, or whose tasks you accept, appear here."}
               </p>
+              {company ? (
+                <Btn c="mt-4" icon="plus" onClick={() => setNewProject(true)}>
+                  Create project
+                </Btn>
+              ) : (
+                <Btn c="mt-4" onClick={() => goRoute("taskmarket")}>
+                  View task offers
+                </Btn>
+              )}
             </div>
           </Card>
         )}
