@@ -3,14 +3,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 18px;
-  font-size: 14px;
+  padding: var(--rap-space-4);
+  font-size: var(--rap-font-size-body-sm);
   color: var(--rap-text-2);
 }
 .rap-state-error {
   flex-wrap: wrap;
   border: 1px solid var(--rap-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--rap-radius-card);
   background: var(--rap-surface);
   color: var(--rap-text);
 }
@@ -40,15 +40,15 @@
 .rap-state-empty p {
   margin: 6px auto 0;
   max-width: 42ch;
-  font-size: 14px;
+  font-size: var(--rap-font-size-body-sm);
   line-height: 1.5;
 }
 .rap-state-action {
-  margin-top: 14px;
+  margin-top: var(--rap-space-4);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--rap-space-2);
 }
 /* Invitation rows wrap their actions under the name on phones instead of overflowing. */
 .rap-invite-row {
@@ -56,7 +56,7 @@
 }
 .rap-invite-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--rap-space-2);
   margin-left: auto;
 }
 @media (max-width: 480px) {
