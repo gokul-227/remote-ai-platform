@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const get = vi.fn();
+const patch = vi.fn();
 vi.mock("@/lib/api", () => ({
-  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), put: vi.fn(), patch: vi.fn() },
+  default: {
+    get: (...a: unknown[]) => get(...a),
+    post: vi.fn(),
+    put: vi.fn(),
+    patch: (...a: unknown[]) => patch(...a),
+  },
   extractErrorMessage: () => "Request failed",
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
@@ -13,6 +19,7 @@ import { Notifications } from "./rap_social";
 describe("Home and Account polish", () => {
   beforeEach(() => {
     get.mockReset();
+    patch.mockReset();
     sessionStorage.clear();
   });
   it("search page has its own labelled search form that runs the query", async () => {
@@ -47,6 +54,39 @@ describe("Home and Account polish", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("You’re all caught up")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Notification settings" })).toBeInTheDocument();
+  });
+  it("notifications are grouped by day, and a failed mark-all keeps them unread with an error", async () => {
+    const now = new Date();
+    get.mockResolvedValue({
+      data: [
+        {
+          id: "n1",
+          title: "Ada",
+          body: "invited you to a meeting",
+          kind: "meeting",
+          is_read: false,
+          created_at: now.toISOString(),
+        },
+        {
+          id: "n2",
+          title: "Grace",
+          body: "updated a milestone",
+          kind: "milestone_update",
+          is_read: true,
+          created_at: "2020-01-01T00:00:00Z",
+        },
+      ],
+      headers: {},
+    });
+    patch.mockRejectedValue(new Error("down"));
+    render(<Notifications />);
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Earlier" })).toBeInTheDocument();
+    expect(screen.getByText("Open meeting")).toBeInTheDocument();
+    expect(screen.getByText("Open contract")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not mark everything as read");
+    expect(screen.getByText("Unread:")).toBeInTheDocument();
   });
   it("notification preference controls have per-category names and a retry on failure", async () => {
     get.mockRejectedValueOnce(new Error("down"));
