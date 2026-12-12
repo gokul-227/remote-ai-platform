@@ -26,6 +26,7 @@ Picks up after `CONTINUATION_2026-12-12.md` (your earlier checkpoint). Read both
    Fixes: Network selected-row contrast, `TableScroll` is `relative` (sr-only text widened phones),
    own profile no longer suggested to yourself.
 3. `fcecf94` Network tab lands on a people grid (`NetworkPeople.tsx`).
+5. Staff console per-screen pass (descriptions on all 37 screens, shared Badge/relative time/number format, local filters, overall health ignores disabled providers). Not yet checked: e2e staff-console/operations-console specs for the new plain-word status labels.
 4. `7c079cd` LinkedIn-structured Jobs, Freelance (#work list+detail in one card, no drawer) and Job
    tracker pills (`styles/jobs-linkedin.css`).
 - Style rule: every `styles/*.css` must be `@import`ed at the TOP of `index.css` (after brand
@@ -39,7 +40,6 @@ Branches `worktree-agent-<id>` in this repo (merge each into the integration bra
 they were told to commit WIP):
 - Profile photo + cover upload (migration **097_profile_cover**) and LinkedIn-style profile.
 - Workspace section redesign (launcher hub, every tool visible, templates in empty states).
-- Staff console per-screen refinement (all 37 screens).
 - Home/Feed/Notifications/Messages/Account second pass.
 - Billing → 5 plans (migration **098** if needed).
 If a branch has only WIP, finish it rather than restarting.
