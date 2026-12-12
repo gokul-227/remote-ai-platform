@@ -66,7 +66,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        from app.core.internal_public_reads import trusted_public_read
         from app.core.rate_limiter import check_rate_limit
+
+        # All anonymous SSR traffic otherwise shares the web container's bucket.
+        # Only a server credential on exact public GET routes can skip it.
+        if trusted_public_read(request):
+            return await call_next(request)
 
         # This API isn't sat behind Cloudflare (only the frontend Worker is),
         # so cf-connecting-ip would be a client-supplied, unverified header

@@ -1,3 +1,6 @@
+import { internalPublicReadHeaders } from "./internalPublicRead";
+import { permitsGoogleJobs } from "./jobSources";
+
 // Public, crawlable pages read only public API endpoints, server-side.
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "";
@@ -138,12 +141,17 @@ const EMPLOYMENT: Record<string, string> = {
 
 /**
  * schema.org JobPosting for Google's job search (structured data). Remote jobs
- * use jobLocationType TELECOMMUTE; listings expire 180 days after posting, the
- * same window the platform keeps imported jobs.
+ * use jobLocationType TELECOMMUTE only when fully remote. Retention policy is
+ * not an employer deadline: omit validThrough unless a real deadline is stored.
  */
 export function jobPostingJsonLd(job: PublicJob, siteUrl: string): Record<string, unknown> | null {
-  const posted = job.posted_at ? new Date(job.posted_at) : new Date();
-  const until = new Date(posted.getTime() + 180 * 24 * 3600 * 1000);
+  if (job.expired_at || !permitsGoogleJobs(job.source)) return null;
+  const posted = job.posted_at ? new Date(job.posted_at) : null;
+  if (!posted || !Number.isFinite(posted.getTime()) || !job.description.trim()) return null;
+  // is_remote also appears on hybrid imports; it does not prove 100% remote.
+  const workplace = job.workplace_type?.toLowerCase();
+  if (job.is_remote && workplace && workplace !== "remote") return null;
+  if (!job.is_remote && !job.location?.trim()) return null;
   const type = EMPLOYMENT[(job.job_type || "").toLowerCase().replace(/[\s_-]+/g, "")];
   const unit = { year: "YEAR", month: "MONTH", hour: "HOUR" }[job.salary_period || ""];
   const ld: Record<string, unknown> = {
@@ -153,10 +161,10 @@ export function jobPostingJsonLd(job: PublicJob, siteUrl: string): Record<string
     description: job.description || job.title,
     identifier: { "@type": "PropertyValue", name: "Remote AI Platform", value: job.id },
     datePosted: posted.toISOString(),
-    validThrough: until.toISOString(),
     hiringOrganization: { "@type": "Organization", name: job.company_name },
     url: `${siteUrl}/jobs/${job.id}`,
-    directApply: Boolean(job.company_id),
+    // Company ownership alone does not establish a short, direct apply flow.
+    directApply: false,
   };
   if (type) ld.employmentType = type;
   const countries = inferCountries(job.location);
@@ -201,7 +209,10 @@ export function jobPostingJsonLd(job: PublicJob, siteUrl: string): Record<string
 /** A public job, or null if it doesn't exist or isn't public (hidden/removed). */
 export async function fetchPublicJob(id: string): Promise<PublicJob | null> {
   if (!UUID.test(id)) return null;
-  const res = await fetch(`${API_URL}/api/v1/jobs/${id}`, { next: { revalidate: 300 } });
+  const res = await fetch(`${API_URL}/api/v1/jobs/${id}`, {
+    headers: internalPublicReadHeaders(),
+    next: { revalidate: 300 },
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`job ${id}: API answered ${res.status}`);
   return res.json();
@@ -219,6 +230,7 @@ export async function fetchSitemapEntries(max = 50000, page = 5000): Promise<Sit
     let res: Response;
     try {
       res = await fetch(`${API_URL}/api/v1/jobs/sitemap-entries?skip=${out.length}&limit=${page}`, {
+        headers: internalPublicReadHeaders(),
         next: { revalidate: 3600 },
       });
     } catch {
@@ -234,7 +246,10 @@ export async function fetchSitemapEntries(max = 50000, page = 5000): Promise<Sit
 
 /** The newest public jobs, for the sitemap. */
 export async function fetchRecentJobs(limit = 100): Promise<PublicJob[]> {
-  const res = await fetch(`${API_URL}/api/v1/jobs?limit=${limit}`, { next: { revalidate: 3600 } });
+  const res = await fetch(`${API_URL}/api/v1/jobs?limit=${limit}`, {
+    headers: internalPublicReadHeaders(),
+    next: { revalidate: 3600 },
+  });
   return res.ok ? res.json() : [];
 }
 

@@ -1,3 +1,4 @@
+import { internalPublicReadHeaders } from "@/lib/internalPublicRead";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -15,7 +16,10 @@ export async function proxy(request: NextRequest) {
   const match = UUID.exec(request.nextUrl.pathname);
   if (!match) return NextResponse.next();
   try {
-    const res = await fetch(`${API_URL}/api/v1/jobs/${match[1]}/availability`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetch(`${API_URL}/api/v1/jobs/${match[1]}/availability`, {
+      headers: internalPublicReadHeaders(),
+      signal: AbortSignal.timeout(1500),
+    });
     if (res.ok && (await res.json()).state === "gone")
       return new NextResponse(GONE_HTML, {
         status: 410,

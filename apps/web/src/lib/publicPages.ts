@@ -1,3 +1,4 @@
+import { internalPublicReadHeaders } from "./internalPublicRead";
 /** Data for the public people, company and post pages (server-side, no sign-in). */
 import { API_URL } from "./site";
 import type { PublicJob } from "./site";
@@ -39,7 +40,7 @@ export type SeoKind = "people" | "companies" | "posts";
 
 async function get<T>(path: string, revalidate = 3600): Promise<T | null> {
   try {
-    const res = await fetch(`${API_URL}/api/v1${path}`, { next: { revalidate } });
+    const res = await fetch(`${API_URL}/api/v1${path}`, { headers: internalPublicReadHeaders(), next: { revalidate } });
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;

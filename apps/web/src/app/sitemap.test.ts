@@ -21,10 +21,10 @@ describe("sitemap HTTP routes", () => {
     const response = await index();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/xml");
-    expect(await response.text()).toContain("/sitemaps/jobs/10.xml");
-    const jobs = await shard(new Request("https://s"), context("jobs", "10.xml"));
+    expect(await response.text()).toContain("/sitemaps/job-buckets/255.xml");
+    const jobs = await shard(new Request("https://s"), context("job-buckets", "255.xml"));
     expect(await jobs.text()).toContain("https://remoteaiplatform.com/jobs/job-50000");
-    expect(String(mock.mock.calls[1][0])).toContain("skip=50000&limit=5000");
+    expect(String(mock.mock.calls[1][0])).toContain("/jobs/sitemap-bucket?bucket=255");
   });
   it("never exports test inventory or accepts malformed shard paths", async () => {
     vi.stubEnv("NEXT_PUBLIC_DEPLOY_ENV", "dev");
@@ -34,6 +34,7 @@ describe("sitemap HTTP routes", () => {
     expect(await (await shard(new Request("https://s"), context("jobs", "0.xml"))).text()).not.toContain("/jobs/");
     for (const [kind, page] of [
       ["private", "0.xml"],
+      ["job-buckets", "256.xml"],
       ["jobs", "-1.xml"],
       ["jobs", "1.0.xml"],
       ["static", "1.xml"],

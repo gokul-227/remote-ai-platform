@@ -45,7 +45,9 @@ async def backfill_workos_names(db: AsyncSession, limit: int = BATCH) -> dict[st
         except Exception as exc:  # noqa: BLE001 - next run retries
             logger.info("WorkOS profile lookup failed", error=type(exc).__name__)
             continue
-        name = " ".join(str(profile.get(k) or "").strip() for k in ("first_name", "last_name")).strip()
+        name = " ".join(
+            str(profile.get(k) or "").strip() for k in ("first_name", "last_name")
+        ).strip()
         if name and name != user.full_name:
             user.full_name = name[:255]
             updated += 1

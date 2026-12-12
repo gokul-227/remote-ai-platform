@@ -511,6 +511,23 @@ class JobRepository:
         stmt = stmt.order_by(JobPost.posted_at.asc(), JobPost.id.asc()).offset(skip).limit(limit)
         return [(r[0], r[1], r[2]) for r in (await self.db.execute(stmt)).all()]
 
+    async def sitemap_bucket(self, bucket: int) -> list[tuple[uuid.UUID, datetime, datetime]]:
+        """Immutable UUID ranges keep independently cached shards disjoint.
+
+        Read one extra row to fail explicitly at the XML capacity, never truncate.
+        The UUID primary key supports this range without a catalogue-wide sort.
+        """
+        lower = uuid.UUID(int=bucket << 120)
+        stmt = self._filtered(select(JobPost.id, JobPost.posted_at, JobPost.updated_at)).where(
+            *self._sitemap_scope(), JobPost.id >= lower
+        )
+        if bucket < 255:
+            stmt = stmt.where(JobPost.id < uuid.UUID(int=(bucket + 1) << 120))
+        rows = (await self.db.execute(stmt.order_by(JobPost.id).limit(50001))).all()
+        if len(rows) > 50000:
+            raise ValueError("Sitemap bucket exceeds 50000 URLs; subdivide UUID ranges")
+        return [(r[0], r[1], r[2]) for r in rows]
+
     async def sitemap_count(self) -> int:
         """Count the same public, syndication-eligible rows as sitemap_entries."""
         stmt = self._filtered(select(func.count(JobPost.id))).where(*self._sitemap_scope())

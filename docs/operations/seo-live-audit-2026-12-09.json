@@ -1,0 +1,913 @@
+{
+  "checked_at": "2026-12-09T21:07:29.667756+00:00",
+  "site": "https://remoteaiplatform.com",
+  "scope": "Every sitemap URL inventoried; HTML sampled per route family; Google indexing is separate.",
+  "robots_status": 200,
+  "sitemaps_read": 122,
+  "shards": 121,
+  "url_entries": 590395,
+  "unique_urls": 524461,
+  "route_families": {
+    "accessibility": 1,
+    "community-guidelines": 1,
+    "cookies": 1,
+    "copyright": 1,
+    "employer-terms": 1,
+    "guides": 1,
+    "guides/how-to-find-a-remote-job": 1,
+    "guides/remote-salary-guide": 1,
+    "guides/remote-work-location-and-time-zones": 1,
+    "home": 1,
+    "impressum": 1,
+    "jobs": 521736,
+    "legal": 1,
+    "people": 44,
+    "privacy": 1,
+    "remote-jobs": 2620,
+    "remote-jobs/ai": 1,
+    "remote-jobs/android": 1,
+    "remote-jobs/at": 1,
+    "remote-jobs/backend": 1,
+    "remote-jobs/cloud": 1,
+    "remote-jobs/contract": 1,
+    "remote-jobs/customer-success": 1,
+    "remote-jobs/customer-support": 1,
+    "remote-jobs/data-analyst": 1,
+    "remote-jobs/data-engineer": 1,
+    "remote-jobs/data-science": 1,
+    "remote-jobs/designer": 1,
+    "remote-jobs/devops": 1,
+    "remote-jobs/finance": 1,
+    "remote-jobs/freelance": 1,
+    "remote-jobs/frontend": 1,
+    "remote-jobs/full-stack": 1,
+    "remote-jobs/golang": 1,
+    "remote-jobs/hr": 1,
+    "remote-jobs/in": 1,
+    "remote-jobs/internship": 1,
+    "remote-jobs/ios": 1,
+    "remote-jobs/java": 1,
+    "remote-jobs/javascript": 1,
+    "remote-jobs/machine-learning": 1,
+    "remote-jobs/marketing": 1,
+    "remote-jobs/mobile": 1,
+    "remote-jobs/node": 1,
+    "remote-jobs/operations": 1,
+    "remote-jobs/part-time": 1,
+    "remote-jobs/product-manager": 1,
+    "remote-jobs/project-manager": 1,
+    "remote-jobs/python": 1,
+    "remote-jobs/qa": 1,
+    "remote-jobs/react": 1,
+    "remote-jobs/rust": 1,
+    "remote-jobs/sales": 1,
+    "remote-jobs/security": 1,
+    "remote-jobs/site-reliability": 1,
+    "remote-jobs/typescript": 1,
+    "remote-jobs/ux": 1,
+    "remote-jobs/writing": 1,
+    "remote-work": 1,
+    "security": 1,
+    "sitemap": 1,
+    "terms": 1,
+    "trust": 1,
+    "work-from-home-jobs": 1
+  },
+  "sitemap_errors": [],
+  "html_samples": [
+    {
+      "url": "https://remoteaiplatform.com/",
+      "status": 200,
+      "seconds": 0.336,
+      "title": "Remote Jobs: 10,000 work from home jobs and remote work | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/accessibility",
+      "status": 200,
+      "seconds": 0.341,
+      "title": "Accessibility Statement | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/accessibility"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/community-guidelines",
+      "status": 200,
+      "seconds": 0.344,
+      "title": "Community Guidelines | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/community-guidelines"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/cookies",
+      "status": 200,
+      "seconds": 0.136,
+      "title": "Cookie Policy | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/cookies"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/copyright",
+      "status": 200,
+      "seconds": 0.145,
+      "title": "Copyright and Takedown Policy | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/copyright"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/employer-terms",
+      "status": 200,
+      "seconds": 0.14,
+      "title": "Job Posting and Employer Terms | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/employer-terms"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/guides",
+      "status": 200,
+      "seconds": 0.146,
+      "title": "Remote work guides | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/guides"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/guides/how-to-find-a-remote-job",
+      "status": 200,
+      "seconds": 0.281,
+      "title": "How to find a remote job | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/guides/how-to-find-a-remote-job"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/guides/remote-salary-guide",
+      "status": 200,
+      "seconds": 0.282,
+      "title": "Remote salary guide by role | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/guides/remote-salary-guide"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/guides/remote-work-location-and-time-zones",
+      "status": 200,
+      "seconds": 0.782,
+      "title": "Remote work location rules, time zones and visas | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/guides/remote-work-location-and-time-zones"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/impressum",
+      "status": 200,
+      "seconds": 0.699,
+      "title": "Legal notice | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/impressum"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/jobs/00000de8-d6b7-4d30-8f30-4e482822d9a7",
+      "status": 200,
+      "seconds": 18.709,
+      "title": "stellv. Pflegedienstleiter/in f\u00fcr eine Seniorenresidenz at Nicole Kl\u00fcgl Personal- & Unternehmensberatung | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/jobs/00000de8-d6b7-4d30-8f30-4e482822d9a7"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/jobs/fffffcfc-72b5-4a11-83b3-917cb541ad48",
+      "status": 200,
+      "seconds": 18.112,
+      "title": "Verfahrensmechaniker Kunststoff (gn) at MANPOWER GmbH & Co. KG | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/jobs/fffffcfc-72b5-4a11-83b3-917cb541ad48"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/legal",
+      "status": 200,
+      "seconds": 0.224,
+      "title": "Legal | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/legal"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/people/01c86e11-ea36-4e3c-9c37-24de15088967",
+      "status": 200,
+      "seconds": 17.474,
+      "title": "Justina Brown \u2013 Senior Software Engineer | Python, Agentic AI & Distributed Systems | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/people/01c86e11-ea36-4e3c-9c37-24de15088967"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/people/fdbb1cd2-12db-4751-89b4-355d69775488",
+      "status": 200,
+      "seconds": 5.071,
+      "title": "Mohammed Hafsat Eleojo \u2013 Accounting Graduate | Administrative & Finance Professional | Customer Service Enthusiast | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/people/fdbb1cd2-12db-4751-89b4-355d69775488"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/privacy",
+      "status": 200,
+      "seconds": 0.221,
+      "title": "Privacy Policy | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/privacy"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs",
+      "status": 200,
+      "seconds": 0.386,
+      "title": "Remote jobs and freelance work | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/typescript/in/worldwide",
+      "status": 200,
+      "seconds": 0.229,
+      "title": "Remote TypeScript jobs in anywhere in the world (6) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/typescript/in/worldwide"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/ai",
+      "status": 200,
+      "seconds": 0.293,
+      "title": "Remote AI jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/ai"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/android",
+      "status": 200,
+      "seconds": 0.274,
+      "title": "Remote Android jobs (966) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/android"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/at",
+      "status": 200,
+      "seconds": 0.277,
+      "title": "Companies hiring remotely | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/at"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/backend",
+      "status": 200,
+      "seconds": 0.26,
+      "title": "Remote Backend jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/backend"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/cloud",
+      "status": 200,
+      "seconds": 0.271,
+      "title": "Remote Cloud jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/cloud"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/contract",
+      "status": 200,
+      "seconds": 0.335,
+      "title": "Contract remote jobs (10,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/contract"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/customer-success",
+      "status": 200,
+      "seconds": 0.222,
+      "title": "Remote Customer success jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/customer-success"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/customer-support",
+      "status": 200,
+      "seconds": 0.362,
+      "title": "Remote Customer support jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/customer-support"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/data-analyst",
+      "status": 200,
+      "seconds": 0.546,
+      "title": "Remote Data analyst jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/data-analyst"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/data-engineer",
+      "status": 200,
+      "seconds": 0.516,
+      "title": "Remote Data engineering jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/data-engineer"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/data-science",
+      "status": 200,
+      "seconds": 0.502,
+      "title": "Remote Data science jobs (986) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/data-science"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/designer",
+      "status": 200,
+      "seconds": 0.424,
+      "title": "Remote Design jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/designer"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/devops",
+      "status": 200,
+      "seconds": 0.245,
+      "title": "Remote DevOps jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/devops"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/finance",
+      "status": 200,
+      "seconds": 0.44,
+      "title": "Remote Finance jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/finance"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/freelance",
+      "status": 200,
+      "seconds": 0.293,
+      "title": "Freelance remote jobs (118) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/freelance"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/frontend",
+      "status": 200,
+      "seconds": 0.257,
+      "title": "Remote Frontend jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/frontend"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/full-stack",
+      "status": 200,
+      "seconds": 0.348,
+      "title": "Remote Full-stack jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/full-stack"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/golang",
+      "status": 200,
+      "seconds": 0.307,
+      "title": "Remote Go jobs (186) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/golang"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/hr",
+      "status": 200,
+      "seconds": 0.344,
+      "title": "Remote HR & recruiting jobs (662) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/hr"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/in",
+      "status": 200,
+      "seconds": 0.284,
+      "title": "Remote Jobs by Country: 10,000 remote jobs worldwide | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/in"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/internship",
+      "status": 200,
+      "seconds": 0.397,
+      "title": "Internship remote jobs (1,819) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/internship"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/ios",
+      "status": 200,
+      "seconds": 0.893,
+      "title": "Remote iOS jobs (840) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/ios"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/java",
+      "status": 200,
+      "seconds": 0.717,
+      "title": "Remote Java jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/java"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/javascript",
+      "status": 200,
+      "seconds": 0.645,
+      "title": "Remote JavaScript jobs (847) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/javascript"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/machine-learning",
+      "status": 200,
+      "seconds": 0.637,
+      "title": "Remote Machine learning jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/machine-learning"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/marketing",
+      "status": 200,
+      "seconds": 0.587,
+      "title": "Remote Marketing jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/marketing"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/mobile",
+      "status": 200,
+      "seconds": 0.663,
+      "title": "Remote Mobile jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/mobile"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/node",
+      "status": 200,
+      "seconds": 0.562,
+      "title": "Remote Node.js jobs (133) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/node"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/operations",
+      "status": 200,
+      "seconds": 0.533,
+      "title": "Remote Operations jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/operations"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/part-time",
+      "status": 200,
+      "seconds": 0.567,
+      "title": "Part-time remote jobs (3,402) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/part-time"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/product-manager",
+      "status": 200,
+      "seconds": 0.568,
+      "title": "Remote Product management jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/product-manager"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/project-manager",
+      "status": 200,
+      "seconds": 0.639,
+      "title": "Remote Project management jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/project-manager"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/python",
+      "status": 200,
+      "seconds": 0.61,
+      "title": "Remote Python jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/python"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/qa",
+      "status": 200,
+      "seconds": 0.599,
+      "title": "Remote QA & testing jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/qa"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/react",
+      "status": 200,
+      "seconds": 0.57,
+      "title": "Remote React jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/react"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/rust",
+      "status": 200,
+      "seconds": 0.328,
+      "title": "Remote Rust jobs (217) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/rust"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/sales",
+      "status": 200,
+      "seconds": 0.269,
+      "title": "Remote Sales jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/sales"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/security",
+      "status": 200,
+      "seconds": 0.291,
+      "title": "Remote Security jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/security"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/site-reliability",
+      "status": 200,
+      "seconds": 0.209,
+      "title": "Remote Site reliability (SRE) jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/site-reliability"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/typescript",
+      "status": 200,
+      "seconds": 0.241,
+      "title": "Remote TypeScript jobs (824) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/typescript"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/ux",
+      "status": 200,
+      "seconds": 0.255,
+      "title": "Remote UX jobs (800) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/ux"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-jobs/writing",
+      "status": 200,
+      "seconds": 0.302,
+      "title": "Remote Writing & content jobs (1,000) | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-jobs/writing"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/remote-work",
+      "status": 200,
+      "seconds": 0.229,
+      "title": "Remote Work: 10,000 remote jobs by role and country | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/remote-work"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/security",
+      "status": 200,
+      "seconds": 0.213,
+      "title": "Security Policy | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/security"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/sitemap",
+      "status": 200,
+      "seconds": 0.282,
+      "title": "Site map: every remote job category, location and employer | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/sitemap"
+      ],
+      "h1": 1,
+      "schemas": 1,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/terms",
+      "status": 200,
+      "seconds": 0.214,
+      "title": "Terms of Service | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/terms"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/trust",
+      "status": 200,
+      "seconds": 0.16,
+      "title": "Trust and Security | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/trust"
+      ],
+      "h1": 1,
+      "schemas": 0,
+      "issues": []
+    },
+    {
+      "url": "https://remoteaiplatform.com/work-from-home-jobs",
+      "status": 200,
+      "seconds": 0.197,
+      "title": "Work From Home Jobs: 10,000 remote jobs you can do from home | Remote AI Platform",
+      "canonical": [
+        "https://remoteaiplatform.com/work-from-home-jobs"
+      ],
+      "h1": 1,
+      "schemas": 2,
+      "issues": []
+    }
+  ],
+  "duplicate_entries": 65934,
+  "duplicate_examples": {
+    "https://remoteaiplatform.com/jobs/f17aad63-acba-497c-bcdb-a1e24ff046e7": 2,
+    "https://remoteaiplatform.com/jobs/f17e5fac-6011-489c-8f49-980633c179e0": 2,
+    "https://remoteaiplatform.com/jobs/f1a8ce47-1ee6-4816-a2bc-3e9392baa7a9": 2,
+    "https://remoteaiplatform.com/jobs/f1b6ee77-4aa1-405b-af09-ba2859a295a0": 2,
+    "https://remoteaiplatform.com/jobs/f1e7aca2-2e66-404c-a9d4-70ee6dc81708": 2,
+    "https://remoteaiplatform.com/jobs/f20086fd-098b-4221-a0c4-d6dd5f9d4cb5": 2,
+    "https://remoteaiplatform.com/jobs/f211a493-b192-4ea3-8a1d-2ac0e48a97f6": 2,
+    "https://remoteaiplatform.com/jobs/f235f848-0e82-43ad-bd04-b058089b5666": 2,
+    "https://remoteaiplatform.com/jobs/f24488c6-e678-43ab-be6c-40729c48bf23": 2,
+    "https://remoteaiplatform.com/jobs/f24faca2-0c38-4524-928f-47b3ba6fa040": 2
+  },
+  "url_validation_issue_count": 0,
+  "url_validation_examples": [],
+  "google_search_console": {
+    "indexed": 31306,
+    "not_indexed": 465591,
+    "server_errors": 21177,
+    "report_updated": "2026-12-04",
+    "clicks": 456,
+    "impressions": 36900,
+    "performance_period": "2026-11-14 through 2026-12-07",
+    "job_rich_results": {
+      "valid": 19,
+      "invalid": 0,
+      "updated": "2026-12-08"
+    }
+  },
+  "note": "Search Console totals are delayed snapshots. URL inspection checks actual Google indexing for an individual URL. HTML samples are not a full-site HTML crawl. Sitemap contents change while imports run."
+}
