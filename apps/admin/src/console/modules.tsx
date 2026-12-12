@@ -17,6 +17,9 @@ import {
   human,
   useLoad,
   when,
+  useFilter,
+  FilterBar,
+  NoMatches,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
@@ -859,6 +862,7 @@ export function JobSources() {
       created_at: string;
     }[]
   >("/admin/sync-logs");
+  const f = useFilter(q.data, (s) => `${s.source} ${s.status} ${s.error_message ?? ""}`);
   return (
     <Section title="Job sources">
       <State
@@ -870,6 +874,16 @@ export function JobSources() {
         emptyHint="Import sources appear here with their schedule and last run."
       />
       {!!q.data?.length && (
+        <FilterBar
+          label="Filter by source, status or error"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -883,7 +897,7 @@ export function JobSources() {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((s) => (
+              {f.shown.map((s) => (
                 <tr key={s.id}>
                   <td className="muted">{when(s.created_at)}</td>
                   <td>{s.source}</td>
@@ -1102,6 +1116,7 @@ export function Verifications({ writable }: { writable: boolean }) {
     useLoad<{ id: string; user_id: string; verification_type: string; status: string; created_at: string }[]>(
       "/trust/verifications",
     );
+  const f = useFilter(q.data, (v) => `${v.verification_type} ${v.user_id} ${v.status}`);
   const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
   return (
     <Section title="Identity verification">
@@ -1114,6 +1129,16 @@ export function Verifications({ writable }: { writable: boolean }) {
         emptyHint="Identity checks members submit wait here for review."
       />
       {!!q.data?.length && (
+        <FilterBar
+          label="Filter by type, user or status"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -1126,7 +1151,7 @@ export function Verifications({ writable }: { writable: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((v) => (
+              {f.shown.map((v) => (
                 <tr key={v.id}>
                   <td>{v.verification_type.replace(/_/g, " ").toLowerCase()}</td>
                   <td className="muted">{v.user_id}</td>
@@ -1191,6 +1216,7 @@ export function Organisations() {
     useLoad<
       { id: string; name: string; industry?: string | null; location?: string | null; website?: string | null }[]
     >("/companies/public?limit=100");
+  const f = useFilter(q.data, (c) => `${c.name} ${c.industry ?? ""} ${c.location ?? ""}`);
   return (
     <Section title="Company directory">
       <State
@@ -1202,6 +1228,16 @@ export function Organisations() {
         emptyHint="Company pages appear here once members create them."
       />
       {!!q.data?.length && (
+        <FilterBar
+          label="Filter companies"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -1212,7 +1248,7 @@ export function Organisations() {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((c) => (
+              {f.shown.map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td>{c.industry ?? "—"}</td>
