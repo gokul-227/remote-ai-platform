@@ -21,7 +21,6 @@ import {
   inputCls,
   TableScroll,
   RichText,
-  useDialogFocus,
   Notice,
   PageHeader,
 } from "./rap_kit";
@@ -46,9 +45,17 @@ export function Work() {
   const [tab, setTab] = useState(() => initialWorkTab());
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
-  const [sel, setSel] = useState<any>(null);
-  const drawer = useRef<HTMLDivElement>(null);
-  useDialogFocus(drawer, !!sel, () => setSel(null));
+  const [selId, setSelId] = useState<string | null>(null);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const detailRef = useRef<HTMLElement>(null);
+  const pick = (id: string) => {
+    setSelId(id);
+    setMobileDetail(true);
+    window.requestAnimationFrame(() => {
+      detailRef.current?.focus({ preventScroll: true });
+      detailRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
+    });
+  };
   const [prop, setProp] = useState(false);
   const [bid, setBid] = useState(0);
   const [cover, setCover] = useState("");
@@ -98,6 +105,9 @@ export function Work() {
     : tab === "Most recent"
       ? [...WORK].sort((a, b) => +new Date(b.raw.posted_at) - +new Date(a.raw.posted_at))
       : [...WORK].sort((a, b) => (score[b.id] ?? -1) - (score[a.id] ?? -1));
+  // The project shown in the detail pane (the first one until another is picked).
+  const cur = list.find((w) => w.id === selId) ?? list[0];
+  const sel = cur;
   const toggle = async (id: string) => {
     if (!eng) {
       goRoute("login");
@@ -132,7 +142,6 @@ export function Work() {
         cover_note: [bid ? `Proposed rate: $${bid}/hr` : "", cover.trim()].filter(Boolean).join("\n\n") || undefined,
       });
       setProp(false);
-      setSel(null);
       setNotice("Proposal sent");
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn't send your proposal."));
@@ -192,90 +201,224 @@ export function Work() {
         />
       </div>
       <div className="rap-work-grid">
-        <section className="rap-work-list" aria-label="Projects">
-          <WorkTabs
-            items={[
-              { key: "Best matches", label: "Best matches" },
-              { key: "Most recent", label: "Most recent" },
-              { key: "Saved", label: `Saved (${savedWork.length})` },
-              ...(eng ? [{ key: AI_TAB, label: AI_TAB }] : []),
-            ]}
-            v={tab}
-            set={setTab}
-          />
-          <p className="rap-work-hint">
-            Contract and freelance roles
-            {eng && tab === "Best matches" ? ", ordered by how well they match your profile" : ""}.
-          </p>
-          {loading && list.length === 0 && <p className="rap-work-hint">Loading…</p>}
-          {list.map((w) => (
-            <article key={w.id} onClick={() => setSel(w)} className="rap-work-card">
-              <div className="rap-work-card-top">
-                <p className="rap-work-posted">{w.tm}</p>
+        <div
+          className={cx(
+            "rap-jobs-split rap-work-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(300px,42%)_minmax(0,1fr)]",
+            !cur && "rap-jobs-split-empty",
+          )}
+        >
+          <section
+            className={cx("rap-work-list", mobileDetail && "hidden lg:block")}
+            aria-label="Projects"
+            aria-busy={loading}
+          >
+            <WorkTabs
+              items={[
+                { key: "Best matches", label: "Best matches" },
+                { key: "Most recent", label: "Most recent" },
+                { key: "Saved", label: `Saved (${savedWork.length})` },
+                ...(eng ? [{ key: AI_TAB, label: AI_TAB }] : []),
+              ]}
+              v={tab}
+              set={(t) => {
+                setTab(t);
+                setSelId(null);
+                setMobileDetail(false);
+              }}
+            />
+            <p className="rap-work-hint" role="status" aria-live="polite">
+              {loading
+                ? "Loading…"
+                : `${list.length} ${list.length === 1 ? "project" : "projects"} · ${filters.location || "Contract and freelance roles"}`}
+              {!loading && eng && tab === "Best matches" ? ", ordered by how well they match your profile" : ""}
+            </p>
+            {!!work.error && tab !== "Saved" && <ErrorState title="We couldn’t load projects" onRetry={work.reload} />}
+            <div role="list" aria-label="Available projects">
+              {list.map((w) => (
+                <div
+                  key={w.id}
+                  role="listitem"
+                  onClick={() => pick(w.id)}
+                  className={cx("rap-job-row rap-work-row", cur?.id === w.id && "active")}
+                >
+                  <Lg name={w.co} s={56} r={4} />
+                  <div className="rap-job-row-text">
+                    <h3 className="rap-work-row-h">
+                      <button
+                        className="rap-job-row-title rap-work-title"
+                        aria-controls="work-selected-detail"
+                        aria-current={cur?.id === w.id ? "true" : undefined}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          pick(w.id);
+                        }}
+                      >
+                        {w.t}
+                      </button>
+                    </h3>
+                    <span className="rap-job-row-co">{w.co}</span>
+                    <span className="rap-job-row-loc">{w.loc}</span>
+                    <span className="rap-job-row-meta">
+                      {(w.pay || w.raw.timeline) && (
+                        <span className="rap-work-row-terms">
+                          {[w.pay, w.raw.timeline].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                      <span>{w.tm}</span>
+                      {score[w.id] != null && <span className="rap-work-match">{Math.round(score[w.id])}% match</span>}
+                      {w.easy && (
+                        <span className="rap-job-row-easy">
+                          <Ic n="bolt" s={12} />
+                          Easy Apply
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {eng && (
+                    <button
+                      aria-label={saved.has(w.id) ? "Unsave project" : "Save project"}
+                      aria-pressed={saved.has(w.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggle(w.id);
+                      }}
+                      className="rap-icon-btn"
+                    >
+                      <Ic n="heart" s={18} c={saved.has(w.id) ? "fill-current text-link" : ""} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {!loading && !list.length && !(work.error && tab !== "Saved") && (
+              <div className="rap-jobs-empty">
+                <Ic n={tab === "Saved" ? "heart" : "briefcase"} s={32} />
+                <p>
+                  {tab === "Saved"
+                    ? "No saved projects yet. Tap the heart on a project to keep it here."
+                    : "No contract or freelance roles right now — check back soon or browse all jobs."}
+                </p>
+                <button
+                  className="rap-link-btn"
+                  onClick={() => (tab === "Saved" ? setTab("Best matches") : goRoute("jobs"))}
+                >
+                  {tab === "Saved" ? "Browse projects" : "Browse all jobs"}
+                </button>
+              </div>
+            )}
+          </section>
+          {cur && (
+            <section
+              ref={detailRef}
+              id="work-selected-detail"
+              tabIndex={-1}
+              aria-label="Project details"
+              className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}
+            >
+              <button className="rap-link-btn mb-4 lg:hidden" onClick={() => setMobileDetail(false)}>
+                Back to projects
+              </button>
+              <div className="rap-job-detail-co">
+                <Lg name={cur.co} s={32} r={4} />
+                <span>{cur.co}</span>
+              </div>
+              <h2 className="rap-job-detail-title">{cur.t}</h2>
+              <p className="rap-job-detail-meta">{[cur.loc, cur.tm].filter(Boolean).join(" · ")}</p>
+              <ul className="rap-job-chips" aria-label="Project highlights">
+                {[cur.raw.is_remote === false ? "On-site" : "Remote", cur.type, cur.lvl, cur.pay, cur.raw.timeline]
+                  .filter(Boolean)
+                  .map((l: string) => (
+                    <li key={l} className="rap-job-chip">
+                      <Ic n="check" s={14} />
+                      {l}
+                    </li>
+                  ))}
+              </ul>
+              <div className="rap-job-actions">
+                {(!user || eng) && (
+                  <button onClick={startApply} className="rap-pill-btn primary">
+                    {!user ? "Sign in to apply" : cur.easy ? "Apply now" : "Apply on company site"}
+                  </button>
+                )}
                 {eng && (
-                  <button
-                    aria-label={saved.has(w.id) ? "Unsave project" : "Save project"}
-                    aria-pressed={saved.has(w.id)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggle(w.id);
-                    }}
-                    className="rap-icon-btn round"
-                  >
-                    <Ic n="heart" s={16} c={saved.has(w.id) ? "fill-current text-link" : ""} />
+                  <button onClick={() => toggle(cur.id)} aria-pressed={saved.has(cur.id)} className="rap-pill-btn soft">
+                    <Ic n="heart" s={16} c={saved.has(cur.id) ? "fill-current" : ""} />
+                    {saved.has(cur.id) ? "Saved" : "Save job"}
                   </button>
                 )}
               </div>
-              <h3>
-                <button
-                  className="rap-work-title"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSel(w);
-                  }}
-                >
-                  {w.t}
-                </button>
-              </h3>
-              <p className="rap-work-terms">
-                {[w.pay, w.type, w.lvl, w.est].filter(Boolean).join(" · ")}
-                {score[w.id] != null && <span className="rap-work-match"> · {Math.round(score[w.id])}% match</span>}
-              </p>
-              {w.d && <p className="rap-work-desc">{String(w.d).slice(0, 400)}</p>}
-              {uniqueSkills(w.sk).length > 0 && (
-                <ul className="rap-job-skills" aria-label="Skills">
-                  {uniqueSkills(w.sk).map((s: string) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
+              {score[cur.id] != null && (
+                <div className="rap-job-match">
+                  <div className="rap-job-match-head">
+                    <h3>
+                      <Ic n="spark" s={18} />
+                      How you match
+                    </h3>
+                    <span>{Math.round(score[cur.id])}%</span>
+                  </div>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Based on your skills, experience, rate and availability.
+                  </p>
+                </div>
               )}
-              <div className="rap-work-client">
-                <Lg name={w.co} s={24} r={4} />
-                <span className="rap-work-client-name">{w.co}</span>
-                <span className="rap-work-client-loc">
-                  <Ic n="pin" s={12} />
-                  {w.loc}
-                </span>
+              <div className="rap-job-about">
+                <h3>About the project</h3>
+                <dl className="rap-work-facts">
+                  <div>
+                    <dt>Budget</dt>
+                    <dd>{cur.pay || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Duration</dt>
+                    <dd>{cur.raw.timeline || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Experience level</dt>
+                    <dd>{cur.lvl || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{cur.raw.is_remote === false ? "On-site" : "Remote"}</dd>
+                  </div>
+                </dl>
+                <RichText c="mt-3" text={cur.d || "No description provided."} />
+                {uniqueSkills(cur.sk).length > 0 && (
+                  <>
+                    <h4>Skills and expertise</h4>
+                    <ul className="rap-job-skills" aria-label="Skills">
+                      {uniqueSkills(cur.sk).map((s: string) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
-            </article>
-          ))}
-          {!loading && !list.length && (
-            <div className="rap-jobs-empty">
-              <Ic n={tab === "Saved" ? "heart" : "briefcase"} s={32} />
-              <p>
-                {tab === "Saved"
-                  ? "No saved projects yet. Tap the heart on a project to keep it here."
-                  : "No contract or freelance roles right now — check back soon or browse all jobs."}
-              </p>
-              <button
-                className="rap-link-btn"
-                onClick={() => (tab === "Saved" ? setTab("Best matches") : goRoute("jobs"))}
-              >
-                {tab === "Saved" ? "Browse projects" : "Browse all jobs"}
-              </button>
-            </div>
+              <div className="rap-job-company">
+                <h3>About the client</h3>
+                <div className="rap-job-company-row">
+                  <Lg name={cur.co} s={56} r={4} />
+                  <div>
+                    <p className="rap-job-company-name">{cur.co}</p>
+                    <p className="rap-job-company-src">
+                      {cur.easy ? "Hiring on Remote AI Platform" : `Listed on ${cur.raw.source}`}
+                    </p>
+                    {cur.raw.company_id && (
+                      <button
+                        className="rap-link-btn mt-1 text-sm"
+                        onClick={() => goRoute(`company/${encodeURIComponent(String(cur.raw.company_id))}`)}
+                      >
+                        View company
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">
+                  Clients and professionals agree terms and pay each other directly.
+                </p>
+              </div>
+            </section>
           )}
-        </section>
+        </div>
         <aside className="rap-work-aside">
           {eng && <ProposalCredits />}
           {eng && prof.data && (
@@ -331,92 +474,6 @@ export function Work() {
           )}
         </aside>
       </div>
-      {sel && (
-        <div className="fixed inset-0 z-[90] flex justify-end bg-black/40" onClick={() => setSel(null)}>
-          <div
-            ref={drawer}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label={sel.t}
-            className="h-full w-full max-w-3xl overflow-y-auto bg-surface shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-surface p-4">
-              <button aria-label="Close" onClick={() => setSel(null)} className="rounded-full p-1.5 hover:bg-slate-100">
-                <Ic n="x" />
-              </button>
-              <div className="flex gap-2">
-                {eng && (
-                  <Btn v="outline" icon="heart" onClick={() => toggle(sel.id)}>
-                    {saved.has(sel.id) ? "Saved" : "Save job"}
-                  </Btn>
-                )}
-                {(!user || eng) && (
-                  <Btn v="primary" onClick={startApply}>
-                    {!user ? "Sign in to apply" : sel.easy ? "Apply now" : "Apply on company site"}
-                  </Btn>
-                )}
-              </div>
-            </div>
-            <div className="grid gap-6 p-6 grid-cols-1 md:grid-cols-[1fr_240px]">
-              <div>
-                <h2 className="text-2xl font-semibold">{sel.t}</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  {sel.tm} - {sel.loc}
-                </p>
-                <RichText c="mt-4" text={sel.d || ""} />
-                <div className="mt-5 grid grid-cols-3 gap-4 border-y border-slate-200 py-4 text-sm">
-                  <div>
-                    <p className="font-semibold">{sel.lvl || "—"}</p>
-                    <p className="text-slate-500">Experience level</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{sel.pay || "—"}</p>
-                    <p className="text-slate-500">Budget</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{sel.raw.is_remote === false ? "On-site" : "Remote"}</p>
-                    <p className="text-slate-500">Location</p>
-                  </div>
-                </div>
-                {sel.sk.length > 0 && (
-                  <>
-                    <p className="mt-4 font-semibold">Skills and expertise</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {uniqueSkills(sel.sk).map((s: string) => (
-                        <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-sm">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-              <div className="space-y-4">
-                <Card c="rounded-lg">
-                  <p className="font-semibold">About the client</p>
-                  <p className="mt-2 text-sm font-semibold">{sel.co}</p>
-                  <p className="text-sm text-slate-500">
-                    {sel.easy ? "Hiring on Remote AI Platform" : `Listed on ${sel.raw.source}`}
-                  </p>
-                  {sel.raw.company_id && (
-                    <button
-                      className="mt-2 text-sm font-semibold"
-                      style={{ color: LINK }}
-                      onClick={() => {
-                        goRoute(`company/${encodeURIComponent(String(sel.raw.company_id))}`);
-                      }}
-                    >
-                      View company
-                    </button>
-                  )}
-                </Card>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       <Modal open={prop} onClose={() => setProp(false)} title="Submit a proposal" w="max-w-2xl">
         <p className="mb-1 font-semibold">Terms</p>
         <p className="mb-3 text-sm text-slate-500">What rate would you like to propose for this job?</p>

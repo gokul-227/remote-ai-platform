@@ -75,7 +75,11 @@ export function JobFilterChips({
   ];
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 overflow-x-auto pb-1" role="toolbar" aria-label="Quick filters">
+      <div
+        className="rap-quick-filters flex items-center gap-2 overflow-x-auto pb-1"
+        role="toolbar"
+        aria-label="Quick filters"
+      >
         <button
           type="button"
           onClick={() => onOpen(!open)}
@@ -97,9 +101,7 @@ export function JobFilterChips({
             onClick={q.toggle}
             className={cx(
               "shrink-0 rounded-full border px-3 py-1 text-sm font-semibold",
-              q.on
-                ? "border-emerald-700 bg-emerald-700 text-white"
-                : "border-slate-400 text-slate-600 hover:bg-slate-50",
+              q.on ? "border-brand bg-brand text-white" : "border-slate-400 text-slate-600 hover:bg-slate-50",
             )}
           >
             {q.label}

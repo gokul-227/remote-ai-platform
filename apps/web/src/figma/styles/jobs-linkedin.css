@@ -1,0 +1,149 @@
+/* ==========================================================================
+ * Jobs + Freelance: LinkedIn Jobs structure in the Facebook theme
+ * (docs/design/reference-ui-spec.md "LinkedIn Jobs search").
+ * Selectors start with "html" so they win over the equal rules later in index.css.
+ * Blue fills instead of LinkedIn green, 8px-radius buttons and cards.
+ * ======================================================================== */
+
+/* Filter pill row: active = filled primary blue. */
+html .rap-quick-filters > button {
+  height: 32px;
+}
+html .rap-filter-pill.on {
+  border-color: var(--rap-primary);
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+
+/* Buttons: 8px radius (Facebook), soft-blue secondary. */
+html .rap-jobs-page .rap-pill-btn,
+html .rap-work-page .rap-pill-btn {
+  border-radius: 8px;
+}
+html .rap-pill-btn.soft {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+html .rap-pill-btn.soft:hover {
+  filter: brightness(0.96);
+}
+html .rap-pill-btn[aria-pressed="true"].soft svg {
+  color: var(--rap-primary);
+}
+
+/* Joined list + detail card: 8px radius. */
+@media (min-width: 1024px) {
+  html .rap-jobs-split {
+    border-radius: 8px;
+  }
+}
+
+/* Row chips: "Actively recruiting" alongside Promoted / Easy Apply. */
+html .rap-job-row-active {
+  color: var(--rap-success-text);
+  font-weight: 600;
+}
+
+/* Detail pane sub-cards: "How you match" and "About the company" read as cards. */
+html .rap-job-match {
+  background: var(--rap-primary-soft);
+}
+html .rap-job-match-head {
+  color: var(--rap-primary-text);
+}
+html .rap-job-company {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--rap-border);
+  border-top: 1px solid var(--rap-border);
+  border-radius: 8px;
+}
+
+/* Freelance (#work): project rows use the job row anatomy. */
+html .rap-work-split > .rap-work-list {
+  box-shadow: var(--rap-shadow-card);
+}
+html .rap-work-row {
+  align-items: flex-start;
+  gap: 12px;
+}
+html .rap-work-row-h {
+  margin: 0;
+}
+html .rap-work-row .rap-work-title {
+  font-size: 16px;
+  line-height: 22px;
+}
+html .rap-work-row-terms {
+  color: var(--rap-text);
+  font-weight: 600;
+}
+html .rap-work-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--rap-border-subtle);
+  font-size: 14px;
+}
+html .rap-work-facts dt {
+  color: var(--rap-text-2);
+}
+html .rap-work-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--rap-text);
+}
+@media (min-width: 640px) {
+  html .rap-work-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* The right rail would squeeze the joined card: it moves below until wide screens. */
+@media (min-width: 1024px) {
+  html .rap-work-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html .rap-work-aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+@media (min-width: 1536px) {
+  html .rap-work-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  html .rap-work-aside {
+    display: flex;
+  }
+}
+
+/* Job tracker (#applications / #saved): status pills like LinkedIn "My jobs". */
+html .rap-myjobs-tabs {
+  gap: 8px;
+  padding: 12px 16px;
+}
+html .rap-myjobs-tabs > button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rap-border-strong);
+  border-radius: var(--rap-radius-pill);
+  color: var(--rap-text-2);
+  font-size: 14px;
+}
+html .rap-myjobs-tabs > button:hover {
+  background: var(--rap-surface-hover);
+}
+html .rap-myjobs-tabs > button[aria-selected="true"] {
+  border-color: var(--rap-primary);
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+html .rap-myjobs-tabs > button:focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 2px;
+}

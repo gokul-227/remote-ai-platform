@@ -5,6 +5,7 @@
 @import "./styles/jobs.css";
 @import "./styles/work-workspace.css";
 @import "./styles/home-account.css";
+@import "./styles/jobs-linkedin.css";
 
 /* ------------------------------------------------------------------------
  * Design tokens. Values live in tools/brand/tokens.json ("theme": light/dark)
