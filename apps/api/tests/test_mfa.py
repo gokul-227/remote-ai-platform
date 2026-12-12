@@ -64,6 +64,20 @@ async def test_two_step_sign_in_lifecycle(client: AsyncClient):
     assert blocked.status_code == 401
     assert blocked.json()["detail"] == "mfa_required"
     assert blocked.headers.get("X-MFA-Required") == "1"
+    # GET /me is needed to show the code prompt. Its write methods must still
+    # require the second factor, including account deletion at the same path.
+    before = (await client.get("/api/v1/auth/me", headers=fresh)).json()
+    edited = await client.patch("/api/v1/auth/me", headers=fresh, json={"full_name": "Bypassed"})
+    assert edited.status_code == 401
+    assert edited.json()["detail"] == "mfa_required"
+    erased = await client.request(
+        "DELETE", "/api/v1/auth/me", headers=fresh, json={"confirm": "DELETE"}
+    )
+    assert erased.status_code == 401
+    assert erased.json()["detail"] == "mfa_required"
+    assert (await client.get("/api/v1/auth/me", headers=fresh)).json()["full_name"] == before[
+        "full_name"
+    ]
     assert (await client.get("/api/v1/auth/mfa/status", headers=fresh)).json()[
         "session_verified"
     ] is False
@@ -120,3 +134,15 @@ def test_a_used_step_is_never_accepted_again():
     step = mfa._matching_step(secret, mfa._totp(secret, int(now // 30)), now, last_step=0)
     assert step == int(now // 30)
     assert mfa._matching_step(secret, mfa._totp(secret, step), now, last_step=step) is None
+
+
+def test_legacy_tokens_never_share_mfa_sessions():
+    import uuid
+
+    user_id = uuid.uuid4()
+    assert mfa.session_key(user_id, None, "fingerprint-a") != mfa.session_key(
+        user_id, None, "fingerprint-b"
+    )
+    assert mfa.session_key(user_id, "provider-session", "fingerprint-a") == mfa.session_key(
+        user_id, "provider-session", "fingerprint-b"
+    )

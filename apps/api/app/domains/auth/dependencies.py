@@ -2,6 +2,7 @@
 FastAPI authentication and authorization dependencies.
 """
 
+import hashlib
 from collections.abc import Callable
 from datetime import UTC
 
@@ -103,14 +104,16 @@ async def authenticate_bearer_token(
     # Ensure all server-default/onupdate columns are loaded within the async context
     # to avoid MissingGreenlet during Pydantic serialization.
     await repo.db.refresh(user)
+    token_fingerprint = hashlib.sha256(token.encode()).hexdigest()
     if request is not None:
         request.state.auth_identity = identity
+        request.state.auth_token_fingerprint = token_fingerprint
     # Optional two-step sign-in: this sign-in session must have passed the code check.
     if user.mfa_enabled and not mfa_exempt:
         from app.domains.auth.mfa import MFA_REQUIRED, session_key, session_verified
 
         if not await session_verified(
-            repo.db, session_key(user.id, identity.session_id, identity.issued_at)
+            repo.db, session_key(user.id, identity.session_id, token_fingerprint)
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -179,10 +182,13 @@ async def get_current_user(
 
     token = credentials.credentials
     try:
-        from app.domains.auth.mfa import MFA_EXEMPT_PATHS
+        from app.domains.auth.mfa import MFA_EXEMPT_REQUESTS
 
         return await authenticate_bearer_token(
-            token, db, request=request, mfa_exempt=request.url.path in MFA_EXEMPT_PATHS
+            token,
+            db,
+            request=request,
+            mfa_exempt=(request.method, request.url.path) in MFA_EXEMPT_REQUESTS,
         )
     except HTTPException as e:
         if e.status_code == status.HTTP_401_UNAUTHORIZED and e.detail != "mfa_required":

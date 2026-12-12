@@ -54,6 +54,50 @@ def test_valid_token_resolves_identity():
     assert identity.email == "supabase-user@example.com"
 
 
+def test_verified_session_id_survives_refresh_and_distinguishes_sign_ins():
+    now = int(time.time())
+    session = "11111111-2222-4333-8444-555555555555"
+    other_session = "66666666-7777-4888-8999-000000000000"
+    original = supabase_auth.verify_supabase_token(
+        _make_token(session_id=session, iat=now - 60)
+    )
+    refreshed = supabase_auth.verify_supabase_token(_make_token(session_id=session, iat=now))
+    other = supabase_auth.verify_supabase_token(_make_token(session_id=other_session, iat=now))
+    assert original.session_id == refreshed.session_id == session
+    assert original.issued_at != refreshed.issued_at
+    assert other.issued_at == refreshed.issued_at
+    assert other.session_id == other_session
+
+
+def test_session_id_is_not_taken_from_metadata_or_workos_claim():
+    identity = supabase_auth.verify_supabase_token(
+        _make_token(
+            sid="workos-style-id",
+            user_metadata={"session_id": "client-controlled"},
+            app_metadata={"session_id": "metadata-id"},
+        )
+    )
+    assert identity.session_id is None
+
+
+@pytest.mark.parametrize("session_id", [None, "", " ", " padded ", 123, True, [], {}, "s" * 256])
+def test_malformed_verified_session_id_rejected(session_id):
+    with pytest.raises(HTTPException) as exc_info:
+        supabase_auth.verify_supabase_token(_make_token(session_id=session_id))
+    assert exc_info.value.status_code == 401
+
+
+def test_session_id_cannot_be_forged_with_another_signing_key():
+    claims = jwt.decode(
+        _make_token(session_id="attacker-session"), options={"verify_signature": False}
+    )
+    other_key = ec.generate_private_key(ec.SECP256R1())
+    token = jwt.encode(claims, other_key, algorithm="ES256")
+    with pytest.raises(HTTPException) as exc_info:
+        supabase_auth.verify_supabase_token(token)
+    assert exc_info.value.status_code == 401
+
+
 def test_expired_token_rejected():
     token = _make_token(iat=int(time.time()) - 7200, exp=int(time.time()) - 3600)
     with pytest.raises(HTTPException) as exc_info:
