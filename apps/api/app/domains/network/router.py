@@ -20,6 +20,7 @@ from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.files.attachments import accessible_file
 from app.domains.network.models import Connection, Conversation, MemberInvite, Message, UserBlock
+from app.domains.network.schemas import BlockedOut, ConnectionOut, ConversationOut
 from app.services.notifications import notify_user as send_notification
 
 router = APIRouter(tags=["Network"])
@@ -180,7 +181,7 @@ async def list_connections(
     return [_connection_out(c, users) for c in connections]
 
 
-@router.post("/connections", status_code=status.HTTP_201_CREATED)
+@router.post("/connections", status_code=status.HTTP_201_CREATED, response_model=ConnectionOut)
 async def send_connection(
     data: ConnectionCreate,
     current_user: User = Depends(get_current_user),
@@ -216,10 +217,12 @@ async def send_connection(
         "connection_request",
     )
     await db.flush()
+    await db.flush()
+    await db.refresh(connection)  # server-set columns (updated_at) are expired after a write
     return connection
 
 
-@router.patch("/connections/{connection_id}")
+@router.patch("/connections/{connection_id}", response_model=ConnectionOut | BlockedOut)
 async def update_connection(
     connection_id: uuid.UUID,
     data: ConnectionStatusUpdate,
@@ -248,6 +251,8 @@ async def update_connection(
         "connection_update",
     )
     await db.flush()
+    await db.flush()
+    await db.refresh(connection)  # server-set columns (updated_at) are expired after a write
     return connection
 
 
@@ -359,7 +364,7 @@ async def unread_message_count(
     return {"count": count or 0}
 
 
-@router.post("/conversations", status_code=status.HTTP_201_CREATED)
+@router.post("/conversations", status_code=status.HTTP_201_CREATED, response_model=ConversationOut)
 async def create_conversation(
     data: ConversationCreate,
     current_user: User = Depends(get_current_user),
@@ -377,10 +382,14 @@ async def create_conversation(
         )
     )
     if existing:
+        await db.flush()
+        await db.refresh(existing)  # server-set columns (updated_at) are expired after a write
         return existing
     conversation = Conversation(participant_one_id=first, participant_two_id=second)
     db.add(conversation)
     await db.flush()
+    await db.flush()
+    await db.refresh(conversation)  # server-set columns (updated_at) are expired after a write
     return conversation
 
 
@@ -393,6 +402,8 @@ async def get_conversation(
         conversation.participant_two_id,
     ):
         raise HTTPException(status_code=404, detail="Conversation not found")
+    await db.flush()
+    await db.refresh(conversation)  # server-set columns (updated_at) are expired after a write
     return conversation
 
 

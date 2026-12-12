@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.applications.models import JobApplication
+from app.domains.applications.schemas import ApplicationOut
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import resolve_company_for
@@ -178,7 +179,7 @@ async def _validate_attachments(
     return out
 
 
-@router.post("/jobs/{job_id}", status_code=status.HTTP_201_CREATED)
+@router.post("/jobs/{job_id}", status_code=status.HTTP_201_CREATED, response_model=ApplicationOut)
 async def apply_to_job(
     job_id: uuid.UUID,
     data: ApplicationCreate,
@@ -249,10 +250,12 @@ async def apply_to_job(
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
-@router.patch("/{application_id}/withdraw", status_code=status.HTTP_200_OK)
+@router.patch("/{application_id}/withdraw", status_code=status.HTTP_200_OK, response_model=ApplicationOut)
 async def withdraw_application(
     application_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.ENGINEER)),
@@ -265,6 +268,8 @@ async def withdraw_application(
         raise HTTPException(status_code=409, detail="Application can no longer be withdrawn")
     application.status = "WITHDRAWN"
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
@@ -333,7 +338,7 @@ async def list_company_applications(
     ]
 
 
-@router.post("/jobs/{job_id}/invite/{engineer_id}", status_code=status.HTTP_201_CREATED)
+@router.post("/jobs/{job_id}/invite/{engineer_id}", status_code=status.HTTP_201_CREATED, response_model=ApplicationOut)
 async def invite_engineer(
     job_id: uuid.UUID,
     engineer_id: uuid.UUID,
@@ -368,6 +373,8 @@ async def invite_engineer(
     if existing and existing.status not in REINVITABLE_STATUSES and not reopenable:
         # Already under review, shortlisted, accepted or invited — don't
         # silently reset the candidate's progress back to INVITED.
+        await db.flush()
+        await db.refresh(existing)  # server-set columns (updated_at) are expired after a write
         return existing
     open_invites = await db.scalar(
         select(func.count())
@@ -407,10 +414,12 @@ async def invite_engineer(
         email_link="#applications",
     )
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
-@router.patch("/{application_id}/respond")
+@router.patch("/{application_id}/respond", response_model=ApplicationOut)
 async def respond_to_invitation(
     application_id: uuid.UUID,
     data: InvitationResponse,
@@ -445,10 +454,12 @@ async def respond_to_invitation(
             "application_update",
         )
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
-@router.patch("/{application_id}/proposal")
+@router.patch("/{application_id}/proposal", response_model=ApplicationOut)
 async def revise_proposal(
     application_id: uuid.UUID,
     data: ProposalRevision,
@@ -467,10 +478,12 @@ async def revise_proposal(
     application.cover_note = data.cover_note
     application.revised_at = datetime.now(UTC)
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
-@router.post("/{application_id}/cancel-invitation")
+@router.post("/{application_id}/cancel-invitation", response_model=ApplicationOut)
 async def cancel_invitation(
     application_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -500,10 +513,12 @@ async def cancel_invitation(
         "application_update",
     )
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
-@router.patch("/{application_id}/status")
+@router.patch("/{application_id}/status", response_model=ApplicationOut)
 async def update_application_status(
     application_id: uuid.UUID,
     status_update: ApplicationStatusUpdate,
@@ -548,6 +563,8 @@ async def update_application_status(
         email_link="#applications",
     )
     await db.flush()
+    await db.flush()
+    await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
 
 
