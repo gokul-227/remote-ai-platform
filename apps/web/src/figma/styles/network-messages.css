@@ -1,0 +1,81 @@
+/* Network + Messages refinement: shared states, invitation rows, messenger. */
+.rap-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  font-size: 14px;
+  color: var(--rap-text-2);
+}
+.rap-state-error {
+  flex-wrap: wrap;
+  border: 1px solid var(--rap-border-subtle);
+  border-radius: 12px;
+  background: var(--rap-surface);
+  color: var(--rap-text);
+}
+.rap-state-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid var(--rap-border-subtle);
+  border-top-color: var(--rap-primary);
+  animation: rap-state-spin 0.8s linear infinite;
+}
+@keyframes rap-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-state-spinner {
+    animation: none;
+  }
+}
+.rap-state-empty h2 {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.rap-state-empty p {
+  margin: 6px auto 0;
+  max-width: 42ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rap-state-action {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+/* Invitation rows wrap their actions under the name on phones instead of overflowing. */
+.rap-invite-row {
+  flex-wrap: wrap;
+}
+.rap-invite-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 480px) {
+  .rap-invite-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+.rap-network-manage-row:focus-visible,
+.rap-msgr-row:focus-visible,
+.rap-chan-row:focus-visible,
+.rap-msgr-pill:focus-visible {
+  outline: 2px solid var(--rap-primary);
+  outline-offset: -2px;
+}
+.rap-network-manage-row[aria-current="page"] {
+  color: var(--rap-primary);
+  font-weight: 600;
+}
+.rap-msgr-switch {
+  max-width: min(40vw, 180px);
+}
