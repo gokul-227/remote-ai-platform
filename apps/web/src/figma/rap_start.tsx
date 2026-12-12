@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
-import { Ic, Av, Btn, Card, Tag, cx } from "./rap_kit";
+import { Ic, Av, Btn, Card, Tag, cx, PageHeader } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
 /**
@@ -144,15 +144,15 @@ export function Home() {
   return (
     <div className="v2-page">
       <div className="min-w-0">
-        <header className="v2-page-head mb-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-slate-900">{first ? `Welcome, ${first}` : "Welcome"}</h1>
-            <p className="text-sm text-slate-500">Your jobs, conversations, network and work in one place.</p>
-          </div>
-          <Btn icon="plus" onClick={() => goRoute("projects")}>
-            Start a project
-          </Btn>
-        </header>
+        <PageHeader
+          title={first ? `Welcome, ${first}` : "Welcome"}
+          sub="Your jobs, conversations, network and work in one place."
+          actions={
+            <Btn icon="plus" onClick={() => goRoute("projects")}>
+              Start a project
+            </Btn>
+          }
+        />
 
         {showChecklist && (
           <Card c="mb-4 rounded-lg">
