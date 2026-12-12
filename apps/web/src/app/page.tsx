@@ -30,6 +30,35 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** The five pillars (docs/transformation/PRODUCT_POSITIONING.md); every line is true of the product today. */
+const PILLARS = [
+  {
+    name: "Discover",
+    title: "Opportunities that fit, with reasons",
+    text: "Remote, hybrid and onsite jobs and freelance work, each with the factors behind the match.",
+  },
+  {
+    name: "Connect",
+    title: "The people work comes from",
+    text: "Profiles, messages, groups and events with the professionals and companies you work with.",
+  },
+  {
+    name: "Work",
+    title: "Agree the work, clearly",
+    text: "Proposals, contracts and milestones that both sides can see.",
+  },
+  {
+    name: "Collaborate",
+    title: "Deliver in the same place",
+    text: "Boards, timelines, documents, spreadsheets, slides, files and meetings for the team you hired or joined.",
+  },
+  {
+    name: "Intelligence",
+    title: "AI that explains itself",
+    text: "Resume-assisted profiles, explainable job matching and an assistant for your everyday work.",
+  },
+] as const;
+
 const chip =
   "rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand hover:border-brand";
 
@@ -89,6 +118,13 @@ export default async function Home() {
               <a href="#register" className="rap-pub-cta mt-6">
                 Create your free account
               </a>
+              <p className="mt-3 text-center text-sm text-slate-600">
+                Hiring?{" "}
+                <a href="#register" className="font-semibold text-brand underline">
+                  Post a job or find a freelancer
+                </a>{" "}
+                with the same free account.
+              </p>
               <p className="mt-5 text-center text-sm text-slate-600">
                 Already a member?{" "}
                 <a href="#login" className="font-semibold text-brand underline">
@@ -106,6 +142,25 @@ export default async function Home() {
             <Link href="/remote-jobs" className="mt-4 inline-block font-semibold text-brand underline">
               See all {latest.total ? fmt(latest.total) : ""} remote jobs →
             </Link>
+          </section>
+
+          <section className="mt-12" aria-labelledby="pillars">
+            <h2 id="pillars" className="text-2xl font-bold">
+              Find work, win it and deliver it, in one place
+            </h2>
+            <p className="mt-2 max-w-3xl text-slate-600">
+              For professionals in any field looking for remote, hybrid or onsite work, and for the companies and
+              clients who hire them. One account both applies and hires.
+            </p>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {PILLARS.map((p) => (
+                <li key={p.name} className="rap-pub-card p-4">
+                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">{p.name}</p>
+                  <h3 className="mt-1 font-bold">{p.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600">{p.text}</p>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <details className="mt-12 border-t border-slate-200 pt-6">
