@@ -27,6 +27,9 @@ integration branch) are carried forward here so they are not asked again.
 | D-17 | Job pages do not show applicant counts (the "Under 10 applicants" filter stays). | Owner 2026-12-12 |
 | D-18 | "Actively recruiting" = posted directly on the platform, within 14 days, not expired (already implemented: `rap_jobs.tsx::activelyRecruiting`). | Owner 2026-12-12 |
 | D-19 | Claude works on autopilot through the phases, raising questions as pop-ups only when a decision is genuinely the owner's. | Owner 2026-12-12 |
+| D-20 | 2026-12-12 | Billing is exactly five plans: Free, Plus (EUR 9), Freelancer (12), Hire (99), Hire Pro (299); yearly = 10x monthly. Plus = former Premium; Freelancer = Plus + Freelancer Plus + profile boost; Hire adds employer branding, Urgent on any post, 2 extra seats, 10 messages a month; Hire Pro adds candidate search, 5 extra seats, 50 messages a month, one social/newsletter boost a month. One-off packs and sponsored top-ups stop being sold; earlier purchases keep working. | Owner (pop-up, recommended mapping) |
+| D-21 | 2026-12-12 | The team activity log also records company page edits, jobs posted or closed and contract offers made by team members. | Owner (pop-up) |
+| D-22 | 2026-12-12 | #earnings / #copayments are titled "Payment records": the platform records, but never holds or moves, money between clients and freelancers. | Owner (pop-up) |
 
 ## Transformation decisions (this programme)
 

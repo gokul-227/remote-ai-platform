@@ -14,7 +14,7 @@ import { useApi } from "./live";
 import { Btn, Modal } from "./rap_kit";
 import { startCheckout, type MyBilling } from "./rap_billing";
 
-export const PREMIUM_PLAN = "premium_monthly";
+export const PREMIUM_PLAN = "plus_monthly";
 
 /** Billing on and whether the signed-in member has Premium (the `premium_badge` grant). */
 export function usePremium(): { enabled: boolean; premium: boolean; loading: boolean } {
@@ -51,7 +51,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
   const [err, setErr] = useState("");
   if (!detail) return null;
   const plan = cat.data?.items.find((i) => i.slug === PREMIUM_PLAN && i.is_active);
-  const yearly = cat.data?.items.find((i) => i.slug === "premium_yearly" && i.is_active);
+  const yearly = cat.data?.items.find((i) => i.slug === "plus_yearly" && i.is_active);
   const canBuy = !!cat.data?.enabled && !!plan;
   const buy = async () => {
     setErr("");
@@ -85,7 +85,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
             <p className="mt-2 text-xs text-slate-500">Renews until you cancel in Settings &gt; Billing.</p>
           </div>
         ) : (
-          <p className="text-slate-600">Premium isn&apos;t available to buy right now.</p>
+          <p className="text-slate-600">Plus isn&apos;t available to buy right now.</p>
         )}
         {err && (
           <p role="alert" className="text-red-700">
@@ -95,7 +95,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
         <div className="flex flex-wrap items-center gap-3">
           {canBuy && (
             <Btn onClick={buy} disabled={busy}>
-              {busy ? "Opening checkout…" : "Get Premium"}
+              {busy ? "Opening checkout…" : "Get Plus"}
             </Btn>
           )}
           <Link className="text-sm font-semibold text-link underline" href="/upgrade">
@@ -117,7 +117,7 @@ export function PremiumBadge() {
       data-testid="premium-badge"
       className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
     >
-      Premium
+      Plus
     </span>
   );
 }
@@ -134,7 +134,7 @@ export function PremiumEntry({ where }: { where: string }) {
       className="rap-try-premium"
       onClick={() => track("upgrade_clicked", { source: where })}
     >
-      Try Premium
+      Try Plus
     </Link>
   );
 }

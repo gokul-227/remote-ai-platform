@@ -1060,8 +1060,7 @@ export function Profile() {
                 {aiUse.data.calls_used_this_week >= aiUse.data.weekly_call_allowance && (
                   <>
                     {" "}
-                    · <UpgradeLink text="Upgrade to Premium" plan="premium_monthly" /> ·{" "}
-                    <UpgradeLink text="Buy AI credits" plan="ai_pack_5" />
+                    · <UpgradeLink text="Upgrade to Plus" plan="plus_monthly" />
                   </>
                 )}
               </p>
