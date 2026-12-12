@@ -4,7 +4,7 @@ import { MyAnalyticsCard } from "./Analytics";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName, safeHref } from "./live";
+import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName, safeHref, statusOf } from "./live";
 import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
@@ -1092,22 +1092,27 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [pub, setPub] = useState<boolean | null>(null);
   const [noProfile, setNoProfile] = useState(false);
+  const [profileFailed, setProfileFailed] = useState(false);
+  const [profileTry, setProfileTry] = useState(0);
+  const [delErr, setDelErr] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [find, setFind] = useState("");
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState("");
   const [notice, setNotice] = useState("");
   const eng = isMember(user);
   useEffect(() => {
-    if (eng)
-      api
-        .get("/engineers/me")
-        .then((r) => {
-          setOpen(r.data.is_open_to_work !== false);
-          setPub(r.data.is_public !== false);
-        })
-        // No professional profile yet: there is nothing to make public or private.
-        .catch(() => setNoProfile(true));
-  }, [eng]);
+    if (!eng) return;
+    api
+      .get("/engineers/me")
+      .then((r) => {
+        setOpen(r.data.is_open_to_work !== false);
+        setPub(r.data.is_public !== false);
+      })
+      // 404: no professional profile yet, so there is nothing to make public or private.
+      // Anything else is a failure to load, not a missing profile.
+      .catch((e) => (statusOf(e) === 404 ? setNoProfile(true) : setProfileFailed(true)));
+  }, [eng, profileTry]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setNotice("");
     try {
@@ -1244,7 +1249,16 @@ export function Settings({ initial }: { initial?: string } = {}) {
                     </Btn>
                   </div>
                 )}
-                {eng && !noProfile && (
+                {eng && profileFailed && (
+                  <ErrorState
+                    title="We couldn’t load your profile settings"
+                    onRetry={() => {
+                      setProfileFailed(false);
+                      setProfileTry((n) => n + 1);
+                    }}
+                  />
+                )}
+                {eng && !noProfile && !profileFailed && (
                   <Btn
                     c="mt-5"
                     onClick={() => {
@@ -1299,6 +1313,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       c="mt-3"
                       onClick={() => {
                         setDelText("");
+                        setDelErr("");
                         setDelOpen(true);
                       }}
                     >
@@ -1319,23 +1334,37 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       onChange={(e) => setDelText(e.target.value)}
                     />
                   </label>
+                  {delErr && (
+                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                      {delErr}
+                    </p>
+                  )}
                   <div className="mt-5 flex flex-wrap justify-end gap-2">
                     <Btn v="gray" onClick={() => setDelOpen(false)}>
                       Cancel
                     </Btn>
                     <Btn
-                      onClick={() => {
-                        if (delText !== "DELETE") return;
-                        run(async () => {
+                      v="danger"
+                      disabled={delText !== "DELETE" || deleting}
+                      onClick={async () => {
+                        if (delText !== "DELETE" || deleting) return;
+                        setDelErr("");
+                        setDeleting(true);
+                        try {
                           await api.delete("/auth/me", { data: { confirm: "DELETE" } });
-                          setDelOpen(false);
-                          // End the sign-in on every device, not just this one.
-                          await logout({ everywhere: true });
-                          visit("login");
-                        }, "Your account was deleted.");
+                        } catch (e) {
+                          // Shown in the dialog: e.g. signed contracts or payments must be settled first.
+                          setDelErr(extractErrorMessage(e, "Your account could not be deleted. Please try again."));
+                          setDeleting(false);
+                          return;
+                        }
+                        setDelOpen(false);
+                        // End the sign-in on every device, not just this one.
+                        await logout({ everywhere: true }).catch(() => {});
+                        visit("login");
                       }}
                     >
-                      {delText === "DELETE" ? "Delete my account" : "Type DELETE to continue"}
+                      {deleting ? "Deleting…" : delText === "DELETE" ? "Delete my account" : "Type DELETE to continue"}
                     </Btn>
                   </div>
                 </Modal>

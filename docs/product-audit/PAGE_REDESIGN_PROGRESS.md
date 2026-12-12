@@ -53,7 +53,7 @@ This continuation preserves the blue/white design and existing routes. The brows
 | `#saved` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#engineers` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#companies` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
-| `#settings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#settings` | Second pass done (2026-12-13) | Privacy: a failed profile load shows a retry (it used to claim there was no profile and left Save on "Loading…"); Delete account: the confirm button is disabled until DELETE is typed, and refusals (e.g. signed contracts) show inside the dialog instead of behind it. Unit tests; existing E2E delete journeys unchanged. Phone/desktop screenshots remain. |
 | `#onboarding` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#codash` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#postjob` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
