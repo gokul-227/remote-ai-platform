@@ -1,0 +1,63 @@
+/* Home + Account refinement: loading skeleton rows, empty-state actions, responsive guards. */
+.rap-skel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rap-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--rap-border, rgba(0, 0, 0, 0.08));
+}
+.rap-skel-row:last-child {
+  border-bottom: 0;
+}
+.rap-skel-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.rap-skel-row .rap-skel {
+  border-radius: 6px;
+}
+.v2-empty > button,
+.v2-empty > .rap-empty-actions {
+  margin-top: 16px;
+}
+.rap-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-skel {
+    animation: none;
+  }
+}
+/* Search page: in-page search form (the top bar collapses on phones). */
+.rap-search-page-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: var(--rap-space-3, 12px);
+}
+.rap-search-page-form input {
+  flex: 1;
+  min-width: 0;
+}
+.rap-search-hit .rap-search-name,
+.rap-search-hit .rap-search-sub {
+  overflow-wrap: anywhere;
+}
+/* Security stat tiles: shrink long values ("Email code / SSO") on narrow phones. */
+.rap-sec-stat {
+  font-size: clamp(1.125rem, 4.5vw, 1.5rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.rap-settings-panel {
+  min-width: 0;
+}
