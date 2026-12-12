@@ -25,15 +25,19 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
 
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
-already in DECISIONS.md (D-01…D-19), and do not redo completed phases.
+already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
+
+**Branches.** `transformation/end-to-end` = what is on `prod` (`9b5103d`, deployed 2026-12-12).
+`transformation/next` (worktree `../rap-next`) = work after that: five-plan billing (D-20, migration
+098), team activity log (D-21), "Payment records" (D-22). It needs the release gate (with `E2E=1`) and a
+deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
-1. Read the full E2E result on `transformation/end-to-end` (log path in TEST_RESULTS when recorded).
-   If green and the release gate passes: merge the branch into `prod` (branch protection is
-   restored only at the end, D-10/D-15), deploy with `ops/deploy/manual-deploy.sh` run detached,
-   verify live SHA and health, record evidence.
-2. A-05 remaining lost work: LinkedIn-structured profile with cover image upload (needs a migration
-   with a downgrade), Home/Feed second pass, five-plan billing catalogue behind the billing gate (D-05).
+1. Release gate + deploy `transformation/next` (D-15: deploy when tests pass). Migration 098 is data
+   only (plans rows); its downgrade restores the old catalogue. Billing stays off (D-05).
+2. A-05 last lost item: Home/Feed/Notifications/Messages/Account "second pass" in the Facebook look
+   (no written spec survived; refine page by page with the ledger
+   `docs/product-audit/PAGE_REDESIGN_PROGRESS.md`).
 3. Landing page and Home around the five pillars and both customer sides (PRODUCT_POSITIONING.md).
 4. A-15: explicit response schemas, starting with applications and network.
 5. Continue MASTER_ROADMAP.md from "Then: Phases 3–6".
