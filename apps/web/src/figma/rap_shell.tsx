@@ -129,7 +129,7 @@ export const catalog: Record<string, Area> = {
       {
         label: "Earnings",
         items: [
-          ["earnings", "Payments", "wallet"],
+          ["earnings", "Payment records", "wallet"],
           ["reviews", "Reviews & ratings", "star"],
         ],
       },
