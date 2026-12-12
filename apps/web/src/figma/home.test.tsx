@@ -42,7 +42,10 @@ describe("Home overview", () => {
     );
     render(<Home />);
     const list = await screen.findByRole("list", { name: "Getting started" });
-    expect(within(list).getByRole("button", { name: "Join a community" })).toHaveClass("line-through");
+    const communityStep = within(list).getByRole("button", { name: /^Join a community\s*Completed$/ });
+    expect(communityStep).toHaveClass("line-through");
+    expect(within(communityStep).getByText("Completed")).toHaveClass("sr-only");
+    expect(within(list).getByRole("button", { name: "Save a job you like" })).not.toHaveAccessibleName(/Completed/);
     expect(screen.getByRole("progressbar", { name: "Getting started progress" })).toHaveAttribute("value", "1");
     expect(get).toHaveBeenCalledWith(
       "/files",

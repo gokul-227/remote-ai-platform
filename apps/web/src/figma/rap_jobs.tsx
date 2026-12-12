@@ -91,16 +91,6 @@ export function Jobs() {
   }
   const [panelOpen, setPanelOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
-  useEffect(() => {
-    const onHash = () => {
-      if (!window.location.hash.toLowerCase().startsWith("#jobs")) return;
-      const next = parseFilters(window.location.hash);
-      setFiltersState(next);
-      setQ(next.query ?? "");
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
   const easy = filters.apply === "platform";
   const [selId, setSelId] = useState<string | null>(() => {
     try {
@@ -122,14 +112,31 @@ export function Jobs() {
   });
   const [notice, setNotice] = useState("");
   const detailRef = useRef<HTMLElement>(null);
+  const resultRefs = useRef(new Map<string, HTMLButtonElement>());
   const selectJob = (id: string) => {
     setSelId(id);
     setMobileDetail(true);
-    window.requestAnimationFrame(() => detailRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" }));
+    window.requestAnimationFrame(() => {
+      detailRef.current?.focus({ preventScroll: true });
+      detailRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
+    });
   };
   const [applyLimit, setApplyLimit] = useState(false);
   const PAGE = 25;
   const [page, setPage] = useState(0);
+  useEffect(() => {
+    const onHash = () => {
+      if (!window.location.hash.toLowerCase().startsWith("#jobs")) return;
+      const next = parseFilters(window.location.hash);
+      setFiltersState(next);
+      setQ(next.query ?? "");
+      setPage(0);
+      setSelId(null);
+      setMobileDetail(false);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   // Easy Apply = jobs posted directly on the platform; filtered server-side so it covers every page.
   const apiParams = toApiParams(filters);
   const jobsQ = useApi<ApiJob[]>("/jobs", { ...apiParams, skip: page * PAGE, limit: PAGE });
@@ -212,6 +219,8 @@ export function Jobs() {
   };
   const setFilters = useCallback((next: Filters) => {
     setFiltersState(next);
+    setQ(next.query ?? "");
+    setMobileDetail(false);
     setPage(0);
     setSelId(null);
     const qs = toQueryString(next);
@@ -303,17 +312,23 @@ export function Jobs() {
           !sel && "rap-jobs-split-empty",
         )}
       >
-        <section className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")} aria-label="Job results">
+        <section
+          className={cx("rap-jobs-list", mobileDetail && "hidden lg:block")}
+          aria-label="Job results"
+          aria-busy={jobsQ.loading}
+        >
           <div className="rap-jobs-list-head">
             <h2>{filters.query ? `Jobs matching “${filters.query}”` : "Latest jobs"}</h2>
-            <p>
+            <p role="status" aria-live="polite">
               {jobsQ.loading
                 ? "Loading…"
-                : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}
+                : jobsQ.error
+                  ? "Results unavailable. Try again to keep your current search and filters."
+                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}
             </p>
           </div>
           {!!jobsQ.error && (
-            <div className="rap-jobs-empty">
+            <div className="rap-jobs-empty" role="alert">
               <Ic n="flag" s={32} />
               <p>We couldn’t load jobs.</p>
               <button className="rap-link-btn" onClick={jobsQ.reload}>
@@ -333,54 +348,69 @@ export function Jobs() {
               )}
             </div>
           )}
-          {list.map((j) => (
-            <div key={j.id} onClick={() => selectJob(j.id)} className={cx("rap-job-row", sel?.id === j.id && "active")}>
-              {/* The row's keyboard/screen-reader control (UX-04). The save
-                button stays a sibling, never nested inside it. */}
-              <button
-                type="button"
+          <div role="list" aria-label="Available jobs">
+            {list.map((j) => (
+              <div
+                key={j.id}
+                role="listitem"
                 onClick={() => selectJob(j.id)}
-                aria-current={sel?.id === j.id ? "true" : undefined}
-                className="rap-job-row-main"
+                className={cx("rap-job-row", sel?.id === j.id && "active")}
               >
-                <Lg name={j.co} s={56} r={4} />
-                <span className="rap-job-row-text">
-                  <span className="rap-job-row-title">{j.t}</span>
-                  <span className="rap-job-row-co">{j.co}</span>
-                  <span className="rap-job-row-loc">
-                    {j.loc}
-                    {j.type && ` (${j.type})`}
-                  </span>
-                  <span className="rap-job-row-meta">
-                    <span className="rap-job-row-fresh">{j.post}</span>
-                    {(j.raw?.promotions ?? []).map((p) => (
-                      <PromotionChip key={p} kind={p} />
-                    ))}
-                    {j.m != null && <span>{j.m}% match</span>}
-                    {j.easy && (
-                      <span className="rap-job-row-easy">
-                        <Ic n="bolt" s={12} />
-                        Easy Apply
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
-              {engineer && (
+                {/* The row's keyboard/screen-reader control (UX-04). The save
+                button stays a sibling, never nested inside it. */}
                 <button
-                  aria-label={saved.has(j.id) ? `Unsave ${j.t}` : `Save ${j.t}`}
-                  aria-pressed={saved.has(j.id)}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleSave(j.id);
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    selectJob(j.id);
                   }}
-                  className="rap-icon-btn"
+                  ref={(node) => {
+                    if (node) resultRefs.current.set(j.id, node);
+                    else resultRefs.current.delete(j.id);
+                  }}
+                  aria-controls="jobs-selected-detail"
+                  aria-current={sel?.id === j.id ? "true" : undefined}
+                  className="rap-job-row-main"
                 >
-                  <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
+                  <Lg name={j.co} s={56} r={4} />
+                  <span className="rap-job-row-text">
+                    <span className="rap-job-row-title">{j.t}</span>
+                    <span className="rap-job-row-co">{j.co}</span>
+                    <span className="rap-job-row-loc">
+                      {j.loc}
+                      {j.type && ` (${j.type})`}
+                    </span>
+                    <span className="rap-job-row-meta">
+                      <span className="rap-job-row-fresh">{j.post}</span>
+                      {(j.raw?.promotions ?? []).map((p) => (
+                        <PromotionChip key={p} kind={p} />
+                      ))}
+                      {j.m != null && <span>{j.m}% match</span>}
+                      {j.easy && (
+                        <span className="rap-job-row-easy">
+                          <Ic n="bolt" s={12} />
+                          Easy Apply
+                        </span>
+                      )}
+                    </span>
+                  </span>
                 </button>
-              )}
-            </div>
-          ))}
+                {engineer && (
+                  <button
+                    aria-label={saved.has(j.id) ? `Unsave ${j.t}` : `Save ${j.t}`}
+                    aria-pressed={saved.has(j.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleSave(j.id);
+                    }}
+                    className="rap-icon-btn"
+                  >
+                    <Ic n="bookmark" s={20} c={saved.has(j.id) ? "fill-current text-link" : ""} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
           {total > PAGE && (
             <div className="rap-jobs-pager">
               <span>
@@ -417,10 +447,18 @@ export function Jobs() {
         {sel && (
           <section
             ref={detailRef}
+            id="jobs-selected-detail"
+            tabIndex={-1}
             aria-label="Job details"
             className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}
           >
-            <button className="rap-link-btn mb-4 lg:hidden" onClick={() => setMobileDetail(false)}>
+            <button
+              className="rap-link-btn mb-4 lg:hidden"
+              onClick={() => {
+                setMobileDetail(false);
+                window.requestAnimationFrame(() => resultRefs.current.get(sel.id)?.focus());
+              }}
+            >
               Back to results
             </button>
             <div className="rap-job-detail-co">
