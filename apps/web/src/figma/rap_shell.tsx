@@ -36,8 +36,8 @@ export const catalog: Record<string, Area> = {
       {
         label: "My network",
         items: [
+          ["network", "My network", "users"],
           ["profile", "My profile", "user"],
-          ["network", "Connections", "users"],
           ["invitations", "Invitations", "inbox"],
           ["suggestions", "People you may know", "user"],
         ],
