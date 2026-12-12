@@ -4,7 +4,7 @@ Open risks for the transformation, highest first. Review at each phase boundary.
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner action? |
 |---|---|---|---|---|---|
-| R-01 | Production runs `f228c42` (verified 2026-12-12 from `/health/version`), which predates the tested security fixes ISS-27–30 (authentication and database access controls). | Certain until deployed | High | Release `origin/prod` with the existing manual procedure (`ops/deploy/manual-deploy.sh`, migration 096 has a downgrade path) after the pending image-build check. | **Yes — deploy approval** |
+| R-01 | Production runs `f228c42` (verified 2026-12-12 from `/health/version`), which predates the tested security fixes ISS-27–30 (authentication and database access controls). | Resolved 2026-12-12 (`c63dc2a` live) | High | Release `origin/prod` with the existing manual procedure (`ops/deploy/manual-deploy.sh`, migration 096 has a downgrade path) after the pending image-build check. | **Yes — deploy approval** |
 | R-02 | No automated release gate: GitHub Actions is disabled (D-03), so tests only guard a release when someone runs them. | High | High | A single local release-gate command that runs every suite and refuses on failure; required before each manual deploy. | No |
 | R-03 | The integration branch (UI redesign, 21 commits) has not had its full E2E run since the last two merges. | Medium | Medium | Re-run the browser suite before the owner review. Needs Docker (not available on the current machine). | Docker host |
 | R-04 | Lost agent work (T-05) is easy to "remember" as done. | Medium | Medium | Tracked as NOT STARTED in PHASE_STATUS. | No |
