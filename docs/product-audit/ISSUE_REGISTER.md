@@ -53,3 +53,17 @@ No page errors on any screen. Fixed in this unit:
 | ISS-24 | S3 | No main heading on Feed, Jobs, Network, Invitations, Files | **Fixed** (visible or screen-reader h1) |
 | ISS-25 | S4 | 14 E2E specs always skipped locally (staff console, WorkOS, refinement audit) | Run and green; auth-workos Google selector drift fixed |
 | ISS-26 | S4 | Expected 404s (`/engineers/me`, `/matching/*` without profile) logged as console errors | Open (TD-08; changing to 200 alters tested contracts) |
+
+## Resumed audit (2026-12-12)
+
+| ID | Sev | Issue | Status / verification |
+|---|---|---|---|
+| ISS-27 | S1 | Path-only MFA exemption for `/auth/me` also allowed PATCH and DELETE without a second factor | Fixed with explicit method/path pairs; regression checks preserve GET while refusing edits/deletion |
+| ISS-28 | S2 | Concurrent code verification could reuse a backup code or lose failed-attempt/lockout updates | Fixed with account/factor row locks; PostgreSQL tests prove one successful use and a lock after five concurrent failures |
+| ISS-29 | S2 | Supabase session claim omitted from MFA identity; issuance-time fallback mixed sessions and lost verification on refresh | Fixed verified top-level `session_id`; legacy tokens bind to their exact fingerprint; malformed claims rejected |
+| ISS-30 | S2 | Analytics/MFA tables added by 094/095 omitted repository-required RLS | Corrective migration 096; all public-table RLS checks pass on a disposable migrated PostgreSQL database |
+
+The company Team activity endpoint is owner/admin-only, paginated and scoped to one organisation.
+Its response excludes raw audit payloads, emails, IPs and platform-admin history. Role-change/no-op,
+membership removal and cross-company access are covered by API tests; the rendered history and phone
+layout are covered by an isolated browser journey.

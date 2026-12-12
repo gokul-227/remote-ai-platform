@@ -8,7 +8,7 @@ separate console. Evidence: `CLAUDE.md`, `apps/api/app/core/deps` (`require_role
 | Surface | Where | Users |
 |---|---|---|
 | Public site (SSR, SEO) | `apps/web/src/app/*` — job pages, remote-jobs hubs, people/company/post pages, legal, help, pricing | Visitors, search engines |
-| Member app (client, hash-routed) | `apps/web/src/figma/*` — 87 routes in 7 sections | Members |
+| Member app (client, hash-routed) | `apps/web/src/figma/*` — 69 registered routes in 7 sections (recounted 2026-12-12; auth/public routes are separate) | Members |
 | Staff console | `apps/admin` — 37 screens in 9 sections | Staff |
 | API | `apps/api` — 35 domains, ~480 endpoints, 93 migrations | All |
 

@@ -10,7 +10,7 @@ messages, and GitHub Actions (`deploy-notify.yml`, `infra/ops/slack-notify.sh`).
 | Channel | Setting holding its id | What arrives |
 | --- | --- | --- |
 | `#alerts-critical` | `SLACK_CHANNEL_ALERTS_CRITICAL` | Health DOWN/DEGRADED, stale worker/scheduler, dead letters, failed or missed backups, incidents, uptime and TLS expiry |
-| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Sentry alerts (api, web, admin) via Sentry's Slack integration; GlitchTip during the switch-over |
+| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Signed Sentry webhooks relayed by the API; GlitchTip during the switch-over |
 | `#deploys` | `SLACK_CHANNEL_DEPLOYS` | Deploy start / success / failure / cancel |
 | `#backups` | `SLACK_CHANNEL_BACKUPS` | Every backup and restore-verify report, missed backups |
 | `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures, daily import summary |
@@ -119,7 +119,18 @@ Every SDK is a no-op without a DSN. Releases are tagged with the git SHA.
 1. Create a sentry.io account (Developer plan; no card), organisation, and three projects: `api` (Python/FastAPI),
    `web` (Next.js), `admin` (Browser JavaScript). Pick the EU data region.
 2. Put the three DSNs into Infisical: `prod:/vm` `SENTRY_DSN` (api), `prod:/automation` `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN`.
-3. Sentry → Settings → Integrations → Slack → install into the Remote-AI-Platform workspace.
-4. In each project, add alert rules sending to `#alerts-errors`: a new issue is created; an issue regresses;
-   more than 50 events in 1 hour.
+3. Use a Sentry **internal integration** with webhooks targeting
+   `https://api.remoteaiplatform.com/api/v1/ops/sentry-webhook`. Store its signing secret as
+   `SENTRY_WEBHOOK_SECRET` in Infisical `prod:/vm`; never put it in the URL or browser bundle.
+   Subscribe to issue-created/regression events and event alerts available on the current plan.
+   The API verifies `Sentry-Hook-Signature`, then sends a compact summary to `#alerts-errors`.
+   The official Sentry Slack integration requires a paid Team plan (observed in the dashboard
+   on 2026-12-12); do not start a trial or upgrade under the no-cost requirement.
+4. Configure project alert rules for new issues and regressions, and an error-volume rule if the
+   current plan supports it. Verify the signed webhook reaches the API and the intended Slack channel.
+   SDK ingestion alone does not establish alert delivery.
 5. Then run `ops/vm/render-env.sh` and `ops/deploy/manual-deploy.sh` (Claude can do both).
+
+Verified 2026-12-12: the `remote-ai-platform` organisation contains `api`, `web` and `admin`
+projects, and the production API has a Sentry EU ingest host and a configured webhook secret.
+End-to-end Slack delivery still needs separate evidence before this integration is considered complete.
