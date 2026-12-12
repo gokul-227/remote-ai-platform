@@ -50,10 +50,15 @@ return an empty page. Job changes during paging do not create a stable snapshot.
 separate ephemeral `job-cache` Redis with bounded LRU eviction; the task broker
 uses noeviction so cache pressure cannot evict queued jobs. `JOB_CACHE_REDIS_URL`
 selects the dedicated instance (falls back to REDIS_URL outside production).
-Redis failures/corrupt JSON fall back to local cache/database. Shared TTL defaults
-are 120s for lists and 600s for facets, with up to another 60s in local cache.
-Job mutations clear local cache only; shared data converges by TTL, and aggregate
-read models by refresh/expiry. Do not claim immediate cross-worker invalidation.
+Every key carries a generation number kept in that Redis. A job change made in an
+API request bumps it before that response starts (`PublishJobChangesMiddleware`), so
+the next list on any worker misses every older entry, in memory and in Redis: a
+posted job shows at once. Changes made outside a request (imports and expiry on the
+Celery worker) reach lists within the TTLs: 120s for lists and 600s for facets, with
+up to another 60s in local cache. Aggregate read models converge by refresh/expiry.
+With the shared tier on, an unreachable Redis means lists read the database
+(nothing in memory can be proven current); corrupt JSON is a cache miss. Without
+the tier (local, one process), job changes empty the local cache as before.
 No proxy caching overrides are added; preserve application response semantics.
 
 Production retention budget remains the existing configured value. This change
