@@ -11,6 +11,7 @@ import { Ic, Av, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./ra
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, safeHref, timeAgo, statusOf, displayName, goRoute } from "./live";
+import { ErrorState, LoadingState } from "./NetworkStates";
 
 /* Collaboration screens: meetings, support, the assistant and milestone
    deliverables. All data is live; links from users go through safeHref and
@@ -41,25 +42,19 @@ function Page({
   );
 }
 
-function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
+function Empty({ icon, title, text, action }: { icon: string; title: string; text: string; action?: ReactNode }) {
   return (
     <div className="v2-empty">
       <Ic n={icon} s={28} c="mx-auto" />
       <h3>{title}</h3>
       <p>{text}</p>
+      {action && <div className="rap-state-action">{action}</div>}
     </div>
   );
 }
 
 function Failed({ retry }: { retry: () => void }) {
-  return (
-    <Card c="text-center">
-      <p className="text-sm text-slate-600">We couldn’t load this right now.</p>
-      <Btn v="line" sm c="mt-3" onClick={retry}>
-        Try again
-      </Btn>
-    </Card>
-  );
+  return <ErrorState retry={retry} />;
 }
 
 const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -180,7 +175,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
           {!!q.error && !q.data ? (
             <Failed retry={q.reload} />
           ) : q.loading && !q.data ? (
-            <p className="text-slate-500">Loading…</p>
+            <LoadingState text={calls ? "Loading calls…" : "Loading meetings…"} />
           ) : rows.length === 0 ? (
             <Card>
               <Empty
@@ -190,6 +185,13 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                   calls
                     ? "Calls you start or join appear here."
                     : "Meetings you schedule or are invited to appear here."
+                }
+                action={
+                  past && !calls ? (
+                    <Btn v="line" onClick={() => setPast(false)}>
+                      View upcoming meetings
+                    </Btn>
+                  ) : undefined
                 }
               />
             </Card>
@@ -1573,6 +1575,7 @@ export function Channels() {
         <nav aria-label="Channels" className="rap-channel-list">
           <div className="px-3 pb-2 pt-2">
             <input
+              type="search"
               aria-label="Search channels"
               placeholder="Search channels"
               value={search}
@@ -1581,6 +1584,7 @@ export function Channels() {
             />
           </div>
           {!!list.error && !list.data && <Failed retry={list.reload} />}
+          {list.loading && !list.data && <LoadingState text="Loading channels…" />}
           {list.data && rows.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">No channels yet.</p>}
           {rows
             .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -1589,6 +1593,7 @@ export function Channels() {
                 key={c.id}
                 onClick={() => setSel(c.id)}
                 aria-pressed={sel === c.id}
+                aria-label={`${c.name}${c.muted ? ", muted" : ""}${c.unread > 0 && !c.muted ? `, ${c.unread} unread` : ""}`}
                 className={cx(
                   "rap-chan-row",
                   c.unread > 0 && !c.muted && "rap-chan-unread",

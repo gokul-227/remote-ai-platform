@@ -21,7 +21,18 @@ import {
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, toFigmaJob, goRoute, rememberReturnTo, safeHref, isMember, uniqueSkills, displayName } from "./live";
+import {
+  useApi,
+  toFigmaJob,
+  goRoute,
+  rememberReturnTo,
+  safeHref,
+  isMember,
+  uniqueSkills,
+  displayName,
+  statusOf,
+} from "./live";
+import { ErrorState, LoadingState } from "./NetworkStates";
 import { Groups } from "./rap_social";
 import { Deliverables, Endorsements } from "./rap_collab";
 import {
@@ -114,7 +125,9 @@ export function EngineerDetail() {
   if (!p0)
     return (
       <Wrap>
-        <Card c="rounded-xl p-10 text-center text-slate-500">Loading profile…</Card>
+        <Card c="rounded-xl">
+          <LoadingState text="Loading profile…" c="justify-center" />
+        </Card>
       </Wrap>
     );
   const p = {
@@ -1772,6 +1785,8 @@ export function CoProfile() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [logoEdit, setLogoEdit] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: string, v: string) => setF((c) => ({ ...c, [k]: v }));
   useEffect(() => {
@@ -1791,9 +1806,13 @@ export function CoProfile() {
           logo_url: d.logo_url || "",
         });
       })
-      .catch(() => {})
+      .catch((e) => {
+        // 404 means no company page yet (first save creates it); anything else is a real load failure,
+        // so we must not offer "create" over an existing page.
+        if (statusOf(e) !== 404) setLoadFailed(true);
+      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
   const save = async () => {
     if (!f.name.trim()) {
       setMsg({ ok: false, text: "Enter your organization’s name." });
@@ -1833,8 +1852,17 @@ export function CoProfile() {
       />
       {loading ? (
         <Card c="rounded-xl">
-          <p className="text-slate-500">Loading…</p>
+          <LoadingState text="Loading your company page…" />
         </Card>
+      ) : loadFailed ? (
+        <ErrorState
+          text="We couldn’t load your company page."
+          retry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            setAttempt((n) => n + 1);
+          }}
+        />
       ) : (
         <Card c="rounded-xl">
           <div className="mb-4 flex flex-wrap items-center gap-4">

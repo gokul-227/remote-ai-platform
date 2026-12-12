@@ -155,8 +155,10 @@ export function Btn({
   full,
   disabled,
   c = "",
+  "aria-label": ariaLabel,
 }: {
   children?: ReactNode;
+  "aria-label"?: string;
   v?: string;
   sm?: boolean;
   onClick?: () => void;
@@ -182,6 +184,7 @@ export function Btn({
     <button
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel}
       className={cx(
         base,
         vs[v],

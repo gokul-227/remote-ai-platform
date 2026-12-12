@@ -11,6 +11,7 @@ import { ForYouStream } from "./ForYouStream";
 import { CompanyPosts } from "./CompanyPosts";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
 import { Fragment, useState, useEffect } from "react";
+import { EmptyState, ErrorState, LoadingState } from "./NetworkStates";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
@@ -892,6 +893,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             }}
           >
             <input
+              type="search"
               aria-label="Search groups"
               placeholder="Search groups"
               value={q}
@@ -952,18 +954,46 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             ))}
           </div>
           {(discover.loading || joined.loading) && !list.length && (
-            <p className="rap-panel mt-4 p-4 text-sm text-slate-500">Loading groups…</p>
+            <LoadingState text="Loading groups…" c="rap-panel mt-4" />
           )}
-          {!(discover.loading || joined.loading) && !list.length && (
-            <div className="rap-panel v2-empty mt-4">
-              <Ic n="users" s={36} c="mx-auto" />
-              <h3>{tab === "Your groups" ? "You haven’t joined any groups yet" : "No groups found"}</h3>
-              <p>
-                {tab === "Your groups"
-                  ? "Discover a community or create your own."
-                  : "Try another search, or create the group you’re looking for."}
-              </p>
-            </div>
+          {!(discover.loading || joined.loading) && !list.length && (discover.error || joined.error) ? (
+            <ErrorState
+              text="We couldn’t load groups."
+              retry={() => {
+                discover.reload();
+                joined.reload();
+              }}
+              c="mt-4"
+            />
+          ) : (
+            !(discover.loading || joined.loading) &&
+            !list.length && (
+              <EmptyState
+                c="rap-panel mt-4"
+                icon="users"
+                title={tab === "Your groups" ? "You haven’t joined any groups yet" : "No groups found"}
+                text={
+                  tab === "Your groups"
+                    ? "Discover a community or create your own."
+                    : "Try another search, or create the group you’re looking for."
+                }
+                action={
+                  tab === "Your groups" ? (
+                    <Btn onClick={() => setTab("Discover")}>Discover groups</Btn>
+                  ) : search ? (
+                    <Btn
+                      v="line"
+                      onClick={() => {
+                        setQ("");
+                        setSearch("");
+                      }}
+                    >
+                      Clear search
+                    </Btn>
+                  ) : undefined
+                }
+              />
+            )
           )}
         </>
       )}
@@ -1023,7 +1053,8 @@ export function Messenger() {
       (only === "all" || c.unread_count > 0),
   );
   const cur = (convs.data ?? []).find((c: any) => c.id === who) || list[0];
-  const msgs = messageState?.conversation === cur?.id ? (messageState?.messages ?? []) : [];
+  const msgsLoaded = !!cur && messageState?.conversation === cur.id;
+  const msgs = msgsLoaded ? (messageState?.messages ?? []) : [];
   const setMsgs = (value: any[] | ((previous: any[]) => any[])) => {
     if (!cur) return;
     setMessageState((previous) => ({
@@ -1086,7 +1117,9 @@ export function Messenger() {
   };
   return (
     <div className="rap-panel rap-msgr rap-fill-pane">
-      <aside className="rap-msgr-list hidden md:flex">
+      {/* The list (and its heading) is hidden on phones; keep a page heading for screen readers there. */}
+      <h1 className="sr-only md:hidden">Chats</h1>
+      <aside className="rap-msgr-list hidden md:flex" aria-label="Conversations">
         <div className="rap-msgr-head">
           <h1 className="!text-2xl">Chats</h1>
           <button aria-label="New message" title="New message" onClick={() => go("network")} className="rap-msgr-icon">
@@ -1096,8 +1129,9 @@ export function Messenger() {
         <label className="rap-msgr-search">
           <Ic n="search" s={16} />
           <input
+            type="search"
             aria-label="Search conversations"
-            placeholder="Search messages"
+            placeholder="Search conversations"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -1144,7 +1178,7 @@ export function Messenger() {
               </button>
             );
           })}
-          {!convs.loading && !list.length && (
+          {!convs.loading && !convs.error && !list.length && (
             <div className="rap-msgr-none">
               <Ic n="chat" s={28} />
               <p>
@@ -1166,7 +1200,7 @@ export function Messenger() {
                 aria-label="Switch conversation"
                 value={cur.id}
                 onChange={(e) => setWho(e.target.value)}
-                className="md:hidden rounded-full bg-slate-100 px-3 py-2 text-xs max-w-[110px]"
+                className="rap-msgr-switch md:hidden rounded-full bg-slate-100 px-3 py-2 text-xs"
               >
                 {(convs.data ?? []).map((c: any) => (
                   <option key={c.id} value={c.id}>
@@ -1175,18 +1209,24 @@ export function Messenger() {
                 ))}
               </select>
               <Av name={name} />
-              <div className="flex-1">
-                <b>{name}</b>
-                <p className="text-xs text-slate-500">
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-[15px] font-bold">{name}</h2>
+                <p className="truncate text-xs text-slate-500">
                   {cur.other_participant?.headline || "Your professional network"}
                 </p>
               </div>
-              <button aria-label="Conversation details" onClick={() => setInfo(!info)} className="text-link p-2">
+              <button
+                aria-label="Conversation details"
+                aria-expanded={info}
+                aria-controls="rap-msgr-info"
+                onClick={() => setInfo(!info)}
+                className="text-link p-2"
+              >
                 <Ic n="user" />
               </button>
             </header>
             {info && (
-              <div className="bg-brand-soft p-5 text-sm">
+              <div id="rap-msgr-info" className="bg-brand-soft p-5 text-sm">
                 <b>{name}</b>
                 <p className="mt-1 text-slate-600">
                   Keep your conversations focused on professional opportunities and delivery.
@@ -1203,7 +1243,7 @@ export function Messenger() {
                 )}
               </div>
             )}
-            <div className="rap-msgr-thread">
+            <div className="rap-msgr-thread" role="log" aria-live="polite" aria-label={`Messages with ${name}`}>
               {msgs.map((m: any, i: number) => {
                 const mine = m.sender_id === user?.id;
                 const day = m.created_at ? new Date(m.created_at).toDateString() : "";
@@ -1233,7 +1273,8 @@ export function Messenger() {
                   </Fragment>
                 );
               })}
-              {!msgs.length && (
+              {!msgsLoaded && <LoadingState text="Loading messages…" />}
+              {msgsLoaded && !msgs.length && (
                 <div className="rap-msgr-hello">
                   <Av name={name} s={72} />
                   <b>{name}</b>
@@ -1266,8 +1307,10 @@ export function Messenger() {
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-            {convs.loading ? (
-              <p className="text-slate-500">Loading conversations…</p>
+            {convs.loading && !convs.data ? (
+              <LoadingState text="Loading conversations…" />
+            ) : convs.error && !convs.data ? (
+              <ErrorState text="We couldn’t load your conversations." retry={convs.reload} />
             ) : (
               <>
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-slate-100 text-slate-500">

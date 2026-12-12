@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 // Every `rap-*` class a screen uses must have a style rule. Parallel work once
 // shipped feed cards whose classes had no CSS, so they rendered as plain text.
 const dir = join(__dirname);
-const css = ["index.css", "brand-tokens.css"].map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+const styles = readdirSync(join(dir, "styles"))
+  .filter((n) => n.endsWith(".css"))
+  .map((n) => join("styles", n));
+const css = ["index.css", "brand-tokens.css", ...styles].map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
 const defined = new Set([...css.matchAll(/\.(rap-[a-zA-Z0-9_-]+)/g)].map((m) => m[1]));
 
 describe("CSS coverage", () => {
