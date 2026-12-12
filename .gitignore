@@ -99,3 +99,6 @@ postman/
 
 # local venv links in worktrees
 .venv
+
+# Local release gate logs (ops/deploy/release-gate.sh)
+.release-gate/

@@ -18,6 +18,9 @@ REGISTRY=${RAP_REGISTRY:-ghcr.io/gokul-227/remote-ai-platform}
 SHA=$(git rev-parse HEAD)
 [ "${ALLOW_UNPUSHED:-0}" = "1" ] || [ "$(git rev-parse origin/prod)" = "$SHA" ] \
   || { echo "HEAD $SHA is not origin/prod; push first (or ALLOW_UNPUSHED=1)" >&2; exit 1; }
+# Actions is disabled (D-03), so the local release gate is the only test barrier.
+[ "${SKIP_RELEASE_GATE:-0}" = "1" ] || [ -f ".release-gate/$SHA.pass" ] \
+  || { echo "no passing release gate for $SHA: run ops/deploy/release-gate.sh (or SKIP_RELEASE_GATE=1)" >&2; exit 1; }
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
