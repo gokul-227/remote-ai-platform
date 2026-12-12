@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/client";
 import { Ic } from "./icons";
@@ -42,14 +42,84 @@ export const errText = (e: unknown) =>
     : "Network error — is the API reachable?";
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+  const id = useId();
   return (
-    <section>
+    <section aria-labelledby={id}>
       <div className="module-head">
-        <h2>{title}</h2>
+        <h2 id={id}>{title}</h2>
         {action}
       </div>
       {children}
     </section>
+  );
+}
+
+/** Client-side text filter over rows already loaded (no extra API calls). */
+export function useFilter<T>(rows: T[] | undefined, text: (row: T) => string) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const textRef = useRef(text);
+  textRef.current = text;
+  const shown = useMemo(
+    () => (rows && needle ? rows.filter((r) => textRef.current(r).toLowerCase().includes(needle)) : rows),
+    [rows, needle],
+  );
+  return { q, setQ, shown: shown ?? [], filtering: !!needle };
+}
+
+/** Search box above a table, with a live count of matching rows. */
+export function FilterBar({
+  label,
+  value,
+  onChange,
+  shown,
+  total,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  shown: number;
+  total: number;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="toolbar" role="search">
+      <input
+        className="input"
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && value) {
+            e.preventDefault();
+            onChange("");
+          }
+        }}
+      />
+      {children}
+      <span className="muted toolbar-count" aria-live="polite">
+        {value.trim() ? `${shown.toLocaleString()} of ${total.toLocaleString()}` : `${total.toLocaleString()} total`}
+      </span>
+    </div>
+  );
+}
+
+/** Shown in place of a table when a filter hides every row. */
+export function NoMatches({ onClear }: { onClear: () => void }) {
+  return (
+    <div className="card module-state empty-state" role="status">
+      <span className="empty-icon" aria-hidden>
+        <Ic n="search" s={24} />
+      </span>
+      <h3>No matching rows</h3>
+      <p className="muted">Try a shorter search term.</p>
+      <button className="btn" onClick={onClear}>
+        Clear search
+      </button>
+    </div>
   );
 }
 
@@ -73,8 +143,14 @@ export function State({
 }) {
   if (error)
     return (
-      <div className="card error error-state" role="alert">
-        <span>{error}</span>
+      <div className="card error-state" role="alert">
+        <span className="error-icon" aria-hidden>
+          <Ic n="alert" s={20} />
+        </span>
+        <div className="error-body">
+          <strong>Couldn&apos;t load this</strong>
+          <span className="error">{error}</span>
+        </div>
         {retry && (
           <button className="btn" onClick={retry}>
             Retry
@@ -84,13 +160,16 @@ export function State({
     );
   if (loading)
     return (
-      <div className="card module-state muted" role="status">
-        Loading…
+      <div className="card module-state skeleton" role="status" aria-busy="true">
+        <span className="sr-only">Loading…</span>
+        <i aria-hidden />
+        <i aria-hidden />
+        <i aria-hidden />
       </div>
     );
   if (empty)
     return (
-      <div className="card module-state empty-state">
+      <div className="card module-state empty-state" role="status">
         <span className="empty-icon" aria-hidden>
           <Ic n={emptyIcon ?? "inbox"} s={24} />
         </span>
@@ -403,7 +482,7 @@ export function Pager({
   const from = count ? page * size + 1 : 0;
   const to = count ? page * size + count : 0;
   return (
-    <div className="pager">
+    <nav className="pager" aria-label="Pagination">
       <span className="muted">
         {from.toLocaleString()}–{to.toLocaleString()}
         {total != null ? ` of ${total.toLocaleString()}` : ""}
@@ -420,7 +499,7 @@ export function Pager({
           Next
         </button>
       </div>
-    </div>
+    </nav>
   );
 }
 

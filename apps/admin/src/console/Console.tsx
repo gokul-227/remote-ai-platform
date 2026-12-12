@@ -253,6 +253,7 @@ export default function Console() {
   // Phones: the section's screen list folds behind a toggle above the page.
   const [sideOpen, setSideOpen] = useState(false);
   const [menuQ, setMenuQ] = useState("");
+  const [hitIndex, setHitIndex] = useState(0);
   const [theme, setTheme] = useState(() => {
     try {
       return (
@@ -327,14 +328,18 @@ export default function Console() {
       .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
       .catch(() => setMfaNeeded(false));
   }, [me]);
+  useEffect(() => {
+    const label = ALL.find((x) => x.key === screen)?.label;
+    if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
+  }, [screen, me]);
 
   const writable = envMatches(version?.environment);
   const envClass = version && !writable ? "mismatch" : envLabel(CONSOLE_ENV)?.toLowerCase();
 
-  if (session === undefined) return <p style={{ padding: 24 }}>Loading…</p>;
+  if (session === undefined) return <Pending text="Loading…" />;
   if (!session) return <SignIn />;
   if (meErr) return <Blocked text={meErr} />;
-  if (!me) return <p style={{ padding: 24 }}>Checking access…</p>;
+  if (!me) return <Pending text="Checking access…" />;
   // Display gate only; every admin endpoint enforces the ADMIN role itself.
   if (me.role !== "ADMIN") return <Blocked text="This account does not have staff access." />;
   if (mfaNeeded) return <TwoStepGate onDone={() => setMfaNeeded(false)} />;
@@ -381,10 +386,27 @@ export default function Console() {
     security: <Audit prefix="auth.,admin.user.,admin.bootstrap" title="Security events" />,
   };
 
+  const hits = menuQ.trim()
+    ? ALL.filter((x) => `${x.section} ${x.group} ${x.label}`.toLowerCase().includes(menuQ.trim().toLowerCase())).slice(
+        0,
+        8,
+      )
+    : [];
+  const active = Math.min(hitIndex, Math.max(hits.length - 1, 0));
   const first = (sec: (typeof SECTIONS)[number]) => sec.groups[0].items[0][0];
   const initial = (me.full_name || me.email).trim().charAt(0).toUpperCase();
   return (
     <div className="app">
+      <a
+        className="skip-link"
+        href="#console-main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("console-main")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <header className="top">
         <div className="top-left">
           <button className="logo" aria-label="Operations console home" onClick={() => open("overview")}>
@@ -398,38 +420,56 @@ export default function Console() {
           <div className="top-search">
             <Ic n="search" s={18} />
             <input
+              role="combobox"
               aria-label="Find a console screen"
+              aria-expanded={!!menuQ.trim()}
+              aria-controls="console-search-results"
+              aria-autocomplete="list"
+              aria-activedescendant={hits.length ? `console-hit-${hits[active].key}` : undefined}
               placeholder="Search the console"
               value={menuQ}
-              onChange={(e) => setMenuQ(e.target.value)}
+              onChange={(e) => {
+                setMenuQ(e.target.value);
+                setHitIndex(0);
+              }}
               onKeyDown={(e) => {
-                const hit = ALL.find((x) =>
-                  `${x.section} ${x.label}`.toLowerCase().includes(menuQ.trim().toLowerCase()),
-                );
-                if (e.key === "Enter" && menuQ.trim() && hit) {
-                  open(hit.key);
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setMenuQ("");
+                } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) {
+                  e.preventDefault();
+                  setHitIndex((active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
+                } else if (e.key === "Enter" && hits.length) {
+                  open(hits[active].key);
                   setMenuQ("");
                 }
               }}
             />
             {menuQ.trim() && (
-              <div className="search-results" role="listbox" aria-label="Matching screens">
-                {ALL.filter((x) => `${x.section} ${x.label}`.toLowerCase().includes(menuQ.trim().toLowerCase()))
-                  .slice(0, 8)
-                  .map((x) => (
+              <div className="search-results" id="console-search-results" role="listbox" aria-label="Matching screens">
+                {hits.length ? (
+                  hits.map((x, i) => (
                     <button
                       key={x.key}
+                      id={`console-hit-${x.key}`}
                       role="option"
-                      aria-selected={false}
+                      tabIndex={-1}
+                      aria-selected={i === active}
+                      onMouseEnter={() => setHitIndex(i)}
                       onClick={() => {
                         open(x.key);
                         setMenuQ("");
                       }}
                     >
                       <b>{x.label}</b>
-                      <span>{x.section}</span>
+                      <span>{x.group ? `${x.section} · ${x.group}` : x.section}</span>
                     </button>
-                  ))}
+                  ))
+                ) : (
+                  <p className="search-empty" role="status">
+                    No screen matches &ldquo;{menuQ.trim()}&rdquo;
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -523,7 +563,7 @@ export default function Console() {
             })}
           </nav>
         </aside>
-        <main className="main">
+        <main className="main" id="console-main" tabIndex={-1}>
           {version && !writable && (
             <div className="envbar mismatch">
               Environment mismatch: this {envLabel(CONSOLE_ENV)} console is pointed at a {version.environment} API.
@@ -556,9 +596,18 @@ export default function Console() {
   );
 }
 
+function Pending({ text }: { text: string }) {
+  return (
+    <div className="boot" role="status" aria-busy="true">
+      <span className="spinner" aria-hidden />
+      {text}
+    </div>
+  );
+}
+
 function Blocked({ text }: { text: string }) {
   return (
-    <div style={{ maxWidth: 420, margin: "80px auto" }} className="card">
+    <div className="card signin-card" role="alert">
       <h2>Access denied</h2>
       <p>{text}</p>
       <button className="btn" onClick={() => void signOut()}>
