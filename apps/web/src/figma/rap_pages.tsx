@@ -1466,16 +1466,14 @@ export function Security() {
     );
   return (
     <Wrap w="max-w-none">
-      <div className="mb-4">
-        <h1 className="text-2xl font-bold">Security and trust</h1>
-        <p className="text-sm text-slate-500">Protect your account and build trust with verified credentials</p>
-      </div>
+      <PageHeader title="Security and trust" sub="Protect your account and build trust with verified credentials" />
       <Card c="mb-4">
         <h2>Find a security setting</h2>
         <p className="mb-3 mt-1 text-sm text-slate-500">
           Manage verification, review account protection and end active sessions.
         </p>
         <input
+          type="search"
           aria-label="Search security settings"
           placeholder="Search security settings"
           value={find}
@@ -1490,7 +1488,7 @@ export function Security() {
               ["", "settings", "All security settings", "Show every security section"],
             ] as const
           ).map(([f, icon, label, desc]) => (
-            <button key={label} onClick={() => setFind(f)}>
+            <button key={label} type="button" onClick={() => setFind(f)}>
               <span className="rap-fb-chip" aria-hidden>
                 <Ic n={icon} s={18} />
               </span>
@@ -1510,12 +1508,12 @@ export function Security() {
           ["Reviews", String(trust.data?.review_count ?? 0), "star"],
           ["Sign-in", "Email code / SSO", "lock"],
         ].map((x: any) => (
-          <Card key={x[0]} c="rounded-xl" p="p-4">
-            <div className="flex items-center justify-between text-slate-500">
+          <Card key={x[0]} c="min-w-0 rounded-xl" p="p-4">
+            <div className="flex items-center justify-between gap-2 text-slate-500">
               <span className="text-sm">{x[0]}</span>
-              <Ic n={x[2]} s={18} c="text-link" />
+              <Ic n={x[2]} s={18} c="shrink-0 text-link" />
             </div>
-            <p className="mt-1 text-2xl font-bold">{x[1]}</p>
+            <p className="rap-sec-stat mt-1 font-bold">{x[1]}</p>
           </Card>
         ))}
       </div>
@@ -1541,8 +1539,8 @@ export function Security() {
             {TYPES.map(([k, l, d]) => {
               const st = status(k);
               return (
-                <div key={k} className="flex items-center gap-3 border-t border-slate-100 py-3">
-                  <div className="flex-1">
+                <div key={k} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-3">
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold">{l}</p>
                     <p className="text-sm text-slate-500">{d}</p>
                   </div>
@@ -1550,7 +1548,7 @@ export function Security() {
                     <Tag v={st === "VERIFIED" ? "green" : "gray"}>{st.charAt(0) + st.slice(1).toLowerCase()}</Tag>
                   ) : (
                     <Btn v="outline" sm onClick={() => request(k)}>
-                      Request
+                      Request<span className="sr-only"> {l} verification</span>
                     </Btn>
                   )}
                 </div>
@@ -1568,9 +1566,9 @@ export function Security() {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
                 <Ic n="lock" s={18} />
               </span>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">This browser</p>
-                <p className="text-sm text-slate-500">{user.email}</p>
+                <p className="truncate text-sm text-slate-500">{user.email}</p>
               </div>
               <Tag v="blue">This device</Tag>
             </div>
@@ -1721,21 +1719,57 @@ export function Search() {
     ),
   ];
   const visibleGroups = groups.filter(([name, hits]) => show(name) && hits.length);
+  // The typed text follows the committed query (top bar or this form) until edited.
+  const [edit, setEdit] = useState<{ q: string; v: string }>({ q: q0, v: q0 });
+  const draft = edit.q === q0 ? edit.v : q0;
+  const setDraft = (v: string) => setEdit({ q: q0, v });
+  const submit = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    const next = draft.trim();
+    try {
+      sessionStorage.setItem("rap-search", next);
+    } catch {}
+    setQ0(next);
+  };
   return (
     <Wrap w="max-w-[900px]">
       <div className="rap-search-head">
         <h1>{q0 ? `Results for “${q0}”` : "Search"}</h1>
+        <form role="search" onSubmit={submit} className="rap-search-page-form">
+          <label htmlFor="rap-search-page-q" className="sr-only">
+            Search people, jobs, companies and your work
+          </label>
+          <input
+            id="rap-search-page-q"
+            type="search"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Search people, jobs, companies…"
+            className={inputCls}
+          />
+          <Btn icon="search">Search</Btn>
+        </form>
         <Tabs items={tabs} v={t} set={setT} />
       </div>
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-3" aria-live="polite" aria-busy={r.loading || undefined}>
         {r.loading && (
           <Card c="rounded-xl">
             <p className="text-slate-500">Searching…</p>
           </Card>
         )}
-        {!q0 && (
+        {!!r.error && !r.loading && (
           <Card c="rounded-xl">
-            <p className="text-slate-500">Type at least two characters in the search bar.</p>
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-slate-700">Search is unavailable right now. Please try again.</p>
+              <Btn v="outline" sm onClick={r.reload}>
+                Try again
+              </Btn>
+            </div>
+          </Card>
+        )}
+        {q0.trim().length < 2 && (
+          <Card c="rounded-xl">
+            <p className="text-slate-500">Type at least two characters to search people, jobs and companies.</p>
           </Card>
         )}
         {visibleGroups.map(([name, hits]) => {
@@ -1746,7 +1780,7 @@ export function Search() {
               <ul>
                 {list.map((h) => (
                   <li key={h.key}>
-                    <button className="rap-search-hit" onClick={h.open}>
+                    <button type="button" className="rap-search-hit" onClick={h.open}>
                       {h.logo === "av" ? (
                         <Av name={h.name} s={48} />
                       ) : h.logo === "lg" ? (
@@ -1756,7 +1790,7 @@ export function Search() {
                           <Ic n="file" s={20} />
                         </span>
                       )}
-                      <span className="flex-1">
+                      <span className="min-w-0 flex-1">
                         <span className="rap-search-name">{h.name}</span>
                         {h.sub && <span className="rap-search-sub">{h.sub}</span>}
                       </span>
@@ -1766,7 +1800,7 @@ export function Search() {
                 ))}
               </ul>
               {t === "All" && hits.length > list.length && (
-                <button className="rap-search-more" onClick={() => setT(name)}>
+                <button type="button" className="rap-search-more" onClick={() => setT(name)}>
                   See all {name.toLowerCase()} results
                 </button>
               )}
@@ -1775,7 +1809,17 @@ export function Search() {
         })}
         {r.data && !groups.some(([, hits]) => hits.length) && (
           <Card c="rounded-xl">
-            <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
+              <Btn v="outline" sm onClick={() => goRoute("jobs")}>
+                Browse all jobs
+              </Btn>
+            </div>
+          </Card>
+        )}
+        {r.data && groups.some(([, hits]) => hits.length) && !visibleGroups.length && (
+          <Card c="rounded-xl">
+            <p className="text-slate-500">No {t.toLowerCase()} match “{q0}”.</p>
           </Card>
         )}
       </div>

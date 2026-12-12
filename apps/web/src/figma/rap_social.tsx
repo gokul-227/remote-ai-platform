@@ -1369,10 +1369,10 @@ export function Notifications() {
   return (
     <div className="mx-auto max-w-[760px] space-y-2">
       <div className="rap-panel rap-notif-head px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
           {rows.some((n: any) => !n.read) && (
-            <button className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
+            <button type="button" className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
               Mark all as read
             </button>
           )}
@@ -1381,6 +1381,7 @@ export function Notifications() {
           {["All", "Unread"].map((x) => (
             <button
               key={x}
+              type="button"
               onClick={() => setFilter(x)}
               aria-pressed={filter === x}
               className={cx("rap-pill-tab", filter === x && "is-on")}
@@ -1391,7 +1392,27 @@ export function Notifications() {
         </div>
       </div>
       <div className="rap-panel overflow-hidden">
-        {q.loading && <p className="p-4 text-sm text-slate-500">Loading…</p>}
+        {q.loading && !q.data && (
+          <ul className="rap-skel-list" aria-busy="true" aria-label="Loading notifications">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rap-skel-row">
+                <span className="rap-skel rap-skel-avatar" />
+                <span className="flex-1 space-y-2">
+                  <span className="rap-skel block h-3 w-3/4" />
+                  <span className="rap-skel block h-3 w-1/2" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!!q.error && !q.data && (
+          <div className="v2-empty" role="alert">
+            <Ic n="bell" s={36} c="mx-auto" />
+            <h3>Notifications could not be loaded</h3>
+            <p>Check your connection and try again.</p>
+            <Btn onClick={q.reload}>Try again</Btn>
+          </div>
+        )}
         {rows
           .filter((x: any) => filter === "All" || !x.read)
           .map((x: any) => (
@@ -1404,7 +1425,9 @@ export function Notifications() {
               )}
             >
               {!x.read ? (
-                <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />
+                <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand">
+                  <span className="sr-only">Unread:</span>
+                </span>
               ) : (
                 <span className="w-2 shrink-0" />
               )}
@@ -1425,11 +1448,14 @@ export function Notifications() {
               <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
             </button>
           ))}
-        {!q.loading && !rows.some((x: any) => filter === "All" || !x.read) && (
+        {!q.loading && !q.error && !rows.some((x: any) => filter === "All" || !x.read) && (
           <div className="v2-empty">
             <Ic n="bell" s={36} c="mx-auto" />
             <h3>You’re all caught up</h3>
             <p>New notifications will appear here.</p>
+            <Btn v="outline" onClick={() => go("notifysettings")}>
+              Notification settings
+            </Btn>
           </div>
         )}
       </div>
