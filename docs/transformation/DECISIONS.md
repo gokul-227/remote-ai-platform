@@ -22,6 +22,11 @@ integration branch) are carried forward here so they are not asked again.
 | D-12 | Two-sided product: professionals in any field (not only tech) and freelancers on one side; companies and clients hiring them on the other. Jobs are remote, hybrid and onsite. | Owner 2026-12-12 |
 | D-13 | Push every piece of work to GitHub as it is done; nothing stays only on the Mac. | Owner 2026-12-12 |
 | D-14 | Secret clean-up and rotation of the shell-exported credentials found on the Mac happens at the end of the programme, together with restoring branch protection. | Owner 2026-12-12 |
+| D-15 | Deploy the integration-branch redesign (plus transformation fixes) once the full browser suite and release gate pass; owner reviews live, rollback available. | Owner 2026-12-12 |
+| D-16 | The repository stays public. Public docs describe security fixes only after they are deployed. | Owner 2026-12-12 |
+| D-17 | Job pages do not show applicant counts (the "Under 10 applicants" filter stays). | Owner 2026-12-12 |
+| D-18 | "Actively recruiting" = posted directly on the platform, within 14 days, not expired (already implemented: `rap_jobs.tsx::activelyRecruiting`). | Owner 2026-12-12 |
+| D-19 | Claude works on autopilot through the phases, raising questions as pop-ups only when a decision is genuinely the owner's. | Owner 2026-12-12 |
 
 ## Transformation decisions (this programme)
 
