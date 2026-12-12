@@ -22,7 +22,22 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 | 10 Growth / investor | NOT STARTED | — | — |
 | 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; turn off Chrome remote debugging (chrome://inspect) and drop `--autoConnect` if no longer wanted; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
 
-## Resume here (context-limit handoff)
+## Resume here (handoff to the next agent: Codex or a new Claude session)
+
+The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
+already in DECISIONS.md (D-01…D-19), and do not redo completed phases.
+
+**Next steps, in order** (keep this list current after every batch):
+1. Read the full E2E result on `transformation/end-to-end` (log path in TEST_RESULTS when recorded).
+   If green and the release gate passes: merge the branch into `prod` (branch protection is
+   restored only at the end, D-10/D-15), deploy with `ops/deploy/manual-deploy.sh` run detached,
+   verify live SHA and health, record evidence.
+2. A-05 remaining lost work: LinkedIn-structured profile with cover image upload (needs a migration
+   with a downgrade), Home/Feed second pass, five-plan billing catalogue behind the billing gate (D-05).
+3. Landing page and Home around the five pillars and both customer sides (PRODUCT_POSITIONING.md).
+4. A-15: explicit response schemas, starting with applications and network.
+5. Continue MASTER_ROADMAP.md from "Then: Phases 3–6".
+
 
 1. Read this file, MASTER_AUDIT.md and DECISIONS.md. Do not redo Phase 0 inventories; re-run
    `tools/transformation/*.py` to refresh them.
