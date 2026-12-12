@@ -92,6 +92,12 @@ class EngineerProfileCreate(EngineerProfileBase):
     pass
 
 
+class ImageChoice(BaseModel):
+    """One of the member's own uploaded images (POST /files/upload first), or null to remove."""
+
+    file_id: uuid.UUID | None = None
+
+
 class EngineerProfileUpdate(BaseModel):
     country: str | None = None
     profile_image_url: HttpUrlIn = None
@@ -135,6 +141,9 @@ class EngineerProfileResponse(EngineerProfileBase):
     profile_score: float | None = None
     missing_skills: list[str] = []
     matching_keywords: list[str] = []
+    # Uploaded cover image (redirect route); None while the profile is private.
+    cover_url: str | None = None
+    avatar_url: str | None = None
     # Accepted connections; set only by GET /engineers/{id}.
     connection_count: int | None = None
     created_at: datetime
@@ -158,6 +167,9 @@ class EngineerPublicProfileResponse(EngineerProfileBase):
     user_id: uuid.UUID
     full_name: str | None = None
     desired_salary_min: float | None = Field(default=None, exclude=True)
+    # Uploaded cover image (redirect route); None while the profile is private.
+    cover_url: str | None = None
+    avatar_url: str | None = None
     # Accepted connections; set only by GET /engineers/{id}.
     connection_count: int | None = None
     created_at: datetime

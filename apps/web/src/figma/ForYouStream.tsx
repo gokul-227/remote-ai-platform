@@ -127,7 +127,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
           ) : (
             <article key={`p${it.post.id}`} className="rap-panel p-5">
               <header className="flex items-center gap-3">
-                <Av name={displayName(it.post.author)} s={36} />
+                <Av name={displayName(it.post.author)} s={36} src={it.post.author?.avatar_url} />
                 <div>
                   <b>{displayName(it.post.author)}</b>
                   <p className="text-xs text-slate-500">{timeAgo(it.post.created_at)}</p>
@@ -155,7 +155,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
                     className="flex min-w-0 flex-col items-center gap-2 rounded-lg border border-slate-200 p-4 text-center hover:bg-slate-50"
                     onClick={() => goRoute(`engineer/${p.id}`)}
                   >
-                    <Av name={displayName(p)} s={48} />
+                    <Av name={displayName(p)} s={48} src={p.avatar_url} />
                     <span className="text-sm font-semibold">{displayName(p)}</span>
                     {!!p.reasons?.length && (
                       <span className="text-xs text-slate-500">{p.reasons.slice(0, 2).join(" · ")}</span>

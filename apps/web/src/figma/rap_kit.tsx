@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 export { RichText } from "./richtext";
 export const cx = (...a: unknown[]) => a.filter(Boolean).join(" ");
 
@@ -112,23 +112,52 @@ const GR = [
   "from-pink-500 to-rose-600",
 ];
 export const grad = (s: string) => GR[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % GR.length];
-export function Av({ name, s = 40, dot, ring }: { name: string; s?: number; dot?: boolean; ring?: boolean }) {
+export function Av({
+  name,
+  s = 40,
+  dot,
+  ring,
+  src,
+}: {
+  name: string;
+  s?: number;
+  dot?: boolean;
+  ring?: boolean;
+  /** Photo URL (https or the API's photo route); initials show when absent or it fails to load. */
+  src?: string | null;
+}) {
   const ini = name
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
     .join("");
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = src && /^https?:\/\//.test(src) && failed !== src ? src : null;
   return (
     <div className="relative shrink-0" style={{ width: s, height: s }}>
-      <div
-        className={cx(
-          "flex h-full w-full items-center justify-center rounded-full bg-brand-soft font-semibold text-link",
-          ring && "ring-2 ring-brand ring-offset-2",
-        )}
-        style={{ fontSize: s * 0.36 }}
-      >
-        {ini}
-      </div>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt=""
+          width={s}
+          height={s}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(photo)}
+          className={cx("h-full w-full rounded-full object-cover", ring && "ring-2 ring-brand ring-offset-2")}
+        />
+      ) : (
+        <div
+          className={cx(
+            "flex h-full w-full items-center justify-center rounded-full bg-brand-soft font-semibold text-link",
+            ring && "ring-2 ring-brand ring-offset-2",
+          )}
+          style={{ fontSize: s * 0.36 }}
+        >
+          {ini}
+        </div>
+      )}
       {dot && (
         <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-emerald-500" />
       )}

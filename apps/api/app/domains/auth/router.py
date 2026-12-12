@@ -6,11 +6,12 @@ Supabase Auth; this router only exposes the signed-in user's own record,
 their role choice, and session revocation.
 """
 
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
@@ -24,6 +25,8 @@ from app.domains.auth.models import User, UserRole
 from app.domains.auth.repository import UserRepository
 from app.domains.auth.retention import records_to_keep
 from app.domains.auth.schemas import UserResponse, UserUpdate
+from app.domains.engineers.images import check_own_image, photo_url, redirect_to
+from app.domains.engineers.schemas import ImageChoice
 from app.services.ai.metering import current_ai_actor, usage_summary
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -119,6 +122,42 @@ async def update_me(
     updated_user = await repo.update(current_user, UserUpdate(full_name=full_name))
     await db.commit()
     return UserResponse.model_validate(updated_user)
+
+
+@router.put("/me/photo", response_model=UserResponse)
+async def set_my_photo(
+    data: ImageChoice,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    """Choose one of your own uploaded images as your profile photo, or remove it.
+
+    Removing it clears the photo entirely (the one from your sign-in provider is not kept).
+    """
+    if data.file_id is not None:
+        await check_own_image(db, data.file_id, current_user.id)
+        current_user.avatar_file_id = data.file_id
+        current_user.avatar_url = photo_url(current_user.id, data.file_id)
+    else:
+        current_user.avatar_file_id = None
+        current_user.avatar_url = None
+    await db.commit()
+    await db.refresh(current_user)
+    return UserResponse.model_validate(current_user)
+
+
+@router.get(
+    "/users/{user_id}/photo",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    summary="A member's uploaded profile photo (redirects to a short-lived signed link)",
+)
+async def user_photo(user_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+    """No sign-in, like provider photos: served only for active members' own uploaded images."""
+    user = await db.get(User, user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return await redirect_to(db, user.avatar_file_id, user.id)
 
 
 @router.get("/me/export")

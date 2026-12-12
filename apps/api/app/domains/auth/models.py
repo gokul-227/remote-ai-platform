@@ -85,6 +85,13 @@ class User(Base):
         Text,
         nullable=True,
     )
+    # Uploaded profile photo (migration 097). When set, avatar_url points at the
+    # GET /auth/users/{id}/photo redirect. use_alter: file_nodes also references users.
+    avatar_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("file_nodes.id", ondelete="SET NULL", use_alter=True, name="fk_users_avatar_file_id"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

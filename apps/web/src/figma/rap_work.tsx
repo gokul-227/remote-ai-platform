@@ -424,7 +424,7 @@ export function Work() {
           {eng && prof.data && (
             <Card c="rounded-lg">
               <div className="flex items-center gap-3">
-                <Av name={user?.full_name || "You"} s={56} />
+                <Av name={user?.full_name || "You"} s={56} src={user?.avatar_url} />
                 <div className="min-w-0">
                   <p className="font-semibold">{displayName(user)}</p>
                   <p className="truncate text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>

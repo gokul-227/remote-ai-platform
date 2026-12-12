@@ -5,6 +5,7 @@ API Router for Engineer Profile domain.
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,8 @@ from app.domains.applications.models import JobApplication
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.models import CompanyProfile
+from app.domains.engineers.images import check_own_image, redirect_to
+from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.repository import EngineerRepository
 from app.domains.engineers.schemas import (
     RESUME_UPLOAD_MESSAGES,
@@ -22,6 +25,7 @@ from app.domains.engineers.schemas import (
     EngineerProfileUpdate,
     EngineerPublicProfileResponse,
     EngineerSearchQuery,
+    ImageChoice,
     ResumeUploadResponse,
 )
 from app.domains.engineers.service import EngineerService
@@ -93,6 +97,40 @@ async def enhance_my_profile(
     """Analyze the saved profile through the provider-neutral AI service."""
     profile = await service.enhance_profile(current_user.id)
     return service.to_response(profile)
+
+
+@router.put("/me/cover", response_model=EngineerProfileResponse)
+async def set_my_cover(
+    data: ImageChoice,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    service: EngineerService = Depends(get_engineer_service),
+) -> EngineerProfileResponse:
+    """Choose one of your own uploaded images as your profile cover, or remove it."""
+    profile = await service.get_by_user_id(current_user.id)
+    if not profile:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Create your profile first.")
+    if data.file_id is not None:
+        await check_own_image(db, data.file_id, current_user.id)
+    profile.cover_file_id = data.file_id
+    await db.commit()
+    await db.refresh(profile)
+    return service.to_response(profile)
+
+
+@router.get(
+    "/{profile_id}/cover",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    summary="A public profile's cover image (redirects to a short-lived signed link)",
+)
+async def profile_cover(profile_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+    """No sign-in: served only while the profile is public and its owner active."""
+    profile = await db.get(EngineerProfile, profile_id)
+    owner = await db.get(User, profile.user_id) if profile else None
+    if not profile or not profile.is_public or not owner or not owner.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return await redirect_to(db, profile.cover_file_id, profile.user_id)
 
 
 @router.post("/me/resume", response_model=ResumeUploadResponse)

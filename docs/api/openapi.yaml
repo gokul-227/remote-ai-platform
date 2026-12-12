@@ -365,6 +365,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me/photo:
+    put:
+      tags:
+      - Authentication
+      summary: Set My Photo
+      description: |-
+        Choose one of your own uploaded images as your profile photo, or remove it.
+
+        Removing it clears the photo entirely (the one from your sign-in provider is not kept).
+      operationId: set_my_photo_api_v1_auth_me_photo_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageChoice'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/users/{user_id}/photo:
+    get:
+      tags:
+      - Authentication
+      summary: A member's uploaded profile photo (redirects to a short-lived signed link)
+      description: 'No sign-in, like provider photos: served only for active members'' own uploaded images.'
+      operationId: user_photo_api_v1_auth_users__user_id__photo_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '302':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/auth/me/export:
     get:
       tags:
@@ -680,6 +735,58 @@ paths:
                 $ref: '#/components/schemas/EngineerProfileResponse'
       security:
       - HTTPBearer: []
+  /api/v1/engineers/me/cover:
+    put:
+      tags:
+      - Engineer Profiles
+      summary: Set My Cover
+      description: Choose one of your own uploaded images as your profile cover, or remove it.
+      operationId: set_my_cover_api_v1_engineers_me_cover_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageChoice'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EngineerProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/engineers/{profile_id}/cover:
+    get:
+      tags:
+      - Engineer Profiles
+      summary: A public profile's cover image (redirects to a short-lived signed link)
+      description: 'No sign-in: served only while the profile is public and its owner active.'
+      operationId: profile_cover_api_v1_engineers__profile_id__cover_get
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Profile Id
+      responses:
+        '302':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/engineers/me/resume:
     post:
       tags:
@@ -20290,6 +20397,16 @@ components:
           type: array
           title: Matching Keywords
           default: []
+        cover_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cover Url
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
         connection_count:
           anyOf:
           - type: integer
@@ -20622,6 +20739,16 @@ components:
           - type: string
           - type: 'null'
           title: Full Name
+        cover_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cover Url
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
         connection_count:
           anyOf:
           - type: integer
@@ -21765,6 +21892,17 @@ components:
       - title
       - visited_at
       title: HistoryOut
+    ImageChoice:
+      properties:
+        file_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: File Id
+      type: object
+      title: ImageChoice
+      description: One of the member's own uploaded images (POST /files/upload first), or null to remove.
     ImportIn:
       properties:
         code:

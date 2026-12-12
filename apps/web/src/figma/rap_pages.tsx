@@ -1,5 +1,6 @@
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog } from "./rap_shell";
+import { ProfileImageControl } from "./ProfileImages";
 import { TEMPLATES, type TemplateKind } from "./workspace_templates";
 import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
@@ -187,11 +188,30 @@ export function EngineerDetail() {
   return (
     <Wrap>
       <Card p={false} c="rap-li-profile overflow-hidden rounded-xl">
-        <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand" />
+        <div className="rap-li-cover relative bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand">
+          {p0.cover_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p0.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          {self && p0.is_public !== false && (
+            <ProfileImageControl
+              kind="cover"
+              hasImage={!!p0.cover_url}
+              className="absolute right-3 top-3 justify-end"
+              onChanged={(m) => {
+                setNotice(m);
+                q.reload();
+              }}
+            />
+          )}
+        </div>
+        {self && p0.is_public === false && (
+          <p className="px-6 pt-2 text-sm text-slate-500">Make your profile public to add a cover image.</p>
+        )}
         <div className="px-6 pb-4">
           <div className="-mt-20 flex items-end justify-between gap-3">
             <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
-              <Av name={p.n} s={152} />
+              <Av name={p.n} s={152} src={p0.avatar_url} />
             </div>
             {self && (
               <button
@@ -203,6 +223,17 @@ export function EngineerDetail() {
               </button>
             )}
           </div>
+          {self && (
+            <ProfileImageControl
+              kind="photo"
+              hasImage={!!p0.avatar_url}
+              className="mt-2"
+              onChanged={(m) => {
+                setNotice(m);
+                q.reload();
+              }}
+            />
+          )}
           <h1 className="mt-3 text-2xl font-black">{p.n}</h1>
           <p className="text-lg text-slate-700">{p.t}</p>
           <p className="mt-1 text-sm text-slate-500">

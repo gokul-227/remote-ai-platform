@@ -1096,7 +1096,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         });
                       }}
                     >
-                      <Av name={user.full_name || "You"} s={32} />
+                      <Av name={user.full_name || "You"} s={32} src={user.avatar_url} />
                       <input
                         aria-label="Add a comment"
                         value={comment}
