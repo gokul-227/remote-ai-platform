@@ -58,8 +58,8 @@ Open the contract and select **Sign digitally**, or decline it. Work starts once
 
 ## Earnings
 
-**Work › Payments** shows records: released amounts by month and a transaction history. These are
-platform records, not money received. Withdrawals to a bank or PayPal account are not available.
+**Work › Payment records** shows records: released amounts by month and a transaction history. These are
+platform records of payments made directly between the parties, not money received through the platform. Withdrawals to a bank or PayPal account are not available.
 
 ## Reviews
 

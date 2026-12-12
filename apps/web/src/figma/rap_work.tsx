@@ -1223,11 +1223,11 @@ function PaymentsView({ company }: { company: boolean }) {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <PageHeader
-          title="Payments"
+          title="Payment records"
           sub={
             company
-              ? "Review amounts recorded for your contracts and your transaction history."
-              : "Review your recorded earnings, delivery activity and transaction history."
+              ? "Payments you made directly to freelancers, recorded against your contracts. The platform does not hold or move the money."
+              : "Payments clients made to you directly, recorded here with your delivery activity. The platform does not hold or move the money."
           }
         />
         {!!(w.error || tq.error) && !w.loading && !tq.loading && (
