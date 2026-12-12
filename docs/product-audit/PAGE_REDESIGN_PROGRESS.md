@@ -70,7 +70,7 @@ This continuation preserves the blue/white design and existing routes. The brows
 | `#talent` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#contracts` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#earnings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
-| `#feed` | Search refinement only | Search/sort/audience controls restored earlier; full page acceptance remains. |
+| `#feed` | Second pass done (2026-12-13) | Search/sort/audience controls (earlier); author photos on posts and comments; comments show loading and a retry on failure (were silently empty); deleting a post asks for confirmation first. Component tests. Phone/desktop screenshots remain. |
 | `#groups` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#events` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#messenger` | Second pass done (2026-12-13) | Failed message loads show a retry (no endless spinner); profile photos in list, header and bubbles; polling pauses in hidden tabs; failed conversation start is reported. Component test. Phone/desktop screenshots remain. |

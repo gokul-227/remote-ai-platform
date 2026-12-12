@@ -34,7 +34,7 @@ deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
 1. A-05 second pass, continuing page by page (ledger `docs/product-audit/PAGE_REDESIGN_PROGRESS.md`):
-   Notifications and Messages done 2026-12-13; next Feed, Home, Account/settings.
+   Notifications, Messages and Feed done 2026-12-13; next Home, then Account/settings.
 2. A-15: explicit response schemas for the remaining untyped endpoints (applications and network done).
 3. Continue MASTER_ROADMAP.md from "Then: Phases 3–6" (A-07 resume parsing on the worker, A-13
    console noise, object-level access review, A-10 AI evaluation, backup drill).
