@@ -16,6 +16,7 @@ from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
+from app.domains.companies.team_log import JOB_CLOSED, JOB_POSTED, record_team_activity
 from app.domains.jobs.derive import (
     BENEFITS,
     EMPLOYMENT_TYPES,
@@ -525,10 +526,13 @@ async def update_job(
         company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
         if not company or existing.company_id != company.id:
             raise HTTPException(status_code=403, detail="You can only edit your own company jobs")
+    was_active = existing.is_active
     try:
         updated = await service.update_job(job_id, data)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if was_active and not updated.is_active:
+        await record_team_activity(service.repo.db, updated.company_id, current_user, JOB_CLOSED, updated.title, updated.id)
     return JobPostResponse.model_validate(updated)
 
 
@@ -559,6 +563,7 @@ async def create_job(
         job = await service.create_job(data)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    await record_team_activity(service.repo.db, job.company_id, current_user, JOB_POSTED, job.title, job.id)
     return JobPostResponse.model_validate(job)
 
 

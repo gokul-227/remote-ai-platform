@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
-from app.domains.companies.models import CompanyProfile
+from app.domains.companies.access import resolve_company_for
+from app.domains.companies.models import HIRING_ROLES, CompanyProfile
+from app.domains.companies.team_log import CONTRACT_OFFERED, record_team_activity
 from app.domains.contracts.engagement import activate_workspace, ensure_engagement_complete
 from app.domains.contracts.lifecycle import (
     SIGNABLE_CONTRACT_STATUSES,
@@ -165,6 +167,11 @@ async def create_contract(
         f"You have received a new contract offer: {contract.title}",
         "contract_offer",
     )
+    if current_user.role != UserRole.ADMIN:
+        org = await resolve_company_for(db, current_user, HIRING_ROLES)
+        await record_team_activity(
+            db, org.id if org else None, current_user, CONTRACT_OFFERED, contract.title, contract.id
+        )
 
     return await _enrich_contract(contract, db)
 

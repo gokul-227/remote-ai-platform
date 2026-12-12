@@ -63,6 +63,8 @@ Open their profile and select **Block**. Blocks are private.
 
 Open **Network › My company page** and fill in the organisation name, industry, size, location, website,
 logo address and description. You need a company page before you post a job. Owners can invite team
-members from the company page; extra seats beyond the free allowance are a paid add-on.
+members from the company page; extra seats beyond the free allowance come with Hire (2) and Hire Pro (5).
+Owners and admins can open **View team activity** for a history of invitations, role changes and removals,
+and of company page edits, jobs posted or closed and contract offers sent by team members.
 
-With the Employer branding plan you can also add a cover video and testimonials.
+With Hire or Hire Pro you can also add a cover video and testimonials.

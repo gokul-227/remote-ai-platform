@@ -22,6 +22,7 @@ from app.domains.companies.schemas import (
     CompanyProfileUpdate,
 )
 from app.domains.companies.service import CompanyService
+from app.domains.companies.team_log import COMPANY_UPDATED, record_team_activity
 
 router = APIRouter(prefix="/companies", tags=["Company Profiles"])
 
@@ -65,6 +66,7 @@ async def update_my_company(
 ) -> CompanyProfileResponse:
     """Update fields for current company profile."""
     company = await service.update_profile(current_user.id, data)
+    await record_team_activity(service.repo.db, company.id, current_user, COMPANY_UPDATED)
     return CompanyProfileResponse.model_validate(company)
 
 
