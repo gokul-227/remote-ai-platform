@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/client";
-import { DetailHeader, Facts, ReasonDialog, Section, State, useLoad, when } from "./kit";
+import { DetailHeader, Facts, ReasonDialog, Section, State, useLoad, when, At, Badge } from "./kit";
 
 interface Incident {
   id: string;
@@ -160,16 +160,14 @@ export function Incidents({ writable }: { writable: boolean }) {
                   </td>
                   <td>{i.service}</td>
                   <td>
-                    <span className={`pill ${i.severity === "SEV1" || i.severity === "SEV2" ? "red" : "amber"}`}>
-                      {i.severity}
-                    </span>
+                    <Badge status={i.severity} />
                   </td>
                   <td>
-                    <span className={`pill ${i.status === "RESOLVED" || i.status === "CLOSED" ? "green" : "blue"}`}>
-                      {i.status}
-                    </span>
+                    <Badge status={i.status} />
                   </td>
-                  <td className="muted">{when(i.created_at)}</td>
+                  <td className="time">
+                    <At iso={i.created_at} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -231,11 +229,7 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
           <DetailHeader
             title={item.title}
             subtitle={`${item.service} · version ${item.version}`}
-            status={
-              <span className={`pill ${item.status === "RESOLVED" || item.status === "CLOSED" ? "green" : "blue"}`}>
-                {item.status}
-              </span>
-            }
+            status={<Badge status={item.status} />}
             actions={
               <>
                 {transitions[item.status]?.map((status) => (

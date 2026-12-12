@@ -180,6 +180,115 @@ export function State({
   return null;
 }
 
+/** Whole number with thousands separators ("277,025"); "—" when unknown. */
+export const fmt = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? "—" : v.toLocaleString());
+
+/** "5 min ago", "in 3 h", "2 days ago"; `now` is injectable for tests. */
+export function relTime(iso: string, now = Date.now()) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "—";
+  const s = Math.round((t - now) / 1000);
+  const a = Math.abs(s);
+  if (a < 45) return "just now";
+  const [v, u] =
+    a < 3600
+      ? [Math.round(a / 60), "min"]
+      : a < 86400
+        ? [Math.round(a / 3600), "h"]
+        : a < 86400 * 30
+          ? [Math.round(a / 86400), Math.round(a / 86400) === 1 ? "day" : "days"]
+          : a < 86400 * 365
+            ? [Math.round(a / (86400 * 30)), Math.round(a / (86400 * 30)) === 1 ? "month" : "months"]
+            : [Math.round(a / (86400 * 365)), Math.round(a / (86400 * 365)) === 1 ? "year" : "years"];
+  return s < 0 ? `${v} ${u} ago` : `in ${v} ${u}`;
+}
+
+/** Relative time with the absolute date/time beside it (and in the tooltip). */
+export function At({ iso }: { iso?: string | null }) {
+  if (!iso) return <span className="muted">—</span>;
+  const abs = when(iso);
+  return (
+    <time className="at" dateTime={iso} title={abs}>
+      <span>{relTime(iso)}</span>
+      <small className="muted">{abs}</small>
+    </time>
+  );
+}
+
+type Tone = "green" | "red" | "amber" | "blue" | "";
+const TONES: [Tone, string[]][] = [
+  [
+    "green",
+    [
+      "ACTIVE",
+      "OPERATIONAL",
+      "SUCCESS",
+      "SUCCEEDED",
+      "OK",
+      "HEALTHY",
+      "VERIFIED",
+      "RESOLVED",
+      "CLOSED",
+      "PAID",
+      "LIVE",
+      "ON",
+      "ENABLED",
+    ],
+  ],
+  [
+    "red",
+    [
+      "FAILED",
+      "FAILURE",
+      "DOWN",
+      "ERROR",
+      "REJECTED",
+      "TERMINATED",
+      "CANCELLED",
+      "CANCELED",
+      "UNHEALTHY",
+      "SUSPENDED",
+      "SEV1",
+      "SEV2",
+      "URGENT",
+      "HIGH",
+      "CRITICAL",
+      "PAST_DUE",
+      "REFUNDED",
+      "DISPUTED",
+    ],
+  ],
+  [
+    "amber",
+    [
+      "OPEN",
+      "PENDING",
+      "WAITING",
+      "WAITING_ON_USER",
+      "DEGRADED",
+      "RUNNING",
+      "QUEUED",
+      "IN_REVIEW",
+      "SEV3",
+      "WARNING",
+      "MEDIUM",
+      "PARTIALLY_REFUNDED",
+      "STALE",
+    ],
+  ],
+  ["blue", ["COMPLETED", "IN_PROGRESS", "INVESTIGATING", "MONITORING", "TRIALING", "NEW", "INFO", "LOW", "DRAFT"]],
+];
+/** One tone per status word across every screen. Unknown codes are neutral. */
+export const toneOf = (code?: string | null): Tone => {
+  const k = (code ?? "").toUpperCase().replace(/[\s-]+/g, "_");
+  return TONES.find(([, codes]) => codes.includes(k))?.[0] ?? "";
+};
+
+/** Status badge: consistent tone from `toneOf` (override with `tone`), plain-words label. */
+export function Badge({ status, tone, children }: { status?: string | null; tone?: Tone; children?: ReactNode }) {
+  return <span className={`pill ${tone ?? toneOf(status)}`.trim()}>{children ?? human(status)}</span>;
+}
+
 export const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 

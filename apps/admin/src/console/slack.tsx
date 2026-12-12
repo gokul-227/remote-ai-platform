@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { State, errText, useLoad, when } from "./kit";
+import { State, errText, useLoad, when, At } from "./kit";
 
 interface SlackIdentity {
   id: string;
@@ -79,8 +79,12 @@ export function SlackLink() {
             {linked.data.map((i) => (
               <tr key={i.id}>
                 <td>{i.slack_username || i.slack_user_id}</td>
-                <td>{when(i.created_at)}</td>
-                <td>{when(i.last_used_at)}</td>
+                <td className="time">
+                  <At iso={i.created_at} />
+                </td>
+                <td className="time">
+                  <At iso={i.last_used_at} />
+                </td>
                 <td>
                   <button className="btn" onClick={() => unlink(i.id)}>
                     Unlink
