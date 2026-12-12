@@ -214,3 +214,47 @@ async def test_member_can_leave_and_invitee_can_decline(client: AsyncClient):
         await client.delete(f"/api/v1/organisations/{org_id}/members/{member_id}", headers=person)
     ).status_code == 204
     assert (await client.get("/api/v1/companies/me", headers=person)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_team_log_records_work_done_for_the_organisation(client: AsyncClient):
+    """D-21: company page edits, job posts/closures and contract offers by team members."""
+    owner = await _signup(client, "work-owner@acme.example.com", "COMPANY")
+    recruiter = await _signup(client, "work-recruiter@acme.example.com")
+    freelancer = await _signup(client, "work-freelancer@elsewhere.example.com")
+    solo = await _signup(client, "work-solo@elsewhere.example.com")
+    org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
+    base = f"/api/v1/organisations/{org_id}"
+    invite = await client.post(f"{base}/members", json={"email": "work-recruiter@acme.example.com", "role": "recruiter"}, headers=owner)
+    await client.post(f"/api/v1/organisations/invitations/{invite.json()['id']}/accept", headers=recruiter)
+
+    job = await client.post("/api/v1/jobs", json=JOB, headers=recruiter)
+    assert job.status_code == 201, job.text
+    closed = await client.patch(f"/api/v1/jobs/{job.json()['id']}", json={"is_active": False}, headers=recruiter)
+    assert closed.status_code == 200, closed.text
+    # Editing a closed job again is not another closure.
+    await client.patch(f"/api/v1/jobs/{job.json()['id']}", json={"title": "Platform Lead"}, headers=recruiter)
+    assert (await client.put("/api/v1/companies/me", json={"tagline": "Remote first"}, headers=owner)).status_code == 200
+    worker_id = (await client.get("/api/v1/auth/me", headers=freelancer)).json()["id"]
+    offer = await client.post(
+        "/api/v1/contracts",
+        json={"worker_id": worker_id, "title": "Website rebuild", "scope_description": "Rebuild the site", "rate_amount": 500},
+        headers=recruiter,
+    )
+    assert offer.status_code == 201, offer.text
+    # A member without an organisation records nothing anywhere.
+    await client.post(
+        "/api/v1/contracts",
+        json={"worker_id": worker_id, "title": "Logo", "scope_description": "A logo", "rate_amount": 50},
+        headers=solo,
+    )
+
+    events = (await client.get(f"{base}/audit", headers=owner)).json()["events"]
+    work = [(e["action"], e["actor_name"], e["subject"]) for e in events if e["action"] not in (
+        "team.invited", "team.accepted")]
+    assert sorted(work) == sorted([
+        ("team.job_posted", "work-recruiter", "Platform Engineer"),
+        ("team.job_closed", "work-recruiter", "Platform Engineer"),
+        ("team.company_updated", "work-owner", None),
+        ("team.contract_offered", "work-recruiter", "Website rebuild"),
+    ])

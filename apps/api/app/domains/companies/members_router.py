@@ -30,6 +30,7 @@ from app.domains.billing.team import SEAT_STATUSES, require_seat, seat_status
 from app.domains.companies.access import role_in
 from app.domains.companies.models import MANAGING_ROLES, CompanyProfile, OrganisationMember
 from app.domains.companies.schemas import CompanyProfileResponse
+from app.domains.companies.team_log import WORK_ACTIONS
 from app.services.notifications.service import notify_user
 
 router = APIRouter(prefix="/organisations", tags=["Organisation Members"])
@@ -42,6 +43,7 @@ TEAM_ACTIONS = (
     "team.left",
     "team.accepted",
     "team.declined",
+    *WORK_ACTIONS,
 )
 
 
@@ -79,6 +81,8 @@ class TeamAuditOut(BaseModel):
     member_name: str
     previous_role: str | None = None
     role: str | None = None
+    # Work done for the organisation (D-21): the job or contract title; the company page has none.
+    subject: str | None = None
     created_at: datetime
 
 
@@ -149,6 +153,7 @@ async def team_audit(
                 member_name=(e.payload or {}).get("member_name", "Member"),
                 previous_role=(e.payload or {}).get("previous_role"),
                 role=(e.payload or {}).get("role"),
+                subject=(e.payload or {}).get("subject"),
                 created_at=e.created_at,
             )
             for e in rows

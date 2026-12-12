@@ -9,6 +9,8 @@ type Entry = {
   member_name: string;
   previous_role: string | null;
   role: string | null;
+  /** Job or contract title for work done for the organisation. */
+  subject?: string | null;
   created_at: string;
 };
 type AuditPage = { events: Entry[]; total: number; has_more: boolean };
@@ -20,7 +22,12 @@ const ACTIONS: Record<string, string> = {
   "team.left": "Left the team",
   "team.accepted": "Accepted invitation",
   "team.declined": "Declined invitation",
+  "team.company_updated": "Edited the company page",
+  "team.job_posted": "Posted a job",
+  "team.job_closed": "Closed a job",
+  "team.contract_offered": "Sent a contract offer",
 };
+const WORK = new Set(["team.company_updated", "team.job_posted", "team.job_closed", "team.contract_offered"]);
 const PAGE_SIZE = 25;
 
 /** Mounted only for company owners/admins; the endpoint also enforces that role. */
@@ -46,7 +53,8 @@ export function OrganisationAudit({ orgId }: { orgId: string }) {
       <div id={id} hidden={!open}>
         <h4 className="mt-3 font-semibold">Team activity</h4>
         <p className="mb-3 text-sm text-slate-500">
-          Invitations, role changes and removals. Only team owners and admins can see this history.
+          Invitations, role changes and removals, plus company page edits, jobs posted or closed and contract offers by
+          your team. Only team owners and admins can see this history.
         </p>
         {list.error ? (
           <div role="alert" className="text-sm">
@@ -65,7 +73,7 @@ export function OrganisationAudit({ orgId }: { orgId: string }) {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr>
-                    {["When", "Changed by", "Action", "Member", "Role"].map((s) => (
+                    {["When", "By", "Action", "Member or item", "Role"].map((s) => (
                       <th key={s} scope="col" className="border-b border-slate-200 p-2 font-semibold">
                         {s}
                       </th>
@@ -80,7 +88,9 @@ export function OrganisationAudit({ orgId }: { orgId: string }) {
                       </td>
                       <td className="border-b border-slate-100 p-2">{e.actor_name}</td>
                       <td className="border-b border-slate-100 p-2">{ACTIONS[e.action] || "Updated team"}</td>
-                      <td className="border-b border-slate-100 p-2">{e.member_name}</td>
+                      <td className="border-b border-slate-100 p-2">
+                        {WORK.has(e.action) ? e.subject || "—" : e.member_name}
+                      </td>
                       <td className="border-b border-slate-100 p-2">
                         {e.previous_role ? `${e.previous_role} → ${e.role}` : e.role || "—"}
                       </td>
