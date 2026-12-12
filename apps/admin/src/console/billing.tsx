@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, human, useLoad, useFilter, FilterBar, NoMatches } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, human, useLoad, useFilter, FilterBar, NoMatches, Badge } from "./kit";
 import { BarChart } from "./dashboard";
 
 interface Revenue {
@@ -131,6 +131,7 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
   const [status, setStatus] = useState("");
   const [dialog, setDialog] = useState<Action | null>(null);
   const list = useLoad<Purchase[]>(`/admin/billing/purchases?limit=100${status ? `&status=${status}` : ""}`);
+  const f = useFilter(list.data, (p) => `${p.plan_slug} ${p.user_id ?? ""} ${p.status} ${p.fulfilment_status}`);
   return (
     <Section title="Purchases">
       <div className="toolbar">
@@ -154,7 +155,17 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
         emptyHint="One-off payments and refunds appear here. Pick All to see every status."
         retry={list.reload}
       />
-      {!!list.data?.length && (
+      {list.data && list.data.length > 10 && (
+        <FilterBar
+          label="Filter purchases"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={list.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -169,7 +180,7 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((p) => (
+              {f.shown.map((p) => (
                 <tr key={p.id}>
                   <td>{p.created_at.slice(0, 10)}</td>
                   <td>{p.plan_slug}</td>
@@ -293,11 +304,7 @@ export function BillingSubscriptions() {
                     <code>{s.user_id}</code>
                   </td>
                   <td>
-                    <span
-                      className={`pill ${s.status === "active" ? "green" : s.status === "trialing" ? "blue" : s.status === "past_due" ? "amber" : ""}`}
-                    >
-                      {s.status}
-                    </span>
+                    <Badge status={s.status} />
                     {s.cancel_at_period_end ? <span className="muted"> (cancels at period end)</span> : ""}
                   </td>
                   <td>{s.current_period_end?.slice(0, 10) ?? "—"}</td>

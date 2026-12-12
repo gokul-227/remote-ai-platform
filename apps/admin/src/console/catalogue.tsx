@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, State, useLoad, when } from "./kit";
+import { Section, State, useLoad, when, At } from "./kit";
 
 /* Service catalogue and backup evidence. Read-only: statuses come from live
    probes and from runs the backup scripts report; nothing here is assumed. */
@@ -145,7 +145,9 @@ export function Backups() {
             <tbody>
               {q.data.runs.map((r) => (
                 <tr key={r.id}>
-                  <td>{when(r.finished_at)}</td>
+                  <td className="time">
+                    <At iso={r.finished_at} />
+                  </td>
                   <td>
                     {r.kind === "backup" ? "Backup" : "Restore check"} <span className="muted">{r.environment}</span>
                   </td>

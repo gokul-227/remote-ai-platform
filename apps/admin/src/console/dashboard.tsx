@@ -119,7 +119,7 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
                   : "All clean"
             }
             tone={k.imports_failed_24h == null ? undefined : k.imports_failed_24h ? "bad" : "good"}
-            accent={k.imports_failed_24h ? "red" : "teal"}
+            accent="teal"
             href="background"
           />
           <Kpi label="Revenue (30 days)" value={eur(k.revenue_30d_cents)} accent="green" href="revenue" />

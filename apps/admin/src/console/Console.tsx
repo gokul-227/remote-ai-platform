@@ -235,6 +235,47 @@ const SECTIONS: {
     ],
   },
 ];
+/** One line under each page title: what the screen is for. */
+export const DESCRIPTIONS: Record<string, string> = {
+  overview: "Key figures, open queues, service health and the live deploy in one place.",
+  users: "Find any member account, open its details and change access with a recorded reason.",
+  staff: "Who has staff access and which console roles they hold.",
+  companies: "Organisations registered on the platform and their members.",
+  verifications: "Identity checks waiting for a decision, plus past outcomes.",
+  reports: "Content members reported that still needs a moderation decision.",
+  decisions: "Every moderation decision taken, with who took it and why.",
+  restricted: "Accounts that are currently deactivated, and the option to restore them.",
+  jobs: "Imported and posted job listings; hide or restore a listing.",
+  sources: "Where jobs are imported from and how the latest runs went.",
+  background: "Scheduled jobs, workers and their latest heartbeats.",
+  contracts: "Freelance contracts between clients and professionals.",
+  portfolio: "Delivery projects across the platform, their status and owners.",
+  operations: "Workload and collaboration activity across the platform.",
+  revenue: "Paid features income over time, by product.",
+  purchases: "One-off purchases; issue a refund with a recorded reason.",
+  subscriptions: "Recurring plans and where each subscription stands.",
+  entitlements: "Paid features each account can use, with manual grants.",
+  prices: "The prices members see for each paid feature.",
+  tickets: "Open support requests, oldest service-level deadline first.",
+  mytickets: "Support requests assigned to you.",
+  resolved: "Support requests that have been resolved.",
+  ai: "AI calls and tokens used, and each plan's allowance.",
+  assistant: "Actions the in-app assistant proposed or carried out.",
+  flags: "Turn platform features on or off per environment.",
+  integrations: "Connected third-party services and whether each is configured.",
+  announcements: "Banners shown to members across the app.",
+  status: "Live health checks for every service the API depends on.",
+  deploy: "The running version and the health of each container.",
+  incidents: "Outages and degradations, their timeline and resolution.",
+  inventory: "Hosts, domains and services the platform runs on.",
+  catalogue: "Every service, who owns it and how it is monitored.",
+  backups: "Database backups and when the last one succeeded.",
+  usage: "Free-tier limits and how close the platform is to each one.",
+  google: "How the platform shows up in Google search.",
+  audit: "Every staff and system action, newest first.",
+  security: "Sign-ins, role changes and other security-relevant events.",
+};
+
 const ALL = SECTIONS.flatMap((s) =>
   s.groups.flatMap((g) => g.items.map(([k, l]) => ({ key: k, label: l, section: s.name, group: g.label }))),
 );
@@ -578,10 +619,12 @@ export default function Console() {
               <h1 className="page-title">
                 {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
               </h1>
-              <p className="muted">
-                {section.groups.flatMap((g) => g.items).length > 1 ? `${here.section} · ` : ""}
-                {section.blurb}
+              <p className="muted page-crumb">
+                {section.groups.flatMap((g) => g.items).length > 1
+                  ? `${here.section}${here.group ? ` · ${here.group}` : ""}`
+                  : section.blurb}
               </p>
+              <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
           </div>
           <div className="page" key={screen} data-screen={screen}>
