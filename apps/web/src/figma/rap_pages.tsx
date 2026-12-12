@@ -466,22 +466,32 @@ export function JobDetail() {
   const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
   const j = jq.data;
-  if (!id || jq.error)
+  const gone = !id || [404, 410].includes(statusOf(jq.error) ?? 0);
+  if (gone || (jq.error && !j))
     return (
       <Wrap>
         <Card c="rounded-xl p-10 text-center">
-          <h2>This job isn’t available</h2>
-          <p className="mt-2 text-slate-500">It may have been filled or removed.</p>
-          <Btn c="mt-4" onClick={() => nav("jobs")}>
-            Browse open roles
-          </Btn>
+          <h1 className="text-2xl font-bold">{gone ? "This job isn’t available" : "We couldn’t load this job"}</h1>
+          <p className="mt-2 text-slate-500">
+            {gone ? "It may have been filled or removed." : "Check your connection and try again."}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {!gone && (
+              <Btn v="outline" onClick={jq.reload}>
+                Try again
+              </Btn>
+            )}
+            <Btn onClick={() => nav("jobs")}>Browse open roles</Btn>
+          </div>
         </Card>
       </Wrap>
     );
   if (!j)
     return (
       <Wrap>
-        <Card c="rounded-xl p-10 text-center text-slate-500">Loading role…</Card>
+        <Card c="rounded-xl p-10 text-center text-slate-500">
+          <p role="status">Loading role…</p>
+        </Card>
       </Wrap>
     );
   const fj = toFigmaJob(j);
@@ -498,8 +508,12 @@ export function JobDetail() {
       ]
     : [];
   const toggleSave = async () => {
-    await (saved ? api.delete(`/saved-jobs/${j.id}`) : api.post(`/saved-jobs/${j.id}`));
-    savedQ.reload();
+    try {
+      await (saved ? api.delete(`/saved-jobs/${j.id}`) : api.post(`/saved-jobs/${j.id}`));
+      savedQ.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn’t update your saved jobs. Please try again."));
+    }
   };
   const startApply = () => {
     if (!user) {

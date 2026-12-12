@@ -1,0 +1,107 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const get = vi.fn();
+const del = vi.fn();
+vi.mock("@/lib/api", () => ({
+  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: (...a: unknown[]) => del(...a) },
+  extractErrorMessage: (_e: unknown, f: string) => f,
+}));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
+import { Applications, Recs, CoJobs, Candidates } from "./rap_home";
+import { TalentMatching } from "./rap_talent";
+
+const ok = (data: unknown) => Promise.resolve({ data, headers: {} });
+const fail = () => Promise.reject(new Error("network"));
+
+beforeEach(() => {
+  get.mockReset();
+  del.mockReset();
+});
+
+describe("Jobs section states", () => {
+  it("Recs shows an error with a working retry instead of an empty state", async () => {
+    let calls = 0;
+    get.mockImplementation((p: string) => (p === "/matching/recommendations" && calls++ === 0 ? fail() : ok([])));
+    render(<Recs />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Matches for you" })).toBeInTheDocument();
+    expect(await screen.findByText("We couldn’t load your matches")).toBeInTheDocument();
+    expect(screen.queryByText("No matches yet")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No matches yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update job preferences" })).toBeInTheDocument();
+  });
+
+  it("Recs offers to clear a filter that hides every match", async () => {
+    get.mockImplementation((p: string) =>
+      ok(
+        p === "/matching/recommendations"
+          ? [{ id: "m1", overall_score: 80, job: { id: "j1", title: "Role A", job_type: "contract" } }]
+          : [],
+      ),
+    );
+    render(<Recs />);
+    expect(await screen.findByText("Role A")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Full-time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show all matches" }));
+    expect(screen.getByText("Role A")).toBeInTheDocument();
+  });
+
+  it("Job tracker shows a load error rather than 'no applications'", async () => {
+    get.mockImplementation((p: string) => (p === "/applications/me" ? fail() : ok([])));
+    render(<Applications initial="Applied" />);
+    expect(await screen.findByText("We couldn’t load your applications")).toBeInTheDocument();
+    expect(screen.queryByText("Find your next opportunity")).not.toBeInTheDocument();
+  });
+
+  it("application details show a readable status, not the raw enum", async () => {
+    get.mockImplementation((p: string) =>
+      ok(
+        p === "/applications/me"
+          ? [{ application: { id: "a1", status: "REVIEWING", cover_note: "" }, job: { id: "j1", title: "Role" } }]
+          : [],
+      ),
+    );
+    render(<Applications initial="Applied" />);
+    fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+    const dlg = await screen.findByRole("dialog");
+    expect(dlg).toHaveTextContent("In review");
+    expect(dlg).not.toHaveTextContent("REVIEWING");
+  });
+
+  it("a failed saved-job removal is reported", async () => {
+    get.mockImplementation((p: string) => ok(p === "/saved-jobs" ? [{ id: "s1", title: "Saved role" }] : []));
+    del.mockRejectedValue(new Error("x"));
+    render(<Applications initial="Saved" />);
+    expect(await screen.findByText("Saved role")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("We couldn’t remove that job. Please try again.")).toBeInTheDocument();
+  });
+
+  it("Manage postings distinguishes a load error from no postings", async () => {
+    get.mockImplementation((p: string) => (p === "/jobs/company" ? fail() : ok([])));
+    render(<CoJobs />);
+    expect(await screen.findByText("We couldn’t load your job postings.")).toBeInTheDocument();
+    expect(screen.queryByText(/No job postings yet/)).not.toBeInTheDocument();
+  });
+
+  it("Applicants shows an empty state with one primary action", async () => {
+    get.mockImplementation(() => ok([]));
+    render(<Candidates />);
+    expect(await screen.findByText("No applicants yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Find professionals" })).toBeInTheDocument();
+  });
+
+  it("Talent matching never shows two 'Post a job' buttons", async () => {
+    get.mockImplementation(() => ok([]));
+    render(<TalentMatching />);
+    expect(await screen.findByText("Post a job to see matched talent")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Post a job" })).toHaveLength(1);
+  });
+
+  it("Talent matching reports a postings load error", async () => {
+    get.mockImplementation(() => fail());
+    render(<TalentMatching />);
+    expect(await screen.findByText("We couldn’t load your job postings.")).toBeInTheDocument();
+    expect(screen.queryByText("Post a job to see matched talent")).not.toBeInTheDocument();
+  });
+});
