@@ -842,7 +842,15 @@ export function Profile() {
   };
   const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
   const suggest = (people.data ?? [])
-    .filter((e: any) => e.user_id !== user?.id && !known.has(e.user_id) && displayName(e) !== UNNAMED)
+    // Never suggest yourself: compare with your own profile too (the sign-in id can differ from the app id).
+    .filter(
+      (e: any) =>
+        e.user_id !== user?.id &&
+        e.id !== q.data?.id &&
+        e.user_id !== q.data?.user_id &&
+        !known.has(e.user_id) &&
+        displayName(e) !== UNNAMED,
+    )
     .slice(0, 5);
   const openPerson = (id: string) => {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);

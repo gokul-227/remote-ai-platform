@@ -5,7 +5,8 @@
  * consistent loading / error states with a primary action.
  */
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
-import { Btn, Ic, cx } from "./rap_kit";
+import { cx } from "./rap_kit";
+import { ErrorState as KitError, LoadingState as KitLoading } from "./States";
 
 export function SectionTabs({
   items,
@@ -57,28 +58,11 @@ export function SectionTabs({
   );
 }
 
-/** Polite loading placeholder that screen readers announce once. */
+/** Loading and error states: the shared set in States.tsx. */
 export function LoadingState({ label }: { label: string }) {
-  return (
-    <div className="rap-ws-state" role="status" aria-live="polite">
-      <span className="rap-ws-spinner" aria-hidden="true" />
-      <span>{label}</span>
-    </div>
-  );
+  return <KitLoading text={label} />;
 }
-
 /** Error state with a retry action; never shows raw server text. */
 export function ErrorState({ title, onRetry }: { title: string; onRetry: () => void }) {
-  return (
-    <div className="rap-ws-state rap-ws-error" role="alert">
-      <Ic n="flag" s={20} />
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm text-slate-500">Check your connection and try again.</p>
-      </div>
-      <Btn v="outline" sm onClick={onRetry}>
-        Try again
-      </Btn>
-    </div>
-  );
+  return <KitError title={title} onRetry={onRetry} />;
 }

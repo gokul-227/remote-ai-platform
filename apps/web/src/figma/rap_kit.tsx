@@ -167,18 +167,20 @@ export function Btn({
   disabled?: boolean;
   c?: string;
 }) {
-  const base = "inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors";
+  // Facebook-calibrated buttons (reference-ui-spec §3): 8px radius, 36px (32px compact), 15/600.
+  const base =
+    "inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-[background-color,box-shadow,opacity] duration-150";
   const vs: Record<string, string> = {
     primary: "bg-brand text-white hover:bg-brand-hover",
-    outline: "border border-brand text-link hover:bg-brand-soft hover:shadow-[inset_0_0_0_1px_var(--rap-primary)]",
+    outline: "bg-brand-soft text-link hover:brightness-95",
     ghost: "text-slate-600 hover:bg-slate-100",
-    gray: "bg-slate-100 text-slate-800 hover:bg-slate-200",
+    gray: "bg-[var(--rap-surface-3)] text-[var(--rap-text)] hover:bg-[var(--rap-surface-pressed)]",
     soft: "bg-brand-soft text-link hover:brightness-95",
     dark: "bg-[var(--rap-text)] text-[var(--rap-surface)] hover:opacity-90",
     green: "bg-[var(--rap-success-fill)] text-white hover:opacity-90",
     greenOutline: "border border-success text-success hover:bg-success-soft",
     danger: "bg-[var(--rap-danger-fill)] text-white hover:opacity-90",
-    line: "border border-slate-300 text-slate-700 hover:bg-slate-50",
+    line: "bg-[var(--rap-surface-3)] text-[var(--rap-text)] hover:bg-[var(--rap-surface-pressed)]",
   };
   return (
     <button
@@ -188,7 +190,7 @@ export function Btn({
       className={cx(
         base,
         vs[v],
-        sm ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-[15px]",
+        sm ? "h-8 px-3 text-[13px]" : "h-9 px-4 text-[15px]",
         full && "w-full",
         "disabled:opacity-50 disabled:cursor-not-allowed",
         c,
@@ -247,7 +249,7 @@ export function Notice({ text, onDismiss }: { text: string; onDismiss: () => voi
 /** Horizontally scrollable table area that keyboard users can reach and screen readers can name. */
 export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+    <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
       {children}
     </div>
   );
