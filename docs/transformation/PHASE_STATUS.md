@@ -27,13 +27,14 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
 already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
 
-**Branches.** `transformation/end-to-end` = what is on `prod` (`34b8611`, deployed 2026-12-13).
+**Branches.** `transformation/end-to-end` = what is on `prod` (`132e442`, deployed 2026-12-13).
 `transformation/next` (worktree `../rap-next`) = work after that: five-plan billing (D-20, migration
 098), team activity log (D-21), "Payment records" (D-22). It needs the release gate (with `E2E=1`) and a
 deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
-1. Release gate + deploy `transformation/next` (Feed, Home hiring tile, Settings, Messages since 34b8611).
+1. A-13 (in progress): `/auth/me` says whether a professional profile exists, so the web stops calling
+   `/engineers/me` and `/matching/*` just to receive an expected 404.
 2. A-05 second pass done for Home/Feed/Notifications/Messages/Account (2026-12-13). Remaining pages in
    the ledger `docs/product-audit/PAGE_REDESIGN_PROGRESS.md` are refined as they are touched.
 3. A-15: explicit response schemas for the remaining untyped endpoints (applications and network done).
