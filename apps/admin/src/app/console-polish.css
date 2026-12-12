@@ -173,3 +173,41 @@ tbody tr:focus-within td {
     animation: none;
   }
 }
+
+/* ---- Foundation refinements shared with the member app (reference-ui-spec §3) ---- */
+/* Facebook-calibrated buttons: 8px radius, 36px (32px compact), 15/600. */
+.btn {
+  border-radius: 8px;
+  font-size: 15px;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    filter 0.15s ease;
+}
+.btn:not(.primary):not(.danger) {
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.btn:not(.primary):not(.danger):hover {
+  background: var(--rap-surface-pressed);
+  filter: none;
+}
+/* Native selects follow the theme. */
+select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: var(--rap-chevron, none);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+}
+html {
+  scrollbar-gutter: stable;
+}
+:root {
+  --rap-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] {
+  --rap-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b0b3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}

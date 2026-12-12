@@ -1,18 +1,9 @@
 import type { ReactNode } from "react";
-import { Btn, Ic } from "./rap_kit";
+import { EmptyState as KitEmpty, ErrorState as KitError, LoadingState as KitLoading } from "./States";
 
-/* Shared loading / error / empty states for the Network and Messages screens,
-   so every list reads the same way: a live status line while loading, an
-   alert with a retry when a request fails, and an empty state that always
-   offers the next step. */
-
+/* Network and Messages states: thin adapters over the one shared set in States.tsx. */
 export function LoadingState({ text = "Loading…", c = "" }: { text?: string; c?: string }) {
-  return (
-    <div role="status" aria-live="polite" className={`rap-state rap-state-loading ${c}`}>
-      <span className="rap-state-spinner" aria-hidden="true" />
-      <span>{text}</span>
-    </div>
-  );
+  return <KitLoading text={text} c={c} />;
 }
 
 export function ErrorState({
@@ -24,17 +15,7 @@ export function ErrorState({
   retry?: () => void;
   c?: string;
 }) {
-  return (
-    <div role="alert" className={`rap-state rap-state-error ${c}`}>
-      <Ic n="flag" s={20} />
-      <span className="flex-1">{text}</span>
-      {retry && (
-        <Btn v="line" sm onClick={retry}>
-          Try again
-        </Btn>
-      )}
-    </div>
-  );
+  return <KitError title={text} help={null} onRetry={retry} c={c} />;
 }
 
 export function EmptyState({
@@ -50,12 +31,5 @@ export function EmptyState({
   action?: ReactNode;
   c?: string;
 }) {
-  return (
-    <div className={`v2-empty rap-state-empty ${c}`}>
-      <Ic n={icon} s={32} c="mx-auto text-slate-400" />
-      <h2>{title}</h2>
-      {text && <p>{text}</p>}
-      {action && <div className="rap-state-action">{action}</div>}
-    </div>
-  );
+  return <KitEmpty icon={icon} title={title} text={text} action={action} c={c} />;
 }

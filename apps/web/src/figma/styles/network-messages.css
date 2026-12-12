@@ -72,8 +72,11 @@
   outline: 2px solid var(--rap-primary);
   outline-offset: -2px;
 }
+/* Selected row: Facebook-style soft-blue fill with AA text in both themes. */
 .rap-network-manage-row[aria-current="page"] {
-  color: var(--rap-primary);
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+  border-radius: var(--rap-radius-sm);
   font-weight: 600;
 }
 .rap-msgr-switch {

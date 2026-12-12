@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
@@ -61,26 +62,12 @@ function Empty({
 
 /** Load failure with a retry: the one error state used across the Jobs screens. */
 export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
-  return (
-    <Card c="rap-jx-state p-8 text-center">
-      <div role="alert">
-        <h2>We couldn’t load {what}</h2>
-        <p className="my-3 text-slate-500">Check your connection and try again.</p>
-      </div>
-      <Btn v="outline" icon="repost" onClick={onRetry}>
-        Try again
-      </Btn>
-    </Card>
-  );
+  return <ErrorState title={`We couldn’t load ${what}`} onRetry={onRetry} />;
 }
 
-/** Loading line announced to screen readers. */
+/** Loading state announced to screen readers. */
 function Loading({ text }: { text: string }) {
-  return (
-    <p role="status" className="rap-jx-loading text-slate-500">
-      {text}
-    </p>
-  );
+  return <LoadingState text={text} />;
 }
 
 function Page({ title, sub, act, children, w }: { title: string; sub?: string; act?: any; children: any; w?: string }) {

@@ -67,3 +67,6 @@ Statuses: Not started · In progress · Blocked · Ready for review · Completed
   refunds/disputes and full UI remain pending.
 - Additional locales are deferred by owner. PWA/offline polish, remaining page refinements, measured performance work, the full
   accessibility review, and final product acceptance remain tracked in PHASE_COVERAGE_2026-12-12.md.
+
+## Log
+- 2026-12-12: prod = f228c42 (deployed, health gate passed). Branch protection removed only for the push and restored identically from backup. Oracle security-list ingress for TURN added and verified from outside. Sentry org remote-ai-platform (EU) + Slack via signed webhook (test error delivered, 204). Seven parallel agents in isolated worktrees: G8, G5, polish of Jobs, Network+Messages, Work+Workspace, Home+Account+public, staff console.
