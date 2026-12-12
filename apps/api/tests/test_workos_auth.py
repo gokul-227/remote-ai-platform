@@ -577,3 +577,14 @@ def test_production_validation_of_switches(monkeypatch):
         settings.validate_production_settings()
     assert "AUTH_ACCEPT_SUPABASE=false" in str(err.value)
     assert "AUTH_PRIMARY_PROVIDER=workos" in str(err.value)
+
+
+def test_passkey_is_opt_in_only(monkeypatch):
+    from app.core.config import settings
+    from app.domains.auth import workos_client
+
+    monkeypatch.setattr(settings, "WORKOS_OAUTH_PROVIDERS", "*")
+    assert "passkey" not in workos_client.enabled_providers()
+    monkeypatch.setattr(settings, "WORKOS_OAUTH_PROVIDERS", "google,passkey")
+    assert workos_client.enabled_providers() == ["google", "passkey"]
+    assert workos_client.OAUTH_PROVIDERS["passkey"] == "authkit"

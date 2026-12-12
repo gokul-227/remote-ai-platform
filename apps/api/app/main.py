@@ -31,10 +31,13 @@ from app.domains.admin.moderation_router import router as moderation_router
 from app.domains.admin.operations_router import router as admin_operations_router
 from app.domains.admin.portfolio_router import router as admin_portfolio_router
 from app.domains.admin.router import router as admin_router
+from app.domains.admin.sentry_webhook import router as sentry_webhook_router
 from app.domains.admin.staff_router import router as admin_staff_router
 from app.domains.analytics.router import router as analytics_router
+from app.domains.analytics.views import router as member_analytics_router
 from app.domains.applications.router import router as applications_router
 from app.domains.assistant.router import router as assistant_router
+from app.domains.auth.mfa import router as mfa_router
 
 # Domain routers — imported as they are implemented
 from app.domains.auth.router import router as auth_router
@@ -369,6 +372,9 @@ def create_app() -> FastAPI:
     app.include_router(groups_router, prefix=prefix)
     app.include_router(quality_router, prefix=prefix)
     app.include_router(analytics_router, prefix=prefix)
+    app.include_router(member_analytics_router, prefix=prefix)
+    app.include_router(mfa_router, prefix=prefix)
+    app.include_router(sentry_webhook_router, prefix=prefix)
     app.include_router(browser_router, prefix=prefix)
     app.include_router(browser_library_router, prefix=prefix)
     app.include_router(admin_operations_router, prefix=prefix)

@@ -148,3 +148,29 @@ export async function completeOAuth(search: string): Promise<Tokens | null> {
   }
   return call<Tokens>("/callback", { code, code_verifier: saved.verifier });
 }
+
+/** Whether this environment offers "Sign in with a passkey" (WorkOS hosted AuthKit page). */
+export async function passkeyEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch(`${BASE}/config`);
+    if (!res.ok) return false;
+    const cfg = (await res.json()) as { oauth_providers?: string[] };
+    return (cfg.oauth_providers ?? []).includes("passkey");
+  } catch {
+    return false;
+  }
+}
+
+/** Start a passkey sign-in on WorkOS's hosted page; it returns through /auth/callback like OAuth. */
+export async function startPasskey(redirectUri: string): Promise<string> {
+  const state = randomString(24);
+  const verifier = randomString(48);
+  sessionStorage.setItem(OAUTH_STATE_KEY, JSON.stringify({ state, verifier }));
+  const { url } = await call<{ url: string }>("/authorize", {
+    provider: "passkey",
+    redirect_uri: redirectUri,
+    state,
+    code_challenge: await challengeFor(verifier),
+  });
+  return url;
+}

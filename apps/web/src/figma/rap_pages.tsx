@@ -1,4 +1,6 @@
 import { SeatsNote } from "./rap_billing_extras";
+import { TwoStepCard } from "./TwoStep";
+import { useTrackView } from "./Analytics";
 import { JobSource } from "@/components/JobSource";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -58,6 +60,7 @@ export function EngineerDetail() {
     () => new URLSearchParams(window.location.search).get("id") || sessionStorage.getItem("rap-person-id") || "",
   );
   const q = useApi<any>(id ? `/engineers/${id}` : null);
+  useTrackView("profile", id);
   const p0 = q.data;
   const reviews = useApi<any[]>(p0?.user_id ? `/trust/reviews/${p0.user_id}` : null);
   const trust = useApi<any>(p0?.user_id ? `/trust/scores/${p0.user_id}` : null);
@@ -439,6 +442,7 @@ export function JobDetail() {
     () => new URLSearchParams(window.location.search).get("id") || localStorage.getItem("rap-selected-job") || "",
   );
   const jq = useApi<any>(id ? `/jobs/${id}` : null);
+  useTrackView("job", id);
   const mq = useApi<any>(eng && id ? `/matching/jobs/${id}` : null);
   const savedQ = useApi<any[]>(eng ? "/saved-jobs" : null, { limit: 100 });
   const appsQ = useApi<any[]>(eng ? "/applications/me" : null, { limit: 100 });
@@ -1526,6 +1530,9 @@ export function Security() {
             })}
           </Card>
         </div>
+        <div hidden={!!find && !"two-step sign-in 2fa mfa authenticator code".includes(find.toLowerCase())}>
+          <TwoStepCard />
+        </div>
         <div hidden={!!find && !"where you are signed in sessions device logout".includes(find.toLowerCase())}>
           <Card p="p-4">
             <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
@@ -1617,11 +1624,24 @@ export function Search() {
   const d = r.data || { jobs: [], engineers: [], companies: [], projects: [], documents: [], channels: [] };
   const show = (x: string) => t === "All" || t === x;
   const mine: [string, string, { id: string; title: string; subtitle?: string | null; route: string }[]][] = [
+    ["Posts", "Post", d.posts || []],
+    ["Communities", "Community", d.groups || []],
+    ["Events", "Event", d.events || []],
     ["Projects", "Project", d.projects || []],
     ["Documents", "Document", d.documents || []],
+    ["Files", "File", d.files || []],
     ["Channels", "Channel", d.channels || []],
   ];
-  const tabs = ["All", "People", "Jobs", "Companies", ...(d.signed_in ? ["Projects", "Documents", "Channels"] : [])];
+  const tabs = [
+    "All",
+    "People",
+    "Jobs",
+    "Companies",
+    "Posts",
+    "Communities",
+    "Events",
+    ...(d.signed_in ? ["Projects", "Documents", "Files", "Channels"] : []),
+  ];
   type Hit = { key: string; name: string; sub?: string | null; logo?: "av" | "lg"; kind: string; open: () => void };
   const groups: [string, Hit[]][] = [
     [
@@ -1665,7 +1685,9 @@ export function Search() {
             name: h.title,
             sub: h.subtitle,
             kind,
-            open: () => goRoute(h.route.replace(/^#/, "")),
+            // "#route" opens a screen in the app; "/path" is a public page (e.g. a post).
+            open: () =>
+              h.route.startsWith("/") ? window.location.assign(h.route) : goRoute(h.route.replace(/^#/, "")),
           })),
         ] as [string, Hit[]],
     ),

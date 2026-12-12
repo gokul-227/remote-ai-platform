@@ -93,6 +93,12 @@ api.interceptors.response.use(
     // anonymous visitor's 401 must never bounce them to sign-in. Sign-out
     // calls must not try to revive the session they are ending.
     const hadSession = Boolean(config?.headers?.Authorization);
+    // Two-step sign-in: the session is valid but still needs a code. Never refresh or
+    // sign out for this; the shell asks for the code (figma/TwoStep.tsx).
+    if (error.response?.status === 401 && error.response?.data?.detail === "mfa_required") {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("rap:mfa"));
+      return Promise.reject(error);
+    }
     if (
       error.response?.status === 401 &&
       config &&

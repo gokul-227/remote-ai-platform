@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { AssistantDock } from "./rap_collab";
+import { TwoStepPrompt } from "./TwoStep";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
@@ -315,6 +316,17 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  // Live suggestions: the query settles for 250 ms before the API is asked.
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(q.trim()), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const live = useApi<Record<string, any>>(searchOpen && settled.length > 1 ? "/search" : null, {
+    q: settled,
+    limit: 3,
+  });
+  const liveHits = topHits(live.data);
   // Appearance: light, dark or follow the device (default).
   const [theme, setTheme] = useTheme();
   useEffect(() => {
@@ -452,6 +464,22 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             />
             {searchOpen && q.trim().length > 1 && (
               <div className="rap-search-drop" aria-label="Search suggestions">
+                {liveHits.map((h) => (
+                  <button
+                    key={`${h.kind}:${h.key}`}
+                    type="button"
+                    className="rap-search-hit"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      if (h.route.startsWith("/")) window.location.assign(h.route);
+                      else go(h.route.replace(/^#/, ""));
+                    }}
+                  >
+                    <Ic n={h.icon} s={18} />
+                    <span className="min-w-0 flex-1 truncate">{h.title}</span>
+                    <span className="rap-search-hit-kind">{h.kind}</span>
+                  </button>
+                ))}
                 {(
                   [
                     ["All", "search", `See all results for “${q.trim()}”`],
@@ -608,6 +636,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         </footer>
       </aside>
       {user && r !== "assistant" && <AssistantDock go={go} />}
+      {user && <TwoStepPrompt />}
       <main className={cx("rap-main", r === "feed" && "rap-main-feed")}>
         <div className="rap-content" key={r}>
           {user && needsName(user) && r !== "settings" && (
@@ -907,4 +936,48 @@ function ProfileCard({ go, name }: { go: (route: string) => void; name: string }
       </section>
     </div>
   );
+}
+
+type LiveHit = { key: string; title: string; kind: string; icon: string; route: string };
+/** The best few hits across result types, in the order people usually look for them. */
+export function topHits(d: Record<string, any> | undefined, max = 6): LiveHit[] {
+  if (!d) return [];
+  const id = (x: any) => encodeURIComponent(String(x.id));
+  const out: LiveHit[] = [
+    ...(d.engineers ?? []).map((p: any) => ({
+      key: String(p.id),
+      title: displayName(p),
+      kind: "Person",
+      icon: "user",
+      route: `#engineer/${id(p)}`,
+    })),
+    ...(d.jobs ?? []).map((j: any) => ({
+      key: String(j.id),
+      title: j.title,
+      kind: "Job",
+      icon: "briefcase",
+      route: `#jobdetail/${id(j)}`,
+    })),
+    ...(d.companies ?? []).map((c: any) => ({
+      key: String(c.id),
+      title: c.name,
+      kind: "Company",
+      icon: "building",
+      route: `#company/${id(c)}`,
+    })),
+    ...(
+      [
+        ["groups", "Community", "globe"],
+        ["documents", "Document", "file"],
+        ["projects", "Project", "board"],
+        ["files", "File", "inbox"],
+        ["events", "Event", "calendar"],
+        ["posts", "Post", "list"],
+        ["channels", "Channel", "chat"],
+      ] as const
+    ).flatMap(([group, kind, icon]) =>
+      (d[group] ?? []).map((h: any) => ({ key: String(h.id), title: h.title, kind, icon, route: h.route })),
+    ),
+  ];
+  return out.slice(0, max);
 }
