@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./brand-tokens.css";
 @import "./styles/network-messages.css";
+@import "./styles/jobs.css";
 
 /* ------------------------------------------------------------------------
  * Design tokens. Values live in tools/brand/tokens.json ("theme": light/dark)

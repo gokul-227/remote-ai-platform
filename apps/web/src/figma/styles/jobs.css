@@ -1,0 +1,42 @@
+/* Jobs section refinement: shared states and rhythm for the job seeker and hiring screens. */
+.rap-jx-page .rap-page-head {
+  margin-bottom: var(--rap-space-4);
+}
+.rap-jx-page .rap-page-head h1 {
+  overflow-wrap: anywhere;
+}
+.rap-jx-page .rap-page-head > div:last-child:not(:first-child) {
+  flex-wrap: wrap;
+}
+.rap-jx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.rap-jx-state h2 {
+  font-size: var(--rap-font-size-heading-sm);
+  font-weight: 700;
+  color: var(--rap-text);
+}
+.rap-jx-state p {
+  max-width: 46ch;
+  margin-inline: auto;
+}
+.rap-jx-loading {
+  margin-top: var(--rap-space-3);
+  font-size: var(--rap-font-size-body-sm);
+}
+@media (max-width: 640px) {
+  .rap-jx-page .rap-page-head {
+    padding: var(--rap-space-3) var(--rap-space-4);
+  }
+  .rap-jx-page .rap-page-head h1 {
+    font-size: var(--rap-font-size-heading-md);
+  }
+  .rap-jx-page .rap-page-head > div:last-child:not(:first-child) {
+    width: 100%;
+  }
+  .rap-jx-state {
+    padding: var(--rap-space-6) var(--rap-space-4);
+  }
+}
