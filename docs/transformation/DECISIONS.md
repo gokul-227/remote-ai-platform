@@ -17,7 +17,11 @@ integration branch) are carried forward here so they are not asked again.
 | D-07 | MFA (G7) is optional authenticator app + backup codes, with passkeys through hosted AuthKit. | Tracker |
 | D-08 | English only for now; more locales deferred. | Tracker |
 | D-09 | Admin hostname is `admin.remoteaiplatform.com`. | Tracker (ISS-09) |
-| D-10 | Owner reviews the integration branch locally and approves before any deploy. | Handoff |
+| D-10 | ~~Owner reviews the integration branch locally and approves before any deploy.~~ Superseded 2026-12-12: Claude may deploy tested work as it lands and restores branch protection at the end. | Handoff; owner 2026-12-12 |
+| D-11 | Core identity: "find work, win it, deliver it" in one account. No current feature is removed; enhancements and additions are allowed. | Owner 2026-12-12 |
+| D-12 | Two-sided product: professionals in any field (not only tech) and freelancers on one side; companies and clients hiring them on the other. Jobs are remote, hybrid and onsite. | Owner 2026-12-12 |
+| D-13 | Push every piece of work to GitHub as it is done; nothing stays only on the Mac. | Owner 2026-12-12 |
+| D-14 | Secret clean-up and rotation of the shell-exported credentials found on the Mac happens at the end of the programme, together with restoring branch protection. | Owner 2026-12-12 |
 
 ## Transformation decisions (this programme)
 
