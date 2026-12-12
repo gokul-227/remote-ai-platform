@@ -32,6 +32,8 @@ Statuses: Not started · In progress · Blocked · Ready for review · Completed
 - G5 is Stripe Standard/direct charges with default 0% platform fee. Keep the existing money-movement
   gate off until the complete lifecycle, provider eligibility and liability settings are verified.
 - G7 is optional authenticator-app MFA with backup codes and a passkey entry through hosted AuthKit.
+- G4: English only for now (owner decision 2026-12-12); additional locales are deliberately deferred.
+- Owner authorizes inspecting/configuring Stripe free options to verify Standard Connect eligibility.
 
 ## Current integration evidence (2026-12-12)
 
@@ -63,5 +65,5 @@ Statuses: Not started · In progress · Blocked · Ready for review · Completed
 - Stripe Standard OAuth eligibility and pricing/liability settings must be confirmed before live onboarding;
   the tested adapter remains unwired. Onboarding persistence, webhook idempotency, ledger reconciliation,
   refunds/disputes and full UI remain pending.
-- Localisation, PWA/offline polish, remaining page refinements, measured performance work, the full
+- Additional locales are deferred by owner. PWA/offline polish, remaining page refinements, measured performance work, the full
   accessibility review, and final product acceptance remain tracked in PHASE_COVERAGE_2026-12-12.md.
