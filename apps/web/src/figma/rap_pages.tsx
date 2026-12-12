@@ -1,4 +1,6 @@
 import { SeatsNote } from "./rap_billing_extras";
+import { catalog } from "./rap_shell";
+import { TEMPLATES, type TemplateKind } from "./workspace_templates";
 import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
@@ -893,7 +895,26 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString();
 };
 
-/* Microsoft 365-style start: quick-create tiles, recent files, files shared with you. */
+/** One line per Workspace tool for the launcher. A test fails if a tool in the navigation
+ * catalog has no description, so the hub always shows every tool the sidebar offers. */
+export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
+  projects: "Kanban boards for projects and tasks",
+  backlog: "Plan sprints and prioritise work",
+  timeline: "Milestones and dates on a timeline",
+  docs: "Write and edit documents together",
+  sheets: "Spreadsheets with formulas and charts",
+  slides: "Build and present slide decks",
+  files: "Upload, organise and share files",
+  repos: "Connect GitHub repositories",
+  quality: "Review code and track quality",
+  browser: "Open saved sites inside the workspace",
+};
+export const workspaceTools = () =>
+  catalog.Workspace.groups
+    .map((g) => ({ label: g.label, items: g.items.filter(([route]) => route !== "workspace") }))
+    .filter((g) => g.items.length);
+
+/* Microsoft 365-style start: quick-create tiles, templates, every tool, recent and shared files. */
 function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
   const { user } = useAuth();
   const docsQ = useApi<WsDoc[]>(user ? "/documents" : null);
@@ -906,11 +927,12 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
     }
     nav(`${kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs"}/${encodeURIComponent(id)}`);
   };
-  const create = async (kind: "DOC" | "SHEET" | "SLIDES") => {
+  const create = async (kind: TemplateKind, title?: string, content?: Record<string, unknown>) => {
     try {
       const r = await api.post<WsDoc>("/documents", {
         kind,
-        title: `Untitled ${WS_KIND[kind][0].toLowerCase()}`,
+        title: title ?? `Untitled ${WS_KIND[kind][0].toLowerCase()}`,
+        ...(content ? { content } : {}),
       });
       openDoc(r.data.id, kind);
     } catch (e) {
@@ -977,7 +999,62 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
           </button>
         ))}
       </section>
-      {table(docs.slice(0, 8), "Recent", "Files you create or open appear here.")}
+      <section aria-labelledby="ws-templates" className="mb-4">
+        <h2 id="ws-templates" className="mb-2 text-[17px] font-bold">
+          Start from a template
+        </h2>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {TEMPLATES.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => create(t.kind, t.title, t.content)}
+                className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3 text-left hover:bg-slate-50"
+              >
+                <span className={cx("rap-ws-ficon", WS_KIND[t.kind][2])} aria-hidden>
+                  <Ic n={WS_KIND[t.kind][1]} s={16} />
+                </span>
+                <span className="min-w-0">
+                  <b className="block text-sm">{t.title}</b>
+                  <span className="block text-xs text-slate-500">
+                    {WS_KIND[t.kind][0]} · {t.blurb}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="ws-tools" className="mb-4">
+        <h2 id="ws-tools" className="mb-2 text-[17px] font-bold">
+          All tools
+        </h2>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {workspaceTools().map((g) => (
+            <Card key={g.label} c="rounded-xl" p="p-4">
+              <h3 className="mb-2 text-sm font-semibold text-slate-500">{g.label}</h3>
+              <ul className="space-y-1">
+                {g.items.map(([route, label, icon]) => (
+                  <li key={route}>
+                    <button
+                      type="button"
+                      onClick={() => nav(route)}
+                      className="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-slate-50"
+                    >
+                      <Ic n={icon} s={18} c="mt-0.5 text-link" />
+                      <span className="min-w-0">
+                        <b className="block text-sm">{label}</b>
+                        <span className="block text-xs text-slate-500">{WORKSPACE_TOOL_BLURBS[route]}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      </section>
+      {table(docs.slice(0, 8), "Recent", "Files you create or open appear here. Start from a template above.")}
       {table(
         docs.filter((d) => d.owner_id !== user?.id).slice(0, 8),
         "Shared with you",
@@ -1819,7 +1896,9 @@ export function Search() {
         )}
         {r.data && groups.some(([, hits]) => hits.length) && !visibleGroups.length && (
           <Card c="rounded-xl">
-            <p className="text-slate-500">No {t.toLowerCase()} match “{q0}”.</p>
+            <p className="text-slate-500">
+              No {t.toLowerCase()} match “{q0}”.
+            </p>
           </Card>
         )}
       </div>
