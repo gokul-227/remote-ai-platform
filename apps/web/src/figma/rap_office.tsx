@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ErrorState, LoadingState } from "./rap_workkit";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Av, Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
@@ -229,9 +230,9 @@ export function Office({ initial }: { initial?: Kind }) {
       </div>
       <Card p={false} c="overflow-x-auto">
         {!!list.error && !list.data ? (
-          <p className="p-4 text-sm text-red-600">Couldn’t load your files.</p>
+          <ErrorState title="Couldn’t load your files." onRetry={list.reload} />
         ) : list.loading && !list.data ? (
-          <p className="p-4 text-sm text-slate-500">Loading…</p>
+          <LoadingState label="Loading your files…" />
         ) : rows.length === 0 ? (
           <div className="v2-empty">
             <Ic n={KIND_ICON[initial ?? "DOC"]} s={28} c="mx-auto" />
