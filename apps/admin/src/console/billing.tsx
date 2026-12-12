@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, human, useLoad } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, human, useLoad, useFilter, FilterBar, NoMatches } from "./kit";
 import { BarChart } from "./dashboard";
 
 interface Revenue {
@@ -254,6 +254,7 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
 
 export function BillingSubscriptions() {
   const list = useLoad<Sub[]>("/admin/billing/subscriptions?limit=100");
+  const f = useFilter(list.data, (s) => `${s.user_id} ${s.status} ${s.stripe_subscription_id}`);
   return (
     <Section title="Subscriptions">
       <State
@@ -265,6 +266,16 @@ export function BillingSubscriptions() {
         retry={list.reload}
       />
       {!!list.data?.length && (
+        <FilterBar
+          label="Filter by member, status or Stripe id"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={list.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -276,7 +287,7 @@ export function BillingSubscriptions() {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((s) => (
+              {f.shown.map((s) => (
                 <tr key={s.id}>
                   <td>
                     <code>{s.user_id}</code>
@@ -407,7 +418,15 @@ export function BillingPrices({ writable }: { writable: boolean }) {
   const [dialog, setDialog] = useState<Action | null>(null);
   return (
     <Section title="Prices">
-      <State loading={list.loading && !list.data} error={list.error} retry={list.reload} />
+      <State
+        loading={list.loading && !list.data}
+        error={list.error}
+        empty={list.data?.length === 0}
+        retry={list.reload}
+        emptyIcon="layers"
+        emptyTitle="No prices configured"
+        emptyHint="Plans defined in the billing catalogue appear here with their price and availability."
+      />
       {!!list.data?.length && (
         <div className="card">
           <table>
