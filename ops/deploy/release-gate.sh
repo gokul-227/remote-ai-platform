@@ -37,8 +37,15 @@ step api-types     bash -c "cd '$API' && '$PY/mypy' app"
 # The resume upload test stores a real object, as CI's compose test service did.
 if ! curl -fsS --max-time 2 http://localhost:9000/minio/health/live >/dev/null 2>&1; then
   echo "starting local MinIO for the storage tests (docker compose, project rap-gate)"
-  docker compose -p rap-gate -f infra/docker/docker-compose.yml up -d --wait minio minio-init >/dev/null 2>&1 \
+  # Not --wait: the one-shot minio-init exits once the buckets exist, which --wait reports as failure.
+  docker compose -p rap-gate -f infra/docker/docker-compose.yml up -d minio minio-init >/dev/null 2>&1
+  for _ in $(seq 1 30); do
+    curl -fsS --max-time 2 http://localhost:9000/minio/health/live >/dev/null 2>&1 && break
+    sleep 2
+  done
+  curl -fsS --max-time 2 http://localhost:9000/minio/health/live >/dev/null 2>&1 \
     || echo "warning: MinIO did not start; storage tests will fail" >&2
+  echo "stop it afterwards with: docker compose -p rap-gate -f infra/docker/docker-compose.yml down -v"
 fi
 # CI enforced 80% backend coverage; keep the same floor.
 step api-tests     bash -c "cd '$API' && '$PY/pytest' -q -p no:cacheprovider --cov=app --cov-fail-under=80"
