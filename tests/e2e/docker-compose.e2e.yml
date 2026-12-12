@@ -31,6 +31,11 @@ services:
       AI_PROVIDER: auto
       GROQ_API_KEY: ""
       RATE_LIMIT_MAX_REQUESTS: "1000"
+      # As in production: several workers sharing the Redis job-list tier, so a job
+      # posted through one worker must show on every worker's next list.
+      WEB_CONCURRENCY: "2"
+      JOB_CACHE_REDIS_ENABLED: "true"
+      JOB_CACHE_REDIS_URL: redis://redis:6379/1
   web:
     container_name: rap-e2e-web
     build:
