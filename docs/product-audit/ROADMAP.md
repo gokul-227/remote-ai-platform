@@ -6,7 +6,7 @@ Nothing deploys automatically; production release happens only when the owner as
 | # | Unit | Scope | Gate |
 |---|---|---|---|
 | 0 | Phase 0 discovery (this) | docs/product-audit | Owner approval |
-| 1 | Phase 1 audit | Local stack walk of all 87 routes + 37 console screens (desktop/phone, light/dark), axe, endpoint authz review, perf (Lighthouse on public pages) → full issue register | Owner approval |
+| 1 | Phase 1 audit | Local stack walk of all 69 registered routes + auth/public pages + 37 console screens (desktop/phone, light/dark), axe, endpoint authz review, perf on public pages → full issue register | Implementation approved; raise actual blockers |
 | 2 | Phase 2 strategy | Gap analysis vs. reference-feature-inventory | Owner picks priorities |
 | 3 | Phase 3 design system | Token scale (colour, type, space, radius, elevation, breakpoints), kit upgrade (Btn/Field/Modal/Menu/Table/Empty/Skeleton/Toast), docs page. Visual direction mock first | Owner approves visual direction |
 | 4 | Phase 4 global shell | Top bar, section rail, mobile nav, search, create menu, notifications, assistant dock — same routes, same catalog | Regression E2E + screenshots |
