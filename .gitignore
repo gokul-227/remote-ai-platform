@@ -49,6 +49,7 @@ tsconfig.tsbuildinfo
 .pytest_cache/
 htmlcov/
 .coverage
+.coverage.*
 coverage.xml
 *.log
 celerybeat-schedule

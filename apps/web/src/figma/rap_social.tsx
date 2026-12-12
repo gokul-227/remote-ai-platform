@@ -1,4 +1,5 @@
 import { CompanyBranding } from "./rap_billing_extras";
+import { notificationGroup, notificationTarget } from "./notification_routes";
 import type { ReactNode } from "react";
 import { MessageCreditNote } from "./rap_billing_extras";
 import { PrivateGroupAccess } from "./PrivateGroupAccess";
@@ -1333,50 +1334,58 @@ export function Notifications() {
   /* Live: /notifications */ const q = useApi<any[]>("/notifications");
   const [filter, setFilter] = useState("All");
   const [read, setRead] = useState<Record<string, boolean>>({});
+  const [readAllError, setReadAllError] = useState(false);
   const rows = (q.data ?? []).map((n: any) => ({ ...n, read: n.is_read || read[n.id] }));
-  const routeOf = (k: string) =>
-    k === "message"
-      ? "messenger"
-      : k?.startsWith("connection")
-        ? "network"
-        : k?.startsWith("application")
-          ? "applications"
-          : k?.includes("contract")
-            ? "contracts"
-            : k?.includes("payment")
-              ? "earnings"
-              : "feed";
-  // Icon and inline action for kinds that open a specific screen (LinkedIn pattern).
-  const KIND: Record<string, [string, string]> = {
-    messenger: ["chat", "Reply"],
-    network: ["users", "View"],
-    applications: ["briefcase", "View application"],
-    contracts: ["file", "Open contract"],
-    earnings: ["wallet", "View payment"],
-    feed: ["bell", ""],
-  };
+  const visible = rows.filter((x: any) => filter === "All" || !x.read);
+  const groups: [string, any[]][] = [];
+  for (const x of visible) {
+    const g = notificationGroup(x.created_at);
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(x);
+    else groups.push([g, [x]]);
+  }
   const open = async (n: any) => {
     if (!n.read) {
       setRead((r) => ({ ...r, [n.id]: true }));
       api.patch(`/notifications/${n.id}/read`).catch(() => {});
     }
-    go(routeOf(n.kind));
+    go(notificationTarget(n.kind).route);
   };
   const readAll = async () => {
-    await api.patch("/notifications/read-all").catch(() => {});
-    setRead(Object.fromEntries(rows.map((n: any) => [n.id, true])));
+    setReadAllError(false);
+    try {
+      await api.patch("/notifications/read-all");
+      setRead(Object.fromEntries(rows.map((n: any) => [n.id, true])));
+    } catch {
+      setReadAllError(true);
+    }
   };
   return (
     <div className="mx-auto max-w-[760px] space-y-2">
       <div className="rap-panel rap-notif-head px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
-          {rows.some((n: any) => !n.read) && (
-            <button type="button" className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
-              Mark all as read
+          <div className="flex items-center gap-3">
+            {rows.some((n: any) => !n.read) && (
+              <button type="button" className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
+                Mark all as read
+              </button>
+            )}
+            <button
+              type="button"
+              className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
+              aria-label="Manage notification settings"
+              onClick={() => go("notifysettings")}
+            >
+              <Ic n="settings" s={18} />
             </button>
-          )}
+          </div>
         </div>
+        {readAllError && (
+          <p role="alert" className="mt-1 text-sm text-red-700">
+            Could not mark everything as read. Try again.
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-2">
           {["All", "Unread"].map((x) => (
             <button
@@ -1413,45 +1422,50 @@ export function Notifications() {
             <Btn onClick={q.reload}>Try again</Btn>
           </div>
         )}
-        {rows
-          .filter((x: any) => filter === "All" || !x.read)
-          .map((x: any) => (
-            <button
-              key={x.id}
-              onClick={() => open(x)}
-              className={cx(
-                "rap-notif-row flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
-                !x.read && "rap-notif-unread",
-              )}
-            >
-              {!x.read ? (
-                <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand">
-                  <span className="sr-only">Unread:</span>
-                </span>
-              ) : (
-                <span className="w-2 shrink-0" />
-              )}
-              <span className="rap-notif-badge-wrap">
-                <Av name={x.title} s={56} />
-                <span className="rap-notif-kind" aria-hidden="true">
-                  <Ic n={(KIND[routeOf(x.kind)] ?? KIND.feed)[0]} s={12} />
-                </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] leading-snug">
-                  <b>{x.title}</b> {x.body}
-                </span>
-                {(KIND[routeOf(x.kind)] ?? KIND.feed)[1] && (
-                  <span className="rap-notif-action">{(KIND[routeOf(x.kind)] ?? KIND.feed)[1]}</span>
-                )}
-              </span>
-              <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
-            </button>
-          ))}
-        {!q.loading && !q.error && !rows.some((x: any) => filter === "All" || !x.read) && (
+        {groups.map(([label, items]) => (
+          <section key={label} aria-label={label}>
+            <h2 className="px-4 pb-1 pt-3 text-[17px] font-bold text-slate-900">{label}</h2>
+            {items.map((x: any) => {
+              const t = notificationTarget(x.kind);
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => open(x)}
+                  className={cx(
+                    "rap-notif-row flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
+                    !x.read && "rap-notif-unread",
+                  )}
+                >
+                  {!x.read ? (
+                    <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand">
+                      <span className="sr-only">Unread:</span>
+                    </span>
+                  ) : (
+                    <span className="w-2 shrink-0" />
+                  )}
+                  <span className="rap-notif-badge-wrap">
+                    <Av name={x.title} s={56} />
+                    <span className="rap-notif-kind" aria-hidden="true">
+                      <Ic n={t.icon} s={12} />
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] leading-snug">
+                      <b>{x.title}</b> {x.body}
+                    </span>
+                    {t.action && <span className="rap-notif-action">{t.action}</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
+                </button>
+              );
+            })}
+          </section>
+        ))}
+        {!q.loading && !q.error && visible.length === 0 && (
           <div className="v2-empty">
             <Ic n="bell" s={36} c="mx-auto" />
-            <h3>You’re all caught up</h3>
+            <h3>{filter === "Unread" && rows.length > 0 ? "No unread notifications" : "You’re all caught up"}</h3>
             <p>New notifications will appear here.</p>
             <Btn v="outline" onClick={() => go("notifysettings")}>
               Notification settings

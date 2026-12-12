@@ -74,7 +74,7 @@ This continuation preserves the blue/white design and existing routes. The brows
 | `#groups` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#events` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#messenger` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
-| `#notifications` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#notifications` | Second pass done (2026-12-13) | Every API notification kind opens its own screen (meetings, channels, documents, invitations, task offers, submissions, milestones…; unknown kinds open the feed); Today / This week / Earlier groups; settings shortcut; a failed "Mark all as read" keeps items unread and says so. Unit + component tests. Phone/desktop screenshots remain. |
 
 ## Additional surfaces
 
