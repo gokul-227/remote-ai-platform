@@ -33,19 +33,6 @@
   justify-content: center;
   gap: 8px;
 }
-/* Home tiles: keep long names inside the card at 320px. */
-.rap-home-tile {
-  overflow-wrap: anywhere;
-}
-.rap-home-tile .rap-skel {
-  display: block;
-  height: 12px;
-  border-radius: 6px;
-  margin-block: 8px;
-}
-.rap-home-chip {
-  min-height: 28px;
-}
 @media (prefers-reduced-motion: reduce) {
   .rap-skel {
     animation: none;
