@@ -1,3 +1,4 @@
+import { internalPublicReadHeaders } from "./internalPublicRead";
 /**
  * Programmatic landing pages (role, skill, place, employer and combinations).
  * Every number in their intro text comes from the API's landing-stats
@@ -48,7 +49,10 @@ export async function fetchLandingJobs(filter: LandingFilter, page = 1): Promise
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
   try {
-    const res = await fetch(`${API_URL}/api/v1/jobs?${p}`, { next: { revalidate: 1800 } });
+    const res = await fetch(`${API_URL}/api/v1/jobs?${p}`, {
+      headers: internalPublicReadHeaders(),
+      next: { revalidate: 1800 },
+    });
     if (!res.ok) return { jobs: [], total: 0 };
     const jobs: PublicJob[] = await res.json();
     return { jobs: jobs.filter((j) => !j.expired_at), total: Number(res.headers.get("x-total-count")) || jobs.length };
@@ -61,6 +65,7 @@ export async function fetchLandingJobs(filter: LandingFilter, page = 1): Promise
 export async function fetchLandingCount(filter: LandingFilter): Promise<{ total: number } | null> {
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs/landing-count?${params(filter)}`, {
+      headers: internalPublicReadHeaders(),
       next: { revalidate: 21600 },
       signal: AbortSignal.timeout(10000),
     });
@@ -70,11 +75,12 @@ export async function fetchLandingCount(filter: LandingFilter): Promise<{ total:
   }
 }
 
-export async function fetchLandingStats(filter: LandingFilter): Promise<LandingStats | null> {
+export async function fetchLandingStats(filter: LandingFilter, signal?: AbortSignal): Promise<LandingStats | null> {
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs/landing-stats?${params(filter)}`, {
+      headers: internalPublicReadHeaders(),
       next: { revalidate: 21600 },
-      signal: AbortSignal.timeout(10000),
+      signal: signal ?? AbortSignal.timeout(10000),
     });
     return res.ok ? ((await res.json()) as LandingStats) : null;
   } catch {
@@ -82,10 +88,16 @@ export async function fetchLandingStats(filter: LandingFilter): Promise<LandingS
   }
 }
 
-export async function fetchEmployers(minJobs = MIN_INDEXABLE_JOBS, limit = 2000): Promise<Employer[]> {
+export async function fetchEmployers(
+  minJobs = MIN_INDEXABLE_JOBS,
+  limit = 2000,
+  signal?: AbortSignal,
+): Promise<Employer[]> {
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs/employers?min_jobs=${minJobs}&limit=${limit}`, {
+      headers: internalPublicReadHeaders(),
       next: { revalidate: 3600 },
+      signal: signal ?? AbortSignal.timeout(10000),
     });
     return res.ok ? res.json() : [];
   } catch {
@@ -96,7 +108,10 @@ export async function fetchEmployers(minJobs = MIN_INDEXABLE_JOBS, limit = 2000)
 export async function fetchEmployer(slug: string): Promise<Employer | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   try {
-    const res = await fetch(`${API_URL}/api/v1/jobs/employers/${slug}`, { next: { revalidate: 1800 } });
+    const res = await fetch(`${API_URL}/api/v1/jobs/employers/${slug}`, {
+      headers: internalPublicReadHeaders(),
+      next: { revalidate: 1800 },
+    });
     return res.ok ? res.json() : null;
   } catch {
     return null;
