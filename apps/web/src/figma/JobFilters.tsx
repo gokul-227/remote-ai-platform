@@ -318,6 +318,7 @@ export function JobFilterPanel({
         tabIndex={-1}
         role="dialog"
         aria-modal={open ? "true" : undefined}
+        hidden={!open}
         aria-label="Job filters"
         data-open={open ? "true" : "false"}
         className={cx(
