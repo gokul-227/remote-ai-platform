@@ -128,3 +128,73 @@ def test_production_keeps_one_api_worker_so_moderation_is_immediate():
         "More than one worker makes hidden jobs reappear for up to list_cache.TTL_SECONDS; "
         "share the cache (Redis) or invalidate across workers first (CACHE-01)."
     )
+
+
+class _FakeRedis:
+    """The shared tier as every worker sees it (get/set/incr only)."""
+
+    def __init__(self):
+        self.store: dict[str, bytes] = {}
+
+    async def get(self, key):
+        return self.store.get(key)
+
+    async def set(self, key, value, ex=None):
+        self.store[key] = value.encode() if isinstance(value, str) else value
+
+    async def incr(self, key):
+        self.store[key] = str(int(self.store.get(key, b"0")) + 1).encode()
+        return int(self.store[key])
+
+
+@pytest.mark.asyncio
+async def test_a_new_job_reaches_every_worker_and_the_shared_tier_at_once(client: AsyncClient, monkeypatch):
+    """A worker that did not handle the post still has the old page in memory, and Redis has it
+    too; the generation bump made before the poster's response makes both of them misses."""
+    from app.domains.jobs import list_cache
+
+    shared = _FakeRedis()
+    monkeypatch.setattr(list_cache, "_shared", lambda: shared)
+    monkeypatch.setattr(list_cache, "_pending_change", False)
+    before = await client.get("/api/v1/jobs", params={"limit": 5})
+    other_worker_memory = dict(list_cache._entries)
+    assert other_worker_memory, "the page should be cached"
+
+    await _add_job("Posted a moment ago")
+    await client.get("/api/v1/health")  # any response publishes the change made in this process
+    assert list_cache._pending_change is False
+    list_cache._entries.update(other_worker_memory)  # the stale copy another worker still holds
+
+    after = await client.get("/api/v1/jobs", params={"limit": 5})
+    assert int(after.headers["X-Total-Count"]) == int(before.headers["X-Total-Count"]) + 1
+    assert "Posted a moment ago" in after.text
+
+
+@pytest.mark.asyncio
+async def test_a_page_computed_while_a_job_changed_is_not_stored_as_current(monkeypatch):
+    from app.domains.jobs import list_cache
+
+    shared = _FakeRedis()
+    monkeypatch.setattr(list_cache, "_shared", lambda: shared)
+    assert await list_cache.aget("page") is None  # read at generation 0
+    await shared.incr(list_cache._generation_key())  # a job changes meanwhile
+    await list_cache.aput("page", ["stale"])
+    assert await list_cache.aget("page") is None
+
+
+@pytest.mark.asyncio
+async def test_unreachable_redis_reads_the_database_and_retries_the_bump(monkeypatch):
+    from app.domains.jobs import list_cache
+
+    class Down:
+        async def get(self, key):
+            raise ConnectionError("offline")
+
+        async def incr(self, key):
+            raise ConnectionError("offline")
+
+    monkeypatch.setattr(list_cache, "_shared", lambda: Down())
+    list_cache.put((0, "page"), ["old"])
+    monkeypatch.setattr(list_cache, "_pending_change", True)
+    assert await list_cache.aget("page") is None
+    assert list_cache._pending_change is True

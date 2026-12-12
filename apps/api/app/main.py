@@ -58,6 +58,7 @@ from app.domains.events.router import router as events_router
 from app.domains.files.router import router as files_router
 from app.domains.github.router import router as github_router
 from app.domains.groups.router import router as groups_router
+from app.domains.jobs.list_cache import PublishJobChangesMiddleware
 from app.domains.jobs.preferences_router import router as job_preferences_router
 from app.domains.jobs.router import router as jobs_router
 from app.domains.jobs.saved_searches import router as saved_job_searches_router
@@ -304,6 +305,8 @@ def create_app() -> FastAPI:
         expose_headers=["X-Total-Count", "X-Total-Count-Capped", "X-Next-Cursor", "X-Request-ID"],
     )
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+    # Bumps the shared job-list cache generation before a response that changed jobs.
+    app.add_middleware(PublishJobChangesMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIDMiddleware)
