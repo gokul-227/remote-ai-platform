@@ -6001,3 +6001,4 @@ button.rap-rail-row:hover {
   padding: 8px;
   border-bottom: 1px solid var(--rap-border-subtle);
 }
+@import "./styles/work-workspace.css";
