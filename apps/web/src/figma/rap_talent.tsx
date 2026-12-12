@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Av, Btn, Card, Tag, Notice, inputCls } from "./rap_kit";
+import { Av, Btn, Card, Tag, Notice, PageHeader, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi, uniqueSkills, displayName } from "./live";
@@ -70,22 +70,34 @@ export function TalentMatching() {
     }
   };
   const rows = matches.data ?? [];
+  const noPostings = !postings.loading && !postings.error && !postings.data?.length;
   return (
     <div className="v2-page">
-      <header className="v2-page-head">
-        <div>
-          <h1>Talent matching</h1>
-          <p>
-            Professionals ranked against your job posting by skills, experience, role, time zone, availability,
-            compensation and remote fit.
-          </p>
-        </div>
-        <Btn icon="plus" onClick={() => goRoute("postjob")}>
-          Post a job
-        </Btn>
-      </header>
+      <PageHeader
+        title="Talent matching"
+        sub="Professionals ranked against your job posting by skills, experience, role, time zone, availability, compensation and remote fit."
+        actions={
+          // The empty state carries its own "Post a job" call to action; never show two.
+          noPostings ? undefined : (
+            <Btn icon="plus" onClick={() => goRoute("postjob")}>
+              Post a job
+            </Btn>
+          )
+        }
+      />
       {postings.loading && !postings.data ? (
-        <p className="text-slate-500">Loading your postings…</p>
+        <p role="status" className="text-slate-500">
+          Loading your postings…
+        </p>
+      ) : postings.error && !postings.data ? (
+        <Card c="rounded-xl p-6">
+          <p role="alert" className="text-sm text-slate-600">
+            We couldn’t load your job postings.
+          </p>
+          <Btn v="outline" sm c="mt-3" onClick={postings.reload}>
+            Try again
+          </Btn>
+        </Card>
       ) : !postings.data?.length ? (
         <Card c="rounded-xl p-8 text-center">
           <h2 className="text-lg font-bold">Post a job to see matched talent</h2>
@@ -115,13 +127,19 @@ export function TalentMatching() {
                 </option>
               ))}
             </select>
-            <span className="text-sm text-slate-500">{rows.length ? `${rows.length} candidates` : ""}</span>
+            <span className="text-sm text-slate-500" aria-live="polite">
+              {rows.length ? `${rows.length} ${rows.length === 1 ? "candidate" : "candidates"}` : ""}
+            </span>
           </div>
           {matches.loading && !matches.data ? (
-            <p className="text-slate-500">Ranking candidates…</p>
+            <p role="status" className="text-slate-500">
+              Ranking candidates…
+            </p>
           ) : matches.error && !matches.data ? (
             <Card c="rounded-xl p-6">
-              <p className="text-sm text-slate-600">Matches aren’t available for this posting right now.</p>
+              <p role="alert" className="text-sm text-slate-600">
+                Matches aren’t available for this posting right now.
+              </p>
               <Btn v="outline" sm c="mt-3" onClick={matches.reload}>
                 Try again
               </Btn>
@@ -132,6 +150,9 @@ export function TalentMatching() {
               <p className="mt-2 text-sm text-slate-500">
                 Add required skills to the posting, or check back as more professionals complete their profiles.
               </p>
+              <Btn v="outline" c="mt-4" onClick={() => goRoute("cojobs")}>
+                Manage postings
+              </Btn>
             </Card>
           ) : (
             <div className="v2-list">
@@ -162,7 +183,7 @@ export function TalentMatching() {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
-                      {!!c.matching_skills.length && (
+                      {!!(c.matching_skills.length || c.missing_skills.length) && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {uniqueSkills(c.matching_skills)
                             .slice(0, 8)
@@ -181,14 +202,21 @@ export function TalentMatching() {
                         </div>
                       )}
                       {expanded && (
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <div id={`tm-why-${c.id}`} className="mt-3 grid gap-2 sm:grid-cols-2">
                           {FACTORS.map(([k, label]) => (
                             <div key={k} className="text-xs">
                               <div className="flex justify-between text-slate-500">
                                 <span>{label}</span>
                                 <span>{pct(c[k] as number)}%</span>
                               </div>
-                              <div className="mt-1 h-1.5 rounded bg-slate-100">
+                              <div
+                                className="mt-1 h-1.5 rounded bg-slate-100"
+                                role="meter"
+                                aria-label={label}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={Math.min(100, pct(c[k] as number))}
+                              >
                                 <div
                                   className="h-1.5 rounded bg-brand"
                                   style={{ width: `${Math.min(100, pct(c[k] as number))}%` }}
@@ -201,9 +229,15 @@ export function TalentMatching() {
                       )}
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Btn sm v="outline" onClick={() => setOpen(expanded ? null : c.id)}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={expanded ? `tm-why-${c.id}` : undefined}
+                        onClick={() => setOpen(expanded ? null : c.id)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-brand px-3 py-1.5 text-[13px] font-semibold text-link hover:bg-brand-soft"
+                      >
                         {expanded ? "Hide breakdown" : "Why this match"}
-                      </Btn>
+                      </button>
                       <Btn sm icon="chat" onClick={() => message(c)}>
                         Message
                       </Btn>
