@@ -273,6 +273,16 @@ async def test_work_submission_review_revision_and_ai_quality_check(client: Asyn
     assert reputation.status_code == 200
     assert reputation.json()["trust_score"] == 80
     assert reputation.json()["completion_rate"] == 100
+    # Another member sees the public reputation (rating, comment) but not which project or who wrote it.
+    [public_review] = reputation.json()["reviews"]
+    assert public_review["rating"] == 4
+    assert public_review["comment"] == "Delivered the agreed API."
+    assert "project_id" not in public_review
+    assert "reviewer_id" not in public_review
+    own = await client.get(f"/api/v1/projects/reputation/{payee_id}", headers=engineer_headers)
+    [own_review] = own.json()["reviews"]
+    assert own_review["project_id"] == project_id
+    assert own_review["reviewer_id"] == company_id
 
 
 @pytest.mark.asyncio

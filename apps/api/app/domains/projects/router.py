@@ -432,8 +432,24 @@ async def get_reputation(
         "trust_score": round(average * 20, 1) if average is not None else None,
         "completion_rate": round(completed / len(tasks) * 100, 1) if tasks else None,
         "factors": factors,
-        "reviews": reviews,
+        # Ratings and comments are public reputation; which project and who reviewed are only
+        # shown to the person reviewed (other members could otherwise map private projects).
+        "reviews": [_reputation_review(review, own=user_id == current_user.id) for review in reviews],
     }
+
+
+def _reputation_review(review: ProjectReview, *, own: bool) -> dict[str, Any]:
+    item: dict[str, Any] = {
+        "id": review.id,
+        "reviewee_id": review.reviewee_id,
+        "rating": review.rating,
+        "comment": review.comment,
+        "created_at": review.created_at,
+    }
+    if own:
+        item["project_id"] = review.project_id
+        item["reviewer_id"] = review.reviewer_id
+    return item
 
 
 @router.get("/{project_id}")
