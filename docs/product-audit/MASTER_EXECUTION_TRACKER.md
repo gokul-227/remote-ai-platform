@@ -9,7 +9,7 @@ Statuses: Not started · In progress · Blocked · Ready for review · Completed
 |---|---|---|---|---|
 | 0 Product discovery | In progress | Source inventories complete; PHASE_COVERAGE_2026-12-12.md records remaining runtime/secondary-state coverage | Earlier baseline + fresh checks below | 53-screen crawl does not establish all 69 registered routes and admin secondary states |
 | 1 Bug audit | In progress | ISS-01…30; concurrency, MFA bypass and RLS fixes | Fresh unit/PostgreSQL checks below | Whole-product endpoint/security/performance audit remains incomplete |
-| 2 Product strategy | In progress | PRODUCT_STRATEGY_GAP_ANALYSIS.md, approved G1–G10 decisions | Source reconciliation | Per-proposal impact/effort/risk detail still incomplete |
+| 2 Product strategy | Completed (analysis deliverable) | PRODUCT_GAP_ANALYSIS.md supplies all ten requested fields for G1–G10; owner decisions recorded | Proposal-field validation + source reconciliation | Feature implementation and provider acceptance remain separate work |
 | 3 Design system | In progress | Shared additive type/space/motion/layer scales; docs/design/enterprise-foundations.md | Generator drift + existing token tests | Tokens require adoption in remaining pages/components |
 | 4 Global shell | In progress | Shared PageHeader, phone assistant tuck | Full E2E green | Touches every screen |
 | 5 Page redesign | In progress | Home resource states and Jobs search/focus refinements; company Team activity | Unit tests + local desktop/phone light/dark screenshots | Remaining pages require individual review and completion records |
