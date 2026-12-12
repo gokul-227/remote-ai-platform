@@ -13,7 +13,23 @@ const openJob = (id: string) => {
   localStorage.setItem("rap-selected-job", id);
   goRoute("jobs");
 };
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, cx, Field, inputCls, TableScroll, Notice } from "./rap_kit";
+import {
+  Ic,
+  Av,
+  Lg,
+  Btn,
+  Card,
+  Tag,
+  Tabs,
+  Modal,
+  Bar,
+  cx,
+  Field,
+  inputCls,
+  TableScroll,
+  Notice,
+  PageHeader,
+} from "./rap_kit";
 import { AI_TAB, WorkTabs } from "./rap_work";
 
 const visit = (page: string) => {
@@ -21,34 +37,57 @@ const visit = (page: string) => {
 };
 function Empty({
   text = "No results yet",
+  body = "Browse open roles and save the ones you want to come back to.",
   action = "Explore jobs",
   to = "jobs",
+  onAction,
 }: {
   text?: string;
+  body?: string;
   action?: string;
   to?: string;
+  /** Overrides navigation (e.g. "Show all matches"). */
+  onAction?: () => void;
 }) {
   return (
-    <Card c="p-10 text-center">
+    <Card c="rap-jx-state p-10 text-center">
       <Ic n="inbox" s={36} c="mx-auto mb-3 text-slate-400" />
       <h2>{text}</h2>
-      <p className="my-3 text-slate-500">Browse open roles and save the ones you want to come back to.</p>
-      <Btn onClick={() => visit(to)}>{action}</Btn>
+      <p className="my-3 text-slate-500">{body}</p>
+      <Btn onClick={onAction ?? (() => visit(to))}>{action}</Btn>
     </Card>
+  );
+}
+
+/** Load failure with a retry: the one error state used across the Jobs screens. */
+export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <Card c="rap-jx-state p-8 text-center">
+      <div role="alert">
+        <h2>We couldn’t load {what}</h2>
+        <p className="my-3 text-slate-500">Check your connection and try again.</p>
+      </div>
+      <Btn v="outline" icon="repost" onClick={onRetry}>
+        Try again
+      </Btn>
+    </Card>
+  );
+}
+
+/** Loading line announced to screen readers. */
+function Loading({ text }: { text: string }) {
+  return (
+    <p role="status" className="rap-jx-loading text-slate-500">
+      {text}
+    </p>
   );
 }
 
 function Page({ title, sub, act, children, w }: { title: string; sub?: string; act?: any; children: any; w?: string }) {
   return (
-    <div className="py-2">
+    <div className="rap-jx-page py-2">
       <div className={cx("mx-auto", w || "max-w-[1200px]")}>
-        <div className="rap-page-head">
-          <div>
-            <h1>{title}</h1>
-            {sub && <p>{sub}</p>}
-          </div>
-          <div className="flex gap-2">{act}</div>
-        </div>
+        <PageHeader title={title} sub={sub} actions={act} />
         {children}
       </div>
     </div>
@@ -119,17 +158,26 @@ export function Dashboard() {
             <Bar v={prof.data.profile_score} />
           </div>
         )}
-        <Btn onClick={() => visit(prof.data ? "profile" : "onboarding")}>
-          {prof.data ? "Review my profile" : "Build my profile"}
-        </Btn>
-        <Btn v="gray" c="ml-2" onClick={() => visit("onboarding")}>
-          Import a resume
-        </Btn>
+        <div className="flex flex-wrap gap-2">
+          <Btn onClick={() => visit(prof.data ? "profile" : "onboarding")}>
+            {prof.data ? "Review my profile" : "Build my profile"}
+          </Btn>
+          <Btn v="gray" onClick={() => visit("onboarding")}>
+            Import a resume
+          </Btn>
+        </div>
       </Card>
       <Card c="mt-5">
         <h2>Recommended roles</h2>
         {matches.loading ? (
-          <p className="mt-3 text-slate-500">Finding your best matches…</p>
+          <Loading text="Finding your best matches…" />
+        ) : matches.error && !matches.data ? (
+          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-slate-500">
+            <span>We couldn’t load your matches.</span>
+            <Btn v="outline" sm onClick={matches.reload}>
+              Try again
+            </Btn>
+          </div>
         ) : !(matches.data ?? []).length ? (
           <p className="mt-3 text-slate-500">
             No matches yet — complete your skills and preferences and we’ll match you as jobs arrive.
@@ -152,7 +200,7 @@ export function Dashboard() {
                   </span>
                 </span>
                 <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
-                <Ic n="right" />
+                <Ic n="right" c="hidden sm:block" />
               </button>
             ))
         )}
@@ -169,9 +217,14 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
   const rows = all.filter(
     (m: any) => filter === "All" || (m.job.job_type || "").toLowerCase().includes(filter.toLowerCase()),
   );
+  const [notice, setNotice] = useState("");
   const toggle = async (id: string) => {
-    await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
-    savedQ.reload();
+    try {
+      await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
+      savedQ.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn’t update your saved jobs. Please try again."));
+    }
   };
   return (
     <Page
@@ -189,8 +242,11 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
       <div className="mt-5 space-y-4">
         {matches.loading && (
           <Card>
-            <p className="text-slate-500">Finding your best matches…</p>
+            <Loading text="Finding your best matches…" />
           </Card>
+        )}
+        {!matches.loading && !!matches.error && !matches.data && (
+          <LoadError what="your matches" onRetry={matches.reload} />
         )}
         {rows.map((m: any) => {
           const j = toFigmaJob(m.job);
@@ -198,7 +254,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <Card key={m.id}>
               <div className="flex items-start gap-4">
                 <Lg name={j.co} />
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <button onClick={() => openJob(j.id)} className="text-left text-lg font-bold text-link">
                     {j.t}
                   </button>
@@ -209,19 +265,35 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
               {m.reasoning && !/doesn.t state an experience level/i.test(m.reasoning) && (
                 <p className="my-4 text-sm text-slate-600">{m.reasoning}</p>
               )}
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Btn onClick={() => openJob(j.id)}>View match & apply</Btn>
-                <Btn v="gray" icon="bookmark" onClick={() => toggle(j.id)}>
+                <Btn v={saved.has(j.id) ? "soft" : "gray"} icon="bookmark" onClick={() => toggle(j.id)}>
                   {saved.has(j.id) ? "Saved" : "Save job"}
                 </Btn>
               </div>
             </Card>
           );
         })}
-        {!matches.loading && !rows.length && (
-          <Empty text={all.length ? "No matches for this filter" : "No matches yet"} />
-        )}
+        {!matches.loading &&
+          !matches.error &&
+          !rows.length &&
+          (all.length ? (
+            <Empty
+              text="No matches for this filter"
+              body="Try another job type to see the rest of your matches."
+              action="Show all matches"
+              onAction={() => setFilter("All")}
+            />
+          ) : (
+            <Empty
+              text="No matches yet"
+              body="Add your skills and work preferences and we’ll match you with roles as they’re posted."
+              action="Update job preferences"
+              to="onboarding"
+            />
+          ))}
       </div>
+      <Notice text={notice} onDismiss={() => setNotice("")} />
     </Page>
   );
 }
@@ -308,7 +380,8 @@ export function Applications({ initial }: { initial?: string } = {}) {
         </p>
       )}
       <div className={cx("rap-myjobs-list", tab === "Saved" && "hidden")}>
-        {apps.loading && <p className="rap-myjobs-loading">Loading your applications…</p>}
+        {apps.loading && <Loading text="Loading your applications…" />}
+        {!apps.loading && !!apps.error && !apps.data && <LoadError what="your applications" onRetry={apps.reload} />}
         {shown.map((x) => (
           <div key={x.id} className="rap-myjobs-row">
             <div className="flex flex-wrap items-center gap-3">
@@ -358,7 +431,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             </div>
           </div>
         ))}
-        {tab !== "Saved" && !apps.loading && !shown.length && (
+        {tab !== "Saved" && !apps.loading && !(apps.error && !apps.data) && !shown.length && (
           <div className="rap-myjobs-emptycard">
             <div className="v2-empty">
               <Ic n="briefcase" s={36} c="mx-auto text-slate-400" />
@@ -400,7 +473,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
           <>
             <h2>{selected.title}</h2>
             <p className="my-2 text-slate-500">{selected.company}</p>
-            <Tag t="blue">{selected.status}</Tag>
+            <span className={cx("rap-status-pill", statusTone(selected.status))}>{statusLabel(selected.status)}</span>
             <h3 className="mt-5">Your cover note</h3>
             <p className="my-3 text-slate-600">{selected.note || "No cover note attached."}</p>
             <p className="rounded-lg bg-brand-soft p-3 text-sm">
@@ -496,12 +569,15 @@ export function Saved() {
   return <Applications initial="Saved" />;
 }
 
-function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: () => void } }) {
+function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; error?: unknown; reload: () => void } }) {
   const rows = (q.data ?? []).map(toFigmaJob);
+  const [notice, setNotice] = useState("");
+  const failed = !q.loading && !!q.error && !q.data;
   return (
     <>
       <div className="rap-myjobs-list">
-        {q.loading && <p className="rap-myjobs-loading">Loading…</p>}
+        {q.loading && <Loading text="Loading your saved jobs…" />}
+        {failed && <LoadError what="your saved jobs" onRetry={q.reload} />}
         {rows.map((j) => (
           <div key={j.id} className="rap-myjobs-row">
             <div className="flex flex-wrap items-center gap-3">
@@ -516,8 +592,12 @@ function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: 
               <Btn
                 v="gray"
                 onClick={async () => {
-                  await api.delete(`/saved-jobs/${j.id}`);
-                  q.reload();
+                  try {
+                    await api.delete(`/saved-jobs/${j.id}`);
+                    q.reload();
+                  } catch (e) {
+                    setNotice(extractErrorMessage(e, "We couldn’t remove that job. Please try again."));
+                  }
                 }}
               >
                 Remove
@@ -525,8 +605,9 @@ function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; reload: 
             </div>
           </div>
         ))}
-        {!q.loading && !rows.length && <Empty text="Your saved jobs will appear here" />}
+        {!q.loading && !failed && !rows.length && <Empty text="Your saved jobs will appear here" />}
       </div>
+      <Notice text={notice} onDismiss={() => setNotice("")} />
     </>
   );
 }
@@ -2151,6 +2232,7 @@ export function Candidates() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search name, role or skill"
+              aria-label="Search candidates"
               className="w-full bg-transparent text-sm outline-none"
             />
           </div>
@@ -2180,7 +2262,9 @@ export function Candidates() {
             <Ic n="bookmark" s={14} />
             {saved.length > 0 ? `Saved (${saved.length})` : "Saved"}
           </button>
-          <span className="ml-auto text-sm text-slate-500">{shown.length} candidates</span>
+          <span className="ml-auto text-sm text-slate-500" aria-live="polite">
+            {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
+          </span>
         </div>
       </Card>
       {err && (
@@ -2188,7 +2272,16 @@ export function Candidates() {
           {err}
         </p>
       )}
-      {appsQ.loading && <p className="mt-3 text-sm text-slate-500">Loading candidates…</p>}
+      {appsQ.loading && <Loading text="Loading candidates…" />}
+      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} />}
+      {!appsQ.loading && !appsQ.error && !list.length && (
+        <Empty
+          text="No applicants yet"
+          body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
+          action="Find professionals"
+          to="engineers"
+        />
+      )}
       <div className={cx("mt-4 grid gap-4", cur ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]" : "")}>
         <div
           className="grid auto-cols-[240px] grid-flow-col gap-3 overflow-x-auto pb-2"
@@ -2400,6 +2493,7 @@ export function CoJobs() {
   return (
     <Page
       title="Job postings"
+      sub="Your open and paused roles, with applicant and shortlist counts for each"
       act={
         <Btn v="primary" icon="plus" onClick={() => visit("postjob")}>
           Post a job
@@ -2416,9 +2510,9 @@ export function CoJobs() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                {["Job", "Status", "Applicants", "Shortlisted", ""].map((h) => (
-                  <th key={h} className="px-4 py-3">
-                    {h}
+                {["Job", "Status", "Applicants", "Shortlisted", "Actions"].map((h) => (
+                  <th key={h} scope="col" className={cx("px-4 py-3", h === "Actions" && "text-right")}>
+                    {h === "Actions" ? <span className="sr-only">Actions</span> : h}
                   </th>
                 ))}
               </tr>
@@ -2433,29 +2527,38 @@ export function CoJobs() {
                   <td className="px-4 py-3">{count(r.id)}</td>
                   <td className="px-4 py-3">{count(r.id, ["SHORTLISTED", "ACCEPTED"])}</td>
                   <td className="px-4 py-3 text-right">
-                    <Btn v="gray" sm onClick={() => openJob(r.id)}>
-                      View
-                    </Btn>{" "}
-                    <Btn v="outline" sm onClick={() => toggle(r)}>
-                      {r.is_active ? "Pause" : "Reactivate"}
-                    </Btn>
+                    <span className="inline-flex flex-wrap justify-end gap-2">
+                      <Btn v="gray" sm onClick={() => openJob(r.id)}>
+                        View
+                      </Btn>
+                      <Btn v="outline" sm onClick={() => toggle(r)}>
+                        {r.is_active ? "Pause" : "Reactivate"}
+                      </Btn>
+                    </span>
                   </td>
                 </tr>
               ))}
-              {!jobs.loading && !rows.length && (
+              {!jobs.loading && !!jobs.error && !jobs.data && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    No job postings yet.{" "}
-                    <button className="font-semibold text-link" onClick={() => visit("postjob")}>
-                      Post your first job
+                    <span role="alert">We couldn’t load your job postings.</span>{" "}
+                    <button className="font-semibold text-link" onClick={jobs.reload}>
+                      Try again
                     </button>
+                  </td>
+                </tr>
+              )}
+              {!jobs.loading && !jobs.error && !rows.length && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                    No job postings yet. Use <b>Post a job</b> to publish your first role.
                   </td>
                 </tr>
               )}
               {jobs.loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    Loading…
+                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500" role="status">
+                    Loading your job postings…
                   </td>
                 </tr>
               )}
