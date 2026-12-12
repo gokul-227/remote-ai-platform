@@ -15,7 +15,7 @@ here is charged unless BILLING_ENABLED is on (see app/services/billing).
 urgent, profile boost) or when unused credits expire (12 months).
 """
 
-from typing import Any, NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict, cast
 
 
 class CatalogItem(TypedDict):
@@ -37,7 +37,57 @@ class CatalogItem(TypedDict):
 
 CURRENCY = "eur"
 
-CATALOG: tuple[CatalogItem, ...] = (
+
+# ── The five plans (owner decision D-20, 2026-12-12) ─────────────────────────
+# Free, Plus, Freelancer, Hire and Hire Pro; yearly costs 10x monthly; nothing else
+# is sold. Every earlier item stays defined (and in `plans`) so what members already
+# bought keeps working, but is retired: not shown, not purchasable.
+
+PLUS_GRANTS: dict[str, Any] = {
+    "ai_allowance_multiplier": 5,
+    "unlimited_applications": True,
+    "profile_insights": True,
+    "premium_badge": True,
+    "priority_applicant": True,
+}
+FREELANCER_GRANTS: dict[str, Any] = {
+    **PLUS_GRANTS,
+    "promoted_profile": True,
+    "proposals_monthly": 80,
+}
+HIRE_GRANTS: dict[str, Any] = {
+    "featured_eligible_posts": True,
+    "urgent_eligible_posts": True,
+    "applicant_pipeline": True,
+    "featured_company_page": True,
+    "employer_branding": True,
+    "team_seats": 2,
+    "messaging_credits_monthly": 10,
+}
+HIRE_PRO_GRANTS: dict[str, Any] = {
+    **HIRE_GRANTS,
+    "candidate_search": True,
+    "team_seats": 5,
+    "messaging_credits_monthly": 50,
+    "social_boosts_monthly": 1,
+}
+PLUS_DESCRIPTION = (
+    "Five times the free weekly AI calls, unlimited job applications, profile insights, "
+    "a Plus badge and a priority applicant flag employers can see."
+)
+FREELANCER_DESCRIPTION = (
+    "Everything in Plus, a promoted profile and 80 extra proposals a month on freelance projects."
+)
+HIRE_DESCRIPTION = (
+    "Feature or mark Urgent any of your job posts, an applicant pipeline, a branded and featured "
+    "company page, 2 extra team seats and 10 messages a month to people you are not connected with."
+)
+HIRE_PRO_DESCRIPTION = (
+    "Everything in Hire, plus candidate search, 5 extra team seats, 50 messages a month and one "
+    "social and newsletter boost of a job a month."
+)
+
+_ITEMS: tuple[CatalogItem, ...] = (
     {
         "slug": "featured_job",
         "name": "Featured job",
@@ -108,40 +158,28 @@ CATALOG: tuple[CatalogItem, ...] = (
     {
         "slug": "hire",
         "name": "Hire",
-        "description": "Feature any of your job posts while subscribed, an applicant pipeline "
-        "and a featured company page.",
+        "description": HIRE_DESCRIPTION,
         "audience": "employer",
         "mode": "subscription",
         "price_cents": 9900,
         "billing_interval": "month",
         "duration_days": None,
         "target": None,
-        "sort_order": 60,
-        "grants": {
-            "featured_eligible_posts": True,
-            "applicant_pipeline": True,
-            "featured_company_page": True,
-        },
+        "sort_order": 5,
+        "grants": HIRE_GRANTS,
     },
     {
         "slug": "hire_pro",
         "name": "Hire Pro",
-        "description": "Everything in Hire, plus candidate search and 50 messaging credits "
-        "a month.",
+        "description": HIRE_PRO_DESCRIPTION,
         "audience": "employer",
         "mode": "subscription",
         "price_cents": 29900,
         "billing_interval": "month",
         "duration_days": None,
         "target": None,
-        "sort_order": 70,
-        "grants": {
-            "featured_eligible_posts": True,
-            "applicant_pipeline": True,
-            "featured_company_page": True,
-            "candidate_search": True,
-            "messaging_credits_monthly": 50,
-        },
+        "sort_order": 7,
+        "grants": HIRE_PRO_GRANTS,
     },
     {
         "slug": "premium_monthly",
@@ -405,6 +443,103 @@ CATALOG: tuple[CatalogItem, ...] = (
         "enabled": False,
         "grants": {"verified_badge": True},
     },
+    {
+        "slug": "plus_monthly",
+        "name": "Plus",
+        "description": PLUS_DESCRIPTION,
+        "audience": "member",
+        "mode": "subscription",
+        "price_cents": 900,
+        "billing_interval": "month",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 1,
+        "trial_days": 7,
+        "grants": PLUS_GRANTS,
+    },
+    {
+        "slug": "plus_yearly",
+        "name": "Plus (yearly)",
+        "description": PLUS_DESCRIPTION,
+        "audience": "member",
+        "mode": "subscription",
+        "price_cents": 9000,
+        "billing_interval": "year",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 2,
+        "grants": PLUS_GRANTS,
+    },
+    {
+        "slug": "freelancer_monthly",
+        "name": "Freelancer",
+        "description": FREELANCER_DESCRIPTION,
+        "audience": "member",
+        "mode": "subscription",
+        "price_cents": 1200,
+        "billing_interval": "month",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 3,
+        "grants": FREELANCER_GRANTS,
+    },
+    {
+        "slug": "freelancer_yearly",
+        "name": "Freelancer (yearly)",
+        "description": FREELANCER_DESCRIPTION,
+        "audience": "member",
+        "mode": "subscription",
+        "price_cents": 12000,
+        "billing_interval": "year",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 4,
+        "grants": FREELANCER_GRANTS,
+    },
+    {
+        "slug": "hire_yearly",
+        "name": "Hire (yearly)",
+        "description": HIRE_DESCRIPTION,
+        "audience": "employer",
+        "mode": "subscription",
+        "price_cents": 99000,
+        "billing_interval": "year",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 6,
+        "grants": HIRE_GRANTS,
+    },
+    {
+        "slug": "hire_pro_yearly",
+        "name": "Hire Pro (yearly)",
+        "description": HIRE_PRO_DESCRIPTION,
+        "audience": "employer",
+        "mode": "subscription",
+        "price_cents": 299000,
+        "billing_interval": "year",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 8,
+        "grants": HIRE_PRO_GRANTS,
+    },
+)
+
+PLAN_SLUGS = frozenset(
+    {
+        "plus_monthly",
+        "plus_yearly",
+        "freelancer_monthly",
+        "freelancer_yearly",
+        "hire",
+        "hire_yearly",
+        "hire_pro",
+        "hire_pro_yearly",
+    }
+)
+# Everything else is retired (D-20): kept so earlier purchases keep working, never sold.
+CATALOG: tuple[CatalogItem, ...] = tuple(
+    item if item["slug"] in PLAN_SLUGS else cast(CatalogItem, {**item, "enabled": False})
+    for item in _ITEMS
 )
 
 SLUGS = frozenset(item["slug"] for item in CATALOG)
