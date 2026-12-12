@@ -7,7 +7,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { MyAnalyticsCard, useTrackView } from "./Analytics";
-import { PeopleCarousel } from "./FeedCards";
+import { NetworkPeople } from "./NetworkPeople";
 import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
 import {
@@ -1254,6 +1254,12 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   const pendingOut = new Set(
     all.filter((c: any) => c.status === "PENDING" && c.sender_id === user?.id).map((c: any) => c.receiver_id),
   );
+  // Anyone you're connected to, or who invited you, is not a suggestion.
+  const connectedIds = new Set<string>(
+    all
+      .filter((c: any) => c.status === "ACCEPTED" || (c.status === "PENDING" && c.receiver_id === user?.id))
+      .map((c: any) => (c.sender_id === user?.id ? c.receiver_id : c.sender_id)),
+  );
   const respond = async (id: string, status: string) => {
     if (responding) return;
     setResponding(id);
@@ -1278,11 +1284,13 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
             <p className="rap-network-manage-title">Manage my network</p>
             {(
               [
+                ["user", "My profile", undefined, "profile"],
                 ["users", "Connections", accepted.length, "network"],
                 ["mail", "Invitations", inv.length, "invitations"],
-                ["building", "Companies you follow", followed?.size, "companies"],
-                ["users", "Groups", groups.data?.length, "groups"],
+                ["building", "Following", followed?.size, "companies"],
+                ["globe", "Groups", groups.data?.length, "groups"],
                 ["calendar", "Events", undefined, "events"],
+                ["briefcase", "Pages", undefined, "coprofile"],
                 ["chat", "Messages", undefined, "messenger"],
               ] as [string, string, number | undefined, string][]
             ).map(([icon, label, count, route]) => (
@@ -1371,14 +1379,16 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               )}
             </Card>
           )}
-          <PeopleYouMayKnow onNotice={setNotice} />
+          {view === "invitations" && <PeopleYouMayKnow onNotice={setNotice} />}
           {view === "invitations" && pendingOut.size > 0 && (
             <p className="text-sm text-slate-500">
               You have {pendingOut.size} sent {pendingOut.size === 1 ? "invitation" : "invitations"} awaiting a
               response.
             </p>
           )}
-          {view === "connections" && user && <PeopleCarousel grid limit={12} onNotice={setNotice} />}
+          {view === "connections" && user && (
+            <NetworkPeople exclude={connectedIds} pendingOut={pendingOut} onSent={conns.reload} onNotice={setNotice} />
+          )}
           {view === "connections" && accepted.length > 0 && (
             <Card c="rounded-lg" p={false}>
               <p className="p-4 font-bold">Your connections ({accepted.length})</p>
