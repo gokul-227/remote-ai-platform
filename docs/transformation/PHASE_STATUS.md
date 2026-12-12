@@ -27,20 +27,18 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
 already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
 
-**Branches.** `transformation/end-to-end` = what is on `prod` (`9b5103d`, deployed 2026-12-12).
+**Branches.** `transformation/end-to-end` = what is on `prod` (`34b8611`, deployed 2026-12-13).
 `transformation/next` (worktree `../rap-next`) = work after that: five-plan billing (D-20, migration
 098), team activity log (D-21), "Payment records" (D-22). It needs the release gate (with `E2E=1`) and a
 deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
-1. Release gate + deploy `transformation/next` (D-15: deploy when tests pass). Migration 098 is data
-   only (plans rows); its downgrade restores the old catalogue. Billing stays off (D-05).
-2. A-05 last lost item: Home/Feed/Notifications/Messages/Account "second pass" in the Facebook look
-   (no written spec survived; refine page by page with the ledger
-   `docs/product-audit/PAGE_REDESIGN_PROGRESS.md`).
-3. Landing page and Home around the five pillars and both customer sides (PRODUCT_POSITIONING.md).
-4. A-15: explicit response schemas, starting with applications and network.
-5. Continue MASTER_ROADMAP.md from "Then: Phases 3–6".
+1. A-05 second pass, continuing page by page (ledger `docs/product-audit/PAGE_REDESIGN_PROGRESS.md`):
+   Notifications and Messages done 2026-12-13; next Feed, Home, Account/settings.
+2. A-15: explicit response schemas for the remaining untyped endpoints (applications and network done).
+3. Continue MASTER_ROADMAP.md from "Then: Phases 3–6" (A-07 resume parsing on the worker, A-13
+   console noise, object-level access review, A-10 AI evaluation, backup drill).
+4. Owner at go-live: create the 6 new Stripe Prices listed in `docs/operations/billing.md`.
 
 
 1. Read this file, MASTER_AUDIT.md and DECISIONS.md. Do not redo Phase 0 inventories; re-run

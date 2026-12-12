@@ -112,3 +112,29 @@ it("company page offers the create form when none exists yet", async () => {
   await waitFor(() => expect(screen.queryByText(/Loading your company page/)).not.toBeInTheDocument());
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("messages that fail to load show a retry instead of loading forever, and chats show photos", async () => {
+  query.mockReturnValue({
+    data: [
+      {
+        id: "c1",
+        participant_one_id: "me",
+        participant_two_id: "u2",
+        other_participant: { id: "u2", full_name: "Ada Lovelace", avatar_url: "https://img.example/ada.png" },
+        unread_count: 0,
+      },
+    ],
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  get.mockRejectedValueOnce(new Error("down"));
+  render(<Messenger />);
+  expect(await screen.findByText("We couldn’t load these messages.")).toBeInTheDocument();
+  get.mockResolvedValue({
+    data: [{ id: "m1", sender_id: "u2", content: "Hello there", created_at: "2026-12-12T10:00:00Z" }],
+  });
+  fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+  expect(await screen.findByText("Hello there")).toBeInTheDocument();
+  expect(document.querySelector('img[src="https://img.example/ada.png"]')).not.toBeNull();
+});

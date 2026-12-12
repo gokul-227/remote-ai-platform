@@ -73,7 +73,7 @@ This continuation preserves the blue/white design and existing routes. The brows
 | `#feed` | Search refinement only | Search/sort/audience controls restored earlier; full page acceptance remains. |
 | `#groups` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#events` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
-| `#messenger` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#messenger` | Second pass done (2026-12-13) | Failed message loads show a retry (no endless spinner); profile photos in list, header and bubbles; polling pauses in hidden tabs; failed conversation start is reported. Component test. Phone/desktop screenshots remain. |
 | `#notifications` | Second pass done (2026-12-13) | Every API notification kind opens its own screen (meetings, channels, documents, invitations, task offers, submissions, milestones…; unknown kinds open the feed); Today / This week / Earlier groups; settings shortcut; a failed "Mark all as read" keeps items unread and says so. Unit + component tests. Phone/desktop screenshots remain. |
 
 ## Additional surfaces
