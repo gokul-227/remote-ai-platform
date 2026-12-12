@@ -3,8 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
 const post = vi.fn();
+const del = vi.fn();
 vi.mock("@/lib/api", () => ({
-  default: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) },
+  default: {
+    get: (...a: unknown[]) => get(...a),
+    post: (...a: unknown[]) => post(...a),
+    delete: (...a: unknown[]) => del(...a),
+  },
   extractErrorMessage: () => "Request failed",
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "member", full_name: "Ada Lovelace" } }) }));
@@ -30,6 +35,7 @@ describe("interactive For you feed", () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
+    del.mockReset();
   });
   it("retains reactions and refreshes the default stream after publishing", async () => {
     let published = false;
@@ -59,5 +65,31 @@ describe("interactive For you feed", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText("My new update")).toBeInTheDocument();
     expect(screen.getByText("Existing update")).toBeInTheDocument();
+  });
+  it("asks before deleting a post and retries comments that failed to load", async () => {
+    let commentsDown = true;
+    get.mockImplementation((path: string) => {
+      if (path === "/social/stream")
+        return Promise.resolve({ data: { items: [item("p1", "Hello world")], has_more: false } });
+      if (path === "/social/posts/p1/comments") {
+        if (commentsDown) return Promise.reject(new Error("down"));
+        return Promise.resolve({ data: [{ id: "c1", content: "Nice post", author: { full_name: "Grace Hopper" } }] });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    del.mockResolvedValue({ data: {} });
+    render(<Feed />);
+    await screen.findByText("Hello world");
+    fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    expect(await screen.findByText("We couldn’t load the comments.")).toBeInTheDocument();
+    commentsDown = false;
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(await screen.findByText("Nice post")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete post" }));
+    expect(del).not.toHaveBeenCalled();
+    expect(screen.getByText(/Delete this post\?/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith("/social/posts/p1"));
+    await waitFor(() => expect(screen.queryByText("Hello world")).not.toBeInTheDocument());
   });
 });

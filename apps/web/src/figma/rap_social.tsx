@@ -71,6 +71,8 @@ export function Feed() {
   const [comment, setComment] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, any[]>>({});
+  const [commentsFailed, setCommentsFailed] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [txt, setTxt] = useState("");
   const [report, setReport] = useState<string | null>(null);
   const [reason, setReason] = useState("Spam or misleading content");
@@ -109,16 +111,22 @@ export function Feed() {
       fail(e, "Couldn't update your reaction.");
     }
   };
+  const loadComments = async (id: string) => {
+    setCommentsFailed(null);
+    try {
+      const r = await api.get(`/social/posts/${id}/comments`);
+      setComments((c) => ({ ...c, [id]: r.data }));
+    } catch {
+      setCommentsFailed(id);
+    }
+  };
   const openComments = async (id: string) => {
     if (comment === id) {
       setComment(null);
       return;
     }
     setComment(id);
-    try {
-      const r = await api.get(`/social/posts/${id}/comments`);
-      setComments((c) => ({ ...c, [id]: r.data }));
-    } catch {}
+    await loadComments(id);
   };
   const sendComment = async (p: any) => {
     if (!txt.trim()) return;
@@ -159,6 +167,7 @@ export function Feed() {
     try {
       await api.delete(`/social/posts/${id}`);
       patch(id, { hidden: true });
+      setConfirmDelete(null);
     } catch (e) {
       fail(e, "Couldn't delete that post.");
     }
@@ -187,7 +196,7 @@ export function Feed() {
         {idx === 5 && <JobsForYou />}
         <article className="rap-panel overflow-hidden">
           <header className="rap-post-head">
-            {p.company ? <Lg name={by} s={40} /> : <Av name={by} s={40} />}
+            {p.company ? <Lg name={by} s={40} /> : <Av name={by} s={40} src={p.author?.avatar_url} />}
             <div className="flex-1 min-w-0">
               {p.company ? (
                 <button
@@ -225,7 +234,7 @@ export function Feed() {
                       >
                         Edit post
                       </button>
-                      <button className="rap-nav" onClick={() => remove(p.id)}>
+                      <button className="rap-nav" onClick={() => setConfirmDelete(p.id)}>
                         Delete post
                       </button>
                     </>
@@ -242,6 +251,20 @@ export function Feed() {
               </details>
             )}
           </header>
+          {confirmDelete === p.id && (
+            <div
+              role="alert"
+              className="mx-5 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm"
+            >
+              <span className="flex-1 font-semibold text-red-800">Delete this post? This can’t be undone.</span>
+              <Btn v="danger" onClick={() => remove(p.id)}>
+                Delete
+              </Btn>
+              <Btn v="ghost" onClick={() => setConfirmDelete(null)}>
+                Cancel
+              </Btn>
+            </div>
+          )}
           <p className="rap-post-body">{p.content}</p>
           <PostImageView src={p.image_url} alt={`Image shared by ${by}`} />
           {p.link_url && (
@@ -328,9 +351,13 @@ export function Feed() {
           </div>
           {comment === p.id && (
             <div className="p-5 pt-1 space-y-4">
+              {!comments[p.id] && commentsFailed !== p.id && <LoadingState text="Loading comments…" />}
+              {commentsFailed === p.id && (
+                <ErrorState text="We couldn’t load the comments." retry={() => loadComments(p.id)} />
+              )}
               {(comments[p.id] || []).map((c: any) => (
                 <div key={c.id} className="flex gap-2">
-                  <Av name={displayName(c.author)} s={32} />
+                  <Av name={displayName(c.author)} s={32} src={c.author?.avatar_url} />
                   <div className="rounded-2xl bg-slate-100 px-4 py-2">
                     <b className="text-xs">{displayName(c.author)}</b>
                     <MessageText text={c.content || ""} c="text-sm" />
