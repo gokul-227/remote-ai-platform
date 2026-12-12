@@ -91,6 +91,13 @@ const nextConfig: NextConfig = {
   // build. Its package.json already maps those to `false` for browsers; webpack
   // just doesn't understand the "node:" prefix, so strip it in client bundles.
   webpack(config, { isServer, webpack }) {
+    // XLSX import/export runs in the browser. Pin ExcelJS to its published
+    // browser build in both compilation passes, so the SSR graph cannot pull
+    // in the Node streaming reader (and unzipper's optional AWS SDK support).
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "exceljs$": require.resolve("exceljs/dist/exceljs.min.js"),
+    };
     if (!isServer) {
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: { request: string }) => {
