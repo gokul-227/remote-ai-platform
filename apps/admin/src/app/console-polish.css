@@ -211,3 +211,48 @@ html {
 :root[data-theme="dark"] {
   --rap-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b0b3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/* Per-screen refinement (Dec 2026). */
+/* Page header: breadcrumb line, then one sentence on what the screen is for. */
+.page-head .page-crumb {
+  margin: 0;
+  font-size: 12px;
+}
+.page-head .page-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+/* Stat tiles are neutral cards: no module tint on hover or for one bad figure (spec A2). */
+.kpi,
+.kpi:hover {
+  background: var(--panel);
+}
+.kpi:hover {
+  box-shadow: var(--shadow-menu);
+}
+.kpi strong,
+.queue strong,
+td.num,
+th.num {
+  font-variant-numeric: tabular-nums;
+}
+td.num,
+th.num {
+  text-align: right;
+}
+/* Relative time first, absolute date beneath (and in the tooltip). */
+.at {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.at small {
+  font-size: 12px;
+}
+.pill {
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}

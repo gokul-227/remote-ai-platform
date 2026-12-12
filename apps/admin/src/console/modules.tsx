@@ -20,6 +20,8 @@ import {
   useFilter,
   FilterBar,
   NoMatches,
+  At,
+  Badge,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
@@ -34,6 +36,26 @@ interface Health {
 
 const healthTone = (s: string) =>
   s === "OPERATIONAL" ? "ok" : s === "DEGRADED" ? "warn" : s === "DISABLED" ? "off" : "bad";
+
+/** Overall status from the services that are switched on: a provider disabled by configuration
+    (for example the old auth provider after a migration) is neutral and never degrades the total. */
+export function overallOf(h: Health) {
+  const live = h.services.filter((s) => s.status !== "DISABLED");
+  if (live.length && live.every((s) => s.status === "OPERATIONAL")) return "OPERATIONAL";
+  return h.overall_status === "OPERATIONAL" && live.some((s) => s.status !== "OPERATIONAL")
+    ? "DEGRADED"
+    : h.overall_status;
+}
+
+function Overall({ h }: { h: Health }) {
+  const off = h.services.filter((s) => s.status === "DISABLED").length;
+  return (
+    <p>
+      Overall: <Badge status={overallOf(h)} />
+      {off > 0 && <span className="muted"> · {off} disabled by configuration, not counted</span>}
+    </p>
+  );
+}
 
 export function Overview() {
   const stats = useLoad<Record<string, number | string>>("/admin/stats");
@@ -69,12 +91,7 @@ export function Overview() {
           <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
           {health.data && (
             <>
-              <p>
-                Overall:{" "}
-                <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
-                  {health.data.overall_status}
-                </span>
-              </p>
+              <Overall h={health.data} />
               <ul className="status-list" aria-label="Services">
                 {health.data.services.map((s) => (
                   <li key={s.service}>
@@ -128,9 +145,6 @@ interface TicketDetail {
   }[];
 }
 
-const statusTone = (s: string) =>
-  ["RESOLVED", "CLOSED"].includes(s) ? "green" : s === "WAITING_ON_USER" ? "amber" : "blue";
-
 export function Support({
   writable,
   meId,
@@ -144,6 +158,7 @@ export function Support({
 }) {
   const [filter, setFilter] = useState(initial);
   const q = useLoad<Ticket[]>(`/admin/support/tickets?${filter}&limit=100`);
+  const f = useFilter(q.data, (t) => `${t.subject} ${t.category} ${t.requester_email ?? ""} ${t.severity} ${t.status}`);
   const [sel, setSel] = useState<string | null>(null);
   return (
     <Section title={title}>
@@ -176,7 +191,17 @@ export function Support({
         emptyHint="Pick another filter above, or check Resolved tickets for recently closed requests."
         emptyIcon="inbox"
       />
-      {!!q.data?.length && (
+      {q.data && q.data.length > 10 && (
+        <FilterBar
+          label="Filter tickets by text"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -189,7 +214,7 @@ export function Support({
               </tr>
             </thead>
             <tbody>
-              {q.data.map((t) => (
+              {f.shown.map((t) => (
                 <tr
                   key={t.id}
                   onClick={() => setSel(t.id)}
@@ -203,13 +228,13 @@ export function Support({
                   </td>
                   <td>{t.requester_email}</td>
                   <td>
-                    <span className={`pill ${["URGENT", "HIGH"].includes(t.severity) ? "red" : ""}`}>{t.severity}</span>
+                    <Badge status={t.severity} />
                   </td>
                   <td>
-                    <span className={`pill ${statusTone(t.status)}`}>{t.status.replace(/_/g, " ").toLowerCase()}</span>
+                    <Badge status={t.status} />
                   </td>
                   <td className={t.overdue ? "error" : ""}>
-                    {when(t.sla_due_at)}
+                    <At iso={t.sla_due_at} />
                     {t.overdue && <div className="field-error">Overdue</div>}
                   </td>
                 </tr>
@@ -257,7 +282,7 @@ function TicketPanel({
       <DetailHeader
         title={t.subject}
         subtitle={`${t.requester_email ?? "Unknown requester"} · ${t.category.toLowerCase()} · v${t.version}`}
-        status={<span className={`pill ${statusTone(t.status)}`}>{t.status.replace(/_/g, " ").toLowerCase()}</span>}
+        status={<Badge status={t.status} />}
       />
       <Tabs
         tabs={[
@@ -481,7 +506,9 @@ export function People({
                       {u.is_active ? "Active" : "Suspended"}
                     </span>
                   </td>
-                  <td className="muted">{when(u.created_at)}</td>
+                  <td className="time">
+                    <At iso={u.created_at} />
+                  </td>
                   <td className="actions">
                     <RowMenu label={`Actions for ${u.email}`}>
                       <button className="menu-item" onClick={() => setDetail(u)}>
@@ -605,7 +632,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
             <strong>
               {r.target_type} <span className="muted">{r.target_id}</span>
             </strong>
-            <span className={`pill ${r.status === "OPEN" ? "amber" : "green"}`}>{r.status}</span>
+            <Badge status={r.status} />
           </div>
           <pre style={{ margin: "8px 0" }}>{r.reason}</pre>
           <div className="muted">Reported {when(r.created_at)}</div>
@@ -721,7 +748,9 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
             <tbody>
               {q.data.map((e) => (
                 <tr key={e.id}>
-                  <td className="muted">{when(e.created_at)}</td>
+                  <td className="time">
+                    <At iso={e.created_at} />
+                  </td>
                   <td>
                     {e.actor_role ?? "system"}
                     <div className="muted" style={{ fontSize: 11 }}>
@@ -899,10 +928,12 @@ export function JobSources() {
             <tbody>
               {f.shown.map((s) => (
                 <tr key={s.id}>
-                  <td className="muted">{when(s.created_at)}</td>
+                  <td className="time">
+                    <At iso={s.created_at} />
+                  </td>
                   <td>{s.source}</td>
                   <td>
-                    <span className={`pill ${s.status === "SUCCESS" ? "green" : "red"}`}>{s.status}</span>
+                    <Badge status={s.status} />
                   </td>
                   <td className="num">
                     {s.jobs_fetched.toLocaleString()} / {s.jobs_inserted.toLocaleString()} /{" "}
@@ -1056,7 +1087,9 @@ export function Jobs({ writable }: { writable: boolean }) {
                   <td>
                     <span className={`pill ${j.is_active ? "green" : ""}`}>{j.is_active ? "Live" : "Hidden"}</span>
                   </td>
-                  <td className="muted">{when(j.posted_at)}</td>
+                  <td className="time">
+                    <At iso={j.posted_at} />
+                  </td>
                   <td className="actions">
                     <RowMenu label={`Actions for ${j.title}`}>
                       <button
@@ -1156,13 +1189,11 @@ export function Verifications({ writable }: { writable: boolean }) {
                   <td>{v.verification_type.replace(/_/g, " ").toLowerCase()}</td>
                   <td className="muted">{v.user_id}</td>
                   <td>
-                    <span
-                      className={`pill ${v.status === "VERIFIED" ? "green" : v.status === "REJECTED" ? "red" : "amber"}`}
-                    >
-                      {v.status}
-                    </span>
+                    <Badge status={v.status} />
                   </td>
-                  <td className="muted">{when(v.created_at)}</td>
+                  <td className="time">
+                    <At iso={v.created_at} />
+                  </td>
                   <td className="actions">
                     {v.status === "PENDING" ? (
                       <RowMenu label={`Decide verification ${v.id}`}>
@@ -1280,6 +1311,10 @@ interface ContractRow {
 export function Contracts() {
   const [statusF, setStatusF] = useState("");
   const q = useLoad<ContractRow[]>(`/admin/contracts?limit=200${statusF ? `&status=${statusF}` : ""}`);
+  const f = useFilter(
+    q.data,
+    (c) => `${c.title} ${c.client.name ?? ""} ${c.client.email ?? ""} ${c.worker.name ?? ""} ${c.worker.email ?? ""}`,
+  );
   return (
     <Section
       title="Contracts"
@@ -1307,7 +1342,17 @@ export function Contracts() {
         emptyTitle="No contracts in this view"
         emptyHint="Contracts appear here once members draft one. Pick All to see every status."
       />
-      {!!q.data?.length && (
+      {q.data && q.data.length > 10 && (
+        <FilterBar
+          label="Filter contracts by text"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -1321,7 +1366,7 @@ export function Contracts() {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((c) => (
+              {f.shown.map((c) => (
                 <tr key={c.id}>
                   <td>{c.title}</td>
                   <td>{c.client.name || c.client.email || "—"}</td>
@@ -1330,13 +1375,11 @@ export function Contracts() {
                     {c.rate_amount} {c.currency} {c.rate_type === "HOURLY" ? "/ h" : ""}
                   </td>
                   <td>
-                    <span
-                      className={`pill ${c.status === "ACTIVE" ? "green" : ["TERMINATED"].includes(c.status) ? "red" : c.status === "COMPLETED" ? "blue" : ""}`}
-                    >
-                      {c.status}
-                    </span>
+                    <Badge status={c.status} />
                   </td>
-                  <td className="muted">{when(c.created_at)}</td>
+                  <td className="time">
+                    <At iso={c.created_at} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1354,6 +1397,7 @@ export function AssistantActivity() {
   const q = useLoad<
     { id: string; user_email: string; tool: string; summary: string; status: string; created_at: string }[]
   >(`/admin/assistant-actions?limit=200${statusF ? `&status=${statusF}` : ""}`);
+  const f = useFilter(q.data, (a) => `${a.user_email} ${a.tool} ${a.summary}`);
   return (
     <Section
       title="Assistant activity"
@@ -1384,7 +1428,17 @@ export function AssistantActivity() {
         emptyTitle="No assistant actions yet"
         emptyHint="Actions the AI assistant proposes and members confirm are listed here."
       />
-      {!!q.data?.length && (
+      {q.data && q.data.length > 10 && (
+        <FilterBar
+          label="Filter assistant actions"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -1397,16 +1451,18 @@ export function AssistantActivity() {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((a) => (
+              {f.shown.map((a) => (
                 <tr key={a.id}>
-                  <td>{when(a.created_at)}</td>
+                  <td className="time">
+                    <At iso={a.created_at} />
+                  </td>
                   <td>{a.user_email}</td>
                   <td>
                     <code>{a.tool}</code>
                   </td>
                   <td>{a.summary}</td>
                   <td>
-                    <span className="pill">{a.status}</span>
+                    <Badge status={a.status} />
                   </td>
                 </tr>
               ))}
@@ -1431,6 +1487,7 @@ interface AnnouncementRow {
 
 export function Announcements({ writable }: { writable: boolean }) {
   const q = useLoad<AnnouncementRow[]>("/admin/announcements");
+  const f = useFilter(q.data, (a) => `${a.title} ${a.body} ${a.severity}`);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [severity, setSeverity] = useState("INFO");
@@ -1505,7 +1562,17 @@ export function Announcements({ writable }: { writable: boolean }) {
         emptyTitle="No announcements yet"
         emptyHint="Banners you publish to members are listed here with their schedule."
       />
-      {!!q.data?.length && (
+      {q.data && q.data.length > 10 && (
+        <FilterBar
+          label="Filter announcements"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={q.data.length}
+        />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -1520,20 +1587,18 @@ export function Announcements({ writable }: { writable: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((a) => (
+              {f.shown.map((a) => (
                 <tr key={a.id}>
                   <td>
                     <b>{a.title}</b>
                     <div className="muted">{a.body}</div>
                   </td>
                   <td>
-                    <span
-                      className={`pill ${a.severity === "CRITICAL" ? "red" : a.severity === "WARNING" ? "amber" : "blue"}`}
-                    >
-                      {a.severity}
-                    </span>
+                    <Badge status={a.severity} />
                   </td>
-                  <td className="muted">{when(a.created_at)}</td>
+                  <td className="time">
+                    <At iso={a.created_at} />
+                  </td>
                   <td>
                     <span className={`pill ${a.active ? "green" : ""}`}>{a.active ? "Live" : "Off"}</span>
                   </td>
@@ -1570,12 +1635,7 @@ export function SystemStatus() {
       <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
       {health.data && (
         <div className="card">
-          <p>
-            Overall:{" "}
-            <span className={`pill ${health.data.overall_status === "OPERATIONAL" ? "green" : "red"}`}>
-              {health.data.overall_status}
-            </span>
-          </p>
+          <Overall h={health.data} />
           <table>
             <thead>
               <tr>
@@ -1723,17 +1783,7 @@ export function UsageLimits() {
                       <td>{src}</td>
                       <td className="num">{n.toLocaleString()}</td>
                       <td className="muted">{run ? when(run.at) : "—"}</td>
-                      <td>
-                        {run ? (
-                          <span
-                            className={`pill ${run.status === "SUCCESS" ? "green" : run.status === "FAILED" ? "red" : ""}`}
-                          >
-                            {run.status}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
+                      <td>{run ? <Badge status={run.status} /> : "—"}</td>
                       <td className="num">{run ? `${run.fetched} / ${run.new}` : "—"}</td>
                     </tr>
                   );
