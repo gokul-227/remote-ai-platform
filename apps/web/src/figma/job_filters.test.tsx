@@ -32,8 +32,11 @@ describe("job filter UI", () => {
     expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
     await user.click(toggleBtn);
     expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-    const panel = screen.getByRole("region", { name: "Job filters" });
+    const panel = screen.getByRole("dialog", { name: "Job filters" });
     expect(panel).toHaveAttribute("data-open", "true");
+    expect(panel).toHaveAttribute("aria-modal", "true");
+    // Focus moves into the dialog when it opens.
+    expect(panel.contains(document.activeElement)).toBe(true);
     const hybrid = screen.getByRole("checkbox", { name: /Hybrid/ });
     expect(hybrid.closest("label")).toHaveTextContent("5");
     await user.click(hybrid);
@@ -41,6 +44,8 @@ describe("job filter UI", () => {
     expect(screen.getByRole("button", { name: "All filters (1)" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(panel).toHaveAttribute("data-open", "false");
+    // ...and returns to the button that opened it.
+    expect(screen.getByRole("button", { name: "All filters (1)" })).toHaveFocus();
   });
 
   it("quick chips toggle and active chips remove; clear all resets", async () => {

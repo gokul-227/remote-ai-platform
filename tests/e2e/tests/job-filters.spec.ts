@@ -22,7 +22,7 @@ for (const size of SIZES) {
   test(`job filters work on ${size.name}`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("/#jobs");
-    const panel = page.getByRole("region", { name: "Job filters" });
+    const panel = page.getByRole("dialog", { name: "Job filters" });
     const allFilters = page.getByRole("button", { name: /^All filters/ });
 
     await expect(panel).toBeHidden();

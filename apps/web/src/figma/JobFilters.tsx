@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   CURRENCIES,
   FUNCTIONS,
@@ -25,7 +25,7 @@ import {
   type ListKey,
   type Option,
 } from "@/lib/jobFilters";
-import { cx, Ic } from "./rap_kit";
+import { cx, Ic, useDialogFocus } from "./rap_kit";
 
 /**
  * Job search filters (reference spec L3): quick pills above a two-pane
@@ -305,14 +305,9 @@ export function JobFilterPanel({
   onSave?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    // Phone bottom sheet: move focus into the dialog.
-    if (window.matchMedia?.("(max-width: 767px)").matches) ref.current?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  // The panel covers the page at every size, so it is a modal dialog: focus moves in,
+  // Tab stays inside, Escape closes, and focus returns to the Filters button.
+  useDialogFocus(ref, open, onClose);
   const tz = localUtcOffset();
   return (
     <>
@@ -321,7 +316,8 @@ export function JobFilterPanel({
         id="job-filters-panel"
         ref={ref}
         tabIndex={-1}
-        role="region"
+        role="dialog"
+        aria-modal={open ? "true" : undefined}
         aria-label="Job filters"
         data-open={open ? "true" : "false"}
         className={cx(
