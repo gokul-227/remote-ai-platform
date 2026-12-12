@@ -13,20 +13,20 @@ Security details are kept deliberately brief here because the repository is publ
 
 | ID | Finding | Evidence | Fix | Status |
 |---|---|---|---|---|
-| A-01 | Production does not yet run the tested authentication and database-access fixes ISS-27–30. | Live `/health/version` and `/api/version` both report `f228c42`; `git merge-base` shows the fixes are not in it (re-verified). | Deploy current `origin/prod` with the manual procedure after the outstanding image build check. | **Blocked on owner deploy approval** |
+| A-01 | Production does not yet run the tested authentication and database-access fixes ISS-27–30. | Live `/health/version` and `/api/version` both report `f228c42`; `git merge-base` shows the fixes are not in it (re-verified). | Deploy current `origin/prod` with the manual procedure after the outstanding image build check. | **Resolved 2026-12-12**: `c63dc2a` live, migration 096 at head |
 
 ## P1
 
 | ID | Finding | Evidence | Fix | Status |
 |---|---|---|---|---|
-| A-02 | No automated release gate (Actions disabled by owner decision D-03). A release is only as tested as the person running it remembered. | `.github/workflows/*` disabled; R-02 | One local command running lint, types, API/web/admin tests and generated-doc drift, refusing to pass on any failure; required by the deploy runbook. | Planned (Phase 5) |
+| A-02 | No automated release gate (Actions disabled by owner decision D-03). A release is only as tested as the person running it remembered. | `.github/workflows/*` disabled; R-02 | One local command running lint, types, API/web/admin tests and generated-doc drift, refusing to pass on any failure; required by the deploy runbook. | **Implemented** `ops/deploy/release-gate.sh`, enforced by `manual-deploy.sh` |
 | A-03 | Public documentation describes a security issue that production has not received the fix for. | `docs/product-audit/ISSUE_REGISTER.md` on `prod` | Resolved by A-01; in future, describe security fixes in public docs only after they are deployed. | Process rule added to SECURITY plan (Phase 4) |
 
 ## P2
 
 | ID | Finding | Evidence | Fix | Status |
 |---|---|---|---|---|
-| A-04 | **SEC-01** `GET /projects/reputation/{user_id}` returns raw review rows, including project and reviewer identifiers, to any signed-in member for any user. Ratings/comments are meant to be visible to hirers; the identifiers are not needed (the UI reads only id, rating, comment, date). | `apps/api/app/domains/projects/router.py` `get_reputation`; found by `route_audit.py --idor-triage` (re-verified) | Explicit response shape; identifiers only for the reviewee. Regression test. | Next batch |
+| A-04 | **SEC-01** `GET /projects/reputation/{user_id}` returns raw review rows, including project and reviewer identifiers, to any signed-in member for any user. Ratings/comments are meant to be visible to hirers; the identifiers are not needed (the UI reads only id, rating, comment, date). | `apps/api/app/domains/projects/router.py` `get_reputation`; found by `route_audit.py --idor-triage` (re-verified) | Explicit response shape; identifiers only for the reviewee. Regression test. | **Fixed** `4b6e319` on the branch (not yet deployed) |
 | A-05 | Owner-approved redesign items were lost with unpushed agent branches: LinkedIn-style profile with cover upload, Workspace launcher hub, Home/Feed second pass, five-plan billing. | T-05 | Re-implement in Phases 2/7. | NOT STARTED |
 | A-06 | 5 of 27 user journeys have no browser test and 11 are partial (messaging, resume parsing, assistant, contracts, notifications, collaboration, calls, GitHub). | USER_JOURNEY_AUDIT.md | Phase 9 E2E backlog. | NOT STARTED |
 | A-07 | Resume parsing runs inside the HTTP request with a time budget; slow model providers hold the request. | `CLAUDE.md`; to be measured | Move to the Celery worker with progress polling; preserve the current endpoint contract. | Phase 3/6 |
@@ -38,8 +38,8 @@ Security details are kept deliberately brief here because the repository is publ
 
 | ID | Finding | Evidence | Status |
 |---|---|---|---|
-| A-11 | Job filter drawer overlays the page but is exposed as `role="region"`, not a modal dialog (ISS-21). | `apps/web/src/figma/JobFilters.tsx:324` (re-verified) | Next UI batch |
-| A-12 | Shared `Tabs` component behaves as toggle buttons, not ARIA tabs. | Handoff note | Phase 2 |
+| A-11 | Job filter drawer overlays the page but is exposed as `role="region"`, not a modal dialog (ISS-21). | `apps/web/src/figma/JobFilters.tsx:324` (re-verified) | **Fixed** `080fa18`, `fb3bddb` |
+| A-12 | Shared `Tabs` component behaves as toggle buttons, not ARIA tabs. | Handoff note | **Fixed** `29ecb2a` |
 | A-13 | Expected 404s (`/engineers/me`, `/matching/*` without a profile) log as console errors (ISS-26). | TD-08 | Phase 3 (contract change needs care) |
 | A-14 | Five moderate npm advisories via glob 7 / ExcelJS / archiver (ISS-31). | npm audit | Track upstream |
 

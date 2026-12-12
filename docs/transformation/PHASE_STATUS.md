@@ -4,14 +4,14 @@ Live tracker for the end-to-end transformation (master prompt §15.2). Statuses:
 IN PROGRESS · BLOCKED · IMPLEMENTED · TESTING · COMPLETED. Nothing is COMPLETED without evidence
 in TEST_RESULTS.md.
 
-Branch: `transformation/end-to-end` (pushed to origin). Production: `f228c42` (verified 2026-12-12).
+Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (deployed and verified 2026-12-12 ~22:40 UTC).
 
 | Phase | Status | Done | Remaining / next step |
 |---|---|---|---|
 | 0 Discovery | COMPLETED | All Phase 0 documents; inventories generated from code; baseline measured (BASELINE_REPORT, TEST_RESULTS) | Refresh inventories with `tools/transformation/*.py` when routes change |
-| — P0 release of ISS-27–30 | IN PROGRESS | Pre-deploy E2E passed (11/11); fresh backup 22:03 UTC; deploy of `c63dc2a` running detached | Verify live SHA + health; record in TEST_RESULTS |
+| — P0 release of ISS-27–30 | COMPLETED | Pre-deploy E2E 11/11; fresh backup; deploy rc 0; migration 096 at head; live web/API `c63dc2a`; all app containers healthy (TEST_RESULTS) | — |
 | 1 Strategy | COMPLETED | PRODUCT_STRATEGY, PRODUCT_POSITIONING, COMPETITIVE_ANALYSIS, PRODUCT_ROADMAP (owner decisions D-11, D-12) | Competitor statements must be re-checked and dated before external use |
-| 2 Frontend / UX | IN PROGRESS | A-11 filter panel is a modal dialog (`080fa18`) | DESIGN_SYSTEM.md; A-12 ARIA tabs; lost work A-05; landing/Home around the five pillars |
+| 2 Frontend / UX | IN PROGRESS | A-11 filter dialog (`080fa18`, `fb3bddb`); A-12 ARIA tabs (`29ecb2a`); DESIGN_SYSTEM.md | Lost work A-05; landing/Home around the five pillars; page ledger |
 | 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Response-model sweep; resume parsing on worker |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
@@ -20,7 +20,7 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `f228c42` (v
 | 8 Admin console | NOT STARTED | — | — |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
 | 10 Growth / investor | NOT STARTED | — | — |
-| 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
+| 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; turn off Chrome remote debugging (chrome://inspect) and drop `--autoConnect` if no longer wanted; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
 
 ## Resume here (context-limit handoff)
 

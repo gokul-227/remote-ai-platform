@@ -5,6 +5,17 @@ and the actual result. A failure is recorded as a failure, with its cause once k
 
 ## 2026-12-12
 
+### Production release of `c63dc2a` (ISS-27–30) — SUCCEEDED
+
+- Pre-checks: E2E 11/11 on `c63dc2a` (below); on-demand encrypted backup succeeded 22:03 UTC.
+- `ops/deploy/manual-deploy.sh` (run detached): images built for arm64, shipped, migration
+  `095_user_mfa -> 096_analytics_mfa_rls` applied, health gate passed, exit code 0.
+- Independent verification: `/health/version` and `/api/version` both `c63dc2a`;
+  `/health/ready`, `/`, `/remote-jobs`, admin console all HTTP 200; api, web, admin, worker
+  containers healthy; `alembic current` = `096_analytics_mfa_rls (head)`.
+- A first attempt was cut off locally while shipping images (session restart) before anything
+  reached the VM; production stayed on `f228c42` until the second, detached run.
+
 ### Release gate on `transformation/end-to-end` @ `4abdc13` — PASSED
 
 `ops/deploy/release-gate.sh`: api-lint, api-types, api-tests (1,477 passed, 23 skipped, 91%
