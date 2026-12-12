@@ -1,5 +1,9 @@
 # Product gap analysis — Phase 2 (2026-12-12)
 
+Latest owner decisions (2026-12-12): keep the product English-only for now (defer G4 translations).
+Stripe dashboard inspection and configuration of free options are authorized; provider eligibility and
+the complete payment lifecycle still require evidence before activation.
+
 This is the required `PRODUCT_GAP_ANALYSIS.md` deliverable for Phase 2 of `../remote-ai-platform-redesign.md`. Each G1–G10 proposal below contains the plan’s ten requested fields. It completes the proposal format, **not feature shipment or whole-programme acceptance**. The original `PRODUCT_STRATEGY_GAP_ANALYSIS.md` remains unchanged as the Dec 7 research snapshot; its obsolete approval requests and original gap descriptions do not override current owner decisions.
 
 All G1–G10 are already authorized. Standard environment/deployment setup and manual per-unit production releases are authorized; keep GitHub Actions disabled and use recorded local quality gates. This worker performs documentation only. Preserve blue/white styling, working routes, API contracts and unrelated concurrent work. No new approval requirements are introduced for settled scope.
@@ -61,7 +65,7 @@ Priority indicates delivery order, not a newly confirmed incident severity. Each
 
 ## G4 — Localisation
 
-**Current implementation versus acceptance:** English UI is the existing strategy baseline; no dedicated locale catalog surfaced in the bounded source inventory. Locale-aware date formatting is not translated UI. **Open question: which locales and fallback order should be supported?** No language is assumed.
+**Current implementation versus acceptance:** English UI is the existing strategy baseline; no dedicated locale catalog surfaced in the bounded source inventory. Locale-aware date formatting is not translated UI. **Owner decided English-only for now on 2026-12-12. Additional locales are deliberately deferred**, so no translation dependency blocks this release.
 
 | Required proposal field | Assessment and remaining work |
 |---|---|
