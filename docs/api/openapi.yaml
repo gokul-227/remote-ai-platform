@@ -4913,7 +4913,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -4941,7 +4942,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -5029,7 +5031,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -5064,7 +5067,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -5099,7 +5103,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -5128,7 +5133,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -5162,7 +5168,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -7242,7 +7249,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ConnectionOut'
         '422':
           description: Validation Error
           content:
@@ -7276,7 +7284,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ConnectionOut'
+                - $ref: '#/components/schemas/BlockedOut'
+                title: Response Update Connection Api V1 Connections  Connection Id  Patch
         '422':
           description: Validation Error
           content:
@@ -7363,7 +7375,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ConversationOut'
         '422':
           description: Validation Error
           content:
@@ -17804,6 +17817,75 @@ components:
           title: Attachment Ids
       type: object
       title: ApplicationCreate
+    ApplicationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        status:
+          type: string
+          title: Status
+        cover_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cover Note
+        answers:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Answers
+          default: []
+        attachment_ids:
+          items:
+            type: string
+          type: array
+          title: Attachment Ids
+          default: []
+        invite_expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Invite Expires At
+        decline_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decline Reason
+        revised_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Revised At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - user_id
+      - job_id
+      - status
+      - created_at
+      - updated_at
+      title: ApplicationOut
     ApplicationStatusUpdate:
       properties:
         status:
@@ -17985,6 +18067,17 @@ components:
       required:
       - domain
       title: BlockIn
+    BlockedOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+      type: object
+      required:
+      - user_id
+      title: BlockedOut
+      description: Declining a request with "block" blocks the sender instead of returning the connection.
     BoardOut:
       properties:
         token:
@@ -19136,6 +19229,40 @@ components:
       required:
       - receiver_id
       title: ConnectionCreate
+    ConnectionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        receiver_id:
+          type: string
+          format: uuid
+          title: Receiver Id
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - sender_id
+      - receiver_id
+      - status
+      - created_at
+      - updated_at
+      title: ConnectionOut
     ConnectionStatusUpdate:
       properties:
         status:
@@ -19458,6 +19585,36 @@ components:
       required:
       - participant_id
       title: ConversationCreate
+    ConversationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        participant_one_id:
+          type: string
+          format: uuid
+          title: Participant One Id
+        participant_two_id:
+          type: string
+          format: uuid
+          title: Participant Two Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - participant_one_id
+      - participant_two_id
+      - created_at
+      - updated_at
+      title: ConversationOut
     CurrencyBalance:
       properties:
         currency:

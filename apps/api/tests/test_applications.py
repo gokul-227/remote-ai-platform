@@ -205,3 +205,27 @@ async def test_company_applications_include_candidate_match_and_job_filter(clien
     assert "Go" in row["match"]["matching_skills"]
     other_job = "00000000-0000-0000-0000-000000000000"
     assert (await client.get("/api/v1/applications/company", headers=company_headers, params={"job_id": other_job})).json() == []
+
+
+APPLICATION_FIELDS = {
+    "id", "user_id", "job_id", "status", "cover_note", "answers", "attachment_ids",
+    "invite_expires_at", "decline_reason", "revised_at", "created_at", "updated_at",
+}
+
+
+@pytest.mark.asyncio
+async def test_application_responses_follow_the_declared_contract(client: AsyncClient):
+    """A-15: application responses carry exactly ApplicationOut's fields (a new column is not sent
+    until added there), including updated_at after a write."""
+    company_headers, engineer_headers, profile_id, job_id = await _company_job_and_engineer(client, "contract")
+    applied = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=engineer_headers, json={"cover_note": "Hi"})
+    assert applied.status_code == 201
+    assert set(applied.json()) == APPLICATION_FIELDS
+    moved = await client.patch(
+        f"/api/v1/applications/{applied.json()['id']}/status", headers=company_headers, json={"status": "REVIEWING"}
+    )
+    assert moved.status_code == 200, moved.text
+    assert set(moved.json()) == APPLICATION_FIELDS
+    assert moved.json()["updated_at"] is not None
+    withdrawn = await client.patch(f"/api/v1/applications/{applied.json()['id']}/withdraw", headers=engineer_headers)
+    assert set(withdrawn.json()) == APPLICATION_FIELDS
