@@ -101,10 +101,13 @@ components:
     - admin.operations
     - admin.portfolio
     - admin
+    - admin.sentry_webhook
     - admin.staff
     - analytics
+    - analytics.views
     - applications
     - assistant
+    - auth.mfa
     - auth
     - auth.workos
     - billing.admin
@@ -254,6 +257,15 @@ components:
   evidence:
   - 'apps/api/pyproject.toml: sentry-sdk'
   - 'apps/web/package.json: @sentry/nextjs'
+- id: turn
+  name: Call relay
+  type: application
+  technology: coturn · time-limited TURN credentials · optional compose profile
+  group: vm
+  icon: docker
+  status: active
+  evidence:
+  - infra/docker/docker-compose.prod.yml ~ /\n  turn:/
 - id: stripe
   name: Stripe
   type: external

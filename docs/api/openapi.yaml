@@ -1102,6 +1102,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/organisations/{company_id}/audit:
+    get:
+      tags:
+      - Organisation Members
+      summary: Team Audit
+      operationId: team_audit_api_v1_organisations__company_id__audit_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamAuditPage'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/organisations/memberships/me:
     get:
       tags:
@@ -2537,6 +2584,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/sitemap-bucket:
+    get:
+      tags:
+      - Job Posts
+      summary: Sitemap Bucket
+      description: A complete, stable UUID partition, not an offset into changing inventory.
+      operationId: sitemap_bucket_api_v1_jobs_sitemap_bucket_get
+      parameters:
+      - name: bucket
+        in: query
+        required: true
+        schema:
+          type: integer
+          maximum: 255
+          minimum: 0
+          title: Bucket
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobSitemapEntry'
+                title: Response Sitemap Bucket Api V1 Jobs Sitemap Bucket Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/jobs/landing-count:
     get:
       tags:
@@ -3048,10 +3127,10 @@ paths:
           - all
           - freelance
           type: string
-          description: '''freelance'' = contract/freelance/part-time work'
+          description: '''freelance'' = contract/freelance/gig work only'
           default: all
           title: Kind
-        description: '''freelance'' = contract/freelance/part-time work'
+        description: '''freelance'' = contract/freelance/gig work only'
       responses:
         '200':
           description: Successful Response
@@ -14104,7 +14183,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CodeIn'
+              $ref: '#/components/schemas/app__domains__billing__router__CodeIn'
         required: true
       responses:
         '200':
@@ -15557,6 +15636,147 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsSummaryResponse'
+      security:
+      - HTTPBearer: []
+  /api/v1/analytics/views:
+    post:
+      tags:
+      - Analytics
+      summary: Record View
+      operationId: record_view_api_v1_analytics_views_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/analytics/me:
+    get:
+      tags:
+      - Analytics
+      summary: My Analytics
+      operationId: my_analytics_api_v1_analytics_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAnalytics'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/mfa/status:
+    get:
+      tags:
+      - Two-step sign-in
+      summary: Mfa Status
+      operationId: mfa_status_api_v1_auth_mfa_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/mfa/setup:
+    post:
+      tags:
+      - Two-step sign-in
+      summary: Mfa Setup
+      operationId: mfa_setup_api_v1_auth_mfa_setup_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/mfa/enable:
+    post:
+      tags:
+      - Two-step sign-in
+      summary: Mfa Enable
+      operationId: mfa_enable_api_v1_auth_mfa_enable_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__domains__auth__mfa__CodeIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnableOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/mfa/verify:
+    post:
+      tags:
+      - Two-step sign-in
+      summary: Mfa Verify
+      operationId: mfa_verify_api_v1_auth_mfa_verify_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__domains__auth__mfa__CodeIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/mfa/disable:
+    post:
+      tags:
+      - Two-step sign-in
+      summary: Mfa Disable
+      operationId: mfa_disable_api_v1_auth_mfa_disable_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__domains__auth__mfa__CodeIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
   /api/v1/browser/views:
@@ -18300,17 +18520,6 @@ components:
       - repo_url
       - commit_sha
       title: CodeDeliverableCreate
-    CodeIn:
-      properties:
-        code:
-          type: string
-          maxLength: 16
-          minLength: 4
-          title: Code
-      type: object
-      required:
-      - code
-      title: CodeIn
     CodeReviewReport:
       properties:
         overall_score:
@@ -19712,6 +19921,17 @@ components:
       required:
       - email
       title: EmailIn
+    EnableOut:
+      properties:
+        backup_codes:
+          items:
+            type: string
+          type: array
+          title: Backup Codes
+      type: object
+      required:
+      - backup_codes
+      title: EnableOut
     EndorseIn:
       properties:
         user_id:
@@ -21043,6 +21263,46 @@ components:
             $ref: '#/components/schemas/SearchHit'
           type: array
           title: Channels
+          default: []
+        total_posts:
+          type: integer
+          title: Total Posts
+          default: 0
+        total_groups:
+          type: integer
+          title: Total Groups
+          default: 0
+        total_events:
+          type: integer
+          title: Total Events
+          default: 0
+        total_files:
+          type: integer
+          title: Total Files
+          default: 0
+        posts:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Posts
+          default: []
+        groups:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Groups
+          default: []
+        events:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Events
+          default: []
+        files:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Files
           default: []
         signed_in:
           type: boolean
@@ -22681,6 +22941,28 @@ components:
       - updated_at
       title: JobSitemapEntry
       description: 'Just enough for a sitemap URL: no title or description (SEO-01).'
+    JobStat:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        title:
+          type: string
+          title: Title
+        views_30_days:
+          type: integer
+          title: Views 30 Days
+        applicants:
+          type: integer
+          title: Applicants
+      type: object
+      required:
+      - job_id
+      - title
+      - views_30_days
+      - applicants
+      title: JobStat
     JobStatusUpdate:
       properties:
         is_active:
@@ -23383,6 +23665,29 @@ components:
       required:
       - muted
       title: MuteIn
+    MyAnalytics:
+      properties:
+        profile_views:
+          $ref: '#/components/schemas/Windowed'
+        post_views:
+          $ref: '#/components/schemas/Windowed'
+        jobs:
+          items:
+            $ref: '#/components/schemas/JobStat'
+          type: array
+          title: Jobs
+        top_posts:
+          items:
+            $ref: '#/components/schemas/PostStat'
+          type: array
+          title: Top Posts
+      type: object
+      required:
+      - profile_views
+      - post_views
+      - jobs
+      - top_posts
+      title: MyAnalytics
     MyBilling:
       properties:
         enabled:
@@ -24135,6 +24440,24 @@ components:
       - created_at
       - updated_at
       title: PostResponse
+    PostStat:
+      properties:
+        post_id:
+          type: string
+          format: uuid
+          title: Post Id
+        excerpt:
+          type: string
+          title: Excerpt
+        views_30_days:
+          type: integer
+          title: Views 30 Days
+      type: object
+      required:
+      - post_id
+      - excerpt
+      - views_30_days
+      title: PostStat
     PostUpdate:
       properties:
         content:
@@ -25229,6 +25552,19 @@ components:
       required:
       - reason
       title: SessionRevoke
+    SetupOut:
+      properties:
+        secret:
+          type: string
+          title: Secret
+        otpauth_uri:
+          type: string
+          title: Otpauth Uri
+      type: object
+      required:
+      - secret
+      - otpauth_uri
+      title: SetupOut
     ShareOut:
       properties:
         id:
@@ -25651,6 +25987,23 @@ components:
       - expected_version
       - reason
       title: StaffTicketUpdate
+    StatusOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+        session_verified:
+          type: boolean
+          title: Session Verified
+        available:
+          type: boolean
+          title: Available
+      type: object
+      required:
+      - enabled
+      - session_verified
+      - available
+      title: StatusOut
     SubItemCreate:
       properties:
         title:
@@ -25997,6 +26350,62 @@ components:
           title: Sprint Id
       type: object
       title: TaskUpdate
+    TeamAuditOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        action:
+          type: string
+          title: Action
+        actor_name:
+          type: string
+          title: Actor Name
+        member_name:
+          type: string
+          title: Member Name
+        previous_role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Previous Role
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - action
+      - actor_name
+      - member_name
+      - created_at
+      title: TeamAuditOut
+    TeamAuditPage:
+      properties:
+        events:
+          items:
+            $ref: '#/components/schemas/TeamAuditOut'
+          type: array
+          title: Events
+        total:
+          type: integer
+          title: Total
+        has_more:
+          type: boolean
+          title: Has More
+      type: object
+      required:
+      - events
+      - total
+      - has_more
+      title: TeamAuditPage
     TestimonialIn:
       properties:
         author_name:
@@ -26546,6 +26955,24 @@ components:
       - created_by
       - created_at
       title: VersionOut
+    ViewIn:
+      properties:
+        kind:
+          type: string
+          enum:
+          - profile
+          - job
+          - post
+          title: Kind
+        target_id:
+          type: string
+          format: uuid
+          title: Target Id
+      type: object
+      required:
+      - kind
+      - target_id
+      title: ViewIn
     WalletBalanceResponse:
       properties:
         user_id:
@@ -26596,6 +27023,23 @@ components:
       - total_spent
       - total_released
       title: WalletBalanceResponse
+    Windowed:
+      properties:
+        last_7_days:
+          type: integer
+          title: Last 7 Days
+        last_30_days:
+          type: integer
+          title: Last 30 Days
+        last_90_days:
+          type: integer
+          title: Last 90 Days
+      type: object
+      required:
+      - last_7_days
+      - last_30_days
+      - last_90_days
+      title: Windowed
     WorkLedgerEntryCreate:
       properties:
         duration_minutes:
@@ -26662,6 +27106,17 @@ components:
       required:
       - status
       title: WorkSubmissionReview
+    app__domains__auth__mfa__CodeIn:
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 6
+          title: Code
+      type: object
+      required:
+      - code
+      title: CodeIn
     app__domains__auth__workos_router__AuthorizeIn:
       properties:
         provider:
@@ -26703,6 +27158,17 @@ components:
       required:
       - reason
       title: Reason
+    app__domains__billing__router__CodeIn:
+      properties:
+        code:
+          type: string
+          maxLength: 16
+          minLength: 4
+          title: Code
+      type: object
+      required:
+      - code
+      title: CodeIn
     app__domains__channels__router__MessageOut:
       properties:
         id:
