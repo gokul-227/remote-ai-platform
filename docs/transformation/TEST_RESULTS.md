@@ -1,0 +1,44 @@
+# Test results
+
+Evidence log for the transformation, newest first. Each entry records what ran, on which commit,
+and the actual result. A failure is recorded as a failure, with its cause once known.
+
+## 2026-12-12
+
+### Release gate on `transformation/end-to-end` @ `4abdc13` — PASSED
+
+`ops/deploy/release-gate.sh`: api-lint, api-types, api-tests (1,477 passed, 23 skipped, 91%
+coverage), web-lint, web-types, web-tests (442 passed), admin-types, admin-tests (93 passed),
+docs-drift — all pass. A false "MinIO did not start" warning was printed although MinIO was
+serving; fixed in `92bac51`.
+
+### E2E on `origin/prod` @ `c63dc2a` (pre-deploy check) — PASSED after harness fixes
+
+Specs `files`, `platform`, `workspace-navigation` (Chromium), required by the earlier handoff
+before releasing the ExcelJS build fix.
+
+| Run | Result | Cause |
+|---|---|---|
+| 1 | 11 failed at sign-up | Harness: mock auth started without the documented `ISSUER` |
+| 2 | 11 failed at sign-up | Harness: API had cached the signing key of the first mock instance; fixed by restarting the API container |
+| 3 | **11 passed** (21.7 s) | — |
+
+Neither failure was a product defect: a token from the mock was accepted by the API (`/auth/me`
+200) once the harness was configured as documented.
+
+### SEC-01 regression (`tests/test_project_management.py`)
+
+Fails against the previous `router.py` (another member sees `project_id`/`reviewer_id`), passes
+with the fix; the whole file passes (7 tests).
+
+### A-11 filter dialog (`job_filters.test.tsx`, `work_refinement.test.tsx`)
+
+Fails against the previous `JobFilters.tsx` (no element with role dialog), passes with the fix
+(7 tests). Focus-in and focus-return are asserted.
+
+### Initial baseline run (before any change)
+
+API run with `-x` stopped at 1,076 passed, 1 failed: `test_resume_upload_succeeds_and_stores_url`
+needs object storage on `localhost:9000`, which was not running. Environmental; the test passes
+when MinIO is available (see release gate above). Web 442 passed; web typecheck clean; admin
+93 passed.
