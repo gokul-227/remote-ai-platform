@@ -599,6 +599,16 @@ class Settings(BaseSettings):
     TURN_HOST: str = ""  # e.g. turn.remoteaiplatform.com
     TURN_TTL_SECONDS: int = 3600
 
+    # Member analytics: salt for hashing anonymous viewers (never stored raw).
+    # Empty = anonymous views are not counted at all; signed-in views still are.
+    VIEW_HASH_SECRET: str = ""
+    # Optional two-step sign-in: key that encrypts members' authenticator secrets.
+    # Empty = members cannot turn two-step sign-in on (existing sign-ins are unaffected).
+    MFA_ENCRYPTION_KEY: str = ""
+    # Client secret of the Sentry internal integration that posts alerts to
+    # /api/v1/ops/sentry-webhook (free alternative to Sentry's paid Slack integration).
+    SENTRY_WEBHOOK_SECRET: str = ""
+
     # ── Slack (owner notifications; app/services/slack.py) ───────────────────
     # Disabled while SLACK_BOT_TOKEN is empty; a channel with an empty id is skipped.
     SLACK_BOT_TOKEN: str = ""

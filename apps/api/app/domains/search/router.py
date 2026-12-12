@@ -10,6 +10,10 @@ One query, typed result groups, every group filtered by what the caller may see:
 - documents      documents the caller owns, is shared on, or that belong to their projects
 - channels       channels the caller is an active member of (name/topic; message bodies via the
                  channel's own permission-checked search)
+- posts          PUBLIC posts by active members (same rule as /social/posts/public)
+- groups         public communities, plus private ones the caller belongs to
+- events         not cancelled; standalone, in a public community, or in one the caller belongs to
+- files          the caller's own files and folders, not in the trash
 
 Matching is case-insensitive substring (`ILIKE`); on PostgreSQL the trigram GIN
 indexes from migration 060 make those scans cheap. Signed-out callers only get
@@ -34,14 +38,19 @@ from app.domains.companies.schemas import CompanyProfileResponse
 from app.domains.documents.models import Document, DocumentShare
 from app.domains.engineers.repository import EngineerRepository
 from app.domains.engineers.schemas import EngineerPublicProfileResponse
+from app.domains.events.models import Event
+from app.domains.files.models import FileNode
+from app.domains.groups.models import Group, GroupMembership
 from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.router import job_for_viewer, job_read_headers
 from app.domains.jobs.schemas import JobPostResponse
 from app.domains.projects.models import Project, ProjectMember
+from app.domains.social.models import Post
 
 router = APIRouter(prefix="/search", tags=["Global Search"])
 
-PRIVATE_GROUPS = ("projects", "documents", "channels")
+PRIVATE_GROUPS = ("projects", "documents", "channels", "files")
+PUBLIC_GROUPS = ("posts", "groups", "events")
 
 
 class SearchHit(BaseModel):
@@ -65,12 +74,143 @@ class GlobalSearchResponse(BaseModel):
     projects: list[SearchHit] = []
     documents: list[SearchHit] = []
     channels: list[SearchHit] = []
+    total_posts: int = 0
+    total_groups: int = 0
+    total_events: int = 0
+    total_files: int = 0
+    posts: list[SearchHit] = []
+    groups: list[SearchHit] = []
+    events: list[SearchHit] = []
+    files: list[SearchHit] = []
     signed_in: bool = False
 
 
 def _pattern(q: str) -> str:
     escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+def _snippet(text: str, n: int = 80) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+async def _posts(db: AsyncSession, pattern: str, limit: int) -> list[SearchHit]:
+    rows = (
+        await db.execute(
+            select(Post, User.full_name)
+            .join(User, User.id == Post.author_id)
+            .where(
+                Post.visibility == "PUBLIC",
+                User.is_active.is_(True),
+                Post.content.ilike(pattern, escape="\\"),
+            )
+            .order_by(Post.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    return [
+        SearchHit(
+            id=p.id, title=_snippet(p.content), subtitle=name or "Member", route=f"/posts/{p.id}"
+        )
+        for p, name in rows
+    ]
+
+
+async def _groups(db: AsyncSession, user: User | None, pattern: str, limit: int) -> list[SearchHit]:
+    visible = [Group.is_private.is_(False)]
+    if user is not None:
+        visible.append(
+            Group.id.in_(select(GroupMembership.group_id).where(GroupMembership.user_id == user.id))
+        )
+    rows = (
+        (
+            await db.execute(
+                select(Group)
+                .where(
+                    or_(*visible),
+                    or_(
+                        Group.name.ilike(pattern, escape="\\"),
+                        Group.description.ilike(pattern, escape="\\"),
+                    ),
+                )
+                .order_by(Group.name)
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        SearchHit(
+            id=g.id,
+            title=g.name,
+            subtitle="Private community" if g.is_private else "Community",
+            route=f"#group/{g.id}",
+        )
+        for g in rows
+    ]
+
+
+async def _events(db: AsyncSession, user: User | None, pattern: str, limit: int) -> list[SearchHit]:
+    public_group = select(Group.id).where(Group.is_private.is_(False))
+    visible = [Event.group_id.is_(None), Event.group_id.in_(public_group)]
+    if user is not None:
+        visible.append(
+            Event.group_id.in_(
+                select(GroupMembership.group_id).where(GroupMembership.user_id == user.id)
+            )
+        )
+    rows = (
+        (
+            await db.execute(
+                select(Event)
+                .where(
+                    Event.is_cancelled.is_(False),
+                    or_(*visible),
+                    Event.title.ilike(pattern, escape="\\"),
+                )
+                .order_by(Event.starts_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        SearchHit(
+            id=e.id, title=e.title, subtitle=e.starts_at.strftime("%d %b %Y"), route="#events"
+        )
+        for e in rows
+    ]
+
+
+async def _files(db: AsyncSession, user: User, pattern: str, limit: int) -> list[SearchHit]:
+    rows = (
+        (
+            await db.execute(
+                select(FileNode)
+                .where(
+                    FileNode.owner_id == user.id,
+                    FileNode.trashed_at.is_(None),
+                    FileNode.name.ilike(pattern, escape="\\"),
+                )
+                .order_by(FileNode.name)
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        SearchHit(
+            id=f.id,
+            title=f.name,
+            subtitle="Folder" if f.kind == "folder" else "File",
+            route="#files",
+        )
+        for f in rows
+    ]
 
 
 async def _projects(db: AsyncSession, user: User, pattern: str, limit: int) -> list[SearchHit]:
@@ -126,13 +266,14 @@ async def _documents(db: AsyncSession, user: User, pattern: str, limit: int) -> 
         .scalars()
         .all()
     )
-    route_for = {"doc": "docs", "sheet": "sheets", "slides": "slides"}
+    route_for = {"DOC": "docs", "SHEET": "sheets", "SLIDES": "slides"}
+    label = {"DOC": "Document", "SHEET": "Spreadsheet", "SLIDES": "Presentation"}
     return [
         SearchHit(
             id=d.id,
             title=d.title,
-            subtitle=d.kind,
-            route=f"#{route_for.get(d.kind, 'docs')}/{d.id}",
+            subtitle=label.get(d.kind.upper(), d.kind),
+            route=f"#{route_for.get(d.kind.upper(), 'docs')}/{d.id}",
         )
         for d in rows
     ]
@@ -209,6 +350,12 @@ async def global_search(
         private["projects"] = await _projects(db, user, pattern, limit)
         private["documents"] = await _documents(db, user, pattern, limit)
         private["channels"] = await _channels(db, user, pattern, limit)
+        private["files"] = await _files(db, user, pattern, limit)
+    public = {
+        "posts": await _posts(db, pattern, limit),
+        "groups": await _groups(db, user, pattern, limit),
+        "events": await _events(db, user, pattern, limit),
+    }
 
     payload: dict[str, Any] = {
         "query": q,
@@ -223,4 +370,7 @@ async def global_search(
     for group in PRIVATE_GROUPS:
         payload[group] = private[group]
         payload[f"total_{group}"] = len(private[group])
+    for group in PUBLIC_GROUPS:
+        payload[group] = public[group]
+        payload[f"total_{group}"] = len(public[group])
     return GlobalSearchResponse(**payload)

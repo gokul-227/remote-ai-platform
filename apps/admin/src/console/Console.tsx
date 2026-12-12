@@ -319,6 +319,15 @@ export default function Console() {
     };
   }, [session]);
 
+  // Optional two-step sign-in: a staff session that still needs its code sees only the code screen.
+  const [mfaNeeded, setMfaNeeded] = useState(false);
+  useEffect(() => {
+    if (!me || me.role !== "ADMIN") return;
+    api<{ enabled: boolean; session_verified: boolean }>("/auth/mfa/status")
+      .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
+      .catch(() => setMfaNeeded(false));
+  }, [me]);
+
   const writable = envMatches(version?.environment);
   const envClass = version && !writable ? "mismatch" : envLabel(CONSOLE_ENV)?.toLowerCase();
 
@@ -328,6 +337,7 @@ export default function Console() {
   if (!me) return <p style={{ padding: 24 }}>Checking access…</p>;
   // Display gate only; every admin endpoint enforces the ADMIN role itself.
   if (me.role !== "ADMIN") return <Blocked text="This account does not have staff access." />;
+  if (mfaNeeded) return <TwoStepGate onDone={() => setMfaNeeded(false)} />;
 
   const here = ALL.find((x) => x.key === screen) ?? ALL[0];
   const section = SECTIONS.find((x) => x.name === here.section) ?? SECTIONS[0];
@@ -656,5 +666,52 @@ function SignIn() {
         )}
       </div>
     </form>
+  );
+}
+
+/** Code screen for staff who turned on two-step sign-in (the API enforces it on every call). */
+function TwoStepGate({ onDone }: { onDone: () => void }) {
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      await api("/auth/mfa/verify", { method: "POST", json: { code } });
+      onDone();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "That code didn't match.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div style={{ maxWidth: 380, margin: "80px auto", padding: 24 }}>
+      <h1 style={{ fontSize: 22, marginBottom: 8 }}>Two-step sign-in</h1>
+      <p style={{ marginBottom: 16 }}>Enter the 6-digit code from your authenticator app, or a backup code.</p>
+      <input
+        aria-label="Code"
+        autoFocus
+        autoComplete="one-time-code"
+        value={code}
+        onChange={(e) => setCode(e.target.value.trim())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && code.length >= 6 && !busy) void submit();
+        }}
+        style={{ width: "100%", padding: 10, marginBottom: 12 }}
+      />
+      {err && (
+        <p role="alert" style={{ color: "var(--rap-danger-text, #b3261e)", marginBottom: 12 }}>
+          {err}
+        </p>
+      )}
+      <button type="button" onClick={() => void submit()} disabled={busy || code.length < 6}>
+        Continue
+      </button>{" "}
+      <button type="button" onClick={() => void signOut()}>
+        Sign out
+      </button>
+    </div>
   );
 }

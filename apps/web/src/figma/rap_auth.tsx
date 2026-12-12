@@ -36,6 +36,10 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
   const [error, setError] = useState("");
   // Only the providers this environment has enabled; null = unknown, show all.
   const [providers, setProviders] = useState<OAuthProvider[] | null>(null);
+  const [passkey, setPasskey] = useState(false);
+  useEffect(() => {
+    if (workos.WORKOS_ENABLED) workos.passkeyEnabled().then(setPasskey);
+  }, []);
   useEffect(() => {
     let live = true;
     (workos.WORKOS_ENABLED ? workos.enabledProviders() : enabledOAuthProviders()).then((p) => live && setProviders(p));
@@ -287,6 +291,26 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                         the free email plan caps at 100 messages a day. */}
                     <div className="mt-5">
                       <div className="rap-auth-providers">
+                        {passkey && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setError("");
+                              try {
+                                window.location.assign(
+                                  await workos.startPasskey(`${window.location.origin}/auth/callback`),
+                                );
+                              } catch {
+                                setError("Passkey sign-in isn't available right now. Use an email code instead.");
+                              }
+                            }}
+                            aria-label="Continue with a passkey"
+                            className="rap-auth-provider"
+                          >
+                            <Ic n="lock" s={20} />
+                            <span>Continue with a passkey</span>
+                          </button>
+                        )}
                         {OAUTH_LABELS.filter(([id]) => providers === null || providers.includes(id)).map(
                           ([id, label]) => (
                             <button

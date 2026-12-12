@@ -5957,3 +5957,46 @@ button.rap-rail-row:hover {
 .rap-network > .mx-auto {
   padding-inline: 0;
 }
+
+/* Live search suggestions in the top bar: one row per hit, type on the right. */
+.rap-search-drop .rap-search-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.rap-search-hit-kind {
+  font-size: 12px;
+  color: var(--rap-text-2);
+}
+
+/* Member analytics card: counts for the member's own content. */
+.rap-analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.rap-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--rap-radius-sm);
+  background: var(--rap-surface-subtle);
+}
+.rap-analytics-table {
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+.rap-analytics-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rap-border-subtle);
+}
+.rap-analytics-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--rap-border-subtle);
+}

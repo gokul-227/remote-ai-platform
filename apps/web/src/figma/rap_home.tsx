@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MyAnalyticsCard } from "./Analytics";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -1613,6 +1614,7 @@ export function CoDash() {
         </Btn>
       }
     >
+      <MyAnalyticsCard focus="jobs" />
       <div className="grid gap-4 md:grid-cols-3">
         {[
           ["Job postings", "cojobs", "briefcase", "Manage active and paused roles."],

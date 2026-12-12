@@ -8,7 +8,17 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -56,6 +66,10 @@ class User(Base):
         SQLEnum(UserRole, name="user_role_enum", create_type=False),
         nullable=False,
         default=UserRole.ENGINEER,
+    )
+    # Optional two-step sign-in (TOTP), see app/domains/auth/mfa.py. Off by default.
+    mfa_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
     )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
@@ -190,3 +204,35 @@ def display_name(user: "User") -> str:
     if not is_placeholder_name(user.full_name):
         return user.full_name.strip()
     return "Name not set"
+
+
+class UserMfa(Base):
+    """A member's authenticator-app secret (encrypted) and hashed one-time backup codes."""
+
+    __tablename__ = "user_mfa"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    secret_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    backup_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    last_step: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MfaSession(Base):
+    """A sign-in session that passed the two-step check (keyed by a hash of the session id)."""
+
+    __tablename__ = "mfa_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    verified_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -19,13 +19,15 @@ from app.core.config import settings
 # Sign-in options shown in the app, mapped to WorkOS AuthKit provider names.
 OAUTH_PROVIDERS = {
     "google": "GoogleOAuth",
+    # Passkeys exist only on WorkOS's hosted AuthKit page: "passkey" opens it
+    # (enable Passkeys in the WorkOS dashboard and add "passkey" to WORKOS_OAUTH_PROVIDERS).
+    "passkey": "authkit",
     "github": "GitHubOAuth",
     "microsoft": "MicrosoftOAuth",
     # Sign In with LinkedIn using OpenID Connect (openid profile email),
     # configured with the LinkedIn app's credentials in the WorkOS dashboard.
     "linkedin": "LinkedInOAuth",
 }
-
 
 
 def enabled_providers() -> list[str]:
@@ -35,7 +37,8 @@ def enabled_providers() -> list[str]:
 
     raw = (settings.WORKOS_OAUTH_PROVIDERS or "").strip()
     if raw == "*":
-        return list(OAUTH_PROVIDERS)
+        # Passkeys need the dashboard switch too, so "*" never includes them: list "passkey" explicitly.
+        return [p for p in OAUTH_PROVIDERS if p != "passkey"]
     wanted = [p.strip().lower() for p in raw.split(",") if p.strip()]
     return [p for p in OAUTH_PROVIDERS if p in wanted]
 
