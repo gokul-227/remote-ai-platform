@@ -4,6 +4,13 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-12
 
+- `feat(billing)` on `transformation/next`: five plans only, yearly = 10x monthly, other items retired (D-20, migration 098 with downgrade); Urgent, monthly social boost and promoted profile wired as plan benefits; pricing, compare and upgrade UI and Terms updated. No Stripe object touched.
+- `feat(teams)`: team activity log records company page edits, jobs posted/closed and contract offers (D-21).
+- `copy(work)`: "Payment records" (D-22).
+- **Production release** of `9b5103d`: Workspace hub, profile photo and cover (migration 097), job-list cache fix, accessibility fixes, the reviewed UI redesign (D-15).
+- `fix(jobs)`: a posted job shows on every worker's next list (shared cache generation); E2E stack runs two workers with the Redis tier.
+- `feat(profile)`: upload a profile photo and cover image (A-05; migration 097, checked up and down on PostgreSQL 17).
+- `feat(web)`: Workspace hub lists every tool and starts from templates (A-05).
 - `fix(projects)`: reputation endpoint shows project and reviewer ids only to the person reviewed (SEC-01 / A-04); regression assertions in `tests/test_project_management.py`.
 - `docs(transformation)`: Phase 0 inventories generated from code (`tools/transformation/route_audit.py`, `feature_inventory.py`) and the first set of transformation documents.
 - **Production release** of `origin/prod` `c63dc2a`: security fixes ISS-27–30 and migration 096 now live (P0 A-01 resolved).
