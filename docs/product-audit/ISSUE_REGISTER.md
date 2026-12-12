@@ -67,3 +67,15 @@ The company Team activity endpoint is owner/admin-only, paginated and scoped to 
 Its response excludes raw audit payloads, emails, IPs and platform-admin history. Role-change/no-op,
 membership removal and cross-company access are covered by API tests; the rendered history and phone
 layout are covered by an isolated browser journey.
+
+## Dependency audit during release preparation (2026-12-12)
+
+GitHub reported ten open alerts when the tested branch was pushed. Compatible overrides now resolve
+`cross-spawn` to 7.1.1, `unzipper` to 0.12.5, modern `glob` to 14.0.6, `terser` to 5.51.3 and modern
+`minimatch` to 11.0.10. The lockfile audit reports no critical/high findings after those updates.
+
+**ISS-31 (S3, open):** five moderate npm audit entries remain through the legacy glob 7 / ExcelJS /
+archiver dependency chain (GHSA-c6wh-w8c3-cv3g). Older glob 7 callers are not forced onto the incompatible
+glob 14 API. Track the upstream upgrade or a separately tested replacement; do not report the dependency
+tree as vulnerability-free. The relevant ignore-pattern handling needs a reachability review before
+treating this as a runtime exploit or closing it.
