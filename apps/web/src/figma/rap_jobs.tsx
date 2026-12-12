@@ -1,4 +1,5 @@
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
+import { ErrorState, LoadingState } from "./NetworkStates";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -1235,6 +1236,7 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   const groups = useApi<any[]>(user ? "/groups/me/joined" : null);
   const followed = useFollowedCompanies();
   const [notice, setNotice] = useState("");
+  const [responding, setResponding] = useState<string | null>(null);
   const all = conns.data ?? [];
   const inv = all.filter((c: any) => c.status === "PENDING" && c.receiver_id === user?.id);
   const accepted = all
@@ -1245,11 +1247,15 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
     all.filter((c: any) => c.status === "PENDING" && c.sender_id === user?.id).map((c: any) => c.receiver_id),
   );
   const respond = async (id: string, status: string) => {
+    if (responding) return;
+    setResponding(id);
     try {
       await api.patch(`/connections/${id}`, { status });
       conns.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't update that invitation."));
+    } finally {
+      setResponding(null);
     }
   };
   const open = (id?: string | null) => {
@@ -1272,7 +1278,16 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
                 ["chat", "Messages", undefined, "messenger"],
               ] as [string, string, number | undefined, string][]
             ).map(([icon, label, count, route]) => (
-              <button key={label} onClick={() => goRoute(route)} className="rap-network-manage-row">
+              <button
+                key={label}
+                onClick={() => goRoute(route)}
+                className="rap-network-manage-row"
+                aria-current={
+                  (view === "connections" && route === "network") || (view === "invitations" && route === "invitations")
+                    ? "page"
+                    : undefined
+                }
+              >
                 <Ic n={icon} s={20} />
                 <span className="flex-1">{label}</span>
                 {count !== undefined && <span className="rap-network-count">{count}</span>}
@@ -1288,6 +1303,8 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
         </div>
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
+          {!!conns.error && !conns.data && <ErrorState text="We couldn’t load your network." retry={conns.reload} />}
+          {conns.loading && !conns.data && <LoadingState text="Loading your network…" />}
           {(view === "invitations" || inv.length > 0) && (
             <Card c="rounded-lg" p={false}>
               <div className="flex items-center justify-between p-4">
@@ -1296,7 +1313,7 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               {inv.map((c: any) => (
                 <div key={c.id} className="rap-invite-row">
                   <Av name={displayName(c.sender)} s={64} />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <button onClick={() => open(c.sender?.engineer_profile_id)} className="font-bold hover:underline">
                       {displayName(c.sender)}
                     </button>
@@ -1305,12 +1322,24 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
                         (c.sender?.role === "COMPANY" ? "Hiring on Remote AI Platform" : "Remote AI Platform member")}
                     </p>
                   </div>
-                  <Btn v="ghost" onClick={() => respond(c.id, "REJECTED")}>
-                    Ignore
-                  </Btn>
-                  <Btn v="outline" onClick={() => respond(c.id, "ACCEPTED")}>
-                    Accept
-                  </Btn>
+                  <div className="rap-invite-actions">
+                    <Btn
+                      v="ghost"
+                      disabled={responding === c.id}
+                      aria-label={`Ignore invitation from ${displayName(c.sender)}`}
+                      onClick={() => respond(c.id, "REJECTED")}
+                    >
+                      Ignore
+                    </Btn>
+                    <Btn
+                      v="outline"
+                      disabled={responding === c.id}
+                      aria-label={`Accept invitation from ${displayName(c.sender)}`}
+                      onClick={() => respond(c.id, "ACCEPTED")}
+                    >
+                      Accept
+                    </Btn>
+                  </div>
                 </div>
               ))}
               {!inv.length && (
@@ -1336,7 +1365,10 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
           )}
           <PeopleYouMayKnow onNotice={setNotice} />
           {view === "invitations" && pendingOut.size > 0 && (
-            <p className="text-sm text-slate-500">You have {pendingOut.size} sent invitation(s) awaiting a response.</p>
+            <p className="text-sm text-slate-500">
+              You have {pendingOut.size} sent {pendingOut.size === 1 ? "invitation" : "invitations"} awaiting a
+              response.
+            </p>
           )}
           {view === "connections" && user && <PeopleCarousel grid limit={12} onNotice={setNotice} />}
           {view === "connections" && accepted.length > 0 && (
@@ -1345,16 +1377,17 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               {accepted.map((p: any) => (
                 <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
                   <Av name={displayName(p)} s={48} />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <button onClick={() => open(p.engineer_profile_id)} className="font-bold hover:underline">
                       {displayName(p)}
                     </button>
-                    <p className="text-sm text-slate-500">{p.headline || ""}</p>
+                    {p.headline && <p className="truncate text-sm text-slate-500">{p.headline}</p>}
                   </div>
                   <Btn
                     v="outline"
                     sm
                     icon="chat"
+                    aria-label={`Message ${displayName(p)}`}
                     onClick={() => {
                       sessionStorage.setItem("rap-contact-id", p.id);
                       goRoute("messenger");
@@ -1390,6 +1423,7 @@ export function Company() {
       <div className="mx-auto max-w-[1200px] px-4 py-10">
         <Card c="rounded-lg p-10 text-center">
           <h2>Company not found</h2>
+          <p className="mt-2 text-slate-500">This company page isn’t available or may have been removed.</p>
           <Btn
             c="mt-4"
             onClick={() => {
@@ -1404,7 +1438,9 @@ export function Company() {
   if (!c)
     return (
       <div className="mx-auto max-w-[1200px] px-4 py-10">
-        <Card c="rounded-lg p-10 text-center text-slate-500">Loading…</Card>
+        <Card c="rounded-lg">
+          <LoadingState text="Loading company…" c="justify-center" />
+        </Card>
       </div>
     );
   const open = (jobs.data ?? []).filter((j: any) => j.is_active !== false).map(toFigmaJob);
