@@ -255,14 +255,61 @@ export function TableScroll({ label, children }: { label: string; children: Reac
   );
 }
 
-export function Tabs({ items, v, set, c = "" }: { items: string[]; v: string; set: (x: string) => void; c?: string }) {
+/**
+ * WAI-ARIA tabs: one tab stop for the whole list (the selected tab), Left/Right
+ * move and select, Home/End jump to the ends. Panels are rendered by the caller.
+ */
+export function Tabs({
+  items,
+  v,
+  set,
+  c = "",
+  label,
+}: {
+  items: string[];
+  v: string;
+  set: (x: string) => void;
+  c?: string;
+  label?: string;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const move = (e: React.KeyboardEvent, i: number) => {
+    const last = items.length - 1;
+    const next =
+      e.key === "ArrowRight"
+        ? i === last
+          ? 0
+          : i + 1
+        : e.key === "ArrowLeft"
+          ? i === 0
+            ? last
+            : i - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    set(items[next]);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
   return (
-    <div className={cx("flex gap-1 overflow-x-auto border-b border-slate-200", c)}>
-      {items.map((t) => (
+    <div
+      ref={list}
+      role="tablist"
+      aria-label={label}
+      className={cx("flex gap-1 overflow-x-auto border-b border-slate-200", c)}
+    >
+      {items.map((t, i) => (
         <button
           key={t}
+          type="button"
+          role="tab"
           onClick={() => set(t)}
-          aria-pressed={v === t}
+          onKeyDown={(e) => move(e, i)}
+          aria-selected={v === t}
+          tabIndex={v === t || (!items.includes(v) && i === 0) ? 0 : -1}
           className={cx(
             "whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold",
             v === t ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
