@@ -1248,8 +1248,8 @@ export function Quality() {
   return (
     <Wrap w="max-w-none">
       <PageHeader
-        title="AI code quality review"
-        sub="Paste a snippet for an explainable evaluation report"
+        title="Code review"
+        sub="Paste a snippet and describe its purpose for an explainable AI quality report."
         actions={
           state === "done" && (
             <Btn v="outline" icon="download" onClick={exportReport}>

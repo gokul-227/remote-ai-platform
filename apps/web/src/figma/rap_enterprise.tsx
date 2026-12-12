@@ -4,6 +4,7 @@ import { Ic, Btn, Card, Modal, TableScroll } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute } from "./live";
+import { ErrorState } from "./rap_workkit";
 const go = (r: string) => {
   goRoute(r);
 };
@@ -110,7 +111,7 @@ export function WorkLedger() {
   };
   return (
     <Page
-      title="Work log"
+      title="Time & activity"
       sub="A transparent record of time and delivery against your assigned tasks."
       action={
         <Btn icon="plus" onClick={() => setOpen(true)}>
@@ -118,6 +119,9 @@ export function WorkLedger() {
         </Btn>
       }
     >
+      {!!tasksQ.error && !tasksQ.loading && (
+        <ErrorState title="We couldn't load your tasks and time entries." onRetry={tasksQ.reload} />
+      )}
       <Metrics
         items={[
           ["Logged hours", total.toFixed(1)],
@@ -149,12 +153,33 @@ export function WorkLedger() {
               ))}
               {rows && !rows.length && (
                 <tr>
-                  <td colSpan={4}>No time logged yet.</td>
+                  <td colSpan={4}>
+                    <div className="v2-empty">
+                      <Ic n="clock" s={28} c="mx-auto" />
+                      <h3>No time logged yet</h3>
+                      <p>
+                        {tasks.length
+                          ? "Log time against your assigned tasks to keep a clear record of delivery."
+                          : "Accept a task offer first; you can then log time against it here."}
+                      </p>
+                      {tasks.length ? (
+                        <Btn c="mt-3" icon="plus" onClick={() => setOpen(true)}>
+                          Log time
+                        </Btn>
+                      ) : (
+                        <Btn c="mt-3" onClick={() => go("taskmarket")}>
+                          View offers
+                        </Btn>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               )}
-              {!rows && (
+              {!rows && !tasksQ.error && (
                 <tr>
-                  <td colSpan={4}>Loading…</td>
+                  <td colSpan={4} role="status">
+                    Loading time entries…
+                  </td>
                 </tr>
               )}
             </tbody>

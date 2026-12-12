@@ -23,7 +23,9 @@ import {
   RichText,
   useDialogFocus,
   Notice,
+  PageHeader,
 } from "./rap_kit";
+import { SectionTabs, LoadingState, ErrorState } from "./rap_workkit";
 
 const GR = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
@@ -763,19 +765,17 @@ export function Contracts() {
   return (
     <div className="rap-work-page">
       <div className="rap-work-stack">
-        <div className="rap-page-head mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1>Contracts</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Track agreements, milestones and the work you deliver together.
-            </p>
-          </div>
-          {isMember(user) && (
-            <Btn v="primary" icon="plus" onClick={() => setOffer(true)}>
-              Send offer
-            </Btn>
-          )}
-        </div>
+        <PageHeader
+          title="Contracts"
+          sub="Track agreements, milestones and the work you deliver together."
+          actions={
+            isMember(user) && (
+              <Btn v="primary" icon="plus" onClick={() => setOffer(true)}>
+                Send offer
+              </Btn>
+            )
+          }
+        />
         <Card p={false} c="rounded-lg">
           <Tabs
             items={Object.keys(CTABS)}
@@ -786,21 +786,33 @@ export function Contracts() {
             }}
             c="px-3"
           />
-          {q.loading && <p className="p-4 text-sm text-slate-500">Loading contracts…</p>}
+          {q.loading && <LoadingState label="Loading contracts…" />}
+          {!!q.error && !q.loading && <ErrorState title="We couldn't load your contracts." onRetry={q.reload} />}
           {rows.map((c: any) => {
             const other = c.client_id === user?.id ? c.worker : c.client;
             return (
               <div
                 key={c.id}
+                role="button"
+                tabIndex={0}
+                aria-current={cur?.id === c.id ? "true" : undefined}
+                aria-label={`Open contract: ${c.title}`}
                 onClick={() => setOpenId(c.id)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setOpenId(c.id);
+                  }
+                }}
                 className={cx(
-                  "flex cursor-pointer items-center gap-4 border-b border-slate-100 p-4 hover:bg-slate-50",
+                  "rap-ws-row flex cursor-pointer flex-wrap items-center gap-4 border-b border-slate-100 p-4 hover:bg-slate-50 sm:flex-nowrap",
                   cur?.id === c.id && "bg-slate-50",
                 )}
               >
                 <Lg name={other ? displayName(other) : c.title} s={44} r={8} />
-                <div className="flex-1">
-                  <p className="font-semibold" style={{ color: LINK }}>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
                   <p className="text-sm text-slate-500">{other ? displayName(other) : "—"}</p>
@@ -828,7 +840,7 @@ export function Contracts() {
               </div>
             );
           })}
-          {!q.loading && !rows.length && (
+          {!q.loading && !q.error && !rows.length && (
             <WorkEmpty
               icon="file"
               title={`No ${tab.toLowerCase()} contracts yet`}
@@ -1153,14 +1165,23 @@ function PaymentsView({ company }: { company: boolean }) {
   return (
     <div className="rap-work-page">
       <div className="rap-work-stack">
-        <div className="rap-page-head mb-4">
-          <div>
-            <h1>{company ? "Payments" : "Earnings"}</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Review recorded amounts, delivery activity and transaction history.
-            </p>
-          </div>
-        </div>
+        <PageHeader
+          title="Payments"
+          sub={
+            company
+              ? "Review amounts recorded for your contracts and your transaction history."
+              : "Review your recorded earnings, delivery activity and transaction history."
+          }
+        />
+        {!!(w.error || tq.error) && !w.loading && !tq.loading && (
+          <ErrorState
+            title="We couldn't load your payment records."
+            onRetry={() => {
+              w.reload();
+              tq.reload();
+            }}
+          />
+        )}
         <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
           {stats.map((s: any) => (
             <Card key={s[0]} c="rounded-lg">
@@ -1304,6 +1325,34 @@ export function CoPayments() {
   return <PaymentsView company />;
 }
 
+const TASK_HEADS: Record<string, { title: string; sub: string; what: string }> = {
+  offers: {
+    title: "Proposals & offers",
+    sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
+    what: "your offers",
+  },
+  sent: {
+    title: "Proposals & offers",
+    sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
+    what: "offers you've sent",
+  },
+  tasks: {
+    title: "Proposals & offers",
+    sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
+    what: "your tasks",
+  },
+  submissions: {
+    title: "Deliverables",
+    sub: "Work you've submitted for review, with reviewer feedback and requested changes.",
+    what: "your deliverables",
+  },
+  reviews: {
+    title: "Reviews & ratings",
+    sub: "Your rating, completion rate and feedback from completed projects.",
+    what: "your reviews",
+  },
+};
+
 export function TaskMarketplace({ initial }: { initial?: string } = {}) {
   // Live: engineers — /projects/my-offers, /my-tasks (+ submit work), submissions with AI review, /reputation;
   // companies — offers they sent (/projects/task-offers) with cancel.
@@ -1343,37 +1392,30 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["offers", `Offers received${pending.length ? ` (${pending.length})` : ""}`],
     ["sent", "Offers sent"],
     ["tasks", "My tasks"],
-    ["submissions", "Submissions"],
-    ["reviews", "Reviews"],
+    ["submissions", "Deliverables"],
+    ["reviews", "Reviews & ratings"],
   ];
+  // Each nav entry (#taskmarket, #submissions, #reviews) gets its own heading (ISS-05).
+  const head = TASK_HEADS[tab] ?? TASK_HEADS.offers;
+  const failed =
+    tab === "reviews" ? repQ.error : tab === "sent" ? sentQ.error : tab === "offers" ? offersQ.error : tasksQ.error;
+  const loadingTab =
+    tab === "reviews"
+      ? repQ.loading
+      : tab === "sent"
+        ? sentQ.loading
+        : tab === "offers"
+          ? offersQ.loading
+          : tasksQ.loading;
+  const retry = () =>
+    (tab === "reviews" ? repQ : tab === "sent" ? sentQ : tab === "offers" ? offersQ : tasksQ).reload();
   return (
     <div className="rap-work-page">
       <div className="rap-work-stack">
-        <div className="rap-page-head mb-4">
-          <div>
-            <h1>{tab === "reviews" ? "Reviews" : "Proposals & offers"}</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Respond to offers, track the ones you’ve sent and submit work for review.
-            </p>
-          </div>
-        </div>
-        <Card p={false} c="mb-4">
-          <div className="flex gap-1 overflow-x-auto">
-            {TABS.map(([k, l]) => (
-              <button
-                key={k}
-                onClick={() => setTab(k)}
-                aria-pressed={tab === k}
-                className={cx(
-                  "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold",
-                  tab === k ? "border-brand text-link" : "border-transparent text-slate-500 hover:text-slate-800",
-                )}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </Card>
+        <PageHeader title={head.title} sub={head.sub} />
+        <SectionTabs label="Engagements" items={TABS} v={tab} set={setTab} c="mb-4" />
+        {!!failed && !loadingTab && <ErrorState title={`We couldn't load ${head.what}.`} onRetry={retry} />}
+        {loadingTab && <LoadingState label={`Loading ${head.what}…`} />}
 
         {tab === "offers" && (
           <div className="space-y-3">
@@ -1395,6 +1437,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   <Btn
                     v="gray"
                     sm
+                    aria-label={`Decline offer: ${o.task.title}`}
                     onClick={() =>
                       act(
                         () => api.patch(`/projects/task-offers/${o.offer.id}`, { status: "DECLINED" }),
@@ -1407,6 +1450,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   <Btn
                     v="primary"
                     sm
+                    aria-label={`Accept offer: ${o.task.title}`}
                     onClick={() =>
                       act(
                         () => api.patch(`/projects/task-offers/${o.offer.id}`, { status: "ACCEPTED" }),
@@ -1419,7 +1463,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                 </div>
               </Card>
             ))}
-            {!offersQ.loading && !pending.length && (
+            {!offersQ.loading && !offersQ.error && !pending.length && (
               <Card c="rounded-lg">
                 <WorkEmpty
                   icon="file"
@@ -1463,6 +1507,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                           <Btn
                             v="primary"
                             sm
+                            aria-label={`Submit work for ${t.task.title}`}
                             onClick={() => {
                               setSubmit(t);
                               setSummary("");
@@ -1475,7 +1520,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                       </td>
                     </tr>
                   ))}
-                  {!tasksQ.loading && !tasks.length && (
+                  {!tasksQ.loading && !tasksQ.error && !tasks.length && (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
                         <WorkEmpty
@@ -1526,7 +1571,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                 </Card>
               );
             })}
-            {!subs.length && (
+            {!tasksQ.loading && !tasksQ.error && !subs.length && (
               <Card c="rounded-lg">
                 <WorkEmpty
                   icon="file"
@@ -1601,7 +1646,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   <p className="mt-1 text-xs text-slate-400">{new Date(r.created_at).toLocaleDateString()}</p>
                 </Card>
               ))}
-              {!(repQ.data?.reviews ?? []).length && (
+              {!repQ.loading && !repQ.error && !(repQ.data?.reviews ?? []).length && (
                 <Card c="rounded-lg">
                   <WorkEmpty
                     icon="star"
@@ -1649,6 +1694,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                           <Btn
                             v="gray"
                             sm
+                            aria-label={`Cancel offer: ${o.task.title}`}
                             onClick={() =>
                               act(() => api.patch(`/projects/task-offers/${o.offer.id}/cancel`), "Offer cancelled")
                             }
@@ -1659,7 +1705,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                       </td>
                     </tr>
                   ))}
-                  {!sentQ.loading && !(sentQ.data ?? []).length && (
+                  {!sentQ.loading && !sentQ.error && !(sentQ.data ?? []).length && (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                         <WorkEmpty
