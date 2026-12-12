@@ -1,0 +1,87 @@
+# Page redesign progress — 2026-12-12
+
+Generated route rows from `apps/web/src/figma/App.tsx` (`REG`). Presence in the product or a passing smoke test is not a completed redesign. Each remaining page needs its own workflow/state/permission review and visual acceptance.
+
+This continuation preserves the blue/white design and existing routes. The browser release gate covers regressions; scoped changes do not imply that every page has been refined.
+
+| Route | Review state | Current evidence / next work |
+|---|---|---|
+| `#submissions` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#reviews` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#worklog` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#help` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#meetings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#support` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#assistant` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#channels` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#files` | Header refinement only | Shared header/heading from earlier unit; screen-specific state/workflow refinement remains. |
+| `#sharedfile` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#freelancework` | Filters refined | Freelance keyword/location and shared filters from earlier unit; proposals/payment lifecycle and screen-specific review remain. |
+| `#docs` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#sheets` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#slides` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#invitations` | Header refinement only | Shared header/heading from earlier unit; screen-specific state/workflow refinement remains. |
+| `#suggestions` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#calls` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#backlog` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#timeline` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#repos` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#home` | Refinement unit verified | Resource loading/errors and retries, checklist readiness, chronological meetings; unit tests, full Chromium gate, desktop/phone light/dark screenshots. Broader persona review remains. |
+| `#notifysettings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#privacydata` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#billing` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#apps` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#browser` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#engineer` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#jobdetail` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#contractsign` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#workspace` | Header refinement only | Shared header/heading from earlier unit; screen-specific state/workflow refinement remains. |
+| `#project` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#quality` | Header refinement only | Shared header/heading from earlier unit; screen-specific state/workflow refinement remains. |
+| `#security` | Security feature verified | Optional MFA flow and security regressions verified; complete screen visual/device acceptance remains. |
+| `#search` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#coprofile` | Partially refined | Shared header and private Team activity history; API isolation tests and phone/browser journey. Whole company page review remains. |
+| `#copayments` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#taskmarket` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#terms` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#privacy` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#impressum` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#group` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#dash` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#recs` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#applications` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#saved` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#engineers` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#companies` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#settings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#onboarding` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#codash` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#postjob` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#candidates` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#cojobs` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#admin` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#projects` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#ride` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#jobs` | Refinement unit verified | Keyword/location filters, hash resets, detail/return focus, result semantics, retry state; unit + full Chromium gate and four-mode screenshots. |
+| `#profile` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#network` | Header refinement only | Shared header/heading from earlier unit; screen-specific state/workflow refinement remains. |
+| `#company` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#work` | Filters refined | Freelance keyword/location and shared filters from earlier unit; proposals/payment lifecycle and screen-specific review remain. |
+| `#talent` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#contracts` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#earnings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#feed` | Search refinement only | Search/sort/audience controls restored earlier; full page acceptance remains. |
+| `#groups` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#events` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#messenger` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+| `#notifications` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
+
+## Additional surfaces
+
+- Public Next.js pages: preserve SEO URLs/metadata; individual page refinement is still pending.
+- Staff console: 37 screens in the earlier inventory; smoke/responsive checks exist, individual enterprise-refinement acceptance remains pending.
+- Authentication: optional MFA regression fixes verified; real-device passkey enrollment/sign-in is still required.
+
+## Per-page exit requirements
+
+Understand its full workflow and backend contracts; record functional and visual issues; preserve every capability; implement loading/empty/error/success states; verify keyboard/focus and phone/tablet/desktop behavior; validate permissions and a meaningful critical journey; capture before/after evidence and update this ledger.
