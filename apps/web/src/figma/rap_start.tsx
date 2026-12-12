@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute, timeAgo, displayName } from "./live";
+import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Tag, cx } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
@@ -42,12 +42,14 @@ function Tile({
   to,
   action,
   children,
+  resource,
 }: {
   title: string;
   icon: string;
   to: string;
   action: string;
   children: ReactNode;
+  resource?: { loading: boolean; error?: unknown; reload: () => void };
 }) {
   return (
     <Card c="flex min-w-0 flex-col rounded-lg">
@@ -57,7 +59,22 @@ function Tile({
         </span>
         <h2 className="text-base font-bold">{title}</h2>
       </div>
-      <div className="flex-1 text-sm text-slate-600">{children}</div>
+      <div className="flex-1 text-sm text-slate-600" aria-busy={resource?.loading}>
+        {resource?.loading ? (
+          <p role="status" className="py-3">
+            Loading {title.toLowerCase()}…
+          </p>
+        ) : resource?.error ? (
+          <div className="py-2">
+            <p role="status">Couldn’t load {title.toLowerCase()}. Try again.</p>
+            <Btn v="ghost" sm c="mt-2 min-h-11" onClick={resource.reload}>
+              Retry {title.toLowerCase()}
+            </Btn>
+          </div>
+        ) : (
+          children
+        )}
+      </div>
       <Btn v="outline" sm c="mt-3 self-start px-3 py-1.5" onClick={() => goRoute(to)}>
         {action}
       </Btn>
@@ -68,7 +85,8 @@ function Tile({
 const Line = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
   <button
     onClick={onClick}
-    className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-slate-100"
+    type="button"
+    className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
   >
     {children}
   </button>
@@ -111,16 +129,23 @@ export function Home() {
       },
     ],
   ];
-  const loaded = !profile.loading && !conns.loading && !projects.loading;
+  const checklistResources = [profile, conns, saved, groups, projects, files];
+  const profileMissing = statusOf(profile.error) === 404;
+  const loaded = checklistResources.every(
+    (resource) => !resource.loading && (!resource.error || (resource === profile && profileMissing)),
+  );
   const done = steps.filter((s) => s[0]).length;
   const showChecklist = loaded && !hidden && done < steps.length;
-  const upcoming = (meetings.data ?? []).filter((m) => m.starts_at && new Date(m.starts_at) > new Date()).slice(0, 2);
+  const upcoming = (meetings.data ?? [])
+    .filter((m) => m.starts_at && new Date(m.starts_at) > new Date())
+    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!))
+    .slice(0, 2);
 
   return (
     <div className="v2-page">
       <div className="min-w-0">
         <header className="v2-page-head mb-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-slate-900">{first ? `Welcome, ${first}` : "Welcome"}</h1>
             <p className="text-sm text-slate-500">Your jobs, conversations, network and work in one place.</p>
           </div>
@@ -147,7 +172,7 @@ export function Home() {
                   setHidden(true);
                 }}
               >
-                Hide
+                Hide checklist
               </Btn>
             </div>
             <progress
@@ -165,12 +190,13 @@ export function Home() {
                       goRoute(route);
                     }}
                     className={cx(
-                      "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50",
+                      "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
                       ok && "text-slate-400 line-through",
                     )}
                   >
                     <Ic n={ok ? "check" : "right"} s={16} c={ok ? "text-emerald-600" : "text-link"} />
-                    {label}
+                    <span>{label}</span>
+                    {ok && <span className="sr-only">Completed</span>}
                   </button>
                 </li>
               ))}
@@ -179,7 +205,13 @@ export function Home() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Tile title="Jobs for you" icon="briefcase" to={profile.data ? "recs" : "jobs"} action="Find jobs">
+          <Tile
+            title="Jobs for you"
+            icon="briefcase"
+            to={profile.data ? "recs" : "jobs"}
+            action={profile.data ? "View job matches" : "Browse jobs"}
+            resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
+          >
             {!profile.data ? (
               <p>Create a profile to get roles matched to your skills, or browse every remote job now.</p>
             ) : (recs.data ?? []).filter((m) => m.job).length ? (
@@ -206,7 +238,7 @@ export function Home() {
               <p>No matches yet. Add skills and preferences, and matches appear as jobs arrive.</p>
             )}
           </Tile>
-          <Tile title="Messages" icon="chat" to="messenger" action="Open chats">
+          <Tile title="Messages" icon="chat" to="messenger" action="Open chats" resource={convs}>
             {(convs.data ?? []).length ? (
               <>
                 <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
@@ -233,6 +265,7 @@ export function Home() {
           </Tile>
           <Tile
             title="Network"
+            resource={conns}
             icon="users"
             to={invites ? "invitations" : "suggestions"}
             action={invites ? "Review invitations" : "Find people"}
@@ -254,6 +287,7 @@ export function Home() {
           </Tile>
           <Tile
             title="Projects"
+            resource={projects}
             icon="board"
             to="projects"
             action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
@@ -271,6 +305,7 @@ export function Home() {
           </Tile>
           <Tile
             title="Files"
+            resource={files}
             icon="inbox"
             to="files"
             action={(files.data ?? []).length ? "Open files" : "Upload a file"}
@@ -290,6 +325,7 @@ export function Home() {
           </Tile>
           <Tile
             title="Meetings"
+            resource={meetings}
             icon="calendar"
             to="meetings"
             action={upcoming.length ? "See meetings" : "Schedule a meeting"}
@@ -351,7 +387,7 @@ export function Home() {
                         <button
                           key={route}
                           onClick={() => goRoute(route)}
-                          className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-link"
+                          className="min-h-11 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                         >
                           {label}
                         </button>
