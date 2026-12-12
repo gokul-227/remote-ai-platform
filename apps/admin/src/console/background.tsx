@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, errText, human, useLoad, when } from "./kit";
+import { ReasonDialog, RowMenu, Section, State, errText, human, useLoad, when, At } from "./kit";
 
 /* Background processing: workers, scheduler, task runs, dead letters and import
    sources. Every number is read from PostgreSQL task history; nothing is
@@ -294,7 +294,9 @@ export function Background({ writable }: { writable: boolean }) {
             <tbody>
               {dead.data.map((d) => (
                 <tr key={d.id}>
-                  <td className="muted">{when(d.created_at)}</td>
+                  <td className="time">
+                    <At iso={d.created_at} />
+                  </td>
                   <td>{d.task_name}</td>
                   <td>
                     <code>{JSON.stringify(d.args)}</code>
@@ -368,7 +370,9 @@ export function Background({ writable }: { writable: boolean }) {
             <tbody>
               {runs.data.map((r) => (
                 <tr key={r.id}>
-                  <td className="muted">{when(r.created_at)}</td>
+                  <td className="time">
+                    <At iso={r.created_at} />
+                  </td>
                   <td>{r.task_name}</td>
                   <td>
                     <span className={`pill ${pillFor(r.status)}`}>{human(r.status)}</span>
@@ -381,7 +385,9 @@ export function Background({ writable }: { writable: boolean }) {
                     <code>{JSON.stringify(r.args)}</code>
                   </td>
                   <td className="muted">{r.worker_id ?? "—"}</td>
-                  <td className="muted">{when(r.finished_at)}</td>
+                  <td className="time">
+                    <At iso={r.finished_at} />
+                  </td>
                   <td className="muted">{r.error}</td>
                 </tr>
               ))}

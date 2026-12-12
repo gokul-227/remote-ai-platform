@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, useLoad, when } from "./kit";
+import { ReasonDialog, Section, State, useLoad, when, At, Badge } from "./kit";
 
 interface Operations {
   measured_at: string;
@@ -50,7 +50,7 @@ export function PlatformOperations() {
           {q.data &&
             Object.entries(q.data.projects_by_status).map(([status, count]) => (
               <p key={status}>
-                <span className="pill">{status}</span> {count}
+                <Badge status={status} /> {count}
               </p>
             ))}
           <a className="btn" href="#portfolio">
@@ -192,14 +192,12 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
                   </td>
                   <td>{project.organisation}</td>
                   <td>
-                    <span
-                      className={`pill ${project.status === "ACTIVE" ? "green" : project.status === "CANCELLED" ? "red" : project.status === "COMPLETED" ? "blue" : ""}`}
-                    >
-                      {project.status}
-                    </span>
+                    <Badge status={project.status} />
                   </td>
                   <td className="num">{project.task_count.toLocaleString()}</td>
-                  <td className="muted">{when(project.created_at)}</td>
+                  <td className="time">
+                    <At iso={project.created_at} />
+                  </td>
                   <td>
                     <select
                       aria-label={`Change status for ${project.title}`}
