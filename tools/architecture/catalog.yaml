@@ -182,6 +182,15 @@ components:
       - python_dep: sentry-sdk
       - node_dep: "@sentry/nextjs"
 
+  - id: turn
+    name: Call relay
+    type: application
+    technology: coturn · time-limited TURN credentials · optional compose profile
+    group: vm
+    icon: docker
+    detect:
+      - file_contains: {glob: infra/docker/docker-compose.prod.yml, regex: '\n  turn:'}
+
   - id: stripe
     name: Stripe
     type: external
@@ -319,6 +328,7 @@ ignore:
     - prometheus-fastapi-instrumentator   # /metrics, not scraped by a hosted service
     - structlog
   node_deps:
+    - qrcode-generator         # authenticator setup QR code rendered locally in the browser
     - "@supabase/supabase-js"   # drawn as users -> auth
     # In-browser editors and file import/export for Docs/Sheets/Slides (no server).
     - "@tiptap/pm"
@@ -378,5 +388,8 @@ ignore:
     - STRIPE_SECRET_KEY         # stripe
     - STRIPE_WEBHOOK_SECRET
     - SENTRY_DSN                # sentry
+    - SENTRY_WEBHOOK_SECRET     # signed alert webhooks from the existing Sentry component
+    - TURN_SECRET               # HMAC shared secret for the coturn component
+    - VIEW_HASH_SECRET          # local daily view deduplication; not an external provider
     - APP_URL
     - FRONTEND_URL

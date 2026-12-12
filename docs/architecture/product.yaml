@@ -49,6 +49,8 @@ features:
     prefix: /api/v1/auth
   - domain: auth.workos
     prefix: /api/v1/auth/workos
+  - domain: auth.mfa
+    prefix: /api/v1/auth/mfa
   uses:
   - id: auth
     name: Supabase Auth
@@ -77,6 +79,8 @@ features:
     prefix: /api/v1/engineers
   - domain: endorsements
     prefix: /api/v1/endorsements
+  - domain: analytics.views
+    prefix: /api/v1/analytics
   uses:
   - id: storage
     name: Object storage
@@ -206,7 +210,7 @@ features:
   - route: messenger
     label: Messages
   - route: channels
-    label: Channels
+    label: Channel
   - route: meetings
     label: Meeting
   - route: calls
@@ -244,7 +248,7 @@ features:
   - route: group
     label: Group page
   - route: events
-    label: Events
+    label: Event
   api:
   - domain: social
     prefix: /api/v1/social
@@ -318,7 +322,7 @@ features:
   - route: project
     label: project
   - route: projects
-    label: Project board
+    label: Project
   - route: backlog
     label: Backlog & sprints
   - route: timeline
@@ -332,7 +336,7 @@ features:
   - route: work
     label: Work
   - route: files
-    label: Files
+    label: File
   - route: sharedfile
     label: sharedfile
   - route: docs
@@ -428,6 +432,8 @@ features:
     prefix: /api/v1/admin/incidents
   - domain: admin.inventory
     prefix: /api/v1/admin/operations
+  - domain: admin.sentry_webhook
+    prefix: /api/v1/ops
   - domain: analytics
     prefix: /api/v1/analytics
   - domain: health
@@ -495,14 +501,20 @@ api:
     prefix: /admin/operations
   - domain: admin
     prefix: /admin
+  - domain: admin.sentry_webhook
+    prefix: /ops
   - domain: admin.staff
     prefix: /admin
   - domain: analytics
+    prefix: /analytics
+  - domain: analytics.views
     prefix: /analytics
   - domain: applications
     prefix: /applications
   - domain: assistant
     prefix: /assistant
+  - domain: auth.mfa
+    prefix: /auth/mfa
   - domain: auth
     prefix: /auth
   - domain: auth.workos
@@ -746,6 +758,12 @@ infrastructure:
     technology: Error monitoring (web + API)
     icon: sentry
     group: saas
+    status: active
+  - id: turn
+    name: Call relay
+    technology: coturn · time-limited TURN credentials · optional compose profile
+    icon: docker
+    group: vm
     status: active
   - id: stripe
     name: Stripe
