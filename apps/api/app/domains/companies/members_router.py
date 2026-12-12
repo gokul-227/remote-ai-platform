@@ -16,12 +16,14 @@ profile's user and cannot be removed or demoted here.
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_event
 from app.core.database import get_db
+from app.domains.admin.models import AuditEvent
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.billing.team import SEAT_STATUSES, require_seat, seat_status
@@ -33,6 +35,14 @@ from app.services.notifications.service import notify_user
 router = APIRouter(prefix="/organisations", tags=["Organisation Members"])
 
 ASSIGNABLE_ROLES = ("admin", "recruiter", "member")
+TEAM_ACTIONS = (
+    "team.invited",
+    "team.role_changed",
+    "team.removed",
+    "team.left",
+    "team.accepted",
+    "team.declined",
+)
 
 
 class InviteIn(BaseModel):
@@ -60,6 +70,92 @@ class MembershipOut(BaseModel):
     role: str
     status: str
     organisation: CompanyProfileResponse
+
+
+class TeamAuditOut(BaseModel):
+    id: uuid.UUID
+    action: str
+    actor_name: str
+    member_name: str
+    previous_role: str | None = None
+    role: str | None = None
+    created_at: datetime
+
+
+class TeamAuditPage(BaseModel):
+    events: list[TeamAuditOut]
+    total: int
+    has_more: bool
+
+
+async def _audit_team(
+    db: AsyncSession,
+    company_id: uuid.UUID,
+    actor: User,
+    action: str,
+    member: OrganisationMember,
+    target: User | None,
+    previous_role: str | None = None,
+) -> None:
+    # Snapshot names and roles only; no email addresses, IPs, tokens or global admin metadata.
+    await record_audit_event(
+        db,
+        action,
+        "organisation_team",
+        str(company_id),
+        actor.id,
+        str(actor.role),
+        {
+            "actor_name": actor.full_name or "Member",
+            "member_name": target.full_name if target and target.full_name else "Member",
+            "member_id": str(member.id),
+            "role": member.role,
+            "previous_role": previous_role,
+        },
+    )
+
+
+@router.get("/{company_id}/audit", response_model=TeamAuditPage)
+async def team_audit(
+    company_id: uuid.UUID,
+    skip: int = Query(0, ge=0, le=10000),
+    limit: int = Query(25, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> TeamAuditPage:
+    company = await _company(db, company_id)
+    await _require(db, company, user, MANAGING_ROLES)
+    filters = (
+        AuditEvent.resource_type == "organisation_team",
+        AuditEvent.resource_id == str(company.id),
+        AuditEvent.action.in_(TEAM_ACTIONS),
+    )
+    total = int(await db.scalar(select(func.count()).select_from(AuditEvent).where(*filters)) or 0)
+    rows = (
+        await db.scalars(
+            select(AuditEvent)
+            .where(*filters)
+            .order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+    ).all()
+    return TeamAuditPage(
+        events=[
+            TeamAuditOut(
+                id=e.id,
+                action=e.action,
+                actor_name=(e.payload or {}).get("actor_name", "Member"),
+                member_name=(e.payload or {}).get("member_name", "Member"),
+                previous_role=(e.payload or {}).get("previous_role"),
+                role=(e.payload or {}).get("role"),
+                created_at=e.created_at,
+            )
+            for e in rows
+        ],
+        total=total,
+        has_more=skip + len(rows) < total,
+    )
 
 
 async def _company(db: AsyncSession, company_id: uuid.UUID) -> CompanyProfile:
@@ -213,6 +309,7 @@ async def invite_member(
     )
     await db.flush()
     await db.refresh(member)
+    await _audit_team(db, company.id, user, "team.invited", member, target)
     return _member_out(member, target)
 
 
@@ -229,9 +326,12 @@ async def change_role(
     member = await db.get(OrganisationMember, member_id)
     if member is None or member.company_id != company.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Member not found")
+    previous_role = member.role
     member.role = body.role
     await db.flush()
     target = await db.get(User, member.user_id)
+    if previous_role != body.role:
+        await _audit_team(db, company.id, user, "team.role_changed", member, target, previous_role)
     return _member_out(member, target)
 
 
@@ -250,6 +350,15 @@ async def remove_member(
         member.user_id != user.id
     ):  # leaving is always allowed; removing others needs a managing role
         await _require(db, company, user, MANAGING_ROLES)
+    target = await db.get(User, member.user_id)
+    await _audit_team(
+        db,
+        company.id,
+        user,
+        "team.left" if member.user_id == user.id else "team.removed",
+        member,
+        target,
+    )
     await db.delete(member)
     await db.flush()
 
@@ -268,6 +377,7 @@ async def accept_invitation(
     member = await _invitation(db, member_id, user)
     member.status = "active"
     await db.flush()
+    await _audit_team(db, member.company_id, user, "team.accepted", member, user)
     return _member_out(member, user)
 
 
@@ -276,6 +386,7 @@ async def decline_invitation(
     member_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> None:
     member = await _invitation(db, member_id, user)
+    await _audit_team(db, member.company_id, user, "team.declined", member, user)
     await db.delete(member)
     await db.flush()
 
