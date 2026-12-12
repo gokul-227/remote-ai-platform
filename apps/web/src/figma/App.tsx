@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { useAuth } from "@/lib/auth";
+import api from "@/lib/api";
 import { Jobs, Profile, Network, Company } from "./rap_jobs";
 import { AuthFlow } from "./rap_auth";
 import { AppShell } from "./rap_shell";
@@ -211,8 +212,28 @@ export function readRoute(): { route: string; id: string | null } {
 }
 
 function App() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [loc, setLoc] = useState(readRoute);
+  // The signed-in user is cached until sign-out: refresh it once per load so a name,
+  // photo or professional profile changed on another device shows here too.
+  useEffect(() => {
+    if (!user?.id) return;
+    let live = true;
+    api
+      .get("/auth/me")
+      .then((r) => {
+        if (!live || r.data?.id !== user.id) return;
+        updateUser({
+          full_name: r.data.full_name,
+          avatar_url: r.data.avatar_url ?? undefined,
+          has_professional_profile: r.data.has_professional_profile ?? undefined,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Going to sign in remembers where you were, so signing in brings you back.
   const moveTo = (next: ReturnType<typeof readRoute>, from: ReturnType<typeof readRoute>) => {
     if (next.route === "login" && !AUTH_ROUTES.includes(from.route))

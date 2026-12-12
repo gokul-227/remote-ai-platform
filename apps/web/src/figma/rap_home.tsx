@@ -158,6 +158,13 @@ export function Dashboard() {
         <h2>Recommended roles</h2>
         {matches.loading ? (
           <Loading text="Finding your best matches…" />
+        ) : statusOf(matches.error) === 404 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-slate-500">
+            <span>Create your professional profile to get roles matched to you.</span>
+            <Btn v="outline" sm onClick={() => goRoute("onboarding")}>
+              Create my profile
+            </Btn>
+          </div>
         ) : matches.error && !matches.data ? (
           <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-slate-500">
             <span>We couldn’t load your matches.</span>
@@ -232,7 +239,21 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <Loading text="Finding your best matches…" />
           </Card>
         )}
-        {!matches.loading && !!matches.error && !matches.data && (
+        {!matches.loading && statusOf(matches.error) === 404 && (
+          <Card>
+            <h2 className="text-base font-bold">Create your professional profile to see matches</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
+              <Btn v="outline" onClick={() => goRoute("jobs")}>
+                Browse jobs
+              </Btn>
+            </div>
+          </Card>
+        )}
+        {!matches.loading && !!matches.error && statusOf(matches.error) !== 404 && !matches.data && (
           <LoadError what="your matches" onRetry={matches.reload} />
         )}
         {rows.map((m: any) => {
@@ -1091,7 +1112,10 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const [name, setName] = useState(user?.full_name || "");
   const [open, setOpen] = useState<boolean | null>(null);
   const [pub, setPub] = useState<boolean | null>(null);
-  const [noProfile, setNoProfile] = useState(false);
+  const [missingProfile, setNoProfile] = useState(false);
+  // From /auth/me: no profile, so don't ask for one just to receive a 404 (A-13).
+  const knownNoProfile = user?.has_professional_profile === false;
+  const noProfile = missingProfile || knownNoProfile;
   const [profileFailed, setProfileFailed] = useState(false);
   const [profileTry, setProfileTry] = useState(0);
   const [delErr, setDelErr] = useState("");
@@ -1103,6 +1127,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const eng = isMember(user);
   useEffect(() => {
     if (!eng) return;
+    if (knownNoProfile) return;
     api
       .get("/engineers/me")
       .then((r) => {
@@ -1112,7 +1137,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
       // 404: no professional profile yet, so there is nothing to make public or private.
       // Anything else is a failure to load, not a missing profile.
       .catch((e) => (statusOf(e) === 404 ? setNoProfile(true) : setProfileFailed(true)));
-  }, [eng, profileTry]);
+  }, [eng, profileTry, knownNoProfile]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setNotice("");
     try {
@@ -1429,6 +1454,8 @@ export function Onboarding() {
   const [error, setError] = useState("");
   const [imported, setImported] = useState("");
   const [exists, setExists] = useState(false);
+  const { user, updateUser } = useAuth();
+  const knownNoProfile = user?.has_professional_profile === false;
   const steps = ["Start", "Resume", "Profile", "Preferences", "Ready"];
   const update = (k: string, v: string) => setData({ ...data, [k]: v });
   const fill = (p: any) =>
@@ -1444,6 +1471,8 @@ export function Onboarding() {
       timezone: p.timezone || d.timezone,
     }));
   useEffect(() => {
+    // No profile yet (from /auth/me): nothing to prefill, and no 404 to provoke (A-13).
+    if (knownNoProfile) return;
     api
       .get("/engineers/me")
       .then((r) => {
@@ -1460,6 +1489,7 @@ export function Onboarding() {
       if (!exists) {
         await api.post("/engineers/me", {});
         setExists(true);
+        updateUser({ has_professional_profile: true });
       }
       const form = new FormData();
       form.append("file", file);
@@ -1495,6 +1525,7 @@ export function Onboarding() {
         availability: data.availability,
         is_open_to_work: data.availability !== "Not available",
       });
+      updateUser({ has_professional_profile: true });
       setStep(4);
     } catch (e) {
       setError(extractErrorMessage(e, "We couldn't save your profile. Check your entries and try again."));

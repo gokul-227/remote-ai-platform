@@ -12,6 +12,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
@@ -26,6 +27,7 @@ from app.domains.auth.repository import UserRepository
 from app.domains.auth.retention import records_to_keep
 from app.domains.auth.schemas import UserResponse, UserUpdate
 from app.domains.engineers.images import check_own_image, photo_url, redirect_to
+from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.schemas import ImageChoice
 from app.services.ai.metering import current_ai_actor, usage_summary
 
@@ -75,9 +77,15 @@ async def logout(current_user: User = Depends(get_current_user)) -> None:
 @router.get("/me", response_model=UserResponse)
 async def get_me(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
-    """Return currently authenticated user information."""
-    return UserResponse.model_validate(current_user)
+    """Return currently authenticated user information, and whether they have a professional profile."""
+    profile_id = await db.scalar(
+        select(EngineerProfile.id).where(EngineerProfile.user_id == current_user.id)
+    )
+    return UserResponse.model_validate(current_user).model_copy(
+        update={"has_professional_profile": profile_id is not None}
+    )
 
 
 @router.patch("/role", response_model=UserResponse)

@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-13
 
+- `fix(web)`: A-13 expected-404 noise: `/auth/me` reports `has_professional_profile`; profile-only requests are skipped when it is false; members without a profile get a "create your profile" prompt on Matches instead of an error; the cached user refreshes once per load (name/photo from other devices).
 - **Production release** of `132e442`: Feed, Home hiring tile (`/companies/me/hiring-summary`), Settings and Messages second pass. Gate with E2E passed; backup before deploy; live SHAs and health verified.
 - `fix(settings)`: profile-load errors no longer pose as "no profile"; account-deletion refusals show inside the dialog (A-05 second pass).
 - `feat(home)`: Hiring tile (open jobs, new applicants, or post a job) backed by `GET /companies/me/hiring-summary`; photos and readable meeting times (A-05 second pass).

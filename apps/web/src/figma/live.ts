@@ -179,8 +179,15 @@ export function goRoute(route: string) {
 }
 
 /** Minimal fetch hook (the Figma app has no query library). */
-export function useApi<T>(path: string | null, params?: Record<string, unknown>) {
+/** Requests that can only answer 404 "no professional profile yet". */
+const NEEDS_PROFILE = /^\/(engineers\/me|matching\/recommendations|matching\/jobs\/[^/]+)$/;
+/** The 404 those requests would return, answered locally (A-13: no console error, same UI branches). */
+const NO_PROFILE = { response: { status: 404, data: { detail: "Create your professional profile first." } } };
+
+export function useApi<T>(requested: string | null, params?: Record<string, unknown>) {
   const { user } = useAuth();
+  const noProfile = !!requested && user?.has_professional_profile === false && NEEDS_PROFILE.test(requested);
+  const path = noProfile ? null : requested;
   const [tick, setTick] = useState(0);
   // A resource is who is asking + what; data is only ever shown for the
   // current resource, so switching resource or account never shows the
@@ -230,6 +237,7 @@ export function useApi<T>(path: string | null, params?: Record<string, unknown>)
   }, [reqKey]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const current = !!resKey && state.res === resKey;
+  if (noProfile) return { data: undefined, total: undefined, capped: false, error: NO_PROFILE, loading: false, reload };
   return {
     data: current ? state.data : undefined,
     total: current ? state.total : undefined,

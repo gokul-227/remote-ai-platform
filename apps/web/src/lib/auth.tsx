@@ -9,6 +9,8 @@ interface User {
   full_name: string;
   role: "ENGINEER" | "COMPANY" | "ADMIN";
   avatar_url?: string;
+  /** From GET /auth/me; false means requests that need a professional profile are skipped (A-13). */
+  has_professional_profile?: boolean;
 }
 
 interface AuthContextType {

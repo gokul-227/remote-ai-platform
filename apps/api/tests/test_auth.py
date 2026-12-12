@@ -94,3 +94,19 @@ async def test_not_found_messages_are_used_verbatim(client: AsyncClient):
     body = resp.json()
     message = body.get("error") or body.get("detail")
     assert "not found not found" not in message
+
+
+@pytest.mark.asyncio
+async def test_me_says_whether_a_professional_profile_exists(client: AsyncClient):
+    """A-13: the web skips /engineers/me and /matching/* (expected 404s) when this is false."""
+    reg = await client.post("/api/v1/auth/register", json={
+        "email": f"profile-flag-{uuid.uuid4().hex[:6]}@example.com", "password": "x",
+        "full_name": "Flag Tester", "role": "ENGINEER",
+    })
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    me = await client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["has_professional_profile"] is False
+    created = await client.post("/api/v1/engineers/me", headers=headers, json={"headline": "Writer", "skills": ["Copy"]})
+    assert created.status_code in (200, 201), created.text
+    assert (await client.get("/api/v1/auth/me", headers=headers)).json()["has_professional_profile"] is True
