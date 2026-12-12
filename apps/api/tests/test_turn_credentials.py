@@ -24,7 +24,8 @@ def test_time_limited_turn_credentials(monkeypatch):
     now = datetime(2026, 12, 7, tzinfo=UTC)
     turn = ice_servers(user, now)[1]
     expiry, who = turn["username"].split(":", 1)
-    assert int(expiry) == int(now.timestamp()) + 3600 and who == str(user)
+    assert int(expiry) == int(now.timestamp()) + 3600
+    assert who == str(user)
     expected = base64.b64encode(hmac.new(b"s3cret", turn["username"].encode(), hashlib.sha1).digest()).decode()
     assert turn["credential"] == expected
     assert turn["urls"] == ["turn:turn.example.com:3478?transport=udp", "turn:turn.example.com:3478?transport=tcp"]

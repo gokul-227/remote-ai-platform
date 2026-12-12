@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShareButtons } from "@/figma/ShareButtons";
+import { ViewBeacon } from "@/figma/Analytics";
 import { socialMetadata } from "@/lib/share";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function PostPage({ params }: Props) {
   const by = p.author.name || "A member";
   return (
     <PublicFrame>
+      <ViewBeacon kind="post" id={p.id} />
       <Breadcrumbs
         trail={[
           ["Remote AI Platform", "/"],

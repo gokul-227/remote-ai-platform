@@ -104,6 +104,8 @@ SOURCES: tuple[Source, ...] = (
     Source("document_shares", ("user_id",)),
     Source("document_comments", ("author_id",)),
     Source("document_share_links", ("created_by_id",), drop=frozenset({"token_hash"})),
+    # Profiles, jobs and posts the member viewed (their own browsing history).
+    Source("content_views", ("viewer_id",), drop=frozenset({"viewer_key"})),
     Source("github_connections", ("user_id",), drop=frozenset({"token_encrypted"})),
     Source("support_tickets", ("requester_id",), drop=frozenset({"assignee_id", "version"})),
     Source("support_messages", ("author_id",)),
@@ -127,16 +129,22 @@ SOURCES: tuple[Source, ...] = (
     Source(
         "billing_purchases",
         ("user_id",),
-        drop=frozenset({"stripe_checkout_session_id", "stripe_payment_intent_id", "stripe_subscription_id"}),
+        drop=frozenset(
+            {"stripe_checkout_session_id", "stripe_payment_intent_id", "stripe_subscription_id"}
+        ),
     ),
     Source(
         "billing_invoices",
         ("user_id",),
-        drop=frozenset({"stripe_invoice_id", "stripe_subscription_id", "hosted_invoice_url", "invoice_pdf"}),
+        drop=frozenset(
+            {"stripe_invoice_id", "stripe_subscription_id", "hosted_invoice_url", "invoice_pdf"}
+        ),
     ),
     Source("entitlements", ("user_id",), drop=frozenset({"source_ref"})),
     Source("sponsored_campaigns", ("user_id",)),
-    Source("message_credit_spends", ("user_id",), drop=frozenset({"recipient_id", "entitlement_id"})),
+    Source(
+        "message_credit_spends", ("user_id",), drop=frozenset({"recipient_id", "entitlement_id"})
+    ),
     Source("credit_usage", ("user_id",)),
     Source("billing_referrals", ("referrer_id",)),
     # Reports the user made; who reviewed them and the moderator's notes stay internal.
@@ -197,7 +205,18 @@ EXCLUDED: dict[tuple[str, str], str] = {
     ): "grants on files; the user's own files are exported through file_nodes",
     ("file_activity", "actor_id"): "actions on files that may belong to other people",
     ("file_nodes", "project_id"): "project-scoped files are exported through owner_id",
-    ("document_share_links", "company_id"): "link metadata is exported through its creator; organisation membership is not ownership",
+    (
+        "user_mfa",
+        "user_id",
+    ): "authenticator secret and backup-code hashes are credentials, never exported",
+    (
+        "mfa_sessions",
+        "user_id",
+    ): "verified-session markers hold session hashes only (security data)",
+    (
+        "document_share_links",
+        "company_id",
+    ): "link metadata is exported through its creator; organisation membership is not ownership",
     ("file_nodes", "company_id"): "organisation-scoped files are exported through owner_id",
     (
         "posts",
@@ -209,7 +228,10 @@ EXCLUDED: dict[tuple[str, str], str] = {
     ): "the user's follows are exported through user_id; other followers are other people",
     ("billing_referrals", "referred_id"): "who referred the user identifies another member",
     ("billing_customers", "user_id"): "only the Stripe customer id, a provider internal",
-    ("billing_referral_codes", "user_id"): "the user's own referral code, shown in Settings > Billing",
+    (
+        "billing_referral_codes",
+        "user_id",
+    ): "the user's own referral code, shown in Settings > Billing",
     (
         "message_credit_spends",
         "recipient_id",
@@ -240,8 +262,12 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, Any]:
     conversations = tables["conversations"]
     scopes: dict[str, Any] = {
         "user": [user.id],
-        "owned_file": select(tables["file_nodes"].c.id).where(tables["file_nodes"].c.owner_id == user.id),
-        "owned_channel": select(tables["channels"].c.id).where(tables["channels"].c.owner_id == user.id),
+        "owned_file": select(tables["file_nodes"].c.id).where(
+            tables["file_nodes"].c.owner_id == user.id
+        ),
+        "owned_channel": select(tables["channels"].c.id).where(
+            tables["channels"].c.owner_id == user.id
+        ),
         "engineer_profile": select(engineer.c.id).where(engineer.c.user_id == user.id),
         "company_profile": select(company.c.id).where(company.c.user_id == user.id),
         "conversation": select(conversations.c.id).where(

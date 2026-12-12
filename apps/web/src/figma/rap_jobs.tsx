@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
+import { MyAnalyticsCard, useTrackView } from "./Analytics";
 import { PeopleCarousel } from "./FeedCards";
 import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
@@ -143,6 +144,7 @@ export function Jobs() {
   const jobs = (jobsQ.data ?? []).map(toFigmaJob);
   const list = jobs.filter((j) => !easy || j.easy);
   const sel = list.find((j) => j.id === selId) ?? list[0];
+  useTrackView("job", selId ? sel?.id : null);
   const saved = new Set((savedQ.data ?? []).map((j) => j.id));
   const applied = new Set((appsQ.data ?? []).filter((a) => a.application.status !== "WITHDRAWN").map((a) => a.job.id));
   const matchQ = useApi<{
@@ -924,6 +926,7 @@ export function Profile() {
               )}
             </div>
           </Card>
+          <MyAnalyticsCard focus="profile" />
           <Card c="rounded-lg">
             <p className="text-xl font-bold">Profile strength</p>
             <p className="flex items-center gap-1 text-xs text-slate-500">

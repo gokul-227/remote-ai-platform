@@ -29,7 +29,7 @@ NAT or a corporate firewall; a TURN relay carries the media instead. Media stays
 
 ## Network (one time)
 1. VM firewall (done 2026-12-07): `firewall-cmd --permanent --add-port=3478/udp --add-port=3478/tcp --add-port=49160-49200/udp`.
-2. **Oracle Cloud security list (owner, console):** Networking → Virtual cloud networks → the VM's VCN →
+2. **Oracle Cloud security list** (done 2026-12-12; allocation verified from outside over UDP and TCP): Networking → Virtual cloud networks → the VM's VCN →
    Security lists → Default → Add ingress rules, source `0.0.0.0/0`:
    UDP destination port `3478`; TCP destination port `3478`; UDP destination ports `49160-49200`.
    Ingress rules are free; egress stays within the Always Free 10 TB/month.

@@ -53,7 +53,9 @@ async def get_auth_service(db: AsyncSession = Depends(get_db)) -> AuthService:
     return AuthService(repo)
 
 
-async def authenticate_bearer_token(token: str, db: AsyncSession) -> User:
+async def authenticate_bearer_token(
+    token: str, db: AsyncSession, request: Request | None = None, mfa_exempt: bool = False
+) -> User:
     """Resolve a raw Supabase access token to an active, non-revoked User.
 
     Shared by the HTTP `get_current_user` dependency and every WebSocket
@@ -101,6 +103,20 @@ async def authenticate_bearer_token(token: str, db: AsyncSession) -> User:
     # Ensure all server-default/onupdate columns are loaded within the async context
     # to avoid MissingGreenlet during Pydantic serialization.
     await repo.db.refresh(user)
+    if request is not None:
+        request.state.auth_identity = identity
+    # Optional two-step sign-in: this sign-in session must have passed the code check.
+    if user.mfa_enabled and not mfa_exempt:
+        from app.domains.auth.mfa import MFA_REQUIRED, session_key, session_verified
+
+        if not await session_verified(
+            repo.db, session_key(user.id, identity.session_id, identity.issued_at)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=MFA_REQUIRED,
+                headers={"WWW-Authenticate": "Bearer", "X-MFA-Required": "1"},
+            )
     # Attribute any AI calls made while serving this request to this user.
     set_ai_actor(user.id, repo.db, unlimited=user.role == UserRole.ADMIN)
     return user
@@ -163,9 +179,13 @@ async def get_current_user(
 
     token = credentials.credentials
     try:
-        return await authenticate_bearer_token(token, db)
+        from app.domains.auth.mfa import MFA_EXEMPT_PATHS
+
+        return await authenticate_bearer_token(
+            token, db, request=request, mfa_exempt=request.url.path in MFA_EXEMPT_PATHS
+        )
     except HTTPException as e:
-        if e.status_code == status.HTTP_401_UNAUTHORIZED:
+        if e.status_code == status.HTTP_401_UNAUTHORIZED and e.detail != "mfa_required":
             record_auth_failure("rejected token")
         raise
     except AuthenticationError as e:

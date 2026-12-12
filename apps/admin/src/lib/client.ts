@@ -39,7 +39,8 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     body = JSON.stringify(init.json);
   }
   let res = await fetch(`${API_URL}/api/v1${path}`, { ...init, headers, body });
-  if (res.status === 401 && token) {
+  // "mfa_required" is not an expired token: refreshing would not help.
+  if (res.status === 401 && token && res.headers.get("x-mfa-required") !== "1") {
     // WorkOS access tokens are short-lived: refresh once and retry (Supabase
     // refreshes itself, so refreshSession() returns null there).
     const next = await refreshSession();

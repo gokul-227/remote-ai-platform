@@ -11,10 +11,10 @@ audit trail, which this table is not a substitute for and does not duplicate.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, String, func
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,3 +51,24 @@ class AnalyticsEvent(Base):
 
     def __repr__(self) -> str:
         return f"<AnalyticsEvent id={self.id} event_name={self.event_name} user_id={self.user_id}>"
+
+
+class ContentView(Base):
+    """One viewer seeing one profile, job or post on one day (deduplicated).
+
+    Ownership is resolved at query time from the target, so this table holds no
+    owner column; viewers are a user id or, for visitors, a salted daily hash.
+    """
+
+    __tablename__ = "content_views"
+    __table_args__ = (UniqueConstraint("kind", "target_id", "viewer_key", "day", name="uq_content_view_daily"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    viewer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    viewer_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

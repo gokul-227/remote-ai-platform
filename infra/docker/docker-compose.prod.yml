@@ -246,9 +246,13 @@ services:
         [ -n "$$TURN_SECRET" ] || { echo "TURN_SECRET is empty" >&2; exit 1; }
         umask 077
         printf 'static-auth-secret=%s\n' "$$TURN_SECRET" > /tmp/turnserver.conf
+        # Listen and relay only on the VM's private interface (the public IP is NAT'd to it),
+        # never on loopback or the Docker bridges. TURN_EXTERNAL_IP is "public/private".
+        PRIVATE_IP=$$(echo "$$TURN_EXTERNAL_IP" | cut -d/ -f2)
         exec turnserver -c /tmp/turnserver.conf \
           --listening-port=3478 --realm=remoteaiplatform.com --use-auth-secret --fingerprint \
-          --external-ip="$$TURN_EXTERNAL_IP" --min-port=49160 --max-port=49200 \
+          --external-ip="$$TURN_EXTERNAL_IP" --listening-ip="$$PRIVATE_IP" --relay-ip="$$PRIVATE_IP" \
+          --min-port=49160 --max-port=49200 \
           --no-cli --no-tls --no-dtls --no-multicast-peers --no-software-attribute \
           --user-quota=6 --total-quota=200 --max-bps=1000000 --stale-nonce=600 \
           --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 \
