@@ -64,6 +64,79 @@ async def _seed(sessions, n_users: int):
         return users, job.id, post.id
 
 
+async def _mfa_account(sessions):
+    import hashlib
+
+    from app.domains.auth.mfa import _fernet
+    from app.domains.auth.models import UserMfa
+
+    (user,), _, _ = await _seed(sessions, 1)
+    backup = "abcd-012345"
+    async with sessions() as db:
+        db.add(
+            UserMfa(
+                user_id=user.id,
+                secret_encrypted=_fernet().encrypt(b"JBSWY3DPEHPK3PXP").decode(),
+                backup_codes=[hashlib.sha256(backup.replace("-", "").encode()).hexdigest()],
+            )
+        )
+        user.mfa_enabled = True
+        await db.merge(user)
+        await db.commit()
+    return user.id, backup
+
+
+async def _verify_mfa(sessions, user_id, code):
+    from types import SimpleNamespace
+
+    from starlette.requests import Request
+
+    from app.domains.auth.mfa import CodeIn, mfa_verify
+    from app.domains.auth.models import User
+
+    async with sessions() as db:
+        user = await db.get(User, user_id)
+        request = Request({"type": "http", "state": {"auth_identity": SimpleNamespace(
+            session_id=f"test-{uuid.uuid4()}", issued_at=1,
+        )}})
+        try:
+            await mfa_verify(CodeIn(code=code), request, user, db)
+            return 204
+        except HTTPException as exc:
+            await db.rollback()
+            return exc.status_code
+
+
+@pytest.mark.asyncio
+async def test_mfa_backup_code_is_consumed_once_under_concurrency(sessions, monkeypatch):
+    from app.core.config import settings
+    from app.domains.auth.models import MfaSession
+
+    monkeypatch.setattr(settings, "MFA_ENCRYPTION_KEY", "concurrency-test-key")
+    user_id, backup = await _mfa_account(sessions)
+    results = await asyncio.gather(*[_verify_mfa(sessions, user_id, backup) for _ in range(5)])
+    assert results.count(204) == 1
+    assert results.count(400) == 4
+    async with sessions() as db:
+        count = await db.scalar(select(func.count()).select_from(MfaSession).where(MfaSession.user_id == user_id))
+    assert count == 1
+
+
+@pytest.mark.asyncio
+async def test_mfa_concurrent_failures_preserve_account_lockout(sessions, monkeypatch):
+    from app.core.config import settings
+    from app.domains.auth.models import UserMfa
+
+    monkeypatch.setattr(settings, "MFA_ENCRYPTION_KEY", "concurrency-test-key")
+    user_id, backup = await _mfa_account(sessions)
+    results = await asyncio.gather(*[_verify_mfa(sessions, user_id, "wrong-code") for _ in range(5)])
+    assert results == [400] * 5
+    async with sessions() as db:
+        factor = await db.get(UserMfa, user_id)
+        assert factor.locked_until is not None
+    assert await _verify_mfa(sessions, user_id, backup) == 429
+
+
 @pytest.mark.asyncio
 async def test_concurrent_duplicate_applies_make_one_row(sessions):
     from app.domains.applications.models import JobApplication
