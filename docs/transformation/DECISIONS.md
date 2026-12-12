@@ -1,0 +1,31 @@
+# Decisions
+
+Binding decisions for the end-to-end transformation. Owner decisions recorded by earlier sessions
+(`docs/product-audit/MASTER_EXECUTION_TRACKER.md`, `HANDOFF_TO_CODEX_2026-12-12.md` on the
+integration branch) are carried forward here so they are not asked again.
+
+## Owner decisions (carried forward, 2026-12-06 → 2026-12-12)
+
+| ID | Decision | Source |
+|---|---|---|
+| D-01 | Look and feel: Facebook-style everywhere; Profile, Jobs and Freelance follow a LinkedIn *structure* in that theme; blue/white identity is kept. Workspace is redesigned so every tool is visible; Network lands on a people grid. | Handoff 2026-12-12 |
+| D-02 | Nothing may cost money: stay within free tiers; no paid SSO, no paid Slack integration. | Tracker |
+| D-03 | GitHub Actions stays disabled after the November incident; releases are manual, per unit, with local gates. | Tracker (ISS-19) |
+| D-04 | The platform does not handle client→freelancer money. The Stripe Standard adapter stays unwired and `MARKETPLACE_PAYMENTS_ENABLED` stays off. | Handoff |
+| D-05 | Billing has exactly five plans, no add-ons: Free · Plus €9/mo · Freelancer €12/mo · Hire €99/mo · Hire Pro €299/mo; yearly = 10× monthly. Never change live Stripe objects; list the Prices the owner must create. | Handoff |
+| D-06 | Company features (G8) are seats/roles plus the Team activity log; no SSO. | Tracker |
+| D-07 | MFA (G7) is optional authenticator app + backup codes, with passkeys through hosted AuthKit. | Tracker |
+| D-08 | English only for now; more locales deferred. | Tracker |
+| D-09 | Admin hostname is `admin.remoteaiplatform.com`. | Tracker (ISS-09) |
+| D-10 | Owner reviews the integration branch locally and approves before any deploy. | Handoff |
+
+## Transformation decisions (this programme)
+
+| ID | Date | Decision | Why |
+|---|---|---|---|
+| T-01 | 2026-12-12 | Work on `transformation/end-to-end`, branched from `integrate/polish-20261212` (`d5631c3`), not from `prod`. | The integration branch holds the newest UI work (184 files) that the owner is reviewing; branching from `prod` would fork the redesign. |
+| T-02 | 2026-12-12 | `docs/transformation/` is the tracker for this programme; `docs/product-audit/` stays as the detailed evidence it already is and is linked, not copied. | Avoid two diverging sets of the same documents. |
+| T-03 | 2026-12-12 | Feature and endpoint inventories are generated from code (`tools/transformation/*.py`), not hand-written. | Prompt §2.3: evidence over documentation. |
+| T-04 | 2026-12-12 | Keep the architecture: modular FastAPI monolith, Next.js hash app, one VM with Compose. No framework migration, Kubernetes or microservices. | Prompt §2.4; no measured reason to change, and D-02. |
+| T-05 | 2026-12-12 | The four agent branches named in the handoff (profile cover/097, Workspace hub, Home second pass, five-plan billing) do not exist on origin or on disk. They are re-planned as new work, not resumed. | Verified with `git ls-remote` and a disk search. |
+| T-06 | 2026-12-12 | Phase 1 strategy documents build on `docs/product-audit/PRODUCT_GAP_ANALYSIS.md` (G1–G10, owner-reviewed) rather than restarting the analysis. | Prompt §15.4: do not repeat completed work. |
