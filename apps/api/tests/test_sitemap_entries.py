@@ -116,3 +116,42 @@ async def test_job_list_filters_by_location_text(client: AsyncClient):
     assert str(berlin[0]) in ids
     assert all("germany" in (j["location"] or "").lower() for j in res.json())
     assert res.headers["x-total-count"] == str(len(ids))
+
+
+@pytest.mark.asyncio
+async def test_uuid_buckets_cover_boundaries_and_stay_disjoint_after_inventory_changes(db):
+    from datetime import timedelta
+
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+    now = datetime.now(UTC)
+    values = [0, (1 << 120) - 1, 1 << 120, (255 << 120), (1 << 128) - 1]
+    for value in values:
+        db.add(JobPost(id=uuid.UUID(int=value), title="Public", slug=f"bucket-{value}",
+                       description="D", company_name="C", source="DIRECT", posted_at=now))
+    await db.commit()
+    repo = JobRepository(db)
+    before = {b: {r[0] for r in await repo.sitemap_bucket(b)} for b in [0, 1, 255]}
+    assert set.union(*before.values()) == {uuid.UUID(int=v) for v in values}
+    assert sum(map(len, before.values())) == len(values)
+    # Backdated insertion and a changed posting date used to move offset boundaries.
+    extra = uuid.UUID(int=(1 << 120) + 1)
+    db.add(JobPost(id=extra, title="Later", slug="bucket-extra", description="D", company_name="C",
+                   source="DIRECT", posted_at=now - timedelta(days=1)))
+    row = await db.get(JobPost, uuid.UUID(int=0))
+    row.posted_at = now - timedelta(days=2)
+    await db.commit()
+    assert {r[0] for r in await repo.sitemap_bucket(0)} == before[0]
+    assert {r[0] for r in await repo.sitemap_bucket(1)} == before[1] | {extra}
+    assert {r[0] for r in await repo.sitemap_bucket(255)} == before[255]
+
+
+@pytest.mark.asyncio
+async def test_bucket_endpoint_and_bounds(client: AsyncClient):
+    ids = await _jobs()
+    b = ids[0].int >> 120
+    response = await client.get(f"/api/v1/jobs/sitemap-bucket?bucket={b}")
+    assert response.status_code == 200
+    assert str(ids[0]) in {r["id"] for r in response.json()}
+    for invalid in [-1, 256]:
+        assert (await client.get(f"/api/v1/jobs/sitemap-bucket?bucket={invalid}")).status_code == 422

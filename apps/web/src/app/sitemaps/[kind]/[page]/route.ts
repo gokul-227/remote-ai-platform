@@ -2,6 +2,7 @@ import { isIndexable } from "@/lib/deployEnv";
 import { SITE_URL } from "@/lib/site";
 import {
   emptySitemap,
+  jobSitemapBucket,
   landingSitemap,
   resourceSitemap,
   SITEMAP_KINDS,
@@ -30,10 +31,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   const offset = Number(page.slice(0, -4)) * SITEMAP_PAGE_SIZE;
   if (!Number.isSafeInteger(offset) || offset < 0 || ((kind === "static" || kind === "landing") && offset !== 0))
     return new Response("Not found", { status: 404 });
-  if (kind !== "static" && kind !== "landing" && !SITEMAP_KINDS.includes(kind as SitemapKind))
+  if (kind !== "static" && kind !== "landing" && kind !== "job-buckets" && !SITEMAP_KINDS.includes(kind as SitemapKind))
     return new Response("Not found", { status: 404 });
+  if (kind === "job-buckets" && offset / SITEMAP_PAGE_SIZE > 255) return new Response("Not found", { status: 404 });
   if (!SITE_URL || !isIndexable({ NEXT_PUBLIC_DEPLOY_ENV: process.env.NEXT_PUBLIC_DEPLOY_ENV }))
     return xmlResponse(emptySitemap());
+  if (kind === "job-buckets")
+    return xmlResponse(resourceSitemap("jobs", await jobSitemapBucket(offset / SITEMAP_PAGE_SIZE)));
   if (kind === "static") return xmlResponse(staticSitemap());
   // Errors propagate on purpose: Next keeps the previous good copy instead of
   // caching a failure (first-ever generation answers 500 and is retried).

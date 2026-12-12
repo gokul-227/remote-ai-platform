@@ -317,6 +317,26 @@ async def list_sitemap_entries(
     return [JobSitemapEntry.model_validate(r) for r in cached]
 
 
+@router.get("/sitemap-bucket", response_model=list[JobSitemapEntry])
+async def sitemap_bucket(
+    response: Response,
+    bucket: int = Query(..., ge=0, le=255),
+    db: AsyncSession = Depends(get_db),
+) -> list[JobSitemapEntry]:
+    """A complete, stable UUID partition, not an offset into changing inventory."""
+    response.headers["Cache-Control"] = "public, max-age=900"
+    key = f"sitemap-bucket:v1:{bucket}"
+    cached = await _seo_cache.get_json(key)
+    if cached is None:
+        try:
+            rows = await JobRepository(db).sitemap_bucket(bucket)
+        except ValueError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        cached = [{"id": str(i), "posted_at": p, "updated_at": u} for i, p, u in rows]
+        await _seo_cache.set_json(key, cached, ttl_seconds=SEO_CACHE_TTL)
+    return [JobSitemapEntry.model_validate(r) for r in cached]
+
+
 @router.get("/landing-count", response_model=dict[str, int])
 async def landing_count(
     response: Response,
