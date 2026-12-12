@@ -95,14 +95,18 @@ def billing_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://example.test")
 
 
-async def seed_catalog() -> dict[str, Plan]:
+async def seed_catalog(sell_retired: bool = True) -> dict[str, Plan]:
+    """Seed `plans` from the catalogue. Retired items (D-20) are seeded as sellable by default so
+    the tests of their fulfilment (which still serves earlier purchases) can buy them; pass
+    sell_retired=False for the state production has."""
     async with TestingSessionLocal() as db:
         for item in CATALOG:
             db.add(
                 Plan(
                     name=item["name"], slug=item["slug"], price_cents=item["price_cents"],
                     billing_interval=item["billing_interval"], entitlements=item["grants"],
-                    is_active=item.get("enabled", True), description=item["description"],
+                    is_active=item.get("enabled", True) or (sell_retired and item["slug"] != "verified_badge"),
+                    description=item["description"],
                     audience=item["audience"], mode=item["mode"], duration_days=item["duration_days"],
                     target=item["target"], trial_days=item.get("trial_days"), sort_order=item["sort_order"],
                     stripe_price_id=f"price_{item['slug']}", stripe_product_id=f"rap_{item['slug']}",
@@ -208,7 +212,7 @@ async def test_catalog_limits_follow_settings_and_database_plan(client: AsyncCli
     monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 2)
     monkeypatch.setattr(settings, "BILLING_FREE_PROPOSALS_MONTHLY", 7)
     async with TestingSessionLocal() as db:
-        plan = await db.scalar(select(Plan).where(Plan.slug == "premium_monthly"))
+        plan = await db.scalar(select(Plan).where(Plan.slug == "plus_monthly"))
         plan.entitlements = {**plan.entitlements, "ai_allowance_multiplier": 3}
         await db.commit()
     response = await client.get("/api/v1/billing/catalog")
@@ -223,15 +227,17 @@ async def test_catalog_limits_follow_settings_and_database_plan(client: AsyncCli
 
 @pytest.mark.asyncio
 async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: AsyncClient, fake_stripe):
-    await seed_catalog()
+    await seed_catalog(sell_retired=False)
     user = await make_user()
     cat = (await client.get("/api/v1/billing/catalog")).json()
     assert cat["enabled"] is False
     assert cat["prices_include_vat"] is True
     slugs = {i["slug"]: i for i in cat["items"]}
-    assert slugs["featured_job"]["price_cents"] == 4900
-    assert slugs["premium_yearly"]["price_cents"] == 7900
-    assert slugs["verified_badge"]["is_active"] is False
+    assert slugs["hire"]["price_cents"] == 9900
+    assert slugs["plus_yearly"]["price_cents"] == 9000
+    # Retired items (D-20), and the never-sold Verified badge, are not listed.
+    assert "featured_job" not in slugs
+    assert "verified_badge" not in slugs
     from app.core.config import settings as cfg
 
     assert cat["limits"] == {
@@ -708,7 +714,7 @@ async def test_calls_beyond_the_week_are_paid_from_ai_packs(billing_on, monkeypa
         metering.set_ai_actor(member.id, db)
         weekly = await metering.reserve_ai_tokens()
         await metering.settle_ai_tokens(weekly, status="SUCCESS", total_tokens=40)
-        with pytest.raises(metering.AIAllowanceExhausted, match="Premium"):
+        with pytest.raises(metering.AIAllowanceExhausted, match="Upgrade to Plus"):
             await metering.reserve_ai_tokens()
         await grants.grant(db, user_id=member.id, key="ai_tokens", quantity=100, source="purchase", source_ref="pk")
         await db.commit()

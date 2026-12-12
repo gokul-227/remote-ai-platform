@@ -68,7 +68,10 @@ async def plan_by_slug(db: AsyncSession, slug: str) -> Plan | None:
 
 
 async def sellable_plans(db: AsyncSession) -> list[Plan]:
-    rows = await db.scalars(select(Plan).where(Plan.mode != "free").order_by(Plan.sort_order, Plan.slug))
+    """What is on sale: active, non-free plans (retired items stay in `plans` but are not listed)."""
+    rows = await db.scalars(
+        select(Plan).where(Plan.mode != "free", Plan.is_active.is_(True)).order_by(Plan.sort_order, Plan.slug)
+    )
     return list(rows.all())
 
 

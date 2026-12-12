@@ -140,9 +140,31 @@ async def record_click(
 
 
 async def promoted_profile_ids(db: AsyncSession, limit: int = 3) -> list[str]:
+    """Profiles with a bought Profile boost, then public profiles of Freelancer subscribers
+    (`promoted_profile`, D-20), newest grant first, without duplicates."""
     if not settings.BILLING_ENABLED:
         return []
-    return (await grants.all_subjects(db, "profile_boost", limit=limit))[:limit]
+    ids = list(await grants.all_subjects(db, "profile_boost", limit=limit))
+    if len(ids) < limit:
+        from app.domains.billing.models import Entitlement
+        from app.domains.engineers.models import EngineerProfile
+
+        rows = await db.scalars(
+            select(EngineerProfile.id)
+            .join(Entitlement, Entitlement.user_id == EngineerProfile.user_id)
+            .where(
+                Entitlement.key == "promoted_profile",
+                Entitlement.quantity > 0,
+                grants.in_force(),
+                EngineerProfile.is_public.is_(True),
+            )
+            .order_by(Entitlement.created_at.desc())
+            .limit(limit * 2)
+        )
+        for pid in rows.all():
+            if str(pid) not in ids:
+                ids.append(str(pid))
+    return ids[:limit]
 
 
 # ── messaging credits (InMail-style) ────────────────────────────────────────

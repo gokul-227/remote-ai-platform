@@ -62,7 +62,7 @@ class LimitsOut(BaseModel):
 
 
 def free_limits(plans: list[Plan]) -> LimitsOut:
-    premium = next((p for p in plans if p.slug == "premium_monthly"), None)
+    premium = next((p for p in plans if p.slug in ("plus_monthly", "premium_monthly")), None)
     multiplier = int(premium.entitlements.get("ai_allowance_multiplier", 1)) if premium else 1
     base = settings.AI_FREE_CALLS_PER_WEEK
     return LimitsOut(
@@ -292,13 +292,67 @@ async def feature_job(
     else:
         used = await grants.consume(db, user.id, "featured_job_credits", 1)
         if not used:
-            raise HTTPException(402, "Buy a Featured job, a job pack or a Hire plan to feature this job")
+            raise HTTPException(402, "Featuring jobs is included in Hire and Hire Pro")
         ref, source, expires = f"credit:{used[0]}:{job_id}", "purchase", grants.expiry(30)
     row = await grants.grant(
         db, user_id=user.id, key="featured_job", quantity=1, source=source, source_ref=ref,
         subject_type="job", subject_id=str(job_id), expires_at=expires,
     )
     return EntitlementOut.model_validate(row)
+
+
+@router.post("/jobs/{job_id}/urgent", response_model=EntitlementOut, dependencies=enabled)
+async def mark_job_urgent(
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> EntitlementOut:
+    """Mark one of your jobs Urgent for 30 days: included while on Hire or Hire Pro (D-20)."""
+    await _own_job(db, user, job_id)
+    if await grants.has_entitlement(db, user.id, "urgent_badge", str(job_id)):
+        raise HTTPException(409, "This job is already marked Urgent")
+    subs = await grants.active(db, user.id, "urgent_eligible_posts")
+    if not subs:
+        raise HTTPException(402, "Marking jobs Urgent is included in Hire and Hire Pro")
+    row = await grants.grant(
+        db, user_id=user.id, key="urgent_badge", quantity=1, source="plan",
+        source_ref=f"{subs[0].source_ref}:urgent:{job_id}:{grants.month_key()}",
+        subject_type="job", subject_id=str(job_id), expires_at=grants.expiry(30),
+    )
+    return EntitlementOut.model_validate(row)
+
+
+class SocialBoostOut(BaseModel):
+    purchase_id: uuid.UUID
+    remaining_this_month: int
+
+
+@router.post("/jobs/{job_id}/social-boost", response_model=SocialBoostOut, dependencies=enabled)
+async def request_social_boost(
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> SocialBoostOut:
+    """Hire Pro: ask us to share one of your jobs on social channels and in the newsletter.
+
+    One a month. It joins the staff fulfilment queue like a bought boost did."""
+    await _own_job(db, user, job_id)
+    kw: dict[str, Any] = {
+        "kind": "social_boost", "free": 0, "monthly_key": "social_boosts_monthly", "pack_key": "social_boost_credits",
+    }
+    if await grants.spend_monthly(db, user.id, **kw) is None:
+        status = await grants.monthly_status(db, user.id, **kw)
+        if status["included_monthly"] == 0:
+            raise HTTPException(402, "A monthly social and newsletter boost is included in Hire Pro")
+        raise HTTPException(409, "You have used this month's social and newsletter boost")
+    plan = await db.scalar(select(Plan).where(Plan.slug == "social_boost"))
+    if plan is None:
+        raise HTTPException(503, "Social boosts are not set up")
+    purchase = Purchase(
+        user_id=user.id, plan_id=plan.id, plan_slug=plan.slug, mode="payment", status="paid",
+        amount_total=0, currency=plan.currency, subject_type="job", subject_id=str(job_id),
+        fulfilment_status="queued", paid_at=grants.now(),
+    )
+    db.add(purchase)
+    await db.flush()
+    remaining = (await grants.monthly_status(db, user.id, **kw))["available"]
+    return SocialBoostOut(purchase_id=purchase.id, remaining_this_month=remaining)
 
 
 @router.get("/placements/jobs", response_model=Placements)
@@ -427,7 +481,7 @@ async def spend_message_credit(
         raise HTTPException(422, "You can't message yourself")
     row = await placements.spend_message_credit(db, user.id, data.recipient_id)
     if row is None:
-        raise HTTPException(402, "No messaging credits left")
+        raise HTTPException(402, "No messages left this month. Hire and Hire Pro include more each month")
     return {"spend_id": str(row.id), "balance": await placements.messaging_status(db, user.id)}
 
 

@@ -84,8 +84,7 @@ async def test_assistant_end_to_end_then_upgrade_prompt(client: AsyncClient, lit
     assert second.status_code == 402
     body = second.json()
     assert body["upgrade_url"] == "/pricing?feature=ai"
-    assert "Premium" in body["detail"]
-    assert "AI credits" in body["detail"]
+    assert "Upgrade to Plus" in body["detail"]
     assert len(litellm_mock["models"]) == 1  # no provider call once the allowance is used
 
 
@@ -155,8 +154,8 @@ async def test_applications_beyond_the_weekly_free_need_premium_or_a_pack(client
     body = blocked.json()
     assert body["code"] == "APPLICATION_LIMIT"
     assert body["upgrade_url"] == "/pricing?feature=applications"
-    assert "Premium" in body["detail"]
-    assert "Apply pack" in body["detail"]
+    assert "Upgrade to Plus" in body["detail"]
+    assert "Upgrade to Plus or Freelancer" in body["detail"]
 
     # Freelance proposals use proposal credits, not the application allowance.
     assert (await _apply(client, member, freelance)).status_code == 201
@@ -339,11 +338,11 @@ def test_billing_smoke_reports_missing_prices_and_webhook_problems(monkeypatch, 
     from app.scripts import billing_smoke
 
     monkeypatch.setattr(settings, "STRIPE_SECRET_KEY", "sk_test_x")
-    _install_read_only_stripe(monkeypatch, drop="apply_pack_20", webhook_status="disabled",
+    _install_read_only_stripe(monkeypatch, drop="plus_yearly", webhook_status="disabled",
                               events=["checkout.session.completed"])
     assert billing_smoke.main(["--from-catalog"]) == 1
     out = capsys.readouterr().out
-    assert "rap_apply_pack_20 has no active price" in out
+    assert "rap_plus_yearly has no active price" in out
     assert "is disabled" in out
     assert "charge.refunded" in out
 
@@ -352,7 +351,7 @@ def test_billing_smoke_reports_missing_prices_and_webhook_problems(monkeypatch, 
 async def test_billing_smoke_reads_plans_from_the_database(billing_on):
     from app.scripts import billing_smoke
 
-    await seed_catalog()
+    await seed_catalog(sell_retired=False)
     specs = await billing_smoke._specs_from_db()
     assert {s.slug for s in specs} == {i["slug"] for i in ENABLED}
 
