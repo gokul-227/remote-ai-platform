@@ -266,7 +266,7 @@ paths:
       tags:
       - Authentication
       summary: Get Me
-      description: Return currently authenticated user information.
+      description: Return currently authenticated user information, and whether they have a professional profile.
       operationId: get_me_api_v1_auth_me_get
       responses:
         '200':
@@ -27137,6 +27137,11 @@ components:
           type: string
           format: date-time
           title: Updated At
+        has_professional_profile:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Has Professional Profile
       type: object
       required:
       - email

@@ -33,13 +33,12 @@ already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
 deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
-1. A-13 (in progress): `/auth/me` says whether a professional profile exists, so the web stops calling
-   `/engineers/me` and `/matching/*` just to receive an expected 404.
+1. Release gate + deploy `transformation/next` (A-13 since 132e442).
 2. A-05 second pass done for Home/Feed/Notifications/Messages/Account (2026-12-13). Remaining pages in
    the ledger `docs/product-audit/PAGE_REDESIGN_PROGRESS.md` are refined as they are touched.
 3. A-15: explicit response schemas for the remaining untyped endpoints (applications and network done).
-4. Continue MASTER_ROADMAP.md from "Then: Phases 3–6" (A-07 resume parsing on the worker, A-13
-   console noise, object-level access review, A-10 AI evaluation, backup drill).
+4. Continue MASTER_ROADMAP.md from "Then: Phases 3–6" (A-07 resume parsing on the worker,
+   object-level access review, A-10 AI evaluation, backup drill).
 5. Owner at go-live: create the 6 new Stripe Prices listed in `docs/operations/billing.md`.
 
 
