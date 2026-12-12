@@ -95,4 +95,27 @@ describe("Home overview", () => {
     expect(localStorage.getItem("rap-hide-checklist")).toBe("1");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
+  it("hiring tile: members without an organisation are invited to post; owners see open jobs and new applicants", () => {
+    mocks.resources["/companies/me/hiring-summary"] = {
+      data: { organisation: null, open_jobs: 0, new_applicants: 0 },
+      loading: false,
+      reload: vi.fn(),
+    };
+    const { unmount } = render(<Home />);
+    expect(screen.getByText(/Hiring\? Post a job/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Post a job" }));
+    expect(mocks.goRoute).toHaveBeenCalledWith("postjob");
+    unmount();
+    mocks.resources["/companies/me/hiring-summary"] = {
+      data: { organisation: { id: "o1", name: "Acme" }, open_jobs: 1, new_applicants: 2 },
+      loading: false,
+      reload: vi.fn(),
+    };
+    render(<Home />);
+    expect(
+      screen.getByText((_, el) => el?.tagName === "P" && /^1 open job · 2 new applicants$/.test(el.textContent ?? "")),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review applicants" }));
+    expect(mocks.goRoute).toHaveBeenCalledWith("candidates");
+  });
 });

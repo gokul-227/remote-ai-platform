@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-13
 
+- `feat(home)`: Hiring tile (open jobs, new applicants, or post a job) backed by `GET /companies/me/hiring-summary`; photos and readable meeting times (A-05 second pass).
 - `feat(feed)`: author photos on posts and comments; comment loading and retry; delete asks first (A-05 second pass).
 - `feat(messages)`: a failed message load offers "Try again" instead of loading forever; chats show profile photos; polling pauses while the tab is hidden; a failed "start conversation" is reported (A-05 second pass).
 - **Production release** of `34b8611`: five plans (migration 098 applied; 8 plan rows active, old items retired, billing still off), team activity log, "Payment records", landing pillars, A-15 response models, Notifications routing and day groups. Gate with E2E passed; backup taken before deploy; live SHA, health, pages and plan rows verified.

@@ -60,3 +60,16 @@ class CompanyFollowState(BaseModel):
     company_id: uuid.UUID
     following: bool
     followers: int
+
+
+class HiringOrganisation(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class HiringSummary(BaseModel):
+    """Home's hiring tile. `organisation` is null when the member cannot hire for one."""
+
+    organisation: HiringOrganisation | None = None
+    open_jobs: int = 0
+    new_applicants: int = 0

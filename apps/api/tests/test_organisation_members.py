@@ -258,3 +258,33 @@ async def test_team_log_records_work_done_for_the_organisation(client: AsyncClie
         ("team.company_updated", "work-owner", None),
         ("team.contract_offered", "work-recruiter", "Website rebuild"),
     ])
+
+
+@pytest.mark.asyncio
+async def test_hiring_summary_counts_open_jobs_and_new_applicants(client: AsyncClient):
+    """Home's hiring tile: always 200; counts only the caller's organisation's open direct jobs."""
+    solo = await _signup(client, "summary-solo@elsewhere.example.com")
+    empty = await client.get("/api/v1/companies/me/hiring-summary", headers=solo)
+    assert empty.status_code == 200, empty.text
+    assert empty.json() == {"organisation": None, "open_jobs": 0, "new_applicants": 0}
+
+    owner = await _signup(client, "summary-owner@acme.example.com", "COMPANY")
+    org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
+    open_job = (await client.post("/api/v1/jobs", json=JOB, headers=owner)).json()["id"]
+    closed_job = (await client.post("/api/v1/jobs", json={**JOB, "title": "Closed role"}, headers=owner)).json()["id"]
+    assert (await client.patch(f"/api/v1/jobs/{closed_job}", json={"is_active": False}, headers=owner)).status_code == 200
+    applicant = await _signup(client, "summary-applicant@elsewhere.example.com")
+    applied = await client.post(f"/api/v1/applications/jobs/{open_job}", json={}, headers=applicant)
+    assert applied.status_code in (200, 201), applied.text
+
+    summary = (await client.get("/api/v1/companies/me/hiring-summary", headers=owner)).json()
+    assert summary == {
+        "organisation": {"id": org_id, "name": ORG["name"]},
+        "open_jobs": 1,
+        "new_applicants": 1,
+    }
+    # Another organisation sees only its own numbers.
+    other = await _signup(client, "summary-other@elsewhere.example.com", "COMPANY")
+    await client.post("/api/v1/companies/me", json=ORG, headers=other)
+    theirs = (await client.get("/api/v1/companies/me/hiring-summary", headers=other)).json()
+    assert (theirs["open_jobs"], theirs["new_applicants"]) == (0, 0)
