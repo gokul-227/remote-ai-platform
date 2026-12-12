@@ -44,9 +44,9 @@ it("gives every status word one tone", () => {
 
 it("does not let a provider disabled by configuration degrade the overall status", () => {
   const svc = (service: string, status: string) => ({ service, status, latency_ms: 1, details: null });
-  expect(overallOf({ overall_status: "DEGRADED", services: [svc("API", "OPERATIONAL"), svc("Old auth", "DISABLED")] })).toBe(
-    "OPERATIONAL",
-  );
+  expect(
+    overallOf({ overall_status: "DEGRADED", services: [svc("API", "OPERATIONAL"), svc("Old auth", "DISABLED")] }),
+  ).toBe("OPERATIONAL");
   expect(overallOf({ overall_status: "DEGRADED", services: [svc("API", "DOWN"), svc("Old auth", "DISABLED")] })).toBe(
     "DEGRADED",
   );
