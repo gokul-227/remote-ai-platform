@@ -338,7 +338,7 @@ export function Feed() {
               ))}
               {user && (
                 <div className="flex gap-2">
-                  <Av name={me} s={32} />
+                  <Av name={me} s={32} src={user?.avatar_url} />
                   <div className="min-w-0 flex-1">
                     <Composer
                       compact
@@ -363,7 +363,7 @@ export function Feed() {
       {user && (
         <div className="rap-panel rap-composer-card">
           <div className="flex items-center gap-2">
-            <Av name={me} s={40} />
+            <Av name={me} s={40} src={user?.avatar_url} />
             <button
               onClick={() => {
                 setDraft("");
@@ -549,7 +549,7 @@ export function Feed() {
       )}
       <Modal open={compose} onClose={() => setCompose(false)} title={edit ? "Edit post" : "Create a post"}>
         <div className="flex gap-3 items-center mb-5">
-          <Av name={me} />
+          <Av name={me} src={user?.avatar_url} />
           <div>
             <b>{me}</b>
             <select
@@ -755,7 +755,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                       }
                     }}
                   >
-                    <Av name={me} />
+                    <Av name={me} src={user?.avatar_url} />
                     <input
                       aria-label="Group post"
                       disabled={!g.is_member}

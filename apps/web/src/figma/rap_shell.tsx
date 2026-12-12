@@ -550,7 +550,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           )}
           {user && (
             <button aria-label="Your account" onClick={() => setMenu(menu ? "" : "account")}>
-              <Av name={me} s={40} />
+              <Av name={me} s={40} src={user?.avatar_url} />
             </button>
           )}
         </div>
@@ -835,7 +835,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             ) : (
               <>
                 <button className="rap-person" onClick={() => go("profile")}>
-                  <Av name={me} s={48} />
+                  <Av name={me} s={48} src={user?.avatar_url} />
                   <b>{me}</b>
                 </button>
                 {user && (

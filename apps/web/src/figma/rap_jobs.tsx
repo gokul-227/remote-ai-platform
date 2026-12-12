@@ -608,7 +608,7 @@ export function Jobs() {
         {step === 0 && (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <Av name={user?.full_name || "You"} s={56} />
+              <Av name={user?.full_name || "You"} s={56} src={user?.avatar_url} />
               <div>
                 <p className="font-bold">{displayName(user)}</p>
                 <p className="text-sm text-slate-500">{user?.email}</p>

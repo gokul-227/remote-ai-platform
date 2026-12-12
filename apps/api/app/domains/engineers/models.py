@@ -90,6 +90,19 @@ class EngineerProfile(Base):
         JSON().with_variant(JSONB, "postgresql"), default=list, nullable=False
     )
 
+    # Profile cover image (migration 097): the member's own uploaded file, served only via
+    # GET /engineers/{id}/cover while the profile is public (app/domains/engineers/images.py).
+    cover_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("file_nodes.id", ondelete="SET NULL"), nullable=True
+    )
+
+    @property
+    def cover_url(self) -> str | None:
+        """Served only while the profile is public: the image route checks the same."""
+        from app.domains.engineers.images import cover_url
+
+        return cover_url(self.id, self.cover_file_id) if self.is_public else None
+
     # Profile visibility
     # Indexed: EngineerRepository.search() applies `is_public.is_(True)` as its
     # unconditional base filter on every public-directory listing.
@@ -124,6 +137,11 @@ class EngineerProfile(Base):
         `user` (see EngineerRepository) or this raises under async SQLAlchemy.
         """
         return self.user.full_name if self.user else None
+
+    @property
+    def avatar_url(self) -> str | None:
+        """The owner's photo (uploaded or from the sign-in provider); same eager-load rule as full_name."""
+        return self.user.avatar_url if self.user else None
 
     def __repr__(self) -> str:
         return f"<EngineerProfile id={self.id} user_id={self.user_id} headline={self.headline}>"

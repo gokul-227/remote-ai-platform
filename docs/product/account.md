@@ -12,6 +12,11 @@ where the deployment enables them). There is no password.
 Open **Account › Account settings**. Use **Search settings** to find a setting.
 
 - **Account**: your full name.
+- **Profile photo and cover image**: on your own profile page, **Add profile photo** and **Add cover image**
+  upload a JPEG, PNG, GIF or WebP image to your Files (same size and storage limits) and use it. Others see
+  the photo wherever your name appears; the cover shows only while your profile is public. Moving the file
+  to the trash, or **Remove**, takes it down. Removing the photo also drops the one from your sign-in
+  provider.
 - **Privacy**: profile visibility (show my profile publicly) and open to work.
 - **Notifications**: see [notifications](notifications.md).
 - **Appearance**: light, dark or device default. Saved in this browser. Guests always see light.
