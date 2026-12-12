@@ -27,6 +27,7 @@ import {
   toFigmaJob,
   statusOf,
   type ApiJob,
+  isDirectJob,
   goRoute,
   rememberReturnTo,
   safeHref,
@@ -73,6 +74,13 @@ export function jobDescription(text: string | null | undefined, jobTitle: string
   if (lines.length && norm(lines[0]) === norm(jobTitle)) lines.shift();
   return lines.join("\n").trim();
 }
+/** Directly posted roles from the last 14 days: the organisation is reviewing applicants on the platform now. */
+export function activelyRecruiting(j: ApiJob | undefined, now = Date.now()): boolean {
+  if (!j?.posted_at || j.expired_at || !isDirectJob(j)) return false;
+  const age = now - new Date(j.posted_at).getTime();
+  return age >= 0 && age < 14 * 86400000;
+}
+
 export function Jobs() {
   // Live: real jobs, saved jobs, applications and AI match (markup is the Figma design).
   const { user } = useAuth();
@@ -309,7 +317,7 @@ export function Jobs() {
       />
       <div
         className={cx(
-          "rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]",
+          "rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(320px,42%)_minmax(0,1fr)] 2xl:grid-cols-[520px_minmax(0,1fr)]",
           !sel && "rap-jobs-split-empty",
         )}
       >
@@ -393,6 +401,7 @@ export function Jobs() {
                           Easy Apply
                         </span>
                       )}
+                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Actively recruiting</span>}
                     </span>
                   </span>
                 </button>
@@ -467,9 +476,13 @@ export function Jobs() {
               <span>{sel.co}</span>
             </div>
             <h2 className="rap-job-detail-title">{sel.t}</h2>
-            <p className="rap-job-detail-meta">{[sel.loc, sel.post].filter(Boolean).join(" · ")}</p>
+            <p className="rap-job-detail-meta">
+              {[sel.loc, sel.post && `Posted ${sel.post}`, activelyRecruiting(sel.raw) && "Actively recruiting"]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
             <ul className="rap-job-chips" aria-label="Job highlights">
-              {[sel.type, sel.raw.is_remote === false ? "On-site" : "Remote", sel.lvl, sel.pay]
+              {[sel.raw.is_remote === false ? "On-site" : "Remote", sel.type, sel.lvl, sel.pay]
                 .filter(Boolean)
                 .map((l) => (
                   <li key={l} className="rap-job-chip">
@@ -493,7 +506,12 @@ export function Jobs() {
                 )
               )}
               {engineer && (
-                <button onClick={() => toggleSave(sel.id)} className="rap-pill-btn outline">
+                <button
+                  onClick={() => toggleSave(sel.id)}
+                  aria-pressed={saved.has(sel.id)}
+                  className="rap-pill-btn soft"
+                >
+                  <Ic n="bookmark" s={16} c={saved.has(sel.id) ? "fill-current" : ""} />
                   {saved.has(sel.id) ? "Saved" : "Save"}
                 </button>
               )}
