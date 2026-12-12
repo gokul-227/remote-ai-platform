@@ -30,6 +30,58 @@ async def _signup(client: AsyncClient, email: str, role: str = "ENGINEER") -> di
 
 
 @pytest.mark.asyncio
+async def test_team_audit_is_scoped_and_survives_member_removal(client: AsyncClient):
+    owner = await _signup(client, "audit-owner@acme.example.com", "COMPANY")
+    teammate = await _signup(client, "audit-member@acme.example.com")
+    outsider = await _signup(client, "audit-outsider@elsewhere.example.com", "COMPANY")
+    org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
+    other_org = (await client.post("/api/v1/companies/me", json=ORG, headers=outsider)).json()["id"]
+    base = f"/api/v1/organisations/{org_id}"
+    invite = await client.post(
+        f"{base}/members",
+        json={"email": "audit-member@acme.example.com", "role": "member"},
+        headers=owner,
+    )
+    assert invite.status_code == 201
+    member_id = invite.json()["id"]
+    assert (await client.get(f"{base}/audit", headers=teammate)).status_code == 404
+    assert (await client.get(f"{base}/audit", headers=outsider)).status_code == 404
+    assert (await client.get(f"{base}/audit")).status_code in (401, 403)
+    await client.post(f"/api/v1/organisations/invitations/{member_id}/accept", headers=teammate)
+    assert (await client.get(f"{base}/audit", headers=teammate)).status_code == 403
+    await client.patch(f"{base}/members/{member_id}", headers=owner, json={"role": "admin"})
+    admin_log = await client.get(f"{base}/audit", headers=teammate)
+    assert admin_log.status_code == 200
+    changed = next(e for e in admin_log.json()["events"] if e["action"] == "team.role_changed")
+    assert changed["previous_role"] == "member"
+    assert changed["role"] == "admin"
+    assert changed["member_name"] == "audit-member"
+    # A no-op role change must not create another history entry.
+    await client.patch(f"{base}/members/{member_id}", headers=owner, json={"role": "admin"})
+    await client.delete(f"{base}/members/{member_id}", headers=owner)
+    assert (await client.get(f"{base}/audit", headers=teammate)).status_code == 404
+    history = (await client.get(f"{base}/audit", headers=owner)).json()
+    assert history["total"] == 4
+    assert {e["action"] for e in history["events"]} == {
+        "team.invited",
+        "team.accepted",
+        "team.role_changed",
+        "team.removed",
+    }
+    assert "@acme" not in str(history)
+    assert "payload" not in str(history)
+    assert "ip_address" not in str(history)
+    page = (await client.get(f"{base}/audit?limit=2", headers=owner)).json()
+    next_page = (await client.get(f"{base}/audit?skip=2&limit=2", headers=owner)).json()
+    assert page["has_more"] is True
+    assert next_page["has_more"] is False
+    assert {e["id"] for e in page["events"]}.isdisjoint(e["id"] for e in next_page["events"])
+    assert (await client.get(f"/api/v1/organisations/{other_org}/audit", headers=outsider)).json()[
+        "events"
+    ] == []
+
+
+@pytest.mark.asyncio
 async def test_owner_invites_recruiter_who_can_then_hire(client: AsyncClient):
     owner = await _signup(client, "owner@acme.example.com", "COMPANY")
     recruiter = await _signup(client, "recruiter@acme.example.com")

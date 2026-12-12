@@ -1,4 +1,5 @@
 import { SeatsNote } from "./rap_billing_extras";
+import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
 import { JobSource } from "@/components/JobSource";
@@ -2078,6 +2079,12 @@ export function OrgTeam({ orgId }: { orgId: string }) {
       )}
       <p className="mt-2 text-xs text-slate-500">{ROLE_HELP[role]}</p>
       {canManage && <SeatsNote key={q.data?.length ?? 0} orgId={orgId} />}
+      {canManage && (
+        <OrganisationAudit
+          key={`${orgId}:${q.data?.map((m) => `${m.id}:${m.role}:${m.status}`).join("|")}`}
+          orgId={orgId}
+        />
+      )}
       {msg && (
         <p
           role={msg.ok ? "status" : "alert"}
