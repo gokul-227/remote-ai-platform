@@ -3,7 +3,7 @@
 WorkOS can only require MFA for everyone, so this is the app's own, opt-in layer (owner
 decision 2026-12-07). Identity still comes from WorkOS/Supabase; a member with two-step
 sign-in turned on must also prove a code once per sign-in session before that session can
-call anything except the endpoints in MFA_EXEMPT_PATHS.
+call anything except the method/path pairs in MFA_EXEMPT_REQUESTS.
 
 - Codes: RFC 6238 (SHA-1, 6 digits, 30 s), one step of clock drift either way, and a code
   (time step) is never accepted twice.
@@ -45,11 +45,13 @@ BACKUP_CODES = 10
 ISSUER = "Remote AI Platform"
 MFA_REQUIRED = "mfa_required"
 # Reachable by a signed-in member whose session has not passed the code check yet.
-MFA_EXEMPT_PATHS = (
-    "/api/v1/auth/mfa/status",
-    "/api/v1/auth/mfa/verify",
-    "/api/v1/auth/me",
-    "/api/v1/auth/workos/logout",
+MFA_EXEMPT_REQUESTS = frozenset(
+    {
+        ("GET", "/api/v1/auth/mfa/status"),
+        ("POST", "/api/v1/auth/mfa/verify"),
+        ("GET", "/api/v1/auth/me"),
+        ("POST", "/api/v1/auth/workos/logout"),
+    }
 )
 
 
@@ -85,9 +87,15 @@ def _hash_code(code: str) -> str:
     return hashlib.sha256(code.replace("-", "").strip().lower().encode()).hexdigest()
 
 
-def session_key(user_id: uuid.UUID, session_id: str | None, issued_at: int | None) -> str:
-    """Stable per sign-in session: WorkOS `sid` survives token refresh."""
-    raw = f"{user_id}|{session_id or f'iat:{issued_at}'}"
+def session_key(user_id: uuid.UUID, session_id: str | None, token_fingerprint: str) -> str:
+    """Use the provider session ID, or bind old tokens to their exact fingerprint.
+
+    A legacy token without a session claim must re-verify after refresh; it must
+    never share a verification with another token minted in the same second.
+    """
+    if not session_id and not token_fingerprint:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid sign-in session")
+    raw = f"{user_id}|{session_id or f'token:{token_fingerprint}'}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -121,7 +129,9 @@ class EnableOut(BaseModel):
 def _current_session_key(request: Request, user: User) -> str:
     identity = getattr(request.state, "auth_identity", None)
     return session_key(
-        user.id, getattr(identity, "session_id", None), getattr(identity, "issued_at", None)
+        user.id,
+        getattr(identity, "session_id", None),
+        getattr(request.state, "auth_token_fingerprint", ""),
     )
 
 
@@ -163,6 +173,28 @@ def _user_dep():  # noqa: ANN202 - resolved lazily to avoid an import cycle
     return get_current_user
 
 
+async def _lock_mfa(db: AsyncSession, user: User) -> UserMfa | None:
+    """Serialize enrolment, replay checks and lockout updates for this account.
+
+    Lock the user first, including before a factor exists, so setup cannot replace
+    a factor concurrently with enable. Refresh the identity-map instance: the
+    authentication dependency may have loaded it before another request committed.
+    PostgreSQL holds these locks until the endpoint commits or rolls back.
+    """
+    await db.scalar(
+        select(User)
+        .where(User.id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return await db.scalar(
+        select(UserMfa)
+        .where(UserMfa.user_id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
 @router.get("/status", response_model=StatusOut)
 async def mfa_status(
     request: Request, user: User = Depends(_user_dep()), db: AsyncSession = Depends(get_db)
@@ -179,13 +211,13 @@ async def mfa_status(
 async def mfa_setup(
     user: User = Depends(_user_dep()), db: AsyncSession = Depends(get_db)
 ) -> SetupOut:
+    mfa = await _lock_mfa(db, user)
     if user.mfa_enabled:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Two-step sign-in is already on. Turn it off first to change it.",
         )
     secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
-    mfa = await db.get(UserMfa, user.id)
     blob = _fernet().encrypt(secret.encode()).decode()
     if mfa is None:
         db.add(UserMfa(user_id=user.id, secret_encrypted=blob, backup_codes=[]))
@@ -204,7 +236,7 @@ async def mfa_enable(
     user: User = Depends(_user_dep()),
     db: AsyncSession = Depends(get_db),
 ) -> EnableOut:
-    mfa = await db.get(UserMfa, user.id)
+    mfa = await _lock_mfa(db, user)
     if mfa is None or user.mfa_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "Start setup first.")
     if not await _check(db, mfa, body.code, allow_backup=False):
@@ -229,7 +261,7 @@ async def mfa_verify(
     user: User = Depends(_user_dep()),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    mfa = await db.get(UserMfa, user.id)
+    mfa = await _lock_mfa(db, user)
     if not user.mfa_enabled or mfa is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is off.")
     if not await _check(db, mfa, body.code, allow_backup=True):
@@ -243,7 +275,7 @@ async def mfa_verify(
 async def mfa_disable(
     body: CodeIn, user: User = Depends(_user_dep()), db: AsyncSession = Depends(get_db)
 ) -> None:
-    mfa = await db.get(UserMfa, user.id)
+    mfa = await _lock_mfa(db, user)
     if not user.mfa_enabled or mfa is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is already off.")
     if not await _check(db, mfa, body.code, allow_backup=True):

@@ -32,7 +32,7 @@ class SupabaseIdentity:
     provider: str = "supabase"
     # Extra issuers must assert the email is verified before it can link an account.
     email_verified: bool = True
-    # WorkOS session id (`sid`), used to revoke the session on sign-out.
+    # Verified provider session id: Supabase `session_id` or WorkOS `sid`.
     session_id: str | None = None
     # WorkOS access tokens carry no verified email: ask the WorkOS API on first sign-in.
     verify_email_with_provider: bool = False
@@ -134,6 +134,16 @@ def verify_supabase_token(token: str) -> SupabaseIdentity:
         ) from exc
 
     _validate_claims(payload)
+    # Read only the verified top-level claim, never client-editable metadata.
+    # Legacy tokens may omit it; a present but malformed identifier fails closed.
+    session_id = payload.get("session_id")
+    if "session_id" in payload and (
+        not isinstance(session_id, str)
+        or not session_id
+        or session_id != session_id.strip()
+        or len(session_id) > 255
+    ):
+        raise HTTPException(status_code=401, detail="Invalid token")
     sub = payload.get("sub")
     if not sub:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
@@ -142,6 +152,7 @@ def verify_supabase_token(token: str) -> SupabaseIdentity:
         email=payload.get("email"),
         issued_at=payload.get("iat"),
         display_name=_metadata_name(payload),
+        session_id=session_id,
     )
 
 
