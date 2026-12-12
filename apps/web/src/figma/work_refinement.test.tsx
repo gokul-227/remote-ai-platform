@@ -74,7 +74,7 @@ describe("Work filters (same as Jobs, limited to contract and freelance)", () =>
   it("offers the full filter panel", async () => {
     render(<Work />);
     await userEvent.click(screen.getByRole("button", { name: /all filters/i }));
-    expect(screen.getByRole("region", { name: "Job filters" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Job filters" })).toBeInTheDocument();
     expect(screen.getByLabelText("Distance")).toBeInTheDocument();
     expect(screen.getByLabelText("Minimum yearly salary")).toBeInTheDocument();
   });
