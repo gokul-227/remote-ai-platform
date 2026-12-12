@@ -26,7 +26,7 @@ This continuation preserves the blue/white design and existing routes. The brows
 | `#backlog` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#timeline` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#repos` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
-| `#home` | Refinement unit verified | Resource loading/errors and retries, checklist readiness, chronological meetings; unit tests, full Chromium gate, desktop/phone light/dark screenshots. Broader persona review remains. |
+| `#home` | Second pass done (2026-12-13) | Earlier unit (loading/errors/retries, checklist, meetings) plus: Hiring tile for both customer sides from `GET /companies/me/hiring-summary` (always 200, so no expected-404 noise); photos in the Messages tile; readable meeting times. Unit + API tests. Phone/desktop screenshots remain. |
 | `#notifysettings` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#privacydata` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |
 | `#billing` | Pending page-specific review | Preserve existing features and routes; review states, permissions, responsive layout, keyboard access and regression evidence. |

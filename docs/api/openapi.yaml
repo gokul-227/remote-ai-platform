@@ -1023,6 +1023,24 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/companies/me/hiring-summary:
+    get:
+      tags:
+      - Company Profiles
+      summary: My Hiring Summary
+      description: |-
+        Counts for Home: open jobs the member's organisation posted here and applications
+        not yet reviewed. Always 200, so members without an organisation get no error.
+      operationId: my_hiring_summary_api_v1_companies_me_hiring_summary_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiringSummary'
+      security:
+      - HTTPBearer: []
   /api/v1/companies/public:
     get:
       tags:
@@ -22070,6 +22088,37 @@ components:
           default: Hidden by staff
       type: object
       title: HideIn
+    HiringOrganisation:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - name
+      title: HiringOrganisation
+    HiringSummary:
+      properties:
+        organisation:
+          anyOf:
+          - $ref: '#/components/schemas/HiringOrganisation'
+          - type: 'null'
+        open_jobs:
+          type: integer
+          title: Open Jobs
+          default: 0
+        new_applicants:
+          type: integer
+          title: New Applicants
+          default: 0
+      type: object
+      title: HiringSummary
+      description: Home's hiring tile. `organisation` is null when the member cannot hire for one.
     HistoryIn:
       properties:
         url:

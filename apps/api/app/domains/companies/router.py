@@ -10,19 +10,23 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.domains.applications.models import JobApplication
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import resolve_company_for
-from app.domains.companies.models import CompanyFollow, CompanyProfile
+from app.domains.companies.models import HIRING_ROLES, CompanyFollow, CompanyProfile
 from app.domains.companies.repository import CompanyRepository
 from app.domains.companies.schemas import (
     CompanyFollowState,
     CompanyProfileCreate,
     CompanyProfileResponse,
     CompanyProfileUpdate,
+    HiringOrganisation,
+    HiringSummary,
 )
 from app.domains.companies.service import CompanyService
 from app.domains.companies.team_log import COMPANY_UPDATED, record_team_activity
+from app.domains.jobs.models import JobPost
 
 router = APIRouter(prefix="/companies", tags=["Company Profiles"])
 
@@ -45,6 +49,37 @@ async def get_my_company(
             detail="Company profile not found.",
         )
     return CompanyProfileResponse.model_validate(company)
+
+
+@router.get("/me/hiring-summary", response_model=HiringSummary)
+async def my_hiring_summary(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> HiringSummary:
+    """Counts for Home: open jobs the member's organisation posted here and applications
+    not yet reviewed. Always 200, so members without an organisation get no error."""
+    company = await resolve_company_for(db, current_user, HIRING_ROLES)
+    if company is None:
+        return HiringSummary()
+    open_job = (
+        (JobPost.company_id == company.id)
+        & (JobPost.source == "DIRECT")
+        & JobPost.is_active.is_(True)
+        & JobPost.is_deleted.is_(False)
+        & JobPost.expired_at.is_(None)
+    )
+    open_jobs = await db.scalar(select(func.count()).select_from(JobPost).where(open_job))
+    new_applicants = await db.scalar(
+        select(func.count())
+        .select_from(JobApplication)
+        .join(JobPost, JobPost.id == JobApplication.job_id)
+        .where(open_job, JobApplication.status == "SUBMITTED")
+    )
+    return HiringSummary(
+        organisation=HiringOrganisation(id=company.id, name=company.name),
+        open_jobs=open_jobs or 0,
+        new_applicants=new_applicants or 0,
+    )
 
 
 @router.post("/me", response_model=CompanyProfileResponse, status_code=status.HTTP_201_CREATED)

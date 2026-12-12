@@ -9,7 +9,8 @@
 - a **Getting started** checklist: create your profile, save a job, connect with someone, join a
   community, start a project board, upload or create a file, ask the AI assistant;
 - **Jobs for you** (matched to your profile), recent **Messages**, **Network** invitations and people you
-  may know, your **Projects**, **Files** and upcoming **Meetings**;
+  may know, **Hiring** (your organisation's open jobs and new applicants, or a shortcut to post a job),
+  your **Projects**, **Files** and upcoming **Meetings**;
 - a shortcut to the **AI assistant**.
 
 Each card links to the full screen. Empty cards explain the next step.
@@ -31,7 +32,8 @@ around the web.
 3. Add an image if you want. Images can only be added to public posts.
 4. Select **Post**.
 
-To change or remove your own post, open its **Post options** and choose edit or delete.
+To change or remove your own post, open its **Post options** and choose edit or delete. Deleting asks
+you to confirm first, because it can’t be undone.
 
 ## How to react, comment and share
 

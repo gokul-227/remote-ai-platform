@@ -6,7 +6,7 @@ import { catalog } from "./rap_shell";
 
 /**
  * Home after sign-in: what needs attention (jobs for you, messages, network,
- * projects, files, meetings), a getting-started checklist for new members and
+ * hiring, projects, files, meetings), a getting-started checklist for new members and
  * a directory of every area so nothing is hidden behind the menu.
  */
 type Conn = { id: string; status: string; sender_id: string; receiver_id: string };
@@ -15,10 +15,11 @@ type Conv = {
   participant_one_id: string;
   participant_two_id: string;
   unread_count?: number;
-  other_participant?: { full_name?: string };
+  other_participant?: { full_name?: string; avatar_url?: string | null };
   last_message?: { content?: string; created_at?: string } | null;
 };
 type Rec = { id: string; overall_score?: number; job?: { id: string; title: string; company_name?: string | null } };
+type Hiring = { organisation: { id: string; name: string } | null; open_jobs: number; new_applicants: number };
 type Named = { id: string; name?: string; title?: string; updated_at?: string; starts_at?: string };
 
 const ASSISTANT_KEY = "rap-tried-assistant";
@@ -103,6 +104,10 @@ export function Home() {
   const groups = useApi<{ groups: Named[] }>(user ? "/groups/me/joined" : null);
   const meetings = useApi<Named[]>(user ? "/meetings" : null);
   const saved = useApi<unknown[]>(user ? "/saved-jobs" : null, { limit: 100 });
+  // Hiring side: always 200; organisation is null for members who cannot hire for one.
+  const hiring = useApi<Hiring>(user ? "/companies/me/hiring-summary" : null);
+  const openJobs = hiring.data?.open_jobs ?? 0;
+  const newApplicants = hiring.data?.new_applicants ?? 0;
   const [hidden, setHidden] = useState(() => read(HIDE_KEY));
   const [triedAssistant, setTried] = useState(() => read(ASSISTANT_KEY));
 
@@ -251,7 +256,7 @@ export function Home() {
                       goRoute("messenger");
                     }}
                   >
-                    <Av name={displayName(c.other_participant)} s={24} />
+                    <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={24} />
                     <span className="flex-1 truncate">
                       {displayName(c.other_participant)}
                       {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
@@ -284,6 +289,26 @@ export function Home() {
                 ? "See people you may know and grow your network."
                 : "Connect with people you work with to see their updates."}
             </p>
+          </Tile>
+          <Tile
+            title="Hiring"
+            resource={hiring}
+            icon="building"
+            to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
+            action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
+          >
+            {!openJobs ? (
+              <p>
+                {hiring.data?.organisation
+                  ? `${hiring.data.organisation.name} has no open jobs. Post a job or a freelance project.`
+                  : "Hiring? Post a job or a freelance project, and reach remote professionals in every field."}
+              </p>
+            ) : (
+              <p>
+                <b>{openJobs}</b> open job{openJobs === 1 ? "" : "s"} · <b>{newApplicants}</b> new applicant
+                {newApplicants === 1 ? "" : "s"}
+              </p>
+            )}
           </Tile>
           <Tile
             title="Projects"
@@ -335,7 +360,14 @@ export function Home() {
                 <Line key={m.id} onClick={() => goRoute("meetings")}>
                   <Ic n="calendar" s={14} />
                   <span className="flex-1 truncate">
-                    {m.title} · {new Date(m.starts_at!).toLocaleString()}
+                    {m.title} ·{" "}
+                    {new Date(m.starts_at!).toLocaleString(undefined, {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
                   </span>
                 </Line>
               ))
