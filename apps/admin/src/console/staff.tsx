@@ -2,7 +2,20 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { Drawer, ReasonDialog, RowMenu, Section, State, errText, human, useLoad, when } from "./kit";
+import {
+  Drawer,
+  ReasonDialog,
+  RowMenu,
+  Section,
+  State,
+  errText,
+  human,
+  useLoad,
+  when,
+  useFilter,
+  FilterBar,
+  NoMatches,
+} from "./kit";
 
 /* Staff roles and feature flags. The API decides every permission; this page
    only shows what the caller may do and sends changes with a reason. */
@@ -170,6 +183,7 @@ type Flag = {
 
 export function FeatureFlags({ writable }: { writable: boolean }) {
   const q = useLoad<Flag[]>("/admin/feature-flags/state");
+  const f = useFilter(q.data, (x) => `${x.name} ${x.reason ?? ""}`);
   const perms = useLoad<Perms>("/admin/me/permissions");
   const canChange = writable && !!perms.data?.roles.some((r) => r === "super_admin" || r === "ops_admin");
   const [pending, setPending] = useState<{ flag: Flag; value: boolean | null } | null>(null);
@@ -181,8 +195,20 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
         minute and is recorded in the audit log with its reason.
       </p>
       {err && <p role="alert">{err}</p>}
-      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={q.data?.length === 0}
+        retry={q.reload}
+        emptyIcon="flag"
+        emptyTitle="No feature flags defined"
+        emptyHint="Flags declared by the API appear here with their default and any override."
+      />
       {!!q.data?.length && (
+        <FilterBar label="Filter flags" value={f.q} onChange={f.setQ} shown={f.shown.length} total={q.data.length} />
+      )}
+      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
+      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
@@ -195,7 +221,7 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((f) => (
+              {f.shown.map((f) => (
                 <tr key={f.name}>
                   <td>
                     <code>{f.name}</code>
