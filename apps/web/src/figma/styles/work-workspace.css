@@ -1,0 +1,75 @@
+/* Work + Workspace refinement: tabs, states, focus and small-screen fit. */
+.rap-ws-tabs {
+  display: flex;
+  gap: var(--rap-space-1);
+  overflow-x: auto;
+  padding: 0 var(--rap-space-2);
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+  scrollbar-width: thin;
+}
+.rap-ws-tabs > button {
+  padding: 13px 12px 11px;
+  border-bottom: 2px solid transparent;
+  color: var(--rap-text-2);
+  font-size: var(--rap-font-size-body-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rap-ws-tabs > button:hover {
+  color: var(--rap-text);
+}
+.rap-ws-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--rap-primary);
+  color: var(--rap-primary-text);
+}
+.rap-ws-tabs > button:focus-visible,
+.rap-ws-row:focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: -2px;
+}
+.rap-ws-state {
+  display: flex;
+  align-items: center;
+  gap: var(--rap-space-3);
+  margin-bottom: var(--rap-space-4);
+  padding: var(--rap-space-4) var(--rap-space-5);
+  border: 1px solid var(--rap-border);
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  color: var(--rap-text-2);
+  font-size: var(--rap-font-size-body-sm);
+}
+.rap-ws-error {
+  flex-wrap: wrap;
+  border-color: var(--rap-danger-border);
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
+}
+.rap-ws-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid var(--rap-border);
+  border-top-color: var(--rap-primary);
+  border-radius: 50%;
+  animation: rap-ws-spin 0.8s linear infinite;
+}
+@keyframes rap-ws-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-ws-spinner {
+    animation: none;
+  }
+}
+/* Phones (390px): headers stack so actions never overflow. */
+@media (max-width: 480px) {
+  .rap-work-page .rap-page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
