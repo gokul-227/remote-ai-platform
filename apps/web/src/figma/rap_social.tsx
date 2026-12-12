@@ -1048,6 +1048,9 @@ export function Messenger() {
   const [info, setInfo] = useState(false);
   const [err, setErr] = useState("");
   const [only, setOnly] = useState<"all" | "unread">("all");
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  const [startErr, setStartErr] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const list = (convs.data ?? []).filter(
     (c: any) =>
       (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()) &&
@@ -1079,24 +1082,34 @@ export function Messenger() {
           convs.reload();
           setWho(r.data.id);
         })
-        .catch(() => {});
+        .catch((e) =>
+          setStartErr(extractErrorMessage(e, "Couldn’t start that conversation. Try again from their profile.")),
+        );
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!cur) return;
     let live = true;
+    const id = cur.id;
     const load = () =>
       api
-        .get(`/conversations/${cur.id}/messages`)
-        .then((r) => live && setMsgs(r.data))
-        .catch(() => {});
+        .get(`/conversations/${id}/messages`)
+        .then((r) => {
+          if (!live) return;
+          setMsgs(r.data);
+          setLoadFailed(null);
+        })
+        .catch(() => live && setLoadFailed(id));
     load();
-    const t = setInterval(load, 8000);
+    // Poll for new messages only while the tab is visible.
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, 8000);
     return () => {
       live = false;
       clearInterval(t);
     };
-  }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cur?.id, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async () => {
     if (!draft.trim() || !cur || sending) return;
     setSending(true);
@@ -1160,7 +1173,7 @@ export function Messenger() {
                 aria-current={cur?.id === c.id ? "true" : undefined}
                 className={cx("rap-msgr-row", unread && "rap-msgr-unread")}
               >
-                <Av name={displayName(c.other_participant)} s={56} />
+                <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={56} />
                 <div className="min-w-0 flex-1">
                   <div className="rap-msgr-row-top">
                     <b className="truncate">{displayName(c.other_participant)}</b>
@@ -1194,6 +1207,11 @@ export function Messenger() {
         </div>
       </aside>
       <section className="flex flex-1 flex-col min-w-0">
+        {startErr && (
+          <p role="alert" className="px-5 pt-3 text-sm text-red-600">
+            {startErr}
+          </p>
+        )}
         {cur ? (
           <>
             <header className="rap-msgr-thread-head">
@@ -1209,7 +1227,7 @@ export function Messenger() {
                   </option>
                 ))}
               </select>
-              <Av name={name} />
+              <Av name={name} src={cur.other_participant?.avatar_url} />
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-[15px] font-bold">{name}</h2>
                 <p className="truncate text-xs text-slate-500">
@@ -1263,7 +1281,7 @@ export function Messenger() {
                       </div>
                     )}
                     <div className={cx("rap-msgr-msg", mine ? "rap-msgr-mine" : "rap-msgr-theirs")}>
-                      {!mine && <Av name={name} s={28} />}
+                      {!mine && <Av name={name} src={cur.other_participant?.avatar_url} s={28} />}
                       <div className="min-w-0">
                         <div title={timeAgo(m.created_at)} className="rap-bubble">
                           <MessageText text={m.content || ""} />
@@ -1274,10 +1292,13 @@ export function Messenger() {
                   </Fragment>
                 );
               })}
-              {!msgsLoaded && <LoadingState text="Loading messages…" />}
+              {!msgsLoaded && loadFailed !== cur.id && <LoadingState text="Loading messages…" />}
+              {!msgsLoaded && loadFailed === cur.id && (
+                <ErrorState text="We couldn’t load these messages." retry={() => setReloadKey((k) => k + 1)} />
+              )}
               {msgsLoaded && !msgs.length && (
                 <div className="rap-msgr-hello">
-                  <Av name={name} s={72} />
+                  <Av name={name} src={cur.other_participant?.avatar_url} s={72} />
                   <b>{name}</b>
                   <p>No messages yet — say hello.</p>
                 </div>

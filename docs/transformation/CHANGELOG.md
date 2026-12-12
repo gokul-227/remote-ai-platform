@@ -2,6 +2,12 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-13
+
+- `feat(messages)`: a failed message load offers "Try again" instead of loading forever; chats show profile photos; polling pauses while the tab is hidden; a failed "start conversation" is reported (A-05 second pass).
+- **Production release** of `34b8611`: five plans (migration 098 applied; 8 plan rows active, old items retired, billing still off), team activity log, "Payment records", landing pillars, A-15 response models, Notifications routing and day groups. Gate with E2E passed; backup taken before deploy; live SHA, health, pages and plan rows verified.
+- `feat(notifications)`: every notification kind opens its own screen; Today / This week / Earlier groups; mark-all failure is reported.
+
 ## 2026-12-12
 
 - `feat(billing)` on `transformation/next`: five plans only, yearly = 10x monthly, other items retired (D-20, migration 098 with downgrade); Urgent, monthly social boost and promoted profile wired as plan benefits; pricing, compare and upgrade UI and Terms updated. No Stripe object touched.
