@@ -46,15 +46,18 @@ Default limits (the operator can change them):
 | What | Free | With paid options |
 | --- | --- | --- |
 | Job search, profiles, posting jobs, messaging connections | Free | |
-| Job applications | 30 per rolling 7 days | Premium removes the limit; an Apply pack adds 20 |
-| Freelance proposals | 20 per month | Freelancer Plus adds more; proposal packs |
-| AI calls | 1 per rolling 7 days | Premium gives 5x; AI credit packs pay for more |
-| Messaging someone you are not connected with | Uses a messaging credit | Messaging packs; Hire Pro includes credits |
-| Team seats on a company page | 3 besides the owner | Extra team seat add-on |
+| Job applications | 30 per rolling 7 days | Plus and Freelancer remove the limit |
+| Freelance proposals | 20 per month | Freelancer adds 80 a month |
+| AI calls | 1 per rolling 7 days | Plus and Freelancer give 5x |
+| Messaging someone you are not connected with | Uses a messaging credit | Hire includes 10 a month, Hire Pro 50 |
+| Team seats on a company page | 3 besides the owner | Hire adds 2, Hire Pro 5 |
 
-Plans include Premium (monthly with a one-time 7-day trial, or yearly), Freelancer Plus, profile boost,
-and for employers Hire, Hire Pro, candidate database, employer branding, featured and urgent jobs, job
-packs and sponsored job balance.
+There are four paid plans, each monthly or yearly (yearly costs ten months): **Plus** (EUR 9; one 7-day
+trial per member), **Freelancer** (EUR 12: Plus, a promoted profile and more proposals), **Hire** (EUR 99:
+feature or mark Urgent any of your jobs, applicant pipeline, branded company page, seats and messages) and
+**Hire Pro** (EUR 299: Hire plus candidate search, more seats and messages, and a monthly social and
+newsletter boost). Packs, credits and boosts bought before 12 December 2026 keep working until they expire;
+they are no longer sold.
 
 ## Security and verification
 

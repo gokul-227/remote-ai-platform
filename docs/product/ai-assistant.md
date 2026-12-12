@@ -16,6 +16,6 @@ open screens for you ("Take me to …"). It works only with your data and permis
 ## Limits
 
 Every AI action (assistant, resume reading, profile review, code review, risk analysis) uses one AI call.
-Free accounts get a small weekly allowance; Premium multiplies it, and AI credit packs pay for more (see
+Free accounts get a small weekly allowance; Plus and Freelancer multiply it (see
 [plans and limits](account.md#plans-and-limits)). If the platform's daily AI capacity is used up, try
 again the next day. The assistant is unavailable when the deployment has no AI provider configured.

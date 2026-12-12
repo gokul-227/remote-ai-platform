@@ -31,7 +31,7 @@ export function MessageCreditNote({
     <p className="px-5 pt-2 text-xs text-slate-600" data-testid="message-credit-note">
       You&apos;re not connected with this candidate, so your first message uses 1 messaging credit ({left} left). It
       comes back if they don&apos;t reply within 14 days.{" "}
-      {left === 0 && <UpgradeLink text="Get messaging credits" plan="messaging_pack_10" />}
+      {left === 0 && <UpgradeLink text="More messages with Hire" plan="hire" />}
     </p>
   );
 }
@@ -45,7 +45,7 @@ export function SeatsNote({ orgId }: { orgId: string }) {
   return (
     <p className="mt-2 text-xs text-slate-600" data-testid="seats-note">
       Team seats: {q.data.used} of {q.data.included} used.{" "}
-      {q.data.available === 0 && <UpgradeLink text="Add a seat" plan="extra_seat" />}
+      {q.data.available === 0 && <UpgradeLink text="More seats with Hire" plan="hire" />}
     </p>
   );
 }

@@ -1163,208 +1163,212 @@ export function Settings({ initial }: { initial?: string } = {}) {
             ))}
         </nav>
         <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
-        <Card>
-          {tab === "Connected accounts" ? (
-            <GithubConnect />
-          ) : tab === "Appearance" ? (
-            <AppearancePanel />
-          ) : tab === "Billing" ? (
-            <BillingPanel />
-          ) : tab === "Notifications" ? (
-            <NotificationPreferences />
-          ) : tab === "Account" ? (
-            <>
-              <h2>Account details</h2>
-              <Field label="Full name">
-                <input className={inputCls + " mt-3"} value={name} onChange={(e) => setName(e.target.value)} />
-              </Field>
-              <p className="my-4 text-sm text-slate-500">
-                Signed in as <b>{user?.email}</b>. Your email is managed by your sign-in provider.
-              </p>
-              <Btn
-                onClick={() => {
-                  if (!name.trim()) {
-                    setNotice("Enter your full name.");
-                    return;
-                  }
-                  run(async () => {
-                    await api.patch("/auth/me", { full_name: name.trim() });
-                    updateUser({ full_name: name.trim() });
-                  }, "Account changes saved.");
-                }}
-              >
-                Save changes
-              </Btn>
-            </>
-          ) : tab === "Privacy" ? (
-            <>
-              <h2>Profile visibility</h2>
-              {eng ? (
-                <label className="mt-5 flex items-start gap-3 border-t border-slate-100 pt-4">
-                  <input
-                    type="checkbox"
-                    checked={!!open}
-                    disabled={open === null}
-                    onChange={(e) => setOpen(e.target.checked)}
-                  />
-                  <span>
-                    <b>Open to work</b>
-                    <p className="mt-1 text-sm font-normal text-slate-500">
-                      Let hiring companies know you are exploring opportunities.
-                    </p>
-                  </span>
-                </label>
-              ) : (
-                <p className="mt-4 text-sm text-slate-500">
-                  Your company profile is public so professionals can learn about your team.
+          <Card>
+            {tab === "Connected accounts" ? (
+              <GithubConnect />
+            ) : tab === "Appearance" ? (
+              <AppearancePanel />
+            ) : tab === "Billing" ? (
+              <BillingPanel />
+            ) : tab === "Notifications" ? (
+              <NotificationPreferences />
+            ) : tab === "Account" ? (
+              <>
+                <h2>Account details</h2>
+                <Field label="Full name">
+                  <input className={inputCls + " mt-3"} value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+                <p className="my-4 text-sm text-slate-500">
+                  Signed in as <b>{user?.email}</b>. Your email is managed by your sign-in provider.
                 </p>
-              )}
-              {eng && (
-                <label className="mt-4 flex items-start gap-3 border-t border-slate-100 pt-4">
-                  <input
-                    type="checkbox"
-                    checked={!!pub}
-                    disabled={pub === null}
-                    onChange={(e) => setPub(e.target.checked)}
-                  />
-                  <span>
-                    <b>Show my profile publicly</b>
-                    <p className="mt-1 text-sm font-normal text-slate-500">
-                      When off, your profile is hidden from the directory, search, candidate matching and shared links.
-                      Organisations you apply to can still see it.
-                    </p>
-                  </span>
-                </label>
-              )}
-              {eng && noProfile && (
-                <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
-                  <p>Create your professional profile to choose whether it’s public and open to work.</p>
-                  <Btn sm c="mt-3" onClick={() => goRoute("onboarding")}>
-                    Create my profile
-                  </Btn>
-                </div>
-              )}
-              {eng && !noProfile && (
                 <Btn
-                  c="mt-5"
                   onClick={() => {
-                    /* Never save before the current values load: that would hide the profile. */ if (
-                      open === null ||
-                      pub === null
-                    )
+                    if (!name.trim()) {
+                      setNotice("Enter your full name.");
                       return;
-                    run(
-                      () => api.put("/engineers/me", { is_open_to_work: open, is_public: pub }),
-                      "Privacy preferences saved.",
-                    );
+                    }
+                    run(async () => {
+                      await api.patch("/auth/me", { full_name: name.trim() });
+                      updateUser({ full_name: name.trim() });
+                    }, "Account changes saved.");
                   }}
                 >
-                  {open === null || pub === null ? "Loading…" : "Save preferences"}
+                  Save changes
                 </Btn>
-              )}
-              <div className="mt-8 border-t border-slate-100 pt-5">
-                <h2>Your data</h2>
-                <p className="mt-2 text-sm text-slate-500">
-                  Download a copy of everything stored about you, or delete your account.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
+              </>
+            ) : tab === "Privacy" ? (
+              <>
+                <h2>Profile visibility</h2>
+                {eng ? (
+                  <label className="mt-5 flex items-start gap-3 border-t border-slate-100 pt-4">
+                    <input
+                      type="checkbox"
+                      checked={!!open}
+                      disabled={open === null}
+                      onChange={(e) => setOpen(e.target.checked)}
+                    />
+                    <span>
+                      <b>Open to work</b>
+                      <p className="mt-1 text-sm font-normal text-slate-500">
+                        Let hiring companies know you are exploring opportunities.
+                      </p>
+                    </span>
+                  </label>
+                ) : (
+                  <p className="mt-4 text-sm text-slate-500">
+                    Your company profile is public so professionals can learn about your team.
+                  </p>
+                )}
+                {eng && (
+                  <label className="mt-4 flex items-start gap-3 border-t border-slate-100 pt-4">
+                    <input
+                      type="checkbox"
+                      checked={!!pub}
+                      disabled={pub === null}
+                      onChange={(e) => setPub(e.target.checked)}
+                    />
+                    <span>
+                      <b>Show my profile publicly</b>
+                      <p className="mt-1 text-sm font-normal text-slate-500">
+                        When off, your profile is hidden from the directory, search, candidate matching and shared
+                        links. Organisations you apply to can still see it.
+                      </p>
+                    </span>
+                  </label>
+                )}
+                {eng && noProfile && (
+                  <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
+                    <p>Create your professional profile to choose whether it’s public and open to work.</p>
+                    <Btn sm c="mt-3" onClick={() => goRoute("onboarding")}>
+                      Create my profile
+                    </Btn>
+                  </div>
+                )}
+                {eng && !noProfile && (
                   <Btn
-                    v="outline"
+                    c="mt-5"
+                    onClick={() => {
+                      /* Never save before the current values load: that would hide the profile. */ if (
+                        open === null ||
+                        pub === null
+                      )
+                        return;
+                      run(
+                        () => api.put("/engineers/me", { is_open_to_work: open, is_public: pub }),
+                        "Privacy preferences saved.",
+                      );
+                    }}
+                  >
+                    {open === null || pub === null ? "Loading…" : "Save preferences"}
+                  </Btn>
+                )}
+                <div className="mt-8 border-t border-slate-100 pt-5">
+                  <h2>Your data</h2>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Download a copy of everything stored about you, or delete your account.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Btn
+                      v="outline"
+                      onClick={() =>
+                        run(async () => {
+                          const r = await api.get("/auth/me/export");
+                          const url = URL.createObjectURL(
+                            new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }),
+                          );
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = "remote-ai-platform-data.json";
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }, "Your data was downloaded.")
+                      }
+                    >
+                      Download my data
+                    </Btn>
+                  </div>
+                </div>
+                {user?.role !== "ADMIN" && (
+                  <div className="rap-danger-card mt-6">
+                    <h3>Delete account</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Permanently delete your account and everything in it. This can’t be undone.
+                    </p>
+                    <Btn
+                      v="danger"
+                      c="mt-3"
+                      onClick={() => {
+                        setDelText("");
+                        setDelOpen(true);
+                      }}
+                    >
+                      Delete my account
+                    </Btn>
+                  </div>
+                )}
+                <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Delete your account?">
+                  <p className="text-sm text-slate-600">
+                    This permanently deletes your account, profile, resume, applications, posts and messages you sent.
+                    It can’t be undone.
+                  </p>
+                  <label className="mt-4 block text-sm font-semibold">
+                    Type DELETE to confirm
+                    <input
+                      className={inputCls + " mt-2"}
+                      value={delText}
+                      onChange={(e) => setDelText(e.target.value)}
+                    />
+                  </label>
+                  <div className="mt-5 flex flex-wrap justify-end gap-2">
+                    <Btn v="gray" onClick={() => setDelOpen(false)}>
+                      Cancel
+                    </Btn>
+                    <Btn
+                      onClick={() => {
+                        if (delText !== "DELETE") return;
+                        run(async () => {
+                          await api.delete("/auth/me", { data: { confirm: "DELETE" } });
+                          setDelOpen(false);
+                          // End the sign-in on every device, not just this one.
+                          await logout({ everywhere: true });
+                          visit("login");
+                        }, "Your account was deleted.");
+                      }}
+                    >
+                      {delText === "DELETE" ? "Delete my account" : "Type DELETE to continue"}
+                    </Btn>
+                  </div>
+                </Modal>
+              </>
+            ) : (
+              <>
+                <h2>Sign-in & security</h2>
+                <p className="my-4 text-slate-500">Sign in with an email code or your connected identity provider.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Btn v="outline" onClick={() => visit("forgot")}>
+                    Account recovery
+                  </Btn>
+                  <Btn
+                    v="gray"
                     onClick={() =>
                       run(async () => {
-                        const r = await api.get("/auth/me/export");
-                        const url = URL.createObjectURL(
-                          new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }),
-                        );
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = "remote-ai-platform-data.json";
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }, "Your data was downloaded.")
-                    }
-                  >
-                    Download my data
-                  </Btn>
-                </div>
-              </div>
-              {user?.role !== "ADMIN" && (
-                <div className="rap-danger-card mt-6">
-                  <h3>Delete account</h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Permanently delete your account and everything in it. This can’t be undone.
-                  </p>
-                  <Btn
-                    v="danger"
-                    c="mt-3"
-                    onClick={() => {
-                      setDelText("");
-                      setDelOpen(true);
-                    }}
-                  >
-                    Delete my account
-                  </Btn>
-                </div>
-              )}
-              <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Delete your account?">
-                <p className="text-sm text-slate-600">
-                  This permanently deletes your account, profile, resume, applications, posts and messages you sent. It
-                  can’t be undone.
-                </p>
-                <label className="mt-4 block text-sm font-semibold">
-                  Type DELETE to confirm
-                  <input className={inputCls + " mt-2"} value={delText} onChange={(e) => setDelText(e.target.value)} />
-                </label>
-                <div className="mt-5 flex flex-wrap justify-end gap-2">
-                  <Btn v="gray" onClick={() => setDelOpen(false)}>
-                    Cancel
-                  </Btn>
-                  <Btn
-                    onClick={() => {
-                      if (delText !== "DELETE") return;
-                      run(async () => {
-                        await api.delete("/auth/me", { data: { confirm: "DELETE" } });
-                        setDelOpen(false);
-                        // End the sign-in on every device, not just this one.
+                        await api.post("/auth/logout-all");
                         await logout({ everywhere: true });
                         visit("login");
-                      }, "Your account was deleted.");
-                    }}
+                      }, "Signed out of all sessions.")
+                    }
                   >
-                    {delText === "DELETE" ? "Delete my account" : "Type DELETE to continue"}
+                    Sign out all sessions
                   </Btn>
                 </div>
-              </Modal>
-            </>
-          ) : (
-            <>
-              <h2>Sign-in & security</h2>
-              <p className="my-4 text-slate-500">Sign in with an email code or your connected identity provider.</p>
-              <div className="flex flex-wrap gap-2">
-              <Btn v="outline" onClick={() => visit("forgot")}>
-                Account recovery
-              </Btn>
-              <Btn
-                v="gray"
-                onClick={() =>
-                  run(async () => {
-                    await api.post("/auth/logout-all");
-                    await logout({ everywhere: true });
-                    visit("login");
-                  }, "Signed out of all sessions.")
-                }
-              >
-                Sign out all sessions
-              </Btn>
-              </div>
-            </>
-          )}
-          {notice && (
-            <p role="status" className="mt-5 rounded-lg bg-brand-soft p-3 text-sm text-link">
-              {notice}
-            </p>
-          )}
-        </Card>
+              </>
+            )}
+            {notice && (
+              <p role="status" className="mt-5 rounded-lg bg-brand-soft p-3 text-sm text-link">
+                {notice}
+              </p>
+            )}
+          </Card>
         </section>
       </div>
     </Page>
@@ -1836,8 +1840,8 @@ export function PostJob() {
                 Your role is live. Candidates are ranked by explainable match as they apply.
               </p>
               <p className="mt-2 text-sm text-slate-600">
-                Want more visibility? Feature or sponsor this job (always labelled as paid).{" "}
-                <UpgradeLink text="Promotion options" plan="featured_job" />
+                Want more visibility? Hire and Hire Pro let you feature it or mark it Urgent (always labelled).{" "}
+                <UpgradeLink text="See Hire plans" plan="hire" />
               </p>
               <div className="mt-4 flex justify-center gap-2">
                 <Btn v="primary" icon="users" onClick={() => visit("candidates")}>

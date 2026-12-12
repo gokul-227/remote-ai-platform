@@ -14,7 +14,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "16 November 2026";
+export const LAST_UPDATED = "12 December 2026";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
@@ -238,7 +238,7 @@ export const TERMS: Section[] = [
   {
     h: "Paid services",
     body: [
-      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services: subscriptions (for example Premium, Freelancer Plus, Hire and Hire Pro), one-off purchases (for example Featured jobs, Urgent badges, profile boosts) and credits (for example job, messaging, proposal and AI credits, and a prepaid balance for sponsored jobs). Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need Premium (no weekly limit while subscribed) or an Apply pack (20 more applications, valid for 12 months). AI features (the assistant, AI resume help, cover letters and any other AI action) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need Premium (5 a week) or AI credits. Calls that fail because our AI providers are unavailable are not counted.",
+      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services as four subscription plans, each monthly or yearly: Plus, Freelancer, Hire and Hire Pro. One-off purchases and credits bought before 12 December 2026 (for example Featured jobs, job packs, messaging, proposal and AI credits, Apply packs and sponsored-job balance) keep working until they expire, but are no longer sold. Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need Plus or Freelancer (no weekly limit while subscribed). AI features (the assistant, AI resume help, cover letters and any other AI action) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need Plus or Freelancer (5 a week). Calls that fail because our AI providers are unavailable are not counted.",
       [
         "Prices are in euros and are the final amount you pay, including any VAT that applies; the pricing page and checkout show the amount before you pay. Payments are handled by our payment processor, and you receive a receipt or invoice by email; subscription invoices can also be downloaded in Settings > Billing.",
         "Subscriptions renew automatically at the end of each billing period (monthly or yearly) at the price shown when you subscribed, until you cancel. You can cancel at any time in Settings > Billing; cancelling stops the next renewal and you keep access until the end of the period you paid for. We will tell you before any price change applies to your subscription, and you can cancel before it does.",

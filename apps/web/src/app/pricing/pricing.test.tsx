@@ -12,45 +12,18 @@ const base: Omit<CatalogItem, "slug" | "name" | "price_cents" | "billing_interva
   is_active: true,
   entitlements: {},
 };
+const plan = (
+  slug: string,
+  name: string,
+  price_cents: number,
+  billing_interval: "month" | "year",
+  audience: CatalogItem["audience"],
+): CatalogItem => ({ ...base, slug, name, price_cents, billing_interval, audience, mode: "subscription" });
 const items: CatalogItem[] = [
-  {
-    ...base,
-    slug: "featured_job",
-    name: "Featured job",
-    price_cents: 4900,
-    billing_interval: "one_time",
-    mode: "payment",
-    audience: "employer",
-    target: "job",
-  },
-  {
-    ...base,
-    slug: "hire",
-    name: "Hire",
-    price_cents: 9900,
-    billing_interval: "month",
-    mode: "subscription",
-    audience: "employer",
-  },
-  {
-    ...base,
-    slug: "premium_yearly",
-    name: "Premium (yearly)",
-    price_cents: 7900,
-    billing_interval: "year",
-    mode: "subscription",
-    audience: "member",
-  },
-  {
-    ...base,
-    slug: "verified_badge",
-    name: "Verified badge",
-    price_cents: 1900,
-    billing_interval: "one_time",
-    mode: "payment",
-    audience: "member",
-    is_active: false,
-  },
+  plan("plus_monthly", "Plus", 900, "month", "member"),
+  plan("plus_yearly", "Plus (yearly)", 9000, "year", "member"),
+  plan("hire", "Hire", 9900, "month", "employer"),
+  plan("hire_yearly", "Hire (yearly)", 99000, "year", "employer"),
 ];
 const catalog = (enabled: boolean): Catalog => ({ enabled, currency: "eur", prices_include_vat: true, items });
 
@@ -58,20 +31,21 @@ describe("pricing page", () => {
   it("says coming soon and offers nothing to buy while billing is off", () => {
     render(<PricingView catalog={catalog(false)} />);
     expect(screen.getByRole("status")).toHaveTextContent("coming soon");
-    expect(screen.queryByRole("link", { name: /Buy/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Monthly|Yearly/ })).toBeNull();
     expect(within(screen.getByTestId("plan-hire")).getByText("Coming soon")).toBeInTheDocument();
   });
 
-  it("links each available item to checkout when billing is on", () => {
+  it("shows one card per plan, monthly and yearly, linked to checkout when billing is on", () => {
     render(<PricingView catalog={{ ...catalog(true), tax_calculated: true }} />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/VAT is worked out at checkout/)).toBeInTheDocument();
-    expect(within(screen.getByTestId("plan-hire")).getByRole("link", { name: "Buy" })).toHaveAttribute(
-      "href",
-      "/#billing?plan=hire",
-    );
-    expect(within(screen.getByTestId("plan-featured_job")).getByRole("link")).toHaveTextContent("Choose a job");
-    expect(within(screen.getByTestId("plan-verified_badge")).getByText("Not available yet")).toBeInTheDocument();
+    const hire = screen.getByTestId("plan-hire");
+    expect(hire).toHaveTextContent("€990 / year (two months free)");
+    expect(within(hire).getByRole("link", { name: "Monthly" })).toHaveAttribute("href", "/#billing?plan=hire");
+    expect(within(hire).getByRole("link", { name: "Yearly" })).toHaveAttribute("href", "/#billing?plan=hire_yearly");
+    expect(screen.queryByTestId("plan-hire_yearly")).toBeNull();
+    expect(screen.getByRole("heading", { name: "For professionals and freelancers" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "For hiring" })).toBeInTheDocument();
   });
 
   it("is honest: free core features, VAT note, labelled placements and terms links", () => {
@@ -103,7 +77,7 @@ describe("pricing page", () => {
       />,
     );
     expect(screen.getByText(/12 job applications a week/)).toBeInTheDocument();
-    expect(screen.getByText(/2 AI calls a week.*Premium: 6 a week/)).toBeInTheDocument();
+    expect(screen.getByText(/2 AI calls a week.*Plus and Freelancer: 6 a week/)).toBeInTheDocument();
     expect(screen.getByText(/7 proposals a month/)).toBeInTheDocument();
   });
 

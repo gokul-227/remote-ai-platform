@@ -11,7 +11,7 @@ import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 
 const plan = (slug: string, price_cents: number, billing_interval: string) => ({
   slug,
-  name: slug === "premium_monthly" ? "Premium (monthly)" : "Premium (yearly)",
+  name: slug === "plus_monthly" ? "Plus" : "Plus (yearly)",
   description: "Unlimited job applications and more AI calls.",
   audience: "member",
   mode: "subscription",
@@ -20,7 +20,7 @@ const plan = (slug: string, price_cents: number, billing_interval: string) => ({
   billing_interval,
   duration_days: null,
   target: null,
-  trial_days: slug === "premium_monthly" ? 7 : null,
+  trial_days: slug === "plus_monthly" ? 7 : null,
   is_active: true,
   entitlements: {},
 });
@@ -36,7 +36,7 @@ beforeEach(() => {
           enabled: true,
           currency: "eur",
           prices_include_vat: true,
-          items: [plan("premium_monthly", 900, "month"), plan("premium_yearly", 7900, "year")],
+          items: [plan("plus_monthly", 900, "month"), plan("plus_yearly", 9000, "year")],
         },
       };
     if (path === "/billing/me")
@@ -66,16 +66,16 @@ describe("upgrade sheet", () => {
     fire("APPLICATION_LIMIT");
     expect(await screen.findByText("You've used this week's free applications")).toBeInTheDocument();
     expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€9 / month");
-    expect(screen.getByText(/€79 \/ year/)).toBeInTheDocument();
+    expect(screen.getByText(/€90 \/ year/)).toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledWith("/analytics/events", {
       event_name: "upgrade_prompt_shown",
       properties: { source: "APPLICATION_LIMIT" },
     });
-    const ctas = screen.getAllByRole("button", { name: "Get Premium" });
+    const ctas = screen.getAllByRole("button", { name: "Get Plus" });
     expect(ctas).toHaveLength(1);
     fireEvent.click(ctas[0]);
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "premium_monthly", subject_id: undefined }),
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "plus_monthly", subject_id: undefined }),
     );
     expect(mocks.post).toHaveBeenCalledWith(
       "/analytics/events",
@@ -98,10 +98,10 @@ describe("premium entry", () => {
     expect(await screen.findByTestId("try-premium")).toHaveAttribute("href", "/upgrade");
   });
 
-  it("shows the Premium badge to paying members", async () => {
+  it("shows the Plus badge to paying members", async () => {
     mocks.premium = true;
     render(<PremiumEntry where="account_menu" />);
-    expect(await screen.findByTestId("premium-badge")).toHaveTextContent("Premium");
+    expect(await screen.findByTestId("premium-badge")).toHaveTextContent("Plus");
     mocks.premium = false;
   });
 

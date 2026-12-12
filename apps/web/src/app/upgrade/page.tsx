@@ -4,8 +4,8 @@ import { fetchCatalog } from "@/lib/billing";
 import { UpgradeView } from "./UpgradeView";
 
 export const metadata: Metadata = {
-  title: "Compare plans: Free, Premium and Hire | Remote AI Platform",
-  description: "What Free, Premium and Hire include, with current prices in euros.",
+  title: "Compare plans: Free, Plus, Freelancer, Hire and Hire Pro | Remote AI Platform",
+  description: "What Free, Plus, Freelancer, Hire and Hire Pro include, with current prices in euros.",
   alternates: { canonical: "/upgrade" },
 };
 

@@ -929,7 +929,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
       const s = statusOf(e);
       const fallback =
         s === 402
-          ? "You’ve used your free AI call for this week. Upgrade to Premium or buy AI credits."
+          ? "You’ve used your free AI call for this week. Upgrade to Plus for more AI calls each week."
           : s === 429
             ? "AI has reached today’s platform limit. Please try again tomorrow."
             : "The assistant is unavailable right now.";
@@ -1064,9 +1064,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
           AI answers can be wrong. Each message uses one of your weekly AI calls.{" "}
           {turns.some((t) => t.role === "assistant" && /AI call|AI credits|allowance/i.test(t.text)) && (
             <>
-              <UpgradeLink text="Upgrade to Premium" plan="premium_monthly" />
-              {" · "}
-              <UpgradeLink text="Buy AI credits" plan="ai_pack_5" />
+              <UpgradeLink text="Upgrade to Plus" plan="plus_monthly" />
             </>
           )}
         </p>

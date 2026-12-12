@@ -23,8 +23,8 @@ Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 | `BILLING_FREE_TEAM_SEATS` | 3 | Organisation members (besides the owner) included free; Extra team seat adds one each. |
 | `BILLING_REFERRAL_MAX_ATTEMPTS` | 8 | Retries of a failed referral credit before it stops and alerts. |
 | `BILLING_FREE_PROPOSALS_MONTHLY` | 20 | Free proposals on freelance projects per month. |
-| `BILLING_FREE_APPLICATIONS_WEEKLY` | 30 | Free job applications per rolling 7 days; beyond it Premium or an Apply pack (402 with `upgrade_url`). |
-| `AI_FREE_CALLS_PER_WEEK` | 1 | Free AI calls per rolling 7 days (any AI action); Premium x5, then AI credits (402 with `upgrade_url`). Applies even with billing off. |
+| `BILLING_FREE_APPLICATIONS_WEEKLY` | 30 | Free job applications per rolling 7 days; beyond it Plus or Freelancer, or Apply pack credits bought earlier (402 with `upgrade_url`). |
+| `AI_FREE_CALLS_PER_WEEK` | 1 | Free AI calls per rolling 7 days (any AI action); Plus and Freelancer x5, then AI credits bought earlier (402 with `upgrade_url`). Applies even with billing off. |
 | `BILLING_SPONSORED_DEFAULT_CPC_CENTS` | 50 | Default max cost per click for sponsored jobs. |
 | `BILLING_REFERRAL_CREDIT_CENTS` | 1000 | Give/get referral credit (Stripe customer balance). |
 | `BILLING_MESSAGE_REFUND_DAYS` | 14 | A messaging credit comes back if there is no reply in this many days. |
@@ -41,27 +41,49 @@ truth: staff change prices and availability in the console (Billing & Revenue > 
 creates a new tax-inclusive Stripe Price at once when Stripe is configured (otherwise the sync script does);
 existing subscribers keep their price until it is changed in Stripe.
 
-| Slug | Price (EUR, final amount) | Grants |
+**Five plans (owner decision D-20, 12 Dec 2026).** Only these are sold; yearly costs ten months.
+Migration `098_five_plans` added the new rows, gave Hire and Hire Pro their benefits (keeping the price
+staff had set) and retired everything else.
+
+| Plan | Slugs (monthly / yearly) | Price (EUR, final amount) | Grants |
+|---|---|---|---|
+| Free | `free` | 0 | See below |
+| Plus | `plus_monthly` / `plus_yearly` | 9 / month (7-day trial once per member), 90 / year | 5x weekly AI calls, unlimited job applications, profile insights, Plus badge (`premium_badge`), priority applicant flag |
+| Freelancer | `freelancer_monthly` / `freelancer_yearly` | 12 / month, 120 / year | Everything in Plus, promoted profile (public profiles only, labelled "Promoted"), +80 proposals a month |
+| Hire | `hire` / `hire_yearly` | 99 / month, 990 / year | Feature any own job (`featured_eligible_posts`), mark any own job Urgent (`urgent_eligible_posts`), applicant pipeline, featured and branded company page, 2 extra team seats, 10 messages a month to people you are not connected with |
+| Hire Pro | `hire_pro` / `hire_pro_yearly` | 299 / month, 2990 / year | Everything in Hire, candidate search, 5 extra team seats, 50 messages a month, 1 social and newsletter boost of a job a month |
+
+Extra team seats are on top of `BILLING_FREE_TEAM_SEATS`. Plan benefits that act on one job:
+`POST /billing/jobs/{id}/feature`, `POST /billing/jobs/{id}/urgent` (30 days, renewable while subscribed)
+and `POST /billing/jobs/{id}/social-boost` (Hire Pro, one a calendar month; it joins the staff fulfilment
+queue as a zero-amount `social_boost` purchase, as bought boosts did).
+
+**Retired items** (`is_active = false`; rows kept so earlier purchases keep working until they expire, not
+listed by `/billing/catalog`, refused by checkout): `featured_job`, `job_pack_5`, `job_pack_10`,
+`urgent_badge`, `social_boost`, `sponsored_topup_50/100/250`, `candidate_database`, `messaging_pack_10/50`,
+`extra_seat`, `employer_branding`, `premium_monthly`, `premium_yearly`, `freelancer_plus`,
+`proposal_pack_20/80`, `profile_boost`, `ai_pack_5/10/25`, `apply_pack_20`; `verified_badge` was never sold.
+Their grant logic stays (credits, sponsored balance and boosts already bought are honoured). Rollback:
+`alembic downgrade 097_profile_images` restores the earlier catalogue.
+
+### Stripe Prices the owner must create
+
+No Stripe object has been created or changed for the five plans. When going live, `stripe_sync` (go-live
+step 6) creates one product and one tax-inclusive price per active plan, looked up by `rap_<slug>`:
+
+| Lookup key | Amount | Interval |
 |---|---|---|
-| `featured_job` | 49 one-off | Job pinned and labelled "Featured" for 30 days |
-| `job_pack_5` / `job_pack_10` | 199 / 349 | 5 / 10 credits; each features a job for 30 days; credits expire after 12 months |
-| `urgent_badge` | 19 | "Urgent" label on a job for 30 days |
-| `social_boost` | 29 | Recorded and queued for staff (Purchases, "Mark done") |
-| `sponsored_topup_50/100/250` | 50 / 100 / 250 | Prepaid pay-per-click balance (12 months) |
-| `messaging_pack_10` / `_50` | 29 / 99 | Messaging credits (12 months); refunded without reply in 14 days |
-| `hire` | 99 / month | Feature any own job while subscribed, applicant pipeline, featured company page |
-| `hire_pro` | 299 / month | Hire + candidate search + 50 messaging credits a month |
-| `candidate_database` | 149 / month | Candidate search only |
-| `extra_seat` | 39 / month (quantity) | Team seats |
-| `employer_branding` | 49 / month | Branding entitlement (cover video, testimonials, labelled hub highlight) |
-| `premium_monthly` | 9 / month, 7-day trial once per member | 5x weekly AI calls, unlimited job applications, profile insights, Premium badge, priority applicant flag |
-| `premium_yearly` | 79 / year | Same as Premium |
-| `freelancer_plus` | 12 / month | Promoted profile, +80 proposals a month |
-| `proposal_pack_20` / `_80` | 6 / 19 | Proposal credits (12 months) |
-| `profile_boost` | 5 | "Promoted" placement in people search for 7 days |
-| `ai_pack_5/10/25` | 5 / 10 / 25 | 200k / 450k / 1.2M AI tokens, paying for AI calls after the free weekly calls (12 months) |
-| `apply_pack_20` | 4.99 | 20 job applications beyond the 30 free a week (12 months) |
-| `verified_badge` | 19, **disabled** | Listed as "not available yet" until a verification provider is chosen |
+| `rap_plus_monthly` | €9.00 | month (trial handled by Checkout, 7 days) |
+| `rap_plus_yearly` | €90.00 | year |
+| `rap_freelancer_monthly` | €12.00 | month |
+| `rap_freelancer_yearly` | €120.00 | year |
+| `rap_hire` | €99.00 | month (exists from the earlier catalogue) |
+| `rap_hire_yearly` | €990.00 | year |
+| `rap_hire_pro` | €299.00 | month (exists from the earlier catalogue) |
+| `rap_hire_pro_yearly` | €2,990.00 | year |
+
+So six are new. Products of retired items can stay in Stripe (archive them in the dashboard if you like);
+nothing sells them. In the Customer Portal (step 3), allow switching only between the eight prices above.
 
 Free (owner decision, Nov 2026, replacing the earlier "applying is never paid" rule): job search and
 viewing, 30 job applications a week, posting jobs, profiles, messaging connections, the member directory
@@ -69,28 +91,29 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
 
 - **AI is paid.** Every AI action (assistant, AI resume parsing and review, cover letters drafted by the
   assistant, quality checks) uses one call of `AI_FREE_CALLS_PER_WEEK` (rolling 7 days, counted in
-  `ai_usage_logs.billing_source = 'weekly'`). Premium multiplies it by 5 (`ai_allowance_multiplier`).
-  Beyond it a call runs only if AI credit tokens cover the reservation, and its real tokens are taken from
+  `ai_usage_logs.billing_source = 'weekly'`). Plus and Freelancer multiply it by 5 (`ai_allowance_multiplier`).
+  Beyond it a call runs only if AI credit tokens bought earlier cover the reservation, and its real tokens are taken from
   the packs (`billing_source = 'pack'`). Otherwise the API answers **402** `{detail, code:
   "AI_ALLOWANCE_USED", upgrade_url: "/pricing?feature=ai"}`. Calls that fail on every provider are not
   counted; platform work (job enrichment when a job is posted) is `platform` and never uses a member's
   calls. The platform cap `AI_GLOBAL_DAILY_TOKENS` still answers 429. Capacity and provider limits:
   [free-tier limits](free-tier-limits.md#ai-providers-can-the-free-chain-carry-the-load).
 - **Applications.** The first `BILLING_FREE_APPLICATIONS_WEEKLY` (30) job applications in a rolling 7 days
-  are free; then Premium (`unlimited_applications` or `premium_badge`) removes the limit, or one Apply
-  pack credit (`application_credits`) is spent per application; otherwise **402** `{code:
+  are free; then Plus or Freelancer (`unlimited_applications` or `premium_badge`) removes the limit, or one
+  Apply pack credit bought earlier (`application_credits`) is spent per application; otherwise **402** `{code:
   "APPLICATION_LIMIT", upgrade_url: "/pricing?feature=applications"}`. Invitations and freelance proposals
   do not count. `GET /applications/me/allowance` drives the "N of 30 free applications left" indicator.
   Enforced only while `BILLING_ENABLED`.
 - **Upgrade prompts (web).** The API client (`apps/web/src/lib/api.ts`) turns a 402 with code
   `APPLICATION_LIMIT` or `AI_ALLOWANCE_USED` into a `rap:upgrade` window event; the shell's upgrade sheet
-  (`apps/web/src/figma/rap_upgrade.tsx`) shows the Premium price from `/billing/catalog` and one "Get
-  Premium" button (`POST /billing/checkout`). Free members see "Try Premium" in the account menu and
-  profile card, Premium members a badge. `/upgrade` compares Free, Premium and Hire at catalogue prices;
+  (`apps/web/src/figma/rap_upgrade.tsx`) shows the Plus price from `/billing/catalog` and one "Get
+  Plus" button (`POST /billing/checkout`). Free members see "Try Plus" in the account menu and
+  profile card, Plus and Freelancer members a badge. `/upgrade` compares Free and the four paid plans at
+  catalogue prices; `/pricing` shows one card per plan with Monthly and Yearly buttons;
   its plan buttons start Stripe checkout directly (signed-out visitors sign up first: the plan is kept in
   `sessionStorage` and Settings > Billing starts that checkout once after sign-up and the existing onboarding return step). `/billing/catalog`
-  carries `limits` (free weekly applications, free and Premium weekly AI calls, free monthly proposals,
-  from `BILLING_FREE_*` / `AI_FREE_CALLS_PER_WEEK` and the database Premium plan multiplier); `/pricing` and `/upgrade`
+  carries `limits` (free weekly applications, free and Plus weekly AI calls, free monthly proposals,
+  from `BILLING_FREE_*` / `AI_FREE_CALLS_PER_WEEK` and the database Plus plan multiplier); `/pricing` and `/upgrade`
   render those, never hard-coded numbers.
   Conversion events go to the first-party `/analytics/events` only: `upgrade_prompt_shown`,
   `upgrade_clicked`, `checkout_started` (plus `cta_clicked` for sign-up links on public job pages).
@@ -129,7 +152,7 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
   retried by Celery Beat `billing.retry_referral_credits` (every 10 minutes, exponential backoff capped at a
   day, up to `BILLING_REFERRAL_MAX_ATTEMPTS`, then a Slack alert).
 - **Team seats**: while billing is on, inviting to an organisation beyond `BILLING_FREE_TEAM_SEATS` plus the
-  owner's Extra team seats is refused (402) with an upgrade prompt; `GET /organisations/{id}/seats` drives the
+  owner's extra team seats (Hire 2, Hire Pro 5; Extra seats bought earlier still count) is refused (402) with an upgrade prompt; `GET /organisations/{id}/seats` drives the
   "Team seats: used of included" note on the team screen. Pending invites count; re-inviting does not.
 - **Employer branding**: with the entitlement, Settings > Billing has an editor for an http(s) cover video
   link and testimonials (`/billing/branding/me...`); the company page shows them only while entitled.
@@ -173,10 +196,10 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
 8. Read-only check (never charges): `python -m app.scripts.billing_smoke` (or `--from-catalog` without a
    database). It lists `rap_*` products, checks every active plan's lookup key resolves to a price with the
    right amount and interval, and that the webhook endpoint is enabled with the billing events. Exit 0 = OK.
-   On 23 Nov 2026 it passed for all 24 products and the webhook; only `rap_apply_pack_20` was missing, as
-   expected until `stripe_sync` runs after migration `081_monetize_v2`.
-9. Smoke test with a real card on the cheapest item (`profile_boost` or `ai_pack_5`), check Settings >
-   Billing and the console (Purchases, Revenue), then refund it from the console.
+   On 23 Nov 2026 it passed for the earlier catalogue. After migration `098_five_plans` it reports the six
+   new plan prices missing until `stripe_sync` runs (see the table above).
+9. Smoke test with a real card on the cheapest plan (Plus monthly; cancel the trial or refund), check
+   Settings > Billing and the console (Purchases, Revenue), then refund it from the console.
 10. Turn on Stripe emails for successful payments and refunds (Settings > Customer emails).
 
 To turn billing off again set `BILLING_ENABLED=false` and restart: nothing new can be bought; existing

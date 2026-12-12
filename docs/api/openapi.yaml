@@ -14032,6 +14032,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/billing/jobs/{job_id}/urgent:
+    post:
+      tags:
+      - Billing
+      summary: Mark Job Urgent
+      description: 'Mark one of your jobs Urgent for 30 days: included while on Hire or Hire Pro (D-20).'
+      operationId: mark_job_urgent_api_v1_billing_jobs__job_id__urgent_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/billing/jobs/{job_id}/social-boost:
+    post:
+      tags:
+      - Billing
+      summary: Request Social Boost
+      description: |-
+        Hire Pro: ask us to share one of your jobs on social channels and in the newsletter.
+
+        One a month. It joins the staff fulfilment queue like a bought boost did.
+      operationId: request_social_boost_api_v1_billing_jobs__job_id__social_boost_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialBoostOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/billing/placements/jobs:
     get:
       tags:
@@ -25841,6 +25904,20 @@ components:
       - created_at
       - last_used_at
       title: SlackIdentityOut
+    SocialBoostOut:
+      properties:
+        purchase_id:
+          type: string
+          format: uuid
+          title: Purchase Id
+        remaining_this_month:
+          type: integer
+          title: Remaining This Month
+      type: object
+      required:
+      - purchase_id
+      - remaining_this_month
+      title: SocialBoostOut
     SourceOut:
       properties:
         name:
@@ -26513,6 +26590,11 @@ components:
           - type: string
           - type: 'null'
           title: Role
+        subject:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subject
         created_at:
           type: string
           format: date-time

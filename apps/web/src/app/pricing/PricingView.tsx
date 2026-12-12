@@ -5,12 +5,12 @@ import { priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "
 export function freeFeatures(l?: CatalogLimits | null): string[] {
   return [
     "Search and view jobs",
-    `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (Premium: no limit, or add an Apply pack)`,
+    `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (Plus and Freelancer: no limit)`,
     "Your profile, matches and job alerts",
     "Messaging with your connections",
     l
-      ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, resume and cover letters (Premium: ${l.premium_ai_calls_weekly} a week)`
-      : "Weekly AI calls for the assistant, resume and cover letters (Premium: more)",
+      ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, resume and cover letters (Plus and Freelancer: ${l.premium_ai_calls_weekly} a week)`
+      : "Weekly AI calls for the assistant, resume and cover letters (Plus and Freelancer: more)",
     l
       ? `${l.free_proposals_monthly} proposals a month on freelance projects`
       : "Monthly proposals on freelance projects",
@@ -18,14 +18,12 @@ export function freeFeatures(l?: CatalogLimits | null): string[] {
   ];
 }
 
-const GROUPS: { title: string; audience: CatalogItem["audience"]; mode: CatalogItem["mode"] }[] = [
-  { title: "Employer plans", audience: "employer", mode: "subscription" },
-  { title: "Employer one-off purchases", audience: "employer", mode: "payment" },
-  { title: "Member plans", audience: "member", mode: "subscription" },
-  { title: "Member one-off purchases", audience: "member", mode: "payment" },
+const GROUPS: { title: string; audience: CatalogItem["audience"] }[] = [
+  { title: "For professionals and freelancers", audience: "member" },
+  { title: "For hiring", audience: "employer" },
 ];
 
-function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
+function Item({ item, yearly, enabled }: { item: CatalogItem; yearly?: CatalogItem; enabled: boolean }) {
   const available = enabled && item.is_active;
   return (
     <li
@@ -34,17 +32,28 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
     >
       <h3 className="text-[15px] font-semibold">{item.name}</h3>
       <p className="mt-1 text-[17px] font-bold">{priceLabel(item)}</p>
+      {yearly && <p className="text-sm text-slate-600">or {priceLabel(yearly)} (two months free)</p>}
       {item.trial_days ? (
         <p className="text-sm text-slate-600">{item.trial_days}-day free trial, once per member</p>
       ) : null}
       <p className="mt-2 flex-1 text-sm text-slate-700">{item.description}</p>
       {available ? (
-        <Link
-          href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
-          className="mt-3 inline-flex justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
-        >
-          {item.target === "job" ? "Choose a job and buy" : "Buy"}
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
+            className="inline-flex flex-1 justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
+          >
+            Monthly
+          </Link>
+          {yearly?.is_active && (
+            <Link
+              href={`/#billing?plan=${encodeURIComponent(yearly.slug)}`}
+              className="inline-flex flex-1 justify-center rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-link"
+            >
+              Yearly
+            </Link>
+          )}
+        </div>
       ) : (
         <span className="mt-3 inline-flex justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
           {item.is_active ? "Coming soon" : "Not available yet"}
@@ -54,6 +63,13 @@ function Item({ item, enabled }: { item: CatalogItem; enabled: boolean }) {
   );
 }
 
+/** Monthly plans, each with its yearly counterpart (same name plus " (yearly)"). */
+function planCards(items: CatalogItem[]): { item: CatalogItem; yearly?: CatalogItem }[] {
+  const yearly = (m: CatalogItem) =>
+    items.find((i) => i.billing_interval === "year" && i.name === `${m.name} (yearly)`);
+  return items.filter((i) => i.billing_interval !== "year").map((item) => ({ item, yearly: yearly(item) }));
+}
+
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
   return (
@@ -61,12 +77,12 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
       <h1 className="text-2xl font-bold">Pricing</h1>
       <p className="mt-3 max-w-2xl text-slate-700">
         Searching and viewing jobs is free, and so are your first {catalog.limits?.free_applications_weekly ?? "few"}{" "}
-        applications each week. Paid options add visibility and extra capacity on top of a free product you can use
-        without paying.
+        applications each week. Four plans add capacity and visibility on top of a free product you can use without
+        paying.
       </p>
       <p className="mt-2">
         <Link className="text-link underline" href="/upgrade">
-          Compare Free, Premium and Hire
+          Compare Free, Plus, Freelancer, Hire and Hire Pro
         </Link>
       </p>
       {!catalog.enabled && (
@@ -97,14 +113,14 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         <p className="mt-8 text-sm text-slate-600">Prices are not available right now. Please check back later.</p>
       ) : (
         GROUPS.map((g) => {
-          const items = catalog.items.filter((i) => i.audience === g.audience && i.mode === g.mode);
+          const items = planCards(catalog.items.filter((i) => i.audience === g.audience && i.mode === "subscription"));
           if (!items.length) return null;
           return (
             <section key={g.title} className="mt-6">
               <h2 className="text-[17px] font-semibold">{g.title}</h2>
               <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {items.map((item) => (
-                  <Item key={item.slug} item={item} enabled={catalog.enabled} />
+                {items.map(({ item, yearly }) => (
+                  <Item key={item.slug} item={item} yearly={yearly} enabled={catalog.enabled} />
                 ))}
               </ul>
             </section>
@@ -126,8 +142,8 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
         </p>
         <p>
           Subscriptions renew automatically until you cancel in Settings &gt; Billing; cancelling stops the next
-          renewal. Credits expire 12 months after purchase. For digital services that start straight away you agree at
-          checkout that the 14-day right of withdrawal ends once the service has been fully provided.
+          renewal. For digital services that start straight away you agree at checkout that the 14-day right of
+          withdrawal ends once the service has been fully provided.
         </p>
         <p>
           Full details:{" "}

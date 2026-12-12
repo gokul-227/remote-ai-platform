@@ -135,9 +135,7 @@ export function ApplicationsLeft() {
       {a.remaining === 0 && (
         <>
           {" · "}
-          <UpgradeLink text="Premium: no limit" plan="premium_monthly" />
-          {" · "}
-          <UpgradeLink text="Apply pack (20)" plan="apply_pack_20" />
+          <UpgradeLink text="Plus: no limit" plan="plus_monthly" />
         </>
       )}
     </p>
