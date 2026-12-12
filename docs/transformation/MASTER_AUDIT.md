@@ -42,6 +42,7 @@ Security details are kept deliberately brief here because the repository is publ
 | A-12 | Shared `Tabs` component behaves as toggle buttons, not ARIA tabs. | Handoff note | **Fixed** `29ecb2a` |
 | A-13 | Expected 404s (`/engineers/me`, `/matching/*` without a profile) log as console errors (ISS-26). | TD-08 | Phase 3 (contract change needs care) |
 | A-14 | Five moderate npm advisories via glob 7 / ExcelJS / archiver (ISS-31). | npm audit | Track upstream |
+| A-15 | 70 endpoints return ORM rows or ad-hoc objects with no `response_model` (projects 41, network 8, applications 7, others 14). Reviewed 2026-12-12: none returns another party's private fields today (each returns the caller's own rows or rows of a project the caller is a verified member of; `JobApplication` has no employer-only columns). Risk is future drift: a new column becomes public silently, and the OpenAPI contract is untyped. | `route_audit`-based scan; manual review of cross-party cases | Add explicit response schemas domain by domain, starting with applications and network (Phase 3) |
 
 ## Verified as already fixed (no action)
 
