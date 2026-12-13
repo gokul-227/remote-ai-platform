@@ -18,7 +18,7 @@ test("top tabs open a section and the sidebar shows only that section", async ({
   // Other sections stay out of the sidebar.
   await expect(side.getByRole("button", { name: "Job search", exact: true })).toHaveCount(0);
   // The member app has no breadcrumb; the rail heading names the section.
-  await expect(page.getByRole("heading", { level: 1, name: "Workspace", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Workspace", exact: true })).toBeVisible();
   await side.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page).toHaveURL(/#timeline$/);
   // Messages and notifications are top tabs; Create and All features open as panels.
