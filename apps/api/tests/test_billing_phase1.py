@@ -90,6 +90,8 @@ def fake_stripe(monkeypatch: pytest.MonkeyPatch) -> FakeStripe:
 @pytest.fixture
 def billing_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "BILLING_ENABLED", True)
+    # Paid hiring has its own tests (test_hiring_paywall.py, fixture `paywall_on`).
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)
     monkeypatch.setattr(settings, "STRIPE_SECRET_KEY", "sk_test_123")
     monkeypatch.setattr(settings, "STRIPE_WEBHOOK_SECRET", WHSEC)
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://example.test")
@@ -392,8 +394,7 @@ async def test_webhook_rejects_bad_signatures(client, billing_on):
 
 
 @pytest.mark.asyncio
-async def test_featured_job_purchase_is_granted_once_and_labelled(client, billing_on, fake_stripe, monkeypatch):
-    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)  # paid hiring: test_hiring_paywall.py
+async def test_featured_job_purchase_is_granted_once_and_labelled(client, billing_on, fake_stripe):
     await seed_catalog()
     employer = await make_user()
     job = await make_job(employer)
@@ -618,7 +619,6 @@ async def test_sponsorship_stops_when_balance_is_exhausted(billing_on):
 @pytest.mark.asyncio
 async def test_proposal_credits_free_monthly_then_packs(client, billing_on, monkeypatch):
     monkeypatch.setattr(settings, "BILLING_FREE_PROPOSALS_MONTHLY", 1)
-    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)  # paid hiring: test_hiring_paywall.py
     employer, member = await make_user(), await make_user()
     gig1, gig2, gig3 = [await make_job(employer, "freelance") for _ in range(3)]
     fulltime = await make_job(employer, "full-time")
