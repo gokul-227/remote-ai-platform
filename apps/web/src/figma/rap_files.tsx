@@ -381,7 +381,13 @@ export function Files() {
                 <div>
                   {OFFICE_VIEWS.map((o) => (
                     <button key={o.key} onClick={() => go(o.key)}>
-                      <Ic n={o.initial === "DOC" ? "file" : o.initial === "SHEET" ? "grid" : "layers"} s={24} />
+                      <span
+                        className="rap-nav-icon rap-tool-tile"
+                        data-tone={o.initial === "DOC" ? 0 : o.initial === "SHEET" ? 1 : 3}
+                        aria-hidden
+                      >
+                        <Ic n={o.initial === "DOC" ? "file" : o.initial === "SHEET" ? "grid" : "layers"} s={20} />
+                      </span>
                       <b>
                         New {o.initial === "DOC" ? "document" : o.initial === "SHEET" ? "spreadsheet" : "presentation"}
                       </b>
