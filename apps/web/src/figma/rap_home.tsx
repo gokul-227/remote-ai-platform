@@ -85,7 +85,7 @@ function Page({ title, sub, act, children, w }: { title: string; sub?: string; a
 }
 function Stat({ l, v, d, i }: { l: string; v: string; d?: string; i: string }) {
   return (
-    <Card c="rounded-xl">
+    <Card c="rap-kpi rounded-xl">
       <div className="flex items-center justify-between text-slate-500">
         <span className="text-sm">{l}</span>
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
