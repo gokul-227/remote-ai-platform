@@ -7022,3 +7022,124 @@ article.rap-page-hero-lift {
 .rap-kpi > p.rap-sec-stat {
   font-size: 22px;
 }
+
+/* v5 search (D-33): hero head and category tiles. */
+.rap-search-head {
+  padding: 28px 28px 12px;
+  color: var(--rap-on-primary);
+  border-radius: 16px;
+  background:
+    radial-gradient(70% 120% at 95% 0%, color-mix(in srgb, var(--rap-on-primary) 22%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--rap-primary-pressed), var(--rap-primary));
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-search-head h1 {
+  margin-bottom: 14px;
+  font-size: 30px;
+  color: var(--rap-on-primary);
+}
+.rap-search-head .rap-search-page-form input {
+  min-height: 48px;
+  border-color: transparent;
+  font-size: 16px;
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-search-head .rap-tabs {
+  margin-top: 14px;
+}
+.rap-search-head .rap-tabs [role="tab"] {
+  color: var(--rap-on-primary);
+  background: color-mix(in srgb, var(--rap-on-primary) 14%, transparent);
+  box-shadow: none;
+}
+.rap-search-head .rap-tabs [role="tab"][aria-selected="true"] {
+  color: var(--rap-primary-pressed);
+  background: var(--rap-on-primary);
+}
+.rap-search-start > p {
+  text-align: center;
+}
+.rap-search-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.rap-search-kinds button {
+  --k: var(--rap-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 18px 8px;
+  border-radius: 14px;
+  font-weight: 600;
+  color: var(--rap-text);
+  background: color-mix(in srgb, var(--k) 8%, var(--rap-surface));
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.rap-search-kinds button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-search-kinds button svg {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 999px;
+  color: var(--rap-on-primary);
+  background: var(--k);
+}
+.rap-search-kinds button[data-tone="1"] {
+  --k: var(--rap-success);
+}
+.rap-search-kinds button[data-tone="2"] {
+  --k: var(--rap-chart-5);
+}
+.rap-search-kinds button[data-tone="3"] {
+  --k: var(--rap-chart-6);
+}
+.rap-search-kinds button[data-tone="4"] {
+  --k: var(--rap-accent);
+}
+.rap-search-kinds button[data-tone="5"] {
+  --k: var(--rap-warning);
+}
+.rap-gh-card {
+  box-shadow: var(--rap-shadow-2);
+  border-left: 5px solid var(--hero, var(--rap-primary));
+}
+.rap-gh-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  color: var(--rap-on-primary);
+  background: linear-gradient(135deg, var(--rap-primary-pressed), var(--rap-chart-5));
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-gh-card p[data-state="on"] {
+  color: var(--rap-success);
+  font-weight: 600;
+}
+.rap-search-head .rap-search-page-form input {
+  color: var(--rap-text);
+  background: var(--rap-surface);
+}
+.rap-search-head .rap-search-page-form button {
+  min-height: 48px;
+  color: var(--rap-primary-pressed);
+  background: var(--rap-on-primary);
+  box-shadow: var(--rap-shadow-2);
+}
+@media (max-width: 639px) {
+  .rap-search-head {
+    padding: 20px 16px 8px;
+  }
+  .rap-search-head h1 {
+    font-size: 24px;
+  }
+}

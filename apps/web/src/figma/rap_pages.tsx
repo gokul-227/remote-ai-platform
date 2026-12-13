@@ -1740,6 +1740,19 @@ export function Security() {
   );
 }
 
+const SEARCH_KIND_ICON: Record<string, string> = {
+  People: "users",
+  Jobs: "briefcase",
+  Companies: "building",
+  Posts: "comment",
+  Communities: "globe",
+  Events: "calendar",
+  Projects: "board",
+  Documents: "file",
+  Files: "inbox",
+  Channels: "chat",
+};
+
 export function Search() {
   // Live: /search (jobs, people, companies) for the query typed in the top bar.
   const [q0, setQ0] = useState(
@@ -1876,8 +1889,27 @@ export function Search() {
           </Card>
         )}
         {q0.trim().length < 2 && (
-          <Card c="rounded-xl">
+          <Card c="rap-search-start rounded-xl">
             <p className="text-slate-500">Type at least two characters to search people, jobs and companies.</p>
+            <ul className="rap-search-kinds">
+              {tabs
+                .filter((x) => x !== "All")
+                .map((x, i) => (
+                  <li key={x}>
+                    <button
+                      type="button"
+                      data-tone={i % 6}
+                      onClick={() => {
+                        setT(x);
+                        document.getElementById("rap-search-page-q")?.focus();
+                      }}
+                    >
+                      <Ic n={SEARCH_KIND_ICON[x] ?? "search"} s={20} />
+                      <span>{x}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
           </Card>
         )}
         {visibleGroups.map(([name, hits]) => {

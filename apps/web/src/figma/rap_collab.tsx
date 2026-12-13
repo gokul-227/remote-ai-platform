@@ -2325,11 +2325,16 @@ export function GithubConnect() {
           The GitHub connection didn’t finish ({result}). Try again.
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-surface p-4">
-        <Ic n="code" s={22} />
-        <div className="flex-1">
-          <b>GitHub</b>
-          <p className="text-sm text-slate-500">
+      <div className="rap-gh-card flex flex-wrap items-center gap-4 rounded-xl bg-surface p-5">
+        <span className="rap-gh-mark" aria-hidden>
+          <Ic n="code" s={26} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <b className="text-[17px]">GitHub</b>
+          <p
+            className="text-sm text-slate-500"
+            data-state={!s ? "checking" : !s.configured ? "off" : s.connected ? "on" : "idle"}
+          >
             {!s
               ? "Checking…"
               : !s.configured
