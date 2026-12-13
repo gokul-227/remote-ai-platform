@@ -896,8 +896,8 @@ export function MatchQuality() {
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Match quality</h3>
       <p className="muted">
-        Saved or applied is a good match; &ldquo;Not relevant&rdquo; is a poor one. A useful score shows more of the
-        first and less of the second as the band rises.
+        Percentages use all generated matches in each score band, including matches members may never have seen.
+        Saves and applications can come from anywhere on the platform.
       </p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
@@ -905,7 +905,7 @@ export function MatchQuality() {
           <thead>
             <tr>
               <th>Score</th>
-              <th>Shown</th>
+              <th>Generated matches</th>
               <th>Saved or applied</th>
               <th>Not relevant</th>
             </tr>

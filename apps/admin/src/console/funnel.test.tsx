@@ -30,6 +30,8 @@ it("shows saved-or-applied and not-relevant rates per score band", async () => {
   api.mockResolvedValue({ data: [{ band: "80–100", shown: 4, positive: 1, dismissed: 2, saved: 1, applied: 0 }] });
   render(<MatchQuality />);
   expect(await screen.findByText("80–100")).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Generated matches" })).toBeTruthy();
+  expect(screen.getByText(/members may never have seen/)).toBeTruthy();
   expect(screen.getByText("25%")).toBeTruthy();
   expect(screen.getByText("50%")).toBeTruthy();
 });
