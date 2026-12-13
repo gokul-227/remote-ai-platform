@@ -16,3 +16,10 @@ class DocumentSummary(BaseModel):
     version: int
     updated_at: datetime
     my_role: str
+
+
+class CanvasOut(BaseModel):
+    """The channel's linked document, if the viewer may open it."""
+
+    document: DocumentSummary | None = None
+    linked: bool

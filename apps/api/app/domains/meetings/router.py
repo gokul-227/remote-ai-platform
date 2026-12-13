@@ -31,10 +31,12 @@ from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.contracts.lifecycle import party_of
 from app.domains.contracts.models import Contract
+from app.domains.files.router import DownloadLink
 from app.domains.meetings.models import CallSignal, Meeting, MeetingParticipant, MeetingRecording
 from app.domains.meetings.schemas import (
     MAX_PARTICIPANTS,
     AdmissionDecision,
+    AdmissionOut,
     AdmissionRequest,
     JoinLink,
     MeetingCreate,
@@ -44,6 +46,9 @@ from app.domains.meetings.schemas import (
     MeetingSecurity,
     ParticipantIn,
     ParticipantOut,
+    RecordingOut,
+    SignalSentOut,
+    SignalsOut,
 )
 from app.domains.network.models import Connection, UserBlock
 from app.services.notifications import notify_user
@@ -274,7 +279,7 @@ async def _recording_out(db: AsyncSession, row: MeetingRecording, user: User):
             "availability": "FILE_AVAILABLE"}
 
 
-@router.get("/recordings")
+@router.get("/recordings", response_model=list[RecordingOut])
 async def recordings_library(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
     limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
@@ -293,7 +298,7 @@ async def recordings_library(
     return available[offset:offset + limit]
 
 
-@router.post("/{meeting_id}/recordings", status_code=201)
+@router.post("/{meeting_id}/recordings", status_code=201, response_model=RecordingOut)
 async def attach_recording(
     meeting_id: uuid.UUID, payload: RecordingIn,
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
@@ -318,7 +323,7 @@ async def attach_recording(
     return await _recording_out(db, row, current_user)
 
 
-@router.get("/{meeting_id}/recordings/{recording_id}/download")
+@router.get("/{meeting_id}/recordings/{recording_id}/download", response_model=DownloadLink)
 async def download_recording(
     meeting_id: uuid.UUID, recording_id: uuid.UUID,
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
@@ -589,7 +594,7 @@ async def _in_call(db: AsyncSession, meeting_id: uuid.UUID, user: User) -> Meeti
     return m
 
 
-@router.post("/{meeting_id}/signals", status_code=status.HTTP_201_CREATED)
+@router.post("/{meeting_id}/signals", status_code=status.HTTP_201_CREATED, response_model=SignalSentOut)
 async def send_signal(
     meeting_id: uuid.UUID,
     payload: SignalIn,
@@ -646,7 +651,7 @@ async def send_signal(
     return {"id": sig.id}
 
 
-@router.get("/{meeting_id}/signals")
+@router.get("/{meeting_id}/signals", response_model=SignalsOut)
 async def receive_signals(
     meeting_id: uuid.UUID,
     after: int = Query(0, ge=0),
@@ -788,7 +793,7 @@ async def meeting_security(
     return await _build(db, m)
 
 
-@router.post("/{meeting_id}/admission")
+@router.post("/{meeting_id}/admission", response_model=AdmissionOut)
 async def request_admission(
     meeting_id: uuid.UUID,
     payload: AdmissionRequest,

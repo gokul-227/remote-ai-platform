@@ -54,6 +54,16 @@ TYPED = [
     ("/api/v1/projects/submissions/{submission_id}/ai-review", "post"),
     ("/api/v1/projects/{project_id}/plan", "post"),
     ("/api/v1/projects/tasks/{task_id}/watch", "post"),
+    ("/api/v1/channels/{channel_id}/members", "post"),
+    ("/api/v1/channels/{channel_id}/canvas", "get"),
+    ("/api/v1/channels/{channel_id}/huddle", "post"),
+    ("/api/v1/channels/{channel_id}/messages/{message_id}/attachments/{node_id}/download", "get"),
+    ("/api/v1/meetings/recordings", "get"),
+    ("/api/v1/meetings/{meeting_id}/signals", "get"),
+    ("/api/v1/meetings/{meeting_id}/admission", "post"),
+    ("/api/v1/social/posts/{post_id}/reaction", "put"),
+    ("/api/v1/social/posts/{post_id}/like", "post"),
+    ("/api/v1/social/external/{item_id}/report", "post"),
 ]
 
 

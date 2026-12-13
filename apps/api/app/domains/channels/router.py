@@ -26,9 +26,12 @@ from app.domains.channels.models import (
     ChannelMessage,
     ChannelMessageReaction,
 )
-from app.domains.channels.schemas import ChannelOut
+from app.domains.channels.schemas import ChannelMembershipOut, ChannelOut
+from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
+from app.domains.files.router import DownloadLink
 from app.domains.meetings.router import may_invite
+from app.domains.meetings.schemas import MeetingResponse
 from app.domains.projects.models import Project
 from app.domains.projects.router import can_access
 from app.services.notifications import notify_user
@@ -335,7 +338,7 @@ async def threads(
     return await _messages_out(db, list(rows), current_user.id)
 
 
-@router.get("/{channel_id}/messages/{message_id}/attachments/{node_id}/download")
+@router.get("/{channel_id}/messages/{message_id}/attachments/{node_id}/download", response_model=DownloadLink)
 async def download_attachment(
     channel_id: uuid.UUID, message_id: uuid.UUID, node_id: uuid.UUID,
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
@@ -560,7 +563,7 @@ async def set_notify_level(
     return await _out(db, ch, current_user)
 
 
-@router.post("/{channel_id}/members", status_code=status.HTTP_201_CREATED)
+@router.post("/{channel_id}/members", status_code=status.HTTP_201_CREATED, response_model=ChannelMembershipOut)
 async def add_member(
     channel_id: uuid.UUID, payload: MemberIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, object]:
@@ -583,7 +586,7 @@ async def add_member(
     return {"channel_id": str(ch.id), "user_id": str(payload.user_id), "active": True}
 
 
-@router.delete("/{channel_id}/members/{user_id}")
+@router.delete("/{channel_id}/members/{user_id}", response_model=ChannelMembershipOut)
 async def remove_member(
     channel_id: uuid.UUID, user_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, object]:
@@ -626,7 +629,7 @@ class CanvasIn(BaseModel):
     document_id: uuid.UUID
 
 
-@router.get("/{channel_id}/canvas")
+@router.get("/{channel_id}/canvas", response_model=CanvasOut)
 async def channel_canvas(
     channel_id: uuid.UUID, current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -648,7 +651,7 @@ async def channel_canvas(
     return {"document": _summary(doc, role), "linked": True}
 
 
-@router.put("/{channel_id}/canvas")
+@router.put("/{channel_id}/canvas", response_model=CanvasOut)
 async def link_canvas(
     channel_id: uuid.UUID, payload: CanvasIn,
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
@@ -714,7 +717,7 @@ async def unlink_canvas(
         await db.delete(link)
 
 
-@router.post("/{channel_id}/huddle")
+@router.post("/{channel_id}/huddle", response_model=MeetingResponse)
 async def join_huddle(
     channel_id: uuid.UUID, current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

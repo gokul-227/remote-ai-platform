@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -149,3 +149,38 @@ class AdmissionRequest(BaseModel):
 
 class AdmissionDecision(BaseModel):
     admission: Literal["ADMITTED", "DENIED"]
+
+
+class RecordingOut(BaseModel):
+    id: str
+    meeting_id: str
+    meeting_title: str
+    file_id: str
+    title: str
+    mime: str | None = None
+    created_at: datetime
+    organizer_id: str
+    availability: str
+
+
+class SignalSentOut(BaseModel):
+    id: int
+
+
+class SignalOut(BaseModel):
+    id: int
+    kind: str
+    from_user_id: str
+    from_name: str | None = None
+    payload: dict[str, Any] | None = None
+
+
+class SignalsOut(BaseModel):
+    signals: list[SignalOut]
+    cursor: int
+    # WebRTC RTCIceServer entries, passed to the browser as-is (STUN entries carry no credentials).
+    ice_servers: list[dict[str, Any]]
+
+
+class AdmissionOut(BaseModel):
+    admission: str

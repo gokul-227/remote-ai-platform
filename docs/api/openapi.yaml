@@ -8384,9 +8384,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Set Reaction Api V1 Social Posts  Post Id  Reaction Put
+                $ref: '#/components/schemas/ReactionStateOut'
         '422':
           description: Validation Error
           content:
@@ -8414,9 +8412,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Remove Reaction Api V1 Social Posts  Post Id  Reaction Delete
+                $ref: '#/components/schemas/ReactionStateOut'
         '422':
           description: Validation Error
           content:
@@ -8446,9 +8442,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Toggle Like Api V1 Social Posts  Post Id  Like Post
+                $ref: '#/components/schemas/LikeStateOut'
         '422':
           description: Validation Error
           content:
@@ -8691,9 +8685,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Report External Api V1 Social External  Item Id  Report Post
+                $ref: '#/components/schemas/ReportedOut'
         '422':
           description: Validation Error
           content:
@@ -9854,7 +9846,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecordingOut'
+                title: Response Recordings Library Api V1 Meetings Recordings Get
         '422':
           description: Validation Error
           content:
@@ -9888,7 +9884,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/RecordingOut'
         '422':
           description: Validation Error
           content:
@@ -9923,7 +9920,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/app__domains__files__router__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -10227,10 +10225,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: integer
-                title: Response Send Signal Api V1 Meetings  Meeting Id  Signals Post
+                $ref: '#/components/schemas/SignalSentOut'
         '422':
           description: Validation Error
           content:
@@ -10267,9 +10262,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Receive Signals Api V1 Meetings  Meeting Id  Signals Get
+                $ref: '#/components/schemas/SignalsOut'
         '422':
           description: Validation Error
           content:
@@ -10339,10 +10332,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: string
-                title: Response Request Admission Api V1 Meetings  Meeting Id  Admission Post
+                $ref: '#/components/schemas/AdmissionOut'
         '422':
           description: Validation Error
           content:
@@ -11079,7 +11069,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/app__domains__files__router__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -11439,9 +11430,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Add Member Api V1 Channels  Channel Id  Members Post
+                $ref: '#/components/schemas/ChannelMembershipOut'
         '422':
           description: Validation Error
           content:
@@ -11477,9 +11466,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Remove Member Api V1 Channels  Channel Id  Members  User Id  Delete
+                $ref: '#/components/schemas/ChannelMembershipOut'
         '422':
           description: Validation Error
           content:
@@ -11507,7 +11494,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/CanvasOut'
         '422':
           description: Validation Error
           content:
@@ -11540,7 +11528,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/CanvasOut'
         '422':
           description: Validation Error
           content:
@@ -11592,7 +11581,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/MeetingResponse'
         '422':
           description: Validation Error
           content:
@@ -17771,6 +17761,15 @@ components:
       required:
       - admission
       title: AdmissionDecision
+    AdmissionOut:
+      properties:
+        admission:
+          type: string
+          title: Admission
+      type: object
+      required:
+      - admission
+      title: AdmissionOut
     AdmissionRequest:
       properties:
         passcode:
@@ -18819,6 +18818,20 @@ components:
       required:
       - document_id
       title: CanvasIn
+    CanvasOut:
+      properties:
+        document:
+          anyOf:
+          - $ref: '#/components/schemas/DocumentSummary'
+          - type: 'null'
+        linked:
+          type: boolean
+          title: Linked
+      type: object
+      required:
+      - linked
+      title: CanvasOut
+      description: The channel's linked document, if the viewer may open it.
     CatalogOut:
       properties:
         enabled:
@@ -18921,6 +18934,23 @@ components:
       - kind
       - name
       title: ChannelCreate
+    ChannelMembershipOut:
+      properties:
+        channel_id:
+          type: string
+          title: Channel Id
+        user_id:
+          type: string
+          title: User Id
+        active:
+          type: boolean
+          title: Active
+      type: object
+      required:
+      - channel_id
+      - user_id
+      - active
+      title: ChannelMembershipOut
     ChannelOut:
       properties:
         id:
@@ -24433,6 +24463,19 @@ components:
       - total_minutes
       - by_worker_minutes
       title: LedgerOut
+    LikeStateOut:
+      properties:
+        liked:
+          type: boolean
+          title: Liked
+        like_count:
+          type: integer
+          title: Like Count
+      type: object
+      required:
+      - liked
+      - like_count
+      title: LikeStateOut
     LimitsOut:
       properties:
         free_applications_weekly:
@@ -27296,6 +27339,20 @@ components:
       required:
       - reaction
       title: ReactionIn
+    ReactionStateOut:
+      properties:
+        my_reaction:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: My Reaction
+        like_count:
+          type: integer
+          title: Like Count
+      type: object
+      required:
+      - like_count
+      title: ReactionStateOut
     RecordingIn:
       properties:
         file_id:
@@ -27312,6 +27369,49 @@ components:
       - file_id
       - title
       title: RecordingIn
+    RecordingOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        meeting_id:
+          type: string
+          title: Meeting Id
+        meeting_title:
+          type: string
+          title: Meeting Title
+        file_id:
+          type: string
+          title: File Id
+        title:
+          type: string
+          title: Title
+        mime:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mime
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        organizer_id:
+          type: string
+          title: Organizer Id
+        availability:
+          type: string
+          title: Availability
+      type: object
+      required:
+      - id
+      - meeting_id
+      - meeting_title
+      - file_id
+      - title
+      - created_at
+      - organizer_id
+      - availability
+      title: RecordingOut
     RecurrenceIn:
       properties:
         frequency:
@@ -27519,6 +27619,19 @@ components:
       - can_manage
       - releases
       title: ReleasesOut
+    ReportedOut:
+      properties:
+        reported:
+          type: boolean
+          title: Reported
+        duplicate:
+          type: boolean
+          title: Duplicate
+      type: object
+      required:
+      - reported
+      - duplicate
+      title: ReportedOut
     ReputationOut:
       properties:
         user_id:
@@ -28231,6 +28344,65 @@ components:
       required:
       - kind
       title: SignalIn
+    SignalOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        from_user_id:
+          type: string
+          title: From User Id
+        from_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Name
+        payload:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Payload
+      type: object
+      required:
+      - id
+      - kind
+      - from_user_id
+      title: SignalOut
+    SignalSentOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+      type: object
+      required:
+      - id
+      title: SignalSentOut
+    SignalsOut:
+      properties:
+        signals:
+          items:
+            $ref: '#/components/schemas/SignalOut'
+          type: array
+          title: Signals
+        cursor:
+          type: integer
+          title: Cursor
+        ice_servers:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Ice Servers
+      type: object
+      required:
+      - signals
+      - cursor
+      - ice_servers
+      title: SignalsOut
     SitemapEntry:
       properties:
         id:

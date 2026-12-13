@@ -15,3 +15,9 @@ class ChannelOut(BaseModel):
     muted: bool
     notify_level: str
     unread: int
+
+
+class ChannelMembershipOut(BaseModel):
+    channel_id: str
+    user_id: str
+    active: bool
