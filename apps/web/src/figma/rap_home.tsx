@@ -253,15 +253,16 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
         )}
         {!matches.loading && statusOf(matches.error) === 404 && (
           <Card>
-            <h2 className="text-base font-bold">Create your professional profile to see matches</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
-              <Btn v="outline" onClick={() => goRoute("jobs")}>
-                Browse jobs
-              </Btn>
+            <div className="v2-empty">
+              <Ic n="star" s={28} c="mx-auto" />
+              <h2 className="text-base font-bold">Create your professional profile to see matches</h2>
+              <p>Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
+                <Btn v="outline" onClick={() => goRoute("jobs")}>
+                  Browse jobs
+                </Btn>
+              </div>
             </div>
           </Card>
         )}
