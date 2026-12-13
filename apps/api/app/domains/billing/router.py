@@ -443,8 +443,15 @@ async def candidate_search(
 ) -> list[dict[str, Any]]:
     """Candidate database (Hire Pro or the add-on): only public profiles open to opportunities."""
     require_billing_enabled()
+    # The organisation's Hire Pro covers its owner, admins and recruiters (D-26); the add-on is personal.
+    from app.domains.billing.hiring import HIRE_PRO, paywall_on, record_benefit_use, require_hiring_for
+
+    company = None
     if not await grants.has_entitlement(db, user.id, "candidate_search"):
-        raise HTTPException(402, "Candidate search is part of Hire Pro or the Candidate database add-on")
+        if not paywall_on():
+            raise HTTPException(402, "Candidate search is part of Hire Pro or the Candidate database add-on")
+        company = await require_hiring_for(db, user, key=HIRE_PRO, strict=True)
+    await record_benefit_use(db, user, company, "Candidate search", q)
     from app.domains.engineers.models import EngineerProfile
 
     stmt = select(EngineerProfile).where(

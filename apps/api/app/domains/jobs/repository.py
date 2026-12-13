@@ -569,6 +569,12 @@ class JobRepository:
             )
         )
 
+        # Hiring paywall (D-25): with billing on, posts of organisations without Hire pause.
+        from app.domains.billing.hiring import paid_company_ids, paywall_on
+
+        if paywall_on():
+            stmt = stmt.where(or_(JobPost.company_id.is_(None), JobPost.company_id.in_(paid_company_ids())))
+
         def want(name: str) -> Any:
             return None if name == skip_facet else f.get(name)
 

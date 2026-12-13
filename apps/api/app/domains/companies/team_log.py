@@ -17,7 +17,9 @@ COMPANY_UPDATED = "team.company_updated"
 JOB_POSTED = "team.job_posted"
 JOB_CLOSED = "team.job_closed"
 CONTRACT_OFFERED = "team.contract_offered"
-WORK_ACTIONS = (COMPANY_UPDATED, JOB_POSTED, JOB_CLOSED, CONTRACT_OFFERED)
+# Use of a paid hiring benefit (D-26), e.g. candidate search or viewing applicants.
+HIRING_BENEFIT_USED = "team.hiring_benefit_used"
+WORK_ACTIONS = (COMPANY_UPDATED, JOB_POSTED, JOB_CLOSED, CONTRACT_OFFERED, HIRING_BENEFIT_USED)
 
 
 async def record_team_activity(
