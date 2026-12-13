@@ -66,7 +66,7 @@ production VM; GitHub Actions is for CI and deployments only. Production is one 
 DNS/proxy only (no Workers), and there is no dev environment. The VM runs PostgreSQL 17 and Redis in
 compose, Oracle Object Storage holds files and nightly encrypted backups (`ops/backup`), email goes
 through Brevo, every alert goes to Slack, and `/opt/rap/.env` is rendered from Infisical by
-`ops/vm/render-env.sh`. Resume parsing is still inline with a time budget. Money movement is gated off
+`ops/vm/render-env.sh`. Resume parsing runs on the worker (`engineers.parse_resume`, A-07): the upload answers "processing", the app polls the profile's `resume_parse_status`, and a per-upload token stops an older parse from overwriting a newer one (`RESUME_PARSE_IN_WORKER=false` parses inline). Money movement is gated off
 (`MARKETPLACE_PAYMENTS_ENABLED`); contract/milestone state rules live in `app/domains/contracts/lifecycle.py`.
 The frontend is a hash-routed client app in `apps/web/src/figma` (routes in `App.tsx`; the navigation
 catalog — seven sections and their groups — and the shell live in `rap_shell.tsx`), styled via its own

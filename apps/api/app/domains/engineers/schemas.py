@@ -137,6 +137,8 @@ class EngineerProfileResponse(EngineerProfileBase):
     full_name: str | None = None
     resume_url: str | None = None
     parsed_resume_data: dict[str, Any] | None = None
+    # Last résumé upload's AI reading: processing | parsed | failed | no_text | quota_exceeded.
+    resume_parse_status: str | None = None
     ai_summary: str | None = None
     profile_score: float | None = None
     missing_skills: list[str] = []
@@ -180,13 +182,15 @@ RESUME_UPLOAD_MESSAGES = {
     "parsed": "Resume uploaded. We filled in empty profile fields from it; review and edit them.",
     "failed": "Resume uploaded, but we couldn't read it automatically right now. Fill in your profile by hand.",
     "no_text": "Resume uploaded, but it contains no readable text. Fill in your profile by hand.",
+    "processing": "Resume uploaded. We're reading it now; empty profile fields fill in within a minute.",
     "quota_exceeded": "Resume uploaded. You've used this week's free AI call, so fill in your profile by hand, or upgrade to Plus for more AI calls each week.",
 }
 
 
 class ResumeUploadResponse(BaseModel):
     resume_url: str
-    # parsed | failed | no_text | quota_exceeded -- upload success is separate from parsing success.
+    # processing (read on the worker; poll GET /engineers/me) | parsed | failed | no_text |
+    # quota_exceeded -- upload success is separate from parsing success.
     ai_parse_status: str
     message: str
 

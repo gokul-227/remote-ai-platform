@@ -257,6 +257,11 @@ class Settings(BaseSettings):
     # Total time allowed for resume parsing across all models tried; the
     # web client waits longer than this for the upload request.
     RESUME_PARSE_BUDGET_SECONDS: int = 45
+    # A-07: parse on the Celery worker (the upload answers "processing" and the app polls the
+    # profile). False parses inside the upload request, as before.
+    RESUME_PARSE_IN_WORKER: bool = True
+    # A worker run still "processing" after this long is reported as failed.
+    RESUME_PARSE_STALE_MINUTES: int = 10
 
     # ── Security ─────────────────────────────────────────────────────────────
     RATE_LIMIT_WINDOW_SECONDS: int = 60

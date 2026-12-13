@@ -5,9 +5,12 @@ Service layer for Engineer Profile management.
 import asyncio
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import BackgroundTasks, UploadFile
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.llm_client import AIProviderError, AIQuotaExceededError
 from app.agents.resume_parser import ResumeParserAgent
@@ -115,6 +118,7 @@ class EngineerService:
         """
         response = EngineerProfileResponse.model_validate(profile)
         response.resume_url = self.resume_download_url(profile)
+        response.resume_parse_status = effective_parse_status(profile)
         return response
 
     async def get_by_user_id(self, user_id: uuid.UUID) -> EngineerProfile | None:
@@ -288,45 +292,29 @@ class EngineerService:
             size_bytes=len(file_bytes),
         )
 
-        # AI-parse inline for the synchronous upload response, bounded by the
-        # parse budget below. Never let a parsing failure fail the upload
-        # itself -- the file is already safely stored at this point.
-        # PDF/DOCX parsing is CPU-bound; keep it off the event loop.
-        resume_text = await asyncio.to_thread(extract_resume_text, file_bytes, suffix)
-        status = "no_text"
-        if resume_text:
-            try:
-                parser = ResumeParserAgent()
-                # One overall budget, however many fallback models the client
-                # tries, so the request can't outlive the browser's timeout.
-                parsed_data = await asyncio.wait_for(
-                    parser.parse_resume_text(resume_text),
-                    timeout=settings.RESUME_PARSE_BUDGET_SECONDS,
-                )
-                # The full parse is kept as a draft in parsed_resume_data.
-                # Only empty fields are filled; anything the engineer already
-                # wrote is never overwritten by AI output.
-                profile.parsed_resume_data = parsed_data
-                fields = clean_ai_profile_fields(parsed_data)
-                if fields.get("headline") and not profile.headline:
-                    profile.headline = fields["headline"]
-                if fields.get("bio") and not profile.bio:
-                    profile.bio = fields["bio"]
-                if fields.get("skills"):
-                    profile.skills = _merge_skills(profile.skills or [], fields["skills"])
-                await self.repo.db.flush()
-                status = "parsed"
-                logger.info("AI-parsed resume for engineer", user_id=str(user_id))
-            except AIQuotaExceededError:
-                status = "quota_exceeded"
-            except Exception as exc:
-                status = "failed"
-                logger.warning(
-                    "Resume AI parsing failed; resume upload still succeeded",
-                    user_id=str(user_id),
-                    error=type(exc).__name__,
-                )
+        if settings.RESUME_PARSE_IN_WORKER:
+            # A-07: the worker parses it. Only the user id and this upload's token are queued
+            # (never the text); a run for an older upload finds a different token and stops.
+            from app.domains.tasks.service import TASK_PARSE_RESUME, TaskService
 
+            token = uuid.uuid4().hex
+            profile.resume_parse_status = "processing"
+            profile.resume_parse_token = token
+            profile.resume_parse_started_at = datetime.now(UTC)
+            await self.repo.db.flush()
+            await TaskService(self.repo.db).enqueue(
+                TASK_PARSE_RESUME, {"user_id": str(user_id), "token": token}, max_attempts=2
+            )
+            return self.resume_download_url(profile) or filename, "processing"
+
+        # Inline: parse inside this request, bounded by the parse budget. Never let a parsing
+        # failure fail the upload itself -- the file is already safely stored at this point.
+        status, parsed_data = await run_resume_parser(file_bytes, suffix, user_id)
+        if parsed_data is not None:
+            apply_parsed_resume(profile, parsed_data)
+        profile.resume_parse_status = status
+        profile.resume_parse_token = None
+        await self.repo.db.flush()
         return self.resume_download_url(profile) or filename, status
 
     async def search_engineers(self, params: EngineerSearchQuery) -> Sequence[EngineerProfile]:
@@ -340,3 +328,93 @@ class EngineerService:
             skip=params.skip,
             limit=params.limit,
         )
+
+
+async def run_resume_parser(
+    file_bytes: bytes, suffix: str, user_id: uuid.UUID
+) -> tuple[str, dict[str, Any] | None]:
+    """Extract the text and AI-parse it within the budget. Writes nothing.
+
+    Returns (status, parsed data or None); status is parsed | failed | no_text | quota_exceeded.
+    """
+    # PDF/DOCX parsing is CPU-bound; keep it off the event loop.
+    resume_text = await asyncio.to_thread(extract_resume_text, file_bytes, suffix)
+    if not resume_text:
+        return "no_text", None
+    try:
+        # One overall budget, however many fallback models the client tries.
+        parsed = await asyncio.wait_for(
+            ResumeParserAgent().parse_resume_text(resume_text),
+            timeout=settings.RESUME_PARSE_BUDGET_SECONDS,
+        )
+    except AIQuotaExceededError:
+        return "quota_exceeded", None
+    except Exception as exc:
+        logger.warning(
+            "Resume AI parsing failed; resume upload still succeeded",
+            user_id=str(user_id),
+            error=type(exc).__name__,
+        )
+        return "failed", None
+    logger.info("AI-parsed resume for engineer", user_id=str(user_id))
+    return "parsed", parsed
+
+
+def apply_parsed_resume(profile: EngineerProfile, parsed_data: dict[str, Any]) -> None:
+    """Keep the full parse as a draft; fill only empty fields, never overwrite what the member wrote."""
+    profile.parsed_resume_data = parsed_data
+    fields = clean_ai_profile_fields(parsed_data)
+    if fields.get("headline") and not profile.headline:
+        profile.headline = fields["headline"]
+    if fields.get("bio") and not profile.bio:
+        profile.bio = fields["bio"]
+    if fields.get("skills"):
+        profile.skills = _merge_skills(profile.skills or [], fields["skills"])
+
+
+def effective_parse_status(profile: EngineerProfile) -> str | None:
+    """A worker run that never finished is reported as failed, so the app stops waiting."""
+    started = profile.resume_parse_started_at
+    if profile.resume_parse_status == "processing" and started is not None:
+        started = started if started.tzinfo else started.replace(tzinfo=UTC)
+        if datetime.now(UTC) - started > timedelta(minutes=settings.RESUME_PARSE_STALE_MINUTES):
+            return "failed"
+    return profile.resume_parse_status
+
+
+async def parse_resume_job(db: AsyncSession, user_id: uuid.UUID, token: str) -> str:
+    """Worker entry point (A-07). Returns the stored status, or "stale" when this run's upload
+    was replaced, removed or its account deleted; a stale run writes nothing."""
+    from app.domains.auth.models import User, UserRole
+    from app.services.ai.metering import set_ai_actor
+
+    profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user_id))
+    if profile is None or profile.resume_parse_token != token or not profile.resume_url:
+        return "stale"
+    key = _resume_object_key(profile.resume_url)
+    suffix = ".docx" if key.lower().endswith(".docx") else ".pdf"
+    data = await get_storage().read_file(settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES)
+    user = await db.get(User, user_id)
+    # AI calls count against the member's own allowance, as they did inside the request.
+    set_ai_actor(user_id, db, unlimited=user is not None and user.role == UserRole.ADMIN)
+    if data is None:
+        status, parsed = "failed", None
+    else:
+        status, parsed = await run_resume_parser(data, suffix, user_id)
+    # Re-check under a row lock: a newer upload may have arrived while the model was working.
+    locked = await db.scalar(
+        select(EngineerProfile)
+        .where(EngineerProfile.id == profile.id)
+        .with_for_update()
+        # Reload from the database: the session still holds the values read before the AI call.
+        .execution_options(populate_existing=True)
+    )
+    if locked is None or locked.resume_parse_token != token:
+        await db.rollback()
+        return "stale"
+    if parsed is not None:
+        apply_parsed_resume(locked, parsed)
+    locked.resume_parse_status = status
+    locked.resume_parse_token = None
+    await db.commit()
+    return status

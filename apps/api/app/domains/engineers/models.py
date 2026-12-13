@@ -81,6 +81,10 @@ class EngineerProfile(Base):
     parsed_resume_data: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=True
     )
+    # Worker parse of the latest upload (A-07, migration 099). The token ties a run to its upload.
+    resume_parse_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    resume_parse_token: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    resume_parse_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     profile_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     missing_skills: Mapped[list[str]] = mapped_column(
