@@ -94,7 +94,8 @@ it("invitation actions name the sender and ignore double clicks", async () => {
   expect(accept).toBeDisabled();
   resolve();
   await waitFor(() => expect(accept).not.toBeDisabled());
-  expect(screen.getByRole("button", { name: /Invitations/ })).toHaveAttribute("aria-current", "page");
+  // One navigation per page (D-28): the section rail marks the current screen, not an in-page panel.
+  expect(screen.queryByText("Manage my network")).toBeNull();
 });
 
 it("company page shows an error, not a blank create form, when loading fails", async () => {

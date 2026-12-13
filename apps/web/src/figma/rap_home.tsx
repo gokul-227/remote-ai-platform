@@ -1082,29 +1082,9 @@ function AppearancePanel() {
 }
 
 // Settings search (inventory gap 13): each section with the words people look for.
-const SETTINGS_KEYWORDS: Record<string, string> = {
-  Account: "name email profile",
-  Appearance: "theme dark mode light colours",
-  Billing: "plan invoices credits payment subscription",
-  Notifications: "email push alerts",
-  Privacy: "visibility open to work data export delete account",
-  Security: "sessions sign out devices",
-  "Connected accounts": "github apps integrations",
-};
-// Facebook Settings rows: an icon chip, the section name and one line of what it covers.
-const SETTINGS_META: Record<string, [string, string]> = {
-  Account: ["user", "Name and sign-in email"],
-  Appearance: ["settings", "Light, dark or device theme"],
-  Billing: ["wallet", "Plan, credits and invoices"],
-  Notifications: ["bell", "What we email and alert you about"],
-  Privacy: ["lock", "Profile visibility and your data"],
-  Security: ["shield", "Sessions and signed-in devices"],
-  "Connected accounts": ["link", "GitHub and other apps"],
-};
-
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
-  const [tab, setTab] = useState(() =>
+  const [tab] = useState(() =>
     typeof window !== "undefined" && window.location.hash.includes("github=")
       ? "Connected accounts"
       : initial || "Account",
@@ -1120,7 +1100,6 @@ export function Settings({ initial }: { initial?: string } = {}) {
   const [profileTry, setProfileTry] = useState(0);
   const [delErr, setDelErr] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [find, setFind] = useState("");
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState("");
   const [notice, setNotice] = useState("");
@@ -1149,55 +1128,13 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title="Settings" sub="Manage your account and how your profile appears">
-      <div className="rap-fb-settings grid gap-5 md:grid-cols-[260px_1fr]">
-        <nav aria-label="Settings categories" className="rap-fb-nav">
-          <input
-            type="search"
-            aria-label="Search settings"
-            placeholder="Search settings"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            className="mb-3 h-9 w-full rounded-full bg-slate-100 px-3 text-[15px]"
-          />
-          {find.trim() &&
-            !Object.entries(SETTINGS_KEYWORDS).some(([label, words]) =>
-              `${label} ${words}`.toLowerCase().includes(find.trim().toLowerCase()),
-            ) && <p className="p-3 text-sm text-slate-500">No matching settings. Try account, privacy or billing.</p>}
-          {Object.keys(SETTINGS_KEYWORDS)
-            .filter(
-              (t) => !find.trim() || `${t} ${SETTINGS_KEYWORDS[t]}`.toLowerCase().includes(find.trim().toLowerCase()),
-            )
-            .map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTab(t);
-                  setNotice("");
-                }}
-                aria-current={tab === t ? "page" : undefined}
-                className={cx(
-                  "mb-1 flex w-full items-center gap-3 rounded-lg p-2 text-left",
-                  tab === t ? "bg-brand-soft font-semibold text-link" : "hover:bg-slate-100",
-                )}
-              >
-                <span className="rap-fb-chip" aria-hidden>
-                  <Ic n={SETTINGS_META[t]?.[0] ?? "settings"} s={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  {t}
-                  <small className="rap-fb-desc">{SETTINGS_META[t]?.[1]}</small>
-                </span>
-                <Ic n="right" s={14} c="text-slate-400" />
-              </button>
-            ))}
-        </nav>
+      {/* One navigation per page (D-28): the Account rail opens each settings screen, so the page shows
+          only the panel for its route instead of repeating the categories. */}
+      <div className="rap-fb-settings mx-auto max-w-[880px]">
         <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
           <Card>
             {tab === "Connected accounts" ? (
               <GithubConnect />
-            ) : tab === "Appearance" ? (
-              <AppearancePanel />
             ) : tab === "Billing" ? (
               <BillingPanel />
             ) : tab === "Notifications" ? (
@@ -1225,6 +1162,10 @@ export function Settings({ initial }: { initial?: string } = {}) {
                 >
                   Save changes
                 </Btn>
+                {/* Appearance has no screen of its own; it belongs with the account. */}
+                <div className="mt-8 border-t border-slate-100 pt-6">
+                  <AppearancePanel />
+                </div>
               </>
             ) : tab === "Privacy" ? (
               <>
