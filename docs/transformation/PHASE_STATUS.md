@@ -36,10 +36,12 @@ Done on `transformation/platform-quality`: shell v4/v5 layers, section heroes, H
 profile, Feed reaction picker, coloured network/community covers, Notifications hero, public landing,
 pricing, compare plans, remote-jobs, topic/hub/guide/help/legal heroes, company cover, sign-in/join
 gradient, KPI tiles (`rap-kpi`, `.v2-metric`), section-coloured pill tabs, indigo Account hero, Search
-hero with category tiles, GitHub card, solid-colour avatars (`rap-av-*`), Messenger empty pane.
-Styles are appended to `apps/web/src/figma/index.css` (newest layer last). Still to do: jobs and
-browse-projects list/detail polish, Workspace document tiles, phone and dark passes on every
-screen, public job and person detail pages, staff console. Verify each batch with the audit crawl
+hero with category tiles, GitHub card, solid-colour avatars (`rap-av-*`), Messenger empty pane,
+job detail covers (app and public), coloured list logos, company/person covers, document templates
+in Workspace, staff console headers and KPIs, WCAG AA pill tabs, dark public pages.
+Styles are appended to `apps/web/src/figma/index.css` (newest layer last). Still to do: browse-projects
+detail, contracts/deliverables/time screens, communities/events, meetings/calls, boards/backlog/timeline,
+sheets/slides editors, onboarding, a final phone and dark pass on every screen. Verify each batch with the audit crawl
 (`tests/e2e/tests/zz-audit-crawl.spec.ts`, `AUDIT_SHOTS=1`) and send screenshots to the owner.
 
 **Next steps**
