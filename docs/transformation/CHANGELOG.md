@@ -4,6 +4,13 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-13
 
+- `feat(admin)`: funnel totals (30 days) on the console overview.
+- `feat(analytics)`: sign-up (both providers), first profile, search and opened-match events are recorded; before, only applications, projects and messages were. Phase 10 documents: GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS.
+- `refactor(api)`: typed responses for 36 projects endpoints, moderation reports, saved jobs and blocks (A-15); `OrmOut` never lazy-loads after commit; the rest reviewed, no leak.
+- `feat(matching)`: "Not relevant" on Matches for you (the status endpoint returned 500 after commit and was never usable); staff match-quality bands (A-10). A-07 measured and deferred.
+- `fix(privacy)`: uploading a new resume deletes the old file; `app.scripts.orphaned_objects` counts objects no row points to (production dry run: 5 resume files, 0.4 MB; deletion awaits the owner, D-23).
+- `feat(billing)`: paid hiring finished behind the switch (D-24…D-26): paused posts are hidden and take no applications, coded 402s open the upgrade sheet with Hire or Hire Pro, team members use the owner's plan and are logged. Billing go-live deferred (D-28).
+- `fix(privacy)` on `transformation/next`: deleting an account also removes the member's stored files (D-23).
 - `fix(web)`: A-13 expected-404 noise: `/auth/me` reports `has_professional_profile`; profile-only requests are skipped when it is false; members without a profile get a "create your profile" prompt on Matches instead of an error; the cached user refreshes once per load (name/photo from other devices).
 - **Production release** of `132e442`: Feed, Home hiring tile (`/companies/me/hiring-summary`), Settings and Messages second pass. Gate with E2E passed; backup before deploy; live SHAs and health verified.
 - `fix(settings)`: profile-load errors no longer pose as "no profile"; account-deletion refusals show inside the dialog (A-05 second pass).
