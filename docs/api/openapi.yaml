@@ -5285,7 +5285,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectOut'
+                title: Response List Projects Api V1 Projects Get
         '422':
           description: Validation Error
           content:
@@ -5310,7 +5314,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
         '422':
           description: Validation Error
           content:
@@ -5444,7 +5449,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
         '422':
           description: Validation Error
           content:
@@ -5468,7 +5474,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/MilestoneOut'
         '422':
           description: Validation Error
           content:
@@ -5498,7 +5505,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MilestoneOut'
+                title: Response List Milestones Api V1 Projects  Project Id  Milestones Get
         '422':
           description: Validation Error
           content:
@@ -5532,7 +5543,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/MilestoneOut'
         '422':
           description: Validation Error
           content:
@@ -5556,7 +5568,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectTaskOut'
         '422':
           description: Validation Error
           content:
@@ -5664,7 +5677,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectTaskOut'
+                title: Response List Project Tasks Api V1 Projects  Project Id  Tasks Get
         '422':
           description: Validation Error
           content:
@@ -5698,7 +5715,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WorkLedgerEntryOut'
         '422':
           description: Validation Error
           content:
@@ -5760,7 +5778,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WorkLedgerEntryOut'
         '422':
           description: Validation Error
           content:
@@ -5788,7 +5807,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentTransactionOut'
+                title: Response List Project Payments Api V1 Projects  Project Id  Payments Get
         '422':
           description: Validation Error
           content:
@@ -5822,7 +5845,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectReviewOut'
         '422':
           description: Validation Error
           content:
@@ -5849,7 +5873,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectReviewOut'
+                title: Response List Project Reviews Api V1 Projects  Project Id  Reviews Get
         '422':
           description: Validation Error
           content:
@@ -5911,7 +5939,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/PaymentTransactionOut'
         '422':
           description: Validation Error
           content:
@@ -5939,7 +5968,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/PaymentTransactionOut'
         '422':
           description: Validation Error
           content:
@@ -5973,7 +6003,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskAssignmentOfferOut'
         '422':
           description: Validation Error
           content:
@@ -6007,7 +6038,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskAssignmentOfferOut'
         '422':
           description: Validation Error
           content:
@@ -6035,7 +6067,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskAssignmentOfferOut'
         '422':
           description: Validation Error
           content:
@@ -6069,7 +6102,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WorkSubmissionOut'
         '422':
           description: Validation Error
           content:
@@ -6096,7 +6130,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkSubmissionOut'
+                title: Response List Task Submissions Api V1 Projects Tasks  Task Id  Submissions Get
         '422':
           description: Validation Error
           content:
@@ -6130,7 +6168,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WorkSubmissionOut'
         '422':
           description: Validation Error
           content:
@@ -6192,7 +6231,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectTaskOut'
         '422':
           description: Validation Error
           content:
@@ -6226,7 +6266,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/SprintOut'
         '422':
           description: Validation Error
           content:
@@ -6253,7 +6294,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintOut'
+                title: Response List Sprints Api V1 Projects  Project Id  Sprints Get
         '422':
           description: Validation Error
           content:
@@ -6281,7 +6326,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/SprintOut'
         '422':
           description: Validation Error
           content:
@@ -6399,7 +6445,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskDependencyOut'
         '422':
           description: Validation Error
           content:
@@ -6433,7 +6480,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskCommentOut'
         '422':
           description: Validation Error
           content:
@@ -6489,7 +6537,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
         '422':
           description: Validation Error
           content:
@@ -6517,7 +6566,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIReportOut'
+                title: Response List Ai Reports Api V1 Projects  Project Id  Ai Report Get
         '422':
           description: Validation Error
           content:
@@ -6545,7 +6598,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AIReportOut'
         '422':
           description: Validation Error
           content:
@@ -6573,7 +6627,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AIReportOut'
         '422':
           description: Validation Error
           content:
@@ -6601,7 +6656,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/AIReportOut'
         '422':
           description: Validation Error
           content:
@@ -6646,7 +6702,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectActivityOut'
+                title: Response List Project Activity Api V1 Projects  Project Id  Activity Get
         '422':
           description: Validation Error
           content:
@@ -6703,7 +6763,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskSubItemOut'
+                title: Response Sub Items Api V1 Projects Tasks  Task Id  Sub Items Get
         '422':
           description: Validation Error
           content:
@@ -6736,7 +6800,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskSubItemOut'
         '422':
           description: Validation Error
           content:
@@ -6777,7 +6842,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/TaskSubItemOut'
         '422':
           description: Validation Error
           content:
@@ -17337,6 +17403,55 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    AIReportOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        user_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: User Id
+        job_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Job Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        report_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Report Type
+        payload:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Payload
+        content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: AIReportOut
     AIUsageStatsResponse:
       properties:
         total_calls:
@@ -24064,6 +24179,59 @@ components:
       - project_id
       - title
       title: MilestoneCreate
+    MilestoneOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        contract_milestone_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Contract Milestone Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Position
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        due_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Due Date
+        amount:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Amount
+      type: object
+      title: MilestoneOut
     MilestoneStatusUpdate:
       properties:
         status:
@@ -24494,6 +24662,82 @@ components:
       - email
       - role
       title: PaymentPartySummary
+    PaymentTransactionOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        payer_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Payer Id
+        payee_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Payee Id
+        amount:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Amount
+        currency:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Currency
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        provider_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider Reference
+        idempotency_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency Key
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        released_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Released At
+      type: object
+      title: PaymentTransactionOut
     PaymentTransactionResponse:
       properties:
         id:
@@ -24959,6 +25203,44 @@ components:
           - type: 'null'
       type: object
       title: PresenceIn
+    ProjectActivityOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        action:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Action
+        payload:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Payload
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: ProjectActivityOut
     ProjectCreate:
       properties:
         title:
@@ -25090,6 +25372,75 @@ components:
       - expected_status
       - reason
       title: ProjectOperationsUpdate
+    ProjectOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        company_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Company Id
+        contract_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Contract Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        technologies:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Technologies
+        timeline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Timeline
+        budget:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Budget
+        is_deleted:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Deleted
+        deleted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Deleted At
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: ProjectOut
     ProjectReviewCreate:
       properties:
         reviewee_id:
@@ -25112,6 +25463,50 @@ components:
       - rating
       - comment
       title: ProjectReviewCreate
+    ProjectReviewOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        reviewer_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewer Id
+        reviewee_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewee Id
+        rating:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Rating
+        comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Comment
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: ProjectReviewOut
     ProjectReviewResponse:
       properties:
         id:
@@ -25163,6 +25558,102 @@ components:
       required:
       - status
       title: ProjectStatusUpdate
+    ProjectTaskOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        milestone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Milestone
+        required_skills:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Required Skills
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        assigned_user_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Assigned User Id
+        priority:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Priority
+        item_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Item Type
+        labels:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Labels
+        sprint_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Sprint Id
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        deadline:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Deadline
+        estimated_hours:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Estimated Hours
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: ProjectTaskOut
     ProposalRevision:
       properties:
         cover_note:
@@ -26306,6 +26797,61 @@ components:
       required:
       - name
       title: SprintCreate
+    SprintOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        goal:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Goal
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        starts_on:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Starts On
+        ends_on:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends On
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: SprintOut
     StaffMessageCreate:
       properties:
         body:
@@ -26644,6 +27190,94 @@ components:
       - services
       - timestamp
       title: SystemHealthDetailResponse
+    TaskAssignmentOfferOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        candidate_user_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Candidate User Id
+        offered_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Offered By Id
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        match_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Match Score
+        matched_skills:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Matched Skills
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        responded_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Responded At
+      type: object
+      title: TaskAssignmentOfferOut
+    TaskCommentOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: TaskCommentOut
     TaskCreate:
       properties:
         project_id:
@@ -26727,6 +27361,34 @@ components:
       required:
       - depends_on_task_id
       title: TaskDependencyCreate
+    TaskDependencyOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        depends_on_task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Depends On Task Id
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      title: TaskDependencyOut
     TaskOfferCreate:
       properties:
         candidate_id:
@@ -26746,6 +27408,37 @@ components:
       required:
       - status
       title: TaskOfferResponse
+    TaskSubItemOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        completed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Completed
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+      type: object
+      title: TaskSubItemOut
     TaskUpdate:
       properties:
         expected_version:
@@ -27547,6 +28240,78 @@ components:
       - duration_minutes
       - description
       title: WorkLedgerEntryCreate
+    WorkLedgerEntryOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        project_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Project Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        worker_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Worker Id
+        submission_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Submission Id
+        duration_minutes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Minutes
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        voided_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Voided By Id
+        void_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Void Reason
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+      type: object
+      title: WorkLedgerEntryOut
     WorkLedgerVoid:
       properties:
         reason:
@@ -27575,6 +28340,81 @@ components:
       required:
       - summary
       title: WorkSubmissionCreate
+    WorkSubmissionOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        task_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Task Id
+        submitted_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Submitted By Id
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        artifact_urls:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Artifact Urls
+        review_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Review Note
+        quality_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Quality Score
+        ai_feedback:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ai Feedback
+        reviewed_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewed By Id
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+      type: object
+      title: WorkSubmissionOut
     WorkSubmissionReview:
       properties:
         status:

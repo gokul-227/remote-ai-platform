@@ -22,6 +22,9 @@ from app.domains.projects.models import (
     SprintSnapshot,
     TaskSubItem,
 )
+from app.domains.projects.schemas import (
+    TaskSubItemOut,
+)
 
 router = APIRouter()
 
@@ -131,7 +134,7 @@ class VersionInput(BaseModel):
     expected_version: int = Field(ge=1)
 
 
-@router.get("/tasks/{task_id}/sub-items")
+@router.get("/tasks/{task_id}/sub-items", response_model=list[TaskSubItemOut])
 async def sub_items(
     task_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
@@ -143,7 +146,7 @@ async def sub_items(
     ).all()
 
 
-@router.post("/tasks/{task_id}/sub-items", status_code=201)
+@router.post("/tasks/{task_id}/sub-items", status_code=201, response_model=TaskSubItemOut)
 async def create_sub_item(
     task_id: uuid.UUID,
     data: SubItemCreate,
@@ -159,7 +162,7 @@ async def create_sub_item(
     return item
 
 
-@router.patch("/tasks/{task_id}/sub-items/{item_id}")
+@router.patch("/tasks/{task_id}/sub-items/{item_id}", response_model=TaskSubItemOut)
 async def update_sub_item(
     task_id: uuid.UUID,
     item_id: uuid.UUID,
