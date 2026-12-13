@@ -47,6 +47,15 @@ TEAM_ACTIONS = (
 )
 
 
+class SeatsOut(BaseModel):
+    enforced: bool
+    used: int
+    free: int
+    paid: int
+    included: int
+    available: int
+
+
 class InviteIn(BaseModel):
     email: EmailStr
     role: str = Field(default="member", pattern="^(admin|recruiter|member)$")
@@ -396,7 +405,7 @@ async def decline_invitation(
     await db.flush()
 
 
-@router.get("/{company_id}/seats")
+@router.get("/{company_id}/seats", response_model=SeatsOut)
 async def seats(
     company_id: uuid.UUID,
     user: User = Depends(get_current_user),

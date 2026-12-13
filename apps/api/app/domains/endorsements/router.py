@@ -36,6 +36,12 @@ class SkillCount(BaseModel):
     endorsed_by_me: bool
 
 
+class EndorsementOut(BaseModel):
+    user_id: str
+    skill: str
+    endorsed: bool
+
+
 async def _connected(db: AsyncSession, a: uuid.UUID, b: uuid.UUID) -> bool:
     return (
         await db.scalar(
@@ -60,7 +66,7 @@ async def _listed_skill(db: AsyncSession, user_id: uuid.UUID, skill: str) -> str
     return None
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=EndorsementOut)
 async def endorse(
     payload: EndorseIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, object]:
@@ -82,7 +88,7 @@ async def endorse(
     return {"user_id": str(payload.user_id), "skill": skill, "endorsed": True}
 
 
-@router.delete("/{user_id}/{skill}")
+@router.delete("/{user_id}/{skill}", response_model=EndorsementOut)
 async def withdraw(
     user_id: uuid.UUID, skill: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, object]:

@@ -43,6 +43,11 @@ class JobPreferenceIn(BaseModel):
         return sorted(set(out))
 
 
+class PreferenceSummaryOut(BaseModel):
+    summary: str
+    configured: bool
+
+
 class JobPreferenceOut(JobPreferenceIn):
     model_config = ConfigDict(from_attributes=True)
     updated_at: datetime | None = None
@@ -91,7 +96,7 @@ async def put_my_preferences(
     return pref
 
 
-@router.get("/me/summary")
+@router.get("/me/summary", response_model=PreferenceSummaryOut)
 async def my_preference_summary(
     user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, str | bool]:
