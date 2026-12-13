@@ -112,6 +112,15 @@ const GR = [
   "from-pink-500 to-rose-600",
 ];
 export const grad = (s: string) => GR[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % GR.length];
+/** Initials colours: stable per name, so people are told apart at a glance (all pairs pass AA). */
+const AV_TONES = [
+  "bg-brand-soft text-link",
+  "bg-accent-soft text-accent",
+  "bg-emerald-50 text-emerald-700",
+  "bg-amber-50 text-amber-700",
+  "bg-red-50 text-red-700",
+  "bg-slate-100 text-slate-700",
+];
 export function Av({
   name,
   s = 40,
@@ -150,7 +159,8 @@ export function Av({
       ) : (
         <div
           className={cx(
-            "flex h-full w-full items-center justify-center rounded-full bg-brand-soft font-semibold text-link",
+            "flex h-full w-full items-center justify-center rounded-full font-semibold",
+            AV_TONES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AV_TONES.length],
             ring && "ring-2 ring-brand ring-offset-2",
           )}
           style={{ fontSize: s * 0.36 }}

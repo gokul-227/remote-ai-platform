@@ -60,6 +60,9 @@ function fromProfile(p: Profile, mySkills: string[], fallback?: string): NetPers
  * own profile id), people already connected or invited, unnamed profiles and
  * anyone shown in an earlier section.
  */
+/** A stable cover colour per person, so a grid of cards reads as people, not placeholders. */
+const tone = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6;
+
 export function buildSections(input: {
   me?: string;
   myProfileId?: string | null;
@@ -115,7 +118,7 @@ export function PersonCard({
   const open = () => p.profileId && goRoute(`engineer/${encodeURIComponent(p.profileId)}`);
   return (
     <article className="rap-netcard" aria-label={p.name}>
-      <div className="rap-netcard-cover" />
+      <div className="rap-netcard-cover" data-tone={tone(p.name)} />
       <button aria-label={`Dismiss ${p.name}`} className="rap-netcard-dismiss" onClick={onDismiss}>
         <Ic n="x" s={16} />
       </button>
