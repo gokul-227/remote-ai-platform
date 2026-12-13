@@ -4166,6 +4166,25 @@ paths:
                 $ref: '#/components/schemas/FeatureFlagsResponse'
       security:
       - HTTPBearer: []
+  /api/v1/admin/matching/quality:
+    get:
+      tags:
+      - Admin Operations
+      summary: Get Match Quality
+      description: 'Match quality by score band from members'' own actions (A-10): saved, applied, not relevant.'
+      operationId: get_match_quality_api_v1_admin_matching_quality_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MatchQualityBand'
+                type: array
+                title: Response Get Match Quality Api V1 Admin Matching Quality Get
+      security:
+      - HTTPBearer: []
   /api/v1/admin/ai-usage:
     get:
       tags:
@@ -23572,10 +23591,44 @@ components:
           default: false
       type: object
       title: LogoutIn
+    MatchQualityBand:
+      properties:
+        band:
+          type: string
+          title: Band
+        shown:
+          type: integer
+          title: Shown
+        saved:
+          type: integer
+          title: Saved
+        applied:
+          type: integer
+          title: Applied
+        positive:
+          type: integer
+          title: Positive
+        dismissed:
+          type: integer
+          title: Dismissed
+      type: object
+      required:
+      - band
+      - shown
+      - saved
+      - applied
+      - positive
+      - dismissed
+      title: MatchQualityBand
     MatchStatusUpdate:
       properties:
         status:
           type: string
+          enum:
+          - recommended
+          - saved
+          - applied
+          - dismissed
           title: Status
       type: object
       required:
