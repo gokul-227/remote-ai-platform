@@ -683,14 +683,6 @@ export function Feed() {
     </div>
   );
 }
-const tint = (s: string) =>
-  [
-    "var(--rap-primary-soft)",
-    "var(--rap-success-soft)",
-    "var(--rap-warning-soft)",
-    "var(--rap-accent-soft)",
-    "var(--rap-surface-2)",
-  ][[...(s || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
 export function Groups({ initial }: { initial?: string | null } = {}) {
   /* Live: /groups (discover, joined, detail, posts, members, join/leave, manage) */ const { user } = useAuth();
   const me = user?.full_name || "You";
@@ -772,8 +764,11 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               ← All groups
             </button>
             <div className="rap-panel overflow-hidden">
-              <div className="h-40 flex items-center justify-center" style={{ background: tint(g.name) }}>
-                <Ic n="users" s={70} c="text-slate-500" />
+              <div
+                className="rap-netcard-cover rap-group-cover rap-group-hero flex items-center justify-center"
+                data-tone={[...String(g.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6}
+              >
+                <Ic n="users" s={72} />
               </div>
               <div className="p-7 flex justify-between items-center">
                 <div>
@@ -992,15 +987,15 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             {list.map((g: any) => (
               <div key={g.id} className="rap-panel rap-group-card overflow-hidden">
                 <button
-                  className="w-full h-24 flex items-center justify-center"
+                  className="rap-netcard-cover rap-group-cover flex w-full items-center justify-center"
+                  data-tone={[...String(g.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6}
                   aria-label={`Open ${g.name}`}
-                  style={{ background: tint(g.name) }}
                   onClick={() => {
                     setSelected(g.id);
                     setDetailTab("Discussion");
                   }}
                 >
-                  <Ic n="users" s={56} c="text-slate-500" />
+                  <Ic n="users" s={48} />
                 </button>
                 <div className="rap-group-card-body">
                   <button
@@ -1458,13 +1453,13 @@ export function Notifications() {
     }
   };
   return (
-    <div className="mx-auto max-w-[760px] space-y-2">
-      <div className="rap-panel rap-notif-head px-4 py-3">
+    <div className="mx-auto max-w-[860px] space-y-3">
+      <div className="rap-page-head rap-notif-head">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
+          <h1>Notifications</h1>
           <div className="flex items-center gap-3">
             {rows.some((n: any) => !n.read) && (
-              <button type="button" className="text-[15px] font-semibold text-link hover:underline" onClick={readAll}>
+              <button type="button" className="rounded-lg px-3 py-2 text-[15px] font-semibold" onClick={readAll}>
                 Mark all as read
               </button>
             )}
