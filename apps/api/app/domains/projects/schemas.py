@@ -1,29 +1,14 @@
 """Response models for the projects API (A-15).
 
 Generated from the SQLAlchemy columns, one model per table, so responses keep exactly the fields they
-had when routes returned ORM rows. `OrmOut` reads only attributes already loaded on the row (as
-FastAPI's encoder did), never triggering a lazy load after commit; fields the database fills in later
-(e.g. `updated_at` right after an update) are null rather than an error.
+had when routes returned ORM rows (see `app.core.schemas.OrmOut`).
 """
 
 import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, model_validator
-from sqlalchemy import inspect as sa_inspect
-
-
-class OrmOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _loaded_only(cls, data: Any) -> Any:
-        state = sa_inspect(data, raiseerr=False)
-        if state is None or not hasattr(state, "dict"):
-            return data
-        return {k: v for k, v in state.dict.items() if not k.startswith("_sa")}
+from app.core.schemas import OrmOut
 
 
 class ProjectOut(OrmOut):

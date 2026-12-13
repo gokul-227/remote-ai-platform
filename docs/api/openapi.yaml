@@ -4713,7 +4713,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                items:
+                  $ref: '#/components/schemas/ModerationReportOut'
+                type: array
+                title: Response List Reports Api V1 Moderation Reports Get
       security:
       - HTTPBearer: []
     post:
@@ -4732,7 +4736,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ModerationReportOut'
         '422':
           description: Validation Error
           content:
@@ -4768,7 +4773,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ModerationReportOut'
         '422':
           description: Validation Error
           content:
@@ -24308,6 +24314,70 @@ components:
       - target_id
       - reason
       title: ModerationReportCreate
+    ModerationReportOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        reporter_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reporter Id
+        target_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Type
+        target_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Id
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        decision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision
+        decision_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Note
+        reviewed_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewed By Id
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+      type: object
+      title: ModerationReportOut
     MuteIn:
       properties:
         muted:
