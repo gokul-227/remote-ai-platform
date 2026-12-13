@@ -33,6 +33,10 @@ TYPED = [
     ("/api/v1/documents/{doc_id}/comments", "get"),
     ("/api/v1/documents/{doc_id}/comments", "post"),
     ("/api/v1/documents/{doc_id}/presence", "post"),
+    ("/api/v1/files/quota", "get"),
+    ("/api/v1/files/shared/{token}", "get"),
+    ("/api/v1/files/{node_id}/comments", "get"),
+    ("/api/v1/files/{node_id}/reviews", "post"),
 ]
 
 
@@ -48,4 +52,14 @@ def test_route_has_a_typed_response(paths, path, method):
     responses = paths[path][method]["responses"]
     schema = responses.get("200", responses.get("201"))["content"]["application/json"]["schema"]
     target = schema.get("items", schema)
-    assert "$ref" in target, (path, method, schema)
+    assert "$ref" in target or "oneOf" in target, (path, method, schema)
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [("/api/v1/files/{node_id}/preview", "get"), ("/api/v1/files/{node_id}/reviews", "get")],
+)
+def test_variant_routes_are_discriminated_unions(paths, path, method):
+    schema = paths[path][method]["responses"]["200"]["content"]["application/json"]["schema"]
+    target = schema.get("items", schema)
+    assert "discriminator" in target and len(target["oneOf"]) >= 2, (path, schema)

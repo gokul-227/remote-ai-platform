@@ -28,7 +28,7 @@ import asyncio
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -194,6 +194,89 @@ class ShareOut(BaseModel):
 class DownloadLink(BaseModel):
     url: str
     expires_in: int
+
+
+class QuotaOut(BaseModel):
+    used_bytes: int
+    limit_bytes: int
+    max_upload_bytes: int
+
+
+class SharedFileOut(BaseModel):
+    name: str
+    kind: str
+    mime: str | None = None
+    size: int
+    download_url: str | None = None
+    expires_in: int
+
+
+class PreviewUrlOut(BaseModel):
+    kind: Literal["url"]
+    mime: str
+    url: str
+    expires_in: int
+
+
+class PreviewTextOut(BaseModel):
+    kind: Literal["text"]
+    mime: str
+    text: str
+    truncated: bool
+
+
+class PreviewNoneOut(BaseModel):
+    kind: Literal["none"]
+    mime: str
+    reason: str
+
+
+PreviewOut = Annotated[PreviewUrlOut | PreviewTextOut | PreviewNoneOut, Field(discriminator="kind")]
+
+
+class FileCommentOut(BaseModel):
+    id: str
+    author_id: str | None = None
+    body: str
+    version: int | None = None
+    created_at: datetime
+
+
+class CreatedOut(BaseModel):
+    created: bool
+
+
+class ReviewRequestedOut(BaseModel):
+    id: str
+    actor_id: str
+    action: Literal["review.requested"]
+    created_at: datetime
+    reviewer_id: str
+    version: int
+
+
+class ReviewDecidedOut(BaseModel):
+    id: str
+    actor_id: str
+    action: Literal["review.decided"]
+    created_at: datetime
+    review_id: str
+    version: int
+    decision: str
+    comment: str
+
+
+FileReviewEventOut = Annotated[ReviewRequestedOut | ReviewDecidedOut, Field(discriminator="action")]
+
+
+class ReviewRequestOut(BaseModel):
+    id: str
+    reviewer_id: str
+    version: int
+
+
+class DecisionOut(BaseModel):
+    decision: str
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -553,7 +636,7 @@ async def replace_tags(
     return body.tags
 
 
-@router.get("/quota")
+@router.get("/quota", response_model=QuotaOut)
 async def quota(
     user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, int]:
@@ -565,7 +648,7 @@ async def quota(
     }
 
 
-@router.get("/shared/{token}")
+@router.get("/shared/{token}", response_model=SharedFileOut)
 async def open_link(token: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     share = (
         await db.execute(
@@ -731,7 +814,7 @@ async def download(
     return DownloadLink(url=url, expires_in=DOWNLOAD_TTL_SECONDS)
 
 
-@router.get("/{node_id}/preview")
+@router.get("/{node_id}/preview", response_model=PreviewOut)
 async def preview(
     node_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -1205,7 +1288,7 @@ class FileCommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
 
 
-@router.get("/{node_id}/comments")
+@router.get("/{node_id}/comments", response_model=list[FileCommentOut])
 async def file_comments(
     node_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -1238,7 +1321,7 @@ async def file_comments(
     ]
 
 
-@router.post("/{node_id}/comments", status_code=status.HTTP_201_CREATED)
+@router.post("/{node_id}/comments", status_code=status.HTTP_201_CREATED, response_model=CreatedOut)
 async def add_file_comment(
     node_id: uuid.UUID,
     body: FileCommentIn,
@@ -1267,7 +1350,7 @@ class FileDecisionIn(BaseModel):
     comment: str = Field(min_length=1, max_length=4000)
 
 
-@router.get("/{node_id}/reviews")
+@router.get("/{node_id}/reviews", response_model=list[FileReviewEventOut])
 async def file_reviews(
     node_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> list[dict[str, Any]]:
@@ -1300,7 +1383,7 @@ async def file_reviews(
     ]
 
 
-@router.post("/{node_id}/reviews", status_code=201)
+@router.post("/{node_id}/reviews", status_code=201, response_model=ReviewRequestOut)
 async def request_file_review(
     node_id: uuid.UUID,
     body: FileReviewIn,
@@ -1340,7 +1423,7 @@ async def request_file_review(
     return {"id": str(row.id), **row.payload}
 
 
-@router.post("/{node_id}/reviews/{review_id}/decision")
+@router.post("/{node_id}/reviews/{review_id}/decision", response_model=DecisionOut)
 async def decide_file_review(
     node_id: uuid.UUID,
     review_id: uuid.UUID,

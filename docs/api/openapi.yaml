@@ -12731,10 +12731,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: integer
-                type: object
-                title: Response Quota Api V1 Files Quota Get
+                $ref: '#/components/schemas/QuotaOut'
       security:
       - HTTPBearer: []
   /api/v1/files/shared/{token}:
@@ -12756,9 +12753,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Open Link Api V1 Files Shared  Token  Get
+                $ref: '#/components/schemas/SharedFileOut'
         '422':
           description: Validation Error
           content:
@@ -12996,8 +12991,16 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                oneOf:
+                - $ref: '#/components/schemas/PreviewUrlOut'
+                - $ref: '#/components/schemas/PreviewTextOut'
+                - $ref: '#/components/schemas/PreviewNoneOut'
+                discriminator:
+                  propertyName: kind
+                  mapping:
+                    url: '#/components/schemas/PreviewUrlOut'
+                    text: '#/components/schemas/PreviewTextOut'
+                    none: '#/components/schemas/PreviewNoneOut'
                 title: Response Preview Api V1 Files  Node Id  Preview Get
         '422':
           description: Validation Error
@@ -13332,8 +13335,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/FileCommentOut'
                 title: Response File Comments Api V1 Files  Node Id  Comments Get
         '422':
           description: Validation Error
@@ -13368,10 +13370,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: boolean
-                title: Response Add File Comment Api V1 Files  Node Id  Comments Post
+                $ref: '#/components/schemas/CreatedOut'
         '422':
           description: Validation Error
           content:
@@ -13402,8 +13401,14 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  oneOf:
+                  - $ref: '#/components/schemas/ReviewRequestedOut'
+                  - $ref: '#/components/schemas/ReviewDecidedOut'
+                  discriminator:
+                    propertyName: action
+                    mapping:
+                      review.requested: '#/components/schemas/ReviewRequestedOut'
+                      review.decided: '#/components/schemas/ReviewDecidedOut'
                 title: Response File Reviews Api V1 Files  Node Id  Reviews Get
         '422':
           description: Validation Error
@@ -13438,9 +13443,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Request File Review Api V1 Files  Node Id  Reviews Post
+                $ref: '#/components/schemas/ReviewRequestOut'
         '422':
           description: Validation Error
           content:
@@ -13482,10 +13485,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: string
-                title: Response Decide File Review Api V1 Files  Node Id  Reviews  Review Id  Decision Post
+                $ref: '#/components/schemas/DecisionOut'
         '422':
           description: Validation Error
           content:
@@ -20143,6 +20143,15 @@ components:
       required:
       - count
       title: CountOut
+    CreatedOut:
+      properties:
+        created:
+          type: boolean
+          title: Created
+      type: object
+      required:
+      - created
+      title: CreatedOut
     CurrencyBalance:
       properties:
         currency:
@@ -20249,6 +20258,15 @@ components:
       - retried_at
       - retried_run_id
       title: DeadLetterOut
+    DecisionOut:
+      properties:
+        decision:
+          type: string
+          title: Decision
+      type: object
+      required:
+      - decision
+      title: DecisionOut
     DeliverableResponse:
       properties:
         id:
@@ -22035,6 +22053,34 @@ components:
       required:
       - body
       title: FileCommentIn
+    FileCommentOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        author_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Id
+        body:
+          type: string
+          title: Body
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - body
+      - created_at
+      title: FileCommentOut
     FileDecisionIn:
       properties:
         decision:
@@ -26140,6 +26186,68 @@ components:
       - expires_after_seconds
       - version
       title: PresenceOut
+    PreviewNoneOut:
+      properties:
+        kind:
+          type: string
+          const: none
+          title: Kind
+        mime:
+          type: string
+          title: Mime
+        reason:
+          type: string
+          title: Reason
+      type: object
+      required:
+      - kind
+      - mime
+      - reason
+      title: PreviewNoneOut
+    PreviewTextOut:
+      properties:
+        kind:
+          type: string
+          const: text
+          title: Kind
+        mime:
+          type: string
+          title: Mime
+        text:
+          type: string
+          title: Text
+        truncated:
+          type: boolean
+          title: Truncated
+      type: object
+      required:
+      - kind
+      - mime
+      - text
+      - truncated
+      title: PreviewTextOut
+    PreviewUrlOut:
+      properties:
+        kind:
+          type: string
+          const: url
+          title: Kind
+        mime:
+          type: string
+          title: Mime
+        url:
+          type: string
+          title: Url
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - kind
+      - mime
+      - url
+      - expires_in
+      title: PreviewUrlOut
     ProjectActivityOut:
       properties:
         id:
@@ -26905,6 +27013,23 @@ components:
       - category
       - description
       title: QualityIssue
+    QuotaOut:
+      properties:
+        used_bytes:
+          type: integer
+          title: Used Bytes
+        limit_bytes:
+          type: integer
+          title: Limit Bytes
+        max_upload_bytes:
+          type: integer
+          title: Max Upload Bytes
+      type: object
+      required:
+      - used_bytes
+      - limit_bytes
+      - max_upload_bytes
+      title: QuotaOut
     ReactionIn:
       properties:
         reaction:
@@ -27146,6 +27271,45 @@ components:
       - rating
       - comment
       title: ReviewCreate
+    ReviewDecidedOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        actor_id:
+          type: string
+          title: Actor Id
+        action:
+          type: string
+          const: review.decided
+          title: Action
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        review_id:
+          type: string
+          title: Review Id
+        version:
+          type: integer
+          title: Version
+        decision:
+          type: string
+          title: Decision
+        comment:
+          type: string
+          title: Comment
+      type: object
+      required:
+      - id
+      - actor_id
+      - action
+      - created_at
+      - review_id
+      - version
+      - decision
+      - comment
+      title: ReviewDecidedOut
     ReviewDecision:
       properties:
         expected_version:
@@ -27183,6 +27347,54 @@ components:
       - expected_version
       - content
       title: ReviewIn
+    ReviewRequestOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        reviewer_id:
+          type: string
+          title: Reviewer Id
+        version:
+          type: integer
+          title: Version
+      type: object
+      required:
+      - id
+      - reviewer_id
+      - version
+      title: ReviewRequestOut
+    ReviewRequestedOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        actor_id:
+          type: string
+          title: Actor Id
+        action:
+          type: string
+          const: review.requested
+          title: Action
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reviewer_id:
+          type: string
+          title: Reviewer Id
+        version:
+          type: integer
+          title: Version
+      type: object
+      required:
+      - id
+      - actor_id
+      - action
+      - created_at
+      - reviewer_id
+      - version
+      title: ReviewRequestedOut
     ReviewerSummary:
       properties:
         id:
@@ -27596,6 +27808,37 @@ components:
       required:
       - user_id
       title: ShareChangeOut
+    SharedFileOut:
+      properties:
+        name:
+          type: string
+          title: Name
+        kind:
+          type: string
+          title: Kind
+        mime:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mime
+        size:
+          type: integer
+          title: Size
+        download_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Download Url
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - name
+      - kind
+      - size
+      - expires_in
+      title: SharedFileOut
     SignalIn:
       properties:
         kind:
