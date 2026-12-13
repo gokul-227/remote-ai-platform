@@ -272,6 +272,11 @@ const CREATE: NavItem[] = [
 type ShellPerson = { id: string; full_name?: string };
 type ShellConnection = { sender_id: string; sender?: ShellPerson; receiver?: ShellPerson };
 
+/** Each menu icon gets a stable colour tile (Facebook-style shortcuts), chosen from its icon name. */
+export function navTone(icon: string): number {
+  return [...icon].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11) % 8;
+}
+
 export function AppShell({ r, go, children }: { r: string; go: (route: string) => void; children: ReactNode }) {
   const { user, logout } = useAuth();
   const unreadN = useApi<{ count: number }>(user ? "/notifications/unread-count" : null);
@@ -404,8 +409,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         className={cx("rap-nav", r === path && "selected")}
         aria-current={r === path ? "page" : undefined}
       >
-        <span className="rap-nav-icon">
-          <Ic n={icon} s={22} />
+        <span className="rap-nav-icon" data-tone={navTone(icon)}>
+          <Ic n={icon} s={20} />
         </span>
         <span>{label}</span>
       </button>
@@ -621,7 +626,10 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 {RAIL_ACTION[section][1]}
               </button>
             )}
-            <nav aria-label={`${r === "notifications" ? "Notifications" : section} navigation`} className="rap-section-nav">
+            <nav
+              aria-label={`${r === "notifications" ? "Notifications" : section} navigation`}
+              className="rap-section-nav"
+            >
               {(r === "notifications"
                 ? NOTIFICATION_RAIL
                 : [
@@ -652,7 +660,10 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       </aside>
       {user && r !== "assistant" && <AssistantDock go={go} />}
       {user && <TwoStepPrompt />}
-      <main className={cx("rap-main", r === "feed" && "rap-main-feed")} data-section={r === "notifications" ? "Notifications" : section}>
+      <main
+        className={cx("rap-main", r === "feed" && "rap-main-feed")}
+        data-section={r === "notifications" ? "Notifications" : section}
+      >
         <div className="rap-content" key={r}>
           {user && needsName(user) && r !== "settings" && (
             <div role="status" className="rap-announcement">

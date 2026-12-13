@@ -6299,7 +6299,12 @@ button.rap-rail-row:hover {
   color: var(--rap-on-primary);
   background:
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--hero) 75%, white) 0%, transparent 55%),
-    linear-gradient(120deg, color-mix(in srgb, var(--hero) 62%, black) 0%, color-mix(in srgb, var(--hero) 80%, black) 60%, var(--hero) 100%);
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hero) 62%, black) 0%,
+      color-mix(in srgb, var(--hero) 80%, black) 60%,
+      var(--hero) 100%
+    );
   box-shadow: var(--rap-shadow-2);
 }
 .rap-content .rap-page-head::before,
@@ -6395,7 +6400,11 @@ button.rap-rail-row:hover {
   padding: 26px;
   border-radius: 50%;
   color: var(--hero, var(--rap-primary));
-  background: radial-gradient(circle at 30% 25%, var(--rap-surface) 0%, color-mix(in srgb, var(--hero, var(--rap-primary)) 16%, var(--rap-surface)) 70%);
+  background: radial-gradient(
+    circle at 30% 25%,
+    var(--rap-surface) 0%,
+    color-mix(in srgb, var(--hero, var(--rap-primary)) 16%, var(--rap-surface)) 70%
+  );
   box-shadow:
     0 0 0 12px color-mix(in srgb, var(--hero, var(--rap-primary)) 8%, transparent),
     0 0 0 26px color-mix(in srgb, var(--hero, var(--rap-primary)) 4%, transparent),
@@ -6472,7 +6481,9 @@ button.rap-rail-row:hover {
 .rap-netcard {
   border-color: transparent;
   box-shadow: var(--rap-shadow-1);
-  transition: box-shadow 150ms ease, transform 150ms ease;
+  transition:
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .rap-netcard:hover {
   box-shadow: var(--rap-shadow-2);
@@ -6519,7 +6530,12 @@ button.rap-rail-row:hover {
   background:
     radial-gradient(70% 90% at 90% 10%, color-mix(in srgb, var(--rap-primary) 70%, white) 0%, transparent 60%),
     radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, var(--rap-accent) 60%, black) 0%, transparent 60%),
-    linear-gradient(120deg, color-mix(in srgb, var(--rap-primary) 55%, black) 0%, var(--rap-primary-pressed) 55%, var(--rap-primary) 100%);
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--rap-primary) 55%, black) 0%,
+      var(--rap-primary-pressed) 55%,
+      var(--rap-primary) 100%
+    );
 }
 .rap-pub-hero h1 {
   color: var(--rap-on-primary);
@@ -7453,4 +7469,273 @@ article.rap-page-hero-lift {
 .rap-auth-logo > * {
   max-width: 100%;
   height: auto;
+}
+
+/* =====================================================================
+ * v6 (D-35): richer Facebook / Workplace look.
+ * Colour icon tiles, photo-backed section banners, elevated cards.
+ * ===================================================================== */
+.rap-nav-icon[data-tone] {
+  --tile: var(--rap-primary);
+  color: var(--rap-on-primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tile) 78%, white),
+    color-mix(in srgb, var(--tile) 88%, black)
+  );
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, black 12%, transparent);
+}
+.rap-nav-icon[data-tone="1"] {
+  --tile: var(--rap-chart-2);
+}
+.rap-nav-icon[data-tone="2"] {
+  --tile: color-mix(in srgb, var(--rap-chart-3) 75%, var(--rap-chart-4));
+}
+.rap-nav-icon[data-tone="3"] {
+  --tile: var(--rap-chart-4);
+}
+.rap-nav-icon[data-tone="4"] {
+  --tile: var(--rap-chart-5);
+}
+.rap-nav-icon[data-tone="5"] {
+  --tile: var(--rap-chart-6);
+}
+.rap-nav-icon[data-tone="6"] {
+  --tile: color-mix(in srgb, var(--rap-chart-4) 55%, var(--rap-chart-5));
+}
+.rap-nav-icon[data-tone="7"] {
+  --tile: var(--rap-accent);
+}
+.rap-nav.selected .rap-nav-icon[data-tone] {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--tile) 28%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, black 12%, transparent);
+}
+.rap-nav.selected {
+  background: color-mix(in srgb, var(--rap-primary) 9%, var(--rap-surface));
+}
+
+/* Section banners: the section colour over a decorative photo. */
+.rap-main[data-section="Home"] {
+  --hero-img: url("/images/stock/team.webp");
+}
+.rap-main[data-section="Network"] {
+  --hero-img: url("/images/stock/huddle.webp");
+}
+.rap-main[data-section="Messages"] {
+  --hero-img: url("/images/stock/coffee.webp");
+}
+.rap-main[data-section="Jobs"] {
+  --hero-img: url("/images/stock/office.webp");
+}
+.rap-main[data-section="Work"] {
+  --hero-img: url("/images/stock/planning.webp");
+}
+.rap-main[data-section="Workspace"] {
+  --hero-img: url("/images/stock/desk.webp");
+}
+.rap-main[data-section="Notifications"] {
+  --hero-img: url("/images/stock/sky.webp");
+}
+.rap-main[data-section="Account"] {
+  --hero-img: url("/images/stock/mountains.webp");
+}
+.rap-content .rap-page-head,
+.rap-content .v2-page-head {
+  min-height: 150px;
+  border-radius: 14px;
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, color-mix(in srgb, var(--hero) 62%, black) 96%, transparent) 0%,
+      color-mix(in srgb, color-mix(in srgb, var(--hero) 75%, black) 80%, transparent) 42%,
+      color-mix(in srgb, var(--hero) 22%, transparent) 100%
+    ),
+    var(--hero-img, none) center / cover no-repeat,
+    var(--hero);
+  box-shadow:
+    var(--rap-shadow-2),
+    inset 0 -1px 0 color-mix(in srgb, white 10%, transparent);
+}
+.rap-content .rap-page-head h1,
+.rap-content .v2-page-head h1 {
+  text-shadow: 0 1px 2px color-mix(in srgb, black 35%, transparent);
+}
+:root[data-theme="dark"] .rap-content .rap-page-head,
+:root[data-theme="dark"] .rap-content .v2-page-head {
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--hero) 40%, black) 0%,
+      color-mix(in srgb, var(--hero) 50%, black) 45%,
+      color-mix(in srgb, var(--hero) 35%, transparent) 100%
+    ),
+    var(--hero-img, none) center / cover no-repeat,
+    var(--hero);
+}
+
+/* Cards: crisper Facebook surfaces that lift on hover where they are clickable. */
+.rap-panel,
+.rap-card {
+  border-radius: 12px;
+}
+.rap-group-card,
+.rap-netcard,
+.rap-start-tile,
+.rap-search-kinds button,
+.rap-kpi {
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+.rap-group-card:hover,
+.rap-netcard:hover,
+.rap-start-tile:hover,
+.rap-search-kinds button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rap-shadow-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-group-card:hover,
+  .rap-netcard:hover,
+  .rap-start-tile:hover,
+  .rap-search-kinds button:hover {
+    transform: none;
+  }
+}
+
+/* v6 stories strip (StoriesRail): tall photo cards like Facebook stories. */
+.rap-stories {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 128px;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+}
+.rap-story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 212px;
+  padding: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  text-align: left;
+  color: var(--rap-on-primary);
+  background-color: var(--rap-primary-pressed);
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--rap-shadow-1);
+  isolation: isolate;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.rap-story::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, black 10%, transparent) 0%,
+    transparent 35%,
+    color-mix(in srgb, black 78%, transparent) 100%
+  );
+}
+.rap-story:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-story-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--rap-primary);
+}
+.rap-story-text b {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.rap-story-text span {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+.rap-story-create,
+.rap-story-more {
+  justify-content: flex-start;
+  padding: 0;
+  color: var(--rap-text);
+  background: var(--rap-surface);
+}
+.rap-story-create::after,
+.rap-story-more::after {
+  display: none;
+}
+.rap-story-me {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+.rap-story-me > * > :first-child {
+  box-shadow: 0 0 0 3px var(--rap-surface);
+}
+.rap-story-plus {
+  position: absolute;
+  top: 132px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  border-radius: 50%;
+  color: var(--rap-on-primary);
+  background: var(--rap-primary);
+  box-shadow: 0 0 0 4px var(--rap-surface);
+}
+.rap-story-create-label {
+  margin-top: auto;
+  padding: 0 8px 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rap-story-more {
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--rap-primary) 12%, var(--rap-surface)),
+    var(--rap-surface)
+  );
+}
+.rap-story-more .rap-story-plus {
+  position: static;
+  margin: 0 0 8px;
+}
+.rap-story-more .rap-story-create-label {
+  margin-top: 0;
+  padding-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-story:hover {
+    transform: none;
+  }
 }

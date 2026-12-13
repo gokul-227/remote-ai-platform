@@ -1,4 +1,5 @@
 import { CompanyBranding } from "./rap_billing_extras";
+import { StoriesRail } from "./StoriesRail";
 import { notificationGroup, notificationTarget } from "./notification_routes";
 import type { ReactNode } from "react";
 import { MessageCreditNote } from "./rap_billing_extras";
@@ -437,6 +438,13 @@ export function Feed() {
   };
   return (
     <div className="space-y-5">
+      <StoriesRail
+        onCreate={() => {
+          setDraft("");
+          setEdit(null);
+          setCompose(true);
+        }}
+      />
       {user && (
         <div className="rap-panel rap-composer-card">
           <div className="flex items-center gap-2">
