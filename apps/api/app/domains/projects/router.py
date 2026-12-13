@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring_for
 from app.domains.companies.models import CompanyProfile
 from app.domains.contracts.lifecycle import ensure_milestone_transition, party_of
 from app.domains.contracts.models import Contract, ContractMilestone
@@ -1129,6 +1130,8 @@ async def create_task_offer(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     project = await require_project_owner(task.project_id, current_user, db)
+    # Offering a task to a candidate is hiring: Hire plan with billing on (D-24).
+    await require_hiring_for(db, current_user, strict=True)
     profile = await db.scalar(
         select(EngineerProfile).where(
             (EngineerProfile.id == data.candidate_id)

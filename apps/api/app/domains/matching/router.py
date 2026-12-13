@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.matching.schemas import CandidateMatchResponse, JobMatchResponse, MatchStatusUpdate
@@ -79,6 +80,7 @@ async def get_candidates_for_job(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to view candidates for this job",
             )
+        await require_hiring(service.db, current_user, company)
     matches = await service.get_top_candidates_for_job(job_id, skip=skip, limit=limit)
     return [CandidateMatchResponse.model_validate(m) for m in matches]
 

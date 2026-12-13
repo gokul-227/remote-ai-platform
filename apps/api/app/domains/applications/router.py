@@ -15,6 +15,7 @@ from app.domains.applications.models import JobApplication
 from app.domains.applications.schemas import ApplicationOut
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.engineers.models import EngineerProfile
@@ -286,6 +287,7 @@ async def list_company_applications(
     company = await resolve_company_for(db, current_user, HIRING_ROLES)
     if not company and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
+    await require_hiring(db, current_user, company)
     query = select(JobApplication, JobPost, User, EngineerProfile, JobMatch).join(
         JobPost, JobPost.id == JobApplication.job_id
     )
@@ -351,6 +353,7 @@ async def invite_engineer(
         company = await resolve_company_for(db, current_user, HIRING_ROLES)
         if not company:
             raise HTTPException(status_code=404, detail="Company profile not found")
+        await require_hiring(db, current_user, company)
         stmt = stmt.where(JobPost.company_id == company.id)
     job = await db.scalar(stmt)
     if not job:
@@ -539,6 +542,7 @@ async def update_application_status(
         not company or not job or job.company_id != company.id
     ):
         raise HTTPException(status_code=403, detail="Application is not for your company")
+    await require_hiring(db, current_user, company)
     current_status = application.status.upper()
     if next_status != current_status and next_status not in ALLOWED_TRANSITIONS.get(
         current_status, set()

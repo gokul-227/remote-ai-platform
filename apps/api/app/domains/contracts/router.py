@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring_for
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.companies.team_log import CONTRACT_OFFERED, record_team_activity
@@ -117,6 +118,8 @@ async def create_contract(
 
     if data.worker_id == current_user.id:
         raise HTTPException(status_code=422, detail="A contract requires two different parties")
+    # A contract offer is hiring: with billing on it needs the organisation's Hire plan (D-24).
+    await require_hiring_for(db, current_user, strict=True)
 
     if data.project_id:
         project = await db.get(Project, data.project_id)
