@@ -37,6 +37,17 @@ async def test_counts_then_deletes_only_unreferenced_old_objects(monkeypatch):
     dry = await orphaned_objects.run(delete=False)
     assert dry[0].endswith("referenced=1 orphaned=1 (2.0 MB)")
     assert deleted == []
-    real = await orphaned_objects.run(delete=True)
+    review = dry[-1].removeprefix("review=")
+    assert "r-old" not in str(dry)
+    with pytest.raises(ValueError, match="review ID"):
+        await orphaned_objects.run(delete=True)
+    # A different second bucket must prevent even the first deletion.
+    resume = buckets[settings.MINIO_BUCKET_RESUMES][0]
+    resume["Key"] = "different"
+    with pytest.raises(ValueError, match="review ID"):
+        await orphaned_objects.run(delete=True, review=review)
+    assert deleted == []
+    resume["Key"] = "r-old"
+    real = await orphaned_objects.run(delete=True, review=review)
     assert sorted(deleted) == ["orphan", "r-old"]
     assert real[1].endswith("deleted=1")
