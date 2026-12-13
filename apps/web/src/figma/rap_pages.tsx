@@ -1,5 +1,5 @@
 import { SeatsNote } from "./rap_billing_extras";
-import { catalog } from "./rap_shell";
+import { catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
 import { TEMPLATES, type TemplateKind } from "./workspace_templates";
 import { OrganisationAudit } from "./OrganisationAudit";
@@ -1072,7 +1072,9 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
                       onClick={() => nav(route)}
                       className="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-slate-50"
                     >
-                      <Ic n={icon} s={18} c="mt-0.5 text-link" />
+                      <span className="rap-nav-icon rap-tool-tile" data-tone={navTone(icon)} aria-hidden>
+                        <Ic n={icon} s={18} />
+                      </span>
                       <span className="min-w-0">
                         <b className="block text-sm">{label}</b>
                         <span className="block text-xs text-slate-500">{WORKSPACE_TOOL_BLURBS[route]}</span>

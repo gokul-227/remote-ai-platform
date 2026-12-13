@@ -7506,7 +7506,13 @@ article.rap-page-hero-lift {
 .rap-nav-icon[data-tone="7"] {
   --tile: var(--rap-accent);
 }
+.rap-sidebar .rap-nav.selected .rap-nav-icon[data-tone],
 .rap-nav.selected .rap-nav-icon[data-tone] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tile) 78%, white),
+    color-mix(in srgb, var(--tile) 88%, black)
+  );
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--tile) 28%, transparent),
     inset 0 -2px 0 color-mix(in srgb, black 12%, transparent);
@@ -7810,4 +7816,59 @@ article.rap-page-hero-lift {
 }
 .rap-netcard-cover[data-tone="5"] {
   --cover-img: url("/images/stock/desk.webp");
+}
+.rap-tool-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.rap-content .rap-page-head.rap-files-head > nav {
+  font-size: 28px;
+  font-weight: 800;
+}
+.rap-content .rap-page-head.rap-files-head > nav button {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  backdrop-filter: none;
+}
+.rap-job-detail-cover {
+  height: 120px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--cover) 88%, black),
+      color-mix(in srgb, var(--cover) 35%, transparent)
+    ),
+    url("/images/stock/office.webp") center / cover;
+}
+.rap-job-detail-cover[data-tone="1"] {
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--cover) 88%, black),
+      color-mix(in srgb, var(--cover) 35%, transparent)
+    ),
+    url("/images/stock/laptops.webp") center / cover;
+}
+.rap-job-detail-cover[data-tone="2"] {
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--cover) 88%, black),
+      color-mix(in srgb, var(--cover) 35%, transparent)
+    ),
+    url("/images/stock/boardroom.webp") center / cover;
+}
+.rap-job-detail-cover[data-tone="3"] {
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--cover) 88%, black),
+      color-mix(in srgb, var(--cover) 35%, transparent)
+    ),
+    url("/images/stock/city.webp") center / cover;
 }
