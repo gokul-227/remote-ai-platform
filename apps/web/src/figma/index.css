@@ -7739,3 +7739,75 @@ article.rap-page-hero-lift {
     transform: none;
   }
 }
+
+/* v6 (D-35) B2: coloured icon tiles on Home, photo covers on profiles, people, companies, groups. */
+.rap-chip {
+  --chip: var(--rap-primary);
+  border-radius: 30%;
+  color: var(--rap-on-primary);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--chip) 72%, white), var(--chip));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--chip) 35%, transparent);
+}
+.rap-chip[data-tone="indigo"] {
+  --chip: var(--rap-chart-5);
+}
+.rap-chip[data-tone="green"] {
+  --chip: var(--rap-chart-2);
+}
+.rap-chip[data-tone="amber"] {
+  --chip: color-mix(in srgb, var(--rap-chart-3) 70%, var(--rap-chart-4));
+}
+.rap-chip[data-tone="red"] {
+  --chip: var(--rap-chart-4);
+}
+.rap-profile-card::before {
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--rap-primary-pressed) 82%, transparent),
+      color-mix(in srgb, var(--rap-primary) 30%, transparent)
+    ),
+    url("/images/stock/mountains.webp") center / cover;
+}
+.rap-profile-card::before {
+  height: 72px;
+}
+.rap-netcard-cover,
+.rap-pymk-cover,
+.rap-group-cover {
+  --cover-img: url("/images/stock/team.webp");
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--tone) 88%, black),
+      color-mix(in srgb, var(--tone) 45%, transparent)
+    ),
+    var(--cover-img) center / cover;
+}
+.rap-netcard-cover[data-tone="1"] {
+  --cover-img: url("/images/stock/city.webp");
+}
+.rap-netcard-cover[data-tone="2"] {
+  --cover-img: url("/images/stock/sky.webp");
+}
+.rap-netcard-cover[data-tone="3"] {
+  --cover-img: url("/images/stock/workspace.webp");
+}
+.rap-netcard-cover[data-tone="4"] {
+  --cover-img: url("/images/stock/coffee.webp");
+}
+.rap-group-cover {
+  --cover-img: url("/images/stock/huddle.webp");
+}
+:root[data-theme="dark"] .rap-profile-card::before {
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--rap-primary-pressed) 70%, black),
+      color-mix(in srgb, black 30%, transparent)
+    ),
+    url("/images/stock/mountains.webp") center / cover;
+}
+.rap-netcard-cover[data-tone="5"] {
+  --cover-img: url("/images/stock/desk.webp");
+}

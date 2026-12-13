@@ -93,12 +93,7 @@
 .rap-st-skel {
   display: block;
   border-radius: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--rap-surface-2) 25%,
-    var(--rap-surface-hover) 37%,
-    var(--rap-surface-2) 63%
-  );
+  background: linear-gradient(90deg, var(--rap-surface-2) 25%, var(--rap-surface-hover) 37%, var(--rap-surface-2) 63%);
   background-size: 400% 100%;
   animation: rap-st-shimmer 1.4s ease infinite;
 }
@@ -163,18 +158,36 @@ table td {
 
 /* ---- Covers: one refined brand cover for profiles, the home card and companies ---- */
 :root {
-  --rap-cover: radial-gradient(120% 140% at 100% 0%, #7fb3ff 0%, transparent 55%),
+  --rap-cover:
+    radial-gradient(120% 140% at 100% 0%, #7fb3ff 0%, transparent 55%),
     radial-gradient(90% 120% at 0% 100%, #0759d6 0%, transparent 60%),
     linear-gradient(120deg, #0a5fe8 0%, #1877f2 45%, #4f9bff 100%);
 }
+:root {
+  --rap-cover-tint: linear-gradient(
+    110deg,
+    rgb(10 95 232 / 0.88) 0%,
+    rgb(24 119 242 / 0.55) 55%,
+    rgb(79 155 255 / 0.15) 100%
+  );
+}
 :root[data-theme="dark"] {
-  --rap-cover: radial-gradient(120% 140% at 100% 0%, #2d5ea8 0%, transparent 55%),
+  --rap-cover-tint: linear-gradient(110deg, rgb(11 45 99 / 0.92) 0%, rgb(26 79 159 / 0.65) 55%, rgb(0 0 0 / 0.25) 100%);
+  --rap-cover:
+    radial-gradient(120% 140% at 100% 0%, #2d5ea8 0%, transparent 55%),
     radial-gradient(90% 120% at 0% 100%, #0b2d63 0%, transparent 60%),
     linear-gradient(120deg, #123a78 0%, #1a4f9f 45%, #2a64b8 100%);
 }
-.rap-li-cover,
+/* v6 (D-35): the gradient tints a decorative photo (public/images/stock). */
+.rap-li-cover {
+  background:
+    var(--rap-cover-tint),
+    url("/images/stock/mountains.webp") center / cover !important;
+}
 .rap-company-cover {
-  background: var(--rap-cover) !important;
+  background:
+    var(--rap-cover-tint),
+    url("/images/stock/office.webp") center / cover !important;
 }
 .rap-profile-card::before {
   background: var(--rap-cover);
