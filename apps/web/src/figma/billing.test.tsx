@@ -94,6 +94,31 @@ describe("billing gate", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { tokens: 0, credits: 0, cents: 0 },
+    { tokens: 100, credits: 0, cents: 250 },
+    { tokens: 0, credits: 3, cents: 0 },
+  ])("shows only remaining legacy balances for %o", async ({ tokens, credits, cents }) => {
+    mocks.enabled = true;
+    const fallback = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string) =>
+      path === "/billing/me"
+        ? Promise.resolve({
+            data: {
+              ...me,
+              balances: { ...me.balances, ai_tokens: tokens, featured_job_credits: credits, ad_balance_cents: cents },
+            },
+          })
+        : fallback(path),
+    );
+    render(<BillingPanel />);
+    expect(await screen.findByText("Messaging credits")).toBeInTheDocument();
+    expect(screen.getByText("Proposals left this month")).toBeInTheDocument();
+    expect(screen.queryAllByText("Extra AI tokens")).toHaveLength(Number(tokens > 0));
+    expect(screen.queryAllByText("Job credits")).toHaveLength(Number(credits > 0));
+    expect(screen.queryAllByText("Sponsored jobs balance")).toHaveLength(Number(cents > 0));
+  });
+
   it("starts the checkout a visitor chose before signing up, once", async () => {
     mocks.enabled = true;
     mocks.post.mockResolvedValue({ data: { url: "https://checkout.example/p" } });
