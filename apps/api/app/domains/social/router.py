@@ -34,11 +34,14 @@ from app.domains.social.schemas import (
     CompanyPostCreate,
     CompanyPostsResponse,
     CompanySummary,
+    ExternalPageOut,
     FeedResponse,
     PostCreate,
     PostResponse,
     PostUpdate,
     ReactionIn,
+    StreamPageOut,
+    TopicsOut,
 )
 
 router = APIRouter(prefix="/social", tags=["Social Feed"])
@@ -691,7 +694,7 @@ async def delete_comment(
 # the right to have its headlines indexed as our pages.
 
 
-@router.get("/external", summary="External reading from public sources (attributed links)")
+@router.get("/external", response_model=ExternalPageOut, summary="External reading from public sources (attributed links)")
 async def list_external(
     response: Response,
     page: int = Query(default=1, ge=1, le=50),
@@ -808,7 +811,7 @@ async def report_external(
 # ── "For you" stream (app/domains/social/stream.py) ─────────────────────────
 
 
-@router.get("/stream", summary="Home feed: network, topics, trending external posts and jobs (infinite scroll)")
+@router.get("/stream", response_model=StreamPageOut, summary="Home feed: network, topics, trending external posts and jobs (infinite scroll)")
 async def get_stream(
     response: Response,
     cursor: str | None = Query(default=None, max_length=600),
@@ -820,7 +823,7 @@ async def get_stream(
     return await _stream(response, cursor, limit, current_user, db)
 
 
-@router.get("/stream/public", summary="Public home feed for visitors (no sign-in)")
+@router.get("/stream/public", response_model=StreamPageOut, summary="Public home feed for visitors (no sign-in)")
 async def get_public_stream(
     response: Response,
     cursor: str | None = Query(default=None, max_length=600),
@@ -860,7 +863,7 @@ def _clean_topics(raw: list[str]) -> list[str]:
     return out
 
 
-@router.get("/topics", summary="Topics I follow in the feed")
+@router.get("/topics", response_model=TopicsOut, summary="Topics I follow in the feed")
 async def get_topics(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -877,7 +880,7 @@ async def get_topics(
     return {"topics": list(rows)}
 
 
-@router.put("/topics", summary="Replace the topics I follow")
+@router.put("/topics", response_model=TopicsOut, summary="Replace the topics I follow")
 async def put_topics(
     body: TopicsIn,
     current_user: User = Depends(get_current_user),

@@ -8627,9 +8627,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response List External Api V1 Social External Get
+                $ref: '#/components/schemas/ExternalPageOut'
         '422':
           description: Validation Error
           content:
@@ -8735,9 +8733,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Get Stream Api V1 Social Stream Get
+                $ref: '#/components/schemas/StreamPageOut'
         '422':
           description: Validation Error
           content:
@@ -8775,9 +8771,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Get Public Stream Api V1 Social Stream Public Get
+                $ref: '#/components/schemas/StreamPageOut'
         '422':
           description: Validation Error
           content:
@@ -8796,9 +8790,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Get Topics Api V1 Social Topics Get
+                $ref: '#/components/schemas/TopicsOut'
       security:
       - HTTPBearer: []
     put:
@@ -8818,9 +8810,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Put Topics Api V1 Social Topics Put
+                $ref: '#/components/schemas/TopicsOut'
         '422':
           description: Validation Error
           content:
@@ -21809,6 +21799,94 @@ components:
       - title
       - start_date
       title: ExperienceItem
+    ExternalItemOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        excerpt:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Excerpt
+        url:
+          type: string
+          title: Url
+        discussion_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Discussion Url
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+          default: []
+        published_at:
+          type: string
+          format: date-time
+          title: Published At
+        score:
+          type: integer
+          title: Score
+          default: 0
+        source:
+          $ref: '#/components/schemas/ExternalSourceOut'
+      type: object
+      required:
+      - id
+      - title
+      - url
+      - published_at
+      - source
+      title: ExternalItemOut
+      description: An attributed link from a public source (`stream.external_out`).
+    ExternalPageOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ExternalItemOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        page_size:
+          type: integer
+          title: Page Size
+        has_more:
+          type: boolean
+          title: Has More
+        external:
+          type: boolean
+          title: External
+          default: true
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - page_size
+      - has_more
+      title: ExternalPageOut
     ExternalReportIn:
       properties:
         reason:
@@ -21820,6 +21898,25 @@ components:
       required:
       - reason
       title: ExternalReportIn
+    ExternalSourceOut:
+      properties:
+        name:
+          type: string
+          title: Name
+        label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Label
+        homepage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Homepage
+      type: object
+      required:
+      - name
+      title: ExternalSourceOut
     FacetValue:
       properties:
         value:
@@ -27628,6 +27725,184 @@ components:
       - session_verified
       - available
       title: StatusOut
+    StreamExternalItem:
+      properties:
+        type:
+          type: string
+          const: external
+          title: Type
+        tier:
+          type: string
+          title: Tier
+        external:
+          $ref: '#/components/schemas/ExternalItemOut'
+      type: object
+      required:
+      - type
+      - tier
+      - external
+      title: StreamExternalItem
+    StreamJobItem:
+      properties:
+        type:
+          type: string
+          const: job
+          title: Type
+        tier:
+          type: string
+          title: Tier
+        job:
+          $ref: '#/components/schemas/StreamJobOut'
+      type: object
+      required:
+      - type
+      - tier
+      - job
+      title: StreamJobItem
+    StreamJobOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        slug:
+          type: string
+          title: Slug
+        company_name:
+          type: string
+          title: Company Name
+        company_logo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Logo
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+        is_remote:
+          type: boolean
+          title: Is Remote
+        job_type:
+          type: string
+          title: Job Type
+        posted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Posted At
+      type: object
+      required:
+      - id
+      - title
+      - slug
+      - company_name
+      - is_remote
+      - job_type
+      title: StreamJobOut
+    StreamJobsItem:
+      properties:
+        type:
+          type: string
+          const: jobs
+          title: Type
+        jobs:
+          items:
+            $ref: '#/components/schemas/StreamJobOut'
+          type: array
+          title: Jobs
+      type: object
+      required:
+      - type
+      - jobs
+      title: StreamJobsItem
+    StreamPageOut:
+      properties:
+        items:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/StreamPostItem'
+            - $ref: '#/components/schemas/StreamExternalItem'
+            - $ref: '#/components/schemas/StreamJobItem'
+            - $ref: '#/components/schemas/StreamJobsItem'
+            - $ref: '#/components/schemas/StreamPeopleItem'
+            - $ref: '#/components/schemas/StreamWelcomeItem'
+            discriminator:
+              propertyName: type
+              mapping:
+                external: '#/components/schemas/StreamExternalItem'
+                job: '#/components/schemas/StreamJobItem'
+                jobs: '#/components/schemas/StreamJobsItem'
+                people: '#/components/schemas/StreamPeopleItem'
+                post: '#/components/schemas/StreamPostItem'
+                welcome: '#/components/schemas/StreamWelcomeItem'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+        has_more:
+          type: boolean
+          title: Has More
+        personalized:
+          type: boolean
+          title: Personalized
+      type: object
+      required:
+      - items
+      - has_more
+      - personalized
+      title: StreamPageOut
+    StreamPeopleItem:
+      properties:
+        type:
+          type: string
+          const: people
+          title: Type
+        people:
+          items:
+            $ref: '#/components/schemas/SuggestionOut'
+          type: array
+          title: People
+      type: object
+      required:
+      - type
+      - people
+      title: StreamPeopleItem
+    StreamPostItem:
+      properties:
+        type:
+          type: string
+          const: post
+          title: Type
+        tier:
+          type: string
+          title: Tier
+        post:
+          $ref: '#/components/schemas/PostResponse'
+      type: object
+      required:
+      - type
+      - tier
+      - post
+      title: StreamPostItem
+    StreamWelcomeItem:
+      properties:
+        type:
+          type: string
+          const: welcome
+          title: Type
+      type: object
+      required:
+      - type
+      title: StreamWelcomeItem
     SubItemCreate:
       properties:
         title:
@@ -28415,6 +28690,17 @@ components:
           title: Topics
       type: object
       title: TopicsIn
+    TopicsOut:
+      properties:
+        topics:
+          items:
+            type: string
+          type: array
+          title: Topics
+      type: object
+      required:
+      - topics
+      title: TopicsOut
     TrustScoreResponse:
       properties:
         user_id:
