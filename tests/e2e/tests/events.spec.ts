@@ -25,8 +25,17 @@ test("host creates, edits and cancels an event; RSVP persists after reload", asy
   await dialog.getByLabel("Place", { exact: true }).fill("Hamburg");
   await dialog.getByRole("button", { name: "Save event", exact: true }).click();
   await expect(card.getByText("Hamburg", { exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 375, height: 812 });
-  await expectNoHorizontalOverflow(page);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expectNoHorizontalOverflow(page);
+  }
+  const notice = page.getByRole("status").filter({ hasText: "Event updated." });
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  const toastBox = await notice.getByRole("button", { name: "Dismiss" }).boundingBox();
+  const navBox = await nav.boundingBox();
+  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(navBox!.y);
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await card.getByRole("button", { name: "Cancel event", exact: true }).click();
   await expect(card.getByText("Cancelled", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Going ✓", exact: true })).toBeDisabled();
