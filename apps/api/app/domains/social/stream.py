@@ -28,7 +28,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import String, cast, not_, or_, select
+from sqlalchemy import String, cast, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -235,49 +235,53 @@ class Stream:
         return [(r, _key(r.rank_at, r.id)) for r in rows]
 
     async def _jobs(self, offset: int, n: int) -> list[dict[str, Any]]:
+        from app.domains.billing.hiring import paid_company_ids, paywall_on
         from app.domains.jobs.models import JobPost
+        from app.domains.jobs.repository import live_job_conditions
 
+        live = live_job_conditions()
+        if paywall_on():
+            live.append(or_(JobPost.company_id.is_(None), JobPost.company_id.in_(paid_company_ids())))
+        fallback = select(JobPost).where(*live)
         rows: list[Any] = []
         if self.user:
             from app.domains.engineers.models import EngineerProfile
             from app.domains.matching.models import JobMatch
+            from app.domains.matching.repository import MIN_RECOMMENDATION_SCORE
 
-            rows = list(
-                (
-                    await self.db.execute(
-                        select(JobPost)
-                        .join(JobMatch, JobMatch.job_id == JobPost.id)
-                        .join(EngineerProfile, EngineerProfile.id == JobMatch.engineer_id)
-                        .where(
-                            EngineerProfile.user_id == self.user.id,
-                            JobMatch.status == "recommended",
-                            JobPost.is_active.is_(True),
-                            JobPost.is_deleted.is_(False),
-                        )
-                        .order_by(JobMatch.overall_score.desc(), JobPost.id)
-                        .offset(offset)
-                        .limit(n)
-                    )
-                ).scalars()
+            # Two disjoint tiers. Only unscored jobs can fill the remaining slots, so
+            # dismissals and scores below the threshold survive the fallback.
+            scored = (
+                select(JobMatch.job_id)
+                .join(EngineerProfile, EngineerProfile.id == JobMatch.engineer_id)
+                .where(EngineerProfile.user_id == self.user.id)
             )
+            ranked = (
+                select(JobPost)
+                .join(JobMatch, JobMatch.job_id == JobPost.id)
+                .join(EngineerProfile, EngineerProfile.id == JobMatch.engineer_id)
+                .where(
+                    *live,
+                    EngineerProfile.user_id == self.user.id,
+                    JobMatch.status == "recommended",
+                    JobMatch.overall_score >= MIN_RECOMMENDATION_SCORE,
+                )
+            )
+            rows = list(await self.db.scalars(
+                ranked.order_by(JobMatch.overall_score.desc(), JobPost.id).offset(offset).limit(n)
+            ))
+            fallback = fallback.where(JobPost.id.not_in(scored))
+            if rows:
+                offset = 0
+            elif offset:
+                # The cursor counts both tiers. Subtract the ranked prefix once we have passed it.
+                offset -= (await self.db.scalar(ranked.with_only_columns(func.count(JobPost.id)))) or 0
         if len(rows) < n:
-            rows += list(
-                (
-                    await self.db.execute(
-                        select(JobPost)
-                        .where(JobPost.is_active.is_(True), JobPost.is_deleted.is_(False))
-                        .order_by(JobPost.posted_at.desc(), JobPost.id.desc())
-                        .offset(offset)
-                        .limit(n - len(rows))
-                    )
-                ).scalars()
-            )
-        seen: set[uuid.UUID] = set()
+            rows.extend(await self.db.scalars(
+                fallback.order_by(JobPost.posted_at.desc(), JobPost.id.desc()).offset(max(0, offset)).limit(n - len(rows))
+            ))
         out = []
         for j in rows:
-            if j.id in seen:
-                continue
-            seen.add(j.id)
             out.append(
                 {
                     "id": j.id,

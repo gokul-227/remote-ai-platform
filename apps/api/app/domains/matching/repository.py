@@ -13,6 +13,8 @@ from app.domains.engineers.models import EngineerProfile
 from app.domains.jobs.models import JobPost
 from app.domains.matching.models import JobMatch
 
+MIN_RECOMMENDATION_SCORE = 50.0
+
 
 class MatchingRepository:
     def __init__(self, db: AsyncSession):
@@ -88,7 +90,7 @@ class MatchingRepository:
     async def list_recommendations_for_engineer(
         self,
         engineer_id: uuid.UUID,
-        min_score: float = 50.0,
+        min_score: float = MIN_RECOMMENDATION_SCORE,
         skip: int = 0,
         limit: int = 20,
         job_types: tuple[str, ...] | None = None,

@@ -129,3 +129,36 @@ async def test_recommendations_drop_hidden_expired_and_deleted_jobs():
         await db.commit()
         listed = {m.job_id for m in await svc.match_repo.list_recommendations_for_engineer(prof.id)}
         assert listed == {jobs[3].id, jobs[4].id, jobs[5].id}
+
+
+@pytest.mark.asyncio
+async def test_feed_fallback_respects_match_feedback_and_page_offsets(db):
+    from app.domains.auth.models import User
+    from app.domains.matching.service import MatchingService
+    from app.domains.social.stream import Stream
+
+    profile = await _profile(db, ["Python"], primary_role="Backend")
+    user = await db.get(User, profile.user_id)
+    service = MatchingService(db)
+    good = [await _job(db, ["Python"]) for _ in range(3)]
+    for job in good:
+        await service.calculate_match(profile, job)
+    dismissed = await _job(db, ["Python"])
+    (await service.calculate_match(profile, dismissed)).status = "dismissed"
+    low = await _job(db, ["Figma"])
+    low.title = "Designer"
+    assert (await service.calculate_match(profile, low)).overall_score < 50
+    expired = await _job(db, ["Python"], expired_at=datetime.now(UTC))
+    await service.calculate_match(profile, expired)
+    other = await _profile(db, ["Python"])
+    (await service.calculate_match(other, dismissed)).status = "recommended"
+    fresh = [await _job(db, []) for _ in range(3)]
+    await db.flush()
+    stream = Stream(db, user)
+    ids = [row["id"] for offset in range(0, 8, 2) for row in await stream._jobs(offset, 2)]
+    assert set(ids[:3]) == {job.id for job in good}
+    assert set(ids[3:]) == {job.id for job in fresh}
+    assert len(ids) == 6
+    guest = {row["id"] for row in await Stream(db, None)._jobs(0, 20)}
+    assert dismissed.id in guest
+    assert expired.id not in guest
