@@ -50,7 +50,8 @@ function Chip({ icon, tone = "blue", s = 36 }: { icon: string; tone?: string; s?
     <span
       aria-hidden="true"
       style={{ width: s, height: s }}
-      className={cx("flex flex-none items-center justify-center rounded-full", TONES[tone] ?? TONES.blue)}
+      data-tone={tone}
+      className={cx("rap-chip flex flex-none items-center justify-center rounded-full", TONES[tone] ?? TONES.blue)}
     >
       <Ic n={icon} s={Math.round(s * 0.5)} />
     </span>
