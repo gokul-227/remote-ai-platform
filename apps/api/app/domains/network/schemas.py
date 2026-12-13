@@ -102,3 +102,63 @@ class InviterOut(BaseModel):
 
 class InviteResolveOut(BaseModel):
     inviter: InviterOut
+
+
+class InviteCreatedOut(BaseModel):
+    id: uuid.UUID
+    token: str  # shown once; only its hash is stored
+    expires_at: datetime
+    max_uses: int
+
+
+class InviteOut(BaseModel):
+    id: uuid.UUID
+    uses: int
+    expires_at: datetime
+    revoked: bool
+    created_at: datetime
+
+
+class InviteAcceptedOut(BaseModel):
+    status: str
+    created: bool
+
+
+class EnabledOut(BaseModel):
+    enabled: bool
+
+
+class AuthorizeUrlOut(BaseModel):
+    url: str
+
+
+class ContactMatchOut(BaseModel):
+    """A Google contact who is already a member (never their email address)."""
+
+    id: uuid.UUID
+    full_name: str | None = None
+    display_name: str
+    avatar_url: str | None = None
+    engineer_profile_id: uuid.UUID | None = None
+    headline: str | None = None
+    connection_status: str | None = None
+
+
+class InvitableContactOut(BaseModel):
+    """A contact who isn't a member yet: shown only to the member who imported them."""
+
+    email: str
+    name: str | None = None
+    token: str
+    invited: bool
+
+
+class ContactImportOut(BaseModel):
+    matches: list[ContactMatchOut]
+    invitable: list[InvitableContactOut]
+    remaining_today: int
+
+
+class ContactInvitesSentOut(BaseModel):
+    invited: int
+    remaining_today: int

@@ -54,6 +54,12 @@ from app.domains.network.models import (
     MemberInvite,
     UserBlock,
 )
+from app.domains.network.schemas import (
+    AuthorizeUrlOut,
+    ContactImportOut,
+    ContactInvitesSentOut,
+    EnabledOut,
+)
 from app.services.email.service import get_email_provider
 
 router = APIRouter(prefix="/contacts", tags=["Network"])
@@ -282,7 +288,7 @@ class InviteIn(BaseModel):
     contacts: list[ContactIn] = Field(min_length=1, max_length=MAX_PER_REQUEST)
 
 
-@router.get("/google/status", summary="Is the Google contacts finder available")
+@router.get("/google/status", response_model=EnabledOut, summary="Is the Google contacts finder available")
 async def google_status(current_user: User = Depends(get_current_user)) -> dict[str, bool]:
     enabled = is_feature_enabled("contacts_import") and bool(
         settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET
@@ -290,7 +296,7 @@ async def google_status(current_user: User = Depends(get_current_user)) -> dict[
     return {"enabled": enabled}
 
 
-@router.post("/google/authorize", summary="Start the Google contacts consent")
+@router.post("/google/authorize", response_model=AuthorizeUrlOut, summary="Start the Google contacts consent")
 async def google_authorize(
     body: AuthorizeIn,
     current_user: User = Depends(get_current_user),
@@ -314,7 +320,7 @@ async def google_authorize(
     return {"url": f"{GOOGLE_AUTHORIZE_URL}?{urlencode(params)}"}
 
 
-@router.post("/google/import", summary="Read Google contacts once and match them")
+@router.post("/google/import", response_model=ContactImportOut, summary="Read Google contacts once and match them")
 async def google_import(
     body: ImportIn,
     current_user: User = Depends(get_current_user),
@@ -455,7 +461,7 @@ def _invite_html(inviter: str, join_url: str, stop_url: str) -> str:
     )
 
 
-@router.post("/invites", summary="Email invitations to selected Google contacts")
+@router.post("/invites", response_model=ContactInvitesSentOut, summary="Email invitations to selected Google contacts")
 async def send_contact_invites(
     body: InviteIn,
     current_user: User = Depends(get_current_user),

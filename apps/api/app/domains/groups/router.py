@@ -25,6 +25,7 @@ from app.domains.groups.schemas import (
     MemberRoleUpdate,
     MembershipResponse,
     MemberStatusUpdate,
+    MyMembershipOut,
 )
 from app.domains.network.router import user_summaries
 
@@ -561,7 +562,7 @@ async def reject_membership_request(
     await db.commit()
 
 
-@router.get("/{group_id}/membership")
+@router.get("/{group_id}/membership", response_model=MyMembershipOut)
 async def my_membership(
     group_id: uuid.UUID, db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),

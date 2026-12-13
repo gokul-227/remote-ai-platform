@@ -37,6 +37,15 @@ TYPED = [
     ("/api/v1/files/shared/{token}", "get"),
     ("/api/v1/files/{node_id}/comments", "get"),
     ("/api/v1/files/{node_id}/reviews", "post"),
+    ("/api/v1/invites", "get"),
+    ("/api/v1/invites", "post"),
+    ("/api/v1/invites/accept/{token}", "post"),
+    ("/api/v1/contacts/google/import", "post"),
+    ("/api/v1/contacts/invites", "post"),
+    ("/api/v1/endorsements", "post"),
+    ("/api/v1/groups/{group_id}/membership", "get"),
+    ("/api/v1/jobs/preferences/me/summary", "get"),
+    ("/api/v1/organisations/{company_id}/seats", "get"),
 ]
 
 

@@ -29,6 +29,9 @@ from app.domains.network.schemas import (
     ConversationListOut,
     ConversationOut,
     CountOut,
+    InviteAcceptedOut,
+    InviteCreatedOut,
+    InviteOut,
     InviteResolveOut,
     MessageOut,
     SuggestionOut,
@@ -941,7 +944,7 @@ async def _active_invite(db: AsyncSession, token: str) -> MemberInvite | None:
     return invite
 
 
-@router.post("/invites", status_code=status.HTTP_201_CREATED, summary="Create a personal invite link")
+@router.post("/invites", status_code=status.HTTP_201_CREATED, response_model=InviteCreatedOut, summary="Create a personal invite link")
 async def create_invite(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -971,7 +974,7 @@ async def create_invite(
     return {"id": invite.id, "token": token, "expires_at": invite.expires_at, "max_uses": INVITE_MAX_USES}
 
 
-@router.get("/invites", summary="My invite links")
+@router.get("/invites", response_model=list[InviteOut], summary="My invite links")
 async def list_invites(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> list[dict[str, Any]]:
@@ -1011,7 +1014,7 @@ async def resolve_invite(token: str, db: AsyncSession = Depends(get_db)) -> dict
     }
 
 
-@router.post("/invites/accept/{token}", status_code=status.HTTP_201_CREATED, summary="Use an invite link")
+@router.post("/invites/accept/{token}", status_code=status.HTTP_201_CREATED, response_model=InviteAcceptedOut, summary="Use an invite link")
 async def accept_invite(
     token: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:

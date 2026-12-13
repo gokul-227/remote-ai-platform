@@ -1524,12 +1524,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  anyOf:
-                  - type: integer
-                  - type: boolean
-                title: Response Seats Api V1 Organisations  Company Id  Seats Get
+                $ref: '#/components/schemas/SeatsOut'
         '422':
           description: Validation Error
           content:
@@ -1592,12 +1587,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  anyOf:
-                  - type: string
-                  - type: boolean
-                type: object
-                title: Response My Preference Summary Api V1 Jobs Preferences Me Summary Get
+                $ref: '#/components/schemas/PreferenceSummaryOut'
       security:
       - HTTPBearer: []
   /api/v1/jobs/saved-searches:
@@ -7743,8 +7733,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
-                  type: object
+                  $ref: '#/components/schemas/InviteOut'
                 type: array
                 title: Response List Invites Api V1 Invites Get
       security:
@@ -7763,9 +7752,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Create Invite Api V1 Invites Post
+                $ref: '#/components/schemas/InviteCreatedOut'
       security:
       - HTTPBearer: []
   /api/v1/invites/{invite_id}:
@@ -7841,9 +7828,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Accept Invite Api V1 Invites Accept  Token  Post
+                $ref: '#/components/schemas/InviteAcceptedOut'
         '422':
           description: Validation Error
           content:
@@ -7862,10 +7847,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: boolean
-                type: object
-                title: Response Google Status Api V1 Contacts Google Status Get
+                $ref: '#/components/schemas/EnabledOut'
       security:
       - HTTPBearer: []
   /api/v1/contacts/google/authorize:
@@ -7886,10 +7868,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: string
-                type: object
-                title: Response Google Authorize Api V1 Contacts Google Authorize Post
+                $ref: '#/components/schemas/AuthorizeUrlOut'
         '422':
           description: Validation Error
           content:
@@ -7916,9 +7895,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Google Import Api V1 Contacts Google Import Post
+                $ref: '#/components/schemas/ContactImportOut'
         '422':
           description: Validation Error
           content:
@@ -7945,9 +7922,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Send Contact Invites Api V1 Contacts Invites Post
+                $ref: '#/components/schemas/ContactInvitesSentOut'
         '422':
           description: Validation Error
           content:
@@ -11631,9 +11606,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Endorse Api V1 Endorsements Post
+                $ref: '#/components/schemas/EndorsementOut'
         '422':
           description: Validation Error
           content:
@@ -11670,9 +11643,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Withdraw Api V1 Endorsements  User Id   Skill  Delete
+                $ref: '#/components/schemas/EndorsementOut'
         '422':
           description: Validation Error
           content:
@@ -15782,7 +15753,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/MyMembershipOut'
         '422':
           description: Validation Error
           content:
@@ -18229,6 +18201,15 @@ components:
       - full_name
       - role
       title: AuthorSummary
+    AuthorizeUrlOut:
+      properties:
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - url
+      title: AuthorizeUrlOut
     BadgesIn:
       properties:
         user_ids:
@@ -19750,6 +19731,27 @@ components:
       - created_at
       - updated_at
       title: ConnectionWithPeopleOut
+    ContactImportOut:
+      properties:
+        matches:
+          items:
+            $ref: '#/components/schemas/ContactMatchOut'
+          type: array
+          title: Matches
+        invitable:
+          items:
+            $ref: '#/components/schemas/InvitableContactOut'
+          type: array
+          title: Invitable
+        remaining_today:
+          type: integer
+          title: Remaining Today
+      type: object
+      required:
+      - matches
+      - invitable
+      - remaining_today
+      title: ContactImportOut
     ContactIn:
       properties:
         email:
@@ -19771,6 +19773,60 @@ components:
       - email
       - token
       title: ContactIn
+    ContactInvitesSentOut:
+      properties:
+        invited:
+          type: integer
+          title: Invited
+        remaining_today:
+          type: integer
+          title: Remaining Today
+      type: object
+      required:
+      - invited
+      - remaining_today
+      title: ContactInvitesSentOut
+    ContactMatchOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        connection_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Connection Status
+      type: object
+      required:
+      - id
+      - display_name
+      title: ContactMatchOut
+      description: A Google contact who is already a member (never their email address).
     ContractCreate:
       properties:
         project_id:
@@ -20805,6 +20861,15 @@ components:
       required:
       - backup_codes
       title: EnableOut
+    EnabledOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: EnabledOut
     EndorseIn:
       properties:
         user_id:
@@ -20821,6 +20886,23 @@ components:
       - user_id
       - skill
       title: EndorseIn
+    EndorsementOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        skill:
+          type: string
+          title: Skill
+        endorsed:
+          type: boolean
+          title: Endorsed
+      type: object
+      required:
+      - user_id
+      - skill
+      - endorsed
+      title: EndorsementOut
     EngineerProfileCreate:
       properties:
         country:
@@ -23038,6 +23120,29 @@ components:
       - reason
       - version
       title: IncidentPatch
+    InvitableContactOut:
+      properties:
+        email:
+          type: string
+          title: Email
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        token:
+          type: string
+          title: Token
+        invited:
+          type: boolean
+          title: Invited
+      type: object
+      required:
+      - email
+      - token
+      - invited
+      title: InvitableContactOut
+      description: 'A contact who isn''t a member yet: shown only to the member who imported them.'
     InvitationResponse:
       properties:
         accept:
@@ -23064,6 +23169,70 @@ components:
       required:
       - accept
       title: InvitationResponse
+    InviteAcceptedOut:
+      properties:
+        status:
+          type: string
+          title: Status
+        created:
+          type: boolean
+          title: Created
+      type: object
+      required:
+      - status
+      - created
+      title: InviteAcceptedOut
+    InviteCreatedOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        token:
+          type: string
+          title: Token
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        max_uses:
+          type: integer
+          title: Max Uses
+      type: object
+      required:
+      - id
+      - token
+      - expires_at
+      - max_uses
+      title: InviteCreatedOut
+    InviteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        uses:
+          type: integer
+          title: Uses
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        revoked:
+          type: boolean
+          title: Revoked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - uses
+      - expires_at
+      - revoked
+      - created_at
+      title: InviteOut
     InviteResolveOut:
       properties:
         inviter:
@@ -25231,6 +25400,15 @@ components:
       - invoices
       - balances
       title: MyBilling
+    MyMembershipOut:
+      properties:
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      type: object
+      title: MyMembershipOut
     MyTaskOfferOut:
       properties:
         offer:
@@ -26100,6 +26278,19 @@ components:
           title: Visibility
       type: object
       title: PostUpdate
+    PreferenceSummaryOut:
+      properties:
+        summary:
+          type: string
+          title: Summary
+        configured:
+          type: boolean
+          title: Configured
+      type: object
+      required:
+      - summary
+      - configured
+      title: PreferenceSummaryOut
     PreferencesIn:
       properties:
         categories:
@@ -27715,6 +27906,35 @@ components:
       - items
       - has_more
       title: SearchOut
+    SeatsOut:
+      properties:
+        enforced:
+          type: boolean
+          title: Enforced
+        used:
+          type: integer
+          title: Used
+        free:
+          type: integer
+          title: Free
+        paid:
+          type: integer
+          title: Paid
+        included:
+          type: integer
+          title: Included
+        available:
+          type: integer
+          title: Available
+      type: object
+      required:
+      - enforced
+      - used
+      - free
+      - paid
+      - included
+      - available
+      title: SeatsOut
     ServiceCheckResult:
       properties:
         service:

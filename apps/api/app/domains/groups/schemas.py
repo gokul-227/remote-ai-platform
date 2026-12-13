@@ -90,6 +90,10 @@ class MembershipResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class MyMembershipOut(BaseModel):
+    status: str | None = None  # None when not a member
+
+
 class MemberStatusUpdate(BaseModel):
     status: str = Field(..., pattern="^(active|banned)$")
 
