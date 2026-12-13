@@ -65,3 +65,12 @@ when MinIO is available (see release gate above). Web 442 passed; web typecheck 
   cleanup review IDs, match relevance and score bands. The full combined gate is pending.
 - The local Chromium showcase passed and produced 40 images. ZIP integrity checked.
   The running test stack predates the combined build.
+
+
+## 2026-12-13 release candidate verification
+
+The combined gate on `8307252` failed nine Chromium tests. After the mobile layout and
+settings journey changes, the recorded gate for `ae914a4` passed API lint, types and
+tests (1,515 passed, 23 skipped), web lint, types and tests (481 passed), admin types
+and tests (95 passed), docs drift and Chromium (103 passed, 10 skipped).
+The standalone showcase also passed. D-31 holds deployment independently of tests.
