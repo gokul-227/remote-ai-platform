@@ -15,6 +15,11 @@ from app.domains.billing import grants
 
 pytestmark = pytest.mark.asyncio
 
+@pytest.fixture
+def paywall_on(billing_on, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", True)
+
+
 JOB = {"title": "Copy editor", "description": "Edit our copy.", "is_remote": True, "skills": []}
 
 
@@ -53,6 +58,7 @@ async def _listed(job_id: uuid.UUID) -> bool:
 
 
 async def test_paywall_off_while_billing_is_off(client: AsyncClient, monkeypatch):
+    assert settings.HIRING_PAYWALL_ENABLED is True  # on by default: it turns on with billing (D-25)
     monkeypatch.setattr(settings, "BILLING_ENABLED", False)
     employer = await make_user(UserRole.COMPANY)
     job = await make_job(employer)
@@ -69,7 +75,7 @@ async def test_switch_keeps_hiring_free_with_billing_on(client: AsyncClient, bil
     assert await _listed(job)
 
 
-async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncClient, billing_on):  # noqa: F811
+async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncClient, paywall_on):
     employer = await make_user(UserRole.COMPANY)
     job = await make_job(employer)
     h = hdr(employer)
@@ -92,7 +98,7 @@ async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncCli
     assert (await client.post("/api/v1/jobs", headers=h, json=JOB)).status_code == 201
 
 
-async def test_paid_posts_stay_listed_and_imported_jobs_are_untouched(client: AsyncClient, billing_on):  # noqa: F811
+async def test_paid_posts_stay_listed_and_imported_jobs_are_untouched(client: AsyncClient, paywall_on):
     from app.domains.jobs.models import JobPost
 
     paid = await make_user(UserRole.COMPANY)
@@ -107,7 +113,7 @@ async def test_paid_posts_stay_listed_and_imported_jobs_are_untouched(client: As
     assert await _listed(imported.id)
 
 
-async def test_recruiters_share_the_plan_within_seats(client: AsyncClient, billing_on):  # noqa: F811
+async def test_recruiters_share_the_plan_within_seats(client: AsyncClient, paywall_on):
     employer = await make_user(UserRole.COMPANY)
     await make_job(employer)
     await _grant(employer.id)
@@ -134,7 +140,7 @@ async def test_recruiters_share_the_plan_within_seats(client: AsyncClient, billi
         team.seat_status = original
 
 
-async def test_contract_offer_needs_an_organisation_with_hire(client: AsyncClient, billing_on):  # noqa: F811
+async def test_contract_offer_needs_an_organisation_with_hire(client: AsyncClient, paywall_on):
     from app.domains.billing.hiring import PLAN_REQUIRED, require_hiring_for
 
     solo = await make_user(UserRole.COMPANY)
@@ -151,7 +157,7 @@ async def test_contract_offer_needs_an_organisation_with_hire(client: AsyncClien
         assert await require_hiring_for(db, staff, strict=True) is None
 
 
-async def test_candidate_search_uses_the_organisation_plan_and_is_logged(client: AsyncClient, billing_on):  # noqa: F811
+async def test_candidate_search_uses_the_organisation_plan_and_is_logged(client: AsyncClient, paywall_on):
     from app.core.audit import AuditEvent  # noqa: F401  (model import for the query below)
     from app.domains.companies.team_log import HIRING_BENEFIT_USED
 
@@ -175,7 +181,7 @@ async def test_candidate_search_uses_the_organisation_plan_and_is_logged(client:
     assert any(row.resource_id == str(company) for row in rows)
 
 
-async def test_paused_post_is_hidden_and_takes_no_applications(client: AsyncClient, billing_on):  # noqa: F811
+async def test_paused_post_is_hidden_and_takes_no_applications(client: AsyncClient, paywall_on):
     employer = await make_user(UserRole.COMPANY)
     job_id = await make_job(employer)
     seeker = await make_user(UserRole.ENGINEER)
@@ -189,7 +195,7 @@ async def test_paused_post_is_hidden_and_takes_no_applications(client: AsyncClie
     assert r.status_code != 409
 
 
-async def test_recruiter_features_a_job_with_the_owners_plan(client: AsyncClient, billing_on):  # noqa: F811
+async def test_recruiter_features_a_job_with_the_owners_plan(client: AsyncClient, paywall_on):
     from app.core.audit import AuditEvent  # noqa: F401  (model import for the query below)
     from app.domains.billing.models import Entitlement
     from app.domains.companies.team_log import HIRING_BENEFIT_USED
