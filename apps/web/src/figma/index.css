@@ -6490,3 +6490,21 @@ button.rap-rail-row:hover {
     transform: none;
   }
 }
+
+/* Community cards share the people-card covers; the icon sits white on the colour. */
+.rap-group-cover {
+  height: 104px;
+  color: var(--rap-on-primary);
+}
+/* Notifications header is a hero: the head's own block fills the width, tabs read as white pills. */
+.rap-content .rap-notif-head {
+  display: block;
+  min-height: 0;
+}
+.rap-content .rap-page-head .rap-pill-tab.is-on {
+  background: var(--rap-on-primary);
+  color: color-mix(in srgb, var(--hero) 70%, black);
+}
+.rap-group-hero {
+  height: 180px;
+}
