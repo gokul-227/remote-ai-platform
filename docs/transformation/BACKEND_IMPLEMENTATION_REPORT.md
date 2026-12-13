@@ -11,9 +11,11 @@ parse supplies a fresh draft. Existing profile fields and previously merged skil
 
 The parser now sends a stable feature key and prompt version to the existing AI usage recorder.
 Measure parser-specific calls going forward. The earlier untagged sample cannot establish
-parser latency. The request still waits for extraction and analysis. Moving analysis to a
-worker remains open and must preserve upload status compatibility, quota handling and the
-latest file when two uploads finish out of order.
+parser latency. With worker parsing enabled the upload returns `processing`. The client polls
+the profile and waits for an explicit result, including when an older server omits the status.
+The API refreshes and locks the profile after storage I/O. The worker checks the upload token
+and deadline again under lock before applying changes. A delayed result cannot revive an
+expired parse or replace the draft for a newer upload.
 
 ## Validation and rollback
 
@@ -21,6 +23,9 @@ The focused API run passed 58 tests across provider handling, reliability, résu
 ranking and match relevance. Ruff and mypy passed. See [AI audit](AI_PRODUCT_AUDIT.md)
 for the difference between synthetic ranking tests and real recommendation quality.
 
-There is no migration or response schema change. Reverting the application change restores
-previous write behavior. A cleared draft cannot be reconstructed by rolling back code.
+Migration 099 adds nullable status, token and start time columns. PostgreSQL 17 testing
+confirmed upgrade, downgrade to 098 and re-upgrade. For application rollback, stop new
+queued uploads, drain outstanding work and revert the application and workers together.
+Keep the nullable columns until all readers and writers are compatible. Downgrading removes
+the three fields and loses pending job state. Preserve a verified backup before any rollback.
 Production rollout remains on hold.

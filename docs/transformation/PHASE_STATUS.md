@@ -12,10 +12,10 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 | — P0 release of ISS-27–30 | COMPLETED | Pre-deploy E2E 11/11; fresh backup; deploy rc 0; migration 096 at head; live web/API `c63dc2a`; all app containers healthy (TEST_RESULTS) | — |
 | 1 Strategy | COMPLETED | PRODUCT_STRATEGY, PRODUCT_POSITIONING, COMPETITIVE_ANALYSIS, PRODUCT_ROADMAP (owner decisions D-11, D-12) | Competitor statements must be re-checked and dated before external use |
 | 2 Frontend / UX | IN PROGRESS | A-11 filter dialog (`080fa18`, `fb3bddb`); A-12 ARIA tabs (`29ecb2a`); DESIGN_SYSTEM.md | Lost work A-05; landing/Home around the five pillars; page ledger |
-| 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Response-model sweep; resume parsing on worker |
+| 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Review remaining composite responses and exercise queued uploads end to end |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
-| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 parser metrics tagged | Measure parser latency and validate recommendations against judged examples |
+| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 worker and polling implemented | Measure parser latency and validate recommendations against judged examples |
 | 7 Feature pass | NOT STARTED | — | — |
 | 8 Admin console | IN PROGRESS | Funnel totals and match score bands | Review remaining staff journeys |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
@@ -25,7 +25,7 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
 
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
-already in DECISIONS.md (D-01…D-31), and do not redo completed phases.
+already in DECISIONS.md (D-01…D-32), and do not redo completed phases.
 
 **Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
 The gate passed on `ae914a4`. The later contract journey at `5fc4316` and subsequent
@@ -33,18 +33,15 @@ changes need their own release gate. Active nonbilling work is on `transformatio
 
 **Next steps**
 
-1. Owner paused all billing work and deployment. Continue nonbilling work only. Claude Code
-   accepted the Phase 3 handoff. Read BACKEND_IMPLEMENTATION_REPORT and DATABASE_AUDIT.
-   Refresh A-15 response coverage, then address remaining composite reads with contract tests.
-   For A-07, preserve the current upload response and handle stale jobs before moving parsing.
-2. Run the storage inventory in dry-run mode only. Prior counts cannot identify which objects
-   qualify today. Obtain explicit owner approval of the fresh report before any deletion.
-   The cleanup tool now checks the review ID across both buckets before deleting.
-3. Keep payment changes on hold. Earlier provisioning notes are historical observations.
-4. A local Chromium showcase produced 40 phone and desktop screenshots in both themes.
-   The archive passed its integrity check. Refresh it when the UI changes.
-5. Refresh the A-15 inventory before typing remaining composite responses. Review A-07
-   worker parsing, A-10 evaluation, recovery evidence and final readiness documents.
+1. Deployment and billing remain paused. D-32 closes the earlier orphan inventory.
+   Do not repeat cleanup. Continue on `transformation/platform-quality`.
+2. Exercise résumé upload through a real local worker using synthetic data and mocked AI.
+   The worker must understand `engineers.parse_resume` before the API queues uploads.
+   Verify the transition from processing to a terminal state in the browser.
+3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
+4. Continue the page ledger and isolated recovery drill. Check the combined branch with a
+   fresh local E2E stack and release gate. A passing gate does not override D-31.
+5. Check A-10 with independently judged examples before tuning. D-29 rescoring stays pending.
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
    Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`
    and `../rap-paywall`.

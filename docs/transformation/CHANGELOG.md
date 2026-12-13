@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-13
 
+- `fix(jobs)`: keyword facets (`/jobs/facets?query=…`) returned 500 on PostgreSQL (two keyword CTEs with one name); one CTE per query now. Landing totals that hit the count cap carry `total_capped` / `capped` and the public pages say "10,000+" instead of stating the cap as an exact figure. `ops/deploy/pg-tests.sh` runs every `test_postgres_*.py` on a disposable PostgreSQL 17 and is now a release-gate step (`api-postgres`); the PostgreSQL tests had not run since GitHub Actions was disabled, which is how both bugs went unnoticed. Three stale PostgreSQL tests fixed (missing ANALYZE, pre-cap expectations).
 - `feat(engineers)`: résumé parsing on the worker (A-07, owner decision): migration `099_resume_parse_job`, token-guarded against out-of-order runs, stale runs read as failed after 10 minutes, web polls the profile. Account erasure checked on real PostgreSQL 16 and 17 (`test_postgres_erasure.py`): no key in the user cascade tree can block a deletion.
 - `refactor(api)`: A-15 typed responses for notifications, my applications, feed stream, projects, documents, files, invites, contacts, channels, meetings, GitHub, attachment links and staff feed/roles/flags; untyped JSON responses 145 → 34 of 509 (left: billing, escrow, data export, health, staff reads). `test_response_contracts.py`. D-32 recorded.
 - `feat(admin)`: funnel totals (30 days) on the console overview.
