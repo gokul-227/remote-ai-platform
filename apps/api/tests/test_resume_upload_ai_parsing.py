@@ -135,7 +135,8 @@ async def test_resume_parsing_is_bounded_by_a_total_budget(client: AsyncClient, 
 
 
 @pytest.mark.asyncio
-async def test_replacing_a_resume_removes_the_old_file(client: AsyncClient, monkeypatch):
+@pytest.mark.parametrize("commit_fails", [False, True])
+async def test_replacing_a_resume_removes_the_old_file_only_after_commit(client: AsyncClient, monkeypatch, commit_fails):
     from test_files_app import FakeStorage
 
     from app.agents.resume_parser import ResumeParserAgent
@@ -165,6 +166,17 @@ async def test_replacing_a_resume_removes_the_old_file(client: AsyncClient, monk
     await upload("First resume")
     first = set(fake.objects)
     assert len(first) == 1
+    if commit_fails:
+        from sqlalchemy.ext.asyncio import AsyncSession
+
+        async def fail_commit(self):
+            raise RuntimeError("commit failed")
+
+        monkeypatch.setattr(AsyncSession, "commit", fail_commit)
+        with pytest.raises(RuntimeError, match="commit failed"):
+            await upload("Second resume")
+        assert first.issubset(fake.objects)
+        return
     await upload("Second resume")
     assert len(fake.objects) == 1
     assert set(fake.objects).isdisjoint(first)
