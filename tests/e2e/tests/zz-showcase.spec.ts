@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { apiAs, OTP, promoteToAdmin, signUp, unique } from "./support";
 
 // Design review helper (not part of CI): SHOWCASE_OUT=<dir> saves screenshots of the key screens
@@ -12,10 +12,17 @@ const SIZES = [
 
 async function shoot(page: import("@playwright/test").Page, name: string) {
   for (const theme of ["light", "dark"] as const) {
-    await page.evaluate((t) => {
-      localStorage.setItem("rap-theme", t);
-      document.documentElement.dataset.theme = t;
-    }, theme);
+    if (name.endsWith("-settings")) {
+      const radio = page.getByRole("radio", { name: theme === "light" ? /^Light/ : /^Dark/ });
+      await radio.click();
+      await expect(radio).toBeChecked();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } else {
+      await page.evaluate((t) => {
+        localStorage.setItem("rap-theme", t);
+        document.documentElement.dataset.theme = t;
+      }, theme);
+    }
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${OUT}/${name}-${theme}.png` });
   }
