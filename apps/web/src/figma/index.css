@@ -6698,3 +6698,103 @@ button.rap-rail-row:hover {
     margin-right: var(--rap-space-4);
   }
 }
+
+/* v5 sign-in / join (D-33): full brand gradient, white card, light copy. */
+.rap-auth-page {
+  color: var(--rap-on-primary);
+  background:
+    radial-gradient(60% 70% at 85% 10%, color-mix(in srgb, var(--rap-on-primary) 18%, transparent), transparent 60%),
+    radial-gradient(50% 60% at 0% 100%, color-mix(in srgb, var(--rap-chart-5) 45%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--rap-primary-pressed), var(--rap-primary));
+}
+.rap-auth-brand h1 {
+  color: var(--rap-on-primary);
+}
+.rap-auth-brand p,
+.rap-auth-brand b {
+  color: color-mix(in srgb, var(--rap-on-primary) 90%, transparent);
+}
+.rap-auth-brand b {
+  color: var(--rap-on-primary);
+}
+.rap-auth-logo {
+  display: inline-flex;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-auth-feature-ic {
+  color: var(--rap-on-primary);
+  background: color-mix(in srgb, var(--rap-on-primary) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rap-on-primary) 30%, transparent);
+}
+.rap-auth-card {
+  color: var(--rap-text);
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-auth-foot,
+.rap-auth-foot button {
+  color: color-mix(in srgb, var(--rap-on-primary) 82%, transparent);
+}
+
+/* v5 public page hero (D-33): any public page header as a full-bleed band. */
+.rap-pub-hero.rap-page-hero {
+  display: block;
+  margin: -32px calc(50% - 50vw) 0;
+  padding: 40px calc(50vw - 50% + 16px) 88px;
+}
+.rap-page-hero nav,
+.rap-page-hero nav a,
+.rap-page-hero > p {
+  color: color-mix(in srgb, var(--rap-on-primary) 88%, transparent);
+}
+.rap-page-hero-lift {
+  position: relative;
+  margin-top: -64px;
+}
+.rap-page-hero-lift > * {
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-topic-chip {
+  color: var(--rap-text);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+.rap-topic-chip:hover {
+  color: var(--rap-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--rap-shadow-2);
+}
+@media (max-width: 639px) {
+  .rap-pub-hero.rap-page-hero {
+    margin-top: calc(-1 * var(--rap-space-2));
+    padding-top: 24px;
+    padding-bottom: 80px;
+  }
+  .rap-pub-main > .rap-page-hero-lift {
+    margin-left: var(--rap-space-4);
+    margin-right: var(--rap-space-4);
+  }
+}
+@media (max-width: 1023px) {
+  .rap-auth-page main {
+    gap: 28px;
+    padding-top: 28px;
+  }
+  .rap-auth-brand h1 {
+    font-size: 34px;
+    line-height: 1.1;
+  }
+  .rap-auth-brand > p {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .rap-auth-features {
+    display: none;
+  }
+}
