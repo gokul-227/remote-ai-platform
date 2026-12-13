@@ -4,7 +4,7 @@ Live tracker for the end-to-end transformation (master prompt §15.2). Statuses:
 IN PROGRESS · BLOCKED · IMPLEMENTED · TESTING · COMPLETED. Nothing is COMPLETED without evidence
 in TEST_RESULTS.md.
 
-Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (deployed and verified 2026-12-12 ~22:40 UTC).
+Production web and API verified at `7776ed9` on 2026-12-13. Current work is on `transformation/paywall`.
 
 | Phase | Status | Done | Remaining / next step |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
 | 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 measured (deferred) | Read match-quality bands once there is feedback |
 | 7 Feature pass | NOT STARTED | — | — |
-| 8 Admin console | NOT STARTED | — | — |
+| 8 Admin console | IN PROGRESS | Funnel totals and match score bands | Review remaining staff journeys |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
 | 10 Growth / investor | IN PROGRESS | GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS; funnel events signup/profile/search/match now recorded (2026-12-13) | Landing page pass; acquisition source |
 | 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; turn off Chrome remote debugging (chrome://inspect) and drop `--autoConnect` if no longer wanted; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
@@ -25,24 +25,24 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
 
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
-already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
+already in DECISIONS.md (D-01…D-29), and do not redo completed phases.
 
-**Branches.** `transformation/end-to-end` = what is on `prod` (`88c5df5`, deployed 2026-12-13).
-`transformation/next` (worktree `../rap-next`, `7776ed9`) = the account-erasure storage fix (D-23), in
-the release gate. `transformation/paywall` (worktree `../rap-paywall`) builds on it: paid hiring finished
-behind the switch (D-24…D-26), replacing a resume deletes the old file, `app.scripts.orphaned_objects`.
-Merge it into `transformation/next` after `7776ed9` is deployed, gate, deploy (inert while billing is off).
+**Release handoff.** The combined code at `8307252` includes integration `70c7655`.
+The gate in the UI checkout covers only its own revision. Check the latest remote heads
+and shared test stack before starting a new build.
 
-**Next steps, in order** (keep this list current after every batch):
-1. Deploy `7776ed9` once its gate passes; then merge `transformation/paywall`, gate, deploy.
-2. Orphaned objects (D-23): the production dry run on 2026-12-13 found 5 orphaned resume files
-   (0.4 MB, 2026-11-15…2026-12-03); the files bucket is empty. Delete only after the owner approves:
-   `docker exec rap-prod-api-1 python -m app.scripts.orphaned_objects --delete` (after deploy).
+**Next steps**
+
+1. Run the full release gate with E2E on a clean combined checkout after the shared stack
+   is available. Verify the pass record matches the release SHA, back up, deploy and verify.
+2. Run the storage inventory in dry-run mode only. Prior counts cannot identify which objects
+   qualify today. Obtain explicit owner approval of the fresh report before any deletion.
+   The cleanup tool now checks the review ID across both buckets before deleting.
 3. Billing go-live is deferred by the owner (D-28). Stripe state read on 2026-12-13: account active,
    public details complete, Customer Portal never saved, payment/refund receipt emails off. Change
    nothing in Stripe until the owner decides.
 4. Screenshots of Home, Feed, Notifications, Messages, Settings, Jobs, Pricing (phone/desktop,
-   light/dark, test stack only) sent to the owner.
+   light/dark) captured on the local test stack. Refresh after rebuilding the combined UI.
 5. A-15 remaining untyped endpoints (87 by OpenAPI on 2026-12-13, 55 in projects); A-07 resume
    parsing on the worker; A-10 AI evaluation; backup restore drill; Phases 10–11 docs.
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off

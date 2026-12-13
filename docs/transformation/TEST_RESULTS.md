@@ -53,3 +53,15 @@ API run with `-x` stopped at 1,076 passed, 1 failed: `test_resume_upload_succeed
 needs object storage on `localhost:9000`, which was not running. Environmental; the test passes
 when MinIO is available (see release gate above). Web 442 passed; web typecheck clean; admin
 93 passed.
+
+
+## 2026-12-13 combined branch checks
+
+- Production version endpoints both reported `7776ed9`. API readiness returned HEALTHY.
+- API suite started before the storage changes and integration merge. 1,490 passed, 23 skipped,
+  22 warnings. A closed logging stream error followed the pytest summary during teardown.
+- Admin suite after the generated-match label correction passed 95 tests.
+- At `8307252`, API lint and 52 focused tests passed across deletion, storage, resume uploads,
+  cleanup review IDs, match relevance and score bands. The full combined gate is pending.
+- The local Chromium showcase passed and produced 40 images. ZIP integrity checked.
+  The running test stack predates the combined build.
