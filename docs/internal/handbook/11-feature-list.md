@@ -18,7 +18,7 @@ edge. **Placeholder** = visible in the UI but not backed by real functionality y
 | Manual profile builder | Fill in headline, role, bio, skills, experience, education, projects, rate, and links (GitHub/LinkedIn/portfolio) by hand instead of, or in addition to, AI import. | Working |
 | Profile completeness score | A visible 0–100 score and checklist (bio, 3+ skills, experience, a project, resume, rate) nudging you to finish your profile — a fuller profile matches better. | Working |
 | Job search & filters | Search and filter open remote roles by keyword, location, job type, experience level, remote-only, and salary range. | Working |
-| Explainable AI match score | Every job you view shows a computed match score (skills 40%, experience 25%, role fit 15%, timezone 8%, availability 7%, rate 3%, remote-preference 2%) with a plain-language rationale — not a black box. | Working |
+| Explainable AI match score | Every job you view shows a computed match score (skills 40%, role fit 30%, experience 12%, timezone 6%, rate 5%, remote-preference 5%, availability 2%; no evidence of fit caps the score at 35) with a plain-language rationale — not a black box. | Working |
 | Save jobs | Bookmark jobs to review later without applying immediately. | Working |
 | Apply to jobs | Submit an application (with an optional cover note) to any open role; track its status as it moves through Submitted → Reviewing → Shortlisted → Accepted/Rejected. | Working |
 | Withdraw an application | Pull back an application you've submitted, as long as a company hasn't already accepted or rejected it. | Working |

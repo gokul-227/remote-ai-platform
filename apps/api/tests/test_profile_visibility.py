@@ -148,9 +148,9 @@ async def test_candidate_matches_show_only_public_profiles(
     company, _ = await _register(client, "COMPANY")
     created = await client.post("/api/v1/companies/me", headers=company, json={"name": "Match Co"})
     job = JobPost(
-        title="Role",
+        title="ML Engineer",  # fits the test profiles, so they rank as candidates
         slug=f"role-{uuid.uuid4().hex[:8]}",
-        description="d",
+        description="Python models",
         company_name="Match Co",
         source="DIRECT",
         company_id=uuid.UUID(created.json()["id"]),

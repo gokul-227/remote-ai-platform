@@ -3,6 +3,7 @@ AI Matching Engine Service — Computes multi-factor score breakdown and explain
 """
 
 import heapq
+import re
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -30,6 +31,24 @@ CANDIDATE_PAGE_SIZE = 500
 CANDIDATE_POOL_CEILING = 20000
 # Jobs a professional's recommendations are scored against when refreshed.
 RECOMMENDATION_JOB_POOL = 100
+# Highest score a job may get without any evidence of fit (no shared skill, unrelated title).
+# Below the 50-point recommendation threshold.
+NO_EVIDENCE_CAP = 35.0
+# Title words too common to show that a job fits a role.
+GENERIC_TITLE_WORDS = frozenset(
+    "senior junior lead staff principal head chief remote team and for the with of in to a an "
+    "engineer developer manager specialist analyst consultant associate officer assistant "
+    "representative director coordinator intern trainee expert professional worker".split()
+)
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9+#.]+", text) if len(w) > 1}
+
+
+def _mentions(text: str, skill: str) -> bool:
+    """Whole-word mention of a skill ("java" must not match "javascript")."""
+    return re.search(rf"(?<![a-z0-9]){re.escape(skill)}(?![a-z0-9])", text) is not None
 
 
 class MatchingService:
@@ -47,18 +66,30 @@ class MatchingService:
     def score(engineer: EngineerProfile, job: JobPost) -> dict[str, Any]:
         """
         Evaluate the multi-factor match between a profile and a job (pure, no I/O).
+
+        Unknown is not a match (live audit 2026-12-13: imported jobs rarely list skills or a
+        level, and defaults of 75/100 ranked unrelated jobs, e.g. a Swedish sales role, at 93%
+        for a data engineer). Skills are read from the title and description when the job lists
+        none, the title must fit the member's role, and without evidence of either the score is
+        capped below the recommendation threshold.
         """
-        eng_skills = {s.lower() for s in (engineer.skills or [])}
+        eng_skill_list = [s for s in (engineer.skills or []) if s and s.strip()]
+        eng_skills = {s.lower() for s in eng_skill_list}
         job_skills = {s.lower() for s in (job.skills or [])}
+        job_title = (job.title or "").lower()
+        job_text = f"{job_title}\n{(job.description or '')[:20000].lower()}"
 
         # 1. Skill Score (0-100)
         matching_skills = [s for s in (job.skills or []) if s.lower() in eng_skills]
         missing_skills = [s for s in (job.skills or []) if s.lower() not in eng_skills]
-
-        if not job_skills:
-            skill_score = 75.0
-        else:
+        if job_skills:
             skill_score = min(100.0, (len(matching_skills) / max(len(job_skills), 1)) * 100.0)
+        elif eng_skills:
+            # The job lists no skills: count the member's skills its title and text mention.
+            matching_skills = [s for s in eng_skill_list if _mentions(job_text, s.lower())]
+            skill_score = min(100.0, len(matching_skills) / min(len(eng_skills), 4) * 100.0)
+        else:
+            skill_score = 50.0  # nothing to compare: neutral
 
         # 2. Experience Score (0-100)
         exp_map = {"junior": 1, "mid": 3, "senior": 5, "lead": 8}
@@ -66,21 +97,28 @@ class MatchingService:
         required_exp = exp_map.get((job.experience_level or "").lower(), 0)
         candidate_exp = engineer.years_of_experience or 0
 
-        if candidate_exp >= required_exp:
+        if not required_exp or candidate_exp >= required_exp:
             experience_score = 100.0
+        elif not candidate_exp:
+            experience_score = 70.0  # the profile doesn't say: neutral, not a gap
         else:
             experience_score = max(40.0, 100.0 - (required_exp - candidate_exp) * 20.0)
 
-        # 3. Role Score (0-100)
-        eng_role = (engineer.primary_role or "").lower()
-        job_title = (job.title or "").lower()
-
-        if eng_role and eng_role in job_title:
+        # 3. Role Score (0-100): does the title fit the member's role (or headline)?
+        eng_role = (engineer.primary_role or "").lower().strip()
+        role_words = _words(f"{eng_role} {(engineer.headline or '').lower()}")
+        title_words = _words(job_title)
+        distinctive = (role_words & title_words) - GENERIC_TITLE_WORDS
+        if not role_words:
+            role_score = 50.0  # no role on the profile: neutral
+        elif eng_role and eng_role in job_title:
             role_score = 100.0
-        elif any(word in job_title for word in eng_role.split() if len(word) > 2):
-            role_score = 80.0
+        elif distinctive:
+            role_score = 85.0
+        elif role_words & title_words:
+            role_score = 45.0  # only generic words in common ("engineer", "senior")
         else:
-            role_score = 60.0
+            role_score = 15.0
 
         # 4. Timezone Score (0-100): compares the job's stated timezone/region
         # constraint against the engineer's timezone, both free-text fields.
@@ -124,17 +162,21 @@ class MatchingService:
             else:
                 remote_score = 40.0
 
-        # Weighted Overall Score
+        # Weighted Overall Score: fit (skills, role) carries most of the weight; factors that
+        # default to "no constraint" (timezone, pay, remote, availability) carry little.
         overall_score = round(
             0.40 * skill_score
-            + 0.25 * experience_score
-            + 0.15 * role_score
-            + 0.08 * timezone_score
-            + 0.07 * availability_score
-            + 0.03 * compensation_score
-            + 0.02 * remote_score,
+            + 0.30 * role_score
+            + 0.12 * experience_score
+            + 0.06 * timezone_score
+            + 0.05 * compensation_score
+            + 0.05 * remote_score
+            + 0.02 * availability_score,
             1,
         )
+        if not matching_skills and role_score <= 45.0 and (eng_skills or role_words):
+            # No evidence the job fits this member: never recommend it.
+            overall_score = min(overall_score, NO_EVIDENCE_CAP)
 
         # Explainable AI rationale
         rationale_parts = []
@@ -144,14 +186,20 @@ class MatchingService:
             )
         if not required_exp:
             rationale_parts.append("The job doesn't state an experience level.")
+        elif not candidate_exp:
+            rationale_parts.append(
+                f"Your profile doesn't state your years of experience (the job targets about {required_exp})."
+            )
         elif candidate_exp >= required_exp:
             rationale_parts.append(
-                f"Meets experience criteria ({candidate_exp} yrs vs {required_exp} yrs required)."
+                f"Meets the experience level ({candidate_exp} years; the job targets about {required_exp})."
             )
         else:
             rationale_parts.append(
-                f"Candidate has {candidate_exp} yrs exp (job targets ~{required_exp} yrs)."
+                f"{candidate_exp} years of experience; the job targets about {required_exp}."
             )
+        if role_score <= 15.0:
+            rationale_parts.append("The job title is not close to your role.")
         if missing_skills:
             rationale_parts.append(f"Gaps identified in: {', '.join(missing_skills[:2])}.")
 
