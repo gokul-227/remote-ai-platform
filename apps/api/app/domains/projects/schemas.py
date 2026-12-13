@@ -8,7 +8,10 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pydantic import BaseModel, SerializerFunctionWrapHandler, model_serializer
+
 from app.core.schemas import OrmOut
+from app.domains.network.schemas import MemberSummary
 
 
 class ProjectOut(OrmOut):
@@ -180,3 +183,75 @@ class AIReportOut(OrmOut):
     payload: Any | None = None
     content: str | None = None
     created_at: datetime | None = None
+
+
+# ── Composite reads ──────────────────────────────────────────────────────────
+
+
+class TaskOfferWithProjectOut(BaseModel):
+    offer: TaskAssignmentOfferOut
+    task: ProjectTaskOut
+    project: ProjectOut
+
+
+class MyTaskOfferOut(BaseModel):
+    offer: TaskAssignmentOfferOut
+    task: ProjectTaskOut
+    project_id: str
+    project_title: str
+
+
+class MyAssignedTaskOut(BaseModel):
+    task: ProjectTaskOut
+    project_id: str
+    project_title: str
+    latest_submission: WorkSubmissionOut | None = None
+
+
+class ReputationReviewOut(BaseModel):
+    """Rating and comment are public; project and reviewer only for the person reviewed."""
+
+    id: uuid.UUID
+    reviewee_id: uuid.UUID
+    rating: int
+    comment: str | None = None
+    created_at: datetime
+    project_id: uuid.UUID | None = None
+    reviewer_id: uuid.UUID | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_private(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Other members get no project or reviewer key at all, not a null one.
+        data: dict[str, Any] = handler(self)
+        for key in ("project_id", "reviewer_id"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
+
+
+class ReputationOut(BaseModel):
+    user_id: uuid.UUID
+    average_rating: float | None = None
+    rating_count: int
+    trust_score: float | None = None
+    completion_rate: float | None = None
+    factors: list[str]
+    reviews: list[ReputationReviewOut]
+
+
+class ProjectDetailOut(BaseModel):
+    project: ProjectOut
+    milestones: list[MilestoneOut]
+    tasks: list[ProjectTaskOut]
+    dependencies: list[TaskDependencyOut]
+    submissions: list[WorkSubmissionOut]
+    comments: list[TaskCommentOut]
+    people: dict[str, MemberSummary]
+    member_ids: list[uuid.UUID]
+    plan: dict[str, Any] | None = None
+
+
+class LedgerOut(BaseModel):
+    entries: list[WorkLedgerEntryOut]
+    total_minutes: int
+    by_worker_minutes: dict[str, int]
