@@ -62,6 +62,12 @@ found that a public-schema dump does not create extensions, so the search indexe
 restore; backups now record `extensions.txt` and restores create those extensions first. Repeat the drill
 after any schema or provider change, and monthly against production backups (the console shows the date).
 
+Restore drill (2026-12-13, isolated E2E stack, schema at the transformation branch head): backup of
+136 tables and 34 objects in 2 s; dry run refused nothing and reported an empty target; restore into a fresh
+PostgreSQL 17 and MinIO verified in 3 s with row counts (136 tables), object checksums (34) and file
+references all ok, extensions `pg_trgm` and `uuid-ossp` created first. The production backup's bucket list
+covers resumes, assets, files and deliverables.
+
 ## Nightly backups on the production VM
 
 `ops/backup/vm/` holds the VM setup: `rap-backup.sh` (runs `backup.sh` against the local PostgreSQL
