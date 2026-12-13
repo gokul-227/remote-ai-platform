@@ -256,3 +256,81 @@ th.num {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* v5 (D-33): section header as a gradient band in the area's accent colour, like the member app's heroes. */
+.page-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 112px;
+  padding: 24px 28px;
+  border-radius: 14px;
+  color: var(--rap-on-primary);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 60%, white) 0%, transparent 55%),
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 60%, black), color-mix(in srgb, var(--accent) 85%, black) 60%, var(--accent));
+  box-shadow: var(--rap-shadow-2);
+}
+.page-head::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  bottom: -70px;
+  z-index: -1;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rap-on-primary) 10%, transparent);
+}
+.page-head .page-title,
+.page-head h1 {
+  color: var(--rap-on-primary);
+  font-size: 26px;
+}
+.page-head .page-crumb,
+.page-head .page-desc,
+.page-head p {
+  color: color-mix(in srgb, var(--rap-on-primary) 86%, transparent);
+}
+.page-head .page-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: var(--rap-on-primary);
+  background: color-mix(in srgb, var(--rap-on-primary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rap-on-primary) 35%, transparent);
+}
+:root[data-theme="dark"] .page-head {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 40%, transparent) 0%, transparent 55%),
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 35%, black), color-mix(in srgb, var(--accent) 55%, black));
+}
+.kpi {
+  position: relative;
+  overflow: hidden;
+  border-top: 4px solid var(--accent, var(--brand));
+}
+.kpi::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  bottom: -26px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, var(--brand)) 12%, transparent);
+  pointer-events: none;
+}
+.kpi strong {
+  font-size: 30px;
+  font-weight: 800;
+}
+.kpi-grid > .kpi:nth-child(4n + 2) {
+  --accent: var(--accent-green);
+}
+.kpi-grid > .kpi:nth-child(4n + 3) {
+  --accent: var(--accent-violet);
+}
+.kpi-grid > .kpi:nth-child(4n + 4) {
+  --accent: var(--accent-teal);
+}
