@@ -114,12 +114,12 @@ const GR = [
 export const grad = (s: string) => GR[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % GR.length];
 /** Initials colours: stable per name, so people are told apart at a glance (all pairs pass AA). */
 const AV_TONES = [
-  "bg-brand-soft text-link",
-  "bg-accent-soft text-accent",
-  "bg-emerald-50 text-emerald-700",
-  "bg-amber-50 text-amber-700",
-  "bg-red-50 text-red-700",
-  "bg-slate-100 text-slate-700",
+  "rap-av rap-av-0",
+  "rap-av rap-av-1",
+  "rap-av rap-av-2",
+  "rap-av rap-av-3",
+  "rap-av rap-av-4",
+  "rap-av rap-av-5",
 ];
 export function Av({
   name,
@@ -344,12 +344,7 @@ export function Tabs({
     list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   };
   return (
-    <div
-      ref={list}
-      role="tablist"
-      aria-label={label}
-      className={cx("rap-tabs flex gap-1 overflow-x-auto", c)}
-    >
+    <div ref={list} role="tablist" aria-label={label} className={cx("rap-tabs flex gap-1 overflow-x-auto", c)}>
       {items.map((t, i) => (
         <button
           key={t}
