@@ -6262,3 +6262,185 @@ button.rap-rail-row:hover {
     transition: none;
   }
 }
+
+/* ══ Visual layer v5 (2026-12-13, D-33 "bolder"): section heroes and illustrated empty states. ══
+   Every page title becomes a coloured hero in its section's colour (set on <main data-section>).
+   The text side is darkened toward black so white text keeps at least 4.5:1. */
+.rap-main {
+  --hero: var(--rap-primary);
+}
+.rap-main[data-section="Network"] {
+  --hero: var(--rap-accent);
+}
+.rap-main[data-section="Messages"] {
+  --hero: var(--rap-chart-5);
+}
+.rap-main[data-section="Jobs"] {
+  --hero: var(--rap-primary-pressed);
+}
+.rap-main[data-section="Work"] {
+  --hero: var(--rap-success);
+}
+.rap-main[data-section="Workspace"] {
+  --hero: var(--rap-chart-6);
+}
+.rap-main[data-section="Account"] {
+  --hero: var(--rap-text-2);
+}
+.rap-content .rap-page-head,
+.rap-content .v2-page-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 128px;
+  margin-bottom: 20px;
+  padding: 28px 32px;
+  border-radius: 12px;
+  color: var(--rap-on-primary);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--hero) 75%, white) 0%, transparent 55%),
+    linear-gradient(120deg, color-mix(in srgb, var(--hero) 62%, black) 0%, color-mix(in srgb, var(--hero) 80%, black) 60%, var(--hero) 100%);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-content .rap-page-head::before,
+.rap-content .v2-page-head::before,
+.rap-content .rap-page-head::after,
+.rap-content .v2-page-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rap-on-primary) 12%, transparent);
+  pointer-events: none;
+}
+.rap-content .rap-page-head::before,
+.rap-content .v2-page-head::before {
+  width: 260px;
+  height: 260px;
+  right: -60px;
+  top: -120px;
+}
+.rap-content .rap-page-head::after,
+.rap-content .v2-page-head::after {
+  width: 140px;
+  height: 140px;
+  right: 180px;
+  bottom: -90px;
+  background: color-mix(in srgb, var(--rap-on-primary) 8%, transparent);
+}
+.rap-content .rap-page-head h1,
+.rap-content .v2-page-head h1 {
+  color: var(--rap-on-primary);
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.rap-content .rap-page-head p,
+.rap-content .v2-page-head p {
+  color: color-mix(in srgb, var(--rap-on-primary) 88%, transparent);
+  font-size: 15px;
+}
+.rap-content .rap-page-head a,
+.rap-content .v2-page-head a {
+  color: var(--rap-on-primary);
+  text-decoration: underline;
+}
+/* Buttons on the hero: the primary action is white, the others translucent. */
+.rap-content .rap-page-head button,
+.rap-content .v2-page-head button {
+  border: 0;
+  background: color-mix(in srgb, var(--rap-on-primary) 18%, transparent);
+  color: var(--rap-on-primary);
+  backdrop-filter: blur(2px);
+}
+.rap-content .rap-page-head button:hover,
+.rap-content .v2-page-head button:hover {
+  background: color-mix(in srgb, var(--rap-on-primary) 28%, transparent);
+}
+.rap-content .rap-page-head button.bg-brand,
+.rap-content .v2-page-head button.bg-brand {
+  background: var(--rap-on-primary);
+  color: color-mix(in srgb, var(--hero) 70%, black);
+}
+.rap-content .rap-page-head button.bg-brand:hover,
+.rap-content .v2-page-head button.bg-brand:hover {
+  background: color-mix(in srgb, var(--rap-on-primary) 90%, var(--hero));
+}
+@media (max-width: 640px) {
+  .rap-content .rap-page-head,
+  .rap-content .v2-page-head {
+    min-height: 0;
+    padding: 20px;
+    border-radius: 10px;
+  }
+  .rap-content .rap-page-head h1,
+  .rap-content .v2-page-head h1 {
+    font-size: 24px;
+  }
+}
+
+/* Illustrated empty states: the icon sits in a tinted disc with two rings and accent dots. */
+.v2-empty,
+.rap-st-empty {
+  position: relative;
+  padding: 48px 24px 40px;
+  text-align: center;
+}
+.v2-empty > svg:first-child,
+.rap-st-empty .rap-st-icon {
+  box-sizing: content-box;
+  display: block;
+  margin: 8px auto 28px;
+  width: 36px;
+  height: 36px;
+  padding: 26px;
+  border-radius: 50%;
+  color: var(--hero, var(--rap-primary));
+  background: radial-gradient(circle at 30% 25%, var(--rap-surface) 0%, color-mix(in srgb, var(--hero, var(--rap-primary)) 16%, var(--rap-surface)) 70%);
+  box-shadow:
+    0 0 0 12px color-mix(in srgb, var(--hero, var(--rap-primary)) 8%, transparent),
+    0 0 0 26px color-mix(in srgb, var(--hero, var(--rap-primary)) 4%, transparent),
+    var(--rap-shadow-1);
+}
+.rap-st-empty .rap-st-icon {
+  display: grid;
+  place-items: center;
+}
+.v2-empty::before,
+.v2-empty::after,
+.rap-st-empty::before,
+.rap-st-empty::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.v2-empty::before,
+.rap-st-empty::before {
+  top: 40px;
+  width: 12px;
+  height: 12px;
+  margin-left: 52px;
+  background: var(--rap-warning);
+}
+.v2-empty::after,
+.rap-st-empty::after {
+  top: 118px;
+  width: 9px;
+  height: 9px;
+  margin-left: -70px;
+  background: var(--rap-success);
+}
+.v2-empty h3,
+.rap-st-empty .rap-st-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--rap-text);
+}
+.v2-empty p,
+.rap-st-empty .rap-st-text {
+  max-width: 46ch;
+  margin: 6px auto 0;
+  font-size: 15px;
+  color: var(--rap-text-2);
+}

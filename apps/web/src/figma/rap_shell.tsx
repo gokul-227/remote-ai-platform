@@ -652,7 +652,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       </aside>
       {user && r !== "assistant" && <AssistantDock go={go} />}
       {user && <TwoStepPrompt />}
-      <main className={cx("rap-main", r === "feed" && "rap-main-feed")}>
+      <main className={cx("rap-main", r === "feed" && "rap-main-feed")} data-section={r === "notifications" ? "Notifications" : section}>
         <div className="rap-content" key={r}>
           {user && needsName(user) && r !== "settings" && (
             <div role="status" className="rap-announcement">
