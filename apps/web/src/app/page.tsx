@@ -205,7 +205,7 @@ export default async function Home() {
                 documents, without switching tools.
               </p>
               <a href="#register" className="rap-pub-cta mt-6">
-                Create your free account
+                Join Remote AI Platform
               </a>
             </div>
             <div className="rap-pub-band-photos" aria-hidden>
