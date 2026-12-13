@@ -37,6 +37,21 @@ from app.domains.projects.models import (
     WorkLedgerEntry,
     WorkSubmission,
 )
+from app.domains.projects.schemas import (
+    AIReportOut,
+    MilestoneOut,
+    PaymentTransactionOut,
+    ProjectActivityOut,
+    ProjectOut,
+    ProjectReviewOut,
+    ProjectTaskOut,
+    SprintOut,
+    TaskAssignmentOfferOut,
+    TaskCommentOut,
+    TaskDependencyOut,
+    WorkLedgerEntryOut,
+    WorkSubmissionOut,
+)
 from app.services.ai.service import AIService
 from app.services.notifications import notify_user
 from app.services.payments import get_payment_provider
@@ -249,7 +264,7 @@ async def record_activity(
     )
 
 
-@router.get("")
+@router.get("", response_model=list[ProjectOut])
 async def list_projects(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -270,7 +285,7 @@ async def list_projects(
     return result.scalars().all()
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=ProjectOut)
 async def create_project(
     data: ProjectCreate,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -543,7 +558,7 @@ async def project_detail(
     }
 
 
-@router.patch("/{project_id}/status")
+@router.patch("/{project_id}/status", response_model=ProjectOut)
 async def update_project_status(
     project_id: uuid.UUID,
     data: ProjectStatusUpdate,
@@ -560,7 +575,7 @@ async def update_project_status(
     return project
 
 
-@router.post("/milestones", status_code=status.HTTP_201_CREATED)
+@router.post("/milestones", status_code=status.HTTP_201_CREATED, response_model=MilestoneOut)
 async def create_milestone(
     data: MilestoneCreate,
     current_user: User = Depends(get_current_user),
@@ -609,7 +624,7 @@ async def create_milestone(
     return milestone
 
 
-@router.get("/{project_id}/milestones")
+@router.get("/{project_id}/milestones", response_model=list[MilestoneOut])
 async def list_milestones(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -629,7 +644,7 @@ async def list_milestones(
     )
 
 
-@router.patch("/milestones/{milestone_id}/status")
+@router.patch("/milestones/{milestone_id}/status", response_model=MilestoneOut)
 async def update_milestone_status(
     milestone_id: uuid.UUID,
     data: MilestoneStatusUpdate,
@@ -701,7 +716,7 @@ async def update_milestone_status(
     return milestone
 
 
-@router.post("/tasks", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks", status_code=status.HTTP_201_CREATED, response_model=ProjectTaskOut)
 async def create_task(
     data: TaskCreate,
     current_user: User = Depends(get_current_user),
@@ -720,7 +735,7 @@ async def create_task(
     return task
 
 
-@router.get("/{project_id}/tasks")
+@router.get("/{project_id}/tasks", response_model=list[ProjectTaskOut])
 async def list_project_tasks(
     project_id: uuid.UUID,
     response: Response,
@@ -774,7 +789,7 @@ async def list_project_tasks(
     return rows[skip : skip + limit]
 
 
-@router.post("/tasks/{task_id}/ledger", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks/{task_id}/ledger", status_code=status.HTTP_201_CREATED, response_model=WorkLedgerEntryOut)
 async def record_work_ledger_entry(
     task_id: uuid.UUID,
     data: WorkLedgerEntryCreate,
@@ -851,7 +866,7 @@ async def list_project_ledger(
     }
 
 
-@router.patch("/ledger/{entry_id}/void")
+@router.patch("/ledger/{entry_id}/void", response_model=WorkLedgerEntryOut)
 async def void_work_ledger_entry(
     entry_id: uuid.UUID,
     data: WorkLedgerVoid,
@@ -879,7 +894,7 @@ async def void_work_ledger_entry(
     return entry
 
 
-@router.get("/{project_id}/payments")
+@router.get("/{project_id}/payments", response_model=list[PaymentTransactionOut])
 async def list_project_payments(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -900,7 +915,7 @@ async def list_project_payments(
     return payments
 
 
-@router.post("/{project_id}/reviews", status_code=status.HTTP_201_CREATED)
+@router.post("/{project_id}/reviews", status_code=status.HTTP_201_CREATED, response_model=ProjectReviewOut)
 async def create_project_review(
     project_id: uuid.UUID,
     data: ProjectReviewCreate,
@@ -962,7 +977,7 @@ async def create_project_review(
     return review
 
 
-@router.get("/{project_id}/reviews")
+@router.get("/{project_id}/reviews", response_model=list[ProjectReviewOut])
 async def list_project_reviews(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1054,7 +1069,7 @@ async def create_sandbox_escrow(
 @router.patch(
     "/payments/{payment_id}/release",
     dependencies=[Depends(require_marketplace_payments_enabled)],
-)
+    response_model=PaymentTransactionOut)
 async def release_sandbox_payment(
     payment_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -1087,7 +1102,7 @@ async def release_sandbox_payment(
     return payment
 
 
-@router.patch("/payments/{payment_id}/refund")
+@router.patch("/payments/{payment_id}/refund", response_model=PaymentTransactionOut)
 async def refund_sandbox_payment(
     payment_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -1119,7 +1134,7 @@ async def refund_sandbox_payment(
     return payment
 
 
-@router.post("/tasks/{task_id}/offers", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks/{task_id}/offers", status_code=status.HTTP_201_CREATED, response_model=TaskAssignmentOfferOut)
 async def create_task_offer(
     task_id: uuid.UUID,
     data: TaskOfferCreate,
@@ -1184,7 +1199,7 @@ async def create_task_offer(
     return offer
 
 
-@router.patch("/task-offers/{offer_id}")
+@router.patch("/task-offers/{offer_id}", response_model=TaskAssignmentOfferOut)
 async def respond_to_task_offer(
     offer_id: uuid.UUID,
     data: TaskOfferResponse,
@@ -1255,7 +1270,7 @@ async def respond_to_task_offer(
     return offer
 
 
-@router.patch("/task-offers/{offer_id}/cancel")
+@router.patch("/task-offers/{offer_id}/cancel", response_model=TaskAssignmentOfferOut)
 async def cancel_task_offer(
     offer_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -1282,7 +1297,7 @@ async def cancel_task_offer(
     return offer
 
 
-@router.post("/tasks/{task_id}/submissions", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks/{task_id}/submissions", status_code=status.HTTP_201_CREATED, response_model=WorkSubmissionOut)
 async def submit_task_work(
     task_id: uuid.UUID,
     data: WorkSubmissionCreate,
@@ -1339,7 +1354,7 @@ async def submit_task_work(
     return submission
 
 
-@router.get("/tasks/{task_id}/submissions")
+@router.get("/tasks/{task_id}/submissions", response_model=list[WorkSubmissionOut])
 async def list_task_submissions(
     task_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1362,7 +1377,7 @@ async def list_task_submissions(
     )
 
 
-@router.patch("/submissions/{submission_id}/review")
+@router.patch("/submissions/{submission_id}/review", response_model=WorkSubmissionOut)
 async def review_task_submission(
     submission_id: uuid.UUID,
     data: WorkSubmissionReview,
@@ -1475,7 +1490,7 @@ async def ai_review_submission(
     return {"submission": submission, "review": review}
 
 
-@router.patch("/tasks/{task_id}")
+@router.patch("/tasks/{task_id}", response_model=ProjectTaskOut)
 async def update_task(
     task_id: uuid.UUID,
     data: TaskUpdate,
@@ -1591,7 +1606,7 @@ async def _depends_on(db: AsyncSession, start: uuid.UUID, target: uuid.UUID) -> 
     return False
 
 
-@router.post("/{project_id}/sprints", status_code=status.HTTP_201_CREATED)
+@router.post("/{project_id}/sprints", status_code=status.HTTP_201_CREATED, response_model=SprintOut)
 async def create_sprint(
     project_id: uuid.UUID,
     data: SprintCreate,
@@ -1608,7 +1623,7 @@ async def create_sprint(
     return sprint
 
 
-@router.get("/{project_id}/sprints")
+@router.get("/{project_id}/sprints", response_model=list[SprintOut])
 async def list_sprints(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1632,7 +1647,7 @@ async def _sprint_for(db: AsyncSession, sprint_id: uuid.UUID, user: User) -> tup
     return sprint, project
 
 
-@router.post("/sprints/{sprint_id}/start")
+@router.post("/sprints/{sprint_id}/start", response_model=SprintOut)
 async def start_sprint(
     sprint_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1716,7 +1731,7 @@ async def unwatch_task(
     return {"task_id": str(task.id), "watching": False}
 
 
-@router.post("/tasks/{task_id}/dependencies", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks/{task_id}/dependencies", status_code=status.HTTP_201_CREATED, response_model=TaskDependencyOut)
 async def add_task_dependency(
     task_id: uuid.UUID,
     data: TaskDependencyCreate,
@@ -1756,7 +1771,7 @@ async def add_task_dependency(
     return dependency
 
 
-@router.post("/tasks/{task_id}/comments", status_code=status.HTTP_201_CREATED)
+@router.post("/tasks/{task_id}/comments", status_code=status.HTTP_201_CREATED, response_model=TaskCommentOut)
 async def add_task_comment(
     task_id: uuid.UUID,
     data: CommentCreate,
@@ -1807,7 +1822,7 @@ async def generate_project_plan(
     return {"project": project, "plan": plan, "report": report}
 
 
-@router.post("/{project_id}/approve-plan")
+@router.post("/{project_id}/approve-plan", response_model=ProjectOut)
 async def approve_project_plan(
     project_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -1863,7 +1878,7 @@ async def approve_project_plan(
     return project
 
 
-@router.get("/{project_id}/ai-report")
+@router.get("/{project_id}/ai-report", response_model=list[AIReportOut])
 async def list_ai_reports(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1907,7 +1922,7 @@ async def create_ai_report(
     return report
 
 
-@router.post("/{project_id}/ai/progress-summary")
+@router.post("/{project_id}/ai/progress-summary", response_model=AIReportOut)
 async def generate_progress_summary(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1930,7 +1945,7 @@ async def generate_progress_summary(
     return report
 
 
-@router.post("/{project_id}/ai/risk-analysis")
+@router.post("/{project_id}/ai/risk-analysis", response_model=AIReportOut)
 async def generate_risk_analysis(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1953,7 +1968,7 @@ async def generate_risk_analysis(
     return report
 
 
-@router.post("/{project_id}/ai/documentation")
+@router.post("/{project_id}/ai/documentation", response_model=AIReportOut)
 async def generate_documentation(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1971,7 +1986,7 @@ async def generate_documentation(
     return report
 
 
-@router.get("/{project_id}/activity")
+@router.get("/{project_id}/activity", response_model=list[ProjectActivityOut])
 async def list_project_activity(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
