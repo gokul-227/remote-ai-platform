@@ -3,7 +3,7 @@
 # Run it on the exact commit you are about to deploy; manual-deploy.sh refuses to ship a SHA
 # that has no passing gate record unless SKIP_RELEASE_GATE=1 is set deliberately.
 #
-#   ops/deploy/release-gate.sh            # backend, frontend, admin, generated docs
+#   ops/deploy/release-gate.sh            # backend (SQLite + PostgreSQL 17), frontend, admin, docs
 #   E2E=1 ops/deploy/release-gate.sh      # also the Playwright suite (needs the rap-e2e stack up)
 #
 # Every step runs even after a failure, so one run shows everything that is wrong.
@@ -13,8 +13,13 @@ cd "$(git rev-parse --show-toplevel)"
 ROOT=$PWD
 SHA=$(git rev-parse HEAD)
 LOG_DIR="$ROOT/.release-gate"; mkdir -p "$LOG_DIR"
-[ -z "$(git status --porcelain --untracked-files=no)" ] \
-  || echo "warning: uncommitted changes; the gate result will not be recorded for $SHA" >&2
+# Editable installs in shared virtualenvs can point at a different checkout.
+export PYTHONPATH="$ROOT/apps/api${PYTHONPATH:+:$PYTHONPATH}"
+recordable=1
+if [ -n "$(git status --porcelain)" ]; then
+  recordable=0
+  echo "warning: uncommitted changes; the gate result will not be recorded for $SHA" >&2
+fi
 
 failed=()
 step() { # name, command...
@@ -49,6 +54,8 @@ if ! curl -fsS --max-time 2 http://localhost:9000/minio/health/live >/dev/null 2
 fi
 # CI enforced 80% backend coverage; keep the same floor.
 step api-tests     bash -c "cd '$API' && '$PY/pytest' -q -p no:cacheprovider --cov=app --cov-fail-under=80"
+# The SQLite suite skips PostgreSQL-only tests (plans, CTEs, locks, cascades): run them on PG 17.
+step api-postgres  bash ops/deploy/pg-tests.sh
 step web-lint      bash -c "cd '$ROOT/apps/web' && npm run lint --silent"
 step web-types     bash -c "cd '$ROOT/apps/web' && npx tsc --noEmit"
 step web-tests     bash -c "cd '$ROOT/apps/web' && npx vitest run"
@@ -63,9 +70,9 @@ if [ ${#failed[@]} -gt 0 ]; then
   echo "release gate FAILED: ${failed[*]}"
   exit 1
 fi
-if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
+if [ "$recordable" = 1 ] && [ "$(git rev-parse HEAD)" = "$SHA" ] && [ -z "$(git status --porcelain)" ]; then
   date -u +%Y-%m-%dT%H:%M:%SZ > "$LOG_DIR/$SHA.pass"
   echo "release gate passed for $SHA"
 else
-  echo "release gate passed, not recorded (uncommitted changes)"
+  echo "release gate passed, not recorded (checkout changed or was dirty)"
 fi
