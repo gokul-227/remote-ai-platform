@@ -4,7 +4,16 @@ API Router for Engineer Profile domain.
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -141,6 +150,7 @@ async def profile_cover(profile_id: uuid.UUID, db: AsyncSession = Depends(get_db
 
 @router.post("/me/resume", response_model=ResumeUploadResponse)
 async def upload_resume(
+    background: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     service: EngineerService = Depends(get_engineer_service),
@@ -157,7 +167,7 @@ async def upload_resume(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported content type"
         )
     try:
-        resume_url, parse_status = await service.upload_resume(current_user.id, file)
+        resume_url, parse_status = await service.upload_resume(current_user.id, file, background=background)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return ResumeUploadResponse(

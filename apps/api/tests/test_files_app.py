@@ -37,6 +37,7 @@ class FakeS3:
 @pytest.fixture
 def storage(monkeypatch) -> FakeStorage:
     fake = FakeStorage()
+    monkeypatch.setattr("app.domains.auth.erasure.get_storage", lambda: fake)
     monkeypatch.setattr(files_router, "get_storage", lambda: fake)
     monkeypatch.setattr(files_router, "get_s3_client", lambda: FakeS3(fake))
     monkeypatch.setattr(
@@ -452,7 +453,7 @@ async def test_review_binds_to_version_and_assigned_reviewer(
 
 
 @pytest.mark.asyncio
-async def test_deleting_an_account_removes_its_stored_files(client: AsyncClient, storage: FakeStorage):
+async def test_deleting_an_account_removes_its_stored_files(client: AsyncClient, storage: FakeStorage, db):
     """D-23: the database rows cascade with the user; the stored objects (every version) must go too."""
     leaver = await _signup(client, "files-leaver@example.com")
     stayer = await _signup(client, "files-stayer@example.com")
@@ -470,7 +471,31 @@ async def test_deleting_an_account_removes_its_stored_files(client: AsyncClient,
     kept = await client.post("/api/v1/files/upload", files=_file("c.txt", b"theirs", "text/plain"), headers=stayer)
     assert kept.status_code == 201, kept.text
     assert len(storage.objects) == 4
+    from app.domains.files.models import FileNode
+
+    other = await db.get(FileNode, uuid.UUID(kept.json()["id"]))
+    other.parent_id = uuid.UUID(folder)
+    await db.commit()
 
     gone = await client.request("DELETE", "/api/v1/auth/me", headers=leaver, json={"confirm": "DELETE"})
     assert gone.status_code in (200, 204), gone.text
     assert list(storage.objects.values()) == [b"theirs"]
+    await db.refresh(other)
+    assert other.parent_id is None
+
+
+@pytest.mark.asyncio
+async def test_failed_account_commit_keeps_storage(client, storage, monkeypatch):
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    owner = await _signup(client, "rollback@example.com")
+    uploaded = await client.post("/api/v1/files/upload", files=_file("a.txt", b"keep", "text/plain"), headers=owner)
+    assert uploaded.status_code == 201
+
+    async def fail_commit(self):
+        raise RuntimeError("commit failed")
+
+    monkeypatch.setattr(AsyncSession, "commit", fail_commit)
+    with pytest.raises(RuntimeError, match="commit failed"):
+        await client.request("DELETE", "/api/v1/auth/me", headers=owner, json={"confirm": "DELETE"})
+    assert list(storage.objects.values()) == [b"keep"]

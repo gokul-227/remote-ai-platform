@@ -1,12 +1,8 @@
 """Account erasure shared by self-service deletion and admin deletion (DATA-01, DATA-04).
 
 Order matters:
-1. Resume file and every stored file the member owns (Files, profile photo and cover,
-   post images, message attachments) removed from object storage; the database rows
-   would cascade away with the user, leaving the objects behind.
-2. Tombstone written and the user row deleted in one commit. From here on
-   every token for the subject is refused (auth/service.py), including tokens
-   minted later by refreshing an old session.
+1. Collect owned object keys and detach other members' subtrees.
+2. Commit the tombstones and account deletion before removing stored objects.
 3. The identity-provider users (Supabase, and WorkOS once linked) are erased
    (email, OAuth links, sessions). If that fails
    the tombstone keeps the subject in `pending_subject` and the erasure is
@@ -16,7 +12,7 @@ Order matters:
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -33,30 +29,20 @@ logger = get_logger("auth.erasure")
 ERASERS = {"supabase": supabase_admin, "workos": workos_client}
 
 
-async def purge_owned_files(db: AsyncSession, user: User) -> int:
-    """Remove the member's file nodes and their stored objects (every version). Returns objects removed.
+async def _owned_keys(db: AsyncSession, user: User) -> set[str]:
+    """Break cross-owner cascade edges before the user deletion cascades to owned nodes."""
+    from app.domains.files.models import FileNode, FileVersion
 
-    Starts from the member's top-level nodes (no parent, or a parent someone else owns), so each
-    tree is purged once; children inside them go too, exactly as the database cascade would.
-    """
-    from sqlalchemy.orm import aliased
-
-    from app.domains.files.models import FileNode
-    from app.domains.files.router import purge_node
-
-    parent = aliased(FileNode)
-    roots = (
-        await db.scalars(
-            select(FileNode)
-            .outerjoin(parent, parent.id == FileNode.parent_id)
-            .where(FileNode.owner_id == user.id)
-            .where((FileNode.parent_id.is_(None)) | (parent.owner_id != user.id))
-        )
-    ).all()
-    removed = 0
-    for root in roots:
-        removed += await purge_node(db, root)
-    return removed
+    owned = select(FileNode.id).where(FileNode.owner_id == user.id)
+    await db.execute(
+        update(FileNode)
+        .where(FileNode.owner_id != user.id, FileNode.parent_id.in_(owned))
+        .values(parent_id=None)
+        .execution_options(synchronize_session=False)
+    )
+    versions = select(FileVersion.object_key).where(FileVersion.node_id.in_(owned))
+    current = select(FileNode.object_key).where(FileNode.owner_id == user.id)
+    return {key for key in await db.scalars(versions.union(current)) if key}
 
 
 async def erase_account(db: AsyncSession, user: User) -> None:
@@ -70,11 +56,9 @@ async def erase_account(db: AsyncSession, user: User) -> None:
     await settle_billing_before_deletion(db, user.id)
 
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user.id))
+    objects = [(settings.FILES_BUCKET, key) for key in await _owned_keys(db, user)]
     if profile and profile.resume_url:
-        await get_storage().delete_file(
-            settings.MINIO_BUCKET_RESUMES, _resume_object_key(profile.resume_url)
-        )
-    await purge_owned_files(db, user)
+        objects.append((settings.MINIO_BUCKET_RESUMES, _resume_object_key(profile.resume_url)))
 
     user_id = str(user.id)
     # Every identity that can sign in to this account: the Supabase subject and
@@ -107,6 +91,16 @@ async def erase_account(db: AsyncSession, user: User) -> None:
     await db.delete(user)
     await db.commit()
     logger.info("Account deleted", user_id=user_id)
+
+    failures = 0
+    for bucket, key in objects:
+        try:
+            if not await get_storage().delete_file(bucket, key):
+                failures += 1
+        except Exception:  # noqa: BLE001 - a storage outage must not block identity erasure
+            failures += 1
+    if failures:
+        logger.warning("Account storage cleanup incomplete", failed_objects=failures)
 
     for tombstone in tombstones:
         await erase_provider_identity(db, tombstone)

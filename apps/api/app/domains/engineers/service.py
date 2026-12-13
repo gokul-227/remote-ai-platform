@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from fastapi import UploadFile
+from fastapi import BackgroundTasks, UploadFile
 
 from app.agents.llm_client import AIProviderError, AIQuotaExceededError
 from app.agents.resume_parser import ResumeParserAgent
@@ -223,7 +223,9 @@ class EngineerService:
         await self.repo.db.refresh(profile)
         return profile
 
-    async def upload_resume(self, user_id: uuid.UUID, file: UploadFile) -> tuple[str, str]:
+    async def upload_resume(
+        self, user_id: uuid.UUID, file: UploadFile, *, background: BackgroundTasks | None = None
+    ) -> tuple[str, str]:
         """Store the resume privately, then try to AI-parse it.
 
         Returns (resume_url, ai_parse_status) where the status is "parsed",
@@ -266,8 +268,9 @@ class EngineerService:
         previous = profile.resume_url
         profile.resume_url = filename
         await self.repo.db.flush()
-        if previous and _resume_object_key(previous) != filename:
-            await self.storage.delete_file(settings.MINIO_BUCKET_RESUMES, _resume_object_key(previous))
+        # The request commits before sending the response. A failed commit discards its tasks.
+        if background is not None and previous and _resume_object_key(previous) != filename:
+            background.add_task(self.storage.delete_file, settings.MINIO_BUCKET_RESUMES, _resume_object_key(previous))
         # Deliberately don't log the object key (nor any resume_url derived
         # from it): the key embeds an unguessable secret token (see
         # build_private_resume_object_name) that is the only thing standing
