@@ -180,3 +180,44 @@ async def test_replacing_a_resume_removes_the_old_file_only_after_commit(client:
     await upload("Second resume")
     assert len(fake.objects) == 1
     assert set(fake.objects).isdisjoint(first)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["failed", "no_text"])
+async def test_resume_replacement_clears_previous_draft_only(client, monkeypatch, outcome):
+    from test_files_app import FakeStorage
+
+    from app.agents.resume_parser import ResumeParserAgent
+    from app.domains.engineers import service
+
+    class Storage(FakeStorage):
+        async def upload_file(self, bucket_name, object_name, data, content_type=""):
+            return await super().upload_file(bucket_name, object_name, data, content_type)
+
+    async def parse(self, text):
+        if text == "Original":
+            return {"headline": "Old draft", "skills": ["Go"]}
+        raise RuntimeError("unavailable")
+
+    storage = Storage()
+    monkeypatch.setattr(service, "get_storage", lambda: storage)
+    monkeypatch.setattr(ResumeParserAgent, "parse_resume_text", parse)
+    headers = await _register_and_create_profile(client, "replacement@example.com")
+
+    async def upload(text):
+        mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        result = await client.post(
+            "/api/v1/engineers/me/resume",
+            files={"file": ("profile.docx", _build_docx_bytes(text), mime)},
+            headers=headers,
+        )
+        assert result.status_code == 200
+        return result.json()["ai_parse_status"]
+
+    assert await upload("Original") == "parsed"
+    assert await upload("" if outcome == "no_text" else "Replacement") == outcome
+    profile = (await client.get("/api/v1/engineers/me", headers=headers)).json()
+    assert profile["parsed_resume_data"] is None
+    assert profile["headline"] == "Junior Engineer"
+    assert "Python" in profile["skills"]
+    assert len(storage.objects) == 1
