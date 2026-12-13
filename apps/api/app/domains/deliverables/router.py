@@ -27,6 +27,7 @@ from app.domains.deliverables.github import check_commit
 from app.domains.deliverables.models import Deliverable
 from app.domains.deliverables.schemas import (
     CodeDeliverableCreate,
+    DeliverablePreviewOut,
     DeliverableResponse,
     DeliverableReview,
     DemoDeliverableCreate,
@@ -246,7 +247,7 @@ PREVIEW_MAX_BYTES = 512 * 1024
 PREVIEW_MAX_ROWS = 200
 
 
-@router.get("/{deliverable_id}/preview")
+@router.get("/{deliverable_id}/preview", response_model=DeliverablePreviewOut)
 async def preview_document(
     contract_id: uuid.UUID,
     deliverable_id: uuid.UUID,

@@ -25,7 +25,7 @@ from app.domains.auth.export import build_export, export_generated_at
 from app.domains.auth.models import User, UserRole
 from app.domains.auth.repository import UserRepository
 from app.domains.auth.retention import records_to_keep
-from app.domains.auth.schemas import UserResponse, UserUpdate
+from app.domains.auth.schemas import AIUsageOut, MessageOut, UserResponse, UserUpdate
 from app.domains.engineers.images import check_own_image, photo_url, redirect_to
 from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.schemas import ImageChoice
@@ -35,7 +35,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = get_logger("auth.router")
 
 
-@router.post("/logout-all")
+@router.post("/logout-all", response_model=MessageOut)
 async def logout_all_sessions(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -59,7 +59,7 @@ async def logout_all_sessions(
     return {"message": "All active sessions have been successfully revoked."}
 
 
-@router.get("/me/ai-usage")
+@router.get("/me/ai-usage", response_model=AIUsageOut)
 async def my_ai_usage(current_user: User = Depends(get_current_user)) -> dict[str, Any]:
     """AI calls used this week and the weekly allowance (null = unlimited), AI
     credit pack tokens left, and this month's tokens for reference."""

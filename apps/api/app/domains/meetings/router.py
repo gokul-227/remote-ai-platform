@@ -31,7 +31,7 @@ from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.contracts.lifecycle import party_of
 from app.domains.contracts.models import Contract
-from app.domains.files.router import DownloadLink
+from app.domains.files.schemas import DownloadLink
 from app.domains.meetings.models import CallSignal, Meeting, MeetingParticipant, MeetingRecording
 from app.domains.meetings.schemas import (
     MAX_PARTICIPANTS,

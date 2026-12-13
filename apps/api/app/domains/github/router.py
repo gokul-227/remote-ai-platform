@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +27,34 @@ from app.domains.github.crypto import decrypt, encrypt
 from app.domains.github.models import GithubConnection, GithubOAuthState
 
 router = APIRouter(prefix="/github", tags=["GitHub"])
+
+
+class GitHubStatusOut(BaseModel):
+    configured: bool
+    connected: bool
+    login: str | None = None
+    private_access: bool
+
+
+class AuthorizeUrlOut(BaseModel):
+    authorize_url: str
+
+
+class ConnectedOut(BaseModel):
+    connected: bool
+
+
+class RepoOut(BaseModel):
+    full_name: str
+    html_url: str
+    private: bool
+    default_branch: str | None = None
+
+
+class CommitOut(BaseModel):
+    sha: str
+    message: str
+    date: str
 
 AUTHORIZE = "https://github.com/login/oauth/authorize"
 TOKEN = "https://github.com/login/oauth/access_token"
@@ -58,7 +87,7 @@ async def _gh(method: str, url: str, token: str | None = None, **kw: Any) -> htt
         return await client.request(method, url, headers=headers, **kw)
 
 
-@router.get("/status")
+@router.get("/status", response_model=GitHubStatusOut)
 async def github_status(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     conn = await db.scalar(select(GithubConnection).where(GithubConnection.user_id == current_user.id))
     return {
@@ -69,7 +98,7 @@ async def github_status(current_user: User = Depends(get_current_user), db: Asyn
     }
 
 
-@router.post("/connect")
+@router.post("/connect", response_model=AuthorizeUrlOut)
 async def github_connect(
     request: Request,
     access: Literal["public", "private"] = "public",
@@ -142,7 +171,7 @@ async def user_token(db: AsyncSession, user_id: uuid.UUID) -> str | None:
     return decrypt(conn.token_encrypted) if conn else None
 
 
-@router.delete("/connection")
+@router.delete("/connection", response_model=ConnectedOut)
 async def github_disconnect(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict[str, bool]:
     conn = await db.scalar(select(GithubConnection).where(GithubConnection.user_id == current_user.id))
     if conn is not None:
@@ -163,7 +192,7 @@ async def github_disconnect(current_user: User = Depends(get_current_user), db: 
     return {"connected": False}
 
 
-@router.get("/repos")
+@router.get("/repos", response_model=list[RepoOut])
 async def my_repos(
     page: int = Query(1, ge=1, le=20),
     current_user: User = Depends(get_current_user),
@@ -181,7 +210,7 @@ async def my_repos(
     ]
 
 
-@router.get("/repos/{owner}/{repo}/commits")
+@router.get("/repos/{owner}/{repo}/commits", response_model=list[CommitOut])
 async def repo_commits(
     owner: str, repo: str, branch: str | None = Query(None, max_length=255),
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),

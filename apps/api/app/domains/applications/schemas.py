@@ -78,3 +78,9 @@ class ApplicationAllowanceOut(BaseModel):
     unlimited: bool
     remaining: int | None = None
     upgrade_url: str
+
+
+class AttachmentLinkOut(BaseModel):
+    url: str
+    name: str
+    expires_in: int
