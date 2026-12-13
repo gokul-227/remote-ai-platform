@@ -15,7 +15,8 @@
 
 - **Export:** Settings → Privacy → Download my data. The export is an explicit list (`auth/export.py`); a test
   fails when a user-linked table is not classified.
-- **Deletion:** self-service deletes app data, writes provider-separated tombstones (`deleted_identities`)
+- **Deletion:** self-service deletes app data and the member's stored files (resume, Files uploads with
+  every version, profile photo and cover, post images, message attachments), writes provider-separated tombstones (`deleted_identities`)
   so the account is not silently re-created, and erases the identity-provider user; failed erasures are
   retried by a task. Deletion is refused while signed contracts or payment records exist
   (`auth/retention.py`); support then suspends and removes profile content by hand.

@@ -449,3 +449,28 @@ async def test_review_binds_to_version_and_assigned_reviewer(
     assert (await client.post(stale_path, headers=reviewer, json=decision)).status_code == 409
     history = (await client.get(path + "/reviews", headers=owner)).json()
     assert any(r.get("decision") == "approved" and r["version"] == 1 for r in history)
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_removes_its_stored_files(client: AsyncClient, storage: FakeStorage):
+    """D-23: the database rows cascade with the user; the stored objects (every version) must go too."""
+    leaver = await _signup(client, "files-leaver@example.com")
+    stayer = await _signup(client, "files-stayer@example.com")
+    folder = (await client.post("/api/v1/files/folders", json={"name": "Mine"}, headers=leaver)).json()["id"]
+    nested = await client.post(
+        "/api/v1/files/upload", files=_file("a.txt", b"v1", "text/plain"), data={"parent_id": folder}, headers=leaver
+    )
+    assert nested.status_code == 201, nested.text
+    again = await client.post(
+        f"/api/v1/files/{nested.json()['id']}/content", files=_file("a.txt", b"v2", "text/plain"), headers=leaver
+    )
+    assert again.status_code in (200, 201), again.text
+    top = await client.post("/api/v1/files/upload", files=_file("b.txt", b"top", "text/plain"), headers=leaver)
+    assert top.status_code == 201, top.text
+    kept = await client.post("/api/v1/files/upload", files=_file("c.txt", b"theirs", "text/plain"), headers=stayer)
+    assert kept.status_code == 201, kept.text
+    assert len(storage.objects) == 4
+
+    gone = await client.request("DELETE", "/api/v1/auth/me", headers=leaver, json={"confirm": "DELETE"})
+    assert gone.status_code in (200, 204), gone.text
+    assert list(storage.objects.values()) == [b"theirs"]

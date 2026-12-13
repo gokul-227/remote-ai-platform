@@ -1,7 +1,9 @@
 """Account erasure shared by self-service deletion and admin deletion (DATA-01, DATA-04).
 
 Order matters:
-1. Resume file removed from object storage.
+1. Resume file and every stored file the member owns (Files, profile photo and cover,
+   post images, message attachments) removed from object storage; the database rows
+   would cascade away with the user, leaving the objects behind.
 2. Tombstone written and the user row deleted in one commit. From here on
    every token for the subject is refused (auth/service.py), including tokens
    minted later by refreshing an old session.
@@ -31,6 +33,32 @@ logger = get_logger("auth.erasure")
 ERASERS = {"supabase": supabase_admin, "workos": workos_client}
 
 
+async def purge_owned_files(db: AsyncSession, user: User) -> int:
+    """Remove the member's file nodes and their stored objects (every version). Returns objects removed.
+
+    Starts from the member's top-level nodes (no parent, or a parent someone else owns), so each
+    tree is purged once; children inside them go too, exactly as the database cascade would.
+    """
+    from sqlalchemy.orm import aliased
+
+    from app.domains.files.models import FileNode
+    from app.domains.files.router import purge_node
+
+    parent = aliased(FileNode)
+    roots = (
+        await db.scalars(
+            select(FileNode)
+            .outerjoin(parent, parent.id == FileNode.parent_id)
+            .where(FileNode.owner_id == user.id)
+            .where((FileNode.parent_id.is_(None)) | (parent.owner_id != user.id))
+        )
+    ).all()
+    removed = 0
+    for root in roots:
+        removed += await purge_node(db, root)
+    return removed
+
+
 async def erase_account(db: AsyncSession, user: User) -> None:
     """Delete the account and its data, then the identity-provider user.
 
@@ -46,6 +74,7 @@ async def erase_account(db: AsyncSession, user: User) -> None:
         await get_storage().delete_file(
             settings.MINIO_BUCKET_RESUMES, _resume_object_key(profile.resume_url)
         )
+    await purge_owned_files(db, user)
 
     user_id = str(user.id)
     # Every identity that can sign in to this account: the Supabase subject and
