@@ -27,19 +27,27 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
 already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
 
-**Branches.** `transformation/end-to-end` = what is on `prod` (`132e442`, deployed 2026-12-13).
+**Branches.** `transformation/end-to-end` = what is on `prod` (`88c5df5`, deployed 2026-12-13).
 `transformation/next` (worktree `../rap-next`) = work after that: five-plan billing (D-20, migration
 098), team activity log (D-21), "Payment records" (D-22). It needs the release gate (with `E2E=1`) and a
 deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
 
 **Next steps, in order** (keep this list current after every batch):
-1. Release gate + deploy `transformation/next` (A-13 since 132e442).
-2. A-05 second pass done for Home/Feed/Notifications/Messages/Account (2026-12-13). Remaining pages in
-   the ledger `docs/product-audit/PAGE_REDESIGN_PROGRESS.md` are refined as they are touched.
-3. A-15: explicit response schemas for the remaining untyped endpoints (applications and network done).
-4. Continue MASTER_ROADMAP.md from "Then: Phases 3–6" (A-07 resume parsing on the worker,
-   object-level access review, A-10 AI evaluation, backup drill).
-5. Owner at go-live: create the 6 new Stripe Prices listed in `docs/operations/billing.md`.
+1. Privacy fix (D-23): `erase_account` also purges the member's stored files (draft applied on
+   `transformation/next`); gate + deploy; then a dry run listing orphaned objects of earlier deleted
+   accounts (count and size only) for the owner to approve before anything is deleted.
+2. Hiring paywall (D-24…D-26) behind a switch that turns on with billing; owner/admin/recruiter seats.
+3. Billing go-live (D-27), one release with the paywall: owner connects Chrome (remote debugging on,
+   session restarted) so Claude can read the Stripe settings (public details, Customer Portal,
+   customer emails); VAT not decided, so `STRIPE_TAX_ENABLED=false`; `stripe_sync --dry-run` shown to
+   the owner before the real run (creates 6 live prices); then `BILLING_ENABLED=true`, `billing_smoke`,
+   owner's real-card test on Plus, refund.
+4. Screenshots of Home, Feed, Notifications, Messages, Settings, Jobs, Pricing (phone/desktop,
+   light/dark, test stack only) sent to the owner.
+5. A-15 remaining untyped endpoints (mostly projects); A-07 resume parsing on the worker; A-10 AI
+   evaluation; backup restore drill; Phases 10–11 docs.
+6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
+   Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`.
 
 
 1. Read this file, MASTER_AUDIT.md and DECISIONS.md. Do not redo Phase 0 inventories; re-run
