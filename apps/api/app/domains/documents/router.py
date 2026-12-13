@@ -262,6 +262,78 @@ class LinkIn(BaseModel):
     expires_at: datetime | None = None
 
 
+class LinkOut(BaseModel):
+    id: str
+    role: str
+    audience: str
+    company_id: str | None = None
+    expires_at: str | None = None
+    revoked_at: str | None = None
+    active: bool
+    created_at: str | None = None
+
+
+class LinkCreatedOut(LinkOut):
+    token: str  # shown once; only its hash is stored
+
+
+class LinkResolvedOut(BaseModel):
+    document_id: str
+    kind: str
+    title: str
+    my_role: str
+
+
+class VersionOut(BaseModel):
+    version: int
+    title: str
+    author: str | None = None
+    created_at: datetime
+
+
+class ShareOut(BaseModel):
+    user_id: str
+    full_name: str | None = None
+    role: str
+
+
+class ShareChangeOut(BaseModel):
+    user_id: str
+    role: str | None = None
+
+
+class CommentOut(BaseModel):
+    id: str
+    author_id: str | None = None
+    author: str | None = None
+    anchor: str | None = None
+    body: str
+    resolved: bool
+    created_at: datetime
+
+
+class IdOut(BaseModel):
+    id: str
+
+
+class CommentResolvedOut(BaseModel):
+    id: str
+    resolved: bool
+
+
+class PresenceMemberOut(BaseModel):
+    user_id: str
+    name: str | None = None
+    cursor: dict[str, Any] | None = None
+    is_me: bool
+
+
+class PresenceOut(BaseModel):
+    members: list[PresenceMemberOut]
+    expires_after_seconds: int
+    version: int
+
+
 class LinkResolveIn(BaseModel):
     token: str = Field(min_length=16, max_length=128)
 
@@ -278,7 +350,7 @@ def _link_out(link: DocumentShareLink) -> dict[str, Any]:
     }
 
 
-@router.post("/links/resolve")
+@router.post("/links/resolve", response_model=LinkResolvedOut)
 async def resolve_link(
     payload: LinkResolveIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -330,7 +402,7 @@ async def delete_document(doc_id: uuid.UUID, current_user: User = Depends(get_cu
     doc.is_deleted = True
 
 
-@router.get("/{doc_id}/versions")
+@router.get("/{doc_id}/versions", response_model=list[VersionOut])
 async def list_versions(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
     doc, _ = await _doc(db, doc_id, current_user)
     rows = await db.execute(
@@ -360,7 +432,7 @@ async def restore_version(
     return _out(doc, role)
 
 
-@router.get("/{doc_id}/shares")
+@router.get("/{doc_id}/shares", response_model=list[ShareOut])
 async def list_shares(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
     doc, _ = await _doc(db, doc_id, current_user)
     rows = await db.execute(
@@ -369,7 +441,7 @@ async def list_shares(doc_id: uuid.UUID, current_user: User = Depends(get_curren
     return [{"user_id": str(s.user_id), "full_name": n, "role": s.role} for s, n in rows.all()]
 
 
-@router.post("/{doc_id}/shares")
+@router.post("/{doc_id}/shares", response_model=ShareChangeOut)
 async def share_document(
     doc_id: uuid.UUID, payload: ShareIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -387,7 +459,7 @@ async def share_document(
     return {"user_id": str(payload.user_id), "role": payload.role}
 
 
-@router.delete("/{doc_id}/shares/{user_id}")
+@router.delete("/{doc_id}/shares/{user_id}", response_model=ShareChangeOut)
 async def unshare_document(
     doc_id: uuid.UUID, user_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -398,7 +470,7 @@ async def unshare_document(
     return {"user_id": str(user_id), "role": None}
 
 
-@router.get("/{doc_id}/links")
+@router.get("/{doc_id}/links", response_model=list[LinkOut])
 async def list_links(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
     doc, _ = await _doc(db, doc_id, current_user, "OWNER")
     rows = await db.execute(
@@ -407,7 +479,7 @@ async def list_links(doc_id: uuid.UUID, current_user: User = Depends(get_current
     return [_link_out(link) for link in rows.scalars()]
 
 
-@router.post("/{doc_id}/links", status_code=status.HTTP_201_CREATED)
+@router.post("/{doc_id}/links", status_code=status.HTTP_201_CREATED, response_model=LinkCreatedOut)
 async def create_link(
     doc_id: uuid.UUID, payload: LinkIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -433,7 +505,7 @@ async def create_link(
     return {**_link_out(link), "token": token}
 
 
-@router.delete("/{doc_id}/links/{link_id}")
+@router.delete("/{doc_id}/links/{link_id}", response_model=LinkOut)
 async def revoke_link(
     doc_id: uuid.UUID, link_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -447,7 +519,7 @@ async def revoke_link(
     return _link_out(link)
 
 
-@router.get("/{doc_id}/comments")
+@router.get("/{doc_id}/comments", response_model=list[CommentOut])
 async def list_comments(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
     doc, _ = await _doc(db, doc_id, current_user)
     rows = await db.execute(
@@ -461,7 +533,7 @@ async def list_comments(doc_id: uuid.UUID, current_user: User = Depends(get_curr
     ]
 
 
-@router.post("/{doc_id}/comments", status_code=status.HTTP_201_CREATED)
+@router.post("/{doc_id}/comments", status_code=status.HTTP_201_CREATED, response_model=IdOut)
 async def add_comment(
     doc_id: uuid.UUID, payload: CommentIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -474,7 +546,7 @@ async def add_comment(
     return {"id": str(c.id)}
 
 
-@router.post("/{doc_id}/comments/{comment_id}/resolve")
+@router.post("/{doc_id}/comments/{comment_id}/resolve", response_model=CommentResolvedOut)
 async def resolve_comment(
     doc_id: uuid.UUID, comment_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -584,7 +656,7 @@ class PresenceIn(BaseModel):
 PRESENCE_SECONDS = 45
 
 
-@router.post("/{doc_id}/presence")
+@router.post("/{doc_id}/presence", response_model=PresenceOut)
 async def heartbeat_presence(
     doc_id: uuid.UUID,
     payload: PresenceIn | None = None,

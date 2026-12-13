@@ -11847,9 +11847,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Resolve Link Api V1 Documents Links Resolve Post
+                $ref: '#/components/schemas/LinkResolvedOut'
         '422':
           description: Validation Error
           content:
@@ -12003,8 +12001,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/app__domains__documents__router__VersionOut'
                 title: Response List Versions Api V1 Documents  Doc Id  Versions Get
         '422':
           description: Validation Error
@@ -12098,8 +12095,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/app__domains__documents__router__ShareOut'
                 title: Response List Shares Api V1 Documents  Doc Id  Shares Get
         '422':
           description: Validation Error
@@ -12143,9 +12139,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Share Document Api V1 Documents  Doc Id  Shares Post
+                $ref: '#/components/schemas/ShareChangeOut'
         '422':
           description: Validation Error
           content:
@@ -12190,9 +12184,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Unshare Document Api V1 Documents  Doc Id  Shares  User Id  Delete
+                $ref: '#/components/schemas/ShareChangeOut'
         '422':
           description: Validation Error
           content:
@@ -12232,8 +12224,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/LinkOut'
                 title: Response List Links Api V1 Documents  Doc Id  Links Get
         '422':
           description: Validation Error
@@ -12278,9 +12269,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Create Link Api V1 Documents  Doc Id  Links Post
+                $ref: '#/components/schemas/LinkCreatedOut'
         '422':
           description: Validation Error
           content:
@@ -12325,9 +12314,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Revoke Link Api V1 Documents  Doc Id  Links  Link Id  Delete
+                $ref: '#/components/schemas/LinkOut'
         '422':
           description: Validation Error
           content:
@@ -12367,8 +12354,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/CommentOut'
                 title: Response List Comments Api V1 Documents  Doc Id  Comments Get
         '422':
           description: Validation Error
@@ -12412,9 +12398,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Add Comment Api V1 Documents  Doc Id  Comments Post
+                $ref: '#/components/schemas/IdOut'
         '422':
           description: Validation Error
           content:
@@ -12459,9 +12443,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Resolve Comment Api V1 Documents  Doc Id  Comments  Comment Id  Resolve Post
+                $ref: '#/components/schemas/CommentResolvedOut'
         '422':
           description: Validation Error
           content:
@@ -12606,9 +12588,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Heartbeat Presence Api V1 Documents  Doc Id  Presence Post
+                $ref: '#/components/schemas/PresenceOut'
         '422':
           description: Validation Error
           content:
@@ -13049,7 +13029,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/VersionOut'
+                  $ref: '#/components/schemas/app__domains__files__router__VersionOut'
                 title: Response Versions Api V1 Files  Node Id  Versions Get
         '422':
           description: Validation Error
@@ -13254,7 +13234,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ShareOut'
+                  $ref: '#/components/schemas/app__domains__files__router__ShareOut'
                 title: Response List Shares Api V1 Files  Node Id  Shares Get
         '422':
           description: Validation Error
@@ -13289,7 +13269,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ShareOut'
+                $ref: '#/components/schemas/app__domains__files__router__ShareOut'
         '422':
           description: Validation Error
           content:
@@ -19163,6 +19143,56 @@ components:
       required:
       - body
       title: CommentIn
+    CommentOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        author_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Id
+        author:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author
+        anchor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Anchor
+        body:
+          type: string
+          title: Body
+        resolved:
+          type: boolean
+          title: Resolved
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - body
+      - resolved
+      - created_at
+      title: CommentOut
+    CommentResolvedOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        resolved:
+          type: boolean
+          title: Resolved
+      type: object
+      required:
+      - id
+      - resolved
+      title: CommentResolvedOut
     CommentResponse:
       properties:
         id:
@@ -22748,6 +22778,15 @@ components:
       - title
       - visited_at
       title: HistoryOut
+    IdOut:
+      properties:
+        id:
+          type: string
+          title: Id
+      type: object
+      required:
+      - id
+      title: IdOut
     ImageChoice:
       properties:
         file_id:
@@ -24175,6 +24214,51 @@ components:
       - expires_at
       - command
       title: LinkCodeOut
+    LinkCreatedOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          title: Role
+        audience:
+          type: string
+          title: Audience
+        company_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Id
+        expires_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Expires At
+        revoked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revoked At
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Created At
+        token:
+          type: string
+          title: Token
+      type: object
+      required:
+      - id
+      - role
+      - audience
+      - active
+      - token
+      title: LinkCreatedOut
     LinkIn:
       properties:
         role:
@@ -24207,6 +24291,47 @@ components:
       required:
       - role
       title: LinkIn
+    LinkOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          title: Role
+        audience:
+          type: string
+          title: Audience
+        company_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Id
+        expires_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Expires At
+        revoked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revoked At
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - role
+      - audience
+      - active
+      title: LinkOut
     LinkResolveIn:
       properties:
         token:
@@ -24218,6 +24343,27 @@ components:
       required:
       - token
       title: LinkResolveIn
+    LinkResolvedOut:
+      properties:
+        document_id:
+          type: string
+          title: Document Id
+        kind:
+          type: string
+          title: Kind
+        title:
+          type: string
+          title: Title
+        my_role:
+          type: string
+          title: My Role
+      type: object
+      required:
+      - document_id
+      - kind
+      - title
+      - my_role
+      title: LinkResolvedOut
     LogoutIn:
       properties:
         everywhere:
@@ -25951,6 +26097,49 @@ components:
           - type: 'null'
       type: object
       title: PresenceIn
+    PresenceMemberOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        cursor:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Cursor
+        is_me:
+          type: boolean
+          title: Is Me
+      type: object
+      required:
+      - user_id
+      - is_me
+      title: PresenceMemberOut
+    PresenceOut:
+      properties:
+        members:
+          items:
+            $ref: '#/components/schemas/PresenceMemberOut'
+          type: array
+          title: Members
+        expires_after_seconds:
+          type: integer
+          title: Expires After Seconds
+        version:
+          type: integer
+          title: Version
+      type: object
+      required:
+      - members
+      - expires_after_seconds
+      - version
+      title: PresenceOut
     ProjectActivityOut:
       properties:
         id:
@@ -27393,49 +27582,20 @@ components:
       - secret
       - otpauth_uri
       title: SetupOut
-    ShareOut:
+    ShareChangeOut:
       properties:
-        id:
+        user_id:
           type: string
-          format: uuid
-          title: Id
-        principal_type:
-          type: string
-          title: Principal Type
-        principal_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Principal Id
+          title: User Id
         role:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Role
-        token:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Token
-        expires_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Expires At
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
       type: object
       required:
-      - id
-      - principal_type
-      - principal_id
-      - role
-      - token
-      - expires_at
-      - created_at
-      title: ShareOut
+      - user_id
+      title: ShareChangeOut
     SignalIn:
       properties:
         kind:
@@ -29238,35 +29398,6 @@ components:
       required:
       - expected_version
       title: VersionInput
-    VersionOut:
-      properties:
-        version:
-          type: integer
-          title: Version
-        size:
-          type: integer
-          title: Size
-        mime:
-          type: string
-          title: Mime
-        created_by:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Created By
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
-      required:
-      - version
-      - size
-      - mime
-      - created_by
-      - created_at
-      title: VersionOut
     ViewIn:
       properties:
         kind:
@@ -29755,6 +29886,47 @@ components:
       - user_id
       - role
       title: ShareIn
+    app__domains__documents__router__ShareOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        role:
+          type: string
+          title: Role
+      type: object
+      required:
+      - user_id
+      - role
+      title: ShareOut
+    app__domains__documents__router__VersionOut:
+      properties:
+        version:
+          type: integer
+          title: Version
+        title:
+          type: string
+          title: Title
+        author:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - version
+      - title
+      - created_at
+      title: VersionOut
     app__domains__files__router__DownloadLink:
       properties:
         url:
@@ -29801,6 +29973,78 @@ components:
       required:
       - principal_type
       title: ShareIn
+    app__domains__files__router__ShareOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        principal_type:
+          type: string
+          title: Principal Type
+        principal_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Principal Id
+        role:
+          type: string
+          title: Role
+        token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Expires At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - principal_type
+      - principal_id
+      - role
+      - token
+      - expires_at
+      - created_at
+      title: ShareOut
+    app__domains__files__router__VersionOut:
+      properties:
+        version:
+          type: integer
+          title: Version
+        size:
+          type: integer
+          title: Size
+        mime:
+          type: string
+          title: Mime
+        created_by:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Created By
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - version
+      - size
+      - mime
+      - created_by
+      - created_at
+      title: VersionOut
     app__domains__network__contacts__AuthorizeIn:
       properties:
         redirect_uri:
