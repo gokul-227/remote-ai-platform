@@ -30,7 +30,8 @@ export async function waitForResumeParse(
   let profile: OwnProfile | null = null;
   for (let waited = 0; ; waited += intervalMs) {
     profile = (await api.get<OwnProfile>("/engineers/me")).data;
-    const status = profile?.resume_parse_status ?? "parsed";
+    // An older server may omit the status after another server accepted the upload.
+    const status = profile?.resume_parse_status ?? "processing";
     if (status !== "processing" || waited >= timeoutMs) return { status, profile };
     await sleep(intervalMs);
   }

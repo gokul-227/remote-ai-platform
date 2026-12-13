@@ -28,9 +28,21 @@ describe("waitForResumeParse (A-07)", () => {
     expect(mocks.get).toHaveBeenCalledTimes(4);
   });
 
-  it("treats a profile without a status (older server) as done", async () => {
-    mocks.get.mockResolvedValueOnce(profile(null));
-    expect((await waitForResumeParse({ sleep: noSleep })).status).toBe("parsed");
+  it("keeps polling across omitted and null statuses until an explicit result", async () => {
+    mocks.get
+      .mockResolvedValueOnce({ data: { id: "p1" } })
+      .mockResolvedValueOnce(profile(null))
+      .mockResolvedValueOnce(profile("failed"));
+    const result = await waitForResumeParse({ sleep: noSleep });
+    expect(result).toEqual({ status: "failed", profile: profile("failed").data });
+    expect(mocks.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the latest profile as processing if status stays missing", async () => {
+    mocks.get.mockResolvedValueOnce(profile(null)).mockResolvedValue({ data: { id: "p1" } });
+    const result = await waitForResumeParse({ intervalMs: 1000, timeoutMs: 1000, sleep: noSleep });
+    expect(result).toEqual({ status: "processing", profile: { id: "p1" } });
+    expect(mocks.get).toHaveBeenCalledTimes(2);
   });
 
   it("has a message for every status and a fallback for unknown ones", () => {

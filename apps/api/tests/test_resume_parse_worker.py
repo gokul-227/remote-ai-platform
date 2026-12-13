@@ -173,6 +173,35 @@ async def test_a_run_that_never_finished_is_reported_as_failed(client, storage, 
         profile.resume_parse_started_at = datetime.now(UTC) - timedelta(minutes=settings.RESUME_PARSE_STALE_MINUTES + 1)
         await db.commit()
     assert (await client.get("/api/v1/engineers/me", headers=headers)).json()["resume_parse_status"] == "failed"
+    token = await _token(user_id)
+    async with TestingSessionLocal() as db:
+        assert await parse_resume_job(db, user_id, token) == "failed"
+    assert parser == []
+    assert await _token(user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_expiry_during_parse_discards_result(client, storage, monkeypatch):
+    from app.agents.resume_parser import ResumeParserAgent
+
+    headers, user_id = await _member(client)
+    await _upload(client, headers, "Late CV")
+    token = await _token(user_id)
+
+    async def late_parse(self, text: str) -> dict:
+        monkeypatch.setattr(settings, "RESUME_PARSE_STALE_MINUTES", 0)
+        return {"headline": "Too late", "skills": ["Go"]}
+
+    monkeypatch.setattr(ResumeParserAgent, "parse_resume_text", late_parse)
+    async with TestingSessionLocal() as db:
+        assert await parse_resume_job(db, user_id, token) == "failed"
+    async with TestingSessionLocal() as db:
+        profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user_id))
+        assert profile.resume_parse_status == "failed"
+        assert profile.resume_parse_token is None
+        assert profile.parsed_resume_data is None
+        assert profile.headline != "Too late"
+        assert profile.skills == ["Python"]
 
 
 @pytest.mark.asyncio
