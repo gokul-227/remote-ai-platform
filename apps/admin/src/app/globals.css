@@ -1359,20 +1359,8 @@ dl.facts dd {
   }
 }
 
-/* refine: admin-public. Enterprise pass: one brand blue for every module (no rainbow accents),
-   8px button radius per the spec, and a legible sign-in card in dark mode. */
-:root,
-:root[data-theme="dark"] {
-  --accent-indigo: var(--accent-blue);
-  --accent-red: var(--accent-blue);
-  --accent-teal: var(--accent-blue);
-  --accent-violet: var(--accent-blue);
-  --accent-green: var(--accent-blue);
-  --accent-orange: var(--accent-blue);
-  --accent-pink: var(--accent-blue);
-  --accent-slate: var(--accent-blue);
-  --accent-amber: var(--accent-blue);
-}
+/* refine: admin-public. 8px button radius per the spec, and a legible sign-in card in dark mode.
+   (The single-blue module accents were dropped in v6, D-35: each module keeps its colour.) */
 .btn {
   border-radius: 8px;
 }

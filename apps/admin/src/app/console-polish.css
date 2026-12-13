@@ -268,7 +268,12 @@ th.num {
   color: var(--rap-on-primary);
   background:
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 60%, white) 0%, transparent 55%),
-    linear-gradient(120deg, color-mix(in srgb, var(--accent) 60%, black), color-mix(in srgb, var(--accent) 85%, black) 60%, var(--accent));
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--accent) 60%, black),
+      color-mix(in srgb, var(--accent) 85%, black) 60%,
+      var(--accent)
+    );
   box-shadow: var(--rap-shadow-2);
 }
 .page-head::after {
@@ -333,4 +338,134 @@ th.num {
 }
 .kpi-grid > .kpi:nth-child(4n + 4) {
   --accent: var(--accent-teal);
+}
+
+/* v6 (D-35): Facebook-style console — filled colour menu tiles, photo banners, avatars. */
+.nav-icon {
+  border-radius: 50%;
+  color: var(--rap-on-primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 75%, white),
+    color-mix(in srgb, var(--accent) 90%, black)
+  );
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, black 12%, transparent);
+}
+.nav-section.current > .nav-head .nav-icon {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 75%, white),
+    color-mix(in srgb, var(--accent) 90%, black)
+  );
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.page-head {
+  --head-img: url("/images/stock/office.webp");
+  min-height: 140px;
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--accent) 55%, black) 0%,
+      color-mix(in srgb, var(--accent) 80%, transparent) 55%,
+      color-mix(in srgb, var(--accent) 30%, transparent) 100%
+    ),
+    var(--head-img) right center / cover;
+}
+:root[data-theme="dark"] .page-head {
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--accent) 30%, black) 0%,
+      color-mix(in srgb, var(--accent) 40%, black) 55%,
+      color-mix(in srgb, black 35%, transparent) 100%
+    ),
+    var(--head-img) right center / cover;
+}
+.page-head::after {
+  display: none;
+}
+.accent-indigo .page-head,
+.page-head.accent-indigo {
+  --head-img: url("/images/stock/team.webp");
+}
+.accent-red .page-head,
+.page-head.accent-red {
+  --head-img: url("/images/stock/huddle.webp");
+}
+.accent-teal .page-head,
+.page-head.accent-teal {
+  --head-img: url("/images/stock/boardroom.webp");
+}
+.accent-violet .page-head,
+.page-head.accent-violet {
+  --head-img: url("/images/stock/planning.webp");
+}
+.accent-green .page-head,
+.page-head.accent-green {
+  --head-img: url("/images/stock/city.webp");
+}
+.accent-orange .page-head,
+.page-head.accent-orange {
+  --head-img: url("/images/stock/coffee.webp");
+}
+.accent-pink .page-head,
+.page-head.accent-pink {
+  --head-img: url("/images/stock/laptops.webp");
+}
+.accent-slate .page-head,
+.page-head.accent-slate {
+  --head-img: url("/images/stock/desk.webp");
+}
+.accent-amber .page-head,
+.page-head.accent-amber {
+  --head-img: url("/images/stock/mountains.webp");
+}
+.kpi::after {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent, var(--brand)) 22%, transparent),
+    transparent 70%
+  );
+}
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.person-avatar {
+  --tile: var(--accent-blue);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--rap-on-primary);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tile) 70%, white), var(--tile));
+}
+.person-avatar[data-tone="1"] {
+  --tile: var(--accent-green);
+}
+.person-avatar[data-tone="2"] {
+  --tile: var(--accent-violet);
+}
+.person-avatar[data-tone="3"] {
+  --tile: var(--accent-orange);
+}
+.person-avatar[data-tone="4"] {
+  --tile: var(--accent-teal);
+}
+.person-avatar[data-tone="5"] {
+  --tile: var(--accent-pink);
+}
+.queue .nav-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--rap-on-primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 75%, white),
+    color-mix(in srgb, var(--accent) 90%, black)
+  );
 }
