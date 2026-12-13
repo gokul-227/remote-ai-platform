@@ -23,42 +23,53 @@ const GROUPS: { title: string; audience: CatalogItem["audience"] }[] = [
   { title: "For hiring", audience: "employer" },
 ];
 
-function Item({ item, yearly, enabled }: { item: CatalogItem; yearly?: CatalogItem; enabled: boolean }) {
+function Item({
+  item,
+  yearly,
+  enabled,
+  tone,
+}: {
+  item: CatalogItem;
+  yearly?: CatalogItem;
+  enabled: boolean;
+  tone: number;
+}) {
   const available = enabled && item.is_active;
   return (
-    <li
-      className="flex flex-col rounded-xl border border-slate-200 bg-surface p-4 shadow-card transition-shadow hover:shadow-menu"
-      data-testid={`plan-${item.slug}`}
-    >
-      <h3 className="text-[15px] font-semibold">{item.name}</h3>
-      <p className="mt-1 text-[17px] font-bold">{priceLabel(item)}</p>
-      {yearly && <p className="text-sm text-slate-600">or {priceLabel(yearly)} (two months free)</p>}
-      {item.trial_days ? (
-        <p className="text-sm text-slate-600">{item.trial_days}-day free trial, once per member</p>
-      ) : null}
-      <p className="mt-2 flex-1 text-sm text-slate-700">{item.description}</p>
-      {available ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link
-            href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
-            className="inline-flex flex-1 justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
-          >
-            Monthly
-          </Link>
-          {yearly?.is_active && (
+    <li className="rap-plan" data-tone={tone} data-testid={`plan-${item.slug}`}>
+      <div className="rap-plan-top">
+        <h3>{item.name}</h3>
+        <p className="rap-plan-price">{priceLabel(item)}</p>
+      </div>
+      <div className="rap-plan-body">
+        {yearly && <p className="text-sm text-slate-600">or {priceLabel(yearly)} (two months free)</p>}
+        {item.trial_days ? (
+          <p className="text-sm text-slate-600">{item.trial_days}-day free trial, once per member</p>
+        ) : null}
+        <p className="mt-2 flex-1 text-sm text-slate-700">{item.description}</p>
+        {available ? (
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link
-              href={`/#billing?plan=${encodeURIComponent(yearly.slug)}`}
-              className="inline-flex flex-1 justify-center rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-link"
+              href={`/#billing?plan=${encodeURIComponent(item.slug)}`}
+              className="inline-flex flex-1 justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
             >
-              Yearly
+              Monthly
             </Link>
-          )}
-        </div>
-      ) : (
-        <span className="mt-3 inline-flex justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
-          {item.is_active ? "Coming soon" : "Not available yet"}
-        </span>
-      )}
+            {yearly?.is_active && (
+              <Link
+                href={`/#billing?plan=${encodeURIComponent(yearly.slug)}`}
+                className="inline-flex flex-1 justify-center rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-link"
+              >
+                Yearly
+              </Link>
+            )}
+          </div>
+        ) : (
+          <span className="mt-3 inline-flex justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
+            {item.is_active ? "Coming soon" : "Not available yet"}
+          </span>
+        )}
+      </div>
     </li>
   );
 }
@@ -73,25 +84,29 @@ function planCards(items: CatalogItem[]): { item: CatalogItem; yearly?: CatalogI
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-surface p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Pricing</h1>
-      <p className="mt-3 max-w-2xl text-slate-700">
-        Searching and viewing jobs is free, and so are your first {catalog.limits?.free_applications_weekly ?? "few"}{" "}
-        applications each week. Four plans add capacity and visibility on top of a free product you can use without
-        paying.
-      </p>
-      <p className="mt-2">
-        <Link className="text-link underline" href="/upgrade">
-          Compare Free, Plus, Freelancer, Hire and Hire Pro
-        </Link>
-      </p>
+    <article className="rap-pricing">
+      <section className="rap-pub-hero rap-price-hero">
+        <div>
+          <h1 className="text-3xl font-bold sm:text-4xl">Pricing</h1>
+          <p className="mt-3 max-w-2xl text-[17px]">
+            Searching and viewing jobs is free, and so are your first{" "}
+            {catalog.limits?.free_applications_weekly ?? "few"} applications each week. Four plans add capacity and
+            visibility on top of a free product you can use without paying.
+          </p>
+          <p className="mt-2">
+            <Link className="rap-price-compare" href="/upgrade">
+              Compare Free, Plus, Freelancer, Hire and Hire Pro
+            </Link>
+          </p>
+        </div>
+      </section>
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">
           Paid features are coming soon. Nothing can be bought or charged yet.
         </p>
       )}
 
-      <section className="mt-5 rounded-xl border-2 border-brand bg-brand-soft p-4 sm:p-5">
+      <section className="rap-price-free">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-semibold">Free</h2>
           <p className="text-2xl font-bold">€0</p>
@@ -112,23 +127,27 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
       {catalog.items.length === 0 ? (
         <p className="mt-8 text-sm text-slate-600">Prices are not available right now. Please check back later.</p>
       ) : (
-        GROUPS.map((g) => {
-          const items = planCards(catalog.items.filter((i) => i.audience === g.audience && i.mode === "subscription"));
-          if (!items.length) return null;
-          return (
-            <section key={g.title} className="mt-6">
-              <h2 className="text-[17px] font-semibold">{g.title}</h2>
-              <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {items.map(({ item, yearly }) => (
-                  <Item key={item.slug} item={item} yearly={yearly} enabled={catalog.enabled} />
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <div className="rap-plan-groups">
+          {GROUPS.map((g, gi) => {
+            const items = planCards(
+              catalog.items.filter((i) => i.audience === g.audience && i.mode === "subscription"),
+            );
+            if (!items.length) return null;
+            return (
+              <section key={g.title}>
+                <h2 className="text-[17px] font-semibold">{g.title}</h2>
+                <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+                  {items.map(({ item, yearly }, i) => (
+                    <Item key={item.slug} item={item} yearly={yearly} enabled={catalog.enabled} tone={gi * 2 + i} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
 
-      <section className="mt-8 space-y-2 text-sm text-slate-700">
+      <section className="rap-price-notes mt-8 space-y-2 text-sm text-slate-700">
         <h2 className="text-[17px] font-semibold text-slate-900">Good to know</h2>
         <p>
           {catalog.tax_calculated
