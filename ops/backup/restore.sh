@@ -12,7 +12,7 @@
 # Safety (OPS-06): the target database must have no tables in `public` and every target
 # bucket must be empty or absent; nothing is dropped or overwritten (no pg_restore --clean).
 # Exit codes: 2 target is the source, 3 version mismatch, 4 target not empty,
-#             5 confirmation missing/wrong, 6 archive checksum; non-zero on any verification diff.
+#             5 confirmation missing/wrong, 6 archive checksum, 7 verification mismatch.
 set -euo pipefail
 : "${BACKUP_FILE:?}" "${BACKUP_PASSPHRASE:?}" "${TARGET_DATABASE_URL:?}" "${S3_ENDPOINT:?}" "${S3_BUCKETS:?}"
 PYTHON="${PYTHON:-python3}"
@@ -119,20 +119,31 @@ if [ "${RESET_IDENTITIES:-0}" = "1" ]; then
 else
   cp "$work/expected-all.tsv" "$work/expected.tsv"; cp "$work/restored-counts.tsv" "$work/got.tsv"
 fi
-diff -u "$work/expected.tsv" "$work/got.tsv" && echo "row counts: ok ($(wc -l < "$work/expected.tsv" | tr -d ' ') tables)"
+if ! cmp -s "$work/expected.tsv" "$work/got.tsv"; then
+  echo "restore verification failed: row counts differ or cannot be compared" >&2
+  exit 7
+fi
+echo "row counts: ok ($(wc -l < "$work/expected.tsv" | tr -d ' ') tables)"
 
 # 5. Objects: upload with metadata, download again, compare checksums.
 uploaded="$("$PYTHON" "$HERE/objects.py" upload "$work/backup/objects")"
 mkdir -p "$work/check"; "$PYTHON" "$HERE/objects.py" download "$work/check" >/dev/null
-diff <("$PYTHON" "$HERE/objects.py" verify "$work/backup/objects") <("$PYTHON" "$HERE/objects.py" verify "$work/check") \
-  && echo "objects: ok ($uploaded re-uploaded, checksums match)"
+# Run both producers directly so a failed scan cannot masquerade as an empty list.
+"$PYTHON" "$HERE/objects.py" verify "$work/backup/objects" > "$work/expected-objects"
+"$PYTHON" "$HERE/objects.py" verify "$work/check" > "$work/restored-objects"
+if ! cmp -s "$work/expected-objects" "$work/restored-objects"; then
+  echo "restore verification failed: object checksums differ or cannot be compared" >&2
+  exit 7
+fi
+echo "objects: ok ($uploaded re-uploaded, checksums match)"
 
 # 6. Database references to objects that the backup does not contain (deleted between dump and listing).
 pg psql "$TARGET_DATABASE_URL" -At -c "SELECT resume_url FROM engineer_profiles WHERE resume_url IS NOT NULL" \
-  > "$work/refs.txt" 2>/dev/null || : > "$work/refs.txt"
+  > "$work/refs.txt"
 missing="$("$PYTHON" "$HERE/objects.py" refcheck "$work/backup/objects" "$work/refs.txt" | wc -l | tr -d ' ')"
 if [ "$missing" != "0" ]; then
-  echo "warning: $missing stored file reference(s) have no object in this backup (deleted after the dump)" >&2
+  echo "restore verification failed: $missing resume reference(s) have no matching object" >&2
+  exit 7
 else
   echo "object references: ok"
 fi
