@@ -35,9 +35,9 @@ changes need their own release gate. Active nonbilling work is on `transformatio
 
 1. Deployment and billing remain paused. D-32 closes the earlier orphan inventory.
    Do not repeat cleanup. Continue on `transformation/platform-quality`.
-2. Exercise résumé upload through a real local worker using synthetic data and mocked AI.
-   The worker must understand `engineers.parse_resume` before the API queues uploads.
-   Verify the transition from processing to a terminal state in the browser.
+2. The real local worker and Chromium verified the no-provider upload path. Add a deterministic
+   successful parse through the worker with a local fake provider, then verify the draft and
+   member edits in the browser. The worker must support `engineers.parse_resume` before uploads queue.
 3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
 4. Continue the page ledger and isolated recovery drill. Check the combined branch with a
    fresh local E2E stack and release gate. A passing gate does not override D-31.

@@ -5,7 +5,7 @@
 #
 #   python3 tests/e2e/mock-supabase/server.py &   # ISSUER=http://host.docker.internal:9999/auth/v1
 #   docker compose -p rap-e2e -f infra/docker/docker-compose.yml \
-#     -f tests/e2e/docker-compose.e2e.yml up -d --build postgres redis minio minio-init api web
+#     -f tests/e2e/docker-compose.e2e.yml up -d --build postgres redis minio minio-init api worker web
 #
 # Web: http://localhost:13000  API: http://localhost:18000
 services:
@@ -28,7 +28,13 @@ services:
       SUPABASE_URL: http://host.docker.internal:9999
       CORS_ORIGINS: http://localhost:13000,http://localhost:13001
       # No AI keys: the suite checks that AI-dependent features fail honestly.
+      REDIS_URL: redis://redis:6379/2
+      RESUME_PARSE_IN_WORKER: "true"
       AI_PROVIDER: auto
+      GEMINI_API_KEY: ""
+      CEREBRAS_API_KEY: ""
+      MISTRAL_API_KEY: ""
+      OPENROUTER_API_KEY: ""
       GROQ_API_KEY: ""
       RATE_LIMIT_MAX_REQUESTS: "1000"
       # As in production: several workers sharing the Redis job-list tier, so a job
@@ -36,8 +42,24 @@ services:
       WEB_CONCURRENCY: "2"
       JOB_CACHE_REDIS_ENABLED: "true"
       JOB_CACHE_REDIS_URL: redis://redis:6379/1
+  worker:
+    container_name: rap-e2e-worker
+    # Consume only the test broker's default queue. No imports or scheduler.
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "default", "--concurrency", "1", "--loglevel", "WARNING"]
+    environment:
+      REDIS_URL: redis://redis:6379/2
+      EMAIL_PROVIDER: console
+      AI_PROVIDER: auto
+      GROQ_API_KEY: ""
+      GEMINI_API_KEY: ""
+      CEREBRAS_API_KEY: ""
+      MISTRAL_API_KEY: ""
+      OPENROUTER_API_KEY: ""
   web:
     container_name: rap-e2e-web
+    depends_on:
+      worker:
+        condition: service_healthy
     build:
       args:
         NEXT_PUBLIC_API_URL: http://localhost:18000

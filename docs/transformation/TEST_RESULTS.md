@@ -98,4 +98,9 @@ The standalone showcase also passed. D-31 holds deployment independently of test
 - Web passed 491 tests across 95 files. TypeScript passed. ESLint reported 370 warnings
   and zero errors. API Ruff, mypy and generated document checks passed.
 - Four release recording tests and six synthetic restore verification tests passed.
-  The full combined release gate and browser journey through a worker remain open.
+  The full combined release gate remains open.
+
+- Rebuilt the isolated API, Celery worker and web app. All 11 Chromium tests in
+  `journeys.spec.ts` passed. The synthetic résumé upload returned `processing`, the worker
+  recorded `failed` without configured AI providers, and the browser confirmed upload success
+  and offered manual profile entry. Successful extraction by a live model was not tested.
