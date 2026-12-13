@@ -4,7 +4,7 @@ Live tracker for the end-to-end transformation (master prompt §15.2). Statuses:
 IN PROGRESS · BLOCKED · IMPLEMENTED · TESTING · COMPLETED. Nothing is COMPLETED without evidence
 in TEST_RESULTS.md.
 
-Production web and API verified at `7776ed9` on 2026-12-13. Current work is on `transformation/paywall`.
+Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hold under D-31.
 
 | Phase | Status | Done | Remaining / next step |
 |---|---|---|---|
@@ -25,26 +25,25 @@ Production web and API verified at `7776ed9` on 2026-12-13. Current work is on `
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
 
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
-already in DECISIONS.md (D-01…D-29), and do not redo completed phases.
+already in DECISIONS.md (D-01…D-31), and do not redo completed phases.
 
-**Release handoff.** The combined code at `8307252` includes integration `70c7655`.
-The gate in the UI checkout covers only its own revision. Check the latest remote heads
-and shared test stack before starting a new build.
+**Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
+The gate passed on `ae914a4`. The later contract journey at `5fc4316` and subsequent
+changes need their own release gate. Review work is on `transformation/hiring-rollout`.
 
 **Next steps**
 
-1. Run the full release gate with E2E on a clean combined checkout after the shared stack
-   is available. Verify the pass record matches the release SHA, back up, deploy and verify.
+1. Review checkout availability and hiring eligibility separately with the owner.
+   Verify the effective configuration before a release. Defaults alone cannot establish
+   which features are live. Check all four billing and hiring switch combinations.
 2. Run the storage inventory in dry-run mode only. Prior counts cannot identify which objects
    qualify today. Obtain explicit owner approval of the fresh report before any deletion.
    The cleanup tool now checks the review ID across both buckets before deleting.
-3. Billing go-live is deferred by the owner (D-28). Stripe state read on 2026-12-13: account active,
-   public details complete, Customer Portal never saved, payment/refund receipt emails off. Change
-   nothing in Stripe until the owner decides.
-4. Screenshots of Home, Feed, Notifications, Messages, Settings, Jobs, Pricing (phone/desktop,
-   light/dark) captured on the local test stack. Refresh after rebuilding the combined UI.
-5. A-15 remaining untyped endpoints (87 by OpenAPI on 2026-12-13, 55 in projects); A-07 resume
-   parsing on the worker; A-10 AI evaluation; backup restore drill; Phases 10–11 docs.
+3. Keep payment changes on hold. Earlier provisioning notes are historical observations.
+4. A local Chromium showcase produced 40 phone and desktop screenshots in both themes.
+   The archive passed its integrity check. Refresh it when the UI changes.
+5. Refresh the A-15 inventory before typing remaining composite responses. Review A-07
+   worker parsing, A-10 evaluation, recovery evidence and final readiness documents.
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
    Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`
    and `../rap-paywall`.
