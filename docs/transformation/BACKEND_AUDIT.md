@@ -102,7 +102,7 @@ About 122 routes declare `status_code=201` or `204`. Other creates return the de
 ## 6. Other observations
 
 - **B-09 (P2, verify in Phase 4).** Review proxy configuration and rate limiting together in an isolated environment.
-- Resume parsing is still inline with a time budget (A-07, parser-specific measurement pending).
+- Resume parsing runs on the Celery worker (A-07, 2026-12-13): token-guarded against out-of-order runs, reported failed after 10 minutes without a result; inline parsing remains as a setting.
 - OpenAPI, `/docs` and `/redoc` are disabled in production (`main.py:283-295`). Generated API docs come from `make docs-sync`.
 
 ## Remaining Phase 3 work

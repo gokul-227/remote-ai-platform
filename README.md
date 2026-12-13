@@ -47,7 +47,7 @@ from the web app's routes, the API's routers and the user roles:
 - **apps/api** — FastAPI modular monolith (`app/domains/*`: auth, engineers, companies, jobs, applications,
   matching, network/messaging, social, groups, projects, contracts, payments, trust, moderation, admin …).
   Async SQLAlchemy 2 + Alembic.
-- **Background worker.** Celery worker + Beat on the production VM run job imports, digests, retention and alerts; every run is recorded in PostgreSQL and visible in the staff console. Resume parsing runs inline with a time budget.
+- **Background worker.** Celery worker + Beat on the production VM run job imports, digests, retention and alerts; every run is recorded in PostgreSQL and visible in the staff console. Resume parsing runs on the worker too; the app shows "reading your resume" until it finishes.
 - **Secrets** live in Infisical and are rendered onto the production VM by `ops/vm/render-env.sh`; never commit or paste them.
 - **Backups:** `ops/backup/` (encrypted dump + storage copy, self-verifying restore).
 - **Payments are switched off** (`MARKETPLACE_PAYMENTS_ENABLED=false`): nothing is charged or held. Freelance

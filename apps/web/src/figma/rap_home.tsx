@@ -5,6 +5,7 @@ import { MyAnalyticsCard } from "./Analytics";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
+import { resumeParseMessage, waitForResumeParse } from "@/lib/resumeParse";
 import { useApi, toFigmaJob, goRoute, isMember, takeReturnTo, displayName, safeHref, statusOf } from "./live";
 import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
@@ -1450,14 +1451,23 @@ export function Onboarding() {
       }
       const form = new FormData();
       form.append("file", file);
-      /* Upload, text extraction and AI parsing all happen in this request; the server caps parsing at 45 s, so wait longer than the 15 s default. */ const up =
-        await api.post("/engineers/me/resume", form, {
-          headers: { "Content-Type": "multipart/form-data" },
-          timeout: 90_000,
-        });
-      const r = await api.get("/engineers/me");
-      fill(r.data);
-      setImported(up.data?.message || "Resume uploaded.");
+      /* The upload stores the file; the AI reading runs on the worker ("processing") and the
+         profile fills in when it's done, so poll it (A-07). Inline parsing (older servers) answers
+         with the final status straight away. */
+      const up = await api.post("/engineers/me/resume", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 90_000,
+      });
+      if (up.data?.ai_parse_status === "processing") {
+        setImported(resumeParseMessage("processing"));
+        const { status, profile } = await waitForResumeParse();
+        fill(profile);
+        setImported(resumeParseMessage(status));
+      } else {
+        const r = await api.get("/engineers/me");
+        fill(r.data);
+        setImported(up.data?.message || "Resume uploaded.");
+      }
     } catch (e) {
       setError(extractErrorMessage(e, "We couldn't read that file. You can still build your profile by hand."));
     } finally {

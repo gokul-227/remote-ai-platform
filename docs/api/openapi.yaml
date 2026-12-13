@@ -21458,6 +21458,11 @@ components:
             type: object
           - type: 'null'
           title: Parsed Resume Data
+        resume_parse_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resume Parse Status
         ai_summary:
           anyOf:
           - type: string

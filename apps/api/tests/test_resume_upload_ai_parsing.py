@@ -15,6 +15,15 @@ from httpx import AsyncClient
 from app.domains.engineers.resume_extraction import extract_resume_text
 
 
+@pytest.fixture(autouse=True)
+def _inline_parsing(monkeypatch):
+    """These tests cover the parse itself, run inside the request (RESUME_PARSE_IN_WORKER=False);
+    the worker path is in test_resume_parse_worker.py."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "RESUME_PARSE_IN_WORKER", False)
+
+
 def _build_docx_bytes(text: str) -> bytes:
     document = Document()
     document.add_paragraph(text)

@@ -5,6 +5,7 @@ import { FindGoogleContacts } from "./GoogleContacts";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
+import { resumeParseMessage, waitForResumeParse } from "@/lib/resumeParse";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { MyAnalyticsCard, useTrackView } from "./Analytics";
@@ -854,11 +855,23 @@ export function Profile() {
   const upload = (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return run(
-      "resume",
-      () => api.post("/engineers/me/resume", form, { headers: { "Content-Type": "multipart/form-data" } }),
-      "Resume uploaded — we updated your profile with what we found.",
-    );
+    setBusy("resume");
+    setNotice("");
+    return api
+      .post("/engineers/me/resume", form, { headers: { "Content-Type": "multipart/form-data" }, timeout: 90_000 })
+      .then(async (up) => {
+        // A-07: the AI reading runs on the worker; wait for it, then show what happened.
+        if (up.data?.ai_parse_status === "processing") {
+          setNotice(resumeParseMessage("processing"));
+          const { status } = await waitForResumeParse();
+          setNotice(resumeParseMessage(status));
+        } else {
+          setNotice(up.data?.message || resumeParseMessage(up.data?.ai_parse_status));
+        }
+        q.reload();
+      })
+      .catch((e) => setNotice(extractErrorMessage(e, "That didn't work. Please try again.")))
+      .finally(() => setBusy(""));
   };
   const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
   const suggest = (people.data ?? [])

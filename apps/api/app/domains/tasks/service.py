@@ -47,6 +47,7 @@ TASK_VALIDATE_BOARDS = "jobs.validate_boards"
 TASK_DISCOVER_BOARDS = "jobs.discover_boards"
 TASK_FLUSH_EMAIL_OUTBOX = "notifications.flush_email_outbox"
 TASK_OUTBOX_EVENT = "outbox.handle_event"
+TASK_PARSE_RESUME = "engineers.parse_resume"
 
 # event_type -> task name. Unlisted event types go to the generic handler, which
 # records them and does nothing else, so an unknown event is never lost silently.

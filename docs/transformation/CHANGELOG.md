@@ -4,6 +4,8 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-13
 
+- `feat(engineers)`: résumé parsing on the worker (A-07, owner decision): migration `099_resume_parse_job`, token-guarded against out-of-order runs, stale runs read as failed after 10 minutes, web polls the profile. Account erasure checked on real PostgreSQL 16 and 17 (`test_postgres_erasure.py`): no key in the user cascade tree can block a deletion.
+- `refactor(api)`: A-15 typed responses for notifications, my applications, feed stream, projects, documents, files, invites, contacts, channels, meetings, GitHub, attachment links and staff feed/roles/flags; untyped JSON responses 145 → 34 of 509 (left: billing, escrow, data export, health, staff reads). `test_response_contracts.py`. D-32 recorded.
 - `feat(admin)`: funnel totals (30 days) on the console overview.
 - `feat(analytics)`: sign-up (both providers), first profile, search and opened-match events are recorded; before, only applications, projects and messages were. Phase 10 documents: GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS.
 - `refactor(api)`: typed responses for 36 projects endpoints, moderation reports, saved jobs and blocks (A-15); `OrmOut` never lazy-loads after commit; the rest reviewed, no leak.

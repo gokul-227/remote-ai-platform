@@ -22,6 +22,7 @@ from app.domains.tasks.service import (
     TASK_IMPORT_SOURCE,
     TASK_MAINTAIN_CATALOGUE,
     TASK_OUTBOX_EVENT,
+    TASK_PARSE_RESUME,
     TASK_VALIDATE_BOARDS,
     TaskService,
 )
@@ -422,6 +423,26 @@ async def handle_outbox_event_async(
 @shared_task(name=TASK_OUTBOX_EVENT)
 def handle_outbox_event(run_id: str, event_type: str, **payload: Any) -> dict[str, Any]:
     return runtime.run(handle_outbox_event_async(_uuid(run_id), event_type, **payload))
+
+
+# ── résumé parsing (A-07) ───────────────────────────────────────────────────
+
+
+async def parse_resume_async(run_id: uuid.UUID, user_id: str, token: str) -> dict[str, Any]:
+    async def work() -> dict[str, Any]:
+        from app.domains.engineers.service import parse_resume_job
+
+        async with runtime.session_factory()() as db:
+            status = await parse_resume_job(db, _uuid(user_id), token)
+        # The run result holds the outcome only: never résumé text or parsed fields.
+        return {"status": status}
+
+    return await _with_run(run_id, work)
+
+
+@shared_task(name=TASK_PARSE_RESUME)
+def parse_resume(run_id: str, user_id: str, token: str, **_: Any) -> dict[str, Any]:
+    return runtime.run(parse_resume_async(_uuid(run_id), user_id, token))
 
 
 # ── scheduler housekeeping (no run rows) ────────────────────────────────────

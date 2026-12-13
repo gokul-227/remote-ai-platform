@@ -108,4 +108,5 @@ def test_route_has_a_typed_response(paths, path, method):
 def test_variant_routes_are_discriminated_unions(paths, path, method):
     schema = paths[path][method]["responses"]["200"]["content"]["application/json"]["schema"]
     target = schema.get("items", schema)
-    assert "discriminator" in target and len(target["oneOf"]) >= 2, (path, schema)
+    assert "discriminator" in target, (path, schema)
+    assert len(target["oneOf"]) >= 2, (path, schema)
