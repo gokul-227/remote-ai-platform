@@ -75,7 +75,7 @@ function Tile({
   resource?: { loading: boolean; error?: unknown; reload: () => void };
 }) {
   return (
-    <Card c="rap-home-tile flex min-w-0 flex-col" p="p-0">
+    <Card c="flex min-w-0 flex-col" p="p-0">
       <div className="flex items-center gap-3 px-4 pt-4 pb-2">
         <Chip icon={icon} tone={tone} />
         <h2 className="text-[17px] font-bold">{title}</h2>
@@ -222,7 +222,7 @@ export function Home() {
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div className="v2-page rap-home">
+    <div className="v2-page">
       <div className="min-w-0">
         <PageHeader
           title={first ? `Welcome, ${first}` : "Welcome"}
@@ -497,7 +497,7 @@ export function Home() {
                 <p>No upcoming meetings. Schedule a video call with a waiting room, or start a call now.</p>
               )}
             </Tile>
-            <Card c="rap-home-assistant">
+            <Card>
               <div className="flex items-center gap-3">
                 <Chip icon="spark" tone="blue" s={40} />
                 <h2 className="text-[17px] font-bold">AI assistant</h2>

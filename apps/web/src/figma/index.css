@@ -6060,7 +6060,7 @@ button.rap-rail-row:hover {
   flex: none;
   border-radius: 50%;
   background: var(--rap-primary);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .rap-rail-action {
   display: flex;
@@ -6142,7 +6142,7 @@ button.rap-rail-row:hover {
 }
 .rap-nav.selected .rap-nav-icon {
   background: var(--rap-primary);
-  color: #fff;
+  color: var(--rap-on-primary);
 }
 .rap-sidebar footer {
   padding: 20px 12px 8px;
@@ -6198,4 +6198,67 @@ button.rap-rail-row:hover {
 :root[data-theme="dark"] .rap-content .bg-surface.rounded-xl.border,
 :root[data-theme="dark"] .rap-content .bg-surface.rounded-lg.border:not(input):not(select):not(textarea):not(button) {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+/* Feed controls: pill filters and a quiet search (Facebook group/feed toolbars). */
+.rap-feed-controls .rap-feed-toolbar select {
+  border-radius: 999px;
+  font-weight: 600;
+  padding-right: 32px;
+}
+.rap-feed-controls .rap-feed-toolbar input {
+  border-radius: 999px;
+  padding-left: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 12px center;
+}
+.rap-feed-controls .rap-feed-toolbar button[type="submit"] {
+  border-radius: 999px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-feed-controls .rap-feed-toolbar button[type="submit"]:hover {
+  background: var(--rap-surface-pressed);
+}
+
+/* Reactions: a bubble of labelled emoji above the action row. */
+.rap-reaction-picker {
+  position: relative;
+  display: flex;
+}
+.rap-reaction-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-reaction-menu button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+.rap-reaction-menu button:hover,
+.rap-reaction-menu button:focus-visible {
+  transform: scale(1.2);
+}
+.rap-reaction-menu button[aria-pressed="true"] {
+  background: var(--rap-primary-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-reaction-menu button {
+    transition: none;
+  }
 }
