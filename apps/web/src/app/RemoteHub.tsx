@@ -5,7 +5,15 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
 import { GUIDES } from "@/lib/guides";
-import { countLabel, fetchLandingJobs, fetchLandingStats, landingIntro, newLabel, topicHeading, totalLabel } from "@/lib/landing";
+import {
+  countLabel,
+  fetchLandingJobs,
+  fetchLandingStats,
+  landingIntro,
+  newLabel,
+  topicHeading,
+  totalLabel,
+} from "@/lib/landing";
 import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics, type Faq } from "@/lib/hubs";
 import { Breadcrumbs, JsonLd, PublicFrame } from "./PublicChrome";
 import { JobList, JoinCta } from "./remote-jobs/JobList";
@@ -44,7 +52,7 @@ const HUBS: Record<
 };
 
 const chip =
-  "rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium hover:border-brand hover:text-brand";
+  "rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium";
 
 export async function hubMetadata(kind: HubKind): Promise<Metadata> {
   const hub = HUBS[kind];
@@ -117,14 +125,16 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
   );
   return (
     <PublicFrame wide>
-      <Breadcrumbs trail={trail} />
-      <h1 className="mt-3 text-3xl font-bold text-navy">{hub.heading}</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">{hub.lead}</p>
-      {landingIntro(hub.subject, stats).map((p) => (
-        <p key={p} className="mt-2 max-w-3xl text-slate-600">
-          {p}
-        </p>
-      ))}
+      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
+        <Breadcrumbs trail={trail} />
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{hub.heading}</h1>
+        <p className="mt-2 max-w-3xl">{hub.lead}</p>
+        {landingIntro(hub.subject, stats).map((p) => (
+          <p key={p} className="mt-2 max-w-3xl">
+            {p}
+          </p>
+        ))}
+      </header>
       {kind === "countries" ? (
         <>
           <section className="mt-8">

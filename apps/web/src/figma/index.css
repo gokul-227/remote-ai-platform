@@ -6798,3 +6798,32 @@ button.rap-rail-row:hover {
     display: none;
   }
 }
+.rap-pub-hero.rap-page-hero.rap-page-hero-flat {
+  padding-bottom: 44px;
+}
+.rap-page-hero-flat + * {
+  margin-top: 28px;
+}
+.rap-page-hero .rap-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--rap-primary-pressed);
+  background: var(--rap-on-primary);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-page-hero .rap-hero-btn-ghost {
+  color: var(--rap-on-primary);
+  background: color-mix(in srgb, var(--rap-on-primary) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rap-on-primary) 45%, transparent);
+}
+.rap-page-hero .rap-hero-btn:hover {
+  text-decoration: underline;
+}
+.rap-page-hero .rap-crumb-last,
+.rap-page-hero nav span {
+  color: var(--rap-on-primary);
+}

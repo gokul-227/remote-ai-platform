@@ -77,28 +77,30 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
-      <Breadcrumbs trail={spec.trail} />
-      <h1 className="mt-3 break-words text-3xl font-bold text-navy">
-        {spec.heading}
-        {page > 1 ? ` – page ${page}` : ""}
-      </h1>
-      {intro.map((p) => (
-        <p key={p} className="mt-2 max-w-3xl text-slate-600">
-          {p}
+      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
+        <Breadcrumbs trail={spec.trail} />
+        <h1 className="mt-3 break-words text-3xl font-bold sm:text-4xl">
+          {spec.heading}
+          {page > 1 ? ` – page ${page}` : ""}
+        </h1>
+        {intro.map((p) => (
+          <p key={p} className="mt-2 max-w-3xl">
+            {p}
+          </p>
+        ))}
+        <p className="mt-2 max-w-3xl">
+          {countLabel(total, capped)} open roles, newest first.{" "}
+          {spec.note ?? "Every listing links to the employer or original job board."}
         </p>
-      ))}
-      <p className="mt-2 max-w-3xl text-slate-600">
-        {countLabel(total, capped)} open roles, newest first.{" "}
-        {spec.note ?? "Every listing links to the employer or original job board."}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3 text-sm">
-        <Link href="/remote-jobs" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
-          Search and filter all jobs
-        </Link>
-        <a href="#open-roles" className="inline-flex min-h-11 items-center text-brand underline">
-          Jump to open roles
-        </a>
-      </div>
+        <div className="mt-5 flex flex-wrap gap-3 text-sm">
+          <Link href="/remote-jobs" className="rap-hero-btn">
+            Search and filter all jobs
+          </Link>
+          <a href="#open-roles" className="rap-hero-btn rap-hero-btn-ghost">
+            Jump to open roles
+          </a>
+        </div>
+      </header>
       <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
         <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
           Open roles
@@ -148,7 +150,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
+                  className="rap-topic-chip rounded-full px-4 py-1.5 text-sm"
                 >
                   {l.label}
                 </Link>
