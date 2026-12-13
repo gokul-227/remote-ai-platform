@@ -217,7 +217,8 @@ export function Work() {
                 { key: "Best matches", label: "Best matches" },
                 { key: "Most recent", label: "Most recent" },
                 { key: "Saved", label: `Saved (${savedWork.length})` },
-                ...(eng ? [{ key: AI_TAB, label: AI_TAB }] : []),
+                // Short label: the full "AI-matched for you" was cut off in the list column.
+                ...(eng ? [{ key: AI_TAB, label: "AI matches" }] : []),
               ]}
               v={tab}
               set={(t) => {

@@ -997,7 +997,9 @@ export function Companies() {
               Companies you follow ({followed.size})
             </button>
           )}
-          <span className="text-sm text-slate-500">{cos.loading ? "Loading…" : `${list.length} ${list.length === 1 ? "company" : "companies"}`}</span>
+          <span className="text-sm text-slate-500">
+            {cos.loading ? "Loading…" : `${list.length} ${list.length === 1 ? "company" : "companies"}`}
+          </span>
         </div>
       </Card>
       <div className="rap-company-grid">
@@ -2279,193 +2281,198 @@ export function Candidates() {
           to="engineers"
         />
       )}
-      <div className={cx("mt-4 grid gap-4", cur ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]" : "")}>
-        <div
-          className="grid auto-cols-[240px] grid-flow-col gap-3 overflow-x-auto pb-2"
-          tabIndex={0}
-          role="region"
-          aria-label="Candidate pipeline"
-        >
-          {STAGES.map((sg, si) => {
-            const col = shown.filter((c) => c.st === si);
-            return (
-              <div key={sg} className="rounded-xl bg-slate-200/70 p-2">
-                <div className="mb-2 flex items-center justify-between px-2 pt-1">
-                  <p className="text-sm font-bold">{sg}</p>
-                  <span className="rounded-full bg-surface px-2 text-xs font-bold text-slate-600">{col.length}</span>
-                </div>
-                <div className="space-y-2">
-                  {col.map((c) => (
-                    <div
-                      key={c.id}
-                      onClick={() => setSel(c.id)}
-                      className={cx(
-                        "cursor-pointer rounded-lg bg-surface p-3 shadow-sm hover:shadow-md",
-                        sel === c.id && "ring-2 ring-brand",
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Av name={c.n} s={36} />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold">{c.n}</p>
-                          <p className="truncate text-xs text-slate-500">{c.r}</p>
-                        </div>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSaved(c.id);
-                          }}
-                          className={cx(
-                            "rounded-full p-1",
-                            saved.includes(c.id) ? "text-link" : "text-slate-400 hover:text-slate-600",
-                          )}
-                        >
-                          <Ic n="bookmark" s={15} />
-                        </button>
-                        {c.sc != null && (
-                          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-link">
-                            {c.sc}%
-                          </span>
+      {/* The pipeline appears once there is someone in it; the empty state above covers the rest. */}
+      {!!list.length && (
+        <div className={cx("mt-4 grid gap-4", cur ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]" : "")}>
+          {/* Five stages share the width on desktop (the audit found "Hired" cut off at 1440px) and
+            scroll inside this labelled region on narrow screens. */}
+          <div
+            className="grid auto-cols-[minmax(176px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2"
+            tabIndex={0}
+            role="region"
+            aria-label="Candidate pipeline"
+          >
+            {STAGES.map((sg, si) => {
+              const col = shown.filter((c) => c.st === si);
+              return (
+                <div key={sg} className="rounded-xl bg-slate-200/70 p-2">
+                  <div className="mb-2 flex items-center justify-between px-2 pt-1">
+                    <p className="text-sm font-bold">{sg}</p>
+                    <span className="rounded-full bg-surface px-2 text-xs font-bold text-slate-600">{col.length}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {col.map((c) => (
+                      <div
+                        key={c.id}
+                        onClick={() => setSel(c.id)}
+                        className={cx(
+                          "cursor-pointer rounded-lg bg-surface p-3 shadow-sm hover:shadow-md",
+                          sel === c.id && "ring-2 ring-brand",
                         )}
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {c.sk.slice(0, 3).map((k: string) => (
-                          <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                            {k}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Av name={c.n} s={36} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold">{c.n}</p>
+                            <p className="truncate text-xs text-slate-500">{c.r}</p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSaved(c.id);
+                            }}
+                            className={cx(
+                              "rounded-full p-1",
+                              saved.includes(c.id) ? "text-link" : "text-slate-400 hover:text-slate-600",
+                            )}
+                          >
+                            <Ic n="bookmark" s={15} />
+                          </button>
+                          {c.sc != null && (
+                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-link">
+                              {c.sc}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {c.sk.slice(0, 3).map((k: string) => (
+                            <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                              {k}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                          <span>
+                            {c.loc} - {c.ex}
                           </span>
-                        ))}
+                          <span className="flex gap-1">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                move(c.id, -1);
+                              }}
+                              className="rounded bg-slate-100 px-1.5 hover:bg-slate-200"
+                            >
+                              Back
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                move(c.id, 1);
+                              }}
+                              className="rounded bg-brand px-1.5 text-white hover:bg-brand-hover"
+                            >
+                              Move
+                            </button>
+                          </span>
+                        </div>
                       </div>
-                      <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                        <span>
-                          {c.loc} - {c.ex}
-                        </span>
-                        <span className="flex gap-1">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              move(c.id, -1);
-                            }}
-                            className="rounded bg-slate-100 px-1.5 hover:bg-slate-200"
-                          >
-                            Back
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              move(c.id, 1);
-                            }}
-                            className="rounded bg-brand px-1.5 text-white hover:bg-brand-hover"
-                          >
-                            Move
-                          </button>
-                        </span>
-                      </div>
+                    ))}
+                    {col.length === 0 && (
+                      <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-700">
+                        No candidates
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {cur && (
+            <Card c="h-fit rounded-xl" p="p-4">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <Av name={cur.n} s={56} />
+                  <div>
+                    <p className="text-lg font-bold">{cur.n}</p>
+                    <p className="text-sm text-slate-500">{cur.r}</p>
+                  </div>
+                </div>
+                <button onClick={() => setSel(null)} className="rounded-full p-1 hover:bg-slate-100">
+                  <Ic n="x" s={16} />
+                </button>
+              </div>
+              <div className="mt-3 rounded-lg bg-brand-soft p-3">
+                <p className="text-sm font-bold text-link">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
+                {(cur.m
+                  ? [
+                      ["Skills", Math.round(cur.m.skill_score)],
+                      ["Experience", Math.round(cur.m.experience_score)],
+                      ["Timezone", Math.round(cur.m.timezone_score)],
+                      ["Availability", Math.round(cur.m.availability_score)],
+                    ]
+                  : []
+                ).map((x: any) => (
+                  <div key={x[0]} className="mt-2">
+                    <div className="flex justify-between text-xs text-slate-600">
+                      <span>{x[0]}</span>
+                      <span>{x[1]}%</span>
                     </div>
-                  ))}
-                  {col.length === 0 && (
-                    <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-700">
-                      No candidates
-                    </p>
-                  )}
-                </div>
+                    <div className="h-1.5 rounded-full bg-surface">
+                      <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
+                    </div>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-        {cur && (
-          <Card c="h-fit rounded-xl" p="p-4">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <Av name={cur.n} s={56} />
+              <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+                <p className="mb-1 flex items-center gap-1 font-bold text-accent">
+                  <Ic n="spark" s={14} />
+                  Why this match
+                </p>
+                <p className="text-slate-700">{cur.why}</p>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1">
+                {cur.sk.map((k: string) => (
+                  <Tag key={k} v="gray">
+                    {k}
+                  </Tag>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <p className="text-lg font-bold">{cur.n}</p>
-                  <p className="text-sm text-slate-500">{cur.r}</p>
+                  <p className="text-slate-500">Rate</p>
+                  <p className="font-semibold">{cur.rate}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Location</p>
+                  <p className="font-semibold">{cur.loc}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Experience</p>
+                  <p className="font-semibold">{cur.ex}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Stage</p>
+                  <p className="font-semibold">{STAGES[cur.st]}</p>
                 </div>
               </div>
-              <button onClick={() => setSel(null)} className="rounded-full p-1 hover:bg-slate-100">
-                <Ic n="x" s={16} />
-              </button>
-            </div>
-            <div className="mt-3 rounded-lg bg-brand-soft p-3">
-              <p className="text-sm font-bold text-link">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
-              {(cur.m
-                ? [
-                    ["Skills", Math.round(cur.m.skill_score)],
-                    ["Experience", Math.round(cur.m.experience_score)],
-                    ["Timezone", Math.round(cur.m.timezone_score)],
-                    ["Availability", Math.round(cur.m.availability_score)],
-                  ]
-                : []
-              ).map((x: any) => (
-                <div key={x[0]} className="mt-2">
-                  <div className="flex justify-between text-xs text-slate-600">
-                    <span>{x[0]}</span>
-                    <span>{x[1]}%</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-surface">
-                    <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-              <p className="mb-1 flex items-center gap-1 font-bold text-accent">
-                <Ic n="spark" s={14} />
-                Why this match
-              </p>
-              <p className="text-slate-700">{cur.why}</p>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1">
-              {cur.sk.map((k: string) => (
-                <Tag key={k} v="gray">
-                  {k}
-                </Tag>
-              ))}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <p className="text-slate-500">Rate</p>
-                <p className="font-semibold">{cur.rate}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
+                  Message
+                </Btn>
+                <Btn
+                  v="outline"
+                  icon="calendar"
+                  full
+                  onClick={() =>
+                    cur.status === "REVIEWING"
+                      ? setStatus(cur.id, "SHORTLISTED")
+                      : setErr("Move the candidate to screening first.")
+                  }
+                >
+                  Interview
+                </Btn>
+                <Btn v="gray" full onClick={() => move(cur.id, 1)}>
+                  Advance
+                </Btn>
+                <Btn v="danger" full onClick={() => setStatus(cur.id, "REJECTED")}>
+                  Reject
+                </Btn>
               </div>
-              <div>
-                <p className="text-slate-500">Location</p>
-                <p className="font-semibold">{cur.loc}</p>
-              </div>
-              <div>
-                <p className="text-slate-500">Experience</p>
-                <p className="font-semibold">{cur.ex}</p>
-              </div>
-              <div>
-                <p className="text-slate-500">Stage</p>
-                <p className="font-semibold">{STAGES[cur.st]}</p>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
-                Message
-              </Btn>
-              <Btn
-                v="outline"
-                icon="calendar"
-                full
-                onClick={() =>
-                  cur.status === "REVIEWING"
-                    ? setStatus(cur.id, "SHORTLISTED")
-                    : setErr("Move the candidate to screening first.")
-                }
-              >
-                Interview
-              </Btn>
-              <Btn v="gray" full onClick={() => move(cur.id, 1)}>
-                Advance
-              </Btn>
-              <Btn v="danger" full onClick={() => setStatus(cur.id, "REJECTED")}>
-                Reject
-              </Btn>
-            </div>
-          </Card>
-        )}
-      </div>
+            </Card>
+          )}
+        </div>
+      )}
     </Page>
   );
 }
