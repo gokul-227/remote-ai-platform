@@ -9,11 +9,12 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from test_billing_phase1 import billing_on, hdr, make_job, make_user  # noqa: F401
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.domains.auth.models import UserRole
 from app.domains.billing import grants
 
 pytestmark = pytest.mark.asyncio
+
 
 @pytest.fixture
 def paywall_on(billing_on, monkeypatch):  # noqa: F811
@@ -26,8 +27,13 @@ JOB = {"title": "Copy editor", "description": "Edit our copy.", "is_remote": Tru
 async def _grant(user_id: uuid.UUID, key: str = "applicant_pipeline") -> None:
     async with TestingSessionLocal() as db:
         await grants.grant(
-            db, user_id=user_id, key=key, quantity=1, source="subscription",
-            source_ref=f"test-{uuid.uuid4().hex[:8]}", expires_at=datetime.now(UTC) + timedelta(days=30),
+            db,
+            user_id=user_id,
+            key=key,
+            quantity=1,
+            source="subscription",
+            source_ref=f"test-{uuid.uuid4().hex[:8]}",
+            expires_at=datetime.now(UTC) + timedelta(days=30),
         )
         await db.commit()
 
@@ -36,17 +42,24 @@ async def _company_of(owner) -> uuid.UUID:
     from app.domains.companies.models import CompanyProfile
 
     async with TestingSessionLocal() as db:
-        return (await db.scalar(select(CompanyProfile.id).where(CompanyProfile.user_id == owner.id)))
+        return await db.scalar(select(CompanyProfile.id).where(CompanyProfile.user_id == owner.id))
 
 
-async def _add_member(company_id: uuid.UUID, user, role: str = "recruiter", joined_days_ago: int = 0) -> None:
+async def _add_member(
+    company_id: uuid.UUID, user, role: str = "recruiter", joined_days_ago: int = 0
+) -> None:
     from app.domains.companies.models import OrganisationMember
 
     async with TestingSessionLocal() as db:
-        db.add(OrganisationMember(
-            company_id=company_id, user_id=user.id, role=role, status="active",
-            created_at=datetime.now(UTC) - timedelta(days=joined_days_ago),
-        ))
+        db.add(
+            OrganisationMember(
+                company_id=company_id,
+                user_id=user.id,
+                role=role,
+                status="active",
+                created_at=datetime.now(UTC) - timedelta(days=joined_days_ago),
+            )
+        )
         await db.commit()
 
 
@@ -57,21 +70,39 @@ async def _listed(job_id: uuid.UUID) -> bool:
         return job_id in {j.id for j in await JobRepository(db).search(skip=0, limit=500)}
 
 
+async def test_paywall_is_off_by_default_even_with_billing_on(client: AsyncClient, billing_on):  # noqa: F811
+    # Off until the billing go-live switches it on explicitly (D-34).
+    assert Settings.model_fields["HIRING_PAYWALL_ENABLED"].default is False
+    assert settings.HIRING_PAYWALL_ENABLED is False
+    employer = await make_user(UserRole.COMPANY)
+    job = await make_job(employer)
+    assert (
+        await client.get("/api/v1/applications/company", headers=hdr(employer))
+    ).status_code == 200
+    assert await _listed(job)
+
+
 async def test_paywall_off_while_billing_is_off(client: AsyncClient, monkeypatch):
-    assert settings.HIRING_PAYWALL_ENABLED is True  # on by default: it turns on with billing (D-25)
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", True)
     monkeypatch.setattr(settings, "BILLING_ENABLED", False)
     employer = await make_user(UserRole.COMPANY)
     job = await make_job(employer)
-    assert (await client.get("/api/v1/applications/company", headers=hdr(employer))).status_code == 200
+    assert (
+        await client.get("/api/v1/applications/company", headers=hdr(employer))
+    ).status_code == 200
     assert (await client.get("/api/v1/jobs/company", headers=hdr(employer))).status_code == 200
     assert await _listed(job)
 
 
-async def test_switch_keeps_hiring_free_with_billing_on(client: AsyncClient, billing_on, monkeypatch):  # noqa: F811
+async def test_switch_keeps_hiring_free_with_billing_on(
+    client: AsyncClient, billing_on, monkeypatch
+):  # noqa: F811
     monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)
     employer = await make_user(UserRole.COMPANY)
     job = await make_job(employer)
-    assert (await client.get("/api/v1/applications/company", headers=hdr(employer))).status_code == 200
+    assert (
+        await client.get("/api/v1/applications/company", headers=hdr(employer))
+    ).status_code == 200
     assert await _listed(job)
 
 
@@ -86,11 +117,15 @@ async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncCli
         assert r.status_code == 402, path
         assert "Hire plan" in r.json()["detail"]
     assert (await client.post("/api/v1/jobs", headers=h, json=JOB)).status_code == 402
-    assert (await client.patch(f"/api/v1/jobs/{job}", headers=h, json={"title": "New"})).status_code == 402
+    assert (
+        await client.patch(f"/api/v1/jobs/{job}", headers=h, json={"title": "New"})
+    ).status_code == 402
     assert not await _listed(job)
 
     # Closing a job is always allowed.
-    assert (await client.patch(f"/api/v1/jobs/{job}", headers=h, json={"is_active": False})).status_code == 200
+    assert (
+        await client.patch(f"/api/v1/jobs/{job}", headers=h, json={"is_active": False})
+    ).status_code == 200
 
     await _grant(employer.id)
     assert (await client.get("/api/v1/applications/company", headers=h)).status_code == 200
@@ -98,15 +133,25 @@ async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncCli
     assert (await client.post("/api/v1/jobs", headers=h, json=JOB)).status_code == 201
 
 
-async def test_paid_posts_stay_listed_and_imported_jobs_are_untouched(client: AsyncClient, paywall_on):
+async def test_paid_posts_stay_listed_and_imported_jobs_are_untouched(
+    client: AsyncClient, paywall_on
+):
     from app.domains.jobs.models import JobPost
 
     paid = await make_user(UserRole.COMPANY)
     await _grant(paid.id)
     job = await make_job(paid)
     async with TestingSessionLocal() as db:
-        imported = JobPost(title="Imported", slug=f"i-{uuid.uuid4().hex[:6]}", description="x", company_name="Elsewhere",
-                           is_remote=True, skills=[], source="greenhouse", job_type="full-time")
+        imported = JobPost(
+            title="Imported",
+            slug=f"i-{uuid.uuid4().hex[:6]}",
+            description="x",
+            company_name="Elsewhere",
+            is_remote=True,
+            skills=[],
+            source="greenhouse",
+            job_type="full-time",
+        )
         db.add(imported)
         await db.commit()
     assert await _listed(job)
@@ -129,7 +174,9 @@ async def test_recruiters_share_the_plan_within_seats(client: AsyncClient, paywa
     original = team.seat_status
     team.seat_status = seats
     try:
-        assert (await client.get("/api/v1/applications/company", headers=hdr(recruiter))).status_code == 200
+        assert (
+            await client.get("/api/v1/applications/company", headers=hdr(recruiter))
+        ).status_code == 200
         extra = await make_user(UserRole.COMPANY)
         await _add_member(company, extra)
         r = await client.get("/api/v1/applications/company", headers=hdr(extra))
@@ -157,7 +204,9 @@ async def test_contract_offer_needs_an_organisation_with_hire(client: AsyncClien
         assert await require_hiring_for(db, staff, strict=True) is None
 
 
-async def test_candidate_search_uses_the_organisation_plan_and_is_logged(client: AsyncClient, paywall_on):
+async def test_candidate_search_uses_the_organisation_plan_and_is_logged(
+    client: AsyncClient, paywall_on
+):
     from app.core.audit import AuditEvent  # noqa: F401  (model import for the query below)
     from app.domains.companies.team_log import HIRING_BENEFIT_USED
 
@@ -174,10 +223,14 @@ async def test_candidate_search_uses_the_organisation_plan_and_is_logged(client:
     assert "Hire Pro" in r.json()["detail"]
 
     await _grant(employer.id, "candidate_search")
-    assert (await client.get("/api/v1/billing/candidates?q=writer", headers=hdr(recruiter))).status_code == 200
+    assert (
+        await client.get("/api/v1/billing/candidates?q=writer", headers=hdr(recruiter))
+    ).status_code == 200
 
     async with TestingSessionLocal() as db:
-        rows = (await db.scalars(select(AuditEvent).where(AuditEvent.action == HIRING_BENEFIT_USED))).all()
+        rows = (
+            await db.scalars(select(AuditEvent).where(AuditEvent.action == HIRING_BENEFIT_USED))
+        ).all()
     assert any(row.resource_id == str(company) for row in rows)
 
 
@@ -215,7 +268,11 @@ async def test_recruiter_features_a_job_with_the_owners_plan(client: AsyncClient
     assert (await client.post(url, headers=hdr(recruiter))).status_code == 200
 
     async with TestingSessionLocal() as db:
-        owners = (await db.scalars(select(Entitlement.user_id).where(Entitlement.key == "featured_job"))).all()
-        logged = (await db.scalars(select(AuditEvent).where(AuditEvent.action == HIRING_BENEFIT_USED))).all()
+        owners = (
+            await db.scalars(select(Entitlement.user_id).where(Entitlement.key == "featured_job"))
+        ).all()
+        logged = (
+            await db.scalars(select(AuditEvent).where(AuditEvent.action == HIRING_BENEFIT_USED))
+        ).all()
     assert owners == [employer.id]  # the owner's plan pays, not the recruiter
     assert any("Featured" in str(row.payload) for row in logged)
