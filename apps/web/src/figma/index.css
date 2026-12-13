@@ -7316,3 +7316,49 @@ article.rap-page-hero-lift {
 :root[data-theme="dark"] .rap-segmented button[aria-checked="true"] {
   background: color-mix(in srgb, var(--hero, var(--rap-primary)) 55%, black);
 }
+.rap-pub-jobcard {
+  overflow: hidden;
+}
+.rap-pub-job-cover {
+  --cover: var(--rap-primary);
+  height: 120px;
+  margin: -24px -24px 0;
+  background:
+    radial-gradient(70% 140% at 95% 0%, color-mix(in srgb, var(--rap-on-primary) 25%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cover) 70%, black), var(--cover));
+}
+.rap-pub-job-cover[data-tone="1"] {
+  --cover: var(--rap-success);
+}
+.rap-pub-job-cover[data-tone="2"] {
+  --cover: var(--rap-chart-5);
+}
+.rap-pub-job-cover[data-tone="3"] {
+  --cover: var(--rap-chart-6);
+}
+.rap-pub-job-badge {
+  width: 80px;
+  height: 80px;
+  margin-top: -40px;
+  font-size: 34px;
+}
+@media (min-width: 640px) {
+  .rap-pub-job-cover {
+    margin: -32px -32px 0;
+  }
+}
+.rap-pub-logo {
+  --logo: var(--rap-primary);
+  border-radius: 12px;
+  color: var(--rap-on-primary);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--logo) 72%, black), var(--logo));
+}
+.rap-pub-logo[data-tone="1"] {
+  --logo: var(--rap-success);
+}
+.rap-pub-logo[data-tone="2"] {
+  --logo: var(--rap-chart-5);
+}
+.rap-pub-logo[data-tone="3"] {
+  --logo: var(--rap-chart-6);
+}

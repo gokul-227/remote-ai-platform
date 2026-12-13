@@ -77,8 +77,16 @@ export default async function JobPage({ params }: Props) {
       <Breadcrumbs trail={trail} />
       <div className="rap-pub-detail">
         <div className="min-w-0">
-          <article className="rap-pub-card mt-4 p-6 sm:p-8">
-            <p className="text-sm font-semibold text-slate-600">
+          <article className="rap-pub-card rap-pub-jobcard mt-4 p-6 sm:p-8">
+            <div
+              className="rap-pub-job-cover"
+              aria-hidden
+              data-tone={[...job.company_name].reduce((h, c) => h + c.charCodeAt(0), 0) % 4}
+            />
+            <span aria-hidden className="rap-company-badge rap-pub-job-badge">
+              {job.company_name.trim().charAt(0).toUpperCase() || "?"}
+            </span>
+            <p className="mt-3 text-sm font-semibold text-slate-600">
               {job.company_id ? (
                 <Link href={`/companies/${job.company_id}`} className="hover:text-brand hover:underline">
                   {job.company_name}
