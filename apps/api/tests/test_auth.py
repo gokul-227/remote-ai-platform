@@ -110,3 +110,25 @@ async def test_me_says_whether_a_professional_profile_exists(client: AsyncClient
     created = await client.post("/api/v1/engineers/me", headers=headers, json={"headline": "Writer", "skills": ["Copy"]})
     assert created.status_code in (200, 201), created.text
     assert (await client.get("/api/v1/auth/me", headers=headers)).json()["has_professional_profile"] is True
+
+
+@pytest.mark.asyncio
+async def test_optional_organisation_reads_keep_existing_contract(client: AsyncClient):
+    reg = await client.post("/api/v1/auth/register", json={
+        "email": f"org-read-{uuid.uuid4().hex[:8]}@example.com", "password": "x",
+        "full_name": "Company Tester", "role": "COMPANY",
+    })
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    paths = ["/api/v1/companies/me", "/api/v1/jobs/company", "/api/v1/applications/company"]
+    for path in paths:
+        assert (await client.get(path, headers=headers)).status_code == 404
+        optional = await client.get(path, headers=headers, params={"allow_missing": True})
+        assert optional.status_code == 204
+        assert optional.content == b""
+    created = await client.post(paths[0], headers=headers, json={"name": "Test organisation"})
+    assert created.is_success
+    for path in paths:
+        ordinary = await client.get(path, headers=headers)
+        optional = await client.get(path, headers=headers, params={"allow_missing": True})
+        assert optional.status_code == ordinary.status_code == 200
+        assert optional.json() == ordinary.json()

@@ -960,27 +960,16 @@ paths:
       summary: Get My Company
       description: Get the organisation the user owns, else the first one they are an active member of.
       operationId: get_my_company_api_v1_companies_me_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CompanyProfileResponse'
       security:
       - HTTPBearer: []
-    put:
-      tags:
-      - Company Profiles
-      summary: Update My Company
-      description: Update fields for current company profile.
-      operationId: update_my_company_api_v1_companies_me_put
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CompanyProfileUpdate'
-        required: true
+      parameters:
+      - name: allow_missing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Allow Missing
       responses:
         '200':
           description: Successful Response
@@ -988,26 +977,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CompanyProfileResponse'
+        '204':
+          description: No organisation for this account and role
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
     post:
       tags:
       - Company Profiles
       summary: Create My Company
       description: Create or update company profile for current user.
       operationId: create_my_company_api_v1_companies_me_post
+      security:
+      - HTTPBearer: []
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CompanyProfileCreate'
-        required: true
       responses:
         '201':
           description: Successful Response
@@ -1021,8 +1012,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Company Profiles
+      summary: Update My Company
+      description: Update fields for current company profile.
+      operationId: update_my_company_api_v1_companies_me_put
       security:
       - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyProfileUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/hiring-summary:
     get:
       tags:
@@ -2956,6 +2972,13 @@ paths:
           minimum: 1
           default: 20
           title: Limit
+      - name: allow_missing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Allow Missing
       responses:
         '200':
           description: Successful Response
@@ -2966,6 +2989,8 @@ paths:
                 items:
                   $ref: '#/components/schemas/JobPostResponse'
                 title: Response List Company Jobs Api V1 Jobs Company Get
+        '204':
+          description: No organisation for this account and role
         '422':
           description: Validation Error
           content:
@@ -5038,12 +5063,21 @@ paths:
           minimum: 1
           default: 20
           title: Limit
+      - name: allow_missing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Allow Missing
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema: {}
+        '204':
+          description: No organisation for this account and role
         '422':
           description: Validation Error
           content:

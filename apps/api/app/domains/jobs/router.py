@@ -414,15 +414,18 @@ async def get_employer(
     return JobEmployer.model_validate(found)
 
 
-@router.get("/company", response_model=list[JobPostResponse])
+@router.get("/company", response_model=list[JobPostResponse], responses={204: {"description": "No organisation for this account and role"}})
 async def list_company_jobs(
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     service: JobService = Depends(get_job_service),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
-) -> list[JobPostResponse]:
+    allow_missing: bool = False,
+) -> list[JobPostResponse] | Response:
     company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
     if not company and current_user.role != UserRole.ADMIN:
+        if allow_missing:
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
     await require_hiring(service.repo.db, current_user, company)
     if not company:

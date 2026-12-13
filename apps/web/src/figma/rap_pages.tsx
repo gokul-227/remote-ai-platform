@@ -1959,8 +1959,9 @@ export function CoProfile() {
   const set = (k: string, v: string) => setF((c) => ({ ...c, [k]: v }));
   useEffect(() => {
     api
-      .get("/companies/me")
+      .get("/companies/me", { params: { allow_missing: true } })
       .then((r) => {
+        if (r.status === 204) return;
         const d = r.data;
         setExists(true);
         setOrgId(d.id);

@@ -4,7 +4,7 @@ API Router for Company domain.
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,14 +36,17 @@ async def get_company_service(db: AsyncSession = Depends(get_db)) -> CompanyServ
     return CompanyService(repo)
 
 
-@router.get("/me", response_model=CompanyProfileResponse)
+@router.get("/me", response_model=CompanyProfileResponse, responses={204: {"description": "No organisation for this account and role"}})
 async def get_my_company(
     current_user: User = Depends(get_current_user),
     service: CompanyService = Depends(get_company_service),
-) -> CompanyProfileResponse:
+    allow_missing: bool = False,
+) -> CompanyProfileResponse | Response:
     """Get the organisation the user owns, else the first one they are an active member of."""
     company = await resolve_company_for(service.repo.db, current_user)
     if not company:
+        if allow_missing:
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Company profile not found.",
