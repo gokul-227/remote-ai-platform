@@ -152,14 +152,23 @@ api.interceptors.response.use(
 
 const UPGRADE_CODES = new Set(["APPLICATION_LIMIT", "AI_ALLOWANCE_USED", "HIRE_REQUIRED", "HIRE_PRO_REQUIRED", "NO_SEAT"]);
 
-// Backend validation errors (422) return `detail` as an array of
-// {field, msg} objects; other errors return `detail` as a plain string.
-// Callers must not render `detail` directly — React throws when handed an
-// array of objects as a child.
+// Handle both the platform validation envelope and legacy FastAPI detail arrays.
+// Never pass raw error objects to React.
 export function extractErrorMessage(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { detail?: unknown; error?: unknown } } })?.response?.data;
+  const data = (err as { response?: { data?: { detail?: unknown; details?: unknown; error?: unknown } } })?.response
+    ?.data;
   const detail = data?.detail;
   if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail) && Array.isArray(data?.details)) {
+    const messages = data.details.flatMap((item: unknown) => {
+      if (!item || typeof item !== "object") return [];
+      const { field, message, code } = item as { field?: unknown; message?: unknown; code?: unknown };
+      if (code !== "VALIDATION_ERROR" || typeof message !== "string" || !message.trim()) return [];
+      const label = typeof field === "string" ? field.replace(/^(body|query|path)\./, "").replaceAll("_", " ") : "";
+      return [label ? `${label}: ${message.trim()}` : message.trim()];
+    });
+    if (messages.length) return messages.join(" · ");
+  }
   // Domain, AI and rate-limit errors use the { error } envelope instead of { detail }.
   if (typeof data?.error === "string" && !Array.isArray(detail)) return data.error;
   if (Array.isArray(detail)) {

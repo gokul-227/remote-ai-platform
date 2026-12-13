@@ -74,3 +74,15 @@ settings journey changes, the recorded gate for `ae914a4` passed API lint, types
 tests (1,515 passed, 23 skipped), web lint, types and tests (481 passed), admin types
 and tests (95 passed), docs drift and Chromium (103 passed, 10 skipped).
 The standalone showcase also passed. D-31 holds deployment independently of tests.
+
+
+## 2026-12-13 nonbilling follow-up
+
+- Two résumé replacement regressions reproduced before the change. The focused API suite
+  passed 58 tests after the change. Ruff, mypy (283 files) and docs drift checks passed.
+- A local Chromium journey passed in 7.3 seconds including setup, acceptance, messaging
+  in both directions and persistence after reload.
+- Five synthetic restore failure cases reproduced false success before the change.
+  All six cases including a valid fixture passed afterward. Bash syntax passed.
+  This exercises the verification logic only. A complete isolated restore remains open.
+- B-06 field messages passed the full web suite (483 tests in 94 files), TypeScript and targeted ESLint.

@@ -15,7 +15,7 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 | 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Response-model sweep; resume parsing on worker |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
-| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 measured (deferred) | Read match-quality bands once there is feedback |
+| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 parser metrics tagged | Measure parser latency and validate recommendations against judged examples |
 | 7 Feature pass | NOT STARTED | — | — |
 | 8 Admin console | IN PROGRESS | Funnel totals and match score bands | Review remaining staff journeys |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
@@ -29,13 +29,14 @@ already in DECISIONS.md (D-01…D-31), and do not redo completed phases.
 
 **Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
 The gate passed on `ae914a4`. The later contract journey at `5fc4316` and subsequent
-changes need their own release gate. Review work is on `transformation/hiring-rollout`.
+changes need their own release gate. Active nonbilling work is on `transformation/platform-quality`.
 
 **Next steps**
 
-1. Review checkout availability and hiring eligibility separately with the owner.
-   Verify the effective configuration before a release. Defaults alone cannot establish
-   which features are live. Check all four billing and hiring switch combinations.
+1. Owner paused all billing work and deployment. Continue nonbilling work only. Claude Code
+   accepted the Phase 3 handoff. Read BACKEND_IMPLEMENTATION_REPORT and DATABASE_AUDIT.
+   Refresh A-15 response coverage, then address remaining composite reads with contract tests.
+   For A-07, preserve the current upload response and handle stale jobs before moving parsing.
 2. Run the storage inventory in dry-run mode only. Prior counts cannot identify which objects
    qualify today. Obtain explicit owner approval of the fresh report before any deletion.
    The cleanup tool now checks the review ID across both buckets before deleting.
