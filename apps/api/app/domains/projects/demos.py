@@ -23,6 +23,7 @@ from app.domains.deliverables.schemas import (
     DeliverableResponse,
     DeliverableReview,
     DemoDeliverableCreate,
+    DemoViewOut,
 )
 from app.domains.deliverables.validation import validate_demo_url
 from app.domains.projects.models import Project
@@ -102,7 +103,7 @@ async def register_demo(
     ), current_user, db)
 
 
-@router.get("/{project_id}/demos/{demo_id}/view")
+@router.get("/{project_id}/demos/{demo_id}/view", response_model=DemoViewOut)
 async def view_demo(
     project_id: uuid.UUID,
     demo_id: uuid.UUID,

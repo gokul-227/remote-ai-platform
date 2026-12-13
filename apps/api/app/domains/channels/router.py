@@ -29,7 +29,7 @@ from app.domains.channels.models import (
 from app.domains.channels.schemas import ChannelMembershipOut, ChannelOut
 from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
-from app.domains.files.router import DownloadLink
+from app.domains.files.schemas import DownloadLink
 from app.domains.meetings.router import may_invite
 from app.domains.meetings.schemas import MeetingResponse
 from app.domains.projects.models import Project

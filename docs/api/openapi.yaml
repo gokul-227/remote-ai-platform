@@ -223,10 +223,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: string
-                type: object
-                title: Response Logout All Sessions Api V1 Auth Logout All Post
+                $ref: '#/components/schemas/app__domains__auth__schemas__MessageOut'
       security:
       - HTTPBearer: []
   /api/v1/auth/me/ai-usage:
@@ -244,9 +241,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response My Ai Usage Api V1 Auth Me Ai Usage Get
+                $ref: '#/components/schemas/AIUsageOut'
       security:
       - HTTPBearer: []
   /api/v1/auth/logout:
@@ -519,10 +514,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: string
-                type: object
-                title: Response Authorize Api V1 Auth Workos Authorize Post
+                $ref: '#/components/schemas/app__domains__auth__workos_router__AuthorizeUrlOut'
         '422':
           description: Validation Error
           content:
@@ -4632,7 +4624,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/DemoViewOut'
         '422':
           description: Validation Error
           content:
@@ -5286,9 +5279,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Download Application Attachment Api V1 Applications  Application Id  Attachments  File Id  Get
+                $ref: '#/components/schemas/AttachmentLinkOut'
         '422':
           description: Validation Error
           content:
@@ -7690,7 +7681,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/app__domains__files__schemas__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -7879,7 +7871,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthorizeUrlOut'
+                $ref: '#/components/schemas/app__domains__network__schemas__AuthorizeUrlOut'
         '422':
           description: Validation Error
           content:
@@ -9653,8 +9645,14 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                oneOf:
+                - $ref: '#/components/schemas/app__domains__deliverables__schemas__PreviewTextOut'
+                - $ref: '#/components/schemas/PreviewTableOut'
+                discriminator:
+                  propertyName: kind
+                  mapping:
+                    text: '#/components/schemas/app__domains__deliverables__schemas__PreviewTextOut'
+                    table: '#/components/schemas/PreviewTableOut'
                 title: Response Preview Document Api V1 Contracts  Contract Id  Deliverables  Deliverable Id  Preview Get
         '422':
           description: Validation Error
@@ -9921,7 +9919,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/app__domains__files__router__DownloadLink'
+                $ref: '#/components/schemas/app__domains__files__schemas__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -10704,8 +10702,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
-                  type: object
+                  $ref: '#/components/schemas/ToolOut'
                 type: array
                 title: Response List Tools Api V1 Assistant Tools Get
       security:
@@ -11070,7 +11067,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/app__domains__files__router__DownloadLink'
+                $ref: '#/components/schemas/app__domains__files__schemas__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -12934,7 +12931,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/app__domains__files__router__DownloadLink'
+                $ref: '#/components/schemas/app__domains__files__schemas__DownloadLink'
         '422':
           description: Validation Error
           content:
@@ -12965,13 +12962,13 @@ paths:
               schema:
                 oneOf:
                 - $ref: '#/components/schemas/PreviewUrlOut'
-                - $ref: '#/components/schemas/PreviewTextOut'
+                - $ref: '#/components/schemas/app__domains__files__router__PreviewTextOut'
                 - $ref: '#/components/schemas/PreviewNoneOut'
                 discriminator:
                   propertyName: kind
                   mapping:
                     url: '#/components/schemas/PreviewUrlOut'
-                    text: '#/components/schemas/PreviewTextOut'
+                    text: '#/components/schemas/app__domains__files__router__PreviewTextOut'
                     none: '#/components/schemas/PreviewNoneOut'
                 title: Response Preview Api V1 Files  Node Id  Preview Get
         '422':
@@ -13476,9 +13473,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Github Status Api V1 Github Status Get
+                $ref: '#/components/schemas/GitHubStatusOut'
       security:
       - HTTPBearer: []
   /api/v1/github/connect:
@@ -13506,10 +13501,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: string
-                title: Response Github Connect Api V1 Github Connect Post
+                $ref: '#/components/schemas/app__domains__github__router__AuthorizeUrlOut'
         '422':
           description: Validation Error
           content:
@@ -13528,10 +13520,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: boolean
-                type: object
-                title: Response Github Disconnect Api V1 Github Connection Delete
+                $ref: '#/components/schemas/ConnectedOut'
       security:
       - HTTPBearer: []
   /api/v1/github/repos:
@@ -13560,8 +13549,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/RepoOut'
                 title: Response My Repos Api V1 Github Repos Get
         '422':
           description: Validation Error
@@ -13607,8 +13595,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/CommitOut'
                 title: Response Repo Commits Api V1 Github Repos  Owner   Repo  Commits Get
         '422':
           description: Validation Error
@@ -17468,6 +17455,38 @@ components:
           title: Created At
       type: object
       title: AIReportOut
+    AIUsageOut:
+      properties:
+        calls_used_this_week:
+          type: integer
+          title: Calls Used This Week
+        weekly_call_allowance:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Weekly Call Allowance
+        calls_remaining_this_week:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Calls Remaining This Week
+        pack_tokens_remaining:
+          type: integer
+          title: Pack Tokens Remaining
+        used_this_month:
+          type: integer
+          title: Used This Month
+        upgrade_url:
+          type: string
+          title: Upgrade Url
+      type: object
+      required:
+      - calls_used_this_week
+      - pack_tokens_remaining
+      - used_this_month
+      - upgrade_url
+      title: AIUsageOut
+      description: AI calls this week against the allowance (null = unlimited) and pack tokens left.
     AIUsageStatsResponse:
       properties:
         total_calls:
@@ -18110,6 +18129,23 @@ components:
       required:
       - status
       title: ApplicationStatusUpdate
+    AttachmentLinkOut:
+      properties:
+        url:
+          type: string
+          title: Url
+        name:
+          type: string
+          title: Name
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - url
+      - name
+      - expires_in
+      title: AttachmentLinkOut
     AttachmentOut:
       properties:
         id:
@@ -18211,15 +18247,6 @@ components:
       - full_name
       - role
       title: AuthorSummary
-    AuthorizeUrlOut:
-      properties:
-        url:
-          type: string
-          title: Url
-      type: object
-      required:
-      - url
-      title: AuthorizeUrlOut
     BadgesIn:
       properties:
         user_ids:
@@ -19272,6 +19299,23 @@ components:
       - content
       - created_at
       title: CommentResponse
+    CommitOut:
+      properties:
+        sha:
+          type: string
+          title: Sha
+        message:
+          type: string
+          title: Message
+        date:
+          type: string
+          title: Date
+      type: object
+      required:
+      - sha
+      - message
+      - date
+      title: CommitOut
     CompanyApplicationOut:
       properties:
         application:
@@ -19700,6 +19744,15 @@ components:
       - id
       - name
       title: CompanySummary
+    ConnectedOut:
+      properties:
+        connected:
+          type: boolean
+          title: Connected
+      type: object
+      required:
+      - connected
+      title: ConnectedOut
     ConnectionCreate:
       properties:
         receiver_id:
@@ -20621,6 +20674,24 @@ components:
       - demo_url
       - contract_id
       title: DemoRegistration
+    DemoViewOut:
+      properties:
+        url:
+          type: string
+          title: Url
+        mode:
+          type: string
+          title: Mode
+        rel:
+          type: string
+          title: Rel
+      type: object
+      required:
+      - url
+      - mode
+      - rel
+      title: DemoViewOut
+      description: A checked external demo link, opened outside the app.
     DirectEscrowCreate:
       properties:
         project_id:
@@ -22387,6 +22458,28 @@ components:
       - day
       - count
       title: FunnelSummaryRow
+    GitHubStatusOut:
+      properties:
+        configured:
+          type: boolean
+          title: Configured
+        connected:
+          type: boolean
+          title: Connected
+        login:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Login
+        private_access:
+          type: boolean
+          title: Private Access
+      type: object
+      required:
+      - configured
+      - connected
+      - private_access
+      title: GitHubStatusOut
     GlobalSearchResponse:
       properties:
         query:
@@ -26482,28 +26575,28 @@ components:
       - mime
       - reason
       title: PreviewNoneOut
-    PreviewTextOut:
+    PreviewTableOut:
       properties:
         kind:
           type: string
-          const: text
+          const: table
           title: Kind
-        mime:
-          type: string
-          title: Mime
-        text:
-          type: string
-          title: Text
+        rows:
+          items:
+            items:
+              type: string
+            type: array
+          type: array
+          title: Rows
         truncated:
           type: boolean
           title: Truncated
       type: object
       required:
       - kind
-      - mime
-      - text
+      - rows
       - truncated
-      title: PreviewTextOut
+      title: PreviewTableOut
     PreviewUrlOut:
       properties:
         kind:
@@ -27619,6 +27712,28 @@ components:
       - can_manage
       - releases
       title: ReleasesOut
+    RepoOut:
+      properties:
+        full_name:
+          type: string
+          title: Full Name
+        html_url:
+          type: string
+          title: Html Url
+        private:
+          type: boolean
+          title: Private
+        default_branch:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Default Branch
+      type: object
+      required:
+      - full_name
+      - html_url
+      - private
+      title: RepoOut
     ReportedOut:
       properties:
         reported:
@@ -29881,6 +29996,32 @@ components:
       required:
       - access_token
       title: TokensOut
+    ToolOut:
+      properties:
+        name:
+          type: string
+          title: Name
+        kind:
+          type: string
+          title: Kind
+        effect:
+          type: string
+          title: Effect
+        description:
+          type: string
+          title: Description
+        args:
+          additionalProperties: true
+          type: object
+          title: Args
+      type: object
+      required:
+      - name
+      - kind
+      - effect
+      - description
+      - args
+      title: ToolOut
     TopicsIn:
       properties:
         topics:
@@ -30629,6 +30770,15 @@ components:
       required:
       - code
       title: CodeIn
+    app__domains__auth__schemas__MessageOut:
+      properties:
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - message
+      title: MessageOut
     app__domains__auth__workos_router__AuthorizeIn:
       properties:
         provider:
@@ -30658,6 +30808,15 @@ components:
       - redirect_uri
       - state
       title: AuthorizeIn
+    app__domains__auth__workos_router__AuthorizeUrlOut:
+      properties:
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - url
+      title: AuthorizeUrlOut
     app__domains__billing__admin_router__Reason:
       properties:
         reason:
@@ -30790,6 +30949,24 @@ components:
       - expires_in_seconds
       - file_name
       title: DownloadLink
+    app__domains__deliverables__schemas__PreviewTextOut:
+      properties:
+        kind:
+          type: string
+          const: text
+          title: Kind
+        text:
+          type: string
+          title: Text
+        truncated:
+          type: boolean
+          title: Truncated
+      type: object
+      required:
+      - kind
+      - text
+      - truncated
+      title: PreviewTextOut
     app__domains__documents__router__ShareIn:
       properties:
         user_id:
@@ -30849,19 +31026,28 @@ components:
       - title
       - created_at
       title: VersionOut
-    app__domains__files__router__DownloadLink:
+    app__domains__files__router__PreviewTextOut:
       properties:
-        url:
+        kind:
           type: string
-          title: Url
-        expires_in:
-          type: integer
-          title: Expires In
+          const: text
+          title: Kind
+        mime:
+          type: string
+          title: Mime
+        text:
+          type: string
+          title: Text
+        truncated:
+          type: boolean
+          title: Truncated
       type: object
       required:
-      - url
-      - expires_in
-      title: DownloadLink
+      - kind
+      - mime
+      - text
+      - truncated
+      title: PreviewTextOut
     app__domains__files__router__ShareIn:
       properties:
         principal_type:
@@ -30967,6 +31153,28 @@ components:
       - created_by
       - created_at
       title: VersionOut
+    app__domains__files__schemas__DownloadLink:
+      properties:
+        url:
+          type: string
+          title: Url
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - url
+      - expires_in
+      title: DownloadLink
+    app__domains__github__router__AuthorizeUrlOut:
+      properties:
+        authorize_url:
+          type: string
+          title: Authorize Url
+      type: object
+      required:
+      - authorize_url
+      title: AuthorizeUrlOut
     app__domains__network__contacts__AuthorizeIn:
       properties:
         redirect_uri:
@@ -31008,6 +31216,15 @@ components:
       required:
       - content
       title: MessageCreate
+    app__domains__network__schemas__AuthorizeUrlOut:
+      properties:
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - url
+      title: AuthorizeUrlOut
     app__domains__network__schemas__MessageOut:
       properties:
         id:

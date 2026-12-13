@@ -50,6 +50,10 @@ class VerifyIn(BaseModel):
     code: str = Field(min_length=4, max_length=12, pattern=r"^[0-9A-Za-z]+$")
 
 
+class AuthorizeUrlOut(BaseModel):
+    url: str
+
+
 class AuthorizeIn(BaseModel):
     provider: str
     redirect_uri: str = Field(max_length=512)
@@ -151,7 +155,7 @@ async def verify_code(body: VerifyIn, _: None = Depends(_require_workos)) -> Tok
     return TokensOut(**tokens)
 
 
-@router.post("/authorize")
+@router.post("/authorize", response_model=AuthorizeUrlOut)
 async def authorize(body: AuthorizeIn, _: None = Depends(_require_workos)) -> dict[str, str]:
     """The WorkOS URL that starts a Google/GitHub/Microsoft sign-in."""
     if body.provider not in workos_client.enabled_providers():

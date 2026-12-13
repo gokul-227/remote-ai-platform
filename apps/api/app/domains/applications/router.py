@@ -15,6 +15,7 @@ from app.domains.applications.models import JobApplication
 from app.domains.applications.schemas import (
     ApplicationAllowanceOut,
     ApplicationOut,
+    AttachmentLinkOut,
     CompanyApplicationOut,
     MyApplicationOut,
 )
@@ -582,7 +583,7 @@ async def update_application_status(
     return application
 
 
-@router.get("/{application_id}/attachments/{file_id}")
+@router.get("/{application_id}/attachments/{file_id}", response_model=AttachmentLinkOut)
 async def download_application_attachment(
     application_id: uuid.UUID,
     file_id: uuid.UUID,

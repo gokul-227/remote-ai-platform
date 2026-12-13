@@ -20,6 +20,7 @@ from app.domains.auth.display import display_name, has_real_name
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.files.attachments import accessible_file
+from app.domains.files.schemas import DownloadLink
 from app.domains.network.models import Connection, Conversation, MemberInvite, Message, UserBlock
 from app.domains.network.schemas import (
     BlockCreatedOut,
@@ -532,7 +533,7 @@ async def _message_out(db: AsyncSession, message: Message, viewer: User) -> dict
             "attachments": attachments}
 
 
-@router.get("/conversations/{conversation_id}/messages/{message_id}/attachments/{node_id}/download")
+@router.get("/conversations/{conversation_id}/messages/{message_id}/attachments/{node_id}/download", response_model=DownloadLink)
 async def download_message_attachment(
     conversation_id: uuid.UUID, message_id: uuid.UUID, node_id: uuid.UUID,
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),

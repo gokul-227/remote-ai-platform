@@ -39,3 +39,18 @@ class UserResponse(UserBase):
     # Set by GET /auth/me only (None elsewhere): lets the web skip requests that would
     # only answer "no professional profile yet" with a 404 (A-13).
     has_professional_profile: bool | None = None
+
+
+class MessageOut(BaseModel):
+    message: str
+
+
+class AIUsageOut(BaseModel):
+    """AI calls this week against the allowance (null = unlimited) and pack tokens left."""
+
+    calls_used_this_week: int
+    weekly_call_allowance: int | None = None
+    calls_remaining_this_week: int | None = None
+    pack_tokens_remaining: int
+    used_this_month: int
+    upgrade_url: str

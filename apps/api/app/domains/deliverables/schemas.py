@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -75,3 +75,26 @@ class DownloadLink(BaseModel):
     url: str
     expires_in_seconds: int
     file_name: str
+
+
+class PreviewTextOut(BaseModel):
+    kind: Literal["text"]
+    text: str
+    truncated: bool
+
+
+class PreviewTableOut(BaseModel):
+    kind: Literal["table"]
+    rows: list[list[str]]  # CSV cells as plain text
+    truncated: bool
+
+
+DeliverablePreviewOut = Annotated[PreviewTextOut | PreviewTableOut, Field(discriminator="kind")]
+
+
+class DemoViewOut(BaseModel):
+    """A checked external demo link, opened outside the app."""
+
+    url: str
+    mode: str
+    rel: str

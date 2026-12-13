@@ -56,6 +56,7 @@ from app.domains.files.models import (
     FileStar,
     FileVersion,
 )
+from app.domains.files.schemas import DownloadLink
 from app.domains.projects.models import Project
 from app.domains.projects.router import require_project_access
 
@@ -191,9 +192,6 @@ class ShareOut(BaseModel):
     created_at: datetime
 
 
-class DownloadLink(BaseModel):
-    url: str
-    expires_in: int
 
 
 class QuotaOut(BaseModel):

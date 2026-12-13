@@ -64,6 +64,15 @@ TYPED = [
     ("/api/v1/social/posts/{post_id}/reaction", "put"),
     ("/api/v1/social/posts/{post_id}/like", "post"),
     ("/api/v1/social/external/{item_id}/report", "post"),
+    ("/api/v1/github/status", "get"),
+    ("/api/v1/github/repos", "get"),
+    ("/api/v1/github/repos/{owner}/{repo}/commits", "get"),
+    ("/api/v1/auth/me/ai-usage", "get"),
+    ("/api/v1/auth/logout-all", "post"),
+    ("/api/v1/applications/{application_id}/attachments/{file_id}", "get"),
+    ("/api/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{node_id}/download", "get"),
+    ("/api/v1/projects/{project_id}/demos/{demo_id}/view", "get"),
+    ("/api/v1/assistant/tools", "get"),
 ]
 
 
@@ -84,7 +93,11 @@ def test_route_has_a_typed_response(paths, path, method):
 
 @pytest.mark.parametrize(
     ("path", "method"),
-    [("/api/v1/files/{node_id}/preview", "get"), ("/api/v1/files/{node_id}/reviews", "get")],
+    [
+        ("/api/v1/files/{node_id}/preview", "get"),
+        ("/api/v1/files/{node_id}/reviews", "get"),
+        ("/api/v1/contracts/{contract_id}/deliverables/{deliverable_id}/preview", "get"),
+    ],
 )
 def test_variant_routes_are_discriminated_unions(paths, path, method):
     schema = paths[path][method]["responses"]["200"]["content"]["application/json"]["schema"]
