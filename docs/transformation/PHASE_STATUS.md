@@ -28,8 +28,8 @@ The owner may hand this programme to another agent at any time. Start here; do n
 already in DECISIONS.md (D-01…D-33), and do not redo completed phases.
 
 **Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
-The gate passed on `ae914a4`. The later contract journey at `5fc4316` and subsequent
-changes need their own release gate. Active nonbilling work is on `transformation/platform-quality`.
+The gate passed on `ae914a4`, and again on `adf8a668` (2026-12-13: the UI redesign branch,
+every step including the full browser suite: 100 passed). Later commits need their own gate run. Active nonbilling work is on `transformation/platform-quality`.
 
 **UI redesign in progress (D-33, owner's top priority: "bolder / more visual", Facebook feel).**
 Done on `transformation/platform-quality`: shell v4/v5 layers, section heroes, Home dashboard, empty
@@ -49,11 +49,10 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
 
 1. Deployment and billing remain paused. D-32 closes the earlier orphan inventory.
    Do not repeat cleanup. Continue on `transformation/platform-quality`.
-2. The real local worker and Chromium verified the no-provider upload path. Add a deterministic
-   successful parse through the worker with a local fake provider, then verify the draft and
-   member edits in the browser. The worker must support `engineers.parse_resume` before uploads queue.
+2. Done: the queued résumé journey runs through the worker against a mock provider
+   (`tests/e2e/mock-resume`, `resume-worker.spec.ts`).
 3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
-4. Continue the page ledger and isolated recovery drill. Check the combined branch with a
+4. Isolated recovery drill done 2026-12-13 (`ops/backup/README.md`). Continue the page ledger. Check the combined branch with a
    fresh local E2E stack and release gate. A passing gate does not override D-31.
 5. Check A-10 with independently judged examples before tuning. D-29 rescoring stays pending.
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
