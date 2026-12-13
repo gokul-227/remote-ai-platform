@@ -667,7 +667,7 @@ p {
   left: 50%;
   transform: translateX(-50%);
   background: var(--rap-text);
-  color: var(--rap-on-primary);
+  color: var(--rap-text-inverse);
   border-radius: 8px;
   padding: 14px 24px;
   z-index: 150;
@@ -7403,4 +7403,42 @@ article.rap-page-hero-lift {
 }
 :root[data-theme="dark"] .text-navy {
   color: var(--rap-text);
+}
+
+/* Project boards (D-33): coloured project header band and status-coloured columns. */
+.rap-content .rap-project-head {
+  display: block;
+  min-height: 0;
+  padding: 18px 24px;
+  margin-bottom: 8px;
+}
+.rap-content .rap-project-head h1 {
+  font-size: 26px;
+}
+.rap-board > [data-col] {
+  --col: var(--rap-text-3);
+  border-top: 4px solid var(--col);
+  background: color-mix(in srgb, var(--col) 7%, var(--rap-surface-2));
+}
+.rap-board > [data-col="prog"] {
+  --col: var(--rap-primary);
+}
+.rap-board > [data-col="rev"] {
+  --col: var(--rap-chart-5);
+}
+.rap-board > [data-col="done"] {
+  --col: var(--rap-success);
+}
+.rap-board > [data-col] .rap-board-head {
+  color: var(--rap-text);
+}
+.rap-board > [data-col] .rap-board-head::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--col);
+  vertical-align: 1px;
 }

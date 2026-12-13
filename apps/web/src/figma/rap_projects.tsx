@@ -481,36 +481,38 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         busy={busy}
       />
       <div className="min-w-0 flex-1 p-3 md:p-4">
-        <p className="text-xs text-slate-500">Projects / {d?.project?.title || "…"}</p>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold capitalize">
-            {page === "issues"
-              ? "All work"
-              : page === "backlog"
-                ? "Backlog & sprints"
-                : page === "board"
-                  ? "Boards"
-                  : page.charAt(0).toUpperCase() + page.slice(1)}
-          </h1>
-          <div className="flex items-center gap-2">
-            <div className="flex -space-x-2">
-              {members.slice(0, 5).map((m) => (
-                <Av key={m} name={name(m)} s={30} />
-              ))}
-            </div>
-            <Btn v="gray" icon="share" onClick={share}>
-              Share
-            </Btn>
-            {company && (
-              <Btn v="gray" onClick={() => setNewProject(true)}>
-                New project
+        <header className="rap-page-head rap-project-head">
+          <p className="text-xs">Projects / {d?.project?.title || "…"}</p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-semibold capitalize">
+              {page === "issues"
+                ? "All work"
+                : page === "backlog"
+                  ? "Backlog & sprints"
+                  : page === "board"
+                    ? "Boards"
+                    : page.charAt(0).toUpperCase() + page.slice(1)}
+            </h1>
+            <div className="flex items-center gap-2">
+              <div className="flex -space-x-2">
+                {members.slice(0, 5).map((m) => (
+                  <Av key={m} name={name(m)} s={30} />
+                ))}
+              </div>
+              <Btn v="gray" icon="share" onClick={share}>
+                Share
               </Btn>
-            )}
-            <Btn v="primary" icon="plus" onClick={() => setCreate(true)} c="!bg-brand">
-              Create
-            </Btn>
+              {company && (
+                <Btn v="gray" onClick={() => setNewProject(true)}>
+                  New project
+                </Btn>
+              )}
+              <Btn v="primary" icon="plus" onClick={() => setCreate(true)}>
+                Create
+              </Btn>
+            </div>
           </div>
-        </div>
+        </header>
         {dq.loading && !d && <p className="mt-6 text-sm text-slate-500">Loading board…</p>}
 
         {page === "workspace" && pid && <ProjectWorkspace key={pid} projectId={pid} />}
@@ -547,6 +549,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 return (
                   <div
                     key={c[0]}
+                    data-col={c[0]}
                     onDragOver={(e) => {
                       e.preventDefault();
                       setOver(c[0]);
