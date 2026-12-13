@@ -184,6 +184,8 @@ export function goRoute(route: string) {
 /** Requests that can only answer 404 "no professional profile yet". */
 const NEEDS_PROFILE = /^\/(engineers\/me|matching\/recommendations|matching\/jobs\/[^/]+)$/;
 /** The 404 those requests would return, answered locally (A-13: no console error, same UI branches). */
+const ORG_READS = new Set(["/companies/me", "/jobs/company", "/applications/company"]);
+const NO_ORG = { response: { status: 404, data: { detail: "Create your organisation profile first" } } };
 const NO_PROFILE = { response: { status: 404, data: { detail: "Create your professional profile first." } } };
 
 export function useApi<T>(requested: string | null, params?: Record<string, unknown>) {
@@ -210,9 +212,14 @@ export function useApi<T>(requested: string | null, params?: Record<string, unkn
     if (!path) return;
     let live = true;
     api
-      .get<T>(path, { params })
+      .get<T>(path, { params: ORG_READS.has(path) ? { ...params, allow_missing: true } : params })
       .then((r) => {
         if (!live) return;
+        // Preserve the existing setup prompt for both legacy 404 and optional 204 responses.
+        if (r.status === 204 && ORG_READS.has(path)) {
+          setState({ req: reqKey, res: resKey, error: NO_ORG });
+          return;
+        }
         // Paginated endpoints report the full match count in X-Total-Count.
         const header = r.headers?.["x-total-count"];
         // Broad searches report "N+" (X-Total-Count-Capped) instead of an exact count.
