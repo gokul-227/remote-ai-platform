@@ -15,7 +15,7 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 | 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Review remaining composite responses and exercise queued uploads end to end |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
-| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 worker and polling implemented | Measure parser latency and validate recommendations against judged examples |
+| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands + offline evaluation harness with a synthetic regression set (MATCH_QUALITY.md); A-07 worker and polling implemented | Measure parser latency and validate recommendations against judged examples |
 | 7 Feature pass | NOT STARTED | — | — |
 | 8 Admin console | IN PROGRESS | Funnel totals and match score bands | Review remaining staff journeys |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
@@ -57,7 +57,7 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
 3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
 4. Isolated recovery drill done 2026-12-13 (`ops/backup/README.md`). Continue the page ledger. Check the combined branch with a
    fresh local E2E stack and release gate. A passing gate does not override D-31.
-5. Check A-10 with independently judged examples before tuning. D-29 rescoring stays pending.
+5. Check A-10 with independently judged examples before tuning: run `python -m app.scripts.match_eval --cases <judged.json>` (format and asks in MATCH_QUALITY.md). D-29 rescoring of stored matches in production stays pending (runbook in MATCH_QUALITY.md).
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
    Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`
    and `../rap-paywall`.
