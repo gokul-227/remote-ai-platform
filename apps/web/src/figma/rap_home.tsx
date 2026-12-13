@@ -803,7 +803,7 @@ export function Engineers() {
                     </div>
                     <p className="text-sm text-slate-700">{e.r}</p>
                     <p className="text-sm text-slate-500">
-                      {e.loc} - {e.exp} yrs -{" "}
+                      {e.loc} - {e.exp ? `${e.exp} yrs - ` : ""}
                       <span className={/now|open/i.test(e.av) ? "font-semibold text-emerald-700" : ""}>{e.av}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
@@ -997,7 +997,7 @@ export function Companies() {
               Companies you follow ({followed.size})
             </button>
           )}
-          <span className="text-sm text-slate-500">{cos.loading ? "Loading…" : `${list.length} companies`}</span>
+          <span className="text-sm text-slate-500">{cos.loading ? "Loading…" : `${list.length} ${list.length === 1 ? "company" : "companies"}`}</span>
         </div>
       </Card>
       <div className="rap-company-grid">
@@ -2141,7 +2141,7 @@ export function PostJob() {
           <Card c="rounded-xl" p="p-4">
             <p className="mb-2 text-xs font-semibold text-slate-500">Live preview</p>
             <div className="flex gap-3">
-              <Lg name={coName} s={48} />
+              <Lg name={company.data?.name ?? ""} s={48} />
               <div>
                 <p className="font-bold text-link">{title || "Job title"}</p>
                 <p className="text-sm text-slate-600">{coName} · Remote</p>
