@@ -18,7 +18,9 @@
 - **Deletion:** self-service deletes app data and the member's stored files (resume, Files uploads with
   every version, profile photo and cover, post images, message attachments), writes provider-separated tombstones (`deleted_identities`)
   so the account is not silently re-created, and erases the identity-provider user; failed erasures are
-  retried by a task. Deletion is refused while signed contracts or payment records exist
+  retried by a task. Uploading a new resume deletes the previous file. Objects left behind before
+  these rules (no row points to them) are counted by `python -m app.scripts.orphaned_objects` and
+  removed with `--delete` after the owner approves the dry run (D-23). Deletion is refused while signed contracts or payment records exist
   (`auth/retention.py`); support then suspends and removes profile content by hand.
 - **Paid features:** deletion is not blocked by purchases. Live subscriptions are cancelled at the end of the
   paid period in Stripe first (a Stripe failure refuses the deletion); entitlements and credits are deleted;

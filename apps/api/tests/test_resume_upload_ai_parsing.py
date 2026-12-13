@@ -132,3 +132,39 @@ async def test_resume_parsing_is_bounded_by_a_total_budget(client: AsyncClient, 
     )
     assert res.status_code == 200
     assert res.json()["ai_parse_status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_replacing_a_resume_removes_the_old_file(client: AsyncClient, monkeypatch):
+    from test_files_app import FakeStorage
+
+    from app.agents.resume_parser import ResumeParserAgent
+    from app.domains.engineers import service as engineer_service
+
+    async def fake_parse(self, resume_text: str) -> dict:
+        return {}
+
+    class Storage(FakeStorage):  # the resume upload passes keyword arguments
+        async def upload_file(self, bucket_name: str, object_name: str, data: bytes, content_type: str = "") -> str:
+            return await super().upload_file(bucket_name, object_name, data, content_type)
+
+    fake = Storage()
+    monkeypatch.setattr(engineer_service, "get_storage", lambda: fake)
+    monkeypatch.setattr(ResumeParserAgent, "parse_resume_text", fake_parse)
+    headers = await _register_and_create_profile(client, "resume_replace@example.com")
+    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    async def upload(text: str) -> None:
+        res = await client.post(
+            "/api/v1/engineers/me/resume",
+            files={"file": ("resume.docx", _build_docx_bytes(text), mime)},
+            headers=headers,
+        )
+        assert res.status_code == 200
+
+    await upload("First resume")
+    first = set(fake.objects)
+    assert len(first) == 1
+    await upload("Second resume")
+    assert len(fake.objects) == 1
+    assert set(fake.objects).isdisjoint(first)
