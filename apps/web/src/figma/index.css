@@ -7288,3 +7288,31 @@ article.rap-page-hero-lift {
   font-size: 12px;
   color: var(--rap-text-2);
 }
+@media (max-width: 639px) {
+  .rap-office-home .rap-start-tiles-row {
+    width: 100%;
+    gap: 12px;
+  }
+  .rap-office-home .rap-start-tiles-row > .rap-start-tile {
+    width: calc(50% - 6px);
+  }
+}
+/* Dark theme: its chart colours are lighter, so the section hero mixes in more black for contrast. */
+:root[data-theme="dark"] .rap-content .rap-page-head,
+:root[data-theme="dark"] .rap-content .v2-page-head {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--hero) 45%, transparent) 0%, transparent 55%),
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hero) 35%, black) 0%,
+      color-mix(in srgb, var(--hero) 50%, black) 60%,
+      color-mix(in srgb, var(--hero) 65%, black) 100%
+    );
+}
+:root[data-theme="dark"] .rap-tabs [role="tab"][aria-selected="true"],
+:root[data-theme="dark"] .rap-work-tabs > button[aria-selected="true"],
+:root[data-theme="dark"] .rap-ws-tabs [role="tab"][aria-selected="true"],
+:root[data-theme="dark"] .rap-segmented button[aria-selected="true"],
+:root[data-theme="dark"] .rap-segmented button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--hero, var(--rap-primary)) 55%, black);
+}
