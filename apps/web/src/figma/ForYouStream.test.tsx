@@ -42,6 +42,17 @@ describe("For you stream", () => {
     expect(get).toHaveBeenLastCalledWith("/social/stream", { params: { limit: 20, cursor: "next-page" } });
   });
 
+  it("shows a post once when the next page overlaps the previous one", async () => {
+    get
+      .mockResolvedValueOnce(response([post("one", "First post")], true, "next-page"))
+      .mockResolvedValueOnce(response([post("one", "First post"), post("two", "Second post")]));
+    render(<ForYouStream />);
+    await screen.findByText("First post");
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    expect(await screen.findByText("Second post")).toBeInTheDocument();
+    expect(screen.getAllByText("First post")).toHaveLength(1);
+  });
+
   it("reports a failure and retries without showing an invented empty result", async () => {
     get.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(response([{ type: "welcome" }]));
     render(<ForYouStream />);
