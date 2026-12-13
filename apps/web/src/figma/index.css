@@ -6444,3 +6444,49 @@ button.rap-rail-row:hover {
   font-size: 15px;
   color: var(--rap-text-2);
 }
+
+/* People and company cards: a coloured cover per person (stable from the name), larger avatar ring. */
+.rap-netcard-cover,
+.rap-pymk-cover {
+  height: 72px;
+  --tone: var(--rap-primary);
+  background:
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--tone) 55%, white) 0%, transparent 60%),
+    linear-gradient(120deg, color-mix(in srgb, var(--tone) 70%, black), var(--tone));
+}
+.rap-netcard-cover[data-tone="1"] {
+  --tone: var(--rap-accent);
+}
+.rap-netcard-cover[data-tone="2"] {
+  --tone: var(--rap-chart-6);
+}
+.rap-netcard-cover[data-tone="3"] {
+  --tone: var(--rap-success);
+}
+.rap-netcard-cover[data-tone="4"] {
+  --tone: var(--rap-chart-5);
+}
+.rap-netcard-cover[data-tone="5"] {
+  --tone: var(--rap-primary-pressed);
+}
+.rap-netcard {
+  border-color: transparent;
+  box-shadow: var(--rap-shadow-1);
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+.rap-netcard:hover {
+  box-shadow: var(--rap-shadow-2);
+  transform: translateY(-2px);
+}
+.rap-netcard-dismiss {
+  background: color-mix(in srgb, black 35%, transparent);
+  color: var(--rap-on-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-netcard {
+    transition: none;
+  }
+  .rap-netcard:hover {
+    transform: none;
+  }
+}
