@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.schemas import OrmOut
 from app.domains.admin.models import ModerationReport
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_current_user, require_role
@@ -32,7 +33,21 @@ class ModerationDecision(BaseModel):
     note: str | None = Field(default=None, max_length=5000)
 
 
-@router.post("/reports", status_code=status.HTTP_201_CREATED)
+class ModerationReportOut(OrmOut):
+    id: uuid.UUID | None = None
+    reporter_id: uuid.UUID | None = None
+    target_type: str | None = None
+    target_id: str | None = None
+    reason: str | None = None
+    status: str | None = None
+    decision: str | None = None
+    decision_note: str | None = None
+    reviewed_by_id: uuid.UUID | None = None
+    created_at: datetime | None = None
+    resolved_at: datetime | None = None
+
+
+@router.post("/reports", status_code=status.HTTP_201_CREATED, response_model=ModerationReportOut)
 async def create_report(
     data: ModerationReportCreate,
     current_user: User = Depends(get_current_user),
@@ -73,7 +88,7 @@ async def create_report(
     return report
 
 
-@router.get("/reports")
+@router.get("/reports", response_model=list[ModerationReportOut])
 async def list_reports(
     current_user: User = Depends(require_role(UserRole.ADMIN)), db: AsyncSession = Depends(get_db)
 ):
@@ -84,7 +99,7 @@ async def list_reports(
     )
 
 
-@router.patch("/reports/{report_id}")
+@router.patch("/reports/{report_id}", response_model=ModerationReportOut)
 async def decide_report(
     report_id: uuid.UUID,
     data: ModerationDecision,

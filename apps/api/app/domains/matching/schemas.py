@@ -4,6 +4,7 @@ Pydantic schemas for AI Matching domain.
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -43,4 +44,4 @@ class CandidateMatchResponse(JobMatchResponse):
 
 
 class MatchStatusUpdate(BaseModel):
-    status: str  # recommended, saved, applied, dismissed
+    status: Literal["recommended", "saved", "applied", "dismissed"]

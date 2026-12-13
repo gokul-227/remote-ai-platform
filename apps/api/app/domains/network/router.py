@@ -2,6 +2,7 @@ import asyncio
 import json
 import uuid
 from collections import defaultdict
+from datetime import datetime
 from typing import Any
 
 import redis.asyncio as aioredis
@@ -113,7 +114,12 @@ class BlockCreate(BaseModel):
     user_id: uuid.UUID
 
 
-@router.get("/blocks")
+class BlockOut(BaseModel):
+    user_id: str
+    created_at: datetime | None = None
+
+
+@router.get("/blocks", response_model=list[BlockOut])
 async def list_blocks(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """People the signed-in user has blocked (never who blocked them)."""
     rows = (await db.scalars(select(UserBlock).where(UserBlock.blocker_id == current_user.id))).all()

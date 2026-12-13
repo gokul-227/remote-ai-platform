@@ -1,3 +1,4 @@
+import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
@@ -61,7 +62,8 @@ function Empty({
 }
 
 /** Load failure with a retry: the one error state used across the Jobs screens. */
-export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+export function LoadError({ what, onRetry, error }: { what: string; onRetry: () => void; error?: unknown }) {
+  if (needsOrganisation(error)) return <OrgSetup what="Jobs and applicants" />;
   return <ErrorState title={`We couldn’t load ${what}`} onRetry={onRetry} />;
 }
 
@@ -220,6 +222,15 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
       setNotice(extractErrorMessage(e, "We couldn’t update your saved jobs. Please try again."));
     }
   };
+  // "Not relevant" hides the match and is the feedback that measures match quality (A-10).
+  const dismiss = async (matchId: string) => {
+    try {
+      await api.patch(`/matching/${matchId}/status`, { status: "dismissed" });
+      matches.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn’t hide that match. Please try again."));
+    }
+  };
   return (
     <Page
       title="Matches for you"
@@ -277,6 +288,9 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
                 <Btn onClick={() => openJob(j.id)}>View match & apply</Btn>
                 <Btn v={saved.has(j.id) ? "soft" : "gray"} icon="bookmark" onClick={() => toggle(j.id)}>
                   {saved.has(j.id) ? "Saved" : "Save job"}
+                </Btn>
+                <Btn v="gray" onClick={() => dismiss(m.id)}>
+                  Not relevant
                 </Btn>
               </div>
             </Card>
@@ -1130,7 +1144,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title="Settings" sub="Manage your account and how your profile appears">
-      {/* One navigation per page (D-28): the Account rail opens each settings screen, so the page shows
+      {/* One navigation per page (D-30): the Account rail opens each settings screen, so the page shows
           only the panel for its route instead of repeating the categories. */}
       <div className="rap-fb-settings mx-auto max-w-[880px]">
         <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
@@ -2272,7 +2286,7 @@ export function Candidates() {
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
-      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} />}
+      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />}
       {!appsQ.loading && !appsQ.error && !list.length && (
         <Empty
           text="No applicants yet"
@@ -2545,10 +2559,16 @@ export function CoJobs() {
               {!jobs.loading && !!jobs.error && !jobs.data && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    <span role="alert">We couldn’t load your job postings.</span>{" "}
-                    <button className="font-semibold text-link" onClick={jobs.reload}>
-                      Try again
-                    </button>
+                    {needsOrganisation(jobs.error) ? (
+                      <OrgSetup what="Job postings" />
+                    ) : (
+                      <>
+                        <span role="alert">We couldn’t load your job postings.</span>{" "}
+                        <button className="font-semibold text-link" onClick={jobs.reload}>
+                          Try again
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               )}

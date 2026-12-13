@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { ErrorState, LoadingState } from "./NetworkStates";
 import { FindGoogleContacts } from "./GoogleContacts";
@@ -264,6 +265,7 @@ export function Jobs() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (q.trim() || where.trim()) track("search_performed", { has_query: !!q.trim(), has_location: !!where.trim() });
             setFilters(
               withValue(withValue(filters, "query", q.trim() || undefined), "location", where.trim() || undefined),
             );
@@ -1293,7 +1295,7 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   };
   return (
     <div className="rap-network py-5">
-      {/* One navigation per page (D-28): the section rail lists these screens, so the page no longer
+      {/* One navigation per page (D-30): the section rail lists these screens, so the page no longer
           repeats them in a "Manage my network" panel. */}
       <div className="mx-auto max-w-[1040px] px-4">
         <section className="min-w-0 space-y-3">

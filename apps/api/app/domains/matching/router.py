@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.matching.schemas import CandidateMatchResponse, JobMatchResponse, MatchStatusUpdate
@@ -55,6 +56,9 @@ async def get_my_match_for_job(
     """Get (or compute) the current engineer's AI match breakdown against one specific job —
     powers the "AI Match" panel on the job detail page."""
     match = await service.get_or_compute_match_for_job(current_user.id, job_id)
+    from app.domains.analytics.service import emit_analytics_event
+
+    await emit_analytics_event(service.db, "match_viewed", current_user.id, {"job_id": str(job_id)})
     return JobMatchResponse.model_validate(match)
 
 
@@ -79,6 +83,7 @@ async def get_candidates_for_job(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to view candidates for this job",
             )
+        await require_hiring(service.db, current_user, company)
     matches = await service.get_top_candidates_for_job(job_id, skip=skip, limit=limit)
     return [CandidateMatchResponse.model_validate(m) for m in matches]
 
@@ -101,4 +106,7 @@ async def update_match_status(
         )
     match_obj.status = body.status
     await service.db.commit()
-    return JobMatchResponse.model_validate(match_obj)
+    # Reload with the job and the member's profile: the committed row is expired, and reading it
+    # lazily here failed (500), which is why members could never mark a match "Not relevant" (A-10).
+    fresh = await service.match_repo.get_match(match_obj.engineer_id, match_obj.job_id)
+    return JobMatchResponse.model_validate(fresh)

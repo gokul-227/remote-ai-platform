@@ -168,3 +168,26 @@ async def test_summary_returns_counts_grouped_by_event_and_day(
     by_event = {row["event_name"]: row["count"] for row in rows}
     assert by_event.get("cta_clicked") == 3
     assert by_event.get("search_performed") == 1
+
+
+@pytest.mark.asyncio
+async def test_activation_funnel_events_are_recorded_server_side(client: AsyncClient, db: AsyncSession):
+    """Phase 10: sign-up, first profile and an opened match are recorded where they happen."""
+    from auth_support import mint_token
+    from test_billing_phase1 import make_job, make_user
+
+    # A first sign-in with an identity the app has never seen creates the account.
+    headers = {"Authorization": f"Bearer {mint_token(str(uuid.uuid4()), 'funnel@example.com')}"}
+    me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 200
+    body = {"headline": "Writer", "skills": ["Python"]}
+    assert (await client.post("/api/v1/engineers/me", json=body, headers=headers)).status_code == 201
+    assert (await client.post("/api/v1/engineers/me", json=body, headers=headers)).status_code == 201
+    job_id = await make_job(await make_user(UserRole.COMPANY))
+    assert (await client.get(f"/api/v1/matching/jobs/{job_id}", headers=headers)).status_code == 200
+
+    rows = (await db.scalars(select(AnalyticsEvent).where(AnalyticsEvent.user_id == uuid.UUID(me["id"])))).all()
+    names = [r.event_name for r in rows]
+    assert names.count("signup_completed") == 1
+    assert names.count("profile_completed") == 1  # only the first profile, not later saves
+    assert names.count("match_viewed") == 1
