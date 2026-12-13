@@ -4932,7 +4932,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyApplicationOut'
+                title: Response List Applications Api V1 Applications Me Get
         '422':
           description: Validation Error
           content:
@@ -4954,9 +4958,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response My Application Allowance Api V1 Applications Me Allowance Get
+                $ref: '#/components/schemas/ApplicationAllowanceOut'
       security:
       - HTTPBearer: []
   /api/v1/applications/jobs/{job_id}:
@@ -7102,8 +7104,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/NotificationOut'
                 title: Response List Notifications Api V1 Notifications Get
         '422':
           description: Validation Error
@@ -7123,9 +7124,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Get Preferences Api V1 Notifications Preferences Get
+                $ref: '#/components/schemas/PreferencesOut'
       security:
       - HTTPBearer: []
     put:
@@ -7145,9 +7144,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Put Preferences Api V1 Notifications Preferences Put
+                $ref: '#/components/schemas/PreferencesOut'
         '422':
           description: Validation Error
           content:
@@ -7168,9 +7165,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Push Config Api V1 Notifications Push Config Get
+                $ref: '#/components/schemas/PushConfigOut'
       security:
       - HTTPBearer: []
   /api/v1/notifications/push/subscriptions:
@@ -7230,9 +7225,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Unread Count Api V1 Notifications Unread Count Get
+                $ref: '#/components/schemas/UnreadCountOut'
       security:
       - HTTPBearer: []
   /api/v1/notifications/{notification_id}/read:
@@ -18011,6 +18004,44 @@ components:
       - duration_ms
       - created_at
       title: ApiSyncLogResponse
+    ApplicationAllowanceOut:
+      properties:
+        enforced:
+          type: boolean
+          title: Enforced
+        free_weekly:
+          type: integer
+          title: Free Weekly
+        used_this_week:
+          type: integer
+          title: Used This Week
+        free_remaining:
+          type: integer
+          title: Free Remaining
+        pack_credits:
+          type: integer
+          title: Pack Credits
+        unlimited:
+          type: boolean
+          title: Unlimited
+        remaining:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Remaining
+        upgrade_url:
+          type: string
+          title: Upgrade Url
+      type: object
+      required:
+      - enforced
+      - free_weekly
+      - used_this_week
+      - free_remaining
+      - pack_credits
+      - unlimited
+      - upgrade_url
+      title: ApplicationAllowanceOut
     ApplicationCreate:
       properties:
         cover_note:
@@ -18835,6 +18866,23 @@ components:
           default: immediate
       type: object
       title: CategoryPrefIn
+    CategoryPrefOut:
+      properties:
+        in_app:
+          type: boolean
+          title: In App
+        email:
+          type: string
+          title: Email
+        push:
+          type: boolean
+          title: Push
+      type: object
+      required:
+      - in_app
+      - email
+      - push
+      title: CategoryPrefOut
     ChannelCreate:
       properties:
         kind:
@@ -24784,6 +24832,18 @@ components:
       - jobs
       - top_posts
       title: MyAnalytics
+    MyApplicationOut:
+      properties:
+        application:
+          $ref: '#/components/schemas/ApplicationOut'
+        job:
+          $ref: '#/components/schemas/JobPostResponse'
+      type: object
+      required:
+      - application
+      - job
+      title: MyApplicationOut
+      description: One of the member's own applications with the job it was sent to.
     MyBilling:
       properties:
         enabled:
@@ -25032,6 +25092,35 @@ components:
           default: false
       type: object
       title: NodePatch
+    NotificationOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        body:
+          type: string
+          title: Body
+        kind:
+          type: string
+          title: Kind
+        is_read:
+          type: boolean
+          title: Is Read
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - title
+      - body
+      - kind
+      - is_read
+      - created_at
+      title: NotificationOut
     NotifyIn:
       properties:
         level:
@@ -25663,6 +25752,25 @@ components:
           default: 15
       type: object
       title: PreferencesIn
+    PreferencesOut:
+      properties:
+        categories:
+          additionalProperties:
+            $ref: '#/components/schemas/CategoryPrefOut'
+          type: object
+          title: Categories
+        digest_minutes:
+          type: integer
+          title: Digest Minutes
+        configured:
+          type: boolean
+          title: Configured
+      type: object
+      required:
+      - categories
+      - digest_minutes
+      - configured
+      title: PreferencesOut
     PresenceIn:
       properties:
         cursor:
@@ -26298,6 +26406,20 @@ components:
       - created_at
       - paid_at
       title: PurchaseOut
+    PushConfigOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+        vapid_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vapid Key
+      type: object
+      required:
+      - enabled
+      title: PushConfigOut
     PushKeysIn:
       properties:
         p256dh:
@@ -28346,6 +28468,15 @@ components:
       - verified_skills_count
       - updated_at
       title: TrustScoreResponse
+    UnreadCountOut:
+      properties:
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - count
+      title: UnreadCountOut
     UrlOut:
       properties:
         url:

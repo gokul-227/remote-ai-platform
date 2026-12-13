@@ -60,3 +60,21 @@ class CompanyApplicationOut(BaseModel):
     job: JobPostResponse
     candidate: CompanyCandidateOut
     match: CompanyMatchOut | None = None
+
+
+class MyApplicationOut(BaseModel):
+    """One of the member's own applications with the job it was sent to."""
+
+    application: ApplicationOut
+    job: JobPostResponse
+
+
+class ApplicationAllowanceOut(BaseModel):
+    enforced: bool
+    free_weekly: int
+    used_this_week: int
+    free_remaining: int
+    pack_credits: int
+    unlimited: bool
+    remaining: int | None = None
+    upgrade_url: str

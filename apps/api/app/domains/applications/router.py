@@ -12,7 +12,12 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.applications.models import JobApplication
-from app.domains.applications.schemas import ApplicationOut, CompanyApplicationOut
+from app.domains.applications.schemas import (
+    ApplicationAllowanceOut,
+    ApplicationOut,
+    CompanyApplicationOut,
+    MyApplicationOut,
+)
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.billing.hiring import require_hiring
@@ -95,7 +100,7 @@ ALLOWED_TRANSITIONS = {
 }
 
 
-@router.get("/me")
+@router.get("/me", response_model=list[MyApplicationOut])
 async def list_applications(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -113,7 +118,7 @@ async def list_applications(
     return [{"application": application, "job": job} for application, job in result.all()]
 
 
-@router.get("/me/allowance")
+@router.get("/me/allowance", response_model=ApplicationAllowanceOut)
 async def my_application_allowance(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

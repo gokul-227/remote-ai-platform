@@ -1,0 +1,31 @@
+"""A-15: member-facing endpoints declare typed response models in the API contract.
+
+Each entry stays typed, so a later change can't quietly turn it back into a bare object.
+"""
+
+import pytest
+
+TYPED = [
+    ("/api/v1/notifications", "get"),
+    ("/api/v1/notifications/preferences", "get"),
+    ("/api/v1/notifications/preferences", "put"),
+    ("/api/v1/notifications/push/config", "get"),
+    ("/api/v1/notifications/unread-count", "get"),
+    ("/api/v1/applications/me", "get"),
+    ("/api/v1/applications/me/allowance", "get"),
+]
+
+
+@pytest.fixture(scope="module")
+def paths():
+    from app.main import app
+
+    return app.openapi()["paths"]
+
+
+@pytest.mark.parametrize(("path", "method"), TYPED)
+def test_route_has_a_typed_response(paths, path, method):
+    responses = paths[path][method]["responses"]
+    schema = responses.get("200", responses.get("201"))["content"]["application/json"]["schema"]
+    target = schema.get("items", schema)
+    assert "$ref" in target, (path, method, schema)
