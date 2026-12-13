@@ -1,9 +1,8 @@
-"""Match quality from members' own actions (A-10).
+"""Aggregate member actions by generated match score band (A-10).
 
-There is no labelled evaluation set, so quality is read from what members do with the matches they
-are shown: saving or applying to the job is positive, "Not relevant" (status `dismissed`) is negative.
-Grouped by the score band the match had, a useful score shows more positive and fewer dismissals as the
-band rises. Aggregates only; staff see no member or job.
+The legacy field shown counts stored matches. Impressions are unknown. Saves and applications
+join on member and job, so they may predate the match or come from another discovery channel.
+These descriptive counts cannot establish recommendation accuracy.
 """
 
 from typing import Any
