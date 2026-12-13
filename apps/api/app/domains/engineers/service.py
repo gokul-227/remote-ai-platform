@@ -267,6 +267,8 @@ class EngineerService:
         # (a member's old resume must not outlive the replacement).
         previous = profile.resume_url
         profile.resume_url = filename
+        # The draft belongs to this file. Keep member-edited profile fields intact.
+        profile.parsed_resume_data = None
         await self.repo.db.flush()
         # The request commits before sending the response. A failed commit discards its tasks.
         if background is not None and previous and _resume_object_key(previous) != filename:
@@ -286,7 +288,7 @@ class EngineerService:
             size_bytes=len(file_bytes),
         )
 
-        # AI-parse inline (there is no background worker), bounded by the
+        # AI-parse inline for the synchronous upload response, bounded by the
         # parse budget below. Never let a parsing failure fail the upload
         # itself -- the file is already safely stored at this point.
         # PDF/DOCX parsing is CPU-bound; keep it off the event loop.
@@ -322,7 +324,7 @@ class EngineerService:
                 logger.warning(
                     "Resume AI parsing failed; resume upload still succeeded",
                     user_id=str(user_id),
-                    error=str(exc) or type(exc).__name__,
+                    error=type(exc).__name__,
                 )
 
         return self.resume_download_url(profile) or filename, status

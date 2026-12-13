@@ -113,3 +113,16 @@ async def test_resume_parser_caps_input_size_sent_to_llm(monkeypatch):
     await ResumeParserAgent().parse_resume_text(huge_resume)
 
     assert len(captured["prompt"]) < 5_000
+
+
+@pytest.mark.asyncio
+async def test_resume_parser_uses_stable_metering_labels(monkeypatch):
+    from types import SimpleNamespace
+
+    async def analyze(self, prompt, system_prompt, **labels):
+        assert labels == {"prompt_key": "resume_parser", "prompt_version": "1"}
+        return SimpleNamespace(data={"headline": "Illustrator"})
+
+    monkeypatch.setattr(AIService, "analyze", analyze)
+    draft = await ResumeParserAgent().parse_resume_text("Illustrator")
+    assert draft["headline"] == "Illustrator"

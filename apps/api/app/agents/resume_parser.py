@@ -60,7 +60,10 @@ class ResumeParserAgent:
     async def parse_resume_text(self, resume_text: str) -> dict[str, Any]:
         """Parse raw resume text into structured profile dictionary."""
         prompt = f"Extract structured profile data from the following resume text:\n\n{resume_text[:4000]}"
-        result = (await self.ai.analyze(prompt, system_prompt=SYSTEM_PROMPT)).data
+        response = await self.ai.analyze(
+            prompt, system_prompt=SYSTEM_PROMPT, prompt_key="resume_parser", prompt_version="1"
+        )
+        result = response.data
 
         # Ensure default keys exist. Missing values stay empty rather than
         # defaulting to a made-up role: the platform serves every profession.
