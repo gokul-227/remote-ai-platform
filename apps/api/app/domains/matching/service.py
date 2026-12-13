@@ -38,7 +38,7 @@ NO_EVIDENCE_CAP = 35.0
 GENERIC_TITLE_WORDS = frozenset(
     "senior junior lead staff principal head chief remote team and for the with of in to a an "
     "engineer developer manager specialist analyst consultant associate officer assistant "
-    "representative director coordinator intern trainee expert professional worker".split()
+    "representative director coordinator intern trainee expert professional worker editor".split()
 )
 
 
@@ -48,7 +48,7 @@ def _words(text: str) -> set[str]:
 
 def _mentions(text: str, skill: str) -> bool:
     """Whole-word mention of a skill ("java" must not match "javascript")."""
-    return re.search(rf"(?<![a-z0-9]){re.escape(skill)}(?![a-z0-9])", text) is not None
+    return re.search(rf"(?<![^\W_]){re.escape(skill)}(?![^\W_])", text) is not None
 
 
 class MatchingService:
@@ -111,7 +111,7 @@ class MatchingService:
         distinctive = (role_words & title_words) - GENERIC_TITLE_WORDS
         if not role_words:
             role_score = 50.0  # no role on the profile: neutral
-        elif eng_role and eng_role in job_title:
+        elif eng_role and _mentions(job_title, eng_role):
             role_score = 100.0
         elif distinctive:
             role_score = 85.0
