@@ -7396,3 +7396,11 @@ article.rap-page-hero-lift {
     padding-bottom: 24px;
   }
 }
+
+/* Public pages (server-rendered) still use white / navy utilities: follow the dark theme. */
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--rap-surface);
+}
+:root[data-theme="dark"] .text-navy {
+  color: var(--rap-text);
+}

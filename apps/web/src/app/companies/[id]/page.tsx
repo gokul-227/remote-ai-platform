@@ -39,7 +39,7 @@ export default async function CompanyPage({ params }: Props) {
           [c.name, `/companies/${c.id}`],
         ]}
       />
-      <section className="rap-company-page mt-4 overflow-hidden rounded-xl bg-white">
+      <section className="rap-pub-card rap-company-page mt-4 overflow-hidden rounded-xl">
         <div className="rap-company-cover" data-tone={[...c.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4} />
         <div className="px-4 pb-4 sm:px-6 sm:pb-6">
           <span aria-hidden className="rap-company-badge">
@@ -77,7 +77,7 @@ export default async function CompanyPage({ params }: Props) {
       <section className="mt-6">
         <h2 className="mb-3 break-words text-xl font-bold">Open jobs at {c.name}</h2>
         {jobs.length ? (
-          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-200 rap-pub-card rounded-xl">
             {jobs.map((j) => (
               <li key={j.id} className="break-words p-4">
                 <Link href={`/jobs/${j.id}`} className="font-semibold text-brand hover:underline">

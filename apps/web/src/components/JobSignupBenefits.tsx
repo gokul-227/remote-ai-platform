@@ -14,7 +14,7 @@ export function JobSignupBenefits({ id }: { id: string }) {
   const { user } = useAuth();
   if (user) return null;
   return (
-    <div data-testid="signup-benefits" className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+    <div data-testid="signup-benefits" className="rap-pub-card mt-4 rounded-xl p-4">
       <ul className="grid gap-3 sm:grid-cols-3">
         {BENEFITS.map(([title, text]) => (
           <li key={title}>
