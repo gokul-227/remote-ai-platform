@@ -24,6 +24,15 @@ TYPED = [
     ("/api/v1/projects/reputation/{user_id}", "get"),
     ("/api/v1/projects/{project_id}", "get"),
     ("/api/v1/projects/{project_id}/ledger", "get"),
+    ("/api/v1/documents/links/resolve", "post"),
+    ("/api/v1/documents/{doc_id}/versions", "get"),
+    ("/api/v1/documents/{doc_id}/shares", "get"),
+    ("/api/v1/documents/{doc_id}/shares", "post"),
+    ("/api/v1/documents/{doc_id}/links", "get"),
+    ("/api/v1/documents/{doc_id}/links", "post"),
+    ("/api/v1/documents/{doc_id}/comments", "get"),
+    ("/api/v1/documents/{doc_id}/comments", "post"),
+    ("/api/v1/documents/{doc_id}/presence", "post"),
 ]
 
 
