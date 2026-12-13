@@ -29,6 +29,12 @@ from app.domains.notifications.models import (
     NotificationPreference,
 )
 from app.domains.notifications.preferences import normalise
+from app.domains.notifications.schemas import (
+    NotificationOut,
+    PreferencesOut,
+    PushConfigOut,
+    UnreadCountOut,
+)
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
@@ -36,7 +42,7 @@ router = APIRouter(prefix="/notifications", tags=["Notifications"])
 # ─── REST Endpoints ─────────────────────────────────────────────────────────
 
 
-@router.get("", summary="List notifications for current user")
+@router.get("", response_model=list[NotificationOut], summary="List notifications for current user")
 async def list_notifications(
     limit: int = Query(50, ge=1, le=200),
     unread_only: bool = Query(False),
@@ -73,7 +79,7 @@ class PreferencesIn(BaseModel):
     digest_minutes: int = Field(default=15, ge=5, le=1440)
 
 
-@router.get("/preferences", summary="Notification preferences")
+@router.get("/preferences", response_model=PreferencesOut, summary="Notification preferences")
 async def get_preferences(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> dict:
@@ -85,7 +91,7 @@ async def get_preferences(
     }
 
 
-@router.put("/preferences", summary="Update notification preferences")
+@router.put("/preferences", response_model=PreferencesOut, summary="Update notification preferences")
 async def put_preferences(
     body: PreferencesIn,
     current_user: User = Depends(get_current_user),
@@ -132,7 +138,7 @@ class PushSubscribeIn(BaseModel):
         return value
 
 
-@router.get("/push/config", summary="Browser push configuration (public values only)")
+@router.get("/push/config", response_model=PushConfigOut, summary="Browser push configuration (public values only)")
 async def push_config(current_user: User = Depends(get_current_user)) -> dict:
     from app.core.config import settings
     from app.domains.notifications.push import push_enabled
@@ -208,7 +214,7 @@ async def push_unsubscribe(
         await db.flush()
 
 
-@router.get("/unread-count", summary="Count unread notifications")
+@router.get("/unread-count", response_model=UnreadCountOut, summary="Count unread notifications")
 async def unread_count(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

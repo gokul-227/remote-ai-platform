@@ -49,6 +49,13 @@ async def test_application_status_lifecycle(client: AsyncClient):
     assert applied.json()["status"] == "SUBMITTED"
     application_id = applied.json()["id"]
 
+    # A-15: My applications carries the public job, never its internal columns.
+    [mine] = (await client.get("/api/v1/applications/me", headers=headers)).json()
+    assert set(mine) == {"application", "job"}
+    assert mine["application"]["id"] == application_id
+    assert mine["job"]["title"] == "Python Engineer"
+    assert not {"dedup_key", "is_deleted", "deleted_at", "last_seen_at"} & set(mine["job"])
+
     withdrawn = await client.patch(f"/api/v1/applications/{application_id}/withdraw", headers=headers)
     assert withdrawn.status_code == 200
     assert withdrawn.json()["status"] == "WITHDRAWN"
