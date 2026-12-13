@@ -7225,3 +7225,66 @@ article.rap-page-hero-lift {
 .rap-job-detail-cover + .rap-job-detail-co > span {
   padding-bottom: 6px;
 }
+
+/* v5 office start page (D-33): coloured blank tile plus template thumbnails. */
+.rap-office-home .rap-start-tiles {
+  --kindc: var(--rap-chart-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-office-home .rap-start-tile {
+  --kindc: var(--rap-chart-1);
+}
+.rap-office-home .rap-start-tile.rap-start-sheet {
+  --kindc: var(--rap-chart-2);
+}
+.rap-office-home .rap-start-tile.rap-start-slides {
+  --kindc: var(--rap-warning);
+}
+.rap-office-home .rap-start-tile:not(.rap-start-template) .rap-start-page {
+  color: var(--rap-on-primary);
+  border: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--kindc) 75%, black), var(--kindc));
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-office-home .rap-start-tile .rap-start-page {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.rap-office-home .rap-start-tile:hover .rap-start-page {
+  transform: translateY(-3px);
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-start-template .rap-start-page {
+  place-items: start stretch;
+  align-content: start;
+  gap: 6px;
+  padding: 10px;
+  border-top-color: var(--kindc);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-start-template-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rap-text);
+  text-align: left;
+}
+.rap-start-template-lines {
+  height: 34px;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--kindc) 22%, transparent) 0 4px,
+    transparent 4px 10px
+  );
+  border-radius: 2px;
+}
+.rap-start-template-blurb {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--rap-text-2);
+}

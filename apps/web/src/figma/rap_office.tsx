@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName, rememberReturnTo, goRoute } from "./live";
 import { colName, colIndex, parseRef, quoteSheet, type Cells } from "./sheet_formula";
 import { useDocumentDraft } from "./useDocumentDraft";
+import { TEMPLATES } from "./workspace_templates";
 import { readRange, sourceHeaders, type ChartSpec, type PivotSpec } from "./sheet_objects";
 import {
   addSheet,
@@ -121,9 +122,13 @@ export function Office({ initial }: { initial?: Kind }) {
       .catch((e) => setMsg(extractErrorMessage(e, "This link isn’t valid or has expired.")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-  const create = async (kind: Kind) => {
+  const create = async (kind: Kind, title?: string, content?: Record<string, unknown>) => {
     try {
-      const r = await api.post<DocFull>("/documents", { kind, title: `Untitled ${KIND_LABEL[kind].toLowerCase()}` });
+      const r = await api.post<DocFull>("/documents", {
+        kind,
+        title: title ?? `Untitled ${KIND_LABEL[kind].toLowerCase()}`,
+        ...(content ? { content } : {}),
+      });
       openDoc(r.data.id, kind);
     } catch (e) {
       setMsg(extractErrorMessage(e, "Couldn’t create the file."));
@@ -198,6 +203,21 @@ export function Office({ initial }: { initial?: Kind }) {
               <Ic n="plus" s={28} />
             </span>
             <b>Blank {KIND_LABEL[k].toLowerCase()}</b>
+          </button>
+        ))}
+        {TEMPLATES.filter((t) => !initial || t.kind === initial).map((t) => (
+          <button
+            key={t.id}
+            aria-label={`New ${t.title.toLowerCase()} from template`}
+            className={cx("rap-start-tile rap-start-template", `rap-start-${t.kind.toLowerCase()}`)}
+            onClick={() => create(t.kind, t.title, t.content)}
+          >
+            <span className="rap-start-page" aria-hidden>
+              <span className="rap-start-template-title">{t.title}</span>
+              <span className="rap-start-template-lines" />
+            </span>
+            <b>{t.title}</b>
+            <span className="rap-start-template-blurb">{t.blurb}</span>
           </button>
         ))}
       </section>

@@ -206,3 +206,17 @@ it("places a new PivotTable on a new Pivot1 tab that tracks its source", async (
   fireEvent.click(screen.getByRole("tab", { name: "Pivot1" }));
   expect(text()).toContain("18");
 });
+it("starts a document from a template with its starter content", async () => {
+  sessionStorage.removeItem("rap-doc-id");
+  mocks.get.mockImplementation((path: string) =>
+    Promise.resolve({ data: path === "/documents" ? [] : makeDoc("DOC", { type: "doc", content: [] }) }),
+  );
+  mocks.post.mockResolvedValue({ data: makeDoc("DOC", {}) });
+  render(<Office initial="DOC" />);
+  expect(screen.queryByRole("button", { name: /budget from template/i })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "New meeting notes from template" }));
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/documents", expect.anything()));
+  const body = mocks.post.mock.calls[0][1];
+  expect(body).toMatchObject({ kind: "DOC", title: "Meeting notes" });
+  expect(body.content).toMatchObject({ type: "doc" });
+});
