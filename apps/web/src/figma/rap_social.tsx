@@ -1409,8 +1409,14 @@ export function Messenger() {
                 <span className="rap-msgr-art" aria-hidden>
                   <Ic n="chat" s={40} />
                 </span>
-                <h3 className="text-xl font-bold">No conversation selected</h3>
-                <p className="max-w-sm text-sm text-slate-500">Choose a chat from the list or start a new one.</p>
+                <h3 className="text-xl font-bold">
+                  {(convs.data ?? []).length ? "No conversation selected" : "No conversations yet"}
+                </h3>
+                <p className="max-w-sm text-sm text-slate-500">
+                  {(convs.data ?? []).length
+                    ? "No chats match this view. Show all chats or start a new one."
+                    : "Start a conversation with someone in your network."}
+                </p>
                 <Btn icon="plus" onClick={() => go("network")}>
                   New message
                 </Btn>
