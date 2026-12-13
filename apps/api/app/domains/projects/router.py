@@ -47,14 +47,18 @@ from app.domains.projects.schemas import (
     ProjectActivityOut,
     ProjectDetailOut,
     ProjectOut,
+    ProjectPlanOut,
     ProjectReviewOut,
     ProjectTaskOut,
     ReputationOut,
+    SprintCompletedOut,
     SprintOut,
+    SubmissionReviewOut,
     TaskAssignmentOfferOut,
     TaskCommentOut,
     TaskDependencyOut,
     TaskOfferWithProjectOut,
+    WatchOut,
     WorkLedgerEntryOut,
     WorkSubmissionOut,
 )
@@ -1452,7 +1456,7 @@ async def review_task_submission(
     return submission
 
 
-@router.post("/submissions/{submission_id}/ai-review")
+@router.post("/submissions/{submission_id}/ai-review", response_model=SubmissionReviewOut)
 async def ai_review_submission(
     submission_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
@@ -1673,7 +1677,7 @@ async def start_sprint(
     return sprint
 
 
-@router.post("/sprints/{sprint_id}/complete")
+@router.post("/sprints/{sprint_id}/complete", response_model=SprintCompletedOut)
 async def complete_sprint(
     sprint_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1700,7 +1704,7 @@ async def complete_sprint(
     return {"sprint": sprint, "returned_to_backlog": len(unfinished)}
 
 
-@router.post("/tasks/{task_id}/watch", status_code=status.HTTP_200_OK)
+@router.post("/tasks/{task_id}/watch", status_code=status.HTTP_200_OK, response_model=WatchOut)
 async def watch_task(
     task_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1719,7 +1723,7 @@ async def watch_task(
     return {"task_id": str(task.id), "watching": True}
 
 
-@router.delete("/tasks/{task_id}/watch", status_code=status.HTTP_200_OK)
+@router.delete("/tasks/{task_id}/watch", status_code=status.HTTP_200_OK, response_model=WatchOut)
 async def unwatch_task(
     task_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -1801,7 +1805,7 @@ async def add_task_comment(
     return comment
 
 
-@router.post("/{project_id}/plan")
+@router.post("/{project_id}/plan", response_model=ProjectPlanOut)
 async def generate_project_plan(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -2016,17 +2020,6 @@ async def list_project_activity(
     )
 
 
-@router.get("/{project_id}/workspace")
-async def get_project_workspace(
-    project_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    """Related resources visible to this project participant, with bounded lists."""
-    from app.domains.projects.workspace import project_workspace
-
-    return await project_workspace(project_id, current_user, db)
-
 
 async def ensure_sub_items_complete(db: AsyncSession, task_id: uuid.UUID) -> None:
     if await db.scalar(select(TaskSubItem.id).where(
@@ -2039,3 +2032,9 @@ async def ensure_sub_items_complete(db: AsyncSession, task_id: uuid.UUID) -> Non
 from app.domains.projects.planning import router as planning_router  # noqa: E402
 
 router.include_router(planning_router)
+
+# The workspace bundle's response model uses models from the collaboration domains,
+# which import this module; mount it last so those imports resolve.
+from app.domains.projects.workspace import router as workspace_router  # noqa: E402
+
+router.include_router(workspace_router)

@@ -46,6 +46,14 @@ TYPED = [
     ("/api/v1/groups/{group_id}/membership", "get"),
     ("/api/v1/jobs/preferences/me/summary", "get"),
     ("/api/v1/organisations/{company_id}/seats", "get"),
+    ("/api/v1/projects/{project_id}/workspace", "get"),
+    ("/api/v1/projects/{project_id}/releases", "get"),
+    ("/api/v1/projects/{project_id}/releases", "post"),
+    ("/api/v1/projects/sprints/{sprint_id}/burndown", "get"),
+    ("/api/v1/projects/sprints/{sprint_id}/complete", "post"),
+    ("/api/v1/projects/submissions/{submission_id}/ai-review", "post"),
+    ("/api/v1/projects/{project_id}/plan", "post"),
+    ("/api/v1/projects/tasks/{task_id}/watch", "post"),
 ]
 
 

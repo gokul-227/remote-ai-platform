@@ -255,3 +255,70 @@ class LedgerOut(BaseModel):
     entries: list[WorkLedgerEntryOut]
     total_minutes: int
     by_worker_minutes: dict[str, int]
+
+
+class SprintSnapshotOut(OrmOut):
+    id: int | None = None
+    sprint_id: uuid.UUID | None = None
+    observed_at: datetime | None = None
+    total_tasks: int | None = None
+    remaining_tasks: int | None = None
+    total_hours: float | None = None
+    remaining_hours: float | None = None
+    unestimated_tasks: int | None = None
+
+
+class BurndownOut(BaseModel):
+    sprint_id: uuid.UUID
+    status: str
+    points: list[SprintSnapshotOut]
+    history_note: str
+
+
+class ReleaseTaskOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    status: str
+
+
+class ReleaseOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    notes: str
+    target_date: datetime | None = None
+    status: str
+    version: int
+    released_at: datetime | None = None
+    tasks: list[ReleaseTaskOut]
+    completed_tasks: int
+    total_tasks: int
+
+
+class ReleasesOut(BaseModel):
+    can_manage: bool
+    releases: list[ReleaseOut]
+
+
+class DeletedOut(BaseModel):
+    deleted: bool
+
+
+class WatchOut(BaseModel):
+    task_id: str
+    watching: bool
+
+
+class SprintCompletedOut(BaseModel):
+    sprint: SprintOut
+    returned_to_backlog: int
+
+
+class SubmissionReviewOut(BaseModel):
+    submission: WorkSubmissionOut
+    review: dict[str, Any]  # the AI reviewer's structured verdict
+
+
+class ProjectPlanOut(BaseModel):
+    project: ProjectOut
+    plan: dict[str, Any]
+    report: AIReportOut

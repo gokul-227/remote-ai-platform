@@ -26,6 +26,7 @@ from app.domains.channels.models import (
     ChannelMessage,
     ChannelMessageReaction,
 )
+from app.domains.channels.schemas import ChannelOut
 from app.domains.files.attachments import accessible_file as _file_for
 from app.domains.meetings.router import may_invite
 from app.domains.projects.models import Project
@@ -71,18 +72,6 @@ class MuteIn(BaseModel):
 
 class NotifyIn(BaseModel):
     level: Literal["ALL", "MENTIONS", "NOTHING"]
-
-
-class ChannelOut(BaseModel):
-    id: uuid.UUID
-    kind: str
-    name: str
-    topic: str | None
-    project_id: uuid.UUID | None
-    owner_id: uuid.UUID
-    muted: bool
-    notify_level: str
-    unread: int
 
 
 class AttachmentOut(BaseModel):

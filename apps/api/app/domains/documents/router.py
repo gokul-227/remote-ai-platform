@@ -36,6 +36,7 @@ from app.domains.documents.models import (
     DocumentShareLink,
     DocumentVersion,
 )
+from app.domains.documents.schemas import DocumentSummary
 from app.domains.projects.models import Project
 from app.domains.projects.router import can_access
 from app.services.notifications import notify_user
@@ -97,18 +98,6 @@ class ShareIn(BaseModel):
 class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=5000)
     anchor: str | None = Field(default=None, max_length=255)
-
-
-class DocumentSummary(BaseModel):
-    id: uuid.UUID
-    kind: str
-    title: str
-    owner_id: uuid.UUID
-    project_id: uuid.UUID | None
-    contract_id: uuid.UUID | None
-    version: int
-    updated_at: datetime
-    my_role: str
 
 
 class DocumentOut(DocumentSummary):
