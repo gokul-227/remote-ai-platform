@@ -65,6 +65,9 @@ def test_resume_object_name_is_private_and_randomized():
 
 
 class _FakeDB:
+    async def refresh(self, profile, *, with_for_update):
+        return None
+
     async def flush(self):
         return None
 
@@ -106,6 +109,7 @@ async def test_upload_resume_does_not_log_the_resume_url(monkeypatch):
     the upload/logging path, not the inline AI-parse step (covered by
     test_ai_providers.py's resume-parser tests).
     """
+    monkeypatch.setattr("app.domains.engineers.service.settings.RESUME_PARSE_IN_WORKER", False)
     monkeypatch.setattr("app.domains.engineers.service.extract_resume_text", lambda data, suffix: "")
 
     profile = SimpleNamespace(resume_url=None)
@@ -134,6 +138,7 @@ async def test_upload_resume_does_not_log_the_resume_url(monkeypatch):
 async def test_stored_resume_type_comes_from_the_verified_signature(monkeypatch):
     """DATA-01: the client's Content-Type (here a generic octet-stream) is not
     what the object is stored and later served as."""
+    monkeypatch.setattr("app.domains.engineers.service.settings.RESUME_PARSE_IN_WORKER", False)
     monkeypatch.setattr("app.domains.engineers.service.extract_resume_text", lambda data, suffix: "")
     stored: dict = {}
 

@@ -232,9 +232,7 @@ class EngineerService:
     ) -> tuple[str, str]:
         """Store the resume privately, then try to AI-parse it.
 
-        Returns (resume_url, ai_parse_status) where the status is "parsed",
-        "failed" or "no_text", so the client can tell upload success apart
-        from parsing success.
+        Return the download URL and "processing" for queued work or the inline parse outcome.
         """
         profile = await self.repo.get_by_user_id(user_id)
         if not profile:
@@ -269,6 +267,9 @@ class EngineerService:
 
         # Update profile with the private object key; the replaced resume is removed from storage
         # (a member's old resume must not outlive the replacement).
+        # A previous worker may have committed during storage I/O. Refresh before
+        # assigning values so dirty tracking sees the latest draft, status and token.
+        await self.repo.db.refresh(profile, with_for_update=True)
         previous = profile.resume_url
         profile.resume_url = filename
         # The draft belongs to this file. Keep member-edited profile fields intact.
@@ -391,16 +392,16 @@ async def parse_resume_job(db: AsyncSession, user_id: uuid.UUID, token: str) -> 
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user_id))
     if profile is None or profile.resume_parse_token != token or not profile.resume_url:
         return "stale"
-    key = _resume_object_key(profile.resume_url)
-    suffix = ".docx" if key.lower().endswith(".docx") else ".pdf"
-    data = await get_storage().read_file(settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES)
-    user = await db.get(User, user_id)
-    # AI calls count against the member's own allowance, as they did inside the request.
-    set_ai_actor(user_id, db, unlimited=user is not None and user.role == UserRole.ADMIN)
-    if data is None:
-        status, parsed = "failed", None
-    else:
-        status, parsed = await run_resume_parser(data, suffix, user_id)
+    status, parsed = "failed", None
+    if effective_parse_status(profile) == "processing":
+        key = _resume_object_key(profile.resume_url)
+        suffix = ".docx" if key.lower().endswith(".docx") else ".pdf"
+        data = await get_storage().read_file(settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES)
+        user = await db.get(User, user_id)
+        # AI calls count against the member's own allowance, as they did inside the request.
+        set_ai_actor(user_id, db, unlimited=user is not None and user.role == UserRole.ADMIN)
+        if data is not None:
+            status, parsed = await run_resume_parser(data, suffix, user_id)
     # Re-check under a row lock: a newer upload may have arrived while the model was working.
     locked = await db.scalar(
         select(EngineerProfile)
@@ -412,6 +413,9 @@ async def parse_resume_job(db: AsyncSession, user_id: uuid.UUID, token: str) -> 
     if locked is None or locked.resume_parse_token != token:
         await db.rollback()
         return "stale"
+    # The deadline may have passed during parsing or while waiting for the lock.
+    if effective_parse_status(locked) != "processing":
+        status, parsed = "failed", None
     if parsed is not None:
         apply_parsed_resume(locked, parsed)
     locked.resume_parse_status = status
