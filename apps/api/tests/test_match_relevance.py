@@ -130,3 +130,32 @@ def test_rescore_main_prints_counts(monkeypatch, capsys):
     monkeypatch.setattr(rescore_matches, "run", fake)
     assert rescore_matches.main(["--dry-run"]) == 0
     assert capsys.readouterr().out.strip() == "dry run: scored=2 changed=1"
+
+
+# Synthetic, manually labelled pairs for A-10. Each pair shares a seniority or
+# industry cue so that generic title overlap alone cannot pass the test.
+@pytest.mark.parametrize(
+    ("role", "skills", "target", "description", "distractor"),
+    [
+        ("Data Engineer", ["AWS", "Python"], "Senior Data Engineer", "Build AWS pipelines in Python.", "Sales Engineer"),
+        ("Graphic Designer", ["Illustrator", "Figma"], "Graphic Designer", "Create illustrations in Illustrator.", "UX Researcher"),
+        ("Accountant", ["GAAP", "Reconciliation"], "Staff Accountant", "Perform reconciliation under GAAP.", "Account Executive"),
+        ("Nurse", ["Triage", "Patient care"], "Registered Nurse", "Provide triage and patient care.", "Nursery Manager"),
+        ("Translator", ["French", "English"], "French Translator", "Translate English into French.", "Sales Representative"),
+        ("Electrician", ["Wiring", "Testing"], "Industrial Electrician", "Inspect wiring and perform testing.", "Electrical Engineer"),
+        ("Marketing Manager", ["SEO", "Analytics"], "Marketing Manager", "Lead SEO using analytics.", "Warehouse Manager"),
+        ("Project Manager", ["Scheduling", "Budgeting"], "Project Manager", "Own scheduling and budgeting.", "Store Manager"),
+        ("Video Editor", ["Premiere Pro", "After Effects"], "Video Editor", "Cut footage in Premiere Pro.", "Copy Editor"),
+        ("Customer Support", ["Zendesk", "Intercom"], "Customer Support Agent", "Answer tickets in Zendesk.", "Security Officer"),
+        ("Lehrerin", ["Mathematik", "Didaktik"], "Lehrerin für Mathematik", "Unterricht und Didaktik.", "Vertrieb"),
+        ("Développeur", ["Java", "Spring"], "Développeur Java", "Services Java avec Spring.", "Commercial"),
+    ],
+)
+def test_cross_domain_rank_and_threshold(role, skills, target, description, distractor):
+    from app.domains.matching.repository import MIN_RECOMMENDATION_SCORE
+
+    pro = _pro(primary_role=role, headline=role, skills=skills)
+    positive = score(pro, _job(target, description))
+    negative = score(pro, _job(distractor))
+    assert positive >= MIN_RECOMMENDATION_SCORE
+    assert negative < MIN_RECOMMENDATION_SCORE
