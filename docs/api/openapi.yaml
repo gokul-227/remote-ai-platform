@@ -5075,7 +5075,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CompanyApplicationOut'
+                title: Response List Company Applications Api V1 Applications Company Get
         '204':
           description: No organisation for this account and role
         '422':
@@ -7710,8 +7714,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/SuggestionOut'
                 title: Response Connection Suggestions Api V1 Connections Suggestions Get
         '422':
           description: Validation Error
@@ -7801,9 +7804,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Resolve Invite Api V1 Invites Resolve  Token  Get
+                $ref: '#/components/schemas/InviteResolveOut'
         '422':
           description: Validation Error
           content:
@@ -19142,6 +19143,76 @@ components:
       - content
       - created_at
       title: CommentResponse
+    CompanyApplicationOut:
+      properties:
+        application:
+          $ref: '#/components/schemas/ApplicationOut'
+        job:
+          $ref: '#/components/schemas/JobPostResponse'
+        candidate:
+          $ref: '#/components/schemas/CompanyCandidateOut'
+        match:
+          anyOf:
+          - $ref: '#/components/schemas/CompanyMatchOut'
+          - type: 'null'
+      type: object
+      required:
+      - application
+      - job
+      - candidate
+      title: CompanyApplicationOut
+    CompanyCandidateOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        primary_role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Role
+        skills:
+          items:
+            type: string
+          type: array
+          title: Skills
+          default: []
+        years_of_experience:
+          type: integer
+          title: Years Of Experience
+          default: 0
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+        hourly_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Hourly Rate
+      type: object
+      required:
+      - id
+      title: CompanyCandidateOut
+      description: The applicant as the hiring organisation sees them (no email).
     CompanyFollowState:
       properties:
         company_id:
@@ -19161,6 +19232,47 @@ components:
       - followers
       title: CompanyFollowState
       description: Follow state of a company page for the viewer, and its follower count.
+    CompanyMatchOut:
+      properties:
+        overall_score:
+          type: number
+          title: Overall Score
+        skill_score:
+          type: number
+          title: Skill Score
+        experience_score:
+          type: number
+          title: Experience Score
+        timezone_score:
+          type: number
+          title: Timezone Score
+        availability_score:
+          type: number
+          title: Availability Score
+        reasoning:
+          type: string
+          title: Reasoning
+        matching_skills:
+          items:
+            type: string
+          type: array
+          title: Matching Skills
+          default: []
+        missing_skills:
+          items:
+            type: string
+          type: array
+          title: Missing Skills
+          default: []
+      type: object
+      required:
+      - overall_score
+      - skill_score
+      - experience_score
+      - timezone_score
+      - availability_score
+      - reasoning
+      title: CompanyMatchOut
     CompanyPostCreate:
       properties:
         content:
@@ -22707,6 +22819,33 @@ components:
       required:
       - accept
       title: InvitationResponse
+    InviteResolveOut:
+      properties:
+        inviter:
+          $ref: '#/components/schemas/InviterOut'
+      type: object
+      required:
+      - inviter
+      title: InviteResolveOut
+    InviterOut:
+      properties:
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Display Name
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+      type: object
+      title: InviterOut
     InvoiceOut:
       properties:
         id:
@@ -27513,6 +27652,52 @@ components:
       - current_period_end
       - cancel_at_period_end
       title: SubscriptionOut
+    SuggestionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        reasons:
+          items:
+            type: string
+          type: array
+          title: Reasons
+          default: []
+      type: object
+      required:
+      - id
+      - display_name
+      title: SuggestionOut
     SystemHealthDetailResponse:
       properties:
         overall_status:

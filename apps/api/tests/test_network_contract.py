@@ -89,6 +89,9 @@ def test_network_routes_are_typed_in_openapi():
         ("/api/v1/conversations/{conversation_id}/messages", "get"),
         ("/api/v1/conversations/{conversation_id}/messages", "post"),
         ("/api/v1/blocks", "post"),
+        ("/api/v1/connections/suggestions", "get"),
+        ("/api/v1/invites/resolve/{token}", "get"),
+        ("/api/v1/applications/company", "get"),
     ):
         responses = paths[path][method]["responses"]
         schema = responses.get("200", responses.get("201"))["content"]["application/json"]["schema"]

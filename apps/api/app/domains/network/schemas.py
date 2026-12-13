@@ -88,3 +88,17 @@ class MessageOut(BaseModel):
 
 class BlockCreatedOut(BaseModel):
     user_id: str
+
+
+class SuggestionOut(MemberSummary):
+    reasons: list[str] = []
+
+
+class InviterOut(BaseModel):
+    full_name: str | None = None
+    display_name: str | None = None
+    headline: str | None = None
+
+
+class InviteResolveOut(BaseModel):
+    inviter: InviterOut
