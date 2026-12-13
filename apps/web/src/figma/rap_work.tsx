@@ -562,7 +562,7 @@ export function Talent() {
   return (
     <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
-        <h1>Find talent</h1>
+        <PageHeader title="Find talent" sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job." />
         <form
           onSubmit={(e) => {
             e.preventDefault();
