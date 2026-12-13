@@ -31,6 +31,40 @@ router = APIRouter(prefix="/admin", tags=["Admin Staff"])
 staff = require_role(UserRole.ADMIN)
 
 
+class MyPermissionsOut(BaseModel):
+    roles: list[str]
+    implicit_super_admin: bool
+
+
+class StaffMemberOut(BaseModel):
+    user_id: str
+    email: str
+    full_name: str | None = None
+    is_active: bool
+    roles: list[str]
+    implicit: bool
+
+
+class StaffRolesSetOut(BaseModel):
+    user_id: str
+    roles: list[str]
+
+
+class FlagStateOut(BaseModel):
+    name: str
+    env_default: bool
+    override: bool | None = None
+    effective: bool
+    reason: str | None = None
+    updated_at: str | None = None
+
+
+class FlagSetOut(BaseModel):
+    name: str
+    effective: bool
+    override: bool | None = None
+
+
 class RolesIn(BaseModel):
     roles: list[str] = Field(min_length=1, max_length=len(STAFF_ROLES))
     reason: str = Field(min_length=3, max_length=500)
@@ -41,7 +75,7 @@ class FlagIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
-@router.get("/me/permissions")
+@router.get("/me/permissions", response_model=MyPermissionsOut)
 async def my_permissions(
     admin: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -53,7 +87,7 @@ async def my_permissions(
     return {"roles": sorted(await roles_of(db, admin.id)), "implicit_super_admin": not explicit}
 
 
-@router.get("/staff-roles")
+@router.get("/staff-roles", response_model=list[StaffMemberOut])
 async def list_staff(
     _: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> list[dict[str, Any]]:
@@ -79,7 +113,7 @@ async def list_staff(
     ]
 
 
-@router.put("/staff-roles/{user_id}")
+@router.put("/staff-roles/{user_id}", response_model=StaffRolesSetOut)
 async def set_staff_roles(
     user_id: uuid.UUID,
     body: RolesIn,
@@ -120,7 +154,7 @@ async def set_staff_roles(
     return {"user_id": str(target.id), "roles": wanted}
 
 
-@router.get("/feature-flags/state")
+@router.get("/feature-flags/state", response_model=list[FlagStateOut])
 async def flag_state(
     _: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> list[dict[str, Any]]:
@@ -142,7 +176,7 @@ async def flag_state(
     return out
 
 
-@router.put("/feature-flags/{name}")
+@router.put("/feature-flags/{name}", response_model=FlagSetOut)
 async def set_flag(
     name: str,
     body: FlagIn,

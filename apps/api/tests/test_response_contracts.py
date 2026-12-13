@@ -73,6 +73,12 @@ TYPED = [
     ("/api/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{node_id}/download", "get"),
     ("/api/v1/projects/{project_id}/demos/{demo_id}/view", "get"),
     ("/api/v1/assistant/tools", "get"),
+    ("/api/v1/admin/me/permissions", "get"),
+    ("/api/v1/admin/staff-roles", "get"),
+    ("/api/v1/admin/feature-flags/state", "get"),
+    ("/api/v1/admin/feed/items", "get"),
+    ("/api/v1/admin/feed/feeds", "get"),
+    ("/api/v1/admin/feed/stats", "get"),
 ]
 
 
