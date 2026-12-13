@@ -71,7 +71,17 @@ const SIZES: [number, number][] = [
 const AXE_WIDTHS = new Set([320, 1440]);
 
 async function overflow(page: Page) {
-  return page.evaluate(() => (document.scrollingElement ?? document.documentElement).scrollWidth - window.innerWidth);
+  // /jobs and /companies hand over to the app (/#jobs); measure once that navigation has settled.
+  for (let tries = 0; ; tries++) {
+    try {
+      return await page.evaluate(
+        () => (document.scrollingElement ?? document.documentElement).scrollWidth - window.innerWidth,
+      );
+    } catch (e) {
+      if (tries >= 3 || !String(e).includes("Execution context was destroyed")) throw e;
+      await page.waitForLoadState("networkidle");
+    }
+  }
 }
 
 async function check(page: Page, routes: string[], opts: { prefix?: string; axe?: boolean } = {}) {
