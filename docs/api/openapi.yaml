@@ -5384,7 +5384,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                items:
+                  $ref: '#/components/schemas/TaskOfferWithProjectOut'
+                type: array
+                title: Response List Task Offers Api V1 Projects Task Offers Get
       security:
       - HTTPBearer: []
   /api/v1/projects/my-offers:
@@ -5399,7 +5403,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                items:
+                  $ref: '#/components/schemas/MyTaskOfferOut'
+                type: array
+                title: Response List My Task Offers Api V1 Projects My Offers Get
       security:
       - HTTPBearer: []
   /api/v1/projects/my-tasks:
@@ -5414,7 +5422,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                items:
+                  $ref: '#/components/schemas/MyAssignedTaskOut'
+                type: array
+                title: Response List My Assigned Tasks Api V1 Projects My Tasks Get
       security:
       - HTTPBearer: []
   /api/v1/projects/reputation/{user_id}:
@@ -5438,7 +5450,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ReputationOut'
         '422':
           description: Validation Error
           content:
@@ -5466,7 +5479,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectDetailOut'
         '422':
           description: Validation Error
           content:
@@ -5795,7 +5809,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/LedgerOut'
         '422':
           description: Validation Error
           content:
@@ -24099,6 +24114,27 @@ components:
       - sender_id
       - created_at
       title: LastMessageOut
+    LedgerOut:
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/WorkLedgerEntryOut'
+          type: array
+          title: Entries
+        total_minutes:
+          type: integer
+          title: Total Minutes
+        by_worker_minutes:
+          additionalProperties:
+            type: integer
+          type: object
+          title: By Worker Minutes
+      type: object
+      required:
+      - entries
+      - total_minutes
+      - by_worker_minutes
+      title: LedgerOut
     LimitsOut:
       properties:
         free_applications_weekly:
@@ -24941,6 +24977,26 @@ components:
       - job
       title: MyApplicationOut
       description: One of the member's own applications with the job it was sent to.
+    MyAssignedTaskOut:
+      properties:
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+        latest_submission:
+          anyOf:
+          - $ref: '#/components/schemas/WorkSubmissionOut'
+          - type: 'null'
+      type: object
+      required:
+      - task
+      - project_id
+      - project_title
+      title: MyAssignedTaskOut
     MyBilling:
       properties:
         enabled:
@@ -24983,6 +25039,25 @@ components:
       - invoices
       - balances
       title: MyBilling
+    MyTaskOfferOut:
+      properties:
+        offer:
+          $ref: '#/components/schemas/TaskAssignmentOfferOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+      type: object
+      required:
+      - offer
+      - task
+      - project_id
+      - project_title
+      title: MyTaskOfferOut
     NodeDetail:
       properties:
         id:
@@ -25958,6 +26033,63 @@ components:
       - title
       - description
       title: ProjectCreate
+    ProjectDetailOut:
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectOut'
+        milestones:
+          items:
+            $ref: '#/components/schemas/MilestoneOut'
+          type: array
+          title: Milestones
+        tasks:
+          items:
+            $ref: '#/components/schemas/ProjectTaskOut'
+          type: array
+          title: Tasks
+        dependencies:
+          items:
+            $ref: '#/components/schemas/TaskDependencyOut'
+          type: array
+          title: Dependencies
+        submissions:
+          items:
+            $ref: '#/components/schemas/WorkSubmissionOut'
+          type: array
+          title: Submissions
+        comments:
+          items:
+            $ref: '#/components/schemas/TaskCommentOut'
+          type: array
+          title: Comments
+        people:
+          additionalProperties:
+            $ref: '#/components/schemas/MemberSummary'
+          type: object
+          title: People
+        member_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Member Ids
+        plan:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Plan
+      type: object
+      required:
+      - project
+      - milestones
+      - tasks
+      - dependencies
+      - submissions
+      - comments
+      - people
+      - member_ids
+      title: ProjectDetailOut
     ProjectItem:
       properties:
         title:
@@ -26737,6 +26869,50 @@ components:
       - name
       - expected_version
       title: ReleaseUpdate
+    ReputationOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        average_rating:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Average Rating
+        rating_count:
+          type: integer
+          title: Rating Count
+        trust_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Trust Score
+        completion_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Completion Rate
+        factors:
+          items:
+            type: string
+          type: array
+          title: Factors
+        reviews:
+          items:
+            $ref: '#/components/schemas/ReputationReviewOut'
+          type: array
+          title: Reviews
+      type: object
+      required:
+      - user_id
+      - rating_count
+      - factors
+      - reviews
+      title: ReputationOut
+    ReputationReviewOut:
+      additionalProperties: true
+      type: object
     ResumeUploadResponse:
       properties:
         resume_url:
@@ -28333,6 +28509,20 @@ components:
       required:
       - status
       title: TaskOfferResponse
+    TaskOfferWithProjectOut:
+      properties:
+        offer:
+          $ref: '#/components/schemas/TaskAssignmentOfferOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project:
+          $ref: '#/components/schemas/ProjectOut'
+      type: object
+      required:
+      - offer
+      - task
+      - project
+      title: TaskOfferWithProjectOut
     TaskSubItemOut:
       properties:
         id:

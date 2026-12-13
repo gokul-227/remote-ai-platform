@@ -39,16 +39,22 @@ from app.domains.projects.models import (
 )
 from app.domains.projects.schemas import (
     AIReportOut,
+    LedgerOut,
     MilestoneOut,
+    MyAssignedTaskOut,
+    MyTaskOfferOut,
     PaymentTransactionOut,
     ProjectActivityOut,
+    ProjectDetailOut,
     ProjectOut,
     ProjectReviewOut,
     ProjectTaskOut,
+    ReputationOut,
     SprintOut,
     TaskAssignmentOfferOut,
     TaskCommentOut,
     TaskDependencyOut,
+    TaskOfferWithProjectOut,
     WorkLedgerEntryOut,
     WorkSubmissionOut,
 )
@@ -320,7 +326,7 @@ async def create_project(
     return project
 
 
-@router.get("/task-offers")
+@router.get("/task-offers", response_model=list[TaskOfferWithProjectOut])
 async def list_task_offers(
     current_user: User = Depends(require_role(UserRole.ENGINEER)),
     db: AsyncSession = Depends(get_db),
@@ -337,7 +343,7 @@ async def list_task_offers(
     ]
 
 
-@router.get("/my-offers")
+@router.get("/my-offers", response_model=list[MyTaskOfferOut])
 async def list_my_task_offers(
     current_user: User = Depends(require_role(UserRole.ENGINEER)),
     db: AsyncSession = Depends(get_db),
@@ -363,7 +369,7 @@ async def list_my_task_offers(
     return items
 
 
-@router.get("/my-tasks")
+@router.get("/my-tasks", response_model=list[MyAssignedTaskOut])
 async def list_my_assigned_tasks(
     current_user: User = Depends(require_role(UserRole.ENGINEER)),
     db: AsyncSession = Depends(get_db),
@@ -412,7 +418,7 @@ async def list_my_assigned_tasks(
     return items
 
 
-@router.get("/reputation/{user_id}")
+@router.get("/reputation/{user_id}", response_model=ReputationOut)
 async def get_reputation(
     user_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -468,7 +474,7 @@ def _reputation_review(review: ProjectReview, *, own: bool) -> dict[str, Any]:
     return item
 
 
-@router.get("/{project_id}")
+@router.get("/{project_id}", response_model=ProjectDetailOut)
 async def project_detail(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -836,7 +842,7 @@ async def record_work_ledger_entry(
     return entry
 
 
-@router.get("/{project_id}/ledger")
+@router.get("/{project_id}/ledger", response_model=LedgerOut)
 async def list_project_ledger(
     project_id: uuid.UUID,
     current_user: User = Depends(get_current_user),

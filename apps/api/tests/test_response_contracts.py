@@ -18,6 +18,12 @@ TYPED = [
     ("/api/v1/social/external", "get"),
     ("/api/v1/social/topics", "get"),
     ("/api/v1/social/topics", "put"),
+    ("/api/v1/projects/task-offers", "get"),
+    ("/api/v1/projects/my-offers", "get"),
+    ("/api/v1/projects/my-tasks", "get"),
+    ("/api/v1/projects/reputation/{user_id}", "get"),
+    ("/api/v1/projects/{project_id}", "get"),
+    ("/api/v1/projects/{project_id}/ledger", "get"),
 ]
 
 
