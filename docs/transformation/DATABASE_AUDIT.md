@@ -6,7 +6,7 @@
 
 Importing the application registered 135 tables with primary keys, 249 explicit index objects
 and 203 foreign key constraints. The deletion rules comprise 165 cascades, 36 set-null rules
-and two restrictions. Alembic reports a single head at `098_five_plans`. These counts describe
+and two restrictions. The initial inventory used head `098_five_plans`. Migration 099 subsequently added three nullable résumé fields without new constraints or indexes. These counts describe
 the checkout. Migration-only indexes and differences in deployed databases require separate
 inspection.
 

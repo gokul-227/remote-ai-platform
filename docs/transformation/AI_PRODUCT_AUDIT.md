@@ -2,7 +2,7 @@
 
 13 December 2026 · Local source and synthetic tests only. Paths below are relative to `apps/api`.
 
-[Master roadmap](MASTER_ROADMAP.md) item 11 and [master audit](MASTER_AUDIT.md) findings A-10 and A-07 guide this review. Keep the current match weights pending stronger evidence. Keep upload success and parsing success separate in the product. The master audit defers worker migration pending latency or volume evidence.
+[Master roadmap](MASTER_ROADMAP.md) item 11 and [master audit](MASTER_AUDIT.md) findings A-10 and A-07 guide this review. Keep the current match weights pending stronger evidence. Keep upload success and parsing success separate in the product.
 
 ## Match evaluation (A-10)
 
@@ -15,10 +15,11 @@
 
 ## Resume parsing (A-07)
 
-`app/domains/engineers/service.py` stores the private file first. Extraction runs in a thread within the request. `resume_extraction.py` reads up to 20 PDF pages or DOCX paragraphs, without OCR. `app/agents/resume_parser.py` sends only the first 4,000 extracted characters to analysis. Late sections, scans and table content can be missed. The default 45-second budget covers the model attempts together, excluding storage and extraction.
+`app/domains/engineers/service.py` stores the private file first. Extraction runs in a thread on the worker by default. The inline fallback keeps it in the request. `resume_extraction.py` reads up to 20 PDF pages or DOCX paragraphs, without OCR. `app/agents/resume_parser.py` sends only the first 4,000 extracted characters to analysis. Late sections, scans and table content can be missed. The default 45-second budget covers the model attempts together, excluding storage and extraction.
 
 | `ai_parse_status` | Behavior and recovery |
 | --- | --- |
+| `processing` | Poll the member profile. Missing status does not establish success. |
 | `parsed` | Store the structured draft, fill blank headline and bio from cleaned fields and merge skills. Ask the member to review omissions and inferred skills before relying on matches. |
 | `no_text` | Empty or unreadable input skips analysis. Offer manual entry or a text-based file. |
 | `quota_exceeded` | Quota rejection leaves the upload available. Offer manual entry. |

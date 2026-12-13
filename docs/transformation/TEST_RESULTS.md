@@ -86,3 +86,16 @@ The standalone showcase also passed. D-31 holds deployment independently of test
   All six cases including a valid fixture passed afterward. Bash syntax passed.
   This exercises the verification logic only. A complete isolated restore remains open.
 - B-06 field messages passed the full web suite (483 tests in 94 files), TypeScript and targeted ESLint.
+
+
+## 2026-12-13 job search and worker verification
+
+- Job and SEO tests passed 190 cases. Résumé and hardening tests passed 31 cases.
+- PostgreSQL 17 passed 23 tests in six suites and a separate two-session upload race test.
+  The job scale and landing suites passed again with the replacement test. Each run used
+  disposable databases. Migration 099 added three parse columns, downgrade to 098 removed
+  them and re-upgrade restored all three.
+- Web passed 491 tests across 95 files. TypeScript passed. ESLint reported 370 warnings
+  and zero errors. API Ruff, mypy and generated document checks passed.
+- Four release recording tests and six synthetic restore verification tests passed.
+  The full combined release gate and browser journey through a worker remain open.
