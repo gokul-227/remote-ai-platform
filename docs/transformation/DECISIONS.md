@@ -39,6 +39,7 @@ integration branch) are carried forward here so they are not asked again.
 | D-29 | 2026-12-13 | Match relevance is fixed now, alongside the UI work: unknown job data is not a match; skills are read from job text when none are listed; no evidence of fit caps the score below the recommendation threshold. Stored matches are rescored after deploy (`app.scripts.rescore_matches`). | Owner (pop-up, recommended): an AWS data engineer was shown a Swedish sales job at 93%. |
 | D-30 | 2026-12-13 | Frontend redesign refines D-01 (blue/white, LinkedIn structure) rather than a new visual identity: one navigation per page, consistent widths, richer empty states, every page polished; web first, then the staff console. | Owner (pop-up, recommended) after the live audit of every route. |
 | D-31 | 2026-12-13 | Hold production deployment until the billing review with the owner is complete and the owner explicitly lifts the hold. Keep production configuration and live payment objects unchanged. This supersedes automatic deployment after a green gate. | Owner instruction |
+| D-32 | 2026-12-13 | Orphaned storage objects (D-23) are closed. A fresh dry run finds none; the earlier leftovers are gone and were files that were due for deletion anyway. No further action. The D-31 deployment hold stays in force; the billing review happens later, and only non-billing work continues on branches. One agent session works on the repository at a time. | Owner answer |
 
 ## Transformation decisions (this programme)
 
