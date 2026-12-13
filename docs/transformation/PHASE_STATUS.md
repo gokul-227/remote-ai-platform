@@ -28,26 +28,26 @@ The owner may hand this programme to another agent at any time. Start here; do n
 already in DECISIONS.md (D-01…D-22), and do not redo completed phases.
 
 **Branches.** `transformation/end-to-end` = what is on `prod` (`88c5df5`, deployed 2026-12-13).
-`transformation/next` (worktree `../rap-next`) = work after that: five-plan billing (D-20, migration
-098), team activity log (D-21), "Payment records" (D-22). It needs the release gate (with `E2E=1`) and a
-deploy; then fast-forward `prod` and `transformation/end-to-end` to it.
+`transformation/next` (worktree `../rap-next`, `7776ed9`) = the account-erasure storage fix (D-23), in
+the release gate. `transformation/paywall` (worktree `../rap-paywall`) builds on it: paid hiring finished
+behind the switch (D-24…D-26), replacing a resume deletes the old file, `app.scripts.orphaned_objects`.
+Merge it into `transformation/next` after `7776ed9` is deployed, gate, deploy (inert while billing is off).
 
 **Next steps, in order** (keep this list current after every batch):
-1. Privacy fix (D-23): `erase_account` also purges the member's stored files (draft applied on
-   `transformation/next`); gate + deploy; then a dry run listing orphaned objects of earlier deleted
-   accounts (count and size only) for the owner to approve before anything is deleted.
-2. Hiring paywall (D-24…D-26) behind a switch that turns on with billing; owner/admin/recruiter seats.
-3. Billing go-live (D-27), one release with the paywall: owner connects Chrome (remote debugging on,
-   session restarted) so Claude can read the Stripe settings (public details, Customer Portal,
-   customer emails); VAT not decided, so `STRIPE_TAX_ENABLED=false`; `stripe_sync --dry-run` shown to
-   the owner before the real run (creates 6 live prices); then `BILLING_ENABLED=true`, `billing_smoke`,
-   owner's real-card test on Plus, refund.
+1. Deploy `7776ed9` once its gate passes; then merge `transformation/paywall`, gate, deploy.
+2. Orphaned objects (D-23): the production dry run on 2026-12-13 found 5 orphaned resume files
+   (0.4 MB, 2026-11-15…2026-12-03); the files bucket is empty. Delete only after the owner approves:
+   `docker exec rap-prod-api-1 python -m app.scripts.orphaned_objects --delete` (after deploy).
+3. Billing go-live is deferred by the owner (D-28). Stripe state read on 2026-12-13: account active,
+   public details complete, Customer Portal never saved, payment/refund receipt emails off. Change
+   nothing in Stripe until the owner decides.
 4. Screenshots of Home, Feed, Notifications, Messages, Settings, Jobs, Pricing (phone/desktop,
    light/dark, test stack only) sent to the owner.
-5. A-15 remaining untyped endpoints (mostly projects); A-07 resume parsing on the worker; A-10 AI
-   evaluation; backup restore drill; Phases 10–11 docs.
+5. A-15 remaining untyped endpoints (87 by OpenAPI on 2026-12-13, 55 in projects); A-07 resume
+   parsing on the worker; A-10 AI evaluation; backup restore drill; Phases 10–11 docs.
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
-   Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`.
+   Chrome remote debugging and drop `--autoConnect`, tear down Docker stacks, remove `../rap-next`
+   and `../rap-paywall`.
 
 
 1. Read this file, MASTER_AUDIT.md and DECISIONS.md. Do not redo Phase 0 inventories; re-run
