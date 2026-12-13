@@ -1,57 +1,53 @@
 # User journey audit
 
-Phase 0 deliverable, 2026-12-12. Each journey from the master prompt is mapped to the screens
-and the automated evidence that exercises it today. Evidence is the Playwright suite in
-`tests/e2e/tests/` (29 specs) unless stated. Earlier per-screen crawl findings (53 member screens ×
-phone/desktop × light/dark, no page errors) are in `docs/product-audit/ISSUE_REGISTER.md`.
+Updated 13 December 2026 from the 32 Playwright spec files in [tests/e2e/tests](../../tests/e2e/tests/).
+Of 27 journeys, **15 have a complete core flow, 10 have partial coverage and 2 have only screen checks**.
 
-Legend: **Covered** = a browser journey drives it end to end · **Partial** = some steps are driven
-· **None** = no browser journey; only API tests or nothing.
+## Recorded runs
+
+[TEST_RESULTS.md](TEST_RESULTS.md) records the following Chromium evidence for 13 December.
+
+- The gate at `ae914a4` recorded 103 passed and 10 skipped. That aggregate applies to that revision only.
+- A separate two-session member run passed in 7.3 seconds, including invitation acceptance,
+  messages in both directions and persistence after reload.
+- The isolated `journeys.spec.ts` run recorded 11 passes. Its resume case expected the worker
+  to report `failed` without an AI provider and the UI to offer manual entry. **Successful
+  resume parsing remains unverified.** No new run was performed for this audit.
+
+## Browser coverage by journey
+
+The table describes assertions in the checkout. Spec names omit `.spec.ts`. **Covered** means
+a spec drives the core flow to its expected outcome. **Partial** means it checks selected steps
+or a fallback. **None** means no functional browser flow was found. Screen crawls and API-only
+checks do not establish a browser journey. See the [issue register](../product-audit/ISSUE_REGISTER.md)
+for earlier screen findings.
 
 | # | Journey | Screens | Browser evidence | Coverage | Friction / gaps found |
 |---|---|---|---|---|---|
 | 1 | New visitor | public pages, `#jobs` | `public-discovery`, `seo-ssr`, `navigation` | Covered | — |
-| 2 | Registration | sign-in, `#onboarding` | `auth-workos`, `journeys` | Covered | Two identity providers live during migration (ISS-02) |
+| 2 | Registration | sign-in, `#onboarding` | `public-discovery`, `journeys`, `auth-workos` | Covered | WorkOS tests require the WorkOS stack |
 | 3 | Login / authentication | sign-in, `#security` | `auth-workos`, `navigation` (return to page) | Covered | Passkey path not verified on a real device |
-| 4 | Professional onboarding | `#onboarding`, `#home` checklist | `feature-visibility` (checklist shown) | Partial | Completing onboarding end to end is not asserted |
-| 5 | Resume upload and parsing | `#profile` | none | None | Parsing runs inline in the request with a time budget; slow providers block the request |
-| 6 | Profile creation | `#profile` | `journeys` | Covered | LinkedIn-structured redesign pending (agent work lost) |
+| 4 | Professional onboarding | `#onboarding`, `#home` checklist | `journeys`, `feature-visibility` | Covered | Manual setup ends at “You’re ready to explore”. Resume import is separate (#5). |
+| 5 | Resume upload and parsing | `#onboarding` | `journeys` (synthetic PDF) | Partial | Expects `processing` → `failed` without AI and prompts manual entry. Successful extraction and prefill remain unverified. |
+| 6 | Profile creation | `#onboarding` | `journeys` | Covered | Saves headline, role, skills and rate, then checks the profile ID via API. |
 | 7 | Job discovery | `#jobs`, `#jobdetail` | `jobs-layout`, `journeys` | Covered | — |
 | 8 | Job filtering | `#jobs` | `job-filters` | Covered | — |
 | 9 | Job application | `#jobdetail`, `#applications` | `journeys` | Covered | — |
-| 10 | Freelance discovery | `#work`, `#freelancework` | `platform` (toggle) | Partial | Proposal submission not driven in a browser |
-| 11 | Hiring | `#postjob`, `#candidates`, `#codash` | `journeys` (post a job) | Partial | Reviewing applicants is not driven; members without an organisation hit 404-backed empty states (ISS-06) |
-| 12 | Contract management | `#contracts`, `#contractsign` | none | None | Lifecycle covered by API tests (`contracts/lifecycle.py`) only |
-| 13 | Professional networking | `#network`, `#invitations`, `#suggestions` | `safety` (block flow) | Partial | Sending/accepting an invitation not driven |
-| 14 | Direct messaging | `#messenger` | `safety` (negative case) | Partial | No positive send/receive journey |
-| 15 | Communities | `#groups`, `#group`, `#feed`, `#events` | `feed-discovery`, `events` | Partial | Joining and posting in a group not driven |
-| 16 | Meetings and calls | `#meetings`, `#calls` | none | None | Calls need TURN; real-browser relay check outstanding |
+| 10 | Freelance discovery | `#work`, `#freelancework` | `latest-refinement` (screen crawl only) | None | No freelance search or proposal flow. The `platform` toggle checks job matches. |
+| 11 | Hiring | `#postjob`, `#candidates`, `#codash` | `journeys`, `contract-review` | Partial | Job publication and invitation acceptance are driven. Review and shortlisting use API setup. |
+| 12 | Contract management | `#contracts`, `#contractsign` | `contract-review` | Partial | Organisation sends an offer and the professional reviews scope. Stops before signature. |
+| 13 | Professional networking | `#network`, `#invitations`, `#suggestions` | `member-journey`, `safety` | Covered | Invitation, acceptance and reload across two sessions, plus blocking. |
+| 14 | Direct messaging | `#messenger` | `member-journey`, `journeys`, `safety` | Covered | Two-way messaging and reply persistence. Mobile delivery and offline recovery remain open. |
+| 15 | Communities | `#groups`, `#group`, `#feed`, `#events` | `feature-visibility`, `channel-history`, `feed-discovery`, `events` | Partial | Community and channel creation, posting, history and RSVP are exercised. Joining an existing group remains open. |
+| 16 | Meetings and calls | `#meetings`, `#calls` | `platform` | Partial | Checks guidance without connections. No completed scheduling or call. |
 | 17 | Project creation | `#projects`, `#project` | `feature-visibility` | Covered | — |
 | 18 | Project collaboration | `#project`, `#backlog`, `#timeline` | `workspace-navigation` (single user) | Partial | No two-user collaboration journey |
 | 19 | Documents | `#docs`, `#files` | `files`, `document-sharing` | Covered | — |
-| 20 | Spreadsheets | `#sheets` | `files` (Office live) | Partial | Editing a sheet is not asserted |
-| 21 | Presentations | `#slides` | `files` (Office live) | Partial | Editing slides is not asserted |
-| 22 | GitHub integration | `#repos` | none | None | Requires an external OAuth app; needs a mocked provider for tests |
-| 23 | AI assistant | `#assistant` | none | None | API tests only; needs a mocked model in E2E |
-| 24 | Notifications | `#notifications`, `#notifysettings` | none | None | — |
-| 25 | Account management | `#settings` | `accessibility` (menu only) | Partial | Updating settings not driven |
-| 26 | Account deletion | `#privacydata` | `privacy` | Covered | Deletion refused while signed contracts exist (by design, `auth/retention.py`) |
+| 20 | Spreadsheets | `#sheets` | `platform` | Covered | Calculation, save, history and local draft recovery on conflict. |
+| 21 | Presentations | `#slides` | `workspace-navigation` | Partial | Opens the presentations library. No slide editing assertion. |
+| 22 | GitHub integration | `#repos` | `latest-refinement` (screen crawl only) | None | No provider connection or repository sync. |
+| 23 | AI assistant | `#assistant` | `platform`, `account-actions` | Partial | Unavailable chat and mocked cancellation before execution. No successful model response or confirmed action. |
+| 24 | Notifications | `#notifications`, `#notifysettings` | `account-actions`, `feature-visibility` | Partial | Digest and message email preferences persist after reload. Delivery and read state remain open. |
+| 25 | Account management | Account menu, `#security`, `#notifysettings` | `accessibility`, `journeys`, `account-actions` | Partial | Menu, session revocation and notification preferences. General account edits remain open. |
+| 26 | Account deletion | `#privacydata` | `privacy`, `auth-workos` | Covered | Data export and deletion. WorkOS session rejection requires the provider-specific stack. |
 | 27 | Administrative workflows | staff console | `staff-console`, `operations-console`, `team-audit` | Covered | — |
-
-## Phase 0 baseline summary
-
-- 11 of 27 journeys are covered end to end, 11 partially, 5 not at all.
-- The uncovered journeys (resume parsing, contracts, meetings/calls, GitHub, AI assistant,
-  notifications) are where regressions would go unnoticed. They are the Phase 9 E2E backlog,
-  ordered by user impact: messaging → resume parsing → assistant → contracts → notifications →
-  collaboration → calls → GitHub.
-- No journey was found broken in the code inspected for this audit; "None" means unverified, not failing.
-
-
-## Follow-up verification, 13 December 2026
-
-The original table records the baseline. Chromium now covers journeys 13 and 14 together in
-`tests/e2e/tests/member-journey.spec.ts`. Two independent sessions create profiles, connect by
-invitation, verify acceptance after reload, and exchange messages. The sender reloads to verify the
-reply persisted. This supplements the block-flow tests. Mobile delivery and offline recovery are
-still separate checks.

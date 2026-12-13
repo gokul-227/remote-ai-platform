@@ -16577,9 +16577,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
-                type: object
-                title: Response Operations Summary Api V1 Admin Operations Summary Get
+                $ref: '#/components/schemas/OperationsSummaryOut'
       security:
       - HTTPBearer: []
   /api/v1/admin/operations/projects:
@@ -16633,8 +16631,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/ProjectPortfolioItemOut'
                 title: Response Project Portfolio Api V1 Admin Operations Projects Get
         '422':
           description: Validation Error
@@ -26161,6 +26158,52 @@ components:
       required:
       - level
       title: NotifyIn
+    OperationsSummaryOut:
+      properties:
+        measured_at:
+          type: string
+          format: date-time
+          title: Measured At
+        projects_by_status:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Projects By Status
+        open_tasks:
+          type: integer
+          title: Open Tasks
+        overdue_tasks:
+          type: integer
+          title: Overdue Tasks
+        documents_by_kind:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Documents By Kind
+        upcoming_meetings:
+          type: integer
+          title: Upcoming Meetings
+        support_active:
+          type: integer
+          title: Support Active
+        email_pending:
+          type: integer
+          title: Email Pending
+        email_dead:
+          type: integer
+          title: Email Dead
+      type: object
+      required:
+      - measured_at
+      - projects_by_status
+      - open_tasks
+      - overdue_tasks
+      - documents_by_kind
+      - upcoming_meetings
+      - support_active
+      - email_pending
+      - email_dead
+      title: OperationsSummaryOut
     OverviewOut:
       properties:
         runs_by_status:
@@ -27235,6 +27278,44 @@ components:
       - plan
       - report
       title: ProjectPlanOut
+    ProjectPortfolioItemOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        organisation:
+          type: string
+          title: Organisation
+        status:
+          type: string
+          title: Status
+        contract_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Contract Id
+        task_count:
+          type: integer
+          title: Task Count
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - title
+      - organisation
+      - status
+      - contract_id
+      - task_count
+      - created_at
+      title: ProjectPortfolioItemOut
     ProjectReviewCreate:
       properties:
         reviewee_id:

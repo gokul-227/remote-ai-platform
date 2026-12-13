@@ -13,8 +13,8 @@ PY=.venv/bin
 export PYTHONPATH="$PWD"
 # Let Docker choose an unused loopback port by default. Never remove another run's database.
 port=${PG_TEST_PORT:-}
-if [[ -n "$port" && ! "$port" =~ ^[0-9]{1,5}$ ]]; then
-  echo "PG_TEST_PORT must be a port number" >&2
+if [[ -n "$port" ]] && { [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); }; then
+  echo "PG_TEST_PORT must be between 1 and 65535" >&2
   exit 2
 fi
 id=$(docker run -d --memory 1g --tmpfs /var/lib/postgresql/data \
