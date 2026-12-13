@@ -29,7 +29,9 @@ from app.domains.network.schemas import (
     ConversationListOut,
     ConversationOut,
     CountOut,
+    InviteResolveOut,
     MessageOut,
+    SuggestionOut,
 )
 from app.services.notifications import notify_user as send_notification
 
@@ -735,7 +737,7 @@ async def websocket_messages(
 SUGGESTION_POOL = 500
 
 
-@router.get("/connections/suggestions", summary="People you may know (free; on-platform signals only)")
+@router.get("/connections/suggestions", response_model=list[SuggestionOut], summary="People you may know (free; on-platform signals only)")
 async def connection_suggestions(
     limit: int = Query(10, ge=1, le=30),
     current_user: User = Depends(get_current_user),
@@ -994,7 +996,7 @@ async def revoke_invite(
     invite.revoked_at = invite.revoked_at or datetime.now(UTC)
 
 
-@router.get("/invites/resolve/{token}", summary="Who sent this invite link (public)")
+@router.get("/invites/resolve/{token}", response_model=InviteResolveOut, summary="Who sent this invite link (public)")
 async def resolve_invite(token: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     invite = await _active_invite(db, token[:200])
     if invite is None:

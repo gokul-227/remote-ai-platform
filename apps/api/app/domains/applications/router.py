@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.applications.models import JobApplication
-from app.domains.applications.schemas import ApplicationOut
+from app.domains.applications.schemas import ApplicationOut, CompanyApplicationOut
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.billing.hiring import require_hiring
@@ -276,7 +276,7 @@ async def withdraw_application(
     return application
 
 
-@router.get("/company", responses={204: {"description": "No organisation for this account and role"}})
+@router.get("/company", response_model=list[CompanyApplicationOut], responses={204: {"description": "No organisation for this account and role"}})
 async def list_company_applications(
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
