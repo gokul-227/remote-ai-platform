@@ -16,16 +16,17 @@ lose access until a seat frees up.
 import uuid
 from typing import Any
 
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.exceptions import PaymentRequired
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants
 
 HIRE = "applicant_pipeline"  # Hire and Hire Pro
 HIRE_PRO = "candidate_search"  # Hire Pro only
+UPGRADE_PATH = "/pricing?feature=hiring"
 
 PLAN_REQUIRED = (
     "Hiring on Remote AI Platform needs a Hire plan for your organisation: posting jobs, "
@@ -81,12 +82,14 @@ async def require_hiring(
         return
     if company is None:
         if strict:
-            raise HTTPException(402, PLAN_REQUIRED)
+            raise PaymentRequired(PLAN_REQUIRED, UPGRADE_PATH, "HIRE_REQUIRED")
         return
     if not await grants.has_entitlement(db, company.user_id, key):
-        raise HTTPException(402, PRO_REQUIRED if key == HIRE_PRO else PLAN_REQUIRED)
+        if key == HIRE_PRO:
+            raise PaymentRequired(PRO_REQUIRED, UPGRADE_PATH, "HIRE_PRO_REQUIRED")
+        raise PaymentRequired(PLAN_REQUIRED, UPGRADE_PATH, "HIRE_REQUIRED")
     if not await _within_seats(db, company, user):
-        raise HTTPException(402, NO_SEAT)
+        raise PaymentRequired(NO_SEAT, "/settings#team", "NO_SEAT")
 
 
 async def require_hiring_for(
@@ -113,6 +116,17 @@ def paid_company_ids() -> Any:
         Entitlement.key == HIRE, Entitlement.quantity > 0, grants.in_force()
     )
     return select(CompanyProfile.id).where(CompanyProfile.user_id.in_(paid_owners))
+
+
+async def job_paused(db: AsyncSession, job: Any) -> bool:
+    """True when the paywall is on and the job is a direct post of an organisation without Hire.
+    Paused posts leave listings, answer 404 to outsiders and take no new applications (D-25)."""
+    if not paywall_on() or job.company_id is None:
+        return False
+    from app.domains.companies.models import CompanyProfile
+
+    owner_id = await db.scalar(select(CompanyProfile.user_id).where(CompanyProfile.id == job.company_id))
+    return owner_id is None or not await grants.has_entitlement(db, owner_id, HIRE)
 
 
 async def record_benefit_use(

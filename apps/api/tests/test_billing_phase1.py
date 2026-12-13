@@ -392,7 +392,8 @@ async def test_webhook_rejects_bad_signatures(client, billing_on):
 
 
 @pytest.mark.asyncio
-async def test_featured_job_purchase_is_granted_once_and_labelled(client, billing_on, fake_stripe):
+async def test_featured_job_purchase_is_granted_once_and_labelled(client, billing_on, fake_stripe, monkeypatch):
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)  # paid hiring: test_hiring_paywall.py
     await seed_catalog()
     employer = await make_user()
     job = await make_job(employer)
@@ -617,6 +618,7 @@ async def test_sponsorship_stops_when_balance_is_exhausted(billing_on):
 @pytest.mark.asyncio
 async def test_proposal_credits_free_monthly_then_packs(client, billing_on, monkeypatch):
     monkeypatch.setattr(settings, "BILLING_FREE_PROPOSALS_MONTHLY", 1)
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)  # paid hiring: test_hiring_paywall.py
     employer, member = await make_user(), await make_user()
     gig1, gig2, gig3 = [await make_job(employer, "freelance") for _ in range(3)]
     fulltime = await make_job(employer, "full-time")
