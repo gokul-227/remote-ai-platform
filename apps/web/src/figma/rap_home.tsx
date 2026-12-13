@@ -1,3 +1,4 @@
+import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
@@ -61,7 +62,8 @@ function Empty({
 }
 
 /** Load failure with a retry: the one error state used across the Jobs screens. */
-export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+export function LoadError({ what, onRetry, error }: { what: string; onRetry: () => void; error?: unknown }) {
+  if (needsOrganisation(error)) return <OrgSetup what="Jobs and applicants" />;
   return <ErrorState title={`We couldn’t load ${what}`} onRetry={onRetry} />;
 }
 
@@ -2341,7 +2343,7 @@ export function Candidates() {
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
-      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} />}
+      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />}
       {!appsQ.loading && !appsQ.error && !list.length && (
         <Empty
           text="No applicants yet"
@@ -2609,10 +2611,16 @@ export function CoJobs() {
               {!jobs.loading && !!jobs.error && !jobs.data && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    <span role="alert">We couldn’t load your job postings.</span>{" "}
-                    <button className="font-semibold text-link" onClick={jobs.reload}>
-                      Try again
-                    </button>
+                    {needsOrganisation(jobs.error) ? (
+                      <OrgSetup what="Job postings" />
+                    ) : (
+                      <>
+                        <span role="alert">We couldn’t load your job postings.</span>{" "}
+                        <button className="font-semibold text-link" onClick={jobs.reload}>
+                          Try again
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               )}
