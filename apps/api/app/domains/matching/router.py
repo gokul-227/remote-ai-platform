@@ -103,4 +103,7 @@ async def update_match_status(
         )
     match_obj.status = body.status
     await service.db.commit()
-    return JobMatchResponse.model_validate(match_obj)
+    # Reload with the job and the member's profile: the committed row is expired, and reading it
+    # lazily here failed (500), which is why members could never mark a match "Not relevant" (A-10).
+    fresh = await service.match_repo.get_match(match_obj.engineer_id, match_obj.job_id)
+    return JobMatchResponse.model_validate(fresh)

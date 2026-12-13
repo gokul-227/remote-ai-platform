@@ -841,7 +841,49 @@ export function AiUsage() {
           ))}
         </>
       )}
+      <MatchQuality />
     </Section>
+  );
+}
+
+type QualityBand = { band: string; shown: number; positive: number; dismissed: number };
+
+const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "–");
+
+/** A-10: match quality by score band, from members' own actions (aggregates only). */
+function MatchQuality() {
+  const q = useLoad<QualityBand[]>("/admin/matching/quality");
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Match quality</h3>
+      <p className="muted">
+        Saved or applied is a good match; &ldquo;Not relevant&rdquo; is a poor one. A useful score shows more of the
+        first and less of the second as the band rises.
+      </p>
+      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      {q.data && (
+        <table>
+          <thead>
+            <tr>
+              <th>Score</th>
+              <th>Shown</th>
+              <th>Saved or applied</th>
+              <th>Not relevant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.map((b) => (
+              <tr key={b.band}>
+                <td>{b.band}</td>
+                <td>{b.shown.toLocaleString()}</td>
+                <td>{pct(b.positive, b.shown)}</td>
+                <td>{pct(b.dismissed, b.shown)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }
 

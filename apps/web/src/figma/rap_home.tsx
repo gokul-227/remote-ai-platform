@@ -220,6 +220,15 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
       setNotice(extractErrorMessage(e, "We couldn’t update your saved jobs. Please try again."));
     }
   };
+  // "Not relevant" hides the match and is the feedback that measures match quality (A-10).
+  const dismiss = async (matchId: string) => {
+    try {
+      await api.patch(`/matching/${matchId}/status`, { status: "dismissed" });
+      matches.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn’t hide that match. Please try again."));
+    }
+  };
   return (
     <Page
       title="Matches for you"
@@ -277,6 +286,9 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
                 <Btn onClick={() => openJob(j.id)}>View match & apply</Btn>
                 <Btn v={saved.has(j.id) ? "soft" : "gray"} icon="bookmark" onClick={() => toggle(j.id)}>
                   {saved.has(j.id) ? "Saved" : "Save job"}
+                </Btn>
+                <Btn v="gray" onClick={() => dismiss(m.id)}>
+                  Not relevant
                 </Btn>
               </div>
             </Card>
