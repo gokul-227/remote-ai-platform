@@ -7442,3 +7442,15 @@ article.rap-page-hero-lift {
   background: var(--col);
   vertical-align: 1px;
 }
+
+/* Sign-in / join on the smallest phones: the wordmark scales down instead of widening the page. */
+.rap-auth-page main > * {
+  min-width: 0;
+}
+.rap-auth-logo {
+  max-width: 100%;
+}
+.rap-auth-logo > * {
+  max-width: 100%;
+  height: auto;
+}
