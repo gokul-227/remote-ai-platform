@@ -777,7 +777,7 @@ export const HELP_FAQ: [string, string][] = [
   ],
   [
     "What determines my match score?",
-    "Skills contribute 40%, experience 25%, role 15%, timezone 8%, availability 7%, rate 3% and remote preference 2%. Review the explanation alongside your own judgment.",
+    "Skills contribute 40%, role 30%, experience 12%, timezone 6%, rate 5%, remote preference 5% and availability 2%. When a job lists no skills, the skills on your profile that its title and description mention are counted. A job with no shared skill and a title unrelated to your role is never shown as a match. Review the explanation alongside your own judgment.",
   ],
   [
     "How do contracts work?",

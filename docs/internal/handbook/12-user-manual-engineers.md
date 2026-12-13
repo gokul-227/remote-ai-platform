@@ -83,14 +83,17 @@ Open any job listing and you'll see a **match score** specific to you and your p
 random number — it's computed from real, visible factors:
 
 - **Skills overlap** (the biggest factor — 40% of the score) — how many of the job's required skills are
-  on your profile.
-- **Experience fit** (25%) — whether your years of experience meet what the role's seniority level
-  typically needs.
-- **Role fit** (15%) — how closely your primary role matches the job title.
-- **Timezone fit** (8%) and **remote-work-preference fit** (2%) — whether the job's location/remote
+  on your profile; when the job lists none, which of your skills its title and description mention.
+- **Role fit** (30%) — how closely your primary role and headline match the job title.
+- **Experience fit** (12%) — whether your years of experience meet what the role's seniority level
+  typically needs (neutral when your profile doesn't say).
+- **Timezone fit** (6%) and **remote-work-preference fit** (5%) — whether the job's location/remote
   requirements line up with your stated preferences.
-- **Availability** (7%) — whether you're currently marked as open to work.
-- **Rate fit** (3%) — whether the job's budget covers your stated hourly rate.
+- **Rate fit** (5%) — whether the job's budget covers your stated hourly rate.
+- **Availability** (2%).
+
+A job with no shared skill and a title unrelated to your role scores at most 35, so it is never
+recommended.
 
 Alongside the score, the platform shows a short, plain-language explanation of *why* you scored the way
 you did — for example, calling out specific missing skills — so you're never guessing at a black-box

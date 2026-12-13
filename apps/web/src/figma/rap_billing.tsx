@@ -332,23 +332,32 @@ function BillingPanelState() {
           <ul className="rap-stat-grid mt-2">
             {(
               [
-                ["Proposals left this month", data.balances.proposals.available, data.balances.proposals],
-                ["Messaging credits", data.balances.messaging.available, data.balances.messaging],
-                ["Extra AI tokens", data.balances.ai_tokens.toLocaleString(), null],
-                ["Job credits", data.balances.featured_job_credits, null],
-                ["Sponsored jobs balance", formatPrice(data.balances.ad_balance_cents), null],
+                ["Proposals left this month", data.balances.proposals.available, data.balances.proposals, true],
+                ["Messaging credits", data.balances.messaging.available, data.balances.messaging, true],
+                // Packs and sponsored top-ups are no longer sold (D-20): show what a member still
+                // holds from earlier purchases, not empty balances for things they cannot buy.
+                ["Extra AI tokens", data.balances.ai_tokens.toLocaleString(), null, data.balances.ai_tokens > 0],
+                ["Job credits", data.balances.featured_job_credits, null, data.balances.featured_job_credits > 0],
+                [
+                  "Sponsored jobs balance",
+                  formatPrice(data.balances.ad_balance_cents),
+                  null,
+                  data.balances.ad_balance_cents > 0,
+                ],
               ] as const
-            ).map(([label, value, m]) => (
-              <li key={label} className="rap-stat">
-                <span>{label}</span>
-                <b>{value}</b>
-                {m && m.included_monthly > 0 && (
-                  <span className="rap-meter" aria-hidden>
-                    <i style={{ width: `${Math.min(100, (m.monthly_remaining / m.included_monthly) * 100)}%` }} />
-                  </span>
-                )}
-              </li>
-            ))}
+            )
+              .filter(([, , , show]) => show)
+              .map(([label, value, m]) => (
+                <li key={label} className="rap-stat">
+                  <span>{label}</span>
+                  <b>{value}</b>
+                  {m && m.included_monthly > 0 && (
+                    <span className="rap-meter" aria-hidden>
+                      <i style={{ width: `${Math.min(100, (m.monthly_remaining / m.included_monthly) * 100)}%` }} />
+                    </span>
+                  )}
+                </li>
+              ))}
           </ul>
         </section>
       )}

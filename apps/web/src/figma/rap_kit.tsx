@@ -170,7 +170,17 @@ export function Lg({ name, s = 48, r = 8 }: { name: string; s?: number; r?: numb
       className="flex shrink-0 items-center justify-center border border-slate-200 bg-surface font-bold text-slate-600"
       style={{ width: s, height: s, borderRadius: Math.min(r, 6), fontSize: s * 0.34 }}
     >
-      {name.slice(0, 2).toUpperCase()}
+      {name.trim() ? (
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase()
+      ) : (
+        <Ic n="building" s={Math.round(s * 0.45)} />
+      )}
     </div>
   );
 }
