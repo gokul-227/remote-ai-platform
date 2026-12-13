@@ -772,6 +772,22 @@ p {
   }
 }
 @media (max-width: 900px) {
+  html:has(.rap-mobile) {
+    scroll-padding-block: calc(var(--rap-topbar) + 8px) 76px;
+  }
+  .rap-app .v2-toast {
+    bottom: 76px;
+    left: 12px;
+    right: 68px;
+    transform: none;
+    width: fit-content;
+    max-width: calc(100% - 80px);
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+  }
+  .rap-app .v2-toast button {
+    flex-shrink: 0;
+  }
   .rap-sidebar {
     display: none;
   }
@@ -3483,9 +3499,11 @@ body[class] {
 .rap-event-grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 .rap-event-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
 }
