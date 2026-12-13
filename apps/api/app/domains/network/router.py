@@ -21,7 +21,16 @@ from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.files.attachments import accessible_file
 from app.domains.network.models import Connection, Conversation, MemberInvite, Message, UserBlock
-from app.domains.network.schemas import BlockedOut, ConnectionOut, ConversationOut
+from app.domains.network.schemas import (
+    BlockCreatedOut,
+    BlockedOut,
+    ConnectionOut,
+    ConnectionWithPeopleOut,
+    ConversationListOut,
+    ConversationOut,
+    CountOut,
+    MessageOut,
+)
 from app.services.notifications import notify_user as send_notification
 
 router = APIRouter(tags=["Network"])
@@ -126,7 +135,7 @@ async def list_blocks(current_user: User = Depends(get_current_user), db: AsyncS
     return [{"user_id": str(b.blocked_id), "created_at": b.created_at} for b in rows]
 
 
-@router.post("/blocks", status_code=status.HTTP_201_CREATED)
+@router.post("/blocks", status_code=status.HTTP_201_CREATED, response_model=BlockCreatedOut)
 async def block_user(
     data: BlockCreate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
@@ -165,7 +174,7 @@ async def unblock_user(
     await db.delete(block)
 
 
-@router.get("/connections")
+@router.get("/connections", response_model=list[ConnectionWithPeopleOut])
 async def list_connections(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -274,7 +283,7 @@ async def remove_connection(
     await db.delete(connection)
 
 
-@router.get("/conversations")
+@router.get("/conversations", response_model=list[ConversationListOut])
 async def list_conversations(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -349,7 +358,7 @@ async def list_conversations(
     return out
 
 
-@router.get("/conversations/unread-count")
+@router.get("/conversations/unread-count", response_model=CountOut)
 async def unread_message_count(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -413,7 +422,7 @@ async def get_conversation(
     return conversation
 
 
-@router.get("/conversations/{conversation_id}/messages")
+@router.get("/conversations/{conversation_id}/messages", response_model=list[MessageOut])
 async def message_history(
     conversation_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -444,7 +453,7 @@ async def message_history(
     return [await _message_out(db, m, current_user) for m in reversed(result.scalars().all())]
 
 
-@router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED)
+@router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED, response_model=MessageOut)
 async def send_message(
     conversation_id: uuid.UUID,
     data: MessageCreate,

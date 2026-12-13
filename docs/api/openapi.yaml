@@ -7302,7 +7302,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/BlockCreatedOut'
         '422':
           description: Validation Error
           content:
@@ -7376,7 +7377,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConnectionWithPeopleOut'
+                title: Response List Connections Api V1 Connections Get
         '422':
           description: Validation Error
           content:
@@ -7502,7 +7507,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationListOut'
+                title: Response List Conversations Api V1 Conversations Get
         '422':
           description: Validation Error
           content:
@@ -7546,7 +7555,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/CountOut'
       security:
       - HTTPBearer: []
   /api/v1/conversations/{conversation_id}/messages:
@@ -7587,7 +7597,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/app__domains__network__schemas__MessageOut'
+                title: Response Message History Api V1 Conversations  Conversation Id  Messages Get
         '422':
           description: Validation Error
           content:
@@ -7620,7 +7634,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/app__domains__network__schemas__MessageOut'
         '422':
           description: Validation Error
           content:
@@ -18252,6 +18267,15 @@ components:
       required:
       - user_id
       title: BlockCreate
+    BlockCreatedOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+      type: object
+      required:
+      - user_id
+      title: BlockCreatedOut
     BlockIn:
       properties:
         domain:
@@ -19489,6 +19513,48 @@ components:
       required:
       - status
       title: ConnectionStatusUpdate
+    ConnectionWithPeopleOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        receiver_id:
+          type: string
+          format: uuid
+          title: Receiver Id
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        sender:
+          anyOf:
+          - $ref: '#/components/schemas/MemberSummary'
+          - type: 'null'
+        receiver:
+          anyOf:
+          - $ref: '#/components/schemas/MemberSummary'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - sender_id
+      - receiver_id
+      - status
+      - created_at
+      - updated_at
+      title: ConnectionWithPeopleOut
     ContactIn:
       properties:
         email:
@@ -19801,6 +19867,48 @@ components:
       required:
       - participant_id
       title: ConversationCreate
+    ConversationListOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        participant_one_id:
+          type: string
+          format: uuid
+          title: Participant One Id
+        participant_two_id:
+          type: string
+          format: uuid
+          title: Participant Two Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        other_participant:
+          anyOf:
+          - $ref: '#/components/schemas/MemberSummary'
+          - type: 'null'
+        last_message:
+          anyOf:
+          - $ref: '#/components/schemas/LastMessageOut'
+          - type: 'null'
+        unread_count:
+          type: integer
+          title: Unread Count
+          default: 0
+      type: object
+      required:
+      - id
+      - participant_one_id
+      - participant_two_id
+      - created_at
+      - updated_at
+      title: ConversationListOut
     ConversationOut:
       properties:
         id:
@@ -19831,6 +19939,15 @@ components:
       - created_at
       - updated_at
       title: ConversationOut
+    CountOut:
+      properties:
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - count
+      title: CountOut
     CurrencyBalance:
       properties:
         currency:
@@ -23679,6 +23796,25 @@ components:
       - name
       - count
       title: LandingSkill
+    LastMessageOut:
+      properties:
+        content:
+          type: string
+          title: Content
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - content
+      - sender_id
+      - created_at
+      title: LastMessageOut
     LimitsOut:
       properties:
         free_applications_weekly:
@@ -24089,6 +24225,47 @@ components:
       required:
       - status
       title: MemberStatusUpdate
+    MemberSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+      type: object
+      required:
+      - id
+      - display_name
+      title: MemberSummary
+      description: 'Public-safe display info for another member (`user_summaries`): never an email address.'
     MembershipOut:
       properties:
         membership_id:
@@ -24151,6 +24328,30 @@ components:
       - status
       - joined_at
       title: MembershipResponse
+    MessageAttachmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        size:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Size
+        mime:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mime
+      type: object
+      required:
+      - id
+      - name
+      title: MessageAttachmentOut
     MessageIn:
       properties:
         body:
@@ -28849,6 +29050,45 @@ components:
       required:
       - content
       title: MessageCreate
+    app__domains__network__schemas__MessageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        conversation_id:
+          type: string
+          format: uuid
+          title: Conversation Id
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        content:
+          type: string
+          title: Content
+        is_read:
+          type: boolean
+          title: Is Read
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        attachments:
+          items:
+            $ref: '#/components/schemas/MessageAttachmentOut'
+          type: array
+          title: Attachments
+          default: []
+      type: object
+      required:
+      - id
+      - conversation_id
+      - sender_id
+      - content
+      - is_read
+      - created_at
+      title: MessageOut
     app__domains__projects__router__CommentCreate:
       properties:
         content:
