@@ -11,7 +11,11 @@ export function JobList({ jobs }: { jobs: PublicJob[] }) {
     <ul className="rap-pub-jobs">
       {jobs.map((j) => (
         <li key={j.id} className="rap-pub-job">
-          <span className="rap-pub-logo" aria-hidden="true">
+          <span
+            className="rap-pub-logo"
+            aria-hidden="true"
+            data-tone={[...(j.company_name || "")].reduce((h, c) => h + c.charCodeAt(0), 0) % 4}
+          >
             {(j.company_name || j.title).trim().charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
