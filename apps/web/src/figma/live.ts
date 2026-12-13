@@ -98,9 +98,11 @@ const PERIOD: Record<string, string> = { year: "/yr", month: "/mo", hour: "/hr",
 
 /** Pay as the source states it. The period is shown only when the source gives one; never guessed from the amount. */
 export function formatPay(j: ApiJob): string {
-  const salary = j.salary_min != null || j.salary_max != null;
-  const lo = salary ? j.salary_min : j.budget_min,
-    hi = salary ? j.salary_max : j.budget_max;
+  // Zero means "not stated" (a post's empty pay field), never a real rate: show nothing, not "$0".
+  const pos = (n: number | null | undefined) => (n != null && n > 0 ? n : null);
+  const salary = pos(j.salary_min) != null || pos(j.salary_max) != null;
+  const lo = pos(salary ? j.salary_min : j.budget_min),
+    hi = pos(salary ? j.salary_max : j.budget_max);
   if (lo == null && hi == null) return "";
   const sym = !j.currency || j.currency === "USD" ? "$" : `${j.currency} `;
   const f = (n: number) => `${sym}${n >= 10000 ? Math.round(n / 1000) + "K" : n.toLocaleString()}`;

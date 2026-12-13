@@ -13,6 +13,17 @@ import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 // in use. Notifications, messages and the assistant live in the top bar and the
 // floating dock, not in the menu. Staff tools live in the separate console.
 type NavItem = [route: string, label: string, icon: string];
+// Notifications is a top-bar tab, not a catalog section: its rail lists its own screens instead of
+// the previous section's (the live audit found Home's links under Notifications).
+const NOTIFICATION_RAIL: { label: string; items: NavItem[] }[] = [
+  {
+    label: "",
+    items: [
+      ["notifications", "All notifications", "bell"],
+      ["notifysettings", "Notification settings", "settings"],
+    ],
+  },
+];
 type Area = { icon: string; blurb: string; groups: { label: string; items: NavItem[] }[] };
 export const catalog: Record<string, Area> = {
   Home: {
@@ -609,11 +620,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 {RAIL_ACTION[section][1]}
               </button>
             )}
-            <nav aria-label={`${section} navigation`} className="rap-section-nav">
-              {[
-                ...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]),
-                ...(home ? [{ label: "Shortcuts", items: SHORTCUTS }] : []),
-              ].map((g) => (
+            <nav aria-label={`${r === "notifications" ? "Notifications" : section} navigation`} className="rap-section-nav">
+              {(r === "notifications"
+                ? NOTIFICATION_RAIL
+                : [
+                    ...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]),
+                    ...(home ? [{ label: "Shortcuts", items: SHORTCUTS }] : []),
+                  ]
+              ).map((g) => (
                 <div key={g.label || section} className="rap-tree-group">
                   {g.label && <h4>{g.label}</h4>}
                   {nav(g.items)}

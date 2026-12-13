@@ -629,7 +629,8 @@ export function Talent() {
                   </div>
                   <p className="font-semibold">{p.headline || p.primary_role}</p>
                   <p className="mt-1 text-sm text-slate-600">
-                    <b>${p.hourly_rate}/hr</b> - {p.years_of_experience || 0} yrs experience - {p.location || "Remote"}
+                    <b>${p.hourly_rate}/hr</b>
+                    {p.years_of_experience ? ` - ${p.years_of_experience} yrs experience` : ""} - {p.location || "Remote"}
                   </p>
                   {p.bio && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{p.bio}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -1208,14 +1209,14 @@ function PaymentsView({ company }: { company: boolean }) {
   };
   const stats = company
     ? [
-        ["Held funds recorded", "escrow_held", "lock"],
+        ["Recorded, not yet released", "escrow_held", "lock"],
         ["Released to professionals", "total_released", "check"],
         ["Total spent", "total_spent", "wallet"],
         ["Transactions", null, "history"],
       ]
     : [
         ["Earned (released)", "total_earned", "wallet"],
-        ["Held funds recorded", "escrow_held", "lock"],
+        ["Recorded, not yet released", "escrow_held", "lock"],
         ["Released", "total_released", "check"],
         ["Transactions", null, "history"],
       ];
