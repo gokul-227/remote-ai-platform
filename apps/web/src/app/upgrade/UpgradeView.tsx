@@ -64,19 +64,23 @@ function Cta({ item, name, enabled }: { item?: CatalogItem; name: string; enable
 export function UpgradeView({ catalog }: { catalog: Catalog }) {
   const cols = PLANS.map((p) => ({ ...p, m: find(catalog, p.monthly), y: find(catalog, p.yearly) }));
   return (
-    <article className="rounded-xl border border-slate-200 bg-surface p-4 sm:p-8">
-      <h1 className="text-2xl font-bold">Compare plans</h1>
-      <p className="mt-3 max-w-2xl text-slate-700">
-        Free covers searching, your profile, applying and hiring. Plus is for professionals who want more AI help and no
-        application limit; Freelancer adds more proposals and a promoted profile; Hire and Hire Pro are for teams
-        hiring. Yearly plans cost ten months.
-      </p>
+    <article className="rap-pricing">
+      <section className="rap-pub-hero rap-price-hero">
+        <div>
+          <h1 className="text-3xl font-bold sm:text-4xl">Compare plans</h1>
+          <p className="mt-3 max-w-2xl text-[17px]">
+            Free covers searching, your profile, applying and hiring. Plus is for professionals who want more AI help
+            and no application limit; Freelancer adds more proposals and a promoted profile; Hire and Hire Pro are for
+            teams hiring. Yearly plans cost ten months.
+          </p>
+        </div>
+      </section>
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">
           Paid features are coming soon. Nothing can be bought or charged yet.
         </p>
       )}
-      <div className="mt-8 overflow-x-auto">
+      <div className="rap-compare overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200">
@@ -132,7 +136,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="rap-price-notes mt-6 text-sm text-slate-600">
         Subscriptions renew until you cancel in Settings &gt; Billing. Prices and yearly options are also on the{" "}
         <Link className="text-link underline" href="/pricing">
           pricing page

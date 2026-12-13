@@ -23,14 +23,16 @@ export default function GuidesIndex() {
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame>
-      <Breadcrumbs trail={trail} />
-      <h1 className="mt-3 text-2xl font-bold text-navy">Remote work guides</h1>
-      <p className="mt-2 text-slate-600">
-        Written by the Remote AI Platform team. Figures come from the live job listings on this site.
-      </p>
+      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
+        <Breadcrumbs trail={trail} />
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Remote work guides</h1>
+        <p className="mt-2">
+          Written by the Remote AI Platform team. Figures come from the live job listings on this site.
+        </p>
+      </header>
       <ul className="mt-6 space-y-4">
         {GUIDES.map((g) => (
-          <li key={g.slug} className="rounded-xl border border-slate-200 bg-white p-5">
+          <li key={g.slug} className="rap-guide-card rounded-xl bg-white p-5">
             <Link href={`/guides/${g.slug}`} className="text-lg font-semibold text-brand hover:underline">
               {g.title}
             </Link>

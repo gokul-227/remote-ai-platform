@@ -12,15 +12,17 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PublicFrame>
-      <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-10">
-        <h1 className="text-2xl font-bold">Help Centre</h1>
-        <p className="mt-2 text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
-        <p className="mt-2 text-sm text-slate-600">
+      <header className="rap-pub-hero rap-page-hero">
+        <h1 className="text-3xl font-bold sm:text-4xl">Help Centre</h1>
+        <p className="mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
+        <p className="mt-2 text-sm">
           Contact:{" "}
           <a className="break-words text-brand underline" href={`mailto:${OPERATOR.contactEmail}`}>
             {OPERATOR.contactEmail}
           </a>
         </p>
+      </header>
+      <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-10">
         <nav aria-label="Help topics" className="mt-6 rounded-lg border border-slate-200 p-4">
           <h2 className="font-semibold">Find an answer</h2>
           <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
