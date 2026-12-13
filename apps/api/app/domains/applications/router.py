@@ -198,7 +198,9 @@ async def apply_to_job(
             status_code=409,
             detail="This listing is imported from another job board. Apply on the source site.",
         )
-    if not job.is_active or job.expired_at is not None:
+    from app.domains.billing.hiring import job_paused
+
+    if not job.is_active or job.expired_at is not None or await job_paused(db, job):
         raise HTTPException(status_code=409, detail="This job is no longer accepting applications")
     existing = await db.scalar(
         select(JobApplication).where(

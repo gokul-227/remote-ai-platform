@@ -27,6 +27,18 @@ export function usePremium(): { enabled: boolean; premium: boolean; loading: boo
 const HEADINGS: Record<UpgradeReason, string> = {
   APPLICATION_LIMIT: "You've used this week's free applications",
   AI_ALLOWANCE_USED: "You've used this week's free AI call",
+  HIRE_REQUIRED: "Hiring needs a Hire plan",
+  HIRE_PRO_REQUIRED: "Candidate search is part of Hire Pro",
+  NO_SEAT: "No free seat on your organisation's plan",
+};
+
+/** Which plan the sheet offers for each reason (NO_SEAT offers none: the owner adds seats). */
+const OFFER: Record<UpgradeReason, { monthly: string; yearly: string; label: string } | null> = {
+  APPLICATION_LIMIT: { monthly: PREMIUM_PLAN, yearly: "plus_yearly", label: "Plus" },
+  AI_ALLOWANCE_USED: { monthly: PREMIUM_PLAN, yearly: "plus_yearly", label: "Plus" },
+  HIRE_REQUIRED: { monthly: "hire", yearly: "hire_yearly", label: "Hire" },
+  HIRE_PRO_REQUIRED: { monthly: "hire_pro", yearly: "hire_pro_yearly", label: "Hire Pro" },
+  NO_SEAT: null,
 };
 
 /** Listens for the API client's "allowance used up" event and offers Premium. */
@@ -50,16 +62,18 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (!detail) return null;
-  const plan = cat.data?.items.find((i) => i.slug === PREMIUM_PLAN && i.is_active);
-  const yearly = cat.data?.items.find((i) => i.slug === "plus_yearly" && i.is_active);
+  const offer = OFFER[detail.reason];
+  const plan = offer && cat.data?.items.find((i) => i.slug === offer.monthly && i.is_active);
+  const yearly = offer && cat.data?.items.find((i) => i.slug === offer.yearly && i.is_active);
+  const slug = offer?.monthly ?? PREMIUM_PLAN;
   const canBuy = !!cat.data?.enabled && !!plan;
   const buy = async () => {
     setErr("");
     setBusy(true);
-    track("upgrade_clicked", { source: detail.reason, plan: PREMIUM_PLAN });
+    track("upgrade_clicked", { source: detail.reason, plan: slug });
     try {
-      track("checkout_started", { source: detail.reason, plan: PREMIUM_PLAN });
-      await startCheckout(PREMIUM_PLAN);
+      track("checkout_started", { source: detail.reason, plan: slug });
+      await startCheckout(slug);
     } catch (e) {
       setErr(extractErrorMessage(e, "Checkout didn't open. Nothing was charged."));
       setBusy(false);
@@ -69,7 +83,9 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
     <Modal open onClose={onClose} title={HEADINGS[detail.reason]}>
       <div data-testid="upgrade-sheet" className="space-y-3 text-sm">
         {detail.message && <p className="text-slate-700">{detail.message}</p>}
-        {cat.loading ? (
+        {!offer ? (
+          <p className="text-slate-600">The organisation&apos;s owner can add seats or free one in Settings &gt; Team.</p>
+        ) : cat.loading ? (
           <p className="text-slate-500">Loading prices…</p>
         ) : plan ? (
           <div className="rounded-lg border border-slate-200 p-4">
@@ -85,7 +101,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
             <p className="mt-2 text-xs text-slate-500">Renews until you cancel in Settings &gt; Billing.</p>
           </div>
         ) : (
-          <p className="text-slate-600">Plus isn&apos;t available to buy right now.</p>
+          <p className="text-slate-600">{offer.label} isn&apos;t available to buy right now.</p>
         )}
         {err && (
           <p role="alert" className="text-red-700">
@@ -95,7 +111,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
         <div className="flex flex-wrap items-center gap-3">
           {canBuy && (
             <Btn onClick={buy} disabled={busy}>
-              {busy ? "Opening checkout…" : "Get Plus"}
+              {busy ? "Opening checkout…" : `Get ${offer?.label ?? "Plus"}`}
             </Btn>
           )}
           <Link className="text-sm font-semibold text-link underline" href="/upgrade">

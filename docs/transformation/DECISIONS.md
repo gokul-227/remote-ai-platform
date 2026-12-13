@@ -35,6 +35,7 @@ integration branch) are carried forward here so they are not asked again.
 | D-25 | 2026-12-13 | The hiring paywall ships behind a switch and goes live together with billing; until then hiring works as today. When it starts it applies to everything, existing posts and applicants included ("lock everything"). | Billing is off (D-05), so turning it on earlier would block every company with no way to pay. |
 | D-26 | 2026-12-13 | A paid organisation's plan covers its owner, admins and recruiters within the plan's seats (Hire 2 extra, Hire Pro 5 extra); each use of a paid hiring benefit is recorded in the team activity log. | Owner chose the recommended option. |
 | D-27 | 2026-12-13 | Billing go-live is wanted soon: Claude guides the owner through the remaining Stripe steps; `stripe_sync` (creates live Stripe products and prices) runs only after the owner approves it. | D-04 (no live payment change without the owner). |
+| D-28 | 2026-12-13 | Billing and payment go-live is deferred: the owner decides later. Nothing in live Stripe is changed (Customer Portal still unsaved, payment and refund receipt emails off; both read on 2026-12-13). Work continues on everything else; the paid-hiring paywall is finished and merged switched off. | Owner answer, 2026-12-13. Supersedes the "soon" in D-27. |
 
 ## Transformation decisions (this programme)
 

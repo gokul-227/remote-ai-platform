@@ -36,7 +36,12 @@ beforeEach(() => {
           enabled: true,
           currency: "eur",
           prices_include_vat: true,
-          items: [plan("plus_monthly", 900, "month"), plan("plus_yearly", 9000, "year")],
+          items: [
+            plan("plus_monthly", 900, "month"),
+            plan("plus_yearly", 9000, "year"),
+            { ...plan("hire", 9900, "month"), name: "Hire" },
+            { ...plan("hire_yearly", 99000, "year"), name: "Hire (yearly)" },
+          ],
         },
       };
     if (path === "/billing/me")
@@ -88,6 +93,25 @@ describe("upgrade sheet", () => {
     render(<UpgradeSheet />);
     fire("AI_ALLOWANCE_USED");
     expect(await screen.findByText("You've used this week's free AI call")).toBeInTheDocument();
+  });
+
+  it("offers Hire when hiring needs a plan", async () => {
+    render(<UpgradeSheet />);
+    fire("HIRE_REQUIRED");
+    expect(await screen.findByText("Hiring needs a Hire plan")).toBeInTheDocument();
+    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€99 / month");
+    fireEvent.click(screen.getByRole("button", { name: "Get Hire" }));
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "hire", subject_id: undefined }),
+    );
+  });
+
+  it("sends members without a seat to the owner instead of checkout", async () => {
+    render(<UpgradeSheet />);
+    fire("NO_SEAT");
+    expect(await screen.findByText("No free seat on your organisation's plan")).toBeInTheDocument();
+    expect(screen.getByText(/owner can add seats/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Get / })).toBeNull();
   });
 });
 

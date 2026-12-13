@@ -493,7 +493,10 @@ async def get_job_by_id(
     is_admin = current_user is not None and current_user.role == UserRole.ADMIN
     if job.is_deleted and not is_admin:
         raise HTTPException(status_code=404, detail="Job post not found")
-    if not job.is_active and not is_admin and not await _owns_job(db, job, current_user):
+    from app.domains.billing.hiring import job_paused
+
+    hidden = not job.is_active or await job_paused(db, job)
+    if hidden and not is_admin and not await _owns_job(db, job, current_user):
         raise HTTPException(status_code=404, detail="Job post not found")
     return (await _with_promotions(db, [job_for_viewer(job, current_user)]))[0]
 
