@@ -94,7 +94,7 @@ it("invitation actions name the sender and ignore double clicks", async () => {
   expect(accept).toBeDisabled();
   resolve();
   await waitFor(() => expect(accept).not.toBeDisabled());
-  // One navigation per page (D-28): the section rail marks the current screen, not an in-page panel.
+  // One navigation per page (D-30): the section rail marks the current screen, not an in-page panel.
   expect(screen.queryByText("Manage my network")).toBeNull();
 });
 

@@ -261,9 +261,13 @@ class EngineerService:
             content_type=content_type,
         )
 
-        # Update profile with the private object key
+        # Update profile with the private object key; the replaced resume is removed from storage
+        # (a member's old resume must not outlive the replacement).
+        previous = profile.resume_url
         profile.resume_url = filename
         await self.repo.db.flush()
+        if previous and _resume_object_key(previous) != filename:
+            await self.storage.delete_file(settings.MINIO_BUCKET_RESUMES, _resume_object_key(previous))
         # Deliberately don't log the object key (nor any resume_url derived
         # from it): the key embeds an unguessable secret token (see
         # build_private_resume_object_name) that is the only thing standing

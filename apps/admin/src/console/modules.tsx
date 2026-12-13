@@ -112,9 +112,48 @@ export function Overview() {
           {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
         </div>
       </div>
+      <Funnel />
       <h3>Deploy & containers</h3>
       <DeployStatus compact />
     </Section>
+  );
+}
+
+const FUNNEL: [string, string][] = [
+  ["cta_clicked", "Sign-up link clicked"],
+  ["signup_completed", "Signed up"],
+  ["profile_completed", "Profile created"],
+  ["search_performed", "Searched jobs"],
+  ["match_viewed", "Opened a match"],
+  ["application_submitted", "Applied"],
+  ["project_created", "Started a project"],
+  ["message_sent", "Sent a message"],
+];
+
+/** Phase 10: funnel event totals over the last 30 days (first-party events, PRODUCT_METRICS.md). */
+export function Funnel() {
+  const q = useLoad<{ rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const total = (name: string) =>
+    (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Funnel (30 days)</h3>
+      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      {q.data && (
+        <table>
+          <tbody>
+            {FUNNEL.map(([name, label]) => (
+              <tr key={name}>
+                <td>{label}</td>
+                <td className="num">{total(name).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="muted">Events, not people. Sign-up, profile, search and match are recorded from 13 Dec 2026.</p>
+    </div>
   );
 }
 
@@ -841,7 +880,49 @@ export function AiUsage() {
           ))}
         </>
       )}
+      <MatchQuality />
     </Section>
+  );
+}
+
+type QualityBand = { band: string; shown: number; positive: number; dismissed: number };
+
+const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "–");
+
+/** A-10: match quality by score band, from members' own actions (aggregates only). */
+export function MatchQuality() {
+  const q = useLoad<QualityBand[]>("/admin/matching/quality");
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Match quality</h3>
+      <p className="muted">
+        Saved or applied is a good match; &ldquo;Not relevant&rdquo; is a poor one. A useful score shows more of the
+        first and less of the second as the band rises.
+      </p>
+      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      {q.data && (
+        <table>
+          <thead>
+            <tr>
+              <th>Score</th>
+              <th>Shown</th>
+              <th>Saved or applied</th>
+              <th>Not relevant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.map((b) => (
+              <tr key={b.band}>
+                <td>{b.band}</td>
+                <td>{b.shown.toLocaleString()}</td>
+                <td>{pct(b.positive, b.shown)}</td>
+                <td>{pct(b.dismissed, b.shown)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }
 

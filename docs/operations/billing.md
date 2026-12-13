@@ -20,6 +20,7 @@ Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 | `STRIPE_WEBHOOK_SECRET` | unset | Signing secret of the endpoint below. Without it the webhook answers 404. |
 | `STRIPE_PUBLISHABLE_KEY` | unset | Not needed by Checkout (hosted page); kept for later client-side use. |
 | `STRIPE_TAX_ENABLED` | `false` | Off: checkout requests no tax (no `automatic_tax`, no tax-id collection, no retry, no Slack warning); prices are final gross amounts and invoices carry no VAT line. On: Stripe Tax with the fallback described below. |
+| `HIRING_PAYWALL_ENABLED` | `true` | Takes effect only with `BILLING_ENABLED`: employer-side hiring then needs the organisation's Hire plan (see "Paid hiring" below). `false` keeps hiring free while billing is on. |
 | `BILLING_FREE_TEAM_SEATS` | 3 | Organisation members (besides the owner) included free; Extra team seat adds one each. |
 | `BILLING_REFERRAL_MAX_ATTEMPTS` | 8 | Retries of a failed referral credit before it stops and alerts. |
 | `BILLING_FREE_PROPOSALS_MONTHLY` | 20 | Free proposals on freelance projects per month. |
@@ -169,6 +170,27 @@ viewing, 30 job applications a week, posting jobs, profiles, messaging connectio
   entitlements, campaigns, credit usage and referrals without provider ids.
 - **Revenue** (`GET /admin/billing/revenue`): MRR, trials, 30-day churn, one-off revenue, subscription
   invoices and ad spend, computed only from rows written by Stripe webhooks.
+
+## Paid hiring
+
+Decided in D-24 to D-26 (`docs/transformation/DECISIONS.md`), code in `apps/api/app/domains/billing/hiring.py`,
+tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED` and `HIRING_PAYWALL_ENABLED`.
+
+- **Free, as on LinkedIn:** finding and applying to jobs, freelancing (proposals, contracts once signed),
+  browsing people and the network, messaging.
+- **Hire (`applicant_pipeline`):** posting and editing jobs, the organisation's job list, applicants and
+  their status, inviting candidates, matching candidates to a job, contract offers and task offers.
+  Closing a job (`is_active=false`) and cancelling an invitation stay free.
+- **Hire Pro (`candidate_search`):** searching all candidates.
+- **Who uses the plan:** the owner pays; the owner, admins and recruiters use it within the organisation's
+  seats. Members beyond the seats (latest joiners first) get 402 `NO_SEAT`. Featuring, urgent badges and
+  social boosts by team members draw on the owner's plan and appear in the team activity log.
+- **Without the plan ("lock everything", D-25):** the organisation's direct job posts leave listings,
+  answer 404 to everyone outside the organisation and take no new applications. They come back as soon
+  as the plan is bought. Imported jobs are never affected.
+- **Errors:** 402 with `code` `HIRE_REQUIRED`, `HIRE_PRO_REQUIRED` or `NO_SEAT`; the web app opens the
+  upgrade sheet (`apps/web/src/figma/rap_upgrade.tsx`), which offers Hire or Hire Pro, or for `NO_SEAT`
+  points to the owner.
 
 ## Owner go-live checklist
 

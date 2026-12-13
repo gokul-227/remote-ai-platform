@@ -275,29 +275,60 @@ async def _own_job(db: AsyncSession, user: User, job_id: uuid.UUID) -> None:
     await service._check_subject(db, user, plan, str(job_id))
 
 
+async def _org_job(db: AsyncSession, user: User, job_id: uuid.UUID) -> tuple[uuid.UUID, Any]:
+    """An organisation's job, for its owner, admins and recruiters (D-26).
+
+    Returns the payer (the organisation's owner, whose plan benefits are used) and the organisation.
+    Others get 404, as before."""
+    from app.domains.billing.hiring import require_hiring
+    from app.domains.companies.access import role_in
+    from app.domains.companies.models import HIRING_ROLES, CompanyProfile
+    from app.domains.jobs.models import JobPost
+
+    job = await db.get(JobPost, job_id)
+    company = await db.get(CompanyProfile, job.company_id) if job and job.company_id else None
+    if job is None or job.is_deleted or company is None:
+        raise HTTPException(404, "Job post not found")
+    if await role_in(db, company, user.id) not in HIRING_ROLES:
+        raise HTTPException(404, "Job post not found")
+    if company.user_id != user.id:
+        await require_hiring(db, user, company)
+    return company.user_id, company
+
+
+async def _log_benefit(db: AsyncSession, user: User, payer: uuid.UUID, company: Any, what: str, job_id: uuid.UUID) -> None:
+    """Team members' use of the owner's plan benefits goes in the team activity log (D-26)."""
+    if payer == user.id:
+        return
+    from app.domains.companies.team_log import HIRING_BENEFIT_USED, record_team_activity
+
+    await record_team_activity(db, company.id, user, HIRING_BENEFIT_USED, f"{what}: job {job_id}")
+
+
 @router.post("/jobs/{job_id}/feature", response_model=EntitlementOut, dependencies=enabled)
 async def feature_job(
     job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> EntitlementOut:
     """Feature one of your jobs for 30 days: free while on Hire/Hire Pro, else one job-pack credit."""
-    await _own_job(db, user, job_id)
-    if await grants.has_entitlement(db, user.id, "featured_job", str(job_id)):
+    payer, company = await _org_job(db, user, job_id)
+    if await grants.has_entitlement(db, payer, "featured_job", str(job_id)):
         raise HTTPException(409, "This job is already featured")
-    subscribed = await grants.has_entitlement(db, user.id, "featured_eligible_posts")
+    subscribed = await grants.has_entitlement(db, payer, "featured_eligible_posts")
     if subscribed:
-        subs = await grants.active(db, user.id, "featured_eligible_posts")
+        subs = await grants.active(db, payer, "featured_eligible_posts")
         # 30 days, renewable while subscribed; the ref is per job and month so it can be renewed.
         ref = f"{subs[0].source_ref}:feature:{job_id}:{grants.month_key()}"
         source, expires = "plan", grants.expiry(30)
     else:
-        used = await grants.consume(db, user.id, "featured_job_credits", 1)
+        used = await grants.consume(db, payer, "featured_job_credits", 1)
         if not used:
             raise HTTPException(402, "Featuring jobs is included in Hire and Hire Pro")
         ref, source, expires = f"credit:{used[0]}:{job_id}", "purchase", grants.expiry(30)
     row = await grants.grant(
-        db, user_id=user.id, key="featured_job", quantity=1, source=source, source_ref=ref,
+        db, user_id=payer, key="featured_job", quantity=1, source=source, source_ref=ref,
         subject_type="job", subject_id=str(job_id), expires_at=expires,
     )
+    await _log_benefit(db, user, payer, company, "Featured", job_id)
     return EntitlementOut.model_validate(row)
 
 
@@ -306,17 +337,18 @@ async def mark_job_urgent(
     job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> EntitlementOut:
     """Mark one of your jobs Urgent for 30 days: included while on Hire or Hire Pro (D-20)."""
-    await _own_job(db, user, job_id)
-    if await grants.has_entitlement(db, user.id, "urgent_badge", str(job_id)):
+    payer, company = await _org_job(db, user, job_id)
+    if await grants.has_entitlement(db, payer, "urgent_badge", str(job_id)):
         raise HTTPException(409, "This job is already marked Urgent")
-    subs = await grants.active(db, user.id, "urgent_eligible_posts")
+    subs = await grants.active(db, payer, "urgent_eligible_posts")
     if not subs:
         raise HTTPException(402, "Marking jobs Urgent is included in Hire and Hire Pro")
     row = await grants.grant(
-        db, user_id=user.id, key="urgent_badge", quantity=1, source="plan",
+        db, user_id=payer, key="urgent_badge", quantity=1, source="plan",
         source_ref=f"{subs[0].source_ref}:urgent:{job_id}:{grants.month_key()}",
         subject_type="job", subject_id=str(job_id), expires_at=grants.expiry(30),
     )
+    await _log_benefit(db, user, payer, company, "Marked Urgent", job_id)
     return EntitlementOut.model_validate(row)
 
 
@@ -332,12 +364,12 @@ async def request_social_boost(
     """Hire Pro: ask us to share one of your jobs on social channels and in the newsletter.
 
     One a month. It joins the staff fulfilment queue like a bought boost did."""
-    await _own_job(db, user, job_id)
+    payer, company = await _org_job(db, user, job_id)
     kw: dict[str, Any] = {
         "kind": "social_boost", "free": 0, "monthly_key": "social_boosts_monthly", "pack_key": "social_boost_credits",
     }
-    if await grants.spend_monthly(db, user.id, **kw) is None:
-        status = await grants.monthly_status(db, user.id, **kw)
+    if await grants.spend_monthly(db, payer, **kw) is None:
+        status = await grants.monthly_status(db, payer, **kw)
         if status["included_monthly"] == 0:
             raise HTTPException(402, "A monthly social and newsletter boost is included in Hire Pro")
         raise HTTPException(409, "You have used this month's social and newsletter boost")
@@ -345,13 +377,14 @@ async def request_social_boost(
     if plan is None:
         raise HTTPException(503, "Social boosts are not set up")
     purchase = Purchase(
-        user_id=user.id, plan_id=plan.id, plan_slug=plan.slug, mode="payment", status="paid",
+        user_id=payer, plan_id=plan.id, plan_slug=plan.slug, mode="payment", status="paid",
         amount_total=0, currency=plan.currency, subject_type="job", subject_id=str(job_id),
         fulfilment_status="queued", paid_at=grants.now(),
     )
     db.add(purchase)
     await db.flush()
-    remaining = (await grants.monthly_status(db, user.id, **kw))["available"]
+    await _log_benefit(db, user, payer, company, "Social and newsletter boost", job_id)
+    remaining = (await grants.monthly_status(db, payer, **kw))["available"]
     return SocialBoostOut(purchase_id=purchase.id, remaining_this_month=remaining)
 
 
@@ -443,8 +476,20 @@ async def candidate_search(
 ) -> list[dict[str, Any]]:
     """Candidate database (Hire Pro or the add-on): only public profiles open to opportunities."""
     require_billing_enabled()
+    # The organisation's Hire Pro covers its owner, admins and recruiters (D-26); the add-on is personal.
+    from app.domains.billing.hiring import (
+        HIRE_PRO,
+        paywall_on,
+        record_benefit_use,
+        require_hiring_for,
+    )
+
+    company = None
     if not await grants.has_entitlement(db, user.id, "candidate_search"):
-        raise HTTPException(402, "Candidate search is part of Hire Pro or the Candidate database add-on")
+        if not paywall_on():
+            raise HTTPException(402, "Candidate search is part of Hire Pro or the Candidate database add-on")
+        company = await require_hiring_for(db, user, key=HIRE_PRO, strict=True)
+    await record_benefit_use(db, user, company, "Candidate search", q)
     from app.domains.engineers.models import EngineerProfile
 
     stmt = select(EngineerProfile).where(

@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.billing.hiring import require_hiring
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.companies.team_log import JOB_CLOSED, JOB_POSTED, record_team_activity
@@ -423,6 +424,7 @@ async def list_company_jobs(
     company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
     if not company and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
+    await require_hiring(service.repo.db, current_user, company)
     if not company:
         # An admin without an organisation has posted nothing; never fall back to every job.
         return []
@@ -491,7 +493,10 @@ async def get_job_by_id(
     is_admin = current_user is not None and current_user.role == UserRole.ADMIN
     if job.is_deleted and not is_admin:
         raise HTTPException(status_code=404, detail="Job post not found")
-    if not job.is_active and not is_admin and not await _owns_job(db, job, current_user):
+    from app.domains.billing.hiring import job_paused
+
+    hidden = not job.is_active or await job_paused(db, job)
+    if hidden and not is_admin and not await _owns_job(db, job, current_user):
         raise HTTPException(status_code=404, detail="Job post not found")
     return (await _with_promotions(db, [job_for_viewer(job, current_user)]))[0]
 
@@ -526,6 +531,10 @@ async def update_job(
         company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
         if not company or existing.company_id != company.id:
             raise HTTPException(status_code=403, detail="You can only edit your own company jobs")
+        # Closing a job is always allowed; any other change is hiring and needs the plan.
+        closing_only = data.model_dump(exclude_unset=True) == {"is_active": False}
+        if not closing_only:
+            await require_hiring(service.repo.db, current_user, company)
     was_active = existing.is_active
     try:
         updated = await service.update_job(job_id, data)
@@ -552,6 +561,7 @@ async def create_job(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Cannot post a job on behalf of another company",
             )
+        await require_hiring(service.repo.db, current_user, company)
         data = data.model_copy(
             update={
                 "company_id": company.id,

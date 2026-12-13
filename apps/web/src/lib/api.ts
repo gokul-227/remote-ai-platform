@@ -138,7 +138,7 @@ api.interceptors.response.use(
     const code = error.response?.data?.code;
     if (
       error.response?.status === 402 &&
-      (code === "APPLICATION_LIMIT" || code === "AI_ALLOWANCE_USED") &&
+      UPGRADE_CODES.has(code) &&
       typeof window !== "undefined"
     ) {
       window.dispatchEvent(
@@ -149,6 +149,8 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+const UPGRADE_CODES = new Set(["APPLICATION_LIMIT", "AI_ALLOWANCE_USED", "HIRE_REQUIRED", "HIRE_PRO_REQUIRED", "NO_SEAT"]);
 
 // Backend validation errors (422) return `detail` as an array of
 // {field, msg} objects; other errors return `detail` as a plain string.

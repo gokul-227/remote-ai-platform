@@ -1,0 +1,42 @@
+"""app.scripts.orphaned_objects: counts unreferenced stored objects, deletes them only with --delete."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.core.config import settings
+from app.scripts import orphaned_objects
+
+pytestmark = pytest.mark.asyncio
+OLD = datetime.now(UTC) - timedelta(days=3)
+
+
+async def test_counts_then_deletes_only_unreferenced_old_objects(monkeypatch):
+    buckets = {
+        settings.FILES_BUCKET: [
+            {"Key": "kept", "Size": 10, "LastModified": OLD},
+            {"Key": "orphan", "Size": 2_000_000, "LastModified": OLD},
+            {"Key": "uploading", "Size": 5, "LastModified": datetime.now(UTC)},
+        ],
+        settings.MINIO_BUCKET_RESUMES: [{"Key": "r-old", "Size": 1, "LastModified": OLD}],
+    }
+    deleted: list[str] = []
+
+    class Storage:
+        async def delete_file(self, bucket: str, key: str) -> bool:
+            deleted.append(key)
+            return True
+
+    async def refs():
+        return {settings.FILES_BUCKET: {"kept"}, settings.MINIO_BUCKET_RESUMES: set()}
+
+    monkeypatch.setattr(orphaned_objects, "_references", refs)
+    monkeypatch.setattr(orphaned_objects, "_listing", lambda bucket: iter(buckets[bucket]))
+    monkeypatch.setattr(orphaned_objects, "get_storage", lambda: Storage())
+
+    dry = await orphaned_objects.run(delete=False)
+    assert dry[0].endswith("referenced=1 orphaned=1 (2.0 MB)")
+    assert deleted == []
+    real = await orphaned_objects.run(delete=True)
+    assert sorted(deleted) == ["orphan", "r-old"]
+    assert real[1].endswith("deleted=1")

@@ -42,6 +42,7 @@ from app.domains.auth.retention import records_to_keep
 from app.domains.auth.schemas import UserResponse
 from app.domains.jobs.models import JobPost
 from app.domains.jobs.repository import live_job_conditions
+from app.domains.matching.quality import MatchQualityBand, match_quality
 from app.services.ai.models import AIUsageLog
 
 router = APIRouter(prefix="/admin", tags=["Admin Operations"])
@@ -512,6 +513,15 @@ async def get_feature_flags(
     server env vars directly.
     """
     return FeatureFlagsResponse(flags=get_all_flags())
+
+
+@router.get("/matching/quality", response_model=list[MatchQualityBand])
+async def get_match_quality(
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+) -> list[MatchQualityBand]:
+    """Match quality by score band from members' own actions (A-10): saved, applied, not relevant."""
+    return await match_quality(db)
 
 
 @router.get("/ai-usage", response_model=AIUsageStatsResponse)

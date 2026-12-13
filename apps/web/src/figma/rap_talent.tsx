@@ -3,6 +3,7 @@ import { Av, Btn, Card, Tag, Notice, PageHeader, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi, uniqueSkills, displayName } from "./live";
+import { OrgSetup, needsOrganisation } from "./OrgSetup";
 
 /* Talent matching: rank professionals against one of your job postings.
    Scores come from the matching engine (/matching/candidates/{job}); each
@@ -89,6 +90,8 @@ export function TalentMatching() {
         <p role="status" className="text-slate-500">
           Loading your postings…
         </p>
+      ) : postings.error && !postings.data && needsOrganisation(postings.error) ? (
+        <OrgSetup what="Job postings and talent matching" />
       ) : postings.error && !postings.data ? (
         <Card c="rounded-xl p-6">
           <p role="alert" className="text-sm text-slate-600">
