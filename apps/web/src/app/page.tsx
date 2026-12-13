@@ -10,6 +10,7 @@ import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics } from "@/l
 import { JsonLd, PublicFooter, SiteNav } from "./PublicChrome";
 import { JobList } from "./remote-jobs/JobList";
 import { FaqSection } from "./Faq";
+import { Ic } from "@/figma/icons";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -34,26 +35,36 @@ export async function generateMetadata(): Promise<Metadata> {
 const PILLARS = [
   {
     name: "Discover",
+    icon: "search",
+    tone: 0,
     title: "Opportunities that fit, with reasons",
     text: "Remote, hybrid and onsite jobs and freelance work, each with the factors behind the match.",
   },
   {
     name: "Connect",
+    icon: "users",
+    tone: 7,
     title: "The people work comes from",
     text: "Profiles, messages, groups and events with the professionals and companies you work with.",
   },
   {
     name: "Work",
+    icon: "briefcase",
+    tone: 1,
     title: "Agree the work, clearly",
     text: "Proposals, contracts and milestones that both sides can see.",
   },
   {
     name: "Collaborate",
+    icon: "board",
+    tone: 4,
     title: "Deliver in the same place",
     text: "Boards, timelines, documents, spreadsheets, slides, files and meetings for the team you hired or joined.",
   },
   {
     name: "Intelligence",
+    icon: "spark",
+    tone: 2,
     title: "AI that explains itself",
     text: "Resume-assisted profiles, explainable job matching and an assistant for your everyday work.",
   },
@@ -172,13 +183,36 @@ export default async function Home() {
             </p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {PILLARS.map((p) => (
-                <li key={p.name} className="rap-pub-card p-4">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">{p.name}</p>
+                <li key={p.name} className="rap-pub-card rap-pub-pillar p-4">
+                  <span className="rap-pub-pillar-icon" data-tone={p.tone} aria-hidden>
+                    <Ic n={p.icon} s={22} />
+                  </span>
+                  <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-brand">{p.name}</p>
                   <h3 className="mt-1 font-bold">{p.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{p.text}</p>
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="rap-pub-band mt-12" aria-labelledby="band">
+            <div className="rap-pub-band-copy">
+              <h2 id="band" className="text-2xl font-bold">
+                Your remote workday, in one account
+              </h2>
+              <p className="mt-3">
+                Apply for jobs, message the people you work with, sign contracts and run the project on boards and in
+                documents, without switching tools.
+              </p>
+              <a href="#register" className="rap-pub-cta mt-6">
+                Create your free account
+              </a>
+            </div>
+            <div className="rap-pub-band-photos" aria-hidden>
+              <span style={{ backgroundImage: "url(/images/stock/collab.webp)" }} />
+              <span style={{ backgroundImage: "url(/images/stock/homeoffice.webp)" }} />
+              <span style={{ backgroundImage: "url(/images/stock/meeting.webp)" }} />
+            </div>
           </section>
 
           <details className="mt-12 border-t border-slate-200 pt-6">
