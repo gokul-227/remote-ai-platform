@@ -178,17 +178,19 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
   return (
     <div className="rap-auth-page min-h-screen text-slate-900">
       <main className="mx-auto grid min-h-[calc(100vh-110px)] max-w-[1080px] items-center gap-16 px-6 py-12 lg:grid-cols-[1fr_420px]">
-        <section>
-          <Logo variant="primary" h={64} />
+        <section className="rap-auth-brand">
+          <span className="rap-auth-logo">
+            <Logo variant="primary" h={56} />
+          </span>
           <h1 className="mt-7 text-5xl">
             Your network.
             <br />
             Your next opportunity.
           </h1>
-          <p className="mt-5 max-w-lg text-xl leading-8 text-slate-600">
+          <p className="mt-5 max-w-lg text-xl leading-8">
             Meet professionals, find remote work, and bring great projects to life together.
           </p>
-          <div className="mt-8 space-y-5">
+          <div className="rap-auth-features mt-8 space-y-5">
             {[
               ["users", "Connect with your community", "Share your work and learn from other professionals."],
               ["target", "Find a role that fits", "Understand the skills and experience behind every match."],
@@ -199,12 +201,12 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               ],
             ].map(([icon, title, copy]) => (
               <div key={title} className="flex items-start gap-4">
-                <span className="rounded-full bg-surface p-3 text-link">
+                <span className="rap-auth-feature-ic rounded-full p-3">
                   <Ic n={icon} />
                 </span>
                 <div>
                   <b>{title}</b>
-                  <p className="mt-1 text-sm text-slate-500">{copy}</p>
+                  <p className="mt-1 text-sm">{copy}</p>
                 </div>
               </div>
             ))}
@@ -402,14 +404,14 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               </p>
             )}
           </div>
-          <div className="mt-5 flex justify-center gap-5 text-xs text-slate-500">
+          <div className="rap-auth-foot mt-5 flex justify-center gap-5 text-xs">
             {["terms", "privacy", "impressum"].map((p) => (
               <button key={p} onClick={() => go(p)} className="capitalize hover:underline">
                 {p}
               </button>
             ))}
           </div>
-          <p className="mt-4 text-center text-xs text-slate-400">Remote AI Platform · 2026</p>
+          <p className="rap-auth-foot mt-4 text-center text-xs">Remote AI Platform · 2026</p>
         </section>
       </main>
     </div>

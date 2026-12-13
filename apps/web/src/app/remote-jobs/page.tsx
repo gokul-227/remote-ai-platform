@@ -50,18 +50,22 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
   const groups = [...new Set(TOPICS.map((t) => t.group))];
   return (
     <PublicFrame wide>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-        <Link href="/" className="hover:underline">
-          Remote AI Platform
-        </Link>{" "}
-        › Remote jobs
-      </nav>
-      <h1 className="mt-3 text-3xl font-bold">Remote jobs and freelance work</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">
-        Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free
-        profile to get jobs matched to your skills.
-      </p>
-      <PublicFilterForm value={filters} />
+      <header className="rap-pub-hero rap-page-hero">
+        <nav aria-label="Breadcrumb" className="text-sm">
+          <Link href="/" className="hover:underline">
+            Remote AI Platform
+          </Link>{" "}
+          › Remote jobs
+        </nav>
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Remote jobs and freelance work</h1>
+        <p className="mt-2 max-w-3xl">
+          Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free
+          profile to get jobs matched to your skills.
+        </p>
+      </header>
+      <div className="rap-page-hero-lift">
+        <PublicFilterForm value={filters} />
+      </div>
       {groups.map((g) => (
         <section key={g} className="mt-8">
           <h2 className="mb-3 text-lg font-bold">{g}</h2>
@@ -70,7 +74,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
               <Link
                 key={t.slug}
                 href={`/remote-jobs/${t.slug}`}
-                className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
+                className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
               >
                 Remote {t.name} jobs
               </Link>
