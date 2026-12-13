@@ -203,3 +203,18 @@ class StreamPageOut(BaseModel):
 
 class TopicsOut(BaseModel):
     topics: list[str]
+
+
+class ReactionStateOut(BaseModel):
+    my_reaction: str | None = None
+    like_count: int
+
+
+class LikeStateOut(BaseModel):
+    liked: bool
+    like_count: int
+
+
+class ReportedOut(BaseModel):
+    reported: bool
+    duplicate: bool

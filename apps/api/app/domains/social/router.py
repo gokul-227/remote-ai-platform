@@ -36,10 +36,13 @@ from app.domains.social.schemas import (
     CompanySummary,
     ExternalPageOut,
     FeedResponse,
+    LikeStateOut,
     PostCreate,
     PostResponse,
     PostUpdate,
     ReactionIn,
+    ReactionStateOut,
+    ReportedOut,
     StreamPageOut,
     TopicsOut,
 )
@@ -512,7 +515,7 @@ async def create_company_post(
 # ── Likes ──────────────────────────────────────────────────────────────────────
 
 
-@router.put("/posts/{post_id}/reaction", summary="Set or change my reaction to a post")
+@router.put("/posts/{post_id}/reaction", response_model=ReactionStateOut, summary="Set or change my reaction to a post")
 async def set_reaction(
     post_id: uuid.UUID,
     body: ReactionIn,
@@ -543,7 +546,7 @@ async def set_reaction(
     return {"my_reaction": body.reaction, "like_count": max(post.like_count, 0)}
 
 
-@router.delete("/posts/{post_id}/reaction", summary="Remove my reaction from a post")
+@router.delete("/posts/{post_id}/reaction", response_model=ReactionStateOut, summary="Remove my reaction from a post")
 async def remove_reaction(
     post_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -559,7 +562,7 @@ async def remove_reaction(
     return {"my_reaction": None, "like_count": max(post.like_count, 0)}
 
 
-@router.post("/posts/{post_id}/like", summary="Toggle like on a post")
+@router.post("/posts/{post_id}/like", response_model=LikeStateOut, summary="Toggle like on a post")
 async def toggle_like(
     post_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -775,6 +778,7 @@ REPORTS_TO_AUTO_HIDE = 3
 @router.post(
     "/external/{item_id}/report",
     status_code=status.HTTP_201_CREATED,
+    response_model=ReportedOut,
     summary="Report an external item (spam, misleading, offensive)",
 )
 async def report_external(
