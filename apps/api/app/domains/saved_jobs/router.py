@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,12 +9,18 @@ from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.jobs.models import JobPost
+from app.domains.jobs.schemas import JobPostResponse
 from app.domains.saved_jobs.models import SavedJob
 
 router = APIRouter(prefix="/saved-jobs", tags=["Saved Jobs"])
 
 
-@router.get("")
+class SavedOut(BaseModel):
+    job_id: uuid.UUID
+    saved: bool
+
+
+@router.get("", response_model=list[JobPostResponse])
 async def list_saved_jobs(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -31,7 +38,7 @@ async def list_saved_jobs(
     return result.scalars().all()
 
 
-@router.post("/{job_id}", status_code=status.HTTP_201_CREATED)
+@router.post("/{job_id}", status_code=status.HTTP_201_CREATED, response_model=SavedOut)
 async def save_job(
     job_id: uuid.UUID,
     current_user: User = Depends(get_current_user),

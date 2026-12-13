@@ -4806,7 +4806,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobPostResponse'
+                title: Response List Saved Jobs Api V1 Saved Jobs Get
         '422':
           description: Validation Error
           content:
@@ -4834,7 +4838,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/SavedOut'
         '422':
           description: Validation Error
           content:
@@ -7234,7 +7239,11 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                items:
+                  $ref: '#/components/schemas/BlockOut'
+                type: array
+                title: Response List Blocks Api V1 Blocks Get
       security:
       - HTTPBearer: []
     post:
@@ -18219,6 +18228,21 @@ components:
       required:
       - domain
       title: BlockIn
+    BlockOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - user_id
+      title: BlockOut
     BlockedOut:
       properties:
         user_id:
@@ -26274,6 +26298,20 @@ components:
       - result
       - created_at
       title: RunOut
+    SavedOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        saved:
+          type: boolean
+          title: Saved
+      type: object
+      required:
+      - job_id
+      - saved
+      title: SavedOut
     SavedSearchIn:
       properties:
         name:
