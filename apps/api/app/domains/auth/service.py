@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth import workos_client
 from app.domains.auth.models import (
     DeletedIdentity,
@@ -140,7 +141,7 @@ class AuthService:
 
         # Role is decided by this app (default ENGINEER, changed only through
         # its own endpoints), never read from the identity provider's token.
-        return await self.user_repo.create(
+        created = await self.user_repo.create(
             UserCreate(
                 auth_subject=identity.user_id,
                 email=identity.email or f"{identity.user_id}@users.remoteaiplatform.invalid",
@@ -151,6 +152,8 @@ class AuthService:
                 is_active=True,
             )
         )
+        await emit_analytics_event(self.user_repo.db, "signup_completed", created.id, {"provider": "supabase"})
+        return created
 
     async def _user_for_linked_identity(self, identity: SupabaseIdentity) -> User:
         """Identity from an allow-listed extra issuer (dual validation).
@@ -211,6 +214,7 @@ class AuthService:
                     is_active=True,
                 )
             )
+            await emit_analytics_event(db, "signup_completed", user.id, {"provider": identity.provider})
             logger.info("Account created from extra issuer", provider=identity.provider)
         else:
             await _fill_placeholder_name(db, user, prefill.get("full_name"))

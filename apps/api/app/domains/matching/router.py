@@ -56,6 +56,9 @@ async def get_my_match_for_job(
     """Get (or compute) the current engineer's AI match breakdown against one specific job —
     powers the "AI Match" panel on the job detail page."""
     match = await service.get_or_compute_match_for_job(current_user.id, job_id)
+    from app.domains.analytics.service import emit_analytics_event
+
+    await emit_analytics_event(service.db, "match_viewed", current_user.id, {"job_id": str(job_id)})
     return JobMatchResponse.model_validate(match)
 
 

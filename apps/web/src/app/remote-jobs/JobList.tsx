@@ -1,4 +1,5 @@
 import { JobSource } from "@/components/JobSource";
+import { TrackedLink } from "@/components/TrackedLink";
 import Link from "next/link";
 import { API_URL, type PublicJob } from "@/lib/site";
 
@@ -40,9 +41,14 @@ export function JoinCta() {
       <p className="mt-1 text-sm text-[#DCE8FF]">
         Create a free profile: AI-matched jobs and freelance work, Easy Apply on jobs posted here, and alerts.
       </p>
-      <Link href="/#register" className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy">
+      <TrackedLink
+        href="/#register"
+        event="cta_clicked"
+        properties={{ source: "job_hub", cta: "join_free" }}
+        className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy"
+      >
         Join free
-      </Link>
+      </TrackedLink>
     </div>
   );
 }
