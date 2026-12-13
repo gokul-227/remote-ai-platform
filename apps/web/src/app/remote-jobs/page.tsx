@@ -89,7 +89,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
             <Link
               key={p.slug}
               href={`/remote-jobs/in/${p.slug}`}
-              className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
+              className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
             >
               Remote jobs in {p.name}
             </Link>

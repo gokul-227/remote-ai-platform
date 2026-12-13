@@ -167,7 +167,7 @@ export default async function JobPage({ params }: Props) {
                   <Link
                     key={t.slug}
                     href={`/remote-jobs/${t.slug}`}
-                    className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
+                    className="rap-topic-chip rounded-full px-4 py-1.5 text-sm"
                   >
                     {t.jobType ? `${t.name} remote jobs` : `Remote ${t.name} jobs`}
                   </Link>
@@ -176,7 +176,7 @@ export default async function JobPage({ params }: Props) {
                   <Link
                     key={p.slug}
                     href={`/remote-jobs/in/${p.slug}`}
-                    className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm hover:border-brand hover:text-brand"
+                    className="rap-topic-chip rounded-full px-4 py-1.5 text-sm"
                   >
                     Remote jobs in {p.name}
                   </Link>
