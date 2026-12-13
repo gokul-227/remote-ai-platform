@@ -6508,3 +6508,70 @@ button.rap-rail-row:hover {
 .rap-group-hero {
   height: 180px;
 }
+
+/* Public landing hero (D-33): full-bleed brand colour behind the headline, search and sign-up card. */
+.rap-pub-hero {
+  position: relative;
+  isolation: isolate;
+  margin: -24px calc(50% - 50vw) 0;
+  padding: 56px calc(50vw - 50% + 16px) 64px;
+  color: var(--rap-on-primary);
+  background:
+    radial-gradient(70% 90% at 90% 10%, color-mix(in srgb, var(--rap-primary) 70%, white) 0%, transparent 60%),
+    radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, var(--rap-accent) 60%, black) 0%, transparent 60%),
+    linear-gradient(120deg, color-mix(in srgb, var(--rap-primary) 55%, black) 0%, var(--rap-primary-pressed) 55%, var(--rap-primary) 100%);
+}
+.rap-pub-hero h1 {
+  color: var(--rap-on-primary);
+}
+.rap-pub-hero > div:first-child > p {
+  color: color-mix(in srgb, var(--rap-on-primary) 88%, transparent);
+}
+.rap-pub-hero .rap-pub-search {
+  border-color: transparent;
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-pub-hero .rap-pub-chips a {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rap-on-primary) 45%, transparent);
+  color: var(--rap-on-primary);
+  background: color-mix(in srgb, var(--rap-on-primary) 10%, transparent);
+}
+.rap-pub-hero .rap-pub-chips a:hover {
+  background: color-mix(in srgb, var(--rap-on-primary) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rap-on-primary);
+  color: var(--rap-on-primary);
+}
+.rap-pub-hero .rap-pub-card {
+  color: var(--rap-text);
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-pub-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.rap-pub-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.rap-pub-stats dt {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--rap-on-primary) 80%, transparent);
+}
+.rap-pub-stats dd {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .rap-pub-hero {
+    padding-top: 32px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 640px) {
+  .rap-pub-hero {
+    margin-top: -40px;
+  }
+}

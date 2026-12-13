@@ -78,7 +78,7 @@ export default async function Home() {
       <div className="min-h-screen bg-white text-charcoal">
         <SiteNav home />
         <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10">
-          <section className="grid grid-cols-1 items-center gap-6 lg:gap-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section className="rap-pub-hero grid grid-cols-1 items-center gap-6 lg:gap-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div>
               <h1 className="font-bold" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", lineHeight: 1.15 }}>
                 Find your next remote job.
@@ -100,6 +100,24 @@ export default async function Home() {
                 />
                 <button type="submit">Search</button>
               </form>
+              {stats?.total ? (
+                <dl className="rap-pub-stats mt-6" aria-label="Live numbers">
+                  <div>
+                    <dt>Open remote roles</dt>
+                    <dd>{totalLabel(stats)}</dd>
+                  </div>
+                  {stats.new_last_7_days ? (
+                    <div>
+                      <dt>New this week</dt>
+                      <dd>{newLabel(stats)}</dd>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>To join</dt>
+                    <dd>Free</dd>
+                  </div>
+                </dl>
+              ) : null}
               {topics.length > 0 && (
                 <ul className="rap-pub-chips mt-5" aria-label="Popular searches">
                   {topics.slice(0, 6).map(({ item: t }) => (
