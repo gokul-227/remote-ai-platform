@@ -552,9 +552,10 @@ class Settings(BaseSettings):
     # Stripe Tax (automatic_tax). Off until the seller's VAT status is confirmed:
     # prices are final gross amounts and invoices carry no VAT line.
     STRIPE_TAX_ENABLED: bool = False
-    # Paid hiring (app/domains/billing/hiring.py): with billing on, posting jobs, seeing applicants
-    # and sending offers need the organisation's Hire plan. Set false to keep hiring free.
-    HIRING_PAYWALL_ENABLED: bool = True
+    # Paid hiring (app/domains/billing/hiring.py): with billing on and this set true, posting jobs,
+    # seeing applicants and sending offers need the organisation's Hire plan. Off until the owner's
+    # billing go-live switches it on (D-34).
+    HIRING_PAYWALL_ENABLED: bool = False
     BILLING_FREE_TEAM_SEATS: int = 3
     BILLING_REFERRAL_MAX_ATTEMPTS: int = 8
     BILLING_FREE_PROPOSALS_MONTHLY: int = 20
