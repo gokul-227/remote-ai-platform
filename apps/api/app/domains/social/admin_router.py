@@ -21,6 +21,16 @@ from app.domains.auth.dependencies import require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.social import news
 from app.domains.social.models import NewsBlock, NewsFeed, NewsItem, NewsReport
+from app.domains.social.schemas import (
+    AdminExternalItemOut,
+    DomainBlockedOut,
+    DomainBlockOut,
+    FeedStatsOut,
+    FeedToggledOut,
+    ItemHiddenOut,
+    ItemReportOut,
+    NewsFeedOut,
+)
 from app.domains.social.stream import external_out
 
 router = APIRouter(prefix="/admin/feed", tags=["Admin Feed"])
@@ -47,7 +57,7 @@ async def _item(db: AsyncSession, item_id: uuid.UUID) -> NewsItem:
     return item
 
 
-@router.get("/items", summary="External items (filter: hidden, reported, search)")
+@router.get("/items", response_model=list[AdminExternalItemOut], summary="External items (filter: hidden, reported, search)")
 async def list_items(
     hidden: bool | None = None,
     reported: bool = False,
@@ -78,7 +88,7 @@ async def list_items(
     ]
 
 
-@router.get("/items/{item_id}/reports", summary="Member reports on one item")
+@router.get("/items/{item_id}/reports", response_model=list[ItemReportOut], summary="Member reports on one item")
 async def item_reports(
     item_id: uuid.UUID, _: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> list[dict[str, Any]]:
@@ -90,7 +100,7 @@ async def item_reports(
     return [{"id": r.id, "reason": r.reason, "created_at": r.created_at} for r in rows]
 
 
-@router.post("/items/{item_id}/hide", summary="Hide an external item from every feed")
+@router.post("/items/{item_id}/hide", response_model=ItemHiddenOut, summary="Hide an external item from every feed")
 async def hide_item(
     item_id: uuid.UUID,
     body: HideIn,
@@ -107,7 +117,7 @@ async def hide_item(
     return {"id": item_id, "hidden": True}
 
 
-@router.post("/items/{item_id}/unhide", summary="Show a hidden external item again")
+@router.post("/items/{item_id}/unhide", response_model=ItemHiddenOut, summary="Show a hidden external item again")
 async def unhide_item(
     item_id: uuid.UUID, current_user: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -119,13 +129,13 @@ async def unhide_item(
     return {"id": item_id, "hidden": False}
 
 
-@router.get("/blocks", summary="Blocked domains")
+@router.get("/blocks", response_model=list[DomainBlockOut], summary="Blocked domains")
 async def list_blocks(_: User = Depends(staff), db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
     rows = (await db.execute(select(NewsBlock).order_by(NewsBlock.domain))).scalars().all()
     return [{"id": b.id, "domain": b.domain, "reason": b.reason, "created_at": b.created_at} for b in rows]
 
 
-@router.post("/blocks", status_code=status.HTTP_201_CREATED, summary="Block a domain (purges its items)")
+@router.post("/blocks", status_code=status.HTTP_201_CREATED, response_model=DomainBlockedOut, summary="Block a domain (purges its items)")
 async def add_block(
     body: BlockIn, current_user: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -158,7 +168,7 @@ async def remove_block(
     await db.commit()
 
 
-@router.get("/feeds", summary="Polled RSS/Atom feeds and their health")
+@router.get("/feeds", response_model=list[NewsFeedOut], summary="Polled RSS/Atom feeds and their health")
 async def list_feeds(
     failing: bool = False,
     limit: int = Query(default=100, ge=1, le=1000),
@@ -186,7 +196,7 @@ async def list_feeds(
     ]
 
 
-@router.patch("/feeds/{feed_id}", summary="Enable or disable a feed")
+@router.patch("/feeds/{feed_id}", response_model=FeedToggledOut, summary="Enable or disable a feed")
 async def patch_feed(
     feed_id: uuid.UUID, body: FeedPatch, current_user: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -204,7 +214,7 @@ async def patch_feed(
     return {"id": feed_id, "enabled": feed.enabled}
 
 
-@router.get("/stats", summary="External post volume (stored, last 24 h, per source)")
+@router.get("/stats", response_model=FeedStatsOut, summary="External post volume (stored, last 24 h, per source)")
 async def stats(_: User = Depends(staff), db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     day = datetime.now(UTC) - timedelta(days=1)
     total = await db.scalar(select(func.count(NewsItem.id))) or 0

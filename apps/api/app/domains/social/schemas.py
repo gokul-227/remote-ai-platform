@@ -218,3 +218,63 @@ class LikeStateOut(BaseModel):
 class ReportedOut(BaseModel):
     reported: bool
     duplicate: bool
+
+
+# ── Staff console: outside reading moderation ───────────────────────────────
+
+
+class AdminExternalItemOut(ExternalItemOut):
+    hidden_at: datetime | None = None
+    hidden_reason: str | None = None
+    report_count: int
+
+
+class ItemReportOut(BaseModel):
+    id: uuid.UUID
+    reason: str
+    created_at: datetime
+
+
+class ItemHiddenOut(BaseModel):
+    id: uuid.UUID
+    hidden: bool
+
+
+class DomainBlockOut(BaseModel):
+    id: uuid.UUID
+    domain: str
+    reason: str
+    created_at: datetime
+
+
+class DomainBlockedOut(BaseModel):
+    id: uuid.UUID
+    domain: str
+    purged: int
+
+
+class NewsFeedOut(BaseModel):
+    id: uuid.UUID
+    label: str
+    url: str
+    category: str
+    origin: str
+    enabled: bool
+    last_fetched_at: datetime | None = None
+    last_new_items: int
+    consecutive_failures: int
+    last_error: str | None = None
+
+
+class FeedToggledOut(BaseModel):
+    id: uuid.UUID
+    enabled: bool
+
+
+class FeedStatsOut(BaseModel):
+    total: int
+    last_24h: int
+    hidden: int
+    per_source: dict[str, int]
+    feeds_enabled: int
+    retention_days: int
