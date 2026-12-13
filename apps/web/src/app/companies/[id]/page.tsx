@@ -39,34 +39,40 @@ export default async function CompanyPage({ params }: Props) {
           [c.name, `/companies/${c.id}`],
         ]}
       />
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-        <h1 className="break-words text-2xl font-bold">{c.name}</h1>
-        <p className="text-slate-600">
-          {[c.industry, c.company_size ? `${c.company_size} employees` : "", c.location].filter(Boolean).join(" · ")}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <ActionLink href={`/#company/${c.id}`} primary>
-            Follow
-          </ActionLink>
-          {c.website && (
-            <a
-              href={c.website}
-              rel="nofollow noopener noreferrer"
-              target="_blank"
-              className="inline-flex rounded-full border border-slate-300 px-5 py-2 font-semibold"
-            >
-              Website
-            </a>
-          )}
+      <section className="rap-company-page mt-4 overflow-hidden rounded-xl bg-white">
+        <div className="rap-company-cover" data-tone={[...c.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4} />
+        <div className="px-4 pb-4 sm:px-6 sm:pb-6">
+          <span aria-hidden className="rap-company-badge">
+            {c.name.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <h1 className="mt-3 break-words text-3xl font-bold">{c.name}</h1>
+          <p className="text-slate-600">
+            {[c.industry, c.company_size ? `${c.company_size} employees` : "", c.location].filter(Boolean).join(" · ")}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ActionLink href={`/#company/${c.id}`} primary>
+              Follow
+            </ActionLink>
+            {c.website && (
+              <a
+                href={c.website}
+                rel="nofollow noopener noreferrer"
+                target="_blank"
+                className="inline-flex rounded-full border border-slate-300 px-5 py-2 font-semibold"
+              >
+                Website
+              </a>
+            )}
+          </div>
+          <div className="mt-4">
+            <ShareButtons
+              url={`${SITE_URL || "https://remoteaiplatform.com"}/companies/${c.id}`}
+              title={`${c.name} on Remote AI Platform`}
+              label="Share company"
+            />
+          </div>
+          {c.description && <p className="mt-6 break-words whitespace-pre-line">{c.description}</p>}
         </div>
-        <div className="mt-4">
-          <ShareButtons
-            url={`${SITE_URL || "https://remoteaiplatform.com"}/companies/${c.id}`}
-            title={`${c.name} on Remote AI Platform`}
-            label="Share company"
-          />
-        </div>
-        {c.description && <p className="mt-6 break-words whitespace-pre-line">{c.description}</p>}
       </section>
       <section className="mt-6">
         <h2 className="mb-3 break-words text-xl font-bold">Open jobs at {c.name}</h2>

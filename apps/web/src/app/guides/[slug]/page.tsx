@@ -54,8 +54,8 @@ async function FindRemoteJob() {
       {all && all.total > 0 && (
         <P>
           Right now there are {totalLabel(all)} open remote roles on this site
-          {all.new_last_7_days ? `, ${newLabel(all)} of them posted in the last 7 days` : ""}. That turnover
-          is why the steps below put speed and focus first.
+          {all.new_last_7_days ? `, ${newLabel(all)} of them posted in the last 7 days` : ""}. That turnover is why the
+          steps below put speed and focus first.
         </P>
       )}
       <H2>1. Decide what you are searching for</H2>
@@ -257,14 +257,14 @@ export default async function GuidePage({ params }: Props) {
   const body = await BODIES[guide.slug]();
   return (
     <PublicFrame>
-      <Breadcrumbs trail={trail} />
-      <article className="mt-4 rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-navy">{guide.title}</h1>
-        <p className="mt-2 text-sm text-slate-600">
+      <header className="rap-pub-hero rap-page-hero">
+        <Breadcrumbs trail={trail} />
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{guide.title}</h1>
+        <p className="mt-2 text-sm">
           By the Remote AI Platform team · updated {guide.updated} · figures from live listings, refreshed hourly
         </p>
-        {body}
-      </article>
+      </header>
+      <article className="rap-page-hero-lift rounded-xl bg-white p-6 sm:p-8">{body}</article>
       <nav aria-label="More guides" className="mt-8">
         <h2 className="mb-2 text-lg font-bold">More guides</h2>
         <ul className="list-disc pl-5">
