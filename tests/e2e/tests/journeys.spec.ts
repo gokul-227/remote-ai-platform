@@ -198,11 +198,18 @@ test("a resume upload succeeds and says so honestly when AI is unavailable", asy
   await proPage.goto("/#onboarding");
   await proPage.getByRole("button", { name: /start with your resume/i }).click();
   await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
+  const upload = proPage.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/engineers/me/resume"),
+  );
   await proPage.getByRole("button", { name: /import with ai/i }).click();
+  expect((await (await upload).json()).ai_parse_status).toBe("processing");
   // No AI keys in this stack: the file is stored, and the message says parsing didn't happen.
   const status = proPage.getByRole("status");
   await expect(status).toContainText(/resume uploaded/i, { timeout: 60_000 });
   await expect(status).toContainText(/fill in your profile by hand/i);
+  const own = await apiAs(proPage.request, proPage, "get", "/engineers/me");
+  expect(own.ok()).toBeTruthy();
+  expect((await own.json()).resume_parse_status).toBe("failed");
 });
 
 test("signing out ends the session; signing out everywhere revokes other devices", async ({ browser, request }) => {

@@ -5,9 +5,9 @@ Playwright journeys in `tests/e2e` run against an isolated compose stack (projec
 
 ```bash
 # Supabase-compatible mock (legacy path)
-python3 tests/e2e/mock-supabase/server.py &        # needs pyjwt[crypto]
+ISSUER=http://host.docker.internal:9999/auth/v1 python3 tests/e2e/mock-supabase/server.py &
 docker compose -p rap-e2e -f infra/docker/docker-compose.yml -f tests/e2e/docker-compose.e2e.yml \
-  up -d --build postgres redis minio minio-init api web
+  up -d --build postgres redis minio minio-init api worker web
 cd tests/e2e && npx playwright test
 
 # WorkOS mock: add the overlay
@@ -16,6 +16,7 @@ docker compose -p rap-e2e -f infra/docker/docker-compose.yml -f tests/e2e/docker
 cd tests/e2e && npx playwright test auth-workos.spec.ts
 ```
 
+- The résumé journey requires the Celery worker. The API and worker share a test broker on Redis database 2. A synthetic PDF should return `processing`, then `failed` without configured AI providers.
 - Journeys are serial and build on each other: `workers: 1`, `retries: 0`. A flaky failure is a bug to fix,
   not to retry.
 - Chromium is the default project; Firefox and WebKit projects prove cross-engine behaviour.
