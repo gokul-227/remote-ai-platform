@@ -7016,7 +7016,7 @@ article.rap-page-hero-lift {
 .rap-segmented button[aria-selected="true"],
 .rap-segmented button[aria-checked="true"] {
   color: var(--rap-on-primary);
-  background: var(--hero, var(--rap-primary));
+  background: color-mix(in srgb, var(--hero, var(--rap-primary)) 68%, black);
   box-shadow: var(--rap-shadow-2);
 }
 .rap-kpi > p.rap-sec-stat {
@@ -7315,6 +7315,9 @@ article.rap-page-hero-lift {
 :root[data-theme="dark"] .rap-segmented button[aria-selected="true"],
 :root[data-theme="dark"] .rap-segmented button[aria-checked="true"] {
   background: color-mix(in srgb, var(--hero, var(--rap-primary)) 55%, black);
+}
+:root[data-theme="dark"] .rap-search-head .rap-tabs [role="tab"][aria-selected="true"] {
+  color: var(--rap-on-primary);
 }
 .rap-pub-jobcard {
   overflow: hidden;
