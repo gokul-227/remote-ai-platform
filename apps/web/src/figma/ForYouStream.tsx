@@ -9,6 +9,14 @@ import { ExternalArticleCard, type ExternalArticle as External } from "./Externa
 
 type Job = { id: string; title: string; slug: string; company_name: string; location?: string | null };
 type Person = { id: string; full_name?: string; avatar_url?: string | null; reasons?: string[] };
+/** Identity of a stream item, so a page that overlaps the previous one adds nothing twice. */
+function itemKey(it: StreamItem): string | null {
+  if (it.type === "post") return `p${it.post.id}`;
+  if (it.type === "external") return `e${it.external.id}`;
+  if (it.type === "job") return `j${it.job.id}`;
+  return null;
+}
+
 export type StreamItem =
   | { type: "post"; tier: string; post: any }
   | { type: "external"; tier: string; external: External }
@@ -68,23 +76,37 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
   const [notice, setNotice] = useState("");
   const sentinel = useRef<HTMLDivElement | null>(null);
 
+  const inFlight = useRef(false);
   const load = useCallback(
     async (reset = false) => {
-      if (loading || (!more && !reset)) return;
+      // The scroll sentinel can fire while the first page is still loading; one request at a time.
+      if (inFlight.current || (!more && !reset)) return;
+      inFlight.current = true;
       setLoading(true);
       setError("");
       try {
         const r = await api.get("/social/stream", { params: { limit: 20, ...(!reset && cursor ? { cursor } : {}) } });
-        setItems((prev) => (reset ? r.data.items : [...prev, ...r.data.items]));
+        setItems((prev) => {
+          if (reset) return r.data.items;
+          const seen = new Set(prev.map(itemKey));
+          return [
+            ...prev,
+            ...r.data.items.filter((it: StreamItem) => {
+              const k = itemKey(it);
+              return k === null || !seen.has(k);
+            }),
+          ];
+        });
         setCursor(r.data.next_cursor);
         setMore(!!r.data.has_more);
       } catch (e) {
         setError(extractErrorMessage(e, "Couldn’t load your feed."));
       } finally {
+        inFlight.current = false;
         setLoading(false);
       }
     },
-    [cursor, loading, more],
+    [cursor, more],
   );
 
   useEffect(() => {
