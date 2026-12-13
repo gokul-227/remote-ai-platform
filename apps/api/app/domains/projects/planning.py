@@ -23,6 +23,10 @@ from app.domains.projects.models import (
     TaskSubItem,
 )
 from app.domains.projects.schemas import (
+    BurndownOut,
+    DeletedOut,
+    ReleaseOut,
+    ReleasesOut,
     TaskSubItemOut,
 )
 
@@ -183,7 +187,7 @@ async def update_sub_item(
     return item
 
 
-@router.delete("/tasks/{task_id}/sub-items/{item_id}")
+@router.delete("/tasks/{task_id}/sub-items/{item_id}", response_model=DeletedOut)
 async def delete_sub_item(
     task_id: uuid.UUID,
     item_id: uuid.UUID,
@@ -201,7 +205,7 @@ async def delete_sub_item(
     return {"deleted": True}
 
 
-@router.get("/sprints/{sprint_id}/burndown")
+@router.get("/sprints/{sprint_id}/burndown", response_model=BurndownOut)
 async def burndown(
     sprint_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
@@ -296,7 +300,7 @@ async def set_release_tasks(release: ProjectRelease, task_ids: list[uuid.UUID], 
     db.add_all(ReleaseTask(release_id=release.id, task_id=task_id) for task_id in ids - old)
 
 
-@router.get("/{project_id}/releases")
+@router.get("/{project_id}/releases", response_model=ReleasesOut)
 async def releases(
     project_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -319,7 +323,7 @@ async def releases(
     }
 
 
-@router.post("/{project_id}/releases", status_code=201)
+@router.post("/{project_id}/releases", status_code=201, response_model=ReleaseOut)
 async def create_release(
     project_id: uuid.UUID,
     data: ReleaseCreate,
@@ -344,7 +348,7 @@ async def create_release(
     return await release_out(release, db)
 
 
-@router.patch("/{project_id}/releases/{release_id}")
+@router.patch("/{project_id}/releases/{release_id}", response_model=ReleaseOut)
 async def update_release(
     project_id: uuid.UUID,
     release_id: uuid.UUID,

@@ -6253,7 +6253,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/SubmissionReviewOut'
         '422':
           description: Validation Error
           content:
@@ -6412,7 +6413,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/SprintCompletedOut'
         '422':
           description: Validation Error
           content:
@@ -6440,7 +6442,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WatchOut'
         '422':
           description: Validation Error
           content:
@@ -6467,7 +6470,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/WatchOut'
         '422':
           description: Validation Error
           content:
@@ -6565,7 +6569,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ProjectPlanOut'
         '422':
           description: Validation Error
           content:
@@ -6769,35 +6774,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/projects/{project_id}/workspace:
-    get:
-      tags:
-      - Projects
-      summary: Get Project Workspace
-      description: Related resources visible to this project participant, with bounded lists.
-      operationId: get_project_workspace_api_v1_projects__project_id__workspace_get
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: project_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Project Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/tasks/{task_id}/sub-items:
     get:
       tags:
@@ -6939,7 +6915,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/DeletedOut'
         '422':
           description: Validation Error
           content:
@@ -6967,7 +6944,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/BurndownOut'
         '422':
           description: Validation Error
           content:
@@ -6995,7 +6973,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ReleasesOut'
         '422':
           description: Validation Error
           content:
@@ -7028,7 +7007,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ReleaseOut'
         '422':
           description: Validation Error
           content:
@@ -7069,7 +7049,38 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/ReleaseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/workspace:
+    get:
+      tags:
+      - Projects
+      summary: Get Project Workspace
+      description: Related resources visible to this project participant, with bounded lists.
+      operationId: get_project_workspace_api_v1_projects__project_id__workspace_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceOut'
         '422':
           description: Validation Error
           content:
@@ -18580,6 +18591,30 @@ components:
       required:
       - enabled
       title: BrandingOut
+    BurndownOut:
+      properties:
+        sprint_id:
+          type: string
+          format: uuid
+          title: Sprint Id
+        status:
+          type: string
+          title: Status
+        points:
+          items:
+            $ref: '#/components/schemas/SprintSnapshotOut'
+          type: array
+          title: Points
+        history_note:
+          type: string
+          title: History Note
+      type: object
+      required:
+      - sprint_id
+      - status
+      - points
+      - history_note
+      title: BurndownOut
     CallbackIn:
       properties:
         code:
@@ -20323,6 +20358,15 @@ components:
       required:
       - decision
       title: DecisionOut
+    DeletedOut:
+      properties:
+        deleted:
+          type: boolean
+          title: Deleted
+      type: object
+      required:
+      - deleted
+      title: DeletedOut
     DeliverableResponse:
       properties:
         id:
@@ -26734,6 +26778,22 @@ components:
           title: Created At
       type: object
       title: ProjectOut
+    ProjectPlanOut:
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectOut'
+        plan:
+          additionalProperties: true
+          type: object
+          title: Plan
+        report:
+          $ref: '#/components/schemas/AIReportOut'
+      type: object
+      required:
+      - project
+      - plan
+      - report
+      title: ProjectPlanOut
     ProjectReviewCreate:
       properties:
         reviewee_id:
@@ -27333,6 +27393,76 @@ components:
       required:
       - name
       title: ReleaseCreate
+    ReleaseOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        notes:
+          type: string
+          title: Notes
+        target_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Target Date
+        status:
+          type: string
+          title: Status
+        version:
+          type: integer
+          title: Version
+        released_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Released At
+        tasks:
+          items:
+            $ref: '#/components/schemas/ReleaseTaskOut'
+          type: array
+          title: Tasks
+        completed_tasks:
+          type: integer
+          title: Completed Tasks
+        total_tasks:
+          type: integer
+          title: Total Tasks
+      type: object
+      required:
+      - id
+      - name
+      - notes
+      - status
+      - version
+      - tasks
+      - completed_tasks
+      - total_tasks
+      title: ReleaseOut
+    ReleaseTaskOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - id
+      - title
+      - status
+      title: ReleaseTaskOut
     ReleaseUpdate:
       properties:
         name:
@@ -27374,6 +27504,21 @@ components:
       - name
       - expected_version
       title: ReleaseUpdate
+    ReleasesOut:
+      properties:
+        can_manage:
+          type: boolean
+          title: Can Manage
+        releases:
+          items:
+            $ref: '#/components/schemas/ReleaseOut'
+          type: array
+          title: Releases
+      type: object
+      required:
+      - can_manage
+      - releases
+      title: ReleasesOut
     ReputationOut:
       properties:
         user_id:
@@ -28268,6 +28413,18 @@ components:
       required:
       - reason
       title: SourcePatch
+    SprintCompletedOut:
+      properties:
+        sprint:
+          $ref: '#/components/schemas/SprintOut'
+        returned_to_backlog:
+          type: integer
+          title: Returned To Backlog
+      type: object
+      required:
+      - sprint
+      - returned_to_backlog
+      title: SprintCompletedOut
     SprintCreate:
       properties:
         name:
@@ -28352,6 +28509,52 @@ components:
           title: Created At
       type: object
       title: SprintOut
+    SprintSnapshotOut:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+        sprint_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Sprint Id
+        observed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Observed At
+        total_tasks:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Tasks
+        remaining_tasks:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Remaining Tasks
+        total_hours:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Total Hours
+        remaining_hours:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Remaining Hours
+        unestimated_tasks:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Unestimated Tasks
+      type: object
+      title: SprintSnapshotOut
     StaffMessageCreate:
       properties:
         body:
@@ -28815,6 +29018,19 @@ components:
       - requires_revision
       - revision_notes
       title: SubmissionQualityReport
+    SubmissionReviewOut:
+      properties:
+        submission:
+          $ref: '#/components/schemas/WorkSubmissionOut'
+        review:
+          additionalProperties: true
+          type: object
+          title: Review
+      type: object
+      required:
+      - submission
+      - review
+      title: SubmissionReviewOut
     SubscriptionOut:
       properties:
         id:
@@ -29929,6 +30145,19 @@ components:
       - total_spent
       - total_released
       title: WalletBalanceResponse
+    WatchOut:
+      properties:
+        task_id:
+          type: string
+          title: Task Id
+        watching:
+          type: boolean
+          title: Watching
+      type: object
+      required:
+      - task_id
+      - watching
+      title: WatchOut
     Windowed:
       properties:
         last_7_days:
@@ -30159,6 +30388,64 @@ components:
       required:
       - status
       title: WorkSubmissionReview
+    WorkspaceLimitsOut:
+      properties:
+        contracts:
+          type: integer
+          title: Contracts
+        documents:
+          type: integer
+          title: Documents
+        channels:
+          type: integer
+          title: Channels
+        meetings:
+          type: integer
+          title: Meetings
+      type: object
+      required:
+      - contracts
+      - documents
+      - channels
+      - meetings
+      title: WorkspaceLimitsOut
+    WorkspaceOut:
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          title: Project Id
+        contracts:
+          items:
+            $ref: '#/components/schemas/ContractResponse'
+          type: array
+          title: Contracts
+        documents:
+          items:
+            $ref: '#/components/schemas/DocumentSummary'
+          type: array
+          title: Documents
+        channels:
+          items:
+            $ref: '#/components/schemas/ChannelOut'
+          type: array
+          title: Channels
+        meetings:
+          items:
+            $ref: '#/components/schemas/MeetingResponse'
+          type: array
+          title: Meetings
+        limits:
+          $ref: '#/components/schemas/WorkspaceLimitsOut'
+      type: object
+      required:
+      - project_id
+      - contracts
+      - documents
+      - channels
+      - meetings
+      - limits
+      title: WorkspaceOut
     app__domains__auth__mfa__CodeIn:
       properties:
         code:

@@ -1,12 +1,47 @@
 """Project workspace aggregation; resource permissions remain authoritative."""
 import uuid
 
-from fastapi import HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import get_db
+from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
+from app.domains.channels.schemas import ChannelOut
 from app.domains.contracts.models import Contract
+from app.domains.contracts.schemas import ContractResponse
+from app.domains.documents.schemas import DocumentSummary
+from app.domains.meetings.schemas import MeetingResponse
+
+router = APIRouter()
+
+
+class WorkspaceLimitsOut(BaseModel):
+    contracts: int
+    documents: int
+    channels: int
+    meetings: int
+
+
+class WorkspaceOut(BaseModel):
+    project_id: uuid.UUID
+    contracts: list[ContractResponse]
+    documents: list[DocumentSummary]
+    channels: list[ChannelOut]
+    meetings: list[MeetingResponse]
+    limits: WorkspaceLimitsOut
+
+
+@router.get("/{project_id}/workspace", response_model=WorkspaceOut)
+async def get_project_workspace(
+    project_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Related resources visible to this project participant, with bounded lists."""
+    return await project_workspace(project_id, current_user, db)
 
 
 async def project_workspace(project_id: uuid.UUID, user: User, db: AsyncSession):
