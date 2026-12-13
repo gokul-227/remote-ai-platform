@@ -25,11 +25,22 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
 
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
-already in DECISIONS.md (D-01…D-32), and do not redo completed phases.
+already in DECISIONS.md (D-01…D-33), and do not redo completed phases.
 
 **Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
 The gate passed on `ae914a4`. The later contract journey at `5fc4316` and subsequent
 changes need their own release gate. Active nonbilling work is on `transformation/platform-quality`.
+
+**UI redesign in progress (D-33, owner's top priority: "bolder / more visual", Facebook feel).**
+Done on `transformation/platform-quality`: shell v4/v5 layers, section heroes, Home dashboard, empty
+profile, Feed reaction picker, coloured network/community covers, Notifications hero, public landing,
+pricing, compare plans, remote-jobs, topic/hub/guide/help/legal heroes, company cover, sign-in/join
+gradient, KPI tiles (`rap-kpi`, `.v2-metric`), section-coloured pill tabs, indigo Account hero, Search
+hero with category tiles, GitHub card, solid-colour avatars (`rap-av-*`), Messenger empty pane.
+Styles are appended to `apps/web/src/figma/index.css` (newest layer last). Still to do: jobs and
+browse-projects list/detail polish, Workspace document tiles, phone and dark passes on every
+screen, public job and person detail pages, staff console. Verify each batch with the audit crawl
+(`tests/e2e/tests/zz-audit-crawl.spec.ts`, `AUDIT_SHOTS=1`) and send screenshots to the owner.
 
 **Next steps**
 
