@@ -7973,3 +7973,24 @@ article.rap-page-hero-lift {
     transform: none;
   }
 }
+.rap-pub-hero.rap-page-hero {
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--rap-primary-pressed) 95%, black) 0%,
+      color-mix(in srgb, var(--rap-primary-pressed) 85%, transparent) 55%,
+      color-mix(in srgb, var(--rap-primary) 40%, transparent) 100%
+    ),
+    url("/images/stock/office.webp") right center / cover;
+}
+.rap-pub-match {
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--rap-primary) 60%, black) 0%,
+      color-mix(in srgb, var(--rap-primary) 80%, transparent) 60%,
+      color-mix(in srgb, var(--rap-primary) 35%, transparent) 100%
+    ),
+    url("/images/stock/laptops.webp") right center / cover;
+  box-shadow: var(--rap-shadow-3);
+}
