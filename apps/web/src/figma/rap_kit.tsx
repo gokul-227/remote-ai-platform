@@ -177,8 +177,11 @@ export function Av({
 export function Lg({ name, s = 48, r = 8 }: { name: string; s?: number; r?: number }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center border border-slate-200 bg-surface font-bold text-slate-600"
-      style={{ width: s, height: s, borderRadius: Math.min(r, 6), fontSize: s * 0.34 }}
+      className={cx(
+        "flex shrink-0 items-center justify-center font-bold",
+        AV_TONES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AV_TONES.length],
+      )}
+      style={{ width: s, height: s, borderRadius: Math.max(Math.min(r, 12), 8), fontSize: s * 0.34 }}
     >
       {name.trim() ? (
         name

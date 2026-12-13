@@ -7191,3 +7191,37 @@ article.rap-page-hero-lift {
   border-radius: 50%;
   background: var(--rap-success);
 }
+
+/* v5 job detail (D-33): coloured cover with the company tile overlapping it. */
+.rap-job-detail-cover {
+  --cover: var(--rap-primary);
+  height: 92px;
+  margin: -24px -24px 0;
+  border-radius: var(--rap-radius-card) var(--rap-radius-card) 0 0;
+  background:
+    radial-gradient(70% 140% at 95% 0%, color-mix(in srgb, var(--rap-on-primary) 25%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cover) 70%, black), var(--cover));
+}
+.rap-job-detail-cover[data-tone="1"] {
+  --cover: var(--rap-success);
+}
+.rap-job-detail-cover[data-tone="2"] {
+  --cover: var(--rap-chart-5);
+}
+.rap-job-detail-cover[data-tone="3"] {
+  --cover: var(--rap-chart-6);
+}
+.rap-job-detail-cover + .rap-job-detail-co {
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: -32px;
+  font-size: 15px;
+}
+.rap-job-detail-cover + .rap-job-detail-co > div {
+  border: 4px solid var(--rap-surface);
+  box-sizing: content-box;
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-job-detail-cover + .rap-job-detail-co > span {
+  padding-bottom: 6px;
+}

@@ -475,8 +475,13 @@ export function Jobs() {
             >
               Back to results
             </button>
+            <div
+              className="rap-job-detail-cover"
+              aria-hidden
+              data-tone={[...sel.co].reduce((h, c) => h + c.charCodeAt(0), 0) % 4}
+            />
             <div className="rap-job-detail-co">
-              <Lg name={sel.co} s={32} r={4} />
+              <Lg name={sel.co} s={64} r={14} />
               <span>{sel.co}</span>
             </div>
             <h2 className="rap-job-detail-title">{sel.t}</h2>
