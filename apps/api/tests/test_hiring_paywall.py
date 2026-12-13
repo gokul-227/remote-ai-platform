@@ -95,8 +95,10 @@ async def test_paywall_off_while_billing_is_off(client: AsyncClient, monkeypatch
 
 
 async def test_switch_keeps_hiring_free_with_billing_on(
-    client: AsyncClient, billing_on, monkeypatch
-):  # noqa: F811
+    client: AsyncClient,
+    billing_on,  # noqa: F811
+    monkeypatch,
+):
     monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", False)
     employer = await make_user(UserRole.COMPANY)
     job = await make_job(employer)
