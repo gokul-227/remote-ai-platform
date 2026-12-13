@@ -171,7 +171,7 @@ test("the API refuses what the UI doesn't offer", async ({ browser, request }) =
 test("hiding a profile removes it from shared links, but not from organisations applied to", async ({ browser, request }) => {
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#settings");
-  await proPage.getByRole("main").getByRole("button", { name: /^Privacy\b/ }).click();
+  await proPage.getByRole("navigation", { name: "Account navigation" }).getByRole("button", { name: /^Privacy\b/ }).click();
   await expect(proPage.getByLabel(/show my profile publicly/i)).toBeEnabled();
   await proPage.getByLabel(/show my profile publicly/i).uncheck();
   await proPage.getByRole("button", { name: "Save preferences" }).click();
@@ -217,8 +217,8 @@ test("signing out ends the session; signing out everywhere revokes other devices
 
   const again = await asUser(browser, pro.email);
   await again.goto("/#settings");
-  await again.getByRole("main").getByRole("button", { name: /^Security\b/ }).click();
-  await again.getByRole("button", { name: "Sign out all sessions" }).click();
+  await again.getByRole("navigation", { name: "Account navigation" }).getByRole("button", { name: /^Security\b/ }).click();
+  await again.getByRole("button", { name: "Sign out everywhere" }).click();
   await expect(again).toHaveURL(/#login/);
   const stale = await request.get(`${API}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${phoneToken}` } });
   expect(stale.status()).toBe(401);
