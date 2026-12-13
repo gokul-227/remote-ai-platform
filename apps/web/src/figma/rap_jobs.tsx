@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { ErrorState, LoadingState } from "./NetworkStates";
 import { FindGoogleContacts } from "./GoogleContacts";
@@ -264,6 +265,7 @@ export function Jobs() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (q.trim() || where.trim()) track("search_performed", { has_query: !!q.trim(), has_location: !!where.trim() });
             setFilters(
               withValue(withValue(filters, "query", q.trim() || undefined), "location", where.trim() || undefined),
             );

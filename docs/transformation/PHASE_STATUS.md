@@ -15,11 +15,11 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 | 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Response-model sweep; resume parsing on worker |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
-| 6 AI | NOT STARTED | — | Matching evaluation (A-10) |
+| 6 AI | IN PROGRESS | A-10 feedback + match-quality bands; A-07 measured (deferred) | Read match-quality bands once there is feedback |
 | 7 Feature pass | NOT STARTED | — | — |
 | 8 Admin console | NOT STARTED | — | — |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
-| 10 Growth / investor | NOT STARTED | — | — |
+| 10 Growth / investor | IN PROGRESS | GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS; funnel events signup/profile/search/match now recorded (2026-12-13) | Landing page pass; acquisition source; console funnel page |
 | 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; turn off Chrome remote debugging (chrome://inspect) and drop `--autoConnect` if no longer wanted; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
 
 ## Resume here (handoff to the next agent: Codex or a new Claude session)

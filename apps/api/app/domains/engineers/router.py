@@ -74,7 +74,13 @@ async def create_my_profile(
     service: EngineerService = Depends(get_engineer_service),
 ) -> EngineerProfileResponse:
     """Create or replace profile for current engineer."""
+    from app.domains.analytics.service import emit_analytics_event
+    from app.domains.engineers.models import EngineerProfile
+
+    existed = await service.repo.db.scalar(select(EngineerProfile.id).where(EngineerProfile.user_id == current_user.id))
     profile = await service.create_or_update_profile(current_user.id, data)
+    if existed is None:
+        await emit_analytics_event(service.repo.db, "profile_completed", current_user.id)
     return service.to_response(profile)
 
 
