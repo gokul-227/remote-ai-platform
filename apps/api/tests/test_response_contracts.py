@@ -13,6 +13,11 @@ TYPED = [
     ("/api/v1/notifications/unread-count", "get"),
     ("/api/v1/applications/me", "get"),
     ("/api/v1/applications/me/allowance", "get"),
+    ("/api/v1/social/stream", "get"),
+    ("/api/v1/social/stream/public", "get"),
+    ("/api/v1/social/external", "get"),
+    ("/api/v1/social/topics", "get"),
+    ("/api/v1/social/topics", "put"),
 ]
 
 

@@ -3,11 +3,12 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 from app.core.schemas import HttpUrlIn
+from app.domains.network.schemas import SuggestionOut
 
 
 class PostCreate(BaseModel):
@@ -107,3 +108,98 @@ REACTIONS = ("LIKE", "CELEBRATE", "SUPPORT", "INSIGHTFUL", "CURIOUS")
 
 class ReactionIn(BaseModel):
     reaction: Literal["LIKE", "CELEBRATE", "SUPPORT", "INSIGHTFUL", "CURIOUS"]
+
+
+# ── Feed stream and outside reading (A-15: typed contracts) ─────────────────
+
+
+class ExternalSourceOut(BaseModel):
+    name: str
+    label: str | None = None
+    homepage: str | None = None
+
+
+class ExternalItemOut(BaseModel):
+    """An attributed link from a public source (`stream.external_out`)."""
+
+    id: uuid.UUID
+    title: str
+    excerpt: str | None = None
+    url: str
+    discussion_url: str | None = None
+    author_name: str | None = None
+    image_url: str | None = None
+    tags: list[str] = []
+    published_at: datetime
+    score: int = 0
+    source: ExternalSourceOut
+
+
+class ExternalPageOut(BaseModel):
+    items: list[ExternalItemOut]
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
+    external: bool = True
+
+
+class StreamJobOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    slug: str
+    company_name: str
+    company_logo: str | None = None
+    location: str | None = None
+    is_remote: bool
+    job_type: str
+    posted_at: datetime | None = None
+
+
+class StreamPostItem(BaseModel):
+    type: Literal["post"]
+    tier: str
+    post: PostResponse
+
+
+class StreamExternalItem(BaseModel):
+    type: Literal["external"]
+    tier: str
+    external: ExternalItemOut
+
+
+class StreamJobItem(BaseModel):
+    type: Literal["job"]
+    tier: str
+    job: StreamJobOut
+
+
+class StreamJobsItem(BaseModel):
+    type: Literal["jobs"]
+    jobs: list[StreamJobOut]
+
+
+class StreamPeopleItem(BaseModel):
+    type: Literal["people"]
+    people: list[SuggestionOut]
+
+
+class StreamWelcomeItem(BaseModel):
+    type: Literal["welcome"]
+
+
+StreamItem = Annotated[
+    StreamPostItem | StreamExternalItem | StreamJobItem | StreamJobsItem | StreamPeopleItem | StreamWelcomeItem,
+    Field(discriminator="type"),
+]
+
+
+class StreamPageOut(BaseModel):
+    items: list[StreamItem]
+    next_cursor: str | None = None
+    has_more: bool
+    personalized: bool
+
+
+class TopicsOut(BaseModel):
+    topics: list[str]
