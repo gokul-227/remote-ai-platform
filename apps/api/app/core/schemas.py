@@ -2,10 +2,11 @@
 Shared Pydantic response schemas and error models.
 """
 
-from typing import Annotated, Generic, TypeVar
+from typing import Annotated, Any, Generic, TypeVar
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, BeforeValidator, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from sqlalchemy import inspect as sa_inspect
 
 DataT = TypeVar("DataT")
 
@@ -107,3 +108,21 @@ def unique_skills(values: list[str] | None) -> list[str] | None:
         seen.add(s.lower())
         out.append(s)
     return out
+
+
+class OrmOut(BaseModel):
+    """Response model over an ORM row that reads only attributes already loaded (A-15).
+
+    Same fields as FastAPI's encoder produced for a bare row, but never a lazy load after commit:
+    columns the database fills in later (e.g. `updated_at` after an update) are null, not an error.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _loaded_only(cls, data: Any) -> Any:
+        state = sa_inspect(data, raiseerr=False)
+        if state is None or not hasattr(state, "dict"):
+            return data
+        return {k: v for k, v in state.dict.items() if not k.startswith("_sa")}
