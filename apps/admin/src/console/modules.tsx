@@ -64,8 +64,8 @@ export function Overview() {
   const overdue = useLoad<unknown[]>("/admin/support/tickets?overdue=true&limit=1");
   const reports = useLoad<{ status: string }[]>("/moderation/reports");
   const kpis = useLoad<Kpis>("/admin/kpis");
-  const queue = (label: string, value: number | null | undefined, icon: string, href: string) => (
-    <a className="card queue" key={label} href={`#${href}`}>
+  const queue = (label: string, value: number | null | undefined, icon: string, href: string, accent = "blue") => (
+    <a className={`card queue accent-${accent}`} key={label} href={`#${href}`}>
       <span className="nav-icon" aria-hidden>
         <Ic n={icon} s={18} />
       </span>
@@ -80,10 +80,16 @@ export function Overview() {
       <KpiCards q={kpis} />
       <h3>Queues</h3>
       <div className="queue-grid">
-        {queue("Open support tickets", active.total, "inbox", "tickets")}
-        {queue("Overdue first responses", overdue.total, "clock", "tickets")}
-        {queue("Open content reports", reports.data?.filter((r) => r.status === "OPEN").length, "flag", "reports")}
-        {queue("Matches computed", stats.data?.total_matches as number | undefined, "spark", "ai")}
+        {queue("Open support tickets", active.total, "inbox", "tickets", "orange")}
+        {queue("Overdue first responses", overdue.total, "clock", "tickets", "amber")}
+        {queue(
+          "Open content reports",
+          reports.data?.filter((r) => r.status === "OPEN").length,
+          "flag",
+          "reports",
+          "red",
+        )}
+        {queue("Matches computed", stats.data?.total_matches as number | undefined, "spark", "ai", "pink")}
       </div>
       <div className="dash-cols">
         <div className="card">
@@ -523,10 +529,21 @@ export function People({
               {q.data.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    <button className="linkish" onClick={() => setDetail(u)} aria-label={`Details for ${u.email}`}>
-                      {u.full_name || "—"}
-                    </button>
-                    <div className="muted">{u.email}</div>
+                    <div className="person-cell">
+                      <span
+                        className="person-avatar"
+                        data-tone={(u.email.charCodeAt(0) + u.email.length) % 6}
+                        aria-hidden
+                      >
+                        {(u.full_name || u.email).trim().slice(0, 1).toUpperCase()}
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <button className="linkish" onClick={() => setDetail(u)} aria-label={`Details for ${u.email}`}>
+                          {u.full_name || "—"}
+                        </button>
+                        <div className="muted">{u.email}</div>
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <select
@@ -896,8 +913,8 @@ export function MatchQuality() {
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Match quality</h3>
       <p className="muted">
-        Percentages use all generated matches in each score band, including matches members may never have seen.
-        Saves and applications can come from anywhere on the platform.
+        Percentages use all generated matches in each score band, including matches members may never have seen. Saves
+        and applications can come from anywhere on the platform.
       </p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
