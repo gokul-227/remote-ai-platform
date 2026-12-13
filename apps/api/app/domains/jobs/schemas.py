@@ -261,7 +261,10 @@ class JobLandingStats(BaseModel):
     """Aggregates behind a public landing page's intro text (all from real rows)."""
 
     total: int
+    # True when `total` is the count cap: "at least this many", never an exact figure.
+    total_capped: bool = False
     new_last_7_days: int
+    new_last_7_days_capped: bool = False
     top_companies: list[LandingCompany]
     salary: LandingSalary | None = None
     # Published pay per seniority level (same currency/period as `salary`, >= 3 each).
@@ -270,6 +273,12 @@ class JobLandingStats(BaseModel):
     top_skills: list[LandingSkill] = []
     # Matching jobs posted in each of the last four weeks, oldest first.
     weekly_new: list[int] = []
+
+
+class JobLandingCount(BaseModel):
+    total: int
+    # True when `total` is the count cap ("at least this many").
+    capped: bool = False
 
 
 class JobEmployer(BaseModel):

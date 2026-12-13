@@ -12,11 +12,14 @@ import {
   MIN_INDEXABLE_JOBS,
   ROLES,
   fetchLandingStats,
+  countLabel,
   money,
+  newLabel,
   perPeriod,
   placeFilter,
   topicFilter,
   topicHeading,
+  totalLabel,
   type LandingStats,
 } from "@/lib/landing";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../../PublicChrome";
@@ -35,7 +38,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
 const H2 = ({ children }: { children: ReactNode }) => <h2 className="mt-8 text-xl font-bold text-navy">{children}</h2>;
 const P = ({ children }: { children: ReactNode }) => <p className="mt-3 leading-relaxed text-slate-700">{children}</p>;
 const A = ({ href, children }: { href: string; children: ReactNode }) => (
@@ -51,8 +53,8 @@ async function FindRemoteJob() {
     <>
       {all && all.total > 0 && (
         <P>
-          Right now there are {fmt(all.total)} open remote roles on this site
-          {all.new_last_7_days ? `, ${fmt(all.new_last_7_days)} of them posted in the last 7 days` : ""}. That turnover
+          Right now there are {totalLabel(all)} open remote roles on this site
+          {all.new_last_7_days ? `, ${newLabel(all)} of them posted in the last 7 days` : ""}. That turnover
           is why the steps below put speed and focus first.
         </P>
       )}
@@ -67,7 +69,7 @@ async function FindRemoteJob() {
       <P>
         Most remote jobs are remote within a country or region, not anywhere in the world. Read the location line of
         each listing first and use the <A href="/remote-jobs/in/worldwide">work-from-anywhere listings</A>
-        {worldwide && worldwide.total > 0 ? ` (${fmt(worldwide.total)} open now)` : ""} or the page for your country.
+        {worldwide && worldwide.total > 0 ? ` (${totalLabel(worldwide)} open now)` : ""} or the page for your country.
         Our <A href="/guides/remote-work-location-and-time-zones">location and time-zone guide</A> explains the common
         rules.
       </P>
@@ -173,7 +175,7 @@ async function SalaryGuide() {
 
 async function LocationGuide() {
   const places = await Promise.all(PLACES.map((p) => fetchLandingStats(placeFilter(p))));
-  const rows = PLACES.map((p, i) => ({ p, total: places[i]?.total ?? 0 }))
+  const rows = PLACES.map((p, i) => ({ p, total: places[i]?.total ?? 0, capped: !!places[i]?.total_capped }))
     .filter((r) => r.total >= MIN_INDEXABLE_JOBS)
     .sort((a, b) => b.total - a.total);
   return (
@@ -189,9 +191,9 @@ async function LocationGuide() {
         <>
           <P>Live remote listings on this site whose location names each place:</P>
           <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-            {rows.map(({ p, total }) => (
+            {rows.map(({ p, total, capped }) => (
               <li key={p.slug}>
-                <A href={`/remote-jobs/in/${p.slug}`}>{p.name}</A> – {fmt(total)} open roles
+                <A href={`/remote-jobs/in/${p.slug}`}>{p.name}</A> – {countLabel(total, capped)} open roles
               </li>
             ))}
           </ul>

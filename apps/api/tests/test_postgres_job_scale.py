@@ -83,6 +83,7 @@ async def test_bulk_upsert_inserts_skips_unchanged_and_updates_changed(sessions)
             # Full-text search finds it through the description prefix.
             found = await JobRepository(db).search(query=f"zebracorn{tag}", is_remote=None, limit=5)
             assert len(found) == 5
+            await db.execute(text("ANALYZE job_posts"))  # fresh rows: give the planner real counts
             await db.execute(text("SET LOCAL enable_seqscan = off"))  # tiny CI tables
             plan = "\n".join(
                 r[0]
@@ -95,7 +96,9 @@ async def test_bulk_upsert_inserts_skips_unchanged_and_updates_changed(sessions)
                     )
                 ).all()
             )
-            assert "ix_job_posts_live_recent" in plan
+            # Either live partial index on (posted_at DESC, id DESC) serves it: no sort, no full scan.
+            assert "ix_job_posts_live_recent" in plan or "ix_job_posts_live_sitemap" in plan, plan
+            assert "Sort" not in plan, plan
     finally:
         async with sessions() as db:
             await db.execute(delete(JobPost).where(JobPost.source == "PGTEST"))

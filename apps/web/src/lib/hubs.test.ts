@@ -68,9 +68,13 @@ describe("non-thin hubs", () => {
   it("keeps only known counts >= 3, biggest first", () => {
     const out = nonThin(["a", "b", "c", "d"], [stats({ total: 5 }), stats({ total: 2 }), null, stats({ total: 50 })]);
     expect(out).toEqual([
-      { item: "d", total: 50 },
-      { item: "a", total: 5 },
+      { item: "d", total: 50, capped: false },
+      { item: "a", total: 5, capped: false },
     ]);
+  });
+
+  it("carries a capped count through", () => {
+    expect(nonThin(["a"], [{ total: 1000, capped: true }])).toEqual([{ item: "a", total: 1000, capped: true }]);
   });
 
   it("falls back to the first items when every lookup failed", () => {

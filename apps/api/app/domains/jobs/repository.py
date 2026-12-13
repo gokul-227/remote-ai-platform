@@ -84,6 +84,7 @@ class JobRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.expired_job_ids: list[uuid.UUID] = []
+        self._keyword_ctes: dict[str, Any] = {}
 
     async def get_by_id(self, job_id: uuid.UUID) -> JobPost | None:
         stmt = select(JobPost).where(JobPost.id == job_id)
@@ -573,7 +574,9 @@ class JobRepository:
         from app.domains.billing.hiring import paid_company_ids, paywall_on
 
         if paywall_on():
-            stmt = stmt.where(or_(JobPost.company_id.is_(None), JobPost.company_id.in_(paid_company_ids())))
+            stmt = stmt.where(
+                or_(JobPost.company_id.is_(None), JobPost.company_id.in_(paid_company_ids()))
+            )
 
         def want(name: str) -> Any:
             return None if name == skip_facet else f.get(name)
@@ -746,21 +749,7 @@ class JobRepository:
                 # filter to that set. Inlined, the planner often walks a btree index
                 # (e.g. workplace or posted_at) and re-evaluates to_tsvector on tens of
                 # thousands of rows: 6-14 s measured, versus 8-300 ms this way.
-                matches = (
-                    select(JobPost.id)
-                    .where(
-                        # Exactly the partial index predicate, so the GIN index applies.
-                        literal_column(
-                            "job_posts.is_active AND NOT job_posts.is_deleted"
-                            " AND job_posts.expired_at IS NULL"
-                        ),
-                        literal_column(JOB_FTS_EXPR).op("@@")(
-                            func.websearch_to_tsquery(literal_column("'simple'::regconfig"), query)
-                        ),
-                    )
-                    .cte("keyword_matches")
-                    .prefix_with("MATERIALIZED")
-                )
+                matches = self._keyword_matches(query)
                 stmt = stmt.where(JobPost.id.in_(select(matches.c.id)))
             else:
                 for term in keyword_terms(query):
@@ -786,6 +775,29 @@ class JobRepository:
                 )
 
         return stmt
+
+    def _keyword_matches(self, query: str) -> Any:
+        """The keyword CTE, one object per query string: a statement that filters twice (facet
+        counts within the newest-matches window) then renders it once. Two separately built CTEs
+        with the same name fail to compile, which made keyword facet requests return 500."""
+        cache = self._keyword_ctes
+        if query not in cache:
+            cache[query] = (
+                select(JobPost.id)
+                .where(
+                    # Exactly the partial index predicate, so the GIN index applies.
+                    literal_column(
+                        "job_posts.is_active AND NOT job_posts.is_deleted"
+                        " AND job_posts.expired_at IS NULL"
+                    ),
+                    literal_column(JOB_FTS_EXPR).op("@@")(
+                        func.websearch_to_tsquery(literal_column("'simple'::regconfig"), query)
+                    ),
+                )
+                .cte("keyword_matches")
+                .prefix_with("MATERIALIZED")
+            )
+        return cache[query]
 
     def _ordered(self, stmt: Select, sort: str | None, query: str | None) -> Select:
         if sort == "salary":
@@ -840,21 +852,31 @@ class JobRepository:
         result = await self.db.execute(stmt)
         return result.scalars().all()
 
+    def count_cap(self, **filters: Any) -> int | None:
+        """The most `count` reports for these filters (None: exact, as on SQLite). A count
+        equal to it means "at least this many" (X-Total-Count-Capped, `total_capped`)."""
+        if not self._pg():
+            return None
+        return settings.JOB_KEYWORD_COUNT_CAP if filters.get("query") else settings.JOB_COUNT_CAP
+
+    def is_capped(self, n: int, **filters: Any) -> bool:
+        cap = self.count_cap(**filters)
+        return cap is not None and n >= cap
+
     async def count(self, **filters: Any) -> int:
         """Matching live jobs. Keyword searches on PostgreSQL count at most
         JOB_KEYWORD_COUNT_CAP: counting every match of a common word rechecks the
         full-text expression on millions of rows (minutes at 10M jobs); the list
         reports the cap in X-Total-Count-Capped."""
-        if self._pg():
+        cap = self.count_cap(**filters)
+        if cap is not None:
             if filters.get("query"):
-                cap = settings.JOB_KEYWORD_COUNT_CAP
                 inner = self._filtered(select(JobPost.id), **filters).order_by(
                     *self._newest_first(keyword=True)
                 )
             else:
                 # Large result sets are reported as "N+" (X-Total-Count-Capped):
                 # counting every row of a broad search is seconds at millions of jobs.
-                cap = settings.JOB_COUNT_CAP
                 inner = self._filtered(select(JobPost.id), **filters)
             sub = inner.limit(cap).subquery()
             return int(await self.db.scalar(select(func.count()).select_from(sub)) or 0)
@@ -1124,7 +1146,9 @@ class JobRepository:
         ).all()
         return {
             "total": total,
+            "total_capped": self.is_capped(total, **filters),
             "new_last_7_days": recent,
+            "new_last_7_days_capped": self.is_capped(recent, **filters),
             "top_companies": [{"name": n, "count": int(c)} for n, c in companies if n],
             "salary": salary_summary([r[:4] for r in salary_rows]),
             "salary_by_seniority": salary_by_seniority(salary_rows),

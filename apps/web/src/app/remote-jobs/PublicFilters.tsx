@@ -13,9 +13,13 @@ import {
   type Filters,
 } from "@/lib/jobFilters";
 import { API_URL, type PublicJob } from "@/lib/site";
+import { cappedHeader } from "@/lib/landing";
 
 /** Up to `limit` jobs for public filters (same names as the API), and the total. */
-export async function fetchFilteredJobs(f: Filters, limit = 30): Promise<{ jobs: PublicJob[]; total: number }> {
+export async function fetchFilteredJobs(
+  f: Filters,
+  limit = 30,
+): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean }> {
   const qs = toQueryString(f);
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs?${qs}${qs ? "&" : ""}limit=${limit}`, {
@@ -23,7 +27,7 @@ export async function fetchFilteredJobs(f: Filters, limit = 30): Promise<{ jobs:
     });
     if (!res.ok) return { jobs: [], total: 0 };
     const jobs: PublicJob[] = await res.json();
-    return { jobs, total: Number(res.headers.get("x-total-count")) || jobs.length };
+    return { jobs, total: Number(res.headers.get("x-total-count")) || jobs.length, capped: cappedHeader(res) };
   } catch {
     return { jobs: [], total: 0 };
   }

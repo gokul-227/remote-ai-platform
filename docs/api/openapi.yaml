@@ -2789,10 +2789,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: integer
-                title: Response Landing Count Api V1 Jobs Landing Count Get
+                $ref: '#/components/schemas/JobLandingCount'
         '422':
           description: Validation Error
           content:
@@ -23753,14 +23750,35 @@ components:
       - total
       - facets
       title: JobFacets
+    JobLandingCount:
+      properties:
+        total:
+          type: integer
+          title: Total
+        capped:
+          type: boolean
+          title: Capped
+          default: false
+      type: object
+      required:
+      - total
+      title: JobLandingCount
     JobLandingStats:
       properties:
         total:
           type: integer
           title: Total
+        total_capped:
+          type: boolean
+          title: Total Capped
+          default: false
         new_last_7_days:
           type: integer
           title: New Last 7 Days
+        new_last_7_days_capped:
+          type: boolean
+          title: New Last 7 Days Capped
+          default: false
         top_companies:
           items:
             $ref: '#/components/schemas/LandingCompany'

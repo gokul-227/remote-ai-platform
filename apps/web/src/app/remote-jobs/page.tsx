@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
-import { fetchLandingJobs, lastPage, pageHref, parsePage } from "@/lib/landing";
+import { countLabel, fetchLandingJobs, lastPage, pageHref, parsePage } from "@/lib/landing";
 import { PLACES, TOPICS, topicForSearch } from "@/lib/seo";
 import { PublicFrame } from "../PublicChrome";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
@@ -43,7 +43,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
   if (topic) permanentRedirect(`/remote-jobs/${topic.slug}`);
   const filtered = activeCount({ ...filters, query: undefined }) > 0 || !!filters.sort;
   const result = filtered ? await fetchFilteredJobs(filters) : null;
-  const { jobs: latest, total } = result ?? (await fetchLandingJobs(q ? { query: q } : {}, page));
+  const { jobs: latest, total, capped } = result ?? (await fetchLandingJobs(q ? { query: q } : {}, page));
   const last = lastPage(total);
   const base = q ? `/remote-jobs?q=${encodeURIComponent(q)}` : "/remote-jobs";
   const href = (n: number) => (q ? (n <= 1 ? base : `${base}&page=${n}`) : pageHref(base, n));
@@ -100,9 +100,9 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
       </p>
       <h2 className="mb-3 text-xl font-bold">
         {result
-          ? `${total.toLocaleString("en-US")} matching job${total === 1 ? "" : "s"}`
+          ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
           : q
-            ? `${total.toLocaleString("en-US")} remote jobs matching “${q}”`
+            ? `${countLabel(total, capped)} remote jobs matching “${q}”`
             : "Latest remote jobs"}
       </h2>
       <FeaturedJobs />

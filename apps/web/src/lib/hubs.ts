@@ -6,6 +6,8 @@
 import {
   MIN_INDEXABLE_JOBS,
   fetchLandingCount,
+  newLabel,
+  totalLabel,
   money,
   perPeriod,
   placeFilter,
@@ -14,22 +16,26 @@ import {
 } from "./landing";
 import { PLACES, TOPICS, type Place, type Topic } from "./seo";
 
-export type Counted<T> = { item: T; total: number };
+export type Counted<T> = { item: T; total: number; capped?: boolean };
 
 /** Items whose live count is known to be >= MIN_INDEXABLE_JOBS, biggest first.
  * When every lookup failed (API down) the first `fallback` items are returned
  * uncounted (total 0) so navigation never disappears. */
-export function nonThin<T>(items: T[], stats: (Pick<LandingStats, "total"> | null)[], fallback = 12): Counted<T>[] {
+export function nonThin<T>(
+  items: T[],
+  stats: ({ total: number; capped?: boolean } | null)[],
+  fallback = 12,
+): Counted<T>[] {
   if (stats.every((s) => s === null)) return items.slice(0, fallback).map((item) => ({ item, total: 0 }));
   return items
-    .map((item, i) => ({ item, total: stats[i]?.total ?? 0 }))
+    .map((item, i) => ({ item, total: stats[i]?.total ?? 0, capped: !!stats[i]?.capped }))
     .filter((c) => c.total >= MIN_INDEXABLE_JOBS)
     .sort((a, b) => b.total - a.total);
 }
 
 // Bound server-render fan-out so a cold hub cannot monopolize the API pool.
 async function hubCounts(filters: Parameters<typeof fetchLandingCount>[0][]) {
-  const results: (Pick<LandingStats, "total"> | null)[] = Array(filters.length).fill(null);
+  const results: ({ total: number; capped?: boolean } | null)[] = Array(filters.length).fill(null);
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(4, filters.length) }, async () => {
@@ -65,8 +71,8 @@ export function landingFaq(subject: string, stats: LandingStats | null): Faq[] {
     {
       q: `How many ${subject} are open right now?`,
       a:
-        `${fmt(stats.total)} open listings at the last update` +
-        (stats.new_last_7_days ? `, ${fmt(stats.new_last_7_days)} of them posted in the last 7 days.` : ".") +
+        `${totalLabel(stats)} open listings at the last update` +
+        (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days.` : ".") +
         " Listings are refreshed from employers and job boards every few hours.",
     },
   ];

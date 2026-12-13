@@ -15,7 +15,10 @@ export const MIN_INDEXABLE_JOBS = 3;
 export type LandingFilter = { query?: string; jobType?: string; location?: string; employer?: string };
 export type LandingStats = {
   total: number;
+  /** `total` is the API's count cap: "at least this many", never an exact figure. */
+  total_capped?: boolean;
   new_last_7_days: number;
+  new_last_7_days_capped?: boolean;
   top_companies: { name: string; count: number }[];
   salary?: SalaryBand | null;
   /** Published pay per seniority level, same currency/period as `salary` (>= 3 each). */
@@ -43,8 +46,21 @@ function params(filter: LandingFilter): URLSearchParams {
   return p;
 }
 
-/** One page of live jobs for a filter, plus the total that match. */
-export async function fetchLandingJobs(filter: LandingFilter, page = 1): Promise<{ jobs: PublicJob[]; total: number }> {
+/** A count as the API reports it: "10,000", or "10,000+" when it reached the count cap. */
+export function countLabel(n: number, capped?: boolean): string {
+  return `${n.toLocaleString("en-US")}${capped ? "+" : ""}`;
+}
+export const totalLabel = (s: Pick<LandingStats, "total" | "total_capped">) => countLabel(s.total, s.total_capped);
+export const newLabel = (s: Pick<LandingStats, "new_last_7_days" | "new_last_7_days_capped">) =>
+  countLabel(s.new_last_7_days, s.new_last_7_days_capped);
+/** X-Total-Count-Capped: the list's X-Total-Count is the cap, not the exact number. */
+export const cappedHeader = (res: Response) => res.headers.get("x-total-count-capped") === "true";
+
+/** One page of live jobs and the reported count. */
+export async function fetchLandingJobs(
+  filter: LandingFilter,
+  page = 1,
+): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean }> {
   const p = params(filter);
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
@@ -55,21 +71,25 @@ export async function fetchLandingJobs(filter: LandingFilter, page = 1): Promise
     });
     if (!res.ok) return { jobs: [], total: 0 };
     const jobs: PublicJob[] = await res.json();
-    return { jobs: jobs.filter((j) => !j.expired_at), total: Number(res.headers.get("x-total-count")) || jobs.length };
+    return {
+      jobs: jobs.filter((j) => !j.expired_at),
+      total: Number(res.headers.get("x-total-count")) || jobs.length,
+      capped: cappedHeader(res),
+    };
   } catch {
     return { jobs: [], total: 0 };
   }
 }
 
 /** Hub navigation needs counts only, not dozens of full salary/skill aggregates. */
-export async function fetchLandingCount(filter: LandingFilter): Promise<{ total: number } | null> {
+export async function fetchLandingCount(filter: LandingFilter): Promise<{ total: number; capped?: boolean } | null> {
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs/landing-count?${params(filter)}`, {
       headers: internalPublicReadHeaders(),
       next: { revalidate: 21600 },
       signal: AbortSignal.timeout(10000),
     });
-    return res.ok ? ((await res.json()) as { total: number }) : null;
+    return res.ok ? ((await res.json()) as { total: number; capped?: boolean }) : null;
   } catch {
     return null;
   }
@@ -146,11 +166,11 @@ export const perPeriod = (period: string) =>
  */
 export async function landingTotal(
   filter: LandingFilter,
-): Promise<{ total: number | null; stats: LandingStats | null }> {
+): Promise<{ total: number | null; capped: boolean; stats: LandingStats | null }> {
   const stats = await fetchLandingStats(filter);
-  if (stats) return { total: stats.total, stats };
+  if (stats) return { total: stats.total, capped: !!stats.total_capped, stats };
   const list = await fetchLandingJobs(filter);
-  return { total: list.total || list.jobs.length || null, stats: null };
+  return { total: list.total || list.jobs.length || null, capped: !!list.capped, stats: null };
 }
 
 /** A factual sentence about new listings over the last four weeks, or null. */
@@ -165,9 +185,9 @@ export function trendSentence(weekly?: number[]): string | null {
 export function landingIntro(subject: string, stats: LandingStats | null): string[] {
   if (!stats || !stats.total) return [];
   const out = [
-    `There ${stats.total === 1 ? "is" : "are"} ${stats.total.toLocaleString("en-US")} open ${subject} right now` +
+    `There ${stats.total === 1 ? "is" : "are"} ${totalLabel(stats)} open ${subject} right now` +
       (stats.new_last_7_days
-        ? `, ${stats.new_last_7_days.toLocaleString("en-US")} of them posted in the last 7 days.`
+        ? `, ${newLabel(stats)} of them posted in the last 7 days.`
         : "."),
   ];
   const top = stats.top_companies.slice(0, 3);
