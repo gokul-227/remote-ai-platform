@@ -38,7 +38,7 @@ Legend: **Covered** = a browser journey drives it end to end · **Partial** = so
 | 26 | Account deletion | `#privacydata` | `privacy` | Covered | Deletion refused while signed contracts exist (by design, `auth/retention.py`) |
 | 27 | Administrative workflows | staff console | `staff-console`, `operations-console`, `team-audit` | Covered | — |
 
-## Summary
+## Phase 0 baseline summary
 
 - 11 of 27 journeys are covered end to end, 11 partially, 5 not at all.
 - The uncovered journeys (resume parsing, contracts, meetings/calls, GitHub, AI assistant,
@@ -46,3 +46,12 @@ Legend: **Covered** = a browser journey drives it end to end · **Partial** = so
   ordered by user impact: messaging → resume parsing → assistant → contracts → notifications →
   collaboration → calls → GitHub.
 - No journey was found broken in the code inspected for this audit; "None" means unverified, not failing.
+
+
+## Follow-up verification, 13 December 2026
+
+The original table records the baseline. Chromium now covers journeys 13 and 14 together in
+`tests/e2e/tests/member-journey.spec.ts`. Two independent sessions create profiles, connect by
+invitation, verify acceptance after reload, and exchange messages. The sender reloads to verify the
+reply persisted. This supplements the block-flow tests. Mobile delivery and offline recovery are
+still separate checks.
