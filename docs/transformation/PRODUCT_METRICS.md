@@ -49,7 +49,7 @@ and match stages were defined but never sent, so earlier funnels start at the ac
 
 ## Where staff see them
 
-- Daily counts per funnel event: `GET /analytics/events/summary` (staff only; not yet a console page).
+- Staff console › Overview › Funnel (30 days): totals per funnel event (`GET /analytics/events/summary`).
 - Staff console › AI usage: AI calls, tokens, and match quality by score band.
 - Staff console › Overview: members, jobs and applications (`GET /admin/stats`).
 

@@ -19,7 +19,7 @@ Branch: `transformation/end-to-end` (pushed to origin). Production: `c63dc2a` (d
 | 7 Feature pass | NOT STARTED | — | — |
 | 8 Admin console | NOT STARTED | — | — |
 | 9 Testing | IN PROGRESS | Baseline unit runs | E2E backlog A-06 |
-| 10 Growth / investor | IN PROGRESS | GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS; funnel events signup/profile/search/match now recorded (2026-12-13) | Landing page pass; acquisition source; console funnel page |
+| 10 Growth / investor | IN PROGRESS | GROWTH_STRATEGY, MONETIZATION_STRATEGY, INVESTOR_DEMO_READINESS, PRODUCT_METRICS; funnel events signup/profile/search/match now recorded (2026-12-13) | Landing page pass; acquisition source |
 | 11 Final readiness | NOT STARTED | — | Restore `prod` branch protection; turn off Chrome remote debugging (chrome://inspect) and drop `--autoConnect` if no longer wanted; remove shell-exported credentials from `~/.zshenv`/launchctl and have the owner rotate them (D-14) |
 
 ## Resume here (handoff to the next agent: Codex or a new Claude session)
