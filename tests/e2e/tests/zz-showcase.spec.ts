@@ -36,11 +36,14 @@ test("showcase key screens", async ({ page, request }) => {
   });
   for (const size of SIZES) {
     await page.setViewportSize({ width: size.w, height: size.h });
-    for (const r of ["home", "jobs", "profile", "network", "messenger", "workspace", "settings"]) {
+    for (const r of ["home", "feed", "notifications", "messenger", "settings", "jobs", "profile", "network", "workspace"]) {
       await page.goto(`/#${r}`);
       await page.waitForTimeout(1500);
       await shoot(page, `${size.n}-${r}`);
     }
+    await page.goto("/pricing");
+    await page.waitForTimeout(1500);
+    await shoot(page, `${size.n}-pricing`);
   }
   if (ADMIN) {
     promoteToAdmin(email);
