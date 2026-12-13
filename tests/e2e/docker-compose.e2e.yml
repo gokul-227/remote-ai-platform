@@ -42,14 +42,32 @@ services:
       WEB_CONCURRENCY: "2"
       JOB_CACHE_REDIS_ENABLED: "true"
       JOB_CACHE_REDIS_URL: redis://redis:6379/1
+  resume-provider:
+    build:
+      context: ../../apps/api
+      target: base
+    command: ["python", "/fixture/server.py"]
+    volumes:
+      - ../../tests/e2e/mock-resume:/fixture:ro
+    networks: [remote_ai_platform]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:11434/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
   worker:
+    depends_on:
+      resume-provider:
+        condition: service_healthy
     container_name: rap-e2e-worker
     # Consume only the test broker's default queue. No imports or scheduler.
     command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "default", "--concurrency", "1", "--loglevel", "WARNING"]
     environment:
       REDIS_URL: redis://redis:6379/2
       EMAIL_PROVIDER: console
-      AI_PROVIDER: auto
+      AI_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://resume-provider:11434
+      AI_FALLBACK_PROVIDERS: ""
       GROQ_API_KEY: ""
       GEMINI_API_KEY: ""
       CEREBRAS_API_KEY: ""

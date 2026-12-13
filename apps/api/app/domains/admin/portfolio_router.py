@@ -29,7 +29,29 @@ staff = require_role(UserRole.ADMIN)
 DONE = ("done", "completed", "cancelled", "canceled")
 
 
-@router.get("/summary")
+class OperationsSummaryOut(BaseModel):
+    measured_at: datetime
+    projects_by_status: dict[str, int]
+    open_tasks: int
+    overdue_tasks: int
+    documents_by_kind: dict[str, int]
+    upcoming_meetings: int
+    support_active: int
+    email_pending: int
+    email_dead: int
+
+
+class ProjectPortfolioItemOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    organisation: str
+    status: str
+    contract_id: uuid.UUID | None
+    task_count: int
+    created_at: datetime
+
+
+@router.get("/summary", response_model=OperationsSummaryOut)
 async def operations_summary(
     _staff: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
@@ -86,7 +108,7 @@ async def operations_summary(
     }
 
 
-@router.get("/projects")
+@router.get("/projects", response_model=list[ProjectPortfolioItemOut])
 async def project_portfolio(
     response: Response,
     query: str = Query("", max_length=200),

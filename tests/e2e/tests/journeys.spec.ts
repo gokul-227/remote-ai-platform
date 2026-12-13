@@ -1,3 +1,4 @@
+import { minimalPdf } from "./resumeFixture";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { API, apiAs, expectNoHorizontalOverflow, signIn, signUp, tokenOf, unique } from "./support";
 
@@ -203,7 +204,7 @@ test("a resume upload succeeds and says so honestly when AI is unavailable", asy
   );
   await proPage.getByRole("button", { name: /import with ai/i }).click();
   expect((await (await upload).json()).ai_parse_status).toBe("processing");
-  // No AI keys in this stack: the file is stored, and the message says parsing didn't happen.
+  // Unmarked PDF fixtures get a provider error. The upload itself still succeeds.
   const status = proPage.getByRole("status");
   await expect(status).toContainText(/resume uploaded/i, { timeout: 60_000 });
   await expect(status).toContainText(/fill in your profile by hand/i);
@@ -251,22 +252,3 @@ test("an API failure shows an error with a working retry, not an empty result", 
   await expect(page.getByText(/^[\d,]+\+? results? · /i)).toBeVisible();
   await expect(page.getByText(/couldn’t load jobs/i)).toHaveCount(0);
 });
-
-/** A one-page PDF with a line of text, enough for the upload path. */
-function minimalPdf(text: string): string {
-  const stream = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
-  const objs = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return out;
-}
