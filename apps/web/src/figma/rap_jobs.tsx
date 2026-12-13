@@ -266,7 +266,8 @@ export function Jobs() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (q.trim() || where.trim()) track("search_performed", { has_query: !!q.trim(), has_location: !!where.trim() });
+            if (q.trim() || where.trim())
+              track("search_performed", { has_query: !!q.trim(), has_location: !!where.trim() });
             setFilters(
               withValue(withValue(filters, "query", q.trim() || undefined), "location", where.trim() || undefined),
             );
@@ -768,43 +769,98 @@ export function Profile() {
   if (!p) {
     const who = user?.full_name || "Your name";
     const build = () => goRoute("onboarding");
+    const sections: [title: string, text: string, icon: string][] = [
+      ["About", "Write a short summary of your experience and what you want next.", "user"],
+      ["Experience", "Add the roles you have held so companies can see your background.", "briefcase"],
+      ["Skills", "List the skills you want to be found for.", "spark"],
+    ];
     return (
-      <div className="mx-auto max-w-[880px] space-y-3 py-2">
-        <Card p={false} c="overflow-hidden">
-          <div className="h-[120px] bg-gradient-to-r from-[var(--rap-primary)] to-[var(--rap-primary-hover)]" />
-          <div className="px-6 pb-6">
-            <div className="-mt-14 mb-3">
-              <span className="inline-block rounded-full border-4 border-surface">
-                <Av name={who} s={120} />
-              </span>
-            </div>
-            <h1 className="!text-2xl">{who}</h1>
-            <p className="mt-1 text-slate-500">Add a headline so people know what you do</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Btn onClick={build}>Build my profile</Btn>
-              <Btn v="outline" onClick={build}>
-                Import from résumé
-              </Btn>
-            </div>
-          </div>
-        </Card>
-        {[
-          ["About", "Write a short summary of your experience and what you want next."],
-          ["Experience", "Add the roles you have held so companies can see your background."],
-          ["Skills", "List the skills you want to be found for."],
-        ].map(([title, text]) => (
-          <Card key={title} c="p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="!text-xl">{title}</h2>
-                <p className="mt-1 text-sm text-slate-500">{text}</p>
+      <div className="rap-li-profile py-2">
+        <div className="mx-auto grid max-w-[1128px] grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <main className="min-w-0 space-y-3">
+            <Card p={false} c="overflow-hidden">
+              <div className="rap-li-cover" />
+              <div className="px-6 pb-6">
+                <div className="-mt-16 mb-3">
+                  <span className="inline-block rounded-full border-4 border-surface bg-surface">
+                    <Av name={who} s={136} />
+                  </span>
+                </div>
+                <h1 className="!text-2xl">{who}</h1>
+                <p className="mt-1 text-slate-500">Add a headline so people know what you do</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Btn onClick={build}>Build my profile</Btn>
+                  <Btn v="outline" icon="upload" onClick={build}>
+                    Import from résumé
+                  </Btn>
+                </div>
+                <div className="mt-5 rounded-lg bg-slate-50 p-4">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <b>Profile strength</b>
+                    <span className="text-slate-500">Not started</span>
+                  </div>
+                  <progress
+                    aria-label="Profile strength"
+                    value={0}
+                    max={100}
+                    className="rap-start-progress mt-2 w-full"
+                  />
+                  <p className="mt-2 text-[13px] text-slate-500">
+                    Members with a headline, experience and five skills get AI-matched jobs and show up in searches.
+                  </p>
+                </div>
               </div>
-              <Btn v="outline" sm icon="plus" onClick={build}>
-                Add
+            </Card>
+            {sections.map(([title, text, icon]) => (
+              <Card key={title} c="p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                      <Ic n={icon} s={20} />
+                    </span>
+                    <div>
+                      <h2 className="!text-xl">{title}</h2>
+                      <p className="mt-1 text-sm text-slate-500">{text}</p>
+                    </div>
+                  </div>
+                  <Btn v="outline" sm icon="plus" onClick={build}>
+                    Add
+                  </Btn>
+                </div>
+              </Card>
+            ))}
+          </main>
+          <aside className="space-y-3" aria-label="Why complete your profile">
+            <Card>
+              <h2 className="text-[17px] font-bold">What a complete profile gets you</h2>
+              <ul className="mt-3 space-y-3 text-sm">
+                {(
+                  [
+                    ["spark", "Jobs and projects matched to your skills, with the reasons for each match"],
+                    ["search", "Found by companies and clients searching for your skills"],
+                    ["zap", "One-click Easy Apply with the profile you already have"],
+                  ] as const
+                ).map(([icon, text]) => (
+                  <li key={icon} className="flex gap-3">
+                    <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-soft text-link">
+                      <Ic n={icon} s={16} />
+                    </span>
+                    <span className="text-slate-700">{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            <Card>
+              <h2 className="text-[17px] font-bold">Start from your résumé</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Upload a PDF or Word résumé and review the details AI fills in. Nothing is published until you save.
+              </p>
+              <Btn v="gray" full c="mt-3" icon="upload" onClick={build}>
+                Upload résumé
               </Btn>
-            </div>
-          </Card>
-        ))}
+            </Card>
+          </aside>
+        </div>
       </div>
     );
   }

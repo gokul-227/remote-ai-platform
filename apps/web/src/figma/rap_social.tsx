@@ -11,7 +11,7 @@ import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
 import { CompanyPosts } from "./CompanyPosts";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
-import { Fragment, useState, useEffect } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { EmptyState, ErrorState, LoadingState } from "./NetworkStates";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -28,6 +28,67 @@ const REACTION_LABEL: Record<string, string> = {
   INSIGHTFUL: "Insightful",
   CURIOUS: "Curious",
 };
+
+const REACTION_EMOJI: Record<string, string> = {
+  LIKE: "👍",
+  CELEBRATE: "🎉",
+  SUPPORT: "🤝",
+  INSIGHTFUL: "💡",
+  CURIOUS: "🤔",
+};
+
+/** Facebook-style reactions: a small button opens a row of labelled reactions (Escape or a click outside closes it). */
+function ReactionPicker({ current, onPick }: { current: string; onPick: (kind: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="rap-reaction-picker">
+      <button
+        type="button"
+        aria-label="Choose a reaction"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex h-full items-center rounded-lg px-2 text-slate-500 hover:bg-slate-100"
+      >
+        <span aria-hidden="true" className="text-[17px] leading-none">
+          {REACTION_EMOJI[current] ?? "😊"}
+        </span>
+        <Ic n="down" s={14} />
+      </button>
+      {open && (
+        <div role="group" aria-label="Reactions" className="rap-reaction-menu">
+          {Object.entries(REACTION_LABEL).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={current === k}
+              title={k === "LIKE" ? "Like" : label}
+              onClick={() => {
+                setOpen(false);
+                onPick(current === k ? "" : k);
+              }}
+            >
+              <span aria-hidden="true">{REACTION_EMOJI[k]}</span>
+              <span className="sr-only">{k === "LIKE" ? "Like" : label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Feed() {
   /* Live: /social feed, likes, comments, posts, moderation reports */ const { user } = useAuth();
@@ -318,19 +379,7 @@ export function Feed() {
               <Ic n="thumb" s={19} />
               {p.liked_by_me ? (REACTION_LABEL[p.my_reaction] ?? "Liked") : "Like"}
             </button>
-            <select
-              aria-label="Choose a reaction"
-              value={p.my_reaction ?? ""}
-              onChange={(e) => react(p, e.target.value)}
-              className="rounded-lg bg-transparent px-1 text-sm text-slate-500 hover:bg-slate-100"
-            >
-              <option value="">React…</option>
-              {Object.entries(REACTION_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <ReactionPicker current={p.my_reaction ?? ""} onPick={(k) => react(p, k)} />
             <button
               onClick={() => openComments(p.id)}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-semibold text-sm text-slate-500 hover:bg-slate-100"
