@@ -43,8 +43,10 @@ function Empty({
   body = "Browse open roles and save the ones you want to come back to.",
   action = "Explore jobs",
   to = "jobs",
+  icon = "bookmark",
   onAction,
 }: {
+  icon?: string;
   text?: string;
   body?: string;
   action?: string;
@@ -53,11 +55,15 @@ function Empty({
   onAction?: () => void;
 }) {
   return (
-    <Card c="rap-jx-state p-10 text-center">
-      <Ic n="inbox" s={36} c="mx-auto mb-3 text-slate-400" />
-      <h2>{text}</h2>
-      <p className="my-3 text-slate-500">{body}</p>
-      <Btn onClick={onAction ?? (() => visit(to))}>{action}</Btn>
+    <Card c="rap-jx-state">
+      <div className="v2-empty">
+        <Ic n={icon} s={28} c="mx-auto" />
+        <h2>{text}</h2>
+        <p>{body}</p>
+        <Btn c="mt-4" onClick={onAction ?? (() => visit(to))}>
+          {action}
+        </Btn>
+      </div>
     </Card>
   );
 }
@@ -303,6 +309,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
           !rows.length &&
           (all.length ? (
             <Empty
+              icon="star"
               text="No matches for this filter"
               body="Try another job type to see the rest of your matches."
               action="Show all matches"
@@ -310,6 +317,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             />
           ) : (
             <Empty
+              icon="star"
               text="No matches yet"
               body="Add your skills and work preferences and we’ll match you with roles as they’re posted."
               action="Update job preferences"
@@ -2300,6 +2308,7 @@ export function Candidates() {
       {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />}
       {!appsQ.loading && !appsQ.error && !list.length && (
         <Empty
+          icon="users"
           text="No applicants yet"
           body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
           action="Find professionals"

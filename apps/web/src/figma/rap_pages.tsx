@@ -1435,12 +1435,10 @@ export function Quality() {
       </Card>
       {state === "idle" && !r && (
         <Card c="rounded-xl" p="p-10">
-          <div className="text-center text-slate-500">
-            <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
-              <Ic n="code" s={26} />
-            </span>
-            <p className="font-semibold text-slate-900">No review yet</p>
-            <p className="text-sm">Run a review to see scores, findings and suggested fixes.</p>
+          <div className="v2-empty">
+            <Ic n="code" s={28} c="mx-auto" />
+            <h3>No review yet</h3>
+            <p>Run a review to see scores, findings and suggested fixes.</p>
           </div>
         </Card>
       )}
