@@ -8,8 +8,10 @@ make docs-check   # generated architecture + OpenAPI are current
 ```
 
 - Backend tests run on SQLite with test tokens; CI fails below **80 %** coverage.
-- Concurrency, locking and RLS are tested on real PostgreSQL (`tests/test_postgres_concurrency.py`); SQLite
-  cannot prove them.
+- Concurrency, locking, RLS, query plans and erasure cascades are tested on real PostgreSQL
+  (`tests/test_postgres_*.py`, skipped without `TEST_POSTGRES_URL`); SQLite cannot prove them.
+  `ops/deploy/pg-tests.sh` runs them all on a disposable PostgreSQL 17 (fresh database per file); the
+  release gate includes it as `api-postgres`.
 - If the shell exports a non-boolean `DEBUG`, run pytest with `DEBUG=false`.
 - External HTTP (job boards, AI, WorkOS, Slack) is mocked; a passing suite is not evidence that a provider
   works in production — check the console or Slack after deploying.
