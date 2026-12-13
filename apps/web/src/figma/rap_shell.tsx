@@ -610,7 +610,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 <Ic n={r === "notifications" ? "bell" : (catalog[section]?.icon ?? "layers")} s={20} />
               </span>
               <div>
-                <h1>{r === "notifications" ? "Notifications" : section}</h1>
+                {/* The page's own header is its one h1; the rail names the section (h2). */}
+                <h2>{r === "notifications" ? "Notifications" : section}</h2>
                 {r !== "notifications" && catalog[section] && <p>{catalog[section].blurb}</p>}
               </div>
             </div>
