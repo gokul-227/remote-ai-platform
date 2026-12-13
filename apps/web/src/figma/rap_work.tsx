@@ -740,12 +740,10 @@ function WorkEmpty({
   onAction: () => void;
 }) {
   return (
-    <div className="p-6 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
-        <Ic n={icon} s={26} />
-      </span>
-      <h3 className="mt-3 font-semibold">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{children}</p>
+    <div className="v2-empty">
+      <Ic n={icon} s={28} c="mx-auto" />
+      <h3>{title}</h3>
+      <p>{children}</p>
       <Btn c="mt-4" onClick={onAction}>
         {action}
       </Btn>
