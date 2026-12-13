@@ -3,6 +3,7 @@ import {
   MIN_INDEXABLE_JOBS,
   PAGE_SIZE,
   landingCandidates,
+  countLabel,
   landingIntro,
   lastPage,
   pageHref,
@@ -155,5 +156,24 @@ describe("410 proxy", () => {
     );
     expect((await proxy(new NextRequest(`https://s/jobs/${id}`))).status).toBe(200);
     expect((await proxy(new NextRequest("https://s/jobs/not-a-uuid"))).status).toBe(200);
+  });
+});
+
+describe("capped counts", () => {
+  it("adds + only when the API reports the count cap", () => {
+    expect(countLabel(10000, true)).toBe("10,000+");
+    expect(countLabel(9876, false)).toBe("9,876");
+    expect(countLabel(12)).toBe("12");
+  });
+
+  it("never states a capped total as an exact figure", () => {
+    const [first] = landingIntro("remote jobs", {
+      total: 10000,
+      total_capped: true,
+      new_last_7_days: 1000,
+      new_last_7_days_capped: true,
+      top_companies: [],
+    });
+    expect(first).toBe("There are 10,000+ open remote jobs right now, 1,000+ of them posted in the last 7 days.");
   });
 });

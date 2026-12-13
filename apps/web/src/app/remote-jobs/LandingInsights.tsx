@@ -29,7 +29,9 @@ export function LandingInsights({ subject, stats }: { subject: string; stats: La
         {cap(subject)} at a glance
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Calculated from the {stats.total.toLocaleString("en-US")} live listings on this page; refreshed every few hours.
+        {stats.total_capped
+          ? "Calculated from the newest live listings on this page; refreshed every few hours."
+          : `Calculated from the ${stats.total.toLocaleString("en-US")} live listings on this page; refreshed every few hours.`}
       </p>
       {bands.length > 0 && (
         <div className="mt-5">

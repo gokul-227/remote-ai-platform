@@ -5,7 +5,7 @@ import { OPERATOR } from "@/figma/legal_content";
 import { AppEntry } from "./AppEntry";
 import { SITE_URL } from "@/lib/site";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/brand";
-import { fetchLandingJobs, fetchLandingStats, topicHeading } from "@/lib/landing";
+import { fetchLandingJobs, fetchLandingStats, newLabel, topicHeading, totalLabel } from "@/lib/landing";
 import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics } from "@/lib/hubs";
 import { JsonLd, PublicFooter, SiteNav } from "./PublicChrome";
 import { JobList } from "./remote-jobs/JobList";
@@ -15,12 +15,12 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await fetchLandingStats({});
-  const n = stats?.total ? `${fmt(stats.total)} ` : "";
+  const n = stats?.total ? `${totalLabel(stats)} ` : "";
   const title = `Remote Jobs: ${n}work from home jobs and remote work | Remote AI Platform`;
   const description =
     `Find remote jobs and work from home jobs from employers and job boards` +
-    (stats?.total ? `: ${fmt(stats.total)} open now` : "") +
-    (stats?.new_last_7_days ? `, ${fmt(stats.new_last_7_days)} new this week` : "") +
+    (stats?.total ? `: ${totalLabel(stats)} open now` : "") +
+    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week` : "") +
     ". Browse by role, country and company. Free to join.";
   return {
     title: { absolute: title },
@@ -85,7 +85,7 @@ export default async function Home() {
               </h1>
               <p className="mt-3 max-w-xl text-[17px] leading-6 text-slate-600">
                 Discover opportunities, connect with professionals and bring your work together.
-                {stats?.total ? ` Explore ${fmt(stats.total)} open remote roles.` : ""}
+                {stats?.total ? ` Explore ${totalLabel(stats)} open remote roles.` : ""}
               </p>
               <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-6 max-w-xl">
                 <label htmlFor="home-q" className="sr-only">

@@ -6,11 +6,13 @@ import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
 import {
   MIN_INDEXABLE_JOBS,
+  countLabel,
   fetchLandingJobs,
   fetchLandingStats,
   landingIntro,
   landingTotal,
   lastPage,
+  newLabel,
   pageHref,
   parsePage,
   type LandingFilter,
@@ -38,14 +40,14 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function landingMetadata(spec: LandingSpec | null, searchParams: Search): Promise<Metadata> {
   if (!spec) return { title: "Not found | Remote AI Platform", robots: { index: false } };
   const page = parsePage((await searchParams).page);
-  const { total, stats } = await landingTotal(spec.filter);
+  const { total, capped, stats } = await landingTotal(spec.filter);
   const suffix = page && page > 1 ? ` – page ${page}` : "";
-  const count = total ? ` (${total.toLocaleString("en-US")})` : "";
+  const count = total ? ` (${countLabel(total, capped)})` : "";
   const title = `${spec.heading}${count}${suffix} | Remote AI Platform`;
   const top = stats?.top_companies.slice(0, 2).map((c) => c.name) ?? [];
   const description =
-    (total ? `${total.toLocaleString("en-US")} open ${spec.subject}` : `Open ${spec.subject}`) +
-    (stats?.new_last_7_days ? `, ${stats.new_last_7_days} new this week` : "") +
+    (total ? `${countLabel(total, capped)} open ${spec.subject}` : `Open ${spec.subject}`) +
+    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week` : "") +
     (top.length ? `, at employers like ${top.join(" and ")}` : "") +
     ". Each listing links to the employer or original job board.";
   const path = pageHref(spec.path, page ?? 1);
@@ -65,7 +67,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   if (!spec) notFound();
   const page = parsePage((await searchParams).page);
   if (!page) notFound();
-  const [{ jobs, total }, stats] = await Promise.all([
+  const [{ jobs, total, capped }, stats] = await Promise.all([
     fetchLandingJobs(spec.filter, page),
     fetchLandingStats(spec.filter),
   ]);
@@ -86,7 +88,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
         </p>
       ))}
       <p className="mt-2 max-w-3xl text-slate-600">
-        {total.toLocaleString("en-US")} open roles, newest first.{" "}
+        {countLabel(total, capped)} open roles, newest first.{" "}
         {spec.note ?? "Every listing links to the employer or original job board."}
       </p>
       <div className="mt-4 flex flex-wrap gap-3 text-sm">

@@ -3,6 +3,7 @@ API Router for Job Post domain.
 """
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
@@ -34,6 +35,7 @@ from app.domains.jobs.schemas import (
     JobAvailability,
     JobEmployer,
     JobFacets,
+    JobLandingCount,
     JobLandingStats,
     JobPostCreate,
     JobPostResponse,
@@ -260,8 +262,7 @@ async def list_jobs(
     search_params = with_network_user(search_params, current_user)
     raw_jobs, total = await service.search_jobs_cached(search_params)
     response.headers["X-Total-Count"] = str(total)
-    cap = settings.JOB_KEYWORD_COUNT_CAP if search_params.query else settings.JOB_COUNT_CAP
-    if total >= cap:
+    if service.repo.is_capped(total, query=search_params.query):
         response.headers["X-Total-Count-Capped"] = "true"
     if search_params.sort == "recent" and len(raw_jobs) == search_params.limit:
         response.headers["X-Next-Cursor"] = job_cursor(raw_jobs[-1])
@@ -339,7 +340,7 @@ async def sitemap_bucket(
     return [JobSitemapEntry.model_validate(r) for r in cached]
 
 
-@router.get("/landing-count", response_model=dict[str, int])
+@router.get("/landing-count", response_model=JobLandingCount)
 async def landing_count(
     response: Response,
     query: str | None = Query(None, max_length=100),
@@ -347,18 +348,24 @@ async def landing_count(
     location: str | None = Query(None, max_length=120),
     employer: str | None = Query(None, max_length=200),
     db: AsyncSession = Depends(get_db),
-) -> dict[str, int]:
+) -> JobLandingCount:
     """Lightweight hub eligibility: no salary, skills or employer aggregation."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = f"landing-count:v1:{query}|{job_type}|{location}|{employer}".lower()
+    key = f"landing-count:v2:{query}|{job_type}|{location}|{employer}".lower()
     cached = await _seo_cache.get_json(key)
     if cached is not None:
-        return {"total": int(cached["total"])}
-    total = await JobRepository(db).count(
-        query=query, job_type=job_type, location=location, employer=employer, is_remote=True
-    )
-    result = {"total": total}
-    await _seo_cache.set_json(key, result, ttl_seconds=SEO_CACHE_TTL)
+        return JobLandingCount.model_validate(cached)
+    filters: dict[str, Any] = {
+        "query": query,
+        "job_type": job_type,
+        "location": location,
+        "employer": employer,
+        "is_remote": True,
+    }
+    repo = JobRepository(db)
+    total = await repo.count(**filters)
+    result = JobLandingCount(total=total, capped=repo.is_capped(total, **filters))
+    await _seo_cache.set_json(key, result.model_dump(), ttl_seconds=SEO_CACHE_TTL)
     return result
 
 
@@ -375,7 +382,7 @@ async def landing_stats(
     employer): totals, new this week, top employers and published pay. Public:
     computed only from the jobs the anonymous list shows."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = f"landing:v2:{query}|{job_type}|{location}|{employer}".lower()
+    key = f"landing:v3:{query}|{job_type}|{location}|{employer}".lower()
     stats = await _seo_cache.get_json(key)
     if stats is None:
         stats = await JobRepository(db).landing_stats(
@@ -414,7 +421,11 @@ async def get_employer(
     return JobEmployer.model_validate(found)
 
 
-@router.get("/company", response_model=list[JobPostResponse], responses={204: {"description": "No organisation for this account and role"}})
+@router.get(
+    "/company",
+    response_model=list[JobPostResponse],
+    responses={204: {"description": "No organisation for this account and role"}},
+)
 async def list_company_jobs(
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     service: JobService = Depends(get_job_service),
@@ -544,7 +555,9 @@ async def update_job(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if was_active and not updated.is_active:
-        await record_team_activity(service.repo.db, updated.company_id, current_user, JOB_CLOSED, updated.title, updated.id)
+        await record_team_activity(
+            service.repo.db, updated.company_id, current_user, JOB_CLOSED, updated.title, updated.id
+        )
     return JobPostResponse.model_validate(updated)
 
 
@@ -576,7 +589,9 @@ async def create_job(
         job = await service.create_job(data)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    await record_team_activity(service.repo.db, job.company_id, current_user, JOB_POSTED, job.title, job.id)
+    await record_team_activity(
+        service.repo.db, job.company_id, current_user, JOB_POSTED, job.title, job.id
+    )
     return JobPostResponse.model_validate(job)
 
 

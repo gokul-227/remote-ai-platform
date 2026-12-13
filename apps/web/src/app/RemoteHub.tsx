@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
 import { GUIDES } from "@/lib/guides";
-import { fetchLandingJobs, fetchLandingStats, landingIntro, topicHeading } from "@/lib/landing";
+import { countLabel, fetchLandingJobs, fetchLandingStats, landingIntro, newLabel, topicHeading, totalLabel } from "@/lib/landing";
 import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics, type Faq } from "@/lib/hubs";
 import { Breadcrumbs, JsonLd, PublicFrame } from "./PublicChrome";
 import { JobList, JoinCta } from "./remote-jobs/JobList";
@@ -49,12 +49,12 @@ const chip =
 export async function hubMetadata(kind: HubKind): Promise<Metadata> {
   const hub = HUBS[kind];
   const stats = await fetchLandingStats({});
-  const n = stats?.total ? `${stats.total.toLocaleString("en-US")} ` : "";
+  const n = stats?.total ? `${totalLabel(stats)} ` : "";
   const title = hub.title(n);
   const description =
     `${hub.lead} ` +
-    (stats?.total ? `${stats.total.toLocaleString("en-US")} open now` : "Updated every few hours") +
-    (stats?.new_last_7_days ? `, ${stats.new_last_7_days.toLocaleString("en-US")} new this week.` : ".");
+    (stats?.total ? `${totalLabel(stats)} open now` : "Updated every few hours") +
+    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week.` : ".");
   return {
     title,
     description,
@@ -86,7 +86,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         ];
   const countries = places.filter((p) => p.item.kind === "country");
   const regions = places.filter((p) => p.item.kind !== "country");
-  const count = (n: number) => (n ? ` (${n.toLocaleString("en-US")})` : "");
+  const count = (n: number, capped?: boolean) => (n ? ` (${countLabel(n, capped)})` : "");
   const faqs: Faq[] = [
     ...landingFaq(hub.subject, stats).filter((f) => f !== APPLY_FAQ),
     ...(countries.some((c) => c.total > 0)
@@ -95,7 +95,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
             q: "Which countries have the most remote jobs?",
             a: `By the location their listings name: ${countries
               .slice(0, 6)
-              .map((c) => `${c.item.name}${count(c.total)}`)
+              .map((c) => `${c.item.name}${count(c.total, c.capped)}`)
               .join(", ")}. One listing can name several countries.`,
           },
         ]
@@ -105,11 +105,11 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
   ];
   const placeLinks = (list: typeof places) => (
     <ul className="flex flex-wrap gap-2">
-      {list.map(({ item: p, total }) => (
+      {list.map(({ item: p, total, capped }) => (
         <li key={p.slug}>
           <Link href={`/remote-jobs/in/${p.slug}`} className={chip}>
             Remote jobs in {p.name}
-            {count(total)}
+            {count(total, capped)}
           </Link>
         </li>
       ))}
@@ -145,11 +145,11 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
               {kind === "work-from-home" ? "Work from home jobs by role" : "Remote work by role"}
             </h2>
             <ul className="flex flex-wrap gap-2">
-              {topics.map(({ item: t, total }) => (
+              {topics.map(({ item: t, total, capped }) => (
                 <li key={t.slug}>
                   <Link href={`/remote-jobs/${t.slug}`} className={chip}>
                     {topicHeading(t)}
-                    {count(total)}
+                    {count(total, capped)}
                   </Link>
                 </li>
               ))}
