@@ -7362,3 +7362,34 @@ article.rap-page-hero-lift {
 .rap-pub-logo[data-tone="3"] {
   --logo: var(--rap-chart-6);
 }
+.rap-person-badge {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-top: -56px;
+  border: 5px solid var(--rap-surface);
+  border-radius: 50%;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--rap-on-primary);
+  background: linear-gradient(135deg, var(--rap-primary-pressed), var(--rap-primary));
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-company-page > :not(.rap-company-cover) {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.rap-company-page > :last-child {
+  padding-bottom: 20px;
+}
+@media (min-width: 640px) {
+  .rap-company-page > :not(.rap-company-cover) {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .rap-company-page > :last-child {
+    padding-bottom: 24px;
+  }
+}

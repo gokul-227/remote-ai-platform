@@ -39,9 +39,10 @@ export default async function PersonPage({ params }: Props) {
           [name, `/people/${p.id}`],
         ]}
       />
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-          <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-brand text-3xl font-bold text-white">
+      <section className="rap-company-page mt-4 overflow-hidden rounded-xl bg-white">
+        <div className="rap-company-cover" data-tone={[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 4} />
+        <div className="flex flex-col items-start gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:px-6 sm:pb-6">
+          <div className="rap-person-badge" aria-hidden>
             {name.charAt(0)}
           </div>
           <div className="min-w-0 flex-1 break-words">
