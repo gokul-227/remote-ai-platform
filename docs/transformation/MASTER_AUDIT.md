@@ -30,9 +30,11 @@ Security details are kept deliberately brief here because the repository is publ
 | A-05 | Owner-approved redesign items were lost with unpushed agent branches: LinkedIn-style profile with cover upload, Workspace launcher hub, Home/Feed second pass, five-plan billing. | T-05 | Re-implement in Phases 2/7. | NOT STARTED |
 | A-06 | 5 of 27 user journeys have no browser test and 11 are partial (messaging, resume parsing, assistant, contracts, notifications, collaboration, calls, GitHub). | USER_JOURNEY_AUDIT.md | Phase 9 E2E backlog. | NOT STARTED |
 | A-07 | Resume parsing runs inside the HTTP request with a time budget; slow model providers hold the request. | `CLAUDE.md`; to be measured | Move to the Celery worker with progress polling; preserve the current endpoint contract. | Phase 3/6 |
+|  | A-07 measured 2026-12-13: production made 18 AI calls in 90 days; calls without a prompt key (resume parsing among them) took p50 2.8 s, max 4.4 s, inside the time budget. Moving parsing to the worker is deferred until volume or latency grows; the budget keeps the request bounded. |  |  |
 | A-08 | Members without an organisation see 404-backed empty states in hiring screens (ISS-06). | feature-audit.md | Explicit "set up an organisation" state. | Phase 2 |
 | A-09 | Eight frontend modules exceed 1,700 lines (largest 3,401); the app entry pulls Jobs/Profile/Network/Company together (+0.65 MB decoded JS vs landing). | `wc -l apps/web/src/figma/*.tsx`; PERFORMANCE_BASELINE_2026-12-12.md | Split per screen during each page redesign; re-measure. | Phase 2 |
 | A-10 | AI match quality has never been measured. | No evaluation data in repo | Evaluation set + feedback capture. | Phase 6 |
+|  | A-10 progress 2026-12-13: there is no labelled set; quality is now read from members' actions. "Not relevant" on Matches for you (the status endpoint crashed with a 500 after commit, so it was never used: all 3,362 production matches were still "recommended"; fixed, and statuses are validated). Staff console, AI usage: shown / saved or applied / not relevant per score band (`GET /admin/matching/quality`, aggregates only). Test `test_match_quality.py`. Next: read the bands once there is feedback; only then tune weights. |  |  |
 
 ## P3
 

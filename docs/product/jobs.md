@@ -37,6 +37,10 @@ Select a job to see the full description, skills, experience, time zone and comp
 match** explains your match score from your skills, experience, role, time zone, availability, rate and
 remote preference. Complete your profile to get a score. Imported jobs show their source board.
 
+In **Matches for you**, **Not relevant** hides a match. Staff see only totals per score band (shown,
+saved or applied, not relevant) in the console under AI usage, to check that higher scores really are
+better matches; no member or job is identified there.
+
 ## How to save a job
 
 Select **Save** on a job. Saved jobs are listed in **Jobs › Saved jobs** and in the job tracker.
