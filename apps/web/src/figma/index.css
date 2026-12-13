@@ -378,7 +378,8 @@ p {
 .rap-content {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 32px 36px 64px;
+  /* Bottom room for the assistant bubble, so it never covers the last content. */
+  padding: 32px 36px 112px;
 }
 .rap-content > div.p-6:not(.rap-panel),
 .rap-content > div.p-8:not(.rap-panel) {
@@ -1174,8 +1175,9 @@ p {
   gap: 12px;
   padding: 4px 8px 14px;
 }
-.rap-section-head h1 {
+.rap-section-head h2 {
   font-size: 20px;
+  font-weight: 700;
   line-height: 1.2;
 }
 .rap-section-head p {
@@ -2727,7 +2729,7 @@ html {
   .rap-sidebar .rap-section-head {
     padding: 4px 8px 8px;
   }
-  .rap-sidebar .rap-section-head h1 {
+  .rap-sidebar .rap-section-head h2 {
     font-size: 24px;
     font-weight: 700;
     margin: 0;

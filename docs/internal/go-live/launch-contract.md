@@ -46,7 +46,7 @@ here accept in-platform applications, and only while open (`e9fdc44`).
 - No escrow / held-funds language, no personal-picks wording on unpersonalised lists, no "NK+" statistics, no SOC 2/ISO
   claims, no guaranteed outcomes — `apps/web/src/figma/claims.test.ts`.
 - Legal pages do not describe payments as processed or escrowed — `legal.test.tsx`.
-- Match-score explanation in Help equals the weights in `matching/service.py` (40/25/15/8/7/3/2).
+- Match-score explanation in Help equals the weights in `matching/service.py` (40/30/12/6/5/5/2).
 
 ## Language, region, support, accessibility
 

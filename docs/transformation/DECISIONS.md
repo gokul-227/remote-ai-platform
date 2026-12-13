@@ -36,6 +36,8 @@ integration branch) are carried forward here so they are not asked again.
 | D-26 | 2026-12-13 | A paid organisation's plan covers its owner, admins and recruiters within the plan's seats (Hire 2 extra, Hire Pro 5 extra); each use of a paid hiring benefit is recorded in the team activity log. | Owner chose the recommended option. |
 | D-27 | 2026-12-13 | Billing go-live is wanted soon: Claude guides the owner through the remaining Stripe steps; `stripe_sync` (creates live Stripe products and prices) runs only after the owner approves it. | D-04 (no live payment change without the owner). |
 | D-28 | 2026-12-13 | Billing and payment go-live is deferred: the owner decides later. Nothing in live Stripe is changed (Customer Portal still unsaved, payment and refund receipt emails off; both read on 2026-12-13). Work continues on everything else; the paid-hiring paywall is finished and merged switched off. | Owner answer, 2026-12-13. Supersedes the "soon" in D-27. |
+| D-29 | 2026-12-13 | Match relevance is fixed now, alongside the UI work: unknown job data is not a match; skills are read from job text when none are listed; no evidence of fit caps the score below the recommendation threshold. Stored matches are rescored after deploy (`app.scripts.rescore_matches`). | Owner (pop-up, recommended): an AWS data engineer was shown a Swedish sales job at 93%. |
+| D-30 | 2026-12-13 | Frontend redesign refines D-01 (blue/white, LinkedIn structure) rather than a new visual identity: one navigation per page, consistent widths, richer empty states, every page polished; web first, then the staff console. | Owner (pop-up, recommended) after the live audit of every route. |
 
 ## Transformation decisions (this programme)
 

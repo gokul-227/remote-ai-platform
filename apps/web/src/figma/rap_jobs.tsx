@@ -1260,8 +1260,6 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   // Live: real invitations, connections, suggestions (/connections, /engineers).
   const { user } = useAuth();
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
-  const groups = useApi<any[]>(user ? "/groups/me/joined" : null);
-  const followed = useFollowedCompanies();
   const [notice, setNotice] = useState("");
   const [responding, setResponding] = useState<string | null>(null);
   const all = conns.data ?? [];
@@ -1297,45 +1295,9 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
   };
   return (
     <div className="rap-network py-5">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-5 px-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="space-y-3 self-start">
-          <Card c="rap-network-manage" p={false}>
-            <p className="rap-network-manage-title">Manage my network</p>
-            {(
-              [
-                ["user", "My profile", undefined, "profile"],
-                ["users", "Connections", accepted.length, "network"],
-                ["mail", "Invitations", inv.length, "invitations"],
-                ["building", "Following", followed?.size, "companies"],
-                ["globe", "Groups", groups.data?.length, "groups"],
-                ["calendar", "Events", undefined, "events"],
-                ["briefcase", "Pages", undefined, "coprofile"],
-                ["chat", "Messages", undefined, "messenger"],
-              ] as [string, string, number | undefined, string][]
-            ).map(([icon, label, count, route]) => (
-              <button
-                key={label}
-                onClick={() => goRoute(route)}
-                className="rap-network-manage-row"
-                aria-current={
-                  (view === "connections" && route === "network") || (view === "invitations" && route === "invitations")
-                    ? "page"
-                    : undefined
-                }
-              >
-                <Ic n={icon} s={20} />
-                <span className="flex-1">{label}</span>
-                {count !== undefined && <span className="rap-network-count">{count}</span>}
-              </button>
-            ))}
-          </Card>
-          {user ? (
-            <Card c="overflow-hidden" p={false}>
-              <InviteLink onNotice={setNotice} />
-              <FindGoogleContacts onNotice={setNotice} />
-            </Card>
-          ) : null}
-        </div>
+      {/* One navigation per page (D-30): the section rail lists these screens, so the page no longer
+          repeats them in a "Manage my network" panel. */}
+      <div className="mx-auto max-w-[1040px] px-4">
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
           {!!conns.error && !conns.data && <ErrorState text="We couldn’t load your network." retry={conns.reload} />}
@@ -1436,6 +1398,12 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               ))}
             </Card>
           )}
+          {user ? (
+            <Card c="overflow-hidden" p={false}>
+              <InviteLink onNotice={setNotice} />
+              <FindGoogleContacts onNotice={setNotice} />
+            </Card>
+          ) : null}
         </section>
       </div>
       <Notice text={notice} onDismiss={() => setNotice("")} />
