@@ -103,6 +103,29 @@ async def require_hiring_for(
     return company
 
 
+def paid_company_ids() -> Any:
+    """Subquery: organisations whose owner holds Hire now. Job listings use it while the paywall is
+    on, so an unpaid organisation's posts pause (D-25, "lock everything") and return on payment."""
+    from app.domains.billing.models import Entitlement
+    from app.domains.companies.models import CompanyProfile
+
+    paid_owners = select(Entitlement.user_id).where(
+        Entitlement.key == HIRE, Entitlement.quantity > 0, grants.in_force()
+    )
+    return select(CompanyProfile.id).where(CompanyProfile.user_id.in_(paid_owners))
+
+
+async def record_benefit_use(
+    db: AsyncSession, user: User, company: Any | None, benefit: str, subject: str | None = None
+) -> None:
+    """Log use of a paid hiring benefit in the team activity log (D-26). Paywall off: nothing."""
+    if not paywall_on() or company is None:
+        return
+    from app.domains.companies.team_log import HIRING_BENEFIT_USED, record_team_activity
+
+    await record_team_activity(db, company.id, user, HIRING_BENEFIT_USED, f"{benefit}: {subject or ''}".rstrip(": "))
+
+
 async def paid_owner_ids(db: AsyncSession, owner_ids: set[uuid.UUID]) -> set[uuid.UUID]:
     """Which organisation owners hold Hire now (for pausing unpaid organisations' job posts)."""
     if not owner_ids:

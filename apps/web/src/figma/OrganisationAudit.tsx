@@ -26,8 +26,9 @@ const ACTIONS: Record<string, string> = {
   "team.job_posted": "Posted a job",
   "team.job_closed": "Closed a job",
   "team.contract_offered": "Sent a contract offer",
+  "team.hiring_benefit_used": "Used a Hire plan benefit",
 };
-const WORK = new Set(["team.company_updated", "team.job_posted", "team.job_closed", "team.contract_offered"]);
+const WORK = new Set(["team.company_updated", "team.job_posted", "team.job_closed", "team.contract_offered", "team.hiring_benefit_used"]);
 const PAGE_SIZE = 25;
 
 /** Mounted only for company owners/admins; the endpoint also enforces that role. */
