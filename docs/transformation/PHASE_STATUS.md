@@ -27,7 +27,10 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 The owner may hand this programme to another agent at any time. Start here; do not re-ask decisions
 already in DECISIONS.md (D-01…D-33), and do not redo completed phases.
 
-**Release handoff.** Do not push to prod or deploy until the owner lifts D-31.
+**Release handoff.** 2026-12-13: D-31 lifted for non-billing work (D-34). `ed406af3` (UI redesign,
+worker résumé parsing, migration 099) is live after a passing gate, a pre-deploy backup and the health gate.
+Production billing is off (`BILLING_ENABLED=false` in Infisical `prod:/vm`) and the hiring paywall
+defaults off. Billing go-live still needs the owner's review.
 The gate passed on `ae914a4`, and again on `adf8a668` (2026-12-13: the UI redesign branch,
 every step including the full browser suite: 100 passed). Later commits need their own gate run. Active nonbilling work is on `transformation/platform-quality`.
 
@@ -47,8 +50,8 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
 
 **Next steps**
 
-1. Deployment and billing remain paused. D-32 closes the earlier orphan inventory.
-   Do not repeat cleanup. Continue on `transformation/platform-quality`.
+1. Billing stays paused (owner review: Stripe Prices, portal, receipt emails, VAT). Deploys follow
+   the usual gate. D-32 closes the earlier orphan inventory; do not repeat cleanup.
 2. Done: the queued résumé journey runs through the worker against a mock provider
    (`tests/e2e/mock-resume`, `resume-worker.spec.ts`).
 3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
