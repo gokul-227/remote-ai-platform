@@ -1243,7 +1243,7 @@ function PaymentsView({ company }: { company: boolean }) {
         )}
         <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
           {stats.map((s: any) => (
-            <Card key={s[0]} c="rounded-lg">
+            <Card key={s[0]} c="rap-kpi rounded-lg">
               <div className="flex items-center justify-between text-slate-500">
                 <span className="text-sm">{s[0]}</span>
                 <Ic n={s[2]} s={18} />
@@ -1682,7 +1682,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                 ],
                 ["Reviews", String(repQ.data?.rating_count ?? 0), "users"],
               ].map((k) => (
-                <Card key={k[0]} c="rounded-lg">
+                <Card key={k[0]} c="rap-kpi rounded-lg">
                   <div className="flex items-center justify-between text-slate-500">
                     <span className="text-sm">{k[0]}</span>
                     <Ic n={k[2]} s={18} />

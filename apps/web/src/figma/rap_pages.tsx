@@ -1616,7 +1616,7 @@ export function Security() {
           ["Reviews", String(trust.data?.review_count ?? 0), "star"],
           ["Sign-in", "Email code / SSO", "lock"],
         ].map((x: any) => (
-          <Card key={x[0]} c="min-w-0 rounded-xl" p="p-4">
+          <Card key={x[0]} c="rap-kpi min-w-0 rounded-xl" p="p-4">
             <div className="flex items-center justify-between gap-2 text-slate-500">
               <span className="text-sm">{x[0]}</span>
               <Ic n={x[2]} s={18} c="shrink-0 text-link" />

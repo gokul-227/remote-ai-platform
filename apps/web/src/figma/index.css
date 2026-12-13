@@ -6285,7 +6285,7 @@ button.rap-rail-row:hover {
   --hero: var(--rap-chart-6);
 }
 .rap-main[data-section="Account"] {
-  --hero: var(--rap-text-2);
+  --hero: color-mix(in srgb, var(--rap-primary) 55%, var(--rap-chart-5));
 }
 .rap-content .rap-page-head,
 .rap-content .v2-page-head {
@@ -6925,4 +6925,100 @@ article.rap-page-hero-lift {
 }
 .rap-compare tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--rap-primary) 4%, transparent);
+}
+
+/* v5 KPI tiles (D-33): colour per position, icon chip, large number. */
+.rap-kpi,
+.v2-metric {
+  --kpi: var(--rap-primary);
+  position: relative;
+  overflow: hidden;
+  border-top: 4px solid var(--kpi);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-kpi:nth-child(4n + 2),
+.v2-metric:nth-child(4n + 2) {
+  --kpi: var(--rap-success);
+}
+.rap-kpi:nth-child(4n + 3),
+.v2-metric:nth-child(4n + 3) {
+  --kpi: var(--rap-chart-5);
+}
+.rap-kpi:nth-child(4n + 4),
+.v2-metric:nth-child(4n + 4) {
+  --kpi: var(--rap-chart-6);
+}
+.rap-kpi::after,
+.v2-metric::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  bottom: -28px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kpi) 10%, transparent);
+  pointer-events: none;
+}
+.rap-kpi > div:first-child > svg,
+.rap-kpi > div:first-child > span:last-child {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 9px;
+  border-radius: 999px;
+  color: var(--kpi);
+  background: color-mix(in srgb, var(--kpi) 14%, transparent);
+}
+.rap-kpi > div:first-child > span:first-child {
+  font-weight: 600;
+  color: var(--rap-text-2);
+}
+.rap-kpi > div + p {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--rap-text);
+}
+.v2-metric strong {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+/* v5 tabs (D-33): pills; the selected one takes the section colour. */
+.rap-tabs {
+  gap: 6px;
+  padding: 4px 0;
+}
+.rap-tabs [role="tab"],
+.rap-work-tabs > button,
+.rap-ws-tabs [role="tab"],
+.rap-segmented button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-tabs [role="tab"]:hover,
+.rap-work-tabs > button:hover,
+.rap-ws-tabs [role="tab"]:hover,
+.rap-segmented button:hover {
+  color: var(--rap-text);
+  background: color-mix(in srgb, var(--hero, var(--rap-primary)) 8%, var(--rap-surface));
+}
+.rap-tabs [role="tab"][aria-selected="true"],
+.rap-work-tabs > button[aria-selected="true"],
+.rap-ws-tabs [role="tab"][aria-selected="true"],
+.rap-segmented button[aria-selected="true"],
+.rap-segmented button[aria-checked="true"] {
+  color: var(--rap-on-primary);
+  background: var(--hero, var(--rap-primary));
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-kpi > p.rap-sec-stat {
+  font-size: 22px;
 }

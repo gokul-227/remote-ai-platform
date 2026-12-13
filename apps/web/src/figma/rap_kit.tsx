@@ -348,7 +348,7 @@ export function Tabs({
       ref={list}
       role="tablist"
       aria-label={label}
-      className={cx("flex gap-1 overflow-x-auto border-b border-slate-200", c)}
+      className={cx("rap-tabs flex gap-1 overflow-x-auto", c)}
     >
       {items.map((t, i) => (
         <button
