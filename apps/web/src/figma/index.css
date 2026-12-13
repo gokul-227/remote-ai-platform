@@ -6027,3 +6027,175 @@ button.rap-rail-row:hover {
   padding: 8px;
   border-bottom: 1px solid var(--rap-border-subtle);
 }
+
+/* ══ Visual layer v4 (2026-12-13): enterprise shell. Last in file so it wins. ══
+   One rail treatment everywhere: the rail sits on the canvas (no panel, no border), every
+   item carries the same round icon chip, the current screen is a raised white row with a
+   filled chip. Content is centred in a 1240px column. */
+.rap-sidebar {
+  background: var(--rap-bg);
+  border-right: 0;
+  padding: 16px 8px 24px 12px;
+}
+.rap-sidebar.open {
+  background: var(--rap-surface);
+}
+.rap-section-head {
+  padding: 4px 8px 12px;
+}
+.rap-section-head h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.rap-section-head p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.rap-area-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rap-primary);
+  color: #fff;
+}
+.rap-rail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 8px);
+  margin: 0 4px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-rail-action:hover {
+  background: var(--rap-primary-border);
+}
+.rap-section-nav {
+  gap: 0;
+}
+.rap-tree-group + .rap-tree-group {
+  border-top: 1px solid var(--rap-border);
+  margin: 8px 8px 0;
+  padding-top: 8px;
+}
+.rap-tree-group + .rap-tree-group .rap-nav {
+  margin-left: -8px;
+  width: calc(100% + 16px);
+}
+.rap-tree-group h4 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-text-2);
+  padding: 6px 4px 6px;
+}
+.rap-tree-group:first-child h4 {
+  padding-left: 12px;
+}
+.rap-nav,
+.rap-tree-group .rap-nav {
+  min-height: 48px;
+  padding: 6px 8px;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 8px;
+  color: var(--rap-text);
+  transition: background-color 120ms ease;
+}
+.rap-nav-icon,
+.rap-tree-group .rap-nav-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-nav-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.rap-nav:hover {
+  background: rgb(0 0 0 / 0.05);
+}
+:root[data-theme="dark"] .rap-nav:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.rap-nav.selected {
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+  color: var(--rap-primary-text);
+  font-weight: 600;
+}
+.rap-nav.selected .rap-nav-icon {
+  background: var(--rap-primary);
+  color: #fff;
+}
+.rap-sidebar footer {
+  padding: 20px 12px 8px;
+  line-height: 1.8;
+}
+
+/* Content column: centred, one consistent gutter. */
+@media (min-width: 901px) {
+  .rap-content {
+    max-width: 1240px;
+    padding-left: 32px;
+    padding-right: 32px;
+    padding-top: 24px;
+  }
+}
+
+/* Page titles sit on the canvas (Facebook section pages, LinkedIn): no box around the title,
+   one size and weight on every screen; the content below carries the cards. */
+.rap-page-head,
+.v2-page-head {
+  margin-bottom: 16px;
+  padding: 4px 0 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.rap-page-head h1,
+.v2-page-head h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.rap-page-head p,
+.v2-page-head p {
+  font-size: 15px;
+  color: var(--rap-text-2);
+  margin-top: 6px;
+  max-width: 68ch;
+}
+
+/* Cards: borderless, raised, 8px radius (Facebook card) for the kit and surface boxes. */
+.rap-card,
+.rap-content .bg-surface.rounded-xl.border,
+.rap-content .bg-surface.rounded-lg.border:not(input):not(select):not(textarea):not(button) {
+  border-color: transparent;
+  border-radius: 8px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.03);
+}
+:root[data-theme="dark"] .rap-card,
+:root[data-theme="dark"] .rap-content .bg-surface.rounded-xl.border,
+:root[data-theme="dark"] .rap-content .bg-surface.rounded-lg.border:not(input):not(select):not(textarea):not(button) {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}

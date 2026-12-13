@@ -37,9 +37,30 @@ const remember = (k: string) => {
   } catch {}
 };
 
+const TONES: Record<string, string> = {
+  blue: "bg-brand-soft text-link",
+  green: "bg-emerald-50 text-emerald-700",
+  amber: "bg-amber-50 text-amber-700",
+  indigo: "bg-accent-soft text-accent",
+  red: "bg-red-50 text-red-700",
+};
+
+function Chip({ icon, tone = "blue", s = 36 }: { icon: string; tone?: string; s?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: s, height: s }}
+      className={cx("flex flex-none items-center justify-center rounded-full", TONES[tone] ?? TONES.blue)}
+    >
+      <Ic n={icon} s={Math.round(s * 0.5)} />
+    </span>
+  );
+}
+
 function Tile({
   title,
   icon,
+  tone,
   to,
   action,
   children,
@@ -47,20 +68,19 @@ function Tile({
 }: {
   title: string;
   icon: string;
+  tone?: string;
   to: string;
   action: string;
   children: ReactNode;
   resource?: { loading: boolean; error?: unknown; reload: () => void };
 }) {
   return (
-    <Card c="flex min-w-0 flex-col rounded-lg">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
-          <Ic n={icon} s={16} />
-        </span>
-        <h2 className="text-base font-bold">{title}</h2>
+    <Card c="rap-home-tile flex min-w-0 flex-col" p="p-0">
+      <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+        <Chip icon={icon} tone={tone} />
+        <h2 className="text-[17px] font-bold">{title}</h2>
       </div>
-      <div className="flex-1 text-sm text-slate-600" aria-busy={resource?.loading}>
+      <div className="flex-1 px-4 text-sm text-slate-600" aria-busy={resource?.loading}>
         {resource?.loading ? (
           <p role="status" className="py-3">
             Loading {title.toLowerCase()}…
@@ -76,12 +96,61 @@ function Tile({
           children
         )}
       </div>
-      <Btn v="outline" sm c="mt-3 self-start px-3 py-1.5" onClick={() => goRoute(to)}>
-        {action}
-      </Btn>
+      <div className="mt-3 border-t border-slate-100 px-2 py-1.5">
+        <button
+          type="button"
+          onClick={() => goRoute(to)}
+          className="flex min-h-10 w-full items-center justify-center gap-1 rounded-md px-3 text-sm font-semibold text-link hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          {action}
+        </button>
+      </div>
     </Card>
   );
 }
+
+/** One headline number: what it counts, the number, and where it leads. */
+function Stat({
+  label,
+  value,
+  icon,
+  tone,
+  to,
+  loading,
+}: {
+  label: string;
+  value: number;
+  icon: string;
+  tone: string;
+  to: string;
+  loading: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => goRoute(to)}
+      className="rap-card flex min-w-0 items-center gap-3 rounded-lg bg-surface p-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+    >
+      <Chip icon={icon} tone={tone} s={44} />
+      <span className="min-w-0">
+        <span className="block text-2xl leading-7 font-bold tabular-nums">
+          {loading ? "–" : value.toLocaleString()}
+        </span>
+        <span className="block text-[13px] leading-tight text-slate-500">{label}</span>
+      </span>
+    </button>
+  );
+}
+
+const STEP_ICON: Record<string, string> = {
+  onboarding: "user",
+  jobs: "bookmark",
+  suggestions: "users",
+  groups: "globe",
+  projects: "board",
+  files: "inbox",
+  assistant: "spark",
+};
 
 const Line = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
   <button
@@ -146,27 +215,69 @@ export function Home() {
     .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!))
     .slice(0, 2);
 
+  const greeting = (() => {
+    const h = new Date().getHours();
+    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  })();
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
   return (
-    <div className="v2-page">
+    <div className="v2-page rap-home">
       <div className="min-w-0">
         <PageHeader
           title={first ? `Welcome, ${first}` : "Welcome"}
-          sub="Your jobs, conversations, network and work in one place."
+          sub={`${today} · ${greeting}. Your jobs, conversations, network and work in one place.`}
           actions={
-            <Btn icon="plus" onClick={() => goRoute("projects")}>
-              Start a project
-            </Btn>
+            <>
+              <Btn v="gray" icon="edit" onClick={() => goRoute("feed")}>
+                Create post
+              </Btn>
+              <Btn icon="plus" onClick={() => goRoute("projects")}>
+                Start a project
+              </Btn>
+            </>
           }
         />
 
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="At a glance" role="group">
+          <Stat label="Connections" value={accepted} icon="users" tone="blue" to="network" loading={conns.loading} />
+          <Stat
+            label="Unread messages"
+            value={unread}
+            icon="chat"
+            tone="indigo"
+            to="messenger"
+            loading={convs.loading}
+          />
+          <Stat
+            label="Saved jobs"
+            value={(saved.data ?? []).length}
+            icon="bookmark"
+            tone="green"
+            to="saved"
+            loading={saved.loading}
+          />
+          <Stat
+            label="Upcoming meetings"
+            value={upcoming.length}
+            icon="calendar"
+            tone="amber"
+            to="meetings"
+            loading={meetings.loading}
+          />
+        </div>
+
         {showChecklist && (
-          <Card c="mb-4 rounded-lg">
+          <Card c="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold">Get started</h2>
-                <p className="text-sm text-slate-500">
-                  {done} of {steps.length} done
-                </p>
+              <div className="flex items-center gap-3">
+                <Chip icon="check" tone="green" s={40} />
+                <div>
+                  <h2 className="text-[17px] font-bold">Get started</h2>
+                  <p className="text-sm text-slate-500">
+                    {done} of {steps.length} done · each step unlocks more of Remote AI
+                  </p>
+                </div>
               </div>
               <Btn
                 v="ghost"
@@ -186,7 +297,7 @@ export function Home() {
               max={steps.length}
               className="rap-start-progress mt-3 w-full"
             />
-            <ol aria-label="Getting started" className="mt-3 grid gap-1 sm:grid-cols-2">
+            <ol aria-label="Getting started" className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {steps.map(([ok, label, route, extra]) => (
                 <li key={label}>
                   <button
@@ -195,12 +306,13 @@ export function Home() {
                       goRoute(route);
                     }}
                     className={cx(
-                      "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
+                      "flex min-h-12 w-full items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
                       ok && "text-slate-400 line-through",
                     )}
                   >
-                    <Ic n={ok ? "check" : "right"} s={16} c={ok ? "text-emerald-600" : "text-link"} />
-                    <span>{label}</span>
+                    <Chip icon={ok ? "check" : (STEP_ICON[route] ?? "right")} tone={ok ? "green" : "blue"} s={28} />
+                    <span className="min-w-0 flex-1">{label}</span>
+                    {!ok && <Ic n="right" s={16} c="text-slate-400" />}
                     {ok && <span className="sr-only">Completed</span>}
                   </button>
                 </li>
@@ -209,209 +321,220 @@ export function Home() {
           </Card>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Tile
-            title="Jobs for you"
-            icon="briefcase"
-            to={profile.data ? "recs" : "jobs"}
-            action={profile.data ? "View job matches" : "Browse jobs"}
-            resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
-          >
-            {!profile.data ? (
-              <p>Create a profile to get roles matched to your skills, or browse every remote job now.</p>
-            ) : (recs.data ?? []).filter((m) => m.job).length ? (
-              (recs.data ?? [])
-                .filter((m) => m.job)
-                .map((m) => (
-                  <Line
-                    key={m.id}
-                    onClick={() => {
-                      localStorage.setItem("rap-selected-job", m.job!.id);
-                      goRoute("jobs");
-                    }}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold text-slate-900">{m.job!.title}</span>
-                      {m.job!.company_name && (
-                        <span className="block truncate text-[13px] text-slate-500">{m.job!.company_name}</span>
-                      )}
-                    </span>
-                    {m.overall_score != null && <Tag t="blue">{Math.round(m.overall_score)}%</Tag>}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
+            <Tile
+              title="Jobs for you"
+              icon="briefcase"
+              tone="blue"
+              to={profile.data ? "recs" : "jobs"}
+              action={profile.data ? "View job matches" : "Browse jobs"}
+              resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
+            >
+              {!profile.data ? (
+                <p>Create a profile to get roles matched to your skills, or browse every remote job now.</p>
+              ) : (recs.data ?? []).filter((m) => m.job).length ? (
+                (recs.data ?? [])
+                  .filter((m) => m.job)
+                  .map((m) => (
+                    <Line
+                      key={m.id}
+                      onClick={() => {
+                        localStorage.setItem("rap-selected-job", m.job!.id);
+                        goRoute("jobs");
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-slate-900">{m.job!.title}</span>
+                        {m.job!.company_name && (
+                          <span className="block truncate text-[13px] text-slate-500">{m.job!.company_name}</span>
+                        )}
+                      </span>
+                      {m.overall_score != null && <Tag t="blue">{Math.round(m.overall_score)}%</Tag>}
+                    </Line>
+                  ))
+              ) : (
+                <p>No matches yet. Add skills and preferences, and matches appear as jobs arrive.</p>
+              )}
+            </Tile>
+            <Tile
+              title="Hiring"
+              resource={hiring}
+              icon="building"
+              tone="indigo"
+              to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
+              action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
+            >
+              {!openJobs ? (
+                <p>
+                  {hiring.data?.organisation
+                    ? `${hiring.data.organisation.name} has no open jobs. Post a job or a freelance project.`
+                    : "Hiring? Post a job or a freelance project, and reach remote professionals in every field."}
+                </p>
+              ) : (
+                <p>
+                  <b>{openJobs}</b> open job{openJobs === 1 ? "" : "s"} · <b>{newApplicants}</b> new applicant
+                  {newApplicants === 1 ? "" : "s"}
+                </p>
+              )}
+            </Tile>
+            <Tile
+              title="Projects"
+              resource={projects}
+              icon="board"
+              tone="green"
+              to="projects"
+              action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
+            >
+              {(projects.data ?? []).length ? (
+                (projects.data ?? []).slice(0, 3).map((p) => (
+                  <Line key={p.id} onClick={() => goRoute(`project/${p.id}`)}>
+                    <Ic n="board" s={14} />
+                    <span className="flex-1 truncate">{p.name || p.title}</span>
                   </Line>
                 ))
-            ) : (
-              <p>No matches yet. Add skills and preferences, and matches appear as jobs arrive.</p>
-            )}
-          </Tile>
-          <Tile title="Messages" icon="chat" to="messenger" action="Open chats" resource={convs}>
-            {(convs.data ?? []).length ? (
-              <>
-                <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
-                {(convs.data ?? []).slice(0, 3).map((c) => (
-                  <Line
-                    key={c.id}
-                    onClick={() => {
-                      const other = c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id;
-                      sessionStorage.setItem("rap-contact-id", other);
-                      goRoute("messenger");
-                    }}
-                  >
-                    <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={24} />
+              ) : (
+                <p>Plan tasks, sprints and milestones on a board with your team.</p>
+              )}
+            </Tile>
+            <Tile
+              title="Files"
+              resource={files}
+              icon="inbox"
+              tone="amber"
+              to="files"
+              action={(files.data ?? []).length ? "Open files" : "Upload a file"}
+            >
+              {(files.data ?? []).length ? (
+                (files.data ?? []).slice(0, 3).map((f) => (
+                  <Line key={f.id} onClick={() => goRoute("files")}>
+                    <Ic n="file" s={14} />
+                    <span className="flex-1 truncate">{f.name}</span>
+                  </Line>
+                ))
+              ) : (
+                <p>
+                  Store, share and preview documents, spreadsheets and presentations. Write in Docs, Sheets and Slides.
+                </p>
+              )}
+            </Tile>
+          </div>
+
+          <div className="grid content-start gap-4">
+            <Tile title="Messages" icon="chat" tone="indigo" to="messenger" action="Open chats" resource={convs}>
+              {(convs.data ?? []).length ? (
+                <>
+                  <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
+                  {(convs.data ?? []).slice(0, 3).map((c) => (
+                    <Line
+                      key={c.id}
+                      onClick={() => {
+                        const other = c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id;
+                        sessionStorage.setItem("rap-contact-id", other);
+                        goRoute("messenger");
+                      }}
+                    >
+                      <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={28} />
+                      <span className="flex-1 truncate">
+                        {displayName(c.other_participant)}
+                        {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
+                      </span>
+                    </Line>
+                  ))}
+                </>
+              ) : (
+                <p>No conversations yet. Message someone from your network, or talk in a channel.</p>
+              )}
+            </Tile>
+            <Tile
+              title="Network"
+              resource={conns}
+              icon="users"
+              tone="blue"
+              to={invites ? "invitations" : "suggestions"}
+              action={invites ? "Review invitations" : "Find people"}
+            >
+              <p>
+                <b>{accepted}</b> connection{accepted === 1 ? "" : "s"}
+                {invites ? (
+                  <>
+                    {" "}
+                    · <b>{invites}</b> invitation{invites === 1 ? "" : "s"} waiting
+                  </>
+                ) : null}
+              </p>
+              <p className="mt-1">
+                {accepted
+                  ? "See people you may know and grow your network."
+                  : "Connect with people you work with to see their updates."}
+              </p>
+            </Tile>
+            <Tile
+              title="Meetings"
+              resource={meetings}
+              icon="calendar"
+              tone="amber"
+              to="meetings"
+              action={upcoming.length ? "See meetings" : "Schedule a meeting"}
+            >
+              {upcoming.length ? (
+                upcoming.map((m) => (
+                  <Line key={m.id} onClick={() => goRoute("meetings")}>
+                    <Ic n="calendar" s={14} />
                     <span className="flex-1 truncate">
-                      {displayName(c.other_participant)}
-                      {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
+                      {m.title} ·{" "}
+                      {new Date(m.starts_at!).toLocaleString(undefined, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </span>
                   </Line>
-                ))}
-              </>
-            ) : (
-              <p>No conversations yet. Message someone from your network, or talk in a channel.</p>
-            )}
-          </Tile>
-          <Tile
-            title="Network"
-            resource={conns}
-            icon="users"
-            to={invites ? "invitations" : "suggestions"}
-            action={invites ? "Review invitations" : "Find people"}
-          >
-            <p>
-              <b>{accepted}</b> connection{accepted === 1 ? "" : "s"}
-              {invites ? (
-                <>
-                  {" "}
-                  · <b>{invites}</b> invitation{invites === 1 ? "" : "s"} waiting
-                </>
-              ) : null}
-            </p>
-            <p className="mt-1">
-              {accepted
-                ? "See people you may know and grow your network."
-                : "Connect with people you work with to see their updates."}
-            </p>
-          </Tile>
-          <Tile
-            title="Hiring"
-            resource={hiring}
-            icon="building"
-            to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
-            action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
-          >
-            {!openJobs ? (
-              <p>
-                {hiring.data?.organisation
-                  ? `${hiring.data.organisation.name} has no open jobs. Post a job or a freelance project.`
-                  : "Hiring? Post a job or a freelance project, and reach remote professionals in every field."}
+                ))
+              ) : (
+                <p>No upcoming meetings. Schedule a video call with a waiting room, or start a call now.</p>
+              )}
+            </Tile>
+            <Card c="rap-home-assistant">
+              <div className="flex items-center gap-3">
+                <Chip icon="spark" tone="blue" s={40} />
+                <h2 className="text-[17px] font-bold">AI assistant</h2>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">
+                Ask it to find jobs, draft a post or open any screen. It asks before changing anything.
               </p>
-            ) : (
-              <p>
-                <b>{openJobs}</b> open job{openJobs === 1 ? "" : "s"} · <b>{newApplicants}</b> new applicant
-                {newApplicants === 1 ? "" : "s"}
-              </p>
-            )}
-          </Tile>
-          <Tile
-            title="Projects"
-            resource={projects}
-            icon="board"
-            to="projects"
-            action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
-          >
-            {(projects.data ?? []).length ? (
-              (projects.data ?? []).slice(0, 3).map((p) => (
-                <Line key={p.id} onClick={() => goRoute(`project/${p.id}`)}>
-                  <Ic n="board" s={14} />
-                  <span className="flex-1 truncate">{p.name || p.title}</span>
-                </Line>
-              ))
-            ) : (
-              <p>Plan tasks, sprints and milestones on a board with your team.</p>
-            )}
-          </Tile>
-          <Tile
-            title="Files"
-            resource={files}
-            icon="inbox"
-            to="files"
-            action={(files.data ?? []).length ? "Open files" : "Upload a file"}
-          >
-            {(files.data ?? []).length ? (
-              (files.data ?? []).slice(0, 3).map((f) => (
-                <Line key={f.id} onClick={() => goRoute("files")}>
-                  <Ic n="file" s={14} />
-                  <span className="flex-1 truncate">{f.name}</span>
-                </Line>
-              ))
-            ) : (
-              <p>
-                Store, share and preview documents, spreadsheets and presentations. Write in Docs, Sheets and Slides.
-              </p>
-            )}
-          </Tile>
-          <Tile
-            title="Meetings"
-            resource={meetings}
-            icon="calendar"
-            to="meetings"
-            action={upcoming.length ? "See meetings" : "Schedule a meeting"}
-          >
-            {upcoming.length ? (
-              upcoming.map((m) => (
-                <Line key={m.id} onClick={() => goRoute("meetings")}>
-                  <Ic n="calendar" s={14} />
-                  <span className="flex-1 truncate">
-                    {m.title} ·{" "}
-                    {new Date(m.starts_at!).toLocaleString(undefined, {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </Line>
-              ))
-            ) : (
-              <p>No upcoming meetings. Schedule a video call with a waiting room, or start a call now.</p>
-            )}
-          </Tile>
+              <Btn
+                full
+                c="mt-3"
+                onClick={() => {
+                  remember(ASSISTANT_KEY);
+                  setTried(true);
+                  goRoute("assistant");
+                }}
+              >
+                Ask the assistant
+              </Btn>
+            </Card>
+          </div>
         </div>
 
-        <Card c="mt-4 flex flex-wrap items-center gap-3 rounded-xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
-            <Ic n="spark" s={20} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold">AI assistant</h2>
-            <p className="text-sm text-slate-500">
-              Ask it to find jobs, draft a post or open any screen. It asks before changing anything.
-            </p>
-          </div>
-          <Btn
-            onClick={() => {
-              remember(ASSISTANT_KEY);
-              setTried(true);
-              goRoute("assistant");
-            }}
-          >
-            Ask the assistant
-          </Btn>
-        </Card>
-
-        <section aria-labelledby="all-features" className="mt-6">
-          <h2 id="all-features" className="mb-3 text-lg font-bold">
+        <section aria-labelledby="all-features" className="mt-8">
+          <h2 id="all-features" className="mb-1 text-xl font-bold">
             Everything on Remote AI
           </h2>
+          <p className="mb-3 text-sm text-slate-500">Every area of the platform, one click away.</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(catalog)
               .filter(([name]) => name !== "Home")
               .map(([name, area]) => (
-                <Card key={name} c="rounded-xl">
-                  <div className="mb-1 flex items-center gap-2">
-                    <Ic n={area.icon} s={18} c="text-link" />
+                <Card key={name}>
+                  <div className="mb-1 flex items-center gap-3">
+                    <Chip icon={area.icon} tone="blue" s={32} />
                     <h3 className="font-bold">{name}</h3>
                   </div>
-                  <p className="mb-2 text-xs text-slate-500">{area.blurb}</p>
+                  <p className="mb-3 text-[13px] text-slate-500">{area.blurb}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {area.groups
                       .flatMap((g) => g.items)
@@ -419,7 +542,7 @@ export function Home() {
                         <button
                           key={route}
                           onClick={() => goRoute(route)}
-                          className="min-h-11 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                          className="min-h-9 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-brand-soft hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                         >
                           {label}
                         </button>
