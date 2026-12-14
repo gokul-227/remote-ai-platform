@@ -7994,3 +7994,20 @@ article.rap-page-hero-lift {
     url("/images/stock/laptops.webp") right center / cover;
   box-shadow: var(--rap-shadow-3);
 }
+
+/* D-37 pricing: Free, then Pro, Pro Max and Ultra side by side. */
+.rap-plan-row {
+  list-style: none;
+  padding: 0;
+}
+.rap-plan-for {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.rap-plan-body > a {
+  background: var(--plan);
+}
