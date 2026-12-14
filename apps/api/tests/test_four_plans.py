@@ -28,7 +28,8 @@ from tests.test_billing_phase1 import (  # noqa: F401
 def _migration():
     path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "100_four_plans.py"
     spec = importlib.util.spec_from_file_location("m100", path)
-    assert spec and spec.loader
+    assert spec
+    assert spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -40,27 +41,38 @@ def test_exactly_three_paid_plans_monthly_without_trials_or_packs():
     assert [sellable[s]["price_cents"] for s in ("pro_monthly", "pro_max_monthly", "ultra_monthly")] == [900, 2900, 9900]
     assert [sellable[s]["name"] for s in ("pro_monthly", "pro_max_monthly", "ultra_monthly")] == ["Pro", "Pro Max", "Ultra"]
     for item in sellable.values():
-        assert item["mode"] == "subscription" and item["billing_interval"] == "month"
+        assert item["mode"] == "subscription"
+        assert item["billing_interval"] == "month"
         assert "trial_days" not in item
     pro, pro_max, ultra = (sellable[s]["grants"] for s in ("pro_monthly", "pro_max_monthly", "ultra_monthly"))
     assert pro.items() <= {**pro_max, "storage_quota_mb": pro["storage_quota_mb"]}.items()
     assert all(k in ultra for k in pro_max)
-    assert "applicant_pipeline" not in pro and pro_max["applicant_pipeline"] and ultra["applicant_pipeline"]
-    assert "candidate_search" not in pro_max and ultra["candidate_search"]
+    assert "applicant_pipeline" not in pro
+    assert pro_max["applicant_pipeline"]
+    assert ultra["applicant_pipeline"]
+    assert "candidate_search" not in pro_max
+    assert ultra["candidate_search"]
     assert (pro_max["active_jobs_limit"], ultra["active_jobs_limit"]) == (3, 25)
     assert (pro_max["team_seats"], ultra["team_seats"]) == (2, 5)
     assert (pro_max["messaging_credits_monthly"], ultra["messaging_credits_monthly"]) == (10, 50)
     assert (pro["storage_quota_mb"], pro_max["storage_quota_mb"], ultra["storage_quota_mb"]) == (10240, 10240, 51200)
-    assert pro["proposals_monthly"] == 80 and pro["promoted_profile"] and pro["unlimited_applications"]
-    assert ultra["featured_eligible_posts"] and ultra["urgent_eligible_posts"] and ultra["social_boosts_monthly"] == 1
-    assert ultra["priority_support"] and "priority_support" not in pro_max
+    assert pro["proposals_monthly"] == 80
+    assert pro["promoted_profile"]
+    assert pro["unlimited_applications"]
+    assert ultra["featured_eligible_posts"]
+    assert ultra["urgent_eligible_posts"]
+    assert ultra["social_boosts_monthly"] == 1
+    assert ultra["priority_support"]
+    assert "priority_support" not in pro_max
     # D-20 plans are retired but still defined, so their subscribers keep their benefits.
-    assert D20_PLAN_SLUGS <= {c["slug"] for c in CATALOG} and not D20_PLAN_SLUGS & set(sellable)
+    assert D20_PLAN_SLUGS <= {c["slug"] for c in CATALOG}
+    assert not D20_PLAN_SLUGS & set(sellable)
 
 
 def test_migration_freezes_the_catalogue_values():
     m = _migration()
-    assert m.revision == "100_four_plans" and len(m.revision) <= 32
+    assert m.revision == "100_four_plans"
+    assert len(m.revision) <= 32
     assert m.down_revision == "099_resume_parse_job"
     catalog = {c["slug"]: c for c in CATALOG}
     assert {p["slug"] for p in m.PLANS} == PLAN_SLUGS
@@ -111,7 +123,8 @@ async def test_pro_max_unlocks_hiring_with_three_active_jobs(client, billing_on,
     owner = await make_user()
     await _organisation(client, owner)
     blocked = await client.post("/api/v1/jobs", headers=hdr(owner), json=_job_body())
-    assert blocked.status_code == 402 and "Pro Max" in blocked.text
+    assert blocked.status_code == 402
+    assert "Pro Max" in blocked.text
     await _subscribe(owner, "pro_max_monthly")
     ids = []
     for i in range(3):
@@ -119,7 +132,8 @@ async def test_pro_max_unlocks_hiring_with_three_active_jobs(client, billing_on,
         assert res.status_code == 201, res.text
         ids.append(res.json()["id"])
     fourth = await client.post("/api/v1/jobs", headers=hdr(owner), json=_job_body("Fourth"))
-    assert fourth.status_code == 402 and fourth.json().get("code", fourth.json().get("error_code", "")) in ("JOB_LIMIT", "") or "limit" in fourth.text
+    assert fourth.status_code == 402
+    assert "active job limit" in fourth.text
     # Closing one frees a slot; re-opening it beyond the limit is refused.
     assert (await client.patch(f"/api/v1/jobs/{ids[0]}", headers=hdr(owner), json={"is_active": False})).status_code == 200
     assert (await client.post("/api/v1/jobs", headers=hdr(owner), json=_job_body("Fourth"))).status_code == 201
