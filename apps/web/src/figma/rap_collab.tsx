@@ -1562,13 +1562,13 @@ export function Channels() {
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
-  // Desktop opens the most recently active channel (like Slack); phones keep the list first.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current || sel || !list.data?.length) return;
-    opened.current = true;
-    if (window.matchMedia?.("(min-width: 1024px)").matches) setSel(latestChannel(list.data)?.id ?? null);
-  }, [list.data, sel]);
+  // Desktop opens the most recently active channel once (like Slack); phones keep the list first.
+  const [autoOpened, setAutoOpened] = useState(false);
+  if (!autoOpened && !sel && list.data?.length) {
+    setAutoOpened(true);
+    if (typeof window !== "undefined" && window.matchMedia?.("(min-width: 1024px)").matches)
+      setSel(latestChannel(list.data)?.id ?? null);
+  }
   if (!user)
     return (
       <Page title="Channels" sub="Sign in to use channels.">
