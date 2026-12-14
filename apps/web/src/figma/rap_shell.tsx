@@ -272,10 +272,8 @@ const CREATE: NavItem[] = [
 type ShellPerson = { id: string; full_name?: string };
 type ShellConnection = { sender_id: string; sender?: ShellPerson; receiver?: ShellPerson };
 
-/** Each menu icon gets a stable colour tile (Facebook-style shortcuts), chosen from its icon name. */
-export function navTone(icon: string): number {
-  return [...icon].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11) % 8;
-}
+export { navTone } from "./tone";
+import { navTone } from "./tone";
 
 export function AppShell({ r, go, children }: { r: string; go: (route: string) => void; children: ReactNode }) {
   const { user, logout } = useAuth();

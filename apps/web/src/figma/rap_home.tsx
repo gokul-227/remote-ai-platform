@@ -262,7 +262,9 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <div className="v2-empty">
               <Ic n="star" s={28} c="mx-auto" />
               <h2 className="text-base font-bold">Create your professional profile to see matches</h2>
-              <p>Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.</p>
+              <p>
+                Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.
+              </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
                 <Btn v="outline" onClick={() => goRoute("jobs")}>
@@ -914,7 +916,10 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
   const [followers, setFollowers] = useState<number | null>(c.followers ?? null);
   return (
     <Card c="rap-company-card" p={false}>
-      <div className="rap-company-cover" />
+      <div
+        className="rap-company-cover"
+        data-tone={[...String(c.n ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 5) % 4}
+      />
       <button className="rap-company-logo" onClick={() => onOpen(c.id)} aria-label={`Open ${c.n}`}>
         {c.logo ? <img src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Lg name={c.n} s={64} />}
       </button>
@@ -2305,7 +2310,9 @@ export function Candidates() {
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
-      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />}
+      {!appsQ.loading && !!appsQ.error && !appsQ.data && (
+        <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />
+      )}
       {!appsQ.loading && !appsQ.error && !list.length && (
         <Empty
           icon="users"
