@@ -12,7 +12,7 @@ const PLACES = [
     text: "See who is hiring remotely.",
   },
   { href: "/guides", icon: "compass", tone: 4, title: "Remote work guides", text: "Practical advice for remote work." },
-  { href: "/help", icon: "question", tone: 2, title: "Help centre", text: "Answers about your account." },
+  { href: "/help", icon: "support", tone: 2, title: "Help centre", text: "Answers about your account." },
 ] as const;
 
 export default function NotFound() {
