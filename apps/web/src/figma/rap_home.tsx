@@ -2,6 +2,7 @@ import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
+import { WorkFigures } from "./WorkFigures";
 import { GithubConnect } from "./rap_collab";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -1739,25 +1740,26 @@ export function CoDash() {
       }
     >
       {h && (
-        <div className="rap-codash-figures" role="group" aria-label="Hiring at a glance">
-          {(
-            [
-              ["building", "Organisation", h.organisation?.name ?? "Not set up", "coprofile", 7],
-              ["briefcase", "Open jobs", h.open_jobs.toLocaleString(), "cojobs", 0],
-              ["users", "New applicants", h.new_applicants.toLocaleString(), "candidates", 1],
-            ] as const
-          ).map(([icon, label, value, path, tone]) => (
-            <button key={label} type="button" className="rap-codash-figure" onClick={() => visit(path)}>
-              <span className="rap-nav-icon rap-tool-tile" data-tone={tone} aria-hidden>
-                <Ic n={icon} s={20} />
-              </span>
-              <span className="min-w-0">
-                <b className="block truncate">{value}</b>
-                <small>{label}</small>
-              </span>
-            </button>
-          ))}
-        </div>
+        <WorkFigures
+          label="Hiring at a glance"
+          items={[
+            {
+              icon: "building",
+              label: "Organisation",
+              value: h.organisation?.name ?? "Not set up",
+              tone: 7,
+              onClick: () => visit("coprofile"),
+            },
+            { icon: "briefcase", label: "Open jobs", value: h.open_jobs, tone: 0, onClick: () => visit("cojobs") },
+            {
+              icon: "users",
+              label: "New applicants",
+              value: h.new_applicants,
+              tone: 1,
+              onClick: () => visit("candidates"),
+            },
+          ]}
+        />
       )}
       <MyAnalyticsCard focus="jobs" />
       <div className="grid gap-4 md:grid-cols-3">
@@ -2586,6 +2588,23 @@ export function CoJobs() {
         <p role="alert" className="mb-3 text-sm text-red-600">
           {err}
         </p>
+      )}
+      {rows.length > 0 && (
+        <WorkFigures
+          label="Postings at a glance"
+          items={[
+            { icon: "briefcase", label: "Postings", value: rows.length, tone: 0 },
+            { icon: "check", label: "Active", value: rows.filter((r: any) => r.is_active).length, tone: 1 },
+            { icon: "users", label: "Applicants", value: (apps.data ?? []).length, tone: 4 },
+            {
+              icon: "star",
+              label: "Shortlisted",
+              value: (apps.data ?? []).filter((a: any) => ["SHORTLISTED", "ACCEPTED"].includes(a.application.status))
+                .length,
+              tone: 2,
+            },
+          ]}
+        />
       )}
       <Card p={false} c="rounded-xl">
         <TableScroll label="Job postings">
