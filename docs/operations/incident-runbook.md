@@ -32,7 +32,7 @@ staff console (**Incidents**) for anything Sev 1–2; that also posts to `#alert
 | Imports stale | **Job sources**: per-source status; a FAILED source never expires its jobs. |
 | AI failing | Users get the manual path; check provider keys in the chain and allowance usage. |
 | Emails not sent | `email_outbox` backlog; Brevo daily cap (see [free-tier-limits.md](free-tier-limits.md)). |
-| Disk filling | `docker system prune` of old images; local backups keep only 3. |
+| Disk filling | `docker system prune` of old images; local backups keep only 3. Every container's log rotates (`logging:` in `docker-compose.prod.yml`; Caddy access log 10 × 100 MB). A container started without it can grow unbounded: check `docker inspect -f '{{.LogPath}}'` sizes. |
 | VM reclaimed or lost | Recreate VM, install Docker, render env, restore latest backup into a fresh PostgreSQL 17, deploy the last `prod` SHA, point Cloudflare A records at the new IP. |
 | Leaked secret | Rotate at the provider first, update Infisical, re-render env, revoke the old key. |
 | Data loss | Stop writes; follow [backups-restore.md](backups-restore.md); decide on reconciliation in writing. |
