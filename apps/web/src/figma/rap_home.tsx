@@ -1923,8 +1923,8 @@ export function PostJob() {
                 Your role is live. Candidates are ranked by explainable match as they apply.
               </p>
               <p className="mt-2 text-sm text-slate-600">
-                Want more visibility? Hire and Hire Pro let you feature it or mark it Urgent (always labelled).{" "}
-                <UpgradeLink text="See Hire plans" plan="hire" />
+                Want more visibility? Ultra lets you feature it or mark it Urgent (always labelled).{" "}
+                <UpgradeLink text="See Ultra" plan="ultra_monthly" />
               </p>
               <div className="mt-4 flex justify-center gap-2">
                 <Btn v="primary" icon="users" onClick={() => visit("candidates")}>

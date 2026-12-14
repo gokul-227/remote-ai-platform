@@ -40,7 +40,11 @@ describe("pricing page", () => {
     expect(screen.getByText(/VAT is worked out at checkout/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Free" })).toBeInTheDocument();
     const cards = within(screen.getByRole("list", { name: "Paid plans" })).getAllByRole("listitem");
-    expect(cards.map((c) => c.dataset.testid)).toEqual(["plan-pro_monthly", "plan-pro_max_monthly", "plan-ultra_monthly"]);
+    expect(cards.map((c) => c.dataset.testid)).toEqual([
+      "plan-pro_monthly",
+      "plan-pro_max_monthly",
+      "plan-ultra_monthly",
+    ]);
     const max = screen.getByTestId("plan-pro_max_monthly");
     expect(max).toHaveTextContent("Hiring starts here");
     expect(within(max).getByRole("link", { name: "Choose Pro Max" })).toHaveAttribute(

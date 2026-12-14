@@ -8,11 +8,18 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "member" } }) }));
-import { BillingPanel, PaidPlacements, PromotionChip, setPendingCheckout } from "./rap_billing";
+import {
+  BillingPanel,
+  PaidPlacements,
+  PromotionChip,
+  UpgradeLink,
+  resetBillingOn,
+  setPendingCheckout,
+} from "./rap_billing";
 
 const item = {
-  slug: "premium_monthly",
-  name: "Premium (monthly)",
+  slug: "pro_monthly",
+  name: "Pro",
   description: "More AI",
   audience: "member",
   mode: "subscription",
@@ -21,9 +28,17 @@ const item = {
   billing_interval: "month",
   duration_days: null,
   target: null,
-  trial_days: 7,
+  trial_days: null,
   is_active: true,
   entitlements: {},
+};
+const proMax = {
+  ...item,
+  slug: "pro_max_monthly",
+  name: "Pro Max",
+  description: "Hiring",
+  audience: "employer",
+  price_cents: 2900,
 };
 const me = {
   enabled: true,
@@ -32,8 +47,8 @@ const me = {
   subscriptions: [
     {
       id: "s",
-      plan: "premium_monthly",
-      plan_name: "Premium (monthly)",
+      plan: "pro_monthly",
+      plan_name: "Pro",
       status: "active",
       current_period_end: "2026-12-16T00:00:00Z",
       cancel_at_period_end: true,
@@ -66,7 +81,7 @@ beforeEach(() => {
   mocks.get.mockImplementation((path: string) => {
     if (path === "/billing/catalog")
       return Promise.resolve({
-        data: { enabled: mocks.enabled, currency: "eur", prices_include_vat: true, items: [item] },
+        data: { enabled: mocks.enabled, currency: "eur", prices_include_vat: true, items: [proMax, item] },
       });
     if (path === "/billing/me") return Promise.resolve({ data: { ...me, enabled: mocks.enabled } });
     if (path === "/billing/referral") return Promise.resolve({ data: { code: "ABC123", credit_cents: 1000 } });
@@ -89,8 +104,15 @@ describe("billing gate", () => {
   it("shows coming soon and no buy buttons while billing is off", async () => {
     mocks.enabled = false;
     render(<BillingPanel />);
-    expect(await screen.findByText(/Paid features are coming soon/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Buy" })).toBeNull();
+    expect(await screen.findByText(/Paid plans are coming soon/)).toBeInTheDocument();
+    const cards = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(cards[0]).toMatch(/Current planFree€0/);
+    expect(cards[1]).toMatch(/^Pro€9/);
+    expect(cards[2]).toMatch(/^Pro Max€29/);
+    const soon = screen.getAllByRole("button", { name: "Coming soon" });
+    expect(soon).toHaveLength(2);
+    soon.forEach((b) => expect(b).toBeDisabled());
+    expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
@@ -124,32 +146,32 @@ describe("billing gate", () => {
     mocks.post.mockResolvedValue({ data: { url: "https://checkout.example/p" } });
     const assign = vi.fn();
     Object.defineProperty(window, "location", { value: { ...window.location, assign, hash: "" }, writable: true });
-    setPendingCheckout("premium_monthly");
+    setPendingCheckout("pro_max_monthly");
     render(
       <StrictMode>
         <BillingPanel />
       </StrictMode>,
     );
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "premium_monthly", subject_id: undefined }),
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "pro_max_monthly", subject_id: undefined }),
     );
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.example/p"));
     expect(mocks.post.mock.calls.filter(([path]) => path === "/billing/checkout")).toHaveLength(1);
     expect(sessionStorage.getItem("rap-pending-checkout")).toBeNull();
   });
 
-  it.each(["premium_monthly", "unknown_plan"])("does not resume %s while billing is off", async (plan) => {
+  it.each(["pro_monthly", "unknown_plan"])("does not resume %s while billing is off", async (plan) => {
     mocks.enabled = false;
     setPendingCheckout(plan);
     render(<BillingPanel />);
-    await screen.findByText(/Paid features are coming soon/);
+    await screen.findByText(/Paid plans are coming soon/);
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
   it("shows a checkout failure without granting a paid entitlement", async () => {
     mocks.enabled = true;
     mocks.post.mockRejectedValue(new Error("offline"));
-    setPendingCheckout("premium_monthly");
+    setPendingCheckout("pro_max_monthly");
     render(<BillingPanel />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was charged");
     expect(sessionStorage.getItem("rap-pending-checkout")).toBeNull();
@@ -163,15 +185,43 @@ describe("billing gate", () => {
     render(<BillingPanel />);
     expect(await screen.findByText(/ends/)).toBeInTheDocument();
     expect(screen.getByText("€9 / month")).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { current: true })).toHaveTextContent(/Current plan.*Pro€9/);
+    expect(screen.queryByRole("button", { name: "Choose Pro" })).toBeNull();
     expect(screen.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", "https://pay.example/pdf");
     expect(screen.getByText("ABC123")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Buy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose Pro Max" }));
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "premium_monthly", subject_id: undefined }),
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "pro_max_monthly", subject_id: undefined }),
     );
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.example/s"));
     fireEvent.click(screen.getByRole("button", { name: "Manage billing and cancel" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/billing/portal"));
+  });
+});
+
+describe("upgrade links", () => {
+  it("read coming soon while billing is off and link to the plan when it is on", async () => {
+    resetBillingOn();
+    mocks.enabled = false;
+    const off = render(<UpgradeLink text="Upgrade to Pro" plan="pro_monthly" />);
+    expect(await off.findByTestId("upgrade-soon")).toHaveTextContent("Upgrade to Pro (coming soon)");
+    expect(off.queryByRole("link")).toBeNull();
+    off.unmount();
+    resetBillingOn();
+    mocks.enabled = true;
+    render(<UpgradeLink text="Upgrade to Pro" plan="pro_monthly" />);
+    expect(await screen.findByRole("link", { name: "Upgrade to Pro" })).toHaveAttribute(
+      "href",
+      "/#billing?plan=pro_monthly",
+    );
+    resetBillingOn();
+  });
+
+  it("to the pricing page never ask the catalogue", () => {
+    resetBillingOn();
+    render(<UpgradeLink />);
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/pricing");
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });
 
