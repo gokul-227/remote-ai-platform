@@ -756,10 +756,17 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
           <div className="rap-panel p-10 text-center text-slate-500">
             {statusOf(gq.error) === 403 ? (
               <PrivateGroupAccess key={selected} groupId={selected} onApproved={gq.reload} />
-            ) : gq.error ? (
+            ) : statusOf(gq.error) === 404 ? (
               "This group isn’t available."
+            ) : gq.error ? (
+              <div role="alert">
+                <p>We couldn’t load this group.</p>
+                <button className="mt-2 text-sm font-semibold text-link" onClick={gq.reload}>
+                  Try again
+                </button>
+              </div>
             ) : (
-              "Loading group…"
+              <span role="status">Loading group…</span>
             )}
             <div className="mt-4">
               <button className="text-link text-sm" onClick={() => setSelected(null)}>

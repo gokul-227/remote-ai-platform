@@ -869,7 +869,17 @@ export function Engineers() {
                 </div>
               </Card>
             ))}
-            {!q1.loading && list.length === 0 && (
+            {!q1.loading && !!q1.error && !q1.data && (
+              <Card c="rounded-xl" p="p-10">
+                <div role="alert" className="text-center text-slate-500">
+                  <p>We couldn’t load professionals.</p>
+                  <Btn v="outline" sm c="mt-3" onClick={q1.reload}>
+                    Try again
+                  </Btn>
+                </div>
+              </Card>
+            )}
+            {!q1.loading && !q1.error && list.length === 0 && (
               <Card c="rounded-xl" p="p-10">
                 <p className="text-center text-slate-500">
                   No professionals match these filters. Try a broader search.

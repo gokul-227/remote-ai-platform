@@ -19057,6 +19057,12 @@ components:
         unread:
           type: integer
           title: Unread
+        last_activity_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Activity At
       type: object
       required:
       - id
