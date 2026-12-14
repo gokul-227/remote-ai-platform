@@ -328,5 +328,6 @@ describe("#overview", () => {
     });
     render(<Overview />);
     expect(await screen.findByText("Open support tickets")).toBeTruthy();
+    expect(await screen.findByText("Container status is unavailable.")).toBeTruthy();
   });
 });
