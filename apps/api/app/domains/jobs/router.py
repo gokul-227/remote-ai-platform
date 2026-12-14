@@ -15,7 +15,7 @@ from app.core.database import get_db
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
-from app.domains.billing.hiring import require_hiring
+from app.domains.billing.hiring import require_hiring, require_job_slot
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.companies.team_log import JOB_CLOSED, JOB_POSTED, record_team_activity
@@ -549,6 +549,8 @@ async def update_job(
         closing_only = data.model_dump(exclude_unset=True) == {"is_active": False}
         if not closing_only:
             await require_hiring(service.repo.db, current_user, company)
+            if data.is_active and not existing.is_active:
+                await require_job_slot(service.repo.db, current_user, company)
     was_active = existing.is_active
     try:
         updated = await service.update_job(job_id, data)
@@ -578,6 +580,7 @@ async def create_job(
                 detail="Cannot post a job on behalf of another company",
             )
         await require_hiring(service.repo.db, current_user, company)
+        await require_job_slot(service.repo.db, current_user, company)
         data = data.model_copy(
             update={
                 "company_id": company.id,

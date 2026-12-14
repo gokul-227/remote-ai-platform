@@ -1,9 +1,9 @@
-"""Paid hiring (D-24…D-26): employer-side hiring needs a Hire or Hire Pro plan.
+"""Paid hiring (D-24…D-26, plans per D-37): employer-side hiring needs Pro Max or Ultra.
 
 Like LinkedIn, finding work, applying, freelancing, browsing people and the network stay free.
 Posting and managing jobs, seeing applicants, inviting candidates, matching candidates to a job and
 sending contract or task offers need the organisation's Hire plan (`applicant_pipeline`); searching
-all candidates needs Hire Pro (`candidate_search`). Contracts already signed are never blocked.
+all candidates needs Ultra (`candidate_search`). Pro Max allows 3 active job posts, Ultra 25 (`active_jobs_limit`). Contracts already signed are never blocked.
 
 The paywall is on only while billing is on (D-25): `BILLING_ENABLED` and `HIRING_PAYWALL_ENABLED`.
 Off, every function here allows everything, so hiring works exactly as before.
@@ -24,15 +24,20 @@ from app.core.exceptions import PaymentRequired
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants
 
-HIRE = "applicant_pipeline"  # Hire and Hire Pro
-HIRE_PRO = "candidate_search"  # Hire Pro only
+HIRE = "applicant_pipeline"  # Pro Max and Ultra (and the retired Hire and Hire Pro)
+HIRE_PRO = "candidate_search"  # Ultra (and the retired Hire Pro)
+JOB_LIMIT = "active_jobs_limit"  # Pro Max 3, Ultra 25
 UPGRADE_PATH = "/pricing?feature=hiring"
 
 PLAN_REQUIRED = (
-    "Hiring on Remote AI Platform needs a Hire plan for your organisation: posting jobs, "
+    "Hiring on Remote AI Platform needs Pro Max or Ultra for your organisation: posting jobs, "
     "reviewing applicants and sending offers. Choose a plan on the Pricing page."
 )
-PRO_REQUIRED = "Searching all candidates is part of Hire Pro. Choose Hire Pro on the Pricing page."
+PRO_REQUIRED = "Searching all candidates is part of Ultra. Choose Ultra on the Pricing page."
+JOB_LIMIT_REACHED = (
+    "Your plan's active job limit is reached. Close a job, or choose Ultra for up to 25 active jobs "
+    "on the Pricing page."
+)
 NO_SEAT = (
     "Your organisation's plan has no free seat for you. Ask the owner to add seats or remove "
     "a member, then try again."
@@ -54,7 +59,9 @@ async def _within_seats(db: AsyncSession, company: Any, user: User) -> bool:
     members = (
         await db.scalars(
             select(OrganisationMember.user_id)
-            .where(OrganisationMember.company_id == company.id, OrganisationMember.status == "active")
+            .where(
+                OrganisationMember.company_id == company.id, OrganisationMember.status == "active"
+            )
             .order_by(OrganisationMember.created_at, OrganisationMember.id)
         )
     ).all()
@@ -106,6 +113,34 @@ async def require_hiring_for(
     return company
 
 
+async def require_job_slot(db: AsyncSession, user: User, company: Any | None) -> None:
+    """Refuse (402) a new or re-opened job post beyond the plan's active job limit (D-37).
+
+    Only while the paywall is on; staff pass. A plan without a limit key (the retired Hire and
+    Hire Pro) is unlimited, as it was when it was sold."""
+    if not paywall_on() or user.role == UserRole.ADMIN or company is None:
+        return
+    limit = await grants.max_value(db, company.user_id, JOB_LIMIT)
+    if limit <= 0:
+        return
+    from sqlalchemy import func
+
+    from app.domains.jobs.models import JobPost
+
+    active = int(
+        await db.scalar(
+            select(func.count(JobPost.id)).where(
+                JobPost.company_id == company.id,
+                JobPost.source == "DIRECT",
+                JobPost.is_active.is_(True),
+            )
+        )
+        or 0
+    )
+    if active >= limit:
+        raise PaymentRequired(JOB_LIMIT_REACHED, UPGRADE_PATH, "JOB_LIMIT")
+
+
 def paid_company_ids() -> Any:
     """Subquery: organisations whose owner holds Hire now. Job listings use it while the paywall is
     on, so an unpaid organisation's posts pause (D-25, "lock everything") and return on payment."""
@@ -125,7 +160,9 @@ async def job_paused(db: AsyncSession, job: Any) -> bool:
         return False
     from app.domains.companies.models import CompanyProfile
 
-    owner_id = await db.scalar(select(CompanyProfile.user_id).where(CompanyProfile.id == job.company_id))
+    owner_id = await db.scalar(
+        select(CompanyProfile.user_id).where(CompanyProfile.id == job.company_id)
+    )
     return owner_id is None or not await grants.has_entitlement(db, owner_id, HIRE)
 
 
@@ -137,7 +174,9 @@ async def record_benefit_use(
         return
     from app.domains.companies.team_log import HIRING_BENEFIT_USED, record_team_activity
 
-    await record_team_activity(db, company.id, user, HIRING_BENEFIT_USED, f"{benefit}: {subject or ''}".rstrip(": "))
+    await record_team_activity(
+        db, company.id, user, HIRING_BENEFIT_USED, f"{benefit}: {subject or ''}".rstrip(": ")
+    )
 
 
 async def paid_owner_ids(db: AsyncSession, owner_ids: set[uuid.UUID]) -> set[uuid.UUID]:
@@ -148,7 +187,10 @@ async def paid_owner_ids(db: AsyncSession, owner_ids: set[uuid.UUID]) -> set[uui
 
     rows = await db.scalars(
         select(Entitlement.user_id).where(
-            Entitlement.user_id.in_(owner_ids), Entitlement.key == HIRE, Entitlement.quantity > 0, grants.in_force()
+            Entitlement.user_id.in_(owner_ids),
+            Entitlement.key == HIRE,
+            Entitlement.quantity > 0,
+            grants.in_force(),
         )
     )
     return set(rows.all())

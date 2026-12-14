@@ -1,4 +1,4 @@
-"""The Phase 1 product catalogue, as data.
+"""The product catalogue, as data (four plans since D-37).
 
 This list seeds the `plans` table once (migration 078_billing_catalog) and is
 what `scripts/stripe_sync_catalog.py` creates in Stripe. After seeding, the
@@ -38,10 +38,9 @@ class CatalogItem(TypedDict):
 CURRENCY = "eur"
 
 
-# ── The five plans (owner decision D-20, 2026-12-12) ─────────────────────────
-# Free, Plus, Freelancer, Hire and Hire Pro; yearly costs 10x monthly; nothing else
-# is sold. Every earlier item stays defined (and in `plans`) so what members already
-# bought keeps working, but is retired: not shown, not purchasable.
+# ── The D-20 plans (2026-12-12), retired by D-37 ──────────────────────────────
+# Plus, Freelancer, Hire and Hire Pro (monthly and yearly). Kept so subscriptions already sold
+# keep their benefits; not shown, not purchasable.
 
 PLUS_GRANTS: dict[str, Any] = {
     "ai_allowance_multiplier": 5,
@@ -87,7 +86,99 @@ HIRE_PRO_DESCRIPTION = (
     "social and newsletter boost of a job a month."
 )
 
+# ── The four plans (owner decision D-37, 2026-12-14) ─────────────────────────
+# Free, Pro, Pro Max and Ultra; monthly only, no trials, no add-on packs. Paid hiring starts at
+# Pro Max. The D-20 plans above stay defined (and in `plans`) so subscriptions already sold keep
+# working, but are retired with every other earlier item.
+
+GB = 1024  # storage_quota_mb is in MB
+PRO_GRANTS: dict[str, Any] = {
+    # 12 AI calls a week, about 50 a month (AI_FREE_CALLS_PER_WEEK is 1).
+    "ai_allowance_multiplier": 12,
+    "unlimited_applications": True,
+    "profile_insights": True,
+    "premium_badge": True,
+    "priority_applicant": True,
+    "promoted_profile": True,
+    "proposals_monthly": 80,
+    "storage_quota_mb": 10 * GB,
+}
+PRO_MAX_GRANTS: dict[str, Any] = {
+    **PRO_GRANTS,
+    "applicant_pipeline": True,
+    "employer_branding": True,
+    "active_jobs_limit": 3,
+    "team_seats": 2,
+    "messaging_credits_monthly": 10,
+}
+ULTRA_GRANTS: dict[str, Any] = {
+    **PRO_MAX_GRANTS,
+    "active_jobs_limit": 25,
+    "featured_eligible_posts": True,
+    "urgent_eligible_posts": True,
+    "candidate_search": True,
+    "team_seats": 5,
+    "messaging_credits_monthly": 50,
+    "social_boosts_monthly": 1,
+    "priority_support": True,
+    "storage_quota_mb": 50 * GB,
+}
+PRO_DESCRIPTION = (
+    "Unlimited job applications, 80 proposals a month and a promoted freelancer profile, "
+    "12 AI calls a week, profile insights, a Pro badge, a priority applicant flag employers can "
+    "see and 10 GB of files."
+)
+PRO_MAX_DESCRIPTION = (
+    "Everything in Pro, plus hiring: up to 3 active jobs and freelance projects, an applicant "
+    "pipeline with AI match scores, a branded company page, 10 messages a month to people you are "
+    "not connected with and 2 team seats."
+)
+ULTRA_DESCRIPTION = (
+    "Everything in Pro Max, plus up to 25 active jobs, Featured and Urgent badges, talent search, "
+    "50 messages a month, 5 team seats, one social and newsletter boost of a job a month, priority "
+    "support and 50 GB of files."
+)
+
 _ITEMS: tuple[CatalogItem, ...] = (
+    {
+        "slug": "pro_monthly",
+        "name": "Pro",
+        "description": PRO_DESCRIPTION,
+        "audience": "member",
+        "mode": "subscription",
+        "price_cents": 900,
+        "billing_interval": "month",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 1,
+        "grants": PRO_GRANTS,
+    },
+    {
+        "slug": "pro_max_monthly",
+        "name": "Pro Max",
+        "description": PRO_MAX_DESCRIPTION,
+        "audience": "employer",
+        "mode": "subscription",
+        "price_cents": 2900,
+        "billing_interval": "month",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 2,
+        "grants": PRO_MAX_GRANTS,
+    },
+    {
+        "slug": "ultra_monthly",
+        "name": "Ultra",
+        "description": ULTRA_DESCRIPTION,
+        "audience": "employer",
+        "mode": "subscription",
+        "price_cents": 9900,
+        "billing_interval": "month",
+        "duration_days": None,
+        "target": None,
+        "sort_order": 3,
+        "grants": ULTRA_GRANTS,
+    },
     {
         "slug": "featured_job",
         "name": "Featured job",
@@ -524,7 +615,9 @@ _ITEMS: tuple[CatalogItem, ...] = (
     },
 )
 
-PLAN_SLUGS = frozenset(
+PLAN_SLUGS = frozenset({"pro_monthly", "pro_max_monthly", "ultra_monthly"})
+# The D-20 plans, retired by D-37 (still served for earlier subscriptions, never sold).
+D20_PLAN_SLUGS = frozenset(
     {
         "plus_monthly",
         "plus_yearly",
@@ -536,7 +629,7 @@ PLAN_SLUGS = frozenset(
         "hire_pro_yearly",
     }
 )
-# Everything else is retired (D-20): kept so earlier purchases keep working, never sold.
+# Everything else is retired (D-20, D-37): kept so earlier purchases keep working, never sold.
 CATALOG: tuple[CatalogItem, ...] = tuple(
     item if item["slug"] in PLAN_SLUGS else cast(CatalogItem, {**item, "enabled": False})
     for item in _ITEMS

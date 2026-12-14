@@ -62,7 +62,7 @@ class LimitsOut(BaseModel):
 
 
 def free_limits(plans: list[Plan]) -> LimitsOut:
-    premium = next((p for p in plans if p.slug in ("plus_monthly", "premium_monthly")), None)
+    premium = next((p for p in plans if p.slug in ("pro_monthly", "plus_monthly", "premium_monthly")), None)
     multiplier = int(premium.entitlements.get("ai_allowance_multiplier", 1)) if premium else 1
     base = settings.AI_FREE_CALLS_PER_WEEK
     return LimitsOut(

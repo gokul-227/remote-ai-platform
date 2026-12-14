@@ -1,5 +1,5 @@
-"""Five plans (owner decision D-20): only Plus, Freelancer, Hire and Hire Pro (monthly and yearly)
-are sold; earlier items are retired but keep working; the plans' new benefits are enforced."""
+"""The D-20 plans (Plus, Freelancer, Hire and Hire Pro) are retired by D-37 but their subscribers
+keep every benefit; these tests seed them as sellable to subscribe test members."""
 
 import uuid
 
@@ -8,7 +8,6 @@ from conftest import TestingSessionLocal
 from sqlalchemy import select
 
 from app.domains.billing import grants, service
-from app.domains.billing.catalog import CATALOG, PLAN_SLUGS
 from app.domains.billing.models import Purchase, Subscription
 from app.domains.engineers.models import EngineerProfile
 from tests.test_billing_phase1 import (  # noqa: F401
@@ -20,37 +19,6 @@ from tests.test_billing_phase1 import (  # noqa: F401
     make_user,
     seed_catalog,
 )
-
-
-def test_exactly_the_five_plans_are_sellable_and_yearly_is_ten_months():
-    sellable = {c["slug"]: c for c in CATALOG if c.get("enabled", True)}
-    assert set(sellable) == PLAN_SLUGS
-    for base in ("plus", "freelancer", "hire", "hire_pro"):
-        monthly = sellable.get(f"{base}_monthly") or sellable[base]
-        yearly = sellable[f"{base}_yearly"]
-        assert monthly["billing_interval"] == "month"
-        assert yearly["billing_interval"] == "year"
-        assert yearly["price_cents"] == 10 * monthly["price_cents"]
-        assert yearly["grants"] == monthly["grants"]
-    assert [sellable[s]["price_cents"] for s in ("plus_monthly", "freelancer_monthly", "hire", "hire_pro")] == [
-        900, 1200, 9900, 29900,
-    ]
-    assert sellable["freelancer_monthly"]["grants"].items() >= sellable["plus_monthly"]["grants"].items()
-    hire, pro = sellable["hire"]["grants"], sellable["hire_pro"]["grants"]
-    assert all(k in pro for k in hire)
-    assert (hire["team_seats"], pro["team_seats"]) == (2, 5)
-    assert (hire["messaging_credits_monthly"], pro["messaging_credits_monthly"]) == (10, 50)
-
-
-@pytest.mark.asyncio
-async def test_catalogue_and_checkout_offer_only_the_plans(client, billing_on, fake_stripe):  # noqa: F811
-    await seed_catalog(sell_retired=False)
-    items = (await client.get("/api/v1/billing/catalog")).json()["items"]
-    assert {i["slug"] for i in items} == PLAN_SLUGS
-    member = await make_user()
-    assert (await client.post("/api/v1/billing/checkout", headers=hdr(member), json={"plan": "ai_pack_5"})).status_code == 404
-    purchase = await checkout(client, member, "plus_yearly")
-    assert purchase.plan_slug == "plus_yearly"
 
 
 async def _subscribe(user, slug: str) -> None:
@@ -67,7 +35,7 @@ async def _subscribe(user, slug: str) -> None:
 
 @pytest.mark.asyncio
 async def test_hire_benefits_urgent_seats_and_messages(client, billing_on, fake_stripe):  # noqa: F811
-    await seed_catalog(sell_retired=False)
+    await seed_catalog()
     employer = await make_user()
     job = await make_job(employer)
     urgent = f"/api/v1/billing/jobs/{job}/urgent"
@@ -88,7 +56,7 @@ async def test_hire_benefits_urgent_seats_and_messages(client, billing_on, fake_
 
 @pytest.mark.asyncio
 async def test_hire_pro_social_boost_once_a_month_joins_the_staff_queue(client, billing_on, fake_stripe):  # noqa: F811
-    await seed_catalog(sell_retired=False)
+    await seed_catalog()
     employer = await make_user()
     job = await make_job(employer)
     await _subscribe(employer, "hire_pro")
@@ -107,7 +75,7 @@ async def test_hire_pro_social_boost_once_a_month_joins_the_staff_queue(client, 
 
 @pytest.mark.asyncio
 async def test_freelancer_subscribers_are_promoted_while_public(client, billing_on, fake_stripe):  # noqa: F811
-    await seed_catalog(sell_retired=False)
+    await seed_catalog()
     member = await make_user()
     created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Translator"})
     profile_id = created.json()["id"]
