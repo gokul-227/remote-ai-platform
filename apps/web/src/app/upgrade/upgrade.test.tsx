@@ -24,14 +24,14 @@ const item = (slug: string, name: string, price_cents: number, billing_interval:
     slug,
     name,
     description: "x",
-    audience: slug === "hire" ? "employer" : "member",
+    audience: slug === "pro_monthly" ? "member" : "employer",
     mode: "subscription",
     price_cents,
     currency: "eur",
     billing_interval,
     duration_days: null,
     target: null,
-    trial_days: slug === "plus_monthly" ? 7 : null,
+    trial_days: null,
     is_active: true,
     entitlements: {},
   }) as CatalogItem;
@@ -40,18 +40,16 @@ const catalog: Catalog = {
   currency: "eur",
   prices_include_vat: true,
   items: [
-    item("plus_monthly", "Plus", 900, "month"),
-    item("plus_yearly", "Plus (yearly)", 9000, "year"),
-    item("freelancer_monthly", "Freelancer", 1200, "month"),
-    item("hire", "Hire", 9900, "month"),
-    item("hire_pro", "Hire Pro", 29900, "month"),
-    item("hire_pro_yearly", "Hire Pro (yearly)", 299000, "year"),
+    item("pro_monthly", "Pro", 900, "month"),
+    item("pro_max_monthly", "Pro Max", 2900, "month"),
+    item("ultra_monthly", "Ultra", 9900, "month"),
   ],
   limits: {
     free_applications_weekly: 12,
     free_ai_calls_weekly: 2,
     premium_ai_calls_weekly: 10,
     free_proposals_monthly: 7,
+    free_storage_mb: 2048,
   },
 };
 
@@ -66,16 +64,17 @@ beforeEach(() => {
 });
 
 describe("compare plans", () => {
-  it("prices all four paid plans from the catalogue and allowances from the API", () => {
+  it("prices the three paid plans from the catalogue and allowances from the API", () => {
     render(<UpgradeView catalog={catalog} />);
-    expect(screen.getByTestId("col-plus")).toHaveTextContent("€9 / month");
-    expect(screen.getByTestId("col-plus")).toHaveTextContent("€90 / year");
-    expect(screen.getByTestId("col-plus")).toHaveTextContent("7-day free trial");
-    expect(screen.getByTestId("col-freelancer")).toHaveTextContent("€12 / month");
-    expect(screen.getByTestId("col-hire")).toHaveTextContent("€99 / month");
-    expect(screen.getByTestId("col-hire_pro")).toHaveTextContent("€2,990 / year");
-    expect(screen.getByRole("row", { name: /Proposals/ })).toHaveTextContent("87 a month");
-    expect(screen.getByRole("row", { name: /Extra team seats/ })).toHaveTextContent(/2.*5/);
+    expect(screen.getByTestId("col-pro")).toHaveTextContent("€9 / month");
+    expect(screen.getByTestId("col-pro_max")).toHaveTextContent("€29 / month");
+    expect(screen.getByTestId("col-ultra")).toHaveTextContent("€99 / month");
+    expect(screen.queryByText(/year|trial/i)).toBeNull();
+    expect(screen.getByRole("row", { name: /Proposals/ })).toHaveTextContent("7 a month");
+    expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/2.*5/);
+    expect(screen.getByRole("row", { name: /Post jobs/ })).toHaveTextContent(/Up to 3 active.*Up to 25 active/);
+    expect(screen.getByRole("row", { name: /Files in Workspace/ })).toHaveTextContent(/2 GB.*10 GB.*10 GB.*50 GB/);
+    expect(screen.getByRole("row", { name: /Talent search/ })).toHaveTextContent(/No.*No.*No.*Yes/);
     const apps = screen.getByRole("row", { name: /Job applications/ });
     expect(apps).toHaveTextContent("12 a week");
     expect(screen.getByRole("row", { name: /AI calls/ })).toHaveTextContent("2 a week");
@@ -90,11 +89,11 @@ describe("compare plans", () => {
   it("starts Stripe checkout straight away for a signed-in member", async () => {
     mocks.user = { id: "m" };
     render(<UpgradeView catalog={catalog} />);
-    fireEvent.click(screen.getByTestId("choose-plus_monthly"));
-    await waitFor(() => expect(mocks.checkout).toHaveBeenCalledWith("plus_monthly"));
+    fireEvent.click(screen.getByTestId("choose-pro_monthly"));
+    await waitFor(() => expect(mocks.checkout).toHaveBeenCalledWith("pro_monthly"));
     expect(mocks.post).toHaveBeenCalledWith("/analytics/events", {
       event_name: "upgrade_clicked",
-      properties: { source: "upgrade_page", plan: "plus_monthly" },
+      properties: { source: "upgrade_page", plan: "pro_monthly" },
     });
     expect(mocks.post).toHaveBeenCalledWith(
       "/analytics/events",
@@ -107,8 +106,8 @@ describe("compare plans", () => {
     const assign = vi.fn();
     Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
     render(<UpgradeView catalog={catalog} />);
-    fireEvent.click(screen.getByTestId("choose-hire"));
-    expect(mocks.pending).toHaveBeenCalledWith("hire");
+    fireEvent.click(screen.getByTestId("choose-pro_max_monthly"));
+    expect(mocks.pending).toHaveBeenCalledWith("pro_max_monthly");
     expect(mocks.remember).toHaveBeenCalledWith("billing");
     expect(assign).toHaveBeenCalledWith("/#register");
     expect(mocks.checkout).not.toHaveBeenCalled();
@@ -118,7 +117,7 @@ describe("compare plans", () => {
     mocks.user = { id: "m" };
     mocks.checkout.mockRejectedValueOnce(new Error("offline"));
     render(<UpgradeView catalog={catalog} />);
-    const button = screen.getByTestId("choose-plus_monthly");
+    const button = screen.getByTestId("choose-pro_monthly");
     fireEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was charged");
     expect(button).toBeEnabled();
@@ -128,7 +127,7 @@ describe("compare plans", () => {
 
   it("offers nothing to buy while billing is off", () => {
     render(<UpgradeView catalog={{ ...catalog, enabled: false }} />);
-    expect(screen.queryByTestId("choose-plus_monthly")).toBeNull();
+    expect(screen.queryByTestId("choose-pro_monthly")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Nothing can be bought");
   });
 });
