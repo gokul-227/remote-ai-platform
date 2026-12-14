@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { safeHref, useApi } from "./live";
+import { Ic } from "./icons";
 
 export type Attachment = { id: string; name: string; size: number; mime: string | null };
 type FileRow = Attachment & { kind: string; current_version: number };
@@ -19,12 +20,22 @@ export function AttachmentPicker({
   const [parents, setParents] = useState<(string | null)[]>([]);
   const files = useApi<FileRow[]>(open ? "/files" : null, { parent_id: folder || undefined, limit: 200 });
   return (
-    <div className="my-2 text-sm">
-      <button type="button" disabled={disabled} onClick={() => setOpen(!open)}>
+    <div className="rap-attach-pick my-2 text-sm">
+      <button
+        type="button"
+        className="rap-attach-toggle"
+        disabled={disabled}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Ic n="file" s={16} />
         Attach from Files ({selected.length}/10)
       </button>
       {open && (
-        <div className="grid max-h-60 gap-2 overflow-auto rounded border p-3" aria-label="Choose attachments">
+        <div
+          className="rap-attach-panel grid max-h-60 gap-2 overflow-auto rounded border p-3"
+          aria-label="Choose attachments"
+        >
           <p>Recipients need access in Files. Manage sharing there before sending.</p>
           {parents.length > 0 && (
             <button

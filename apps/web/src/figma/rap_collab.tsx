@@ -1,4 +1,5 @@
 import { UpgradeLink } from "./rap_billing";
+import { navTone } from "./tone";
 import { MeetingAdmission } from "./MeetingAdmission";
 import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
@@ -241,11 +242,11 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                           </p>
                           <ul className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
                             {m.participants.map((p) => (
-                              <li key={p.user_id}>
+                              <li key={p.user_id} className="rap-meeting-person">
                                 {displayName(p)} ({human(p.response)})
                                 {mine && ["UPCOMING", "JOINABLE"].includes(m.phase) && (
                                   <button
-                                    className="ml-1 text-xs text-red-600 underline"
+                                    className="rap-meeting-remove"
                                     aria-label={`Remove ${p.full_name || "member"} from ${m.title}`}
                                     onClick={() =>
                                       act(
@@ -1599,7 +1600,7 @@ export function Channels() {
                   c.muted && "rap-chan-muted",
                 )}
               >
-                <span className="rap-chan-hash" aria-hidden="true">
+                <span className="rap-chan-hash" data-tone={navTone(c.name)} aria-hidden="true">
                   #
                 </span>
                 <span className="min-w-0 flex-1 truncate">
