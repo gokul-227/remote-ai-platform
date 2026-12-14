@@ -1526,6 +1526,15 @@ interface ChannelRow {
   muted: boolean;
   notify_level: "ALL" | "MENTIONS" | "NOTHING";
   unread: number;
+  last_activity_at?: string | null;
+}
+
+/** The channel to open by default: the most recently active one (newest message or creation). */
+export function latestChannel<T extends { id: string; last_activity_at?: string | null }>(rows: T[]): T | null {
+  const at = (r: T) => Date.parse(r.last_activity_at ?? "") || 0;
+  let best: T | null = null;
+  for (const r of rows) if (!best || at(r) > at(best)) best = r;
+  return best;
 }
 interface ChannelMsg {
   attachments?: Attachment[];
@@ -1553,6 +1562,13 @@ export function Channels() {
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
+  // Desktop opens the most recently active channel (like Slack); phones keep the list first.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || sel || !list.data?.length) return;
+    opened.current = true;
+    if (window.matchMedia?.("(min-width: 1024px)").matches) setSel(latestChannel(list.data)?.id ?? null);
+  }, [list.data, sel]);
   if (!user)
     return (
       <Page title="Channels" sub="Sign in to use channels.">

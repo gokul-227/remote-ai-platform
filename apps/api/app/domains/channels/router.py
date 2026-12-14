@@ -156,6 +156,10 @@ async def _out(db: AsyncSession, ch: Channel, user: User) -> ChannelOut:
         muted=bool(row and row.muted),
         notify_level=row.notify_level if row else "MENTIONS",
         unread=await _unread(db, ch, row.last_read_at if row else None, user.id),
+        last_activity_at=await db.scalar(
+            select(func.max(ChannelMessage.created_at)).where(ChannelMessage.channel_id == ch.id)
+        )
+        or ch.created_at,
     )
 
 
