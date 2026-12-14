@@ -175,3 +175,30 @@ async def test_pro_gives_ten_gigabytes_and_no_hiring(client, billing_on, fake_st
     async with TestingSessionLocal() as db:
         assert not await grants.has_entitlement(db, member.id, "applicant_pipeline")
         assert await grants.has_entitlement(db, member.id, "unlimited_applications")
+
+
+@pytest.mark.asyncio
+async def test_stripe_sync_dry_run_describes_only_the_three_new_prices(billing_on, monkeypatch, capsys):  # noqa: F811
+    import stripe
+
+    from app.scripts import stripe_sync
+
+    await seed_catalog(sell_retired=False)
+    writes: list[str] = []
+
+    def no_product(pid, **_):
+        raise stripe.InvalidRequestError("No such product", "id")
+
+    monkeypatch.setattr(stripe.Product, "retrieve", no_product)
+    monkeypatch.setattr(stripe.Price, "list", lambda **_: {"data": []})
+    for cls, name in ((stripe.Product, "create"), (stripe.Product, "modify"), (stripe.Price, "create")):
+        monkeypatch.setattr(cls, name, lambda *a, _n=name, **k: writes.append(_n))
+
+    assert await stripe_sync.run(dry_run=True, webhook_url=None) == 0
+    out = capsys.readouterr().out
+    assert writes == []
+    would = sorted(line.split()[2] for line in out.splitlines() if line.endswith("month)") and "would be created" in line)
+    assert would == ["rap_pro_max_monthly", "rap_pro_monthly", "rap_ultra_monthly"]
+    assert "price for rap_pro_max_monthly would be created (2900 eur month)" in out
+    created = [line for line in out.splitlines() if "would be created" in line]
+    assert len(created) == 3
