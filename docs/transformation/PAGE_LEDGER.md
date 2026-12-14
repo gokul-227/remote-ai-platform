@@ -31,38 +31,38 @@ Section is the menu area in `rap_shell.tsx`; "not in menu" means the screen is r
 | `#home` | Home | Signed-in overview: greeting, key counts, getting-started checklist, jobs/hiring/messages/projects/files tiles | `Home` (rap_start.tsx) | `/companies/me/hiring-summary`, `/connections`, `/conversations`, `/engineers/me` +6 | loading empty error | `brand.test.tsx`, `home.test.tsx` +3 | `feature-visibility.spec.ts` | shell + colour icon tiles, photo cover on profile card |
 | `#companies` | Network | Company pages directory | `Companies` (rap_home.tsx) | `/companies/public`, `/jobs` | loading empty | — | `accessibility.spec.ts` | shell |
 | `#coprofile` | Network | Own organisation page, members and team activity log | `CoProfile` (rap_pages.tsx) | `/companies/me`, `/organisations/{id}/audit`, `/organisations/{id}/members`, `/organisations/{id}/members/{id}` +3 | loading empty error | `network_messages.test.tsx` | `feature-visibility.spec.ts`, `team-audit.spec.ts` | shell + photo company cover |
-| `#engineers` | Network | People directory: search professionals | `Engineers` (rap_home.tsx) | `/applications/jobs/{id}/invite/{id}`, `/connections`, `/engineers/search` | loading error | — | `accessibility.spec.ts` | shell |
+| `#engineers` | Network | People directory: search professionals | `Engineers` (rap_home.tsx) | `/applications/jobs/{id}/invite/{id}`, `/connections`, `/engineers/search` | loading empty error | `screen_states.test.tsx` | `accessibility.spec.ts` | shell |
 | `#events` | Network | Events: browse, create, RSVP | `Events` (rap_events.tsx) | `/events`, `/events/{id}`, `/events/{id}/rsvp`, `/groups/me/joined` | loading empty error | `events.test.tsx` | `continuation-ui.spec.ts`, `events.spec.ts` | shell |
 | `#groups` | Network | Communities: discover, join, post | `Groups` (rap_social.tsx) | `/groups`, `/groups/{id}`, `/groups/{id}/{…}`, `/groups/{id}/posts` +8 | loading empty error | — | `feature-visibility.spec.ts` | shell + photo group covers |
 | `#invitations` | Network | Pending connection invitations | `Network` (rap_jobs.tsx) `view="invitations"` | `/connections`, `/connections/{id}`, `/connections/suggestions`, `/contacts/google/authorize` +6 | loading empty error | `home.test.tsx`, `network_messages.test.tsx` | `member-journey.spec.ts` | shell |
 | `#network` | Network | Connections, invitations and suggestions | `Network` (rap_jobs.tsx) | `/connections`, `/connections/{id}`, `/connections/suggestions`, `/contacts/google/authorize` +6 | loading empty error | `home.test.tsx`, `network_messages.test.tsx` | — | shell + photo person covers |
 | `#profile` | Network | Own professional profile: cover, about, experience, skills, résumé import | `Profile` (rap_jobs.tsx) | `/analytics/me`, `/auth/me/ai-usage`, `/connections`, `/engineers` +3 | loading error | `profile_images.test.tsx`, `tabs.test.tsx` | — | shell + photo cover |
-| `#suggestions` | Network | People you may know (directory with filters) | `Engineers` (rap_home.tsx) | `/applications/jobs/{id}/invite/{id}`, `/connections`, `/engineers/search` | loading error | — | — | shell + photo person covers |
+| `#suggestions` | Network | People you may know (directory with filters) | `Engineers` (rap_home.tsx) | `/applications/jobs/{id}/invite/{id}`, `/connections`, `/engineers/search` | loading empty error | `screen_states.test.tsx` | — | shell + photo person covers |
 | `#applications` | Jobs | Job tracker: applications and their status | `Applications` (rap_home.tsx) | `/applications/{id}/respond`, `/applications/{id}/proposal`, `/applications/{id}/withdraw`, `/applications/me` +2 | loading empty error | `jobs_refine.test.tsx`, `tracker.test.tsx` | `journeys.spec.ts` | shell |
 | `#candidates` | Jobs | Applicants to own jobs: review, move status, message | `Candidates` (rap_home.tsx) | `/applications/{id}/status`, `/applications/company`, `/conversations` | loading empty error | `jobs_refine.test.tsx`, `org_setup.test.tsx` | — | shell |
-| `#codash` | Jobs | Hiring dashboard: own analytics | `CoDash` (rap_home.tsx) | `/analytics/me` | none (analytics card hides itself until data arrives; no error message) | — | `feature-visibility.spec.ts`, `figma-smoke.spec.ts` | shell |
+| `#codash` | Jobs | Hiring dashboard: own analytics | `CoDash` (rap_home.tsx) | `/analytics/me` | loading error (analytics card, with retry) | `codash_postjob_states.test.tsx` | `feature-visibility.spec.ts`, `figma-smoke.spec.ts` | shell |
 | `#cojobs` | Jobs | Manage own job postings | `CoJobs` (rap_home.tsx) | `/applications/company`, `/jobs/{id}`, `/jobs/company` | loading empty error | `jobs_refine.test.tsx` | — | shell |
-| `#dash` | Jobs | Job-search dashboard: applications, matches, profile strength | `Dashboard` (rap_home.tsx) | `/applications/me`, `/engineers/me`, `/matching/recommendations` | loading empty error | — | — | shell |
+| `#dash` | Jobs | Job-search dashboard: applications, matches, profile strength | `Dashboard` (rap_home.tsx) | `/applications/me`, `/engineers/me`, `/matching/recommendations` | loading empty error | `screen_states.test.tsx` | — | shell |
 | `#jobs` | Jobs | Job search: filters, list and detail split view, Easy Apply, save | `Jobs` (rap_jobs.tsx) | `/applications/jobs/{id}`, `/applications/me`, `/applications/me/allowance`, `/billing/placements/jobs` +9 | loading empty error | `brand.test.tsx`, `home.test.tsx` +6 | `accessibility.spec.ts`, `figma-smoke.spec.ts`, `job-filters.spec.ts` +6 | shell + photo job-detail cover |
 | `#onboarding` | Jobs | Build a professional profile (résumé parsing on the worker) | `Onboarding` (rap_home.tsx) | `/engineers/me`, `/engineers/me/resume` | empty error | — | `journeys.spec.ts` | shell |
 | `#ride` | Jobs | Talent matching: ranked candidates for one of your jobs | `TalentMatching` (rap_talent.tsx) | `/conversations`, `/jobs/company`, `/matching/candidates/{id}` | loading empty error | `jobs_refine.test.tsx` | — | shell |
 | `#saved` | Jobs | Saved jobs | `Saved` (rap_home.tsx) | `/applications/{id}/respond`, `/applications/{id}/proposal`, `/applications/{id}/withdraw`, `/applications/me` +2 | loading empty error | `jobs_refine.test.tsx`, `notice.test.tsx` +2 | — | shell |
 | `#contracts` | Work | Contracts and milestones | `Contracts` (rap_work.tsx) | `/contracts`, `/contracts/{id}/milestones/{id}/status`, `/contracts/{id}/terminate`, `/contracts/me` +1 | loading empty error | `work_workspace_refine.test.tsx` | `contract-review.spec.ts` | shell |
-| `#earnings` | Work | Payment records (members pay each other directly) | `Earnings` (rap_work.tsx) | `/payments/transactions`, `/payments/wallet` | loading empty error | — | — | shell |
+| `#earnings` | Work | Payment records (members pay each other directly) | `Earnings` (rap_work.tsx) | `/payments/transactions`, `/payments/wallet` | loading empty error | `screen_states.test.tsx` | — | shell |
 | `#reviews` | Work | Task marketplace: reviews | `TaskMarketplace` (rap_work.tsx) `initial="reviews"` | `/projects/{id}/reviews`, `/projects/my-offers`, `/projects/my-tasks`, `/projects/reputation/{id}` +4 | loading empty error | `work_workspace_refine.test.tsx` | — | shell |
 | `#submissions` | Work | Task marketplace: my submissions | `TaskMarketplace` (rap_work.tsx) `initial="submissions"` | `/projects/{id}/reviews`, `/projects/my-offers`, `/projects/my-tasks`, `/projects/reputation/{id}` +4 | loading empty error | `work_workspace_refine.test.tsx` | — | shell |
 | `#taskmarket` | Work | Task marketplace: offers, tasks, reputation | `TaskMarketplace` (rap_work.tsx) | `/projects/{id}/reviews`, `/projects/my-offers`, `/projects/my-tasks`, `/projects/reputation/{id}` +4 | loading empty error | `work_workspace_refine.test.tsx` | — | shell |
-| `#worklog` | Work | Work ledger: logged time per task | `WorkLedger` (rap_enterprise.tsx) | `/projects/my-tasks`, `/projects/tasks/{id}/ledger` | loading empty error | — | — | shell |
+| `#worklog` | Work | Work ledger: logged time per task | `WorkLedger` (rap_enterprise.tsx) | `/projects/my-tasks`, `/projects/tasks/{id}/ledger` | loading empty error | `screen_states.test.tsx` | — | shell |
 | `#calls` | Messages | Calls (meetings view) | `Meetings` (rap_collab.tsx) `calls` | `/files`, `/files/upload`, `/meetings`, `/meetings/{id}/cancel` +11 | loading empty error | `rap_start.test.tsx` | — | shell |
-| `#channels` | Messages | Team channels with threads and canvas | `Channels` (rap_collab.tsx) | `/channels`, `/channels/{id}/canvas`, `/channels/{id}/messages`, `/channels/{id}/messages/{id}` +12 | loading empty error | — | `channel-history.spec.ts`, `feature-visibility.spec.ts` | shell |
+| `#channels` | Messages | Team channels with threads and canvas | `Channels` (rap_collab.tsx) | `/channels`, `/channels/{id}/canvas`, `/channels/{id}/messages`, `/channels/{id}/messages/{id}` +12 | loading empty error | `channels_open.test.tsx` | `channel-history.spec.ts`, `feature-visibility.spec.ts` | shell |
 | `#meetings` | Messages | Meetings: schedule, join, cancel | `Meetings` (rap_collab.tsx) | `/files`, `/files/upload`, `/meetings`, `/meetings/{id}/cancel` +11 | loading empty error | `rap_start.test.tsx` | `platform.spec.ts` | shell |
 | `#messenger` | Messages | Direct messages (chats) | `Messenger` (rap_social.tsx) | `/billing/messages/quote`, `/conversations`, `/conversations/{id}/messages`, `/files` | loading empty error | `network_messages.test.tsx` | `journeys.spec.ts`, `member-journey.spec.ts`, `platform.spec.ts` | shell |
 | `#backlog` | Workspace | Backlog and sprints | `Projects` (rap_projects.tsx) `initial="backlog"` | `/channels`, `/documents`, `/projects`, `/projects/{id}` +15 | loading empty error | `rap_start.test.tsx`, `work_refinement.test.tsx` | `workspace-navigation.spec.ts` | shell |
 | `#docs` | Workspace | Documents editor and list | `Office` (rap_office.tsx) `initial="DOC"` | `/documents`, `/documents/{id}` | loading empty error | `files-tags.test.tsx`, `office.test.tsx` | `document-sharing.spec.ts`, `platform.spec.ts`, `workspace-navigation.spec.ts` | shell |
 | `#files` | Workspace | Files: folders, upload, share, tags, views | `Files` (rap_files.tsx) | `/documents`, `/files`, `/files/{id}`, `/files/{id}/download` +17 | loading empty error | `files-tags.test.tsx`, `home.test.tsx` +2 | `files.spec.ts` | shell + colour file-type tiles, title fix |
 | `#projects` | Workspace | Project boards (Kanban) | `Projects` (rap_projects.tsx) `initial="board"` | `/channels`, `/documents`, `/projects`, `/projects/{id}` +15 | loading empty error | `rap_start.test.tsx`, `work_refinement.test.tsx` | `feature-visibility.spec.ts`, `workspace-navigation.spec.ts` | shell |
-| `#quality` | Workspace | AI code review | `Quality` (rap_pages.tsx) | `/quality/review-code` | empty | — | — | shell |
-| `#repos` | Workspace | Connect GitHub repositories | `GithubConnect` (rap_collab.tsx) | `/github/connect`, `/github/connection`, `/github/status` | error | — | — | shell |
+| `#quality` | Workspace | AI code review | `Quality` (rap_pages.tsx) | `/quality/review-code` | empty | `screen_states.test.tsx` | — | shell |
+| `#repos` | Workspace | Connect GitHub repositories | `GithubConnect` (rap_collab.tsx) | `/github/connect`, `/github/connection`, `/github/status` | loading error | `screen_states.test.tsx` | — | shell |
 | `#sheets` | Workspace | Spreadsheets editor and list | `Office` (rap_office.tsx) `initial="SHEET"` | `/documents`, `/documents/{id}` | loading empty error | `files-tags.test.tsx`, `office.test.tsx` | `platform.spec.ts` | shell |
 | `#slides` | Workspace | Presentations editor and list | `Office` (rap_office.tsx) `initial="SLIDES"` | `/documents`, `/documents/{id}` | loading empty error | `files-tags.test.tsx`, `office.test.tsx` | — | shell |
 | `#timeline` | Workspace | Timeline / milestones | `Projects` (rap_projects.tsx) `initial="timeline"` | `/channels`, `/documents`, `/projects`, `/projects/{id}` +15 | loading empty error | `rap_start.test.tsx`, `work_refinement.test.tsx` | `platform.spec.ts`, `workspace-navigation.spec.ts` | shell |
@@ -74,23 +74,23 @@ Section is the menu area in `rap_shell.tsx`; "not in menu" means the screen is r
 | `#security` | Account | Security: two-step verification, sign out everywhere | `Security` (rap_pages.tsx) | `/auth/logout-all`, `/auth/mfa/disable`, `/auth/mfa/enable`, `/auth/mfa/setup` +4 | empty error | `legal_public.test.tsx` | — | shell |
 | `#settings` | Account | Account settings and appearance | `Settings` (rap_home.tsx) | `/auth/logout-all`, `/auth/me`, `/auth/me/export`, `/engineers/me` +4 | loading empty error | `legal_public.test.tsx`, `settings_account.test.tsx` | `auth-workos.spec.ts`, `feature-visibility.spec.ts`, `journeys.spec.ts` +1 | shell |
 | `#support` | Account | Support tickets | `Support` (rap_collab.tsx) | `/support/tickets`, `/support/tickets/{id}`, `/support/tickets/{id}/close`, `/support/tickets/{id}/messages` | loading empty error | — | `platform.spec.ts` | shell |
-| `#admin` | not in menu | Pointer to the separate staff console | `AdminMoved` (App.tsx) | — | static | — | — | shell |
+| `#admin` | not in menu | Pointer to the separate staff console | `AdminMoved` (App.tsx) | — | static | `screen_states.test.tsx` | — | shell |
 | `#browser` | not in menu | In-app browser: bookmarks, history, downloads | `Browser` (rap_collab.tsx) | `/browser/bookmarks`, `/browser/downloads`, `/browser/downloads/{id}`, `/browser/history` +2 | loading empty error | `browser_library.test.tsx` | `platform.spec.ts`, `public-discovery.spec.ts` | shell |
 | `#company` | not in menu | One company page and its open jobs | `Company` (rap_jobs.tsx) | `/billing/branding/{id}`, `/companies/{id}`, `/companies/public`, `/jobs/company/{id}` | loading error | `public_refinement.test.tsx`, `search_typeahead.test.ts` | — | shell + photo company cover |
 | `#contractsign` | not in menu | Review and sign one contract; deliverables | `ContractSign` (rap_pages.tsx) | `/contracts/{id}/deliverables`, `/contracts/{id}/deliverables/{id}/download`, `/contracts/{id}/deliverables/{id}/review`, `/contracts/{id}` | loading error | — | `contract-review.spec.ts` | shell |
-| `#copayments` | not in menu | Payment records for hiring side | `CoPayments` (rap_work.tsx) | `/payments/transactions`, `/payments/wallet` | loading empty error | — | — | shell |
+| `#copayments` | not in menu | Payment records for hiring side | `CoPayments` (rap_work.tsx) | `/payments/transactions`, `/payments/wallet` | loading empty error | `screen_states.test.tsx` | — | shell |
 | `#engineer` | not in menu | Another member's profile: connect, message, invite, block | `EngineerDetail` (rap_pages.tsx) | `/applications/jobs/{id}/invite/{id}`, `/blocks`, `/blocks/{id}`, `/connections` +5 | loading empty error | — | `journeys.spec.ts`, `member-journey.spec.ts`, `safety.spec.ts` | shell + photo cover |
 | `#freelancework` | not in menu | AI-matched freelance and contract work | `Recs` (rap_home.tsx) `kind="freelance"` | `/matching/{id}/status`, `/matching/recommendations`, `/saved-jobs`, `/saved-jobs/{id}` | loading empty error | `jobs_refine.test.tsx`, `recs_dismiss.test.tsx` +1 | — | shell |
-| `#group` | not in menu | One community: posts and members | `GroupDetail` (rap_pages.tsx) | `/groups`, `/groups/{id}`, `/groups/{id}/{…}`, `/groups/{id}/posts` +2 | loading empty error | — | — | shell + photo group cover |
+| `#group` | not in menu | One community: posts and members | `GroupDetail` (rap_pages.tsx) | `/groups`, `/groups/{id}`, `/groups/{id}/{…}`, `/groups/{id}/posts` +2 | loading empty error | `screen_states.test.tsx` | — | shell + photo group cover |
 | `#impressum` | not in menu | Legal notice (in-app) | `Impressum` (rap_pages.tsx) | — | static | `legal.test.tsx`, `legal_public.test.tsx` | — | shell |
 | `#jobdetail` | not in menu | One job: details, match panel, apply, save | `JobDetail` (rap_pages.tsx) | `/applications/jobs/{id}`, `/applications/me`, `/jobs/{id}`, `/saved-jobs` +1 | loading error | — | `journeys.spec.ts`, `navigation.spec.ts`, `public-discovery.spec.ts` | shell + photo job-detail cover |
 | `#notifications` | not in menu | Notifications grouped by time; mark read | `Notifications` (rap_social.tsx) | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` | loading empty error | `home_account_polish.test.tsx` | `account-actions.spec.ts`, `platform.spec.ts` | shell |
-| `#postjob` | not in menu | Post a job | `PostJob` (rap_home.tsx) | `/companies/me`, `/jobs` | error (form validation) | — | `journeys.spec.ts` | shell |
+| `#postjob` | not in menu | Post a job | `PostJob` (rap_home.tsx) | `/companies/me`, `/jobs` | error (validation and server) | `codash_postjob_states.test.tsx` | `journeys.spec.ts` | shell |
 | `#privacy` | not in menu | Privacy policy (in-app) | `Privacy` (rap_pages.tsx) | — | static | `legal.test.tsx`, `legal_public.test.tsx` +1 | `accessibility.spec.ts`, `journeys.spec.ts` | shell |
 | `#project` | not in menu | One project workspace | `Projects` (rap_projects.tsx) `initial="workspace"` | `/channels`, `/documents`, `/projects`, `/projects/{id}` +15 | loading empty error | `rap_start.test.tsx`, `work_refinement.test.tsx` | — | shell |
 | `#recs` | not in menu | AI-matched jobs with reasons; save or mark Not relevant | `Recs` (rap_home.tsx) | `/matching/{id}/status`, `/matching/recommendations`, `/saved-jobs`, `/saved-jobs/{id}` | loading empty error | `jobs_refine.test.tsx`, `recs_dismiss.test.tsx` +1 | `platform.spec.ts` | shell |
 | `#search` | not in menu | Global search results | `Search` (rap_pages.tsx) | — | loading error | `ChannelSearch.test.tsx`, `browser_library.test.tsx` +5 | — | shell |
-| `#sharedfile` | not in menu | A file shared by link | `SharedFile` (rap_files.tsx) `token={readRoute().id}` | `/files/shared/{…}` | loading error | — | — | shell |
+| `#sharedfile` | not in menu | A file shared by link | `SharedFile` (rap_files.tsx) `token={readRoute().id}` | `/files/shared/{…}` | loading error | `screen_states.test.tsx` | — | shell |
 | `#talent` | not in menu | Find talent: search and invite professionals | `Talent` (rap_work.tsx) | `/applications/jobs/{id}/invite/{id}`, `/engineers/search` | loading error | `jobs_refine.test.tsx` | — | shell |
 | `#terms` | not in menu | Terms (in-app) | `Terms` (rap_pages.tsx) | — | static | `legal.test.tsx`, `legal_public.test.tsx` +1 | `accessibility.spec.ts` | shell |
 | `#work` | not in menu | Freelance work hub: proposals, active work, matches | `Work` (rap_work.tsx) | `/applications/jobs/{id}`, `/billing/me`, `/engineers/me`, `/jobs` +4 | loading empty error | `browser_library.test.tsx`, `home.test.tsx` +3 | — | shell |
@@ -152,57 +152,58 @@ read-only when the console points at the wrong environment.
 
 | Screen | Module | Component | Endpoints | States | Unit tests | E2E | v6 |
 |---|---|---|---|---|---|---|---|
-| `#overview` Operations overview | Dashboard | `Overview` (modules.tsx) | `/admin/deploy/status`, `/admin/health/details`, `/admin/kpis`, `/admin/support/tickets` +2 | loading empty error | — | — | shell + colour queue tiles |
+| `#overview` Operations overview | Dashboard | `Overview` (modules.tsx) | `/admin/deploy/status`, `/admin/health/details`, `/admin/kpis`, `/admin/support/tickets` +2 | loading empty error | `screens.test.tsx` | — | shell + colour queue tiles |
 | `#users` User directory | User Management | `People` (modules.tsx) | `/admin/users`, `/admin/users/{…}` | loading empty error | `modules.test.tsx` | — | shell + avatars |
 | `#staff` Staff & roles | User Management | `StaffRoles` (staff.tsx) | `/admin/me/permissions`, `/admin/staff-roles/{…}` | loading empty error | — | `responsive.spec.ts`, `staff-console.spec.ts` | shell |
-| `#companies` Company directory | User Management | `Organisations` (modules.tsx) | `/companies/public` | loading empty error | — | — | shell |
+| `#companies` Company directory | User Management | `Organisations` (modules.tsx) | `/companies/public` | loading empty error | `screens.test.tsx` | — | shell |
 | `#verifications` Identity verification | User Management | `Verifications` (modules.tsx) | `/trust/verifications`, `/trust/verifications/{…}` | loading empty error | `modules.test.tsx` | — | shell |
 | `#reports` Review queue | Trust & Safety | `Moderation` (modules.tsx) | `/moderation/reports`, `/moderation/reports/{…}` | loading empty error | `Console.test.tsx`, `modules.test.tsx` | — | shell |
 | `#decisions` Moderation history | Trust & Safety | `Moderation` (modules.tsx) | `/moderation/reports`, `/moderation/reports/{…}` | loading empty error | `Console.test.tsx`, `modules.test.tsx` | — | shell |
 | `#restricted` Restricted accounts | Trust & Safety | `People` (modules.tsx) | `/admin/users`, `/admin/users/{…}` | loading empty error | `modules.test.tsx` | — | shell + avatars |
 | `#jobs` Job listings | Marketplace | `Jobs` (modules.tsx) | `/admin/jobs`, `/admin/jobs/{…}` | loading empty error | `modules.test.tsx` | `responsive.spec.ts` | shell |
-| `#sources` Job sources | Marketplace | `JobSources` (modules.tsx) | `/admin/sync-logs` | loading empty error | — | — | shell |
+| `#sources` Job sources | Marketplace | `JobSources` (modules.tsx) | `/admin/sync-logs` | loading empty error | `screens.test.tsx` | — | shell |
 | `#background` Background processing | Marketplace | `Background` (background.tsx) | `/admin/background/dead-letters`, `/admin/background/dead-letters/{…}`, `/admin/background/overview`, `/admin/background/runs` +8 | loading empty error | `Console.test.tsx`, `modules.test.tsx` | — | shell |
 | `#contracts` Contracts | Marketplace | `Contracts` (modules.tsx) | `/admin/contracts` | loading empty error | `Console.test.tsx` | — | shell |
 | `#portfolio` Project portfolio | Delivery Operations | `ProjectPortfolio` (operations.tsx) | `/admin/operations/projects`, `/admin/operations/projects/{…}` | loading empty error | `modules.test.tsx` | `operations-console.spec.ts` | shell |
 | `#operations` Platform operations | Delivery Operations | `PlatformOperations` (operations.tsx) | `/admin/operations/summary` | loading empty error | — | `operations-console.spec.ts` | shell |
 | `#revenue` Revenue | Billing & Revenue | `BillingRevenue` (billing.tsx) | `/admin/billing/revenue` | loading empty error | `billing.test.tsx` | — | shell |
 | `#purchases` Purchases & refunds | Billing & Revenue | `BillingPurchases` (billing.tsx) | `/admin/billing/purchases`, `/admin/billing/purchases/{…}` | loading empty error | `billing.test.tsx` | — | shell |
-| `#subscriptions` Subscriptions | Billing & Revenue | `BillingSubscriptions` (billing.tsx) | `/admin/billing/subscriptions` | loading empty error | — | — | shell |
-| `#entitlements` Entitlements | Billing & Revenue | `BillingEntitlements` (billing.tsx) | `/admin/billing/entitlements`, `/admin/billing/entitlements/{…}` | loading empty error | — | — | shell |
+| `#subscriptions` Subscriptions | Billing & Revenue | `BillingSubscriptions` (billing.tsx) | `/admin/billing/subscriptions` | loading empty error | `screens.test.tsx` | — | shell |
+| `#entitlements` Entitlements | Billing & Revenue | `BillingEntitlements` (billing.tsx) | `/admin/billing/entitlements`, `/admin/billing/entitlements/{…}` | loading empty error | `screens.test.tsx` | — | shell |
 | `#prices` Prices | Billing & Revenue | `BillingPrices` (billing.tsx) | `/admin/billing/plans`, `/admin/billing/plans/{…}` | loading empty error | `billing.test.tsx` | — | shell |
 | `#tickets` Ticket queue | Customer Support | `Support` (modules.tsx) | `/admin/support/tickets` | loading empty error | `modules.test.tsx`, `refine.test.tsx` | — | shell |
 | `#mytickets` My assigned tickets | Customer Support | `Support` (modules.tsx) | `/admin/support/tickets` | loading empty error | `modules.test.tsx`, `refine.test.tsx` | — | shell |
 | `#resolved` Resolved tickets | Customer Support | `Support` (modules.tsx) | `/admin/support/tickets` | loading empty error | `modules.test.tsx`, `refine.test.tsx` | — | shell |
-| `#ai` AI usage & allowances | AI & Automation | `AiUsage` (modules.tsx) | `/admin/matching/quality` | loading empty error | — | — | shell |
-| `#assistant` Assistant activity | AI & Automation | `AssistantActivity` (modules.tsx) | `/admin/assistant-actions` | loading empty error | — | — | shell |
+| `#ai` AI usage & allowances | AI & Automation | `AiUsage` (modules.tsx) | `/admin/matching/quality` | loading empty error | `screens.test.tsx` | — | shell |
+| `#assistant` Assistant activity | AI & Automation | `AssistantActivity` (modules.tsx) | `/admin/assistant-actions` | loading empty error | `screens.test.tsx` | — | shell |
 | `#flags` Feature flags | Platform Configuration | `FeatureFlags` (staff.tsx) | `/admin/feature-flags/state`, `/admin/feature-flags/{…}`, `/admin/me/permissions` | loading empty error | `modules.test.tsx` | `staff-console.spec.ts` | shell |
 | `#integrations` Integrations | Platform Configuration | `Integrations` (modules.tsx) | `/admin/slack/identities`, `/admin/slack/identities/{…}`, `/admin/slack/link-code` | loading empty error | `Console.test.tsx` | — | shell |
 | `#announcements` Announcements | Platform Configuration | `Announcements` (modules.tsx) | `/admin/announcements`, `/admin/announcements/{…}` | loading empty error | `Console.test.tsx` | — | shell |
-| `#status` System status | Platform Configuration | `SystemStatus` (modules.tsx) | `/admin/health/details` | loading empty error | — | — | shell |
+| `#status` System status | Platform Configuration | `SystemStatus` (modules.tsx) | `/admin/health/details` | loading empty error | `screens.test.tsx` | — | shell |
 | `#deploy` Deploy & containers | Platform Configuration | `DeployStatus` (dashboard.tsx) | `/admin/deploy/status` | loading empty error | `dashboard.test.tsx` | — | shell |
 | `#incidents` Incidents | Platform Configuration | `Incidents` (incidents.tsx) | `/admin/incidents` | loading empty error | `Console.test.tsx`, `incidents.test.tsx` | — | shell |
 | `#inventory` Operations inventory | Platform Configuration | `OperationsInventory` (inventory.tsx) | `/admin/operations/inventory` | loading empty error | `inventory.test.tsx` | — | shell |
-| `#catalogue` Service catalogue | Platform Configuration | `ServiceCatalogue` (catalogue.tsx) | `/admin/catalogue` | loading empty error | — | — | shell |
+| `#catalogue` Service catalogue | Platform Configuration | `ServiceCatalogue` (catalogue.tsx) | `/admin/catalogue` | loading empty error | `screens.test.tsx` | — | shell |
 | `#backups` Backups | Platform Configuration | `Backups` (catalogue.tsx) | `/admin/backups` | loading empty error | `Console.test.tsx` | — | shell |
-| `#usage` Usage & limits | Platform Configuration | `UsageLimits` (modules.tsx) | `/admin/usage` | loading empty error | — | — | shell |
-| `#google` Google search | Platform Configuration | `GoogleSearch` (modules.tsx) | `/admin/search-status` | loading empty error | — | — | shell |
+| `#usage` Usage & limits | Platform Configuration | `UsageLimits` (modules.tsx) | `/admin/usage` | loading empty error | `screens.test.tsx` | — | shell |
+| `#google` Google search | Platform Configuration | `GoogleSearch` (modules.tsx) | `/admin/search-status` | loading empty error | `screens.test.tsx` | — | shell |
 | `#audit` Audit log | Compliance & Audit | `Audit` (modules.tsx) | `/admin/audit-events` | loading empty error | `Console.test.tsx` | — | shell |
 | `#security` Security events | Compliance & Audit | `Audit` (modules.tsx) | `/admin/audit-events` | loading empty error | `Console.test.tsx` | — | shell |
 
 ## Gaps
 
-- **Missing states**: `#codash` shows no loading or error state for its analytics card (it stays
-  hidden). `#postjob` reports validation errors only.
-- **App screens with neither a unit test nor an E2E spec** (10): `#admin`, `#copayments`, `#dash`, `#earnings`, `#group`, `#quality`, `#repos`, `#sharedfile`, `#suggestions`, `#worklog`.
-- **Console screens with neither** (11): `#overview`, `#companies`, `#sources`, `#subscriptions`, `#entitlements`, `#ai`, `#assistant`, `#status`, `#catalogue`, `#usage`, `#google`. The console's
-  shared `kit` (loading, empty, error) is unit-tested once in `kit.test.tsx`.
+- **Closed on 2026-12-14** (Sub-agent G): `#codash` now shows a loading state and an error with retry
+  for its analytics card; `#postjob` already showed server errors and now has a test for them. Every app
+  screen that had neither a unit test nor an E2E spec (`#admin`, `#copayments`, `#dash`, `#earnings`,
+  `#group`, `#quality`, `#repos`, `#sharedfile`, `#suggestions`, `#worklog`) is covered by
+  `screen_states.test.tsx`, and the eleven console screens without one by `apps/admin/src/console/screens.test.tsx`.
+  `#channels` opens the most recently active channel on desktop (`channels_open.test.tsx`).
 - **Visual check**: v6 screenshots were taken of Home, Feed, Profile, Network, Groups, Jobs, Messages,
   Notifications, Workspace, Files, Meetings, Settings, the landing, pricing and remote-jobs pages and
   eight console screens. Editors (Docs, Sheets, Slides), the meeting room, contract detail and boards
   with real data were not screenshotted with content.
 - **"static"** in States or Data means the screen fetches nothing by design (legal pages, help).
 - **Coverage is matched by name**: a test listed for a public hub may exercise the shared hub
-  component rather than that exact path. `#overview` in the console has no test of its own, but its
-  KPI cards are covered by `dashboard.test.tsx`.
+  component rather than that exact path. `#overview` in the console is tested in `screens.test.tsx`; its
+  KPI cards are also covered by `dashboard.test.tsx`.
 
