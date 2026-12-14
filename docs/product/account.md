@@ -45,19 +45,22 @@ Default limits (the operator can change them):
 
 | What | Free | With paid options |
 | --- | --- | --- |
-| Job search, profiles, posting jobs, messaging connections | Free | |
-| Job applications | 30 per rolling 7 days | Plus and Freelancer remove the limit |
-| Freelance proposals | 20 per month | Freelancer adds 80 a month |
-| AI calls | 1 per rolling 7 days | Plus and Freelancer give 5x |
-| Messaging someone you are not connected with | Uses a messaging credit | Hire includes 10 a month, Hire Pro 50 |
-| Team seats on a company page | 3 besides the owner | Hire adds 2, Hire Pro 5 |
+| Job search, profiles, matches, messaging connections, groups and events | Free | |
+| Job applications | 30 per rolling 7 days | Every paid plan removes the limit |
+| Freelance proposals | 20 per month | 80 a month on every paid plan |
+| AI calls | 1 per rolling 7 days | 12 a week on every paid plan |
+| Files in Workspace | 2 GB | Pro and Pro Max 10 GB, Ultra 50 GB |
+| Posting jobs and reviewing applicants | Free until the hiring paywall is switched on | Pro Max (3 active jobs) and Ultra (25) |
+| Messaging someone you are not connected with | Uses a messaging credit | Pro Max includes 10 a month, Ultra 50 |
+| Team seats on a company page | 3 besides the owner | Pro Max adds 2, Ultra 5 |
 
-There are four paid plans, each monthly or yearly (yearly costs ten months): **Plus** (EUR 9; one 7-day
-trial per member), **Freelancer** (EUR 12: Plus, a promoted profile and more proposals), **Hire** (EUR 99:
-feature or mark Urgent any of your jobs, applicant pipeline, branded company page, seats and messages) and
-**Hire Pro** (EUR 299: Hire plus candidate search, more seats and messages, and a monthly social and
-newsletter boost). Packs, credits and boosts bought before 12 December 2026 keep working until they expire;
-they are no longer sold.
+Besides Free there are three paid plans, all monthly, with no trial: **Pro** (EUR 9: unlimited applications,
+more AI calls and proposals, a promoted freelancer profile, profile insights, a Pro badge and the priority
+applicant flag), **Pro Max** (EUR 29: Pro plus hiring, with an applicant pipeline and AI match scores, a
+branded company page, seats and messages) and **Ultra** (EUR 99: Pro Max plus more active jobs, Featured and
+Urgent badges, talent search, more seats and messages, a monthly social and newsletter boost and priority
+support). Earlier plans (Plus, Freelancer, Hire, Hire Pro) keep working until cancelled, and packs, credits
+and boosts bought before 12 December 2026 keep working until they expire; none of these are sold any more.
 
 ## Security and verification
 

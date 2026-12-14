@@ -20,10 +20,9 @@ const plan = (
   audience: CatalogItem["audience"],
 ): CatalogItem => ({ ...base, slug, name, price_cents, billing_interval, audience, mode: "subscription" });
 const items: CatalogItem[] = [
-  plan("plus_monthly", "Plus", 900, "month", "member"),
-  plan("plus_yearly", "Plus (yearly)", 9000, "year", "member"),
-  plan("hire", "Hire", 9900, "month", "employer"),
-  plan("hire_yearly", "Hire (yearly)", 99000, "year", "employer"),
+  plan("ultra_monthly", "Ultra", 9900, "month", "employer"),
+  plan("pro_monthly", "Pro", 900, "month", "member"),
+  plan("pro_max_monthly", "Pro Max", 2900, "month", "employer"),
 ];
 const catalog = (enabled: boolean): Catalog => ({ enabled, currency: "eur", prices_include_vat: true, items });
 
@@ -31,26 +30,33 @@ describe("pricing page", () => {
   it("says coming soon and offers nothing to buy while billing is off", () => {
     render(<PricingView catalog={catalog(false)} />);
     expect(screen.getByRole("status")).toHaveTextContent("coming soon");
-    expect(screen.queryByRole("link", { name: /Monthly|Yearly/ })).toBeNull();
-    expect(within(screen.getByTestId("plan-hire")).getByText("Coming soon")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
+    expect(within(screen.getByTestId("plan-pro_max_monthly")).getByText("Coming soon")).toBeInTheDocument();
   });
 
-  it("shows one card per plan, monthly and yearly, linked to checkout when billing is on", () => {
+  it("shows Free and the three paid plans, cheapest first, linked to checkout when billing is on", () => {
     render(<PricingView catalog={{ ...catalog(true), tax_calculated: true }} />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/VAT is worked out at checkout/)).toBeInTheDocument();
-    const hire = screen.getByTestId("plan-hire");
-    expect(hire).toHaveTextContent("€990 / year (two months free)");
-    expect(within(hire).getByRole("link", { name: "Monthly" })).toHaveAttribute("href", "/#billing?plan=hire");
-    expect(within(hire).getByRole("link", { name: "Yearly" })).toHaveAttribute("href", "/#billing?plan=hire_yearly");
-    expect(screen.queryByTestId("plan-hire_yearly")).toBeNull();
-    expect(screen.getByRole("heading", { name: "For professionals and freelancers" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "For hiring" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Free" })).toBeInTheDocument();
+    const cards = within(screen.getByRole("list", { name: "Paid plans" })).getAllByRole("listitem");
+    expect(cards.map((c) => c.dataset.testid)).toEqual([
+      "plan-pro_monthly",
+      "plan-pro_max_monthly",
+      "plan-ultra_monthly",
+    ]);
+    const max = screen.getByTestId("plan-pro_max_monthly");
+    expect(max).toHaveTextContent("Hiring starts here");
+    expect(within(max).getByRole("link", { name: "Choose Pro Max" })).toHaveAttribute(
+      "href",
+      "/#billing?plan=pro_max_monthly",
+    );
+    expect(screen.queryByText(/yearly|free trial/i)).toBeNull();
   });
 
   it("is honest: free core features, VAT note, labelled placements and terms links", () => {
     render(<PricingView catalog={catalog(true)} />);
-    expect(screen.getByText("Search and view jobs")).toBeInTheDocument();
+    expect(screen.getByText(/Search and view every job/)).toBeInTheDocument();
     expect(screen.getByText(/final amount you pay, including any VAT/)).toBeInTheDocument();
     expect(screen.getByText(/always labelled as paid/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Paid services/ })).toHaveAttribute("href", "/terms#paid-services");
@@ -72,13 +78,15 @@ describe("pricing page", () => {
             free_ai_calls_weekly: 2,
             premium_ai_calls_weekly: 6,
             free_proposals_monthly: 7,
+            free_storage_mb: 2048,
           },
         }}
       />,
     );
     expect(screen.getByText(/12 job applications a week/)).toBeInTheDocument();
-    expect(screen.getByText(/2 AI calls a week.*Plus and Freelancer: 6 a week/)).toBeInTheDocument();
+    expect(screen.getByText(/2 AI calls a week.*Pro: 6 a week/)).toBeInTheDocument();
     expect(screen.getByText(/7 proposals a month/)).toBeInTheDocument();
+    expect(screen.getByText(/2 GB of files/)).toBeInTheDocument();
   });
 
   it("formats euro prices", () => {

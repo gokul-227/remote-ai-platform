@@ -150,7 +150,7 @@ api.interceptors.response.use(
   },
 );
 
-const UPGRADE_CODES = new Set(["APPLICATION_LIMIT", "AI_ALLOWANCE_USED", "HIRE_REQUIRED", "HIRE_PRO_REQUIRED", "NO_SEAT"]);
+const UPGRADE_CODES = new Set(["APPLICATION_LIMIT", "AI_ALLOWANCE_USED", "HIRE_REQUIRED", "HIRE_PRO_REQUIRED", "JOB_LIMIT", "NO_SEAT"]);
 
 // Handle both the platform validation envelope and legacy FastAPI detail arrays.
 // Never pass raw error objects to React.

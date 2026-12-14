@@ -213,8 +213,9 @@ async def test_catalog_limits_follow_settings_and_database_plan(client: AsyncCli
     monkeypatch.setattr(settings, "BILLING_FREE_APPLICATIONS_WEEKLY", 12)
     monkeypatch.setattr(settings, "AI_FREE_CALLS_PER_WEEK", 2)
     monkeypatch.setattr(settings, "BILLING_FREE_PROPOSALS_MONTHLY", 7)
+    monkeypatch.setattr(settings, "FILES_USER_QUOTA_MB", 4096)
     async with TestingSessionLocal() as db:
-        plan = await db.scalar(select(Plan).where(Plan.slug == "plus_monthly"))
+        plan = await db.scalar(select(Plan).where(Plan.slug == "pro_monthly"))
         plan.entitlements = {**plan.entitlements, "ai_allowance_multiplier": 3}
         await db.commit()
     response = await client.get("/api/v1/billing/catalog")
@@ -224,6 +225,7 @@ async def test_catalog_limits_follow_settings_and_database_plan(client: AsyncCli
         "free_ai_calls_weekly": 2,
         "premium_ai_calls_weekly": 6,
         "free_proposals_monthly": 7,
+        "free_storage_mb": 4096,
     }
 
 
@@ -235,9 +237,11 @@ async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: 
     assert cat["enabled"] is False
     assert cat["prices_include_vat"] is True
     slugs = {i["slug"]: i for i in cat["items"]}
-    assert slugs["hire"]["price_cents"] == 9900
-    assert slugs["plus_yearly"]["price_cents"] == 9000
-    # Retired items (D-20), and the never-sold Verified badge, are not listed.
+    assert slugs["pro_max_monthly"]["price_cents"] == 2900
+    assert slugs["ultra_monthly"]["price_cents"] == 9900
+    # Retired items (D-20, D-37), and the never-sold Verified badge, are not listed.
+    assert "hire" not in slugs
+    assert "plus_yearly" not in slugs
     assert "featured_job" not in slugs
     assert "verified_badge" not in slugs
     from app.core.config import settings as cfg
@@ -245,10 +249,11 @@ async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: 
     assert cat["limits"] == {
         "free_applications_weekly": cfg.BILLING_FREE_APPLICATIONS_WEEKLY,
         "free_ai_calls_weekly": cfg.AI_FREE_CALLS_PER_WEEK,
-        "premium_ai_calls_weekly": cfg.AI_FREE_CALLS_PER_WEEK * 5,
+        "premium_ai_calls_weekly": cfg.AI_FREE_CALLS_PER_WEEK * 12,
         "free_proposals_monthly": cfg.BILLING_FREE_PROPOSALS_MONTHLY,
+        "free_storage_mb": cfg.FILES_USER_QUOTA_MB,
     }
-    assert (await client.post("/api/v1/billing/checkout", headers=hdr(user), json={"plan": "hire"})).status_code == 404
+    assert (await client.post("/api/v1/billing/checkout", headers=hdr(user), json={"plan": "pro_max_monthly"})).status_code == 404
     assert (await client.post("/api/v1/billing/portal", headers=hdr(user))).status_code == 404
     assert (await client.post("/api/v1/billing/sponsored", headers=hdr(user), json={"job_id": str(uuid.uuid4()), "daily_budget_cents": 500})).status_code == 404
     placements_ = (await client.get("/api/v1/billing/placements/jobs")).json()

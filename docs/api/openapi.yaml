@@ -24827,6 +24827,10 @@ components:
         free_proposals_monthly:
           type: integer
           title: Free Proposals Monthly
+        free_storage_mb:
+          type: integer
+          title: Free Storage Mb
+          default: 0
       type: object
       required:
       - free_applications_weekly

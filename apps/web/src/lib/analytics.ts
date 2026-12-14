@@ -19,5 +19,5 @@ export function track(event: FunnelEvent, properties: Record<string, string | nu
 
 /** Fired by the API client when a free allowance is used up (402 with a known code). */
 export const UPGRADE_EVENT = "rap:upgrade";
-export type UpgradeReason = "APPLICATION_LIMIT" | "AI_ALLOWANCE_USED" | "HIRE_REQUIRED" | "HIRE_PRO_REQUIRED" | "NO_SEAT";
+export type UpgradeReason = "APPLICATION_LIMIT" | "AI_ALLOWANCE_USED" | "HIRE_REQUIRED" | "HIRE_PRO_REQUIRED" | "JOB_LIMIT" | "NO_SEAT";
 export type UpgradeDetail = { reason: UpgradeReason; message: string };

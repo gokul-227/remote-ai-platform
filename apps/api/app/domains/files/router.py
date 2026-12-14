@@ -343,12 +343,22 @@ async def _used_bytes(db: AsyncSession, owner_id: uuid.UUID) -> int:
     return int(total or 0)
 
 
+async def _quota_mb(db: AsyncSession, owner_id: uuid.UUID) -> int:
+    """Free quota, or the plan's (Pro and Pro Max 10 GB, Ultra 50 GB; D-37) while billing is on."""
+    base = settings.FILES_USER_QUOTA_MB
+    if not settings.BILLING_ENABLED:
+        return base
+    from app.domains.billing import grants
+
+    return max(base, await grants.max_value(db, owner_id, "storage_quota_mb"))
+
+
 async def _enforce_quota(db: AsyncSession, owner_id: uuid.UUID, incoming: int) -> None:
-    cap = settings.FILES_USER_QUOTA_MB * 1024 * 1024
-    if await _used_bytes(db, owner_id) + incoming > cap:
+    quota_mb = await _quota_mb(db, owner_id)
+    if await _used_bytes(db, owner_id) + incoming > quota_mb * 1024 * 1024:
         raise HTTPException(
             status.HTTP_507_INSUFFICIENT_STORAGE,
-            f"Storage quota of {settings.FILES_USER_QUOTA_MB} MB reached",
+            f"Storage quota of {quota_mb} MB reached",
         )
 
 
@@ -641,7 +651,7 @@ async def quota(
     used = await _used_bytes(db, user.id)
     return {
         "used_bytes": used,
-        "limit_bytes": settings.FILES_USER_QUOTA_MB * 1024 * 1024,
+        "limit_bytes": await _quota_mb(db, user.id) * 1024 * 1024,
         "max_upload_bytes": settings.FILES_MAX_UPLOAD_MB * 1024 * 1024,
     }
 
