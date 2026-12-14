@@ -11,7 +11,7 @@ Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hol
 | 0 Discovery | COMPLETED | All Phase 0 documents; inventories generated from code; baseline measured (BASELINE_REPORT, TEST_RESULTS) | Refresh inventories with `tools/transformation/*.py` when routes change |
 | — P0 release of ISS-27–30 | COMPLETED | Pre-deploy E2E 11/11; fresh backup; deploy rc 0; migration 096 at head; live web/API `c63dc2a`; all app containers healthy (TEST_RESULTS) | — |
 | 1 Strategy | COMPLETED | PRODUCT_STRATEGY, PRODUCT_POSITIONING, COMPETITIVE_ANALYSIS, PRODUCT_ROADMAP (owner decisions D-11, D-12) | Competitor statements must be re-checked and dated before external use |
-| 2 Frontend / UX | IN PROGRESS | A-11 filter dialog (`080fa18`, `fb3bddb`); A-12 ARIA tabs (`29ecb2a`); DESIGN_SYSTEM.md | Lost work A-05; landing/Home around the five pillars; page ledger |
+| 2 Frontend / UX | IN PROGRESS | A-11 filter dialog (`080fa18`, `fb3bddb`); A-12 ARIA tabs (`29ecb2a`); DESIGN_SYSTEM.md | Lost work A-05; landing/Home around the five pillars; page ledger written (PAGE_LEDGER.md), close its test gaps |
 | 3 Backend / API | IN PROGRESS | SEC-01 reputation fields (commit on branch) | Review remaining composite responses and exercise queued uploads end to end |
 | 4 Security / privacy | IN PROGRESS | Anonymous surface reviewed; IDOR triage | Domain-by-domain object access review; AI tool review |
 | 5 Infrastructure / DevOps | IN PROGRESS | Local release gate required by manual-deploy.sh (A-02) | Backup restore evidence; production latency/error export |
@@ -55,7 +55,7 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
 2. Done: the queued résumé journey runs through the worker against a mock provider
    (`tests/e2e/mock-resume`, `resume-worker.spec.ts`).
 3. Review remaining nonbilling A-15 response contracts. Refresh the inventory before editing.
-4. Isolated recovery drill done 2026-12-13 (`ops/backup/README.md`). Continue the page ledger. Check the combined branch with a
+4. Isolated recovery drill done 2026-12-13 (`ops/backup/README.md`). Page ledger written (PAGE_LEDGER.md); close the test gaps it lists. Check the combined branch with a
    fresh local E2E stack and release gate. A passing gate does not override D-31.
 5. Check A-10 with independently judged examples before tuning: run `python -m app.scripts.match_eval --cases <judged.json>` (format and asks in MATCH_QUALITY.md). D-29 rescoring of stored matches in production stays pending (runbook in MATCH_QUALITY.md).
 6. End of programme: restore branch protection, remove the shell secrets (owner rotates), turn off
