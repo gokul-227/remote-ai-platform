@@ -1526,6 +1526,15 @@ interface ChannelRow {
   muted: boolean;
   notify_level: "ALL" | "MENTIONS" | "NOTHING";
   unread: number;
+  last_activity_at?: string | null;
+}
+
+/** The channel to open by default: the most recently active one (newest message or creation). */
+export function latestChannel<T extends { id: string; last_activity_at?: string | null }>(rows: T[]): T | null {
+  const at = (r: T) => Date.parse(r.last_activity_at ?? "") || 0;
+  let best: T | null = null;
+  for (const r of rows) if (!best || at(r) > at(best)) best = r;
+  return best;
 }
 interface ChannelMsg {
   attachments?: Attachment[];
@@ -1553,6 +1562,13 @@ export function Channels() {
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
+  // Desktop opens the most recently active channel once (like Slack); phones keep the list first.
+  const [autoOpened, setAutoOpened] = useState(false);
+  if (!autoOpened && !sel && list.data?.length) {
+    setAutoOpened(true);
+    if (typeof window !== "undefined" && window.matchMedia?.("(min-width: 1024px)").matches)
+      setSel(latestChannel(list.data)?.id ?? null);
+  }
   if (!user)
     return (
       <Page title="Channels" sub="Sign in to use channels.">
@@ -2334,17 +2350,24 @@ export function GithubConnect() {
           <b className="text-[17px]">GitHub</b>
           <p
             className="text-sm text-slate-500"
-            data-state={!s ? "checking" : !s.configured ? "off" : s.connected ? "on" : "idle"}
+            data-state={q.error && !s ? "error" : !s ? "checking" : !s.configured ? "off" : s.connected ? "on" : "idle"}
           >
-            {!s
-              ? "Checking…"
-              : !s.configured
-                ? "Not available on this server yet."
-                : s.connected
-                  ? `Connected as @${s.login}${s.private_access ? " · private repositories allowed" : " · public repositories only"}`
-                  : "Not connected"}
+            {q.error && !s
+              ? "Couldn’t check the GitHub connection."
+              : !s
+                ? "Checking…"
+                : !s.configured
+                  ? "Not available on this server yet."
+                  : s.connected
+                    ? `Connected as @${s.login}${s.private_access ? " · private repositories allowed" : " · public repositories only"}`
+                    : "Not connected"}
           </p>
         </div>
+        {!!q.error && !s && (
+          <Btn sm v="line" onClick={q.reload}>
+            Try again
+          </Btn>
+        )}
         {s?.configured && !s.connected && (
           <>
             <Btn sm onClick={() => connect("public")}>
@@ -2360,7 +2383,12 @@ export function GithubConnect() {
             sm
             v="line"
             onClick={async () => {
-              await api.delete("/github/connection").catch(() => undefined);
+              try {
+                await api.delete("/github/connection");
+                setErr("");
+              } catch (e) {
+                setErr(extractErrorMessage(e, "Couldn’t disconnect GitHub. Try again."));
+              }
               q.reload();
             }}
           >

@@ -1255,12 +1255,14 @@ function PaymentsView({ company }: { company: boolean }) {
                 <span className="text-sm">{s[0]}</span>
                 <Ic n={s[2]} s={18} />
               </div>
-              <p className="mt-2 text-2xl font-semibold">
-                {s[1] == null
-                  ? tx.length
-                  : mixed
-                    ? balances.map((b) => money(Number(b[s[1]]), b.currency)).join(" · ")
-                    : money(Number(w.data?.[s[1]] ?? 0), cur)}
+              <p className="mt-2 text-2xl font-semibold" aria-busy={w.loading || tq.loading}>
+                {w.loading || tq.loading
+                  ? "–"
+                  : s[1] == null
+                    ? tx.length
+                    : mixed
+                      ? balances.map((b) => money(Number(b[s[1]]), b.currency)).join(" · ")
+                      : money(Number(w.data?.[s[1]] ?? 0), cur)}
               </p>
             </Card>
           ))}
@@ -1348,7 +1350,14 @@ function PaymentsView({ company }: { company: boolean }) {
                     </tr>
                   );
                 })}
-                {!tq.loading && !tx.length && (
+                {tq.loading && !tx.length && (
+                  <tr>
+                    <td colSpan={6} role="status" className="px-4 py-8 text-center text-slate-500">
+                      Loading payment records…
+                    </td>
+                  </tr>
+                )}
+                {!tq.loading && !tq.error && !tx.length && (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                       <WorkEmpty

@@ -6,6 +6,7 @@ import "@/figma/index.css";
 import "@/figma/styles/v6-social.css";
 import "@/figma/styles/v6-work.css";
 import "@/figma/styles/v6-public.css";
+import "@/figma/styles/v6-fixes.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

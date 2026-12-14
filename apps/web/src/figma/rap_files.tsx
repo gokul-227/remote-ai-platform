@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { safeHref, timeAgo, useApi } from "./live";
+import { safeHref, statusOf, timeAgo, useApi } from "./live";
 import { Office } from "./rap_office";
 import { Btn, Card, Ic, Modal, Notice, Tag, cx, inputCls } from "./rap_kit";
 
@@ -985,10 +985,19 @@ export function SharedFile({ token }: { token: string | null }) {
   return (
     <div className="v2-page">
       <Card c="mx-auto max-w-lg text-center">
-        {!token || q.error ? (
+        {!token || [403, 404, 410].includes(statusOf(q.error) ?? 0) ? (
           <p role="alert">This link is invalid or has expired.</p>
+        ) : q.error ? (
+          <div role="alert">
+            <p>We couldn’t open this shared file.</p>
+            <button className="mt-2 text-sm font-semibold text-link" onClick={q.reload}>
+              Try again
+            </button>
+          </div>
         ) : !q.data ? (
-          <p className="text-slate-500">Loading…</p>
+          <p role="status" className="text-slate-500">
+            Loading…
+          </p>
         ) : (
           <>
             <h1 className="text-lg font-semibold">{q.data.name}</h1>

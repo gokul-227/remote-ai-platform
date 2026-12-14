@@ -58,6 +58,9 @@ export const P: Record<string, string> = {
   dot: "M12 12h.01",
   waffle: "M5 5h.01|M12 5h.01|M19 5h.01|M5 12h.01|M12 12h.01|M19 12h.01|M5 19h.01|M12 19h.01|M19 19h.01",
   question: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18|M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7|M12 17h.01",
+  // Help/support bubble drawn without arcs, so rendered markup has no long digit runs (phone-number check).
+  support:
+    "M4 5h16v11h-9l-5 4v-4H4z|M9.8 9.2c.2-1.1 1.1-1.7 2.2-1.7 1.3 0 2.2.8 2.2 1.9 0 1.6-2.2 1.7-2.2 3.1|M12 14.6h.01",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18|M8 14s1.5 2 4 2 4-2 4-2|M9 9h.01|M15 9h.01",
   paperclip: "M21 12l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8",
   download: "M12 3v12|M7 10l5 5 5-5|M4 21h16",

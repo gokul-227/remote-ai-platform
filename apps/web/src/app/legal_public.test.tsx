@@ -17,6 +17,7 @@ import Copyright from "./copyright/page";
 import EmployerTerms from "./employer-terms/page";
 import Legal from "./legal/page";
 import Security from "./security/page";
+import NotFound from "./not-found";
 import { staticSitemap } from "@/lib/sitemaps";
 import { CONTACT_EMAIL, LEGAL_PAGES } from "@/figma/legal_content";
 import { PublicFooter } from "./PublicChrome";
@@ -78,6 +79,13 @@ describe("public pages", () => {
     expect(html).toMatch(/Last updated/);
     const emails = new Set(html.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi));
     expect([...emails]).toEqual([CONTACT_EMAIL]);
+  });
+
+  it("the 404 page contains no banned personal or infrastructure terms", () => {
+    // SVG path data is drawing coordinates, not copy: drop it before the phone-number check.
+    const html = renderToStaticMarkup(<NotFound />).replace(/ d="[^"]*"/g, "");
+    for (const term of BANNED) expect(html, String(term)).not.toMatch(term);
+    expect(html).toContain("Page not found");
   });
 
   it("legal content source contains no banned terms", () => {

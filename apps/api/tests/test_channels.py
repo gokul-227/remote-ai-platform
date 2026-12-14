@@ -159,3 +159,14 @@ async def test_message_id_cursor_requires_its_timestamp(client: AsyncClient):
         res = await client.get(f"/api/v1/channels/{channel}/messages", headers=headers,
                                params={key: str(uuid.uuid4())})
         assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_channel_list_reports_last_activity(client: AsyncClient):
+    _, ah = await _user(client)
+    quiet = (await client.post("/api/v1/channels", json={"kind": "GROUP", "name": "aaa-quiet"}, headers=ah)).json()
+    busy = (await client.post("/api/v1/channels", json={"kind": "GROUP", "name": "zzz-busy"}, headers=ah)).json()
+    assert (await client.post(f"/api/v1/channels/{busy['id']}/messages", json={"body": "hello"}, headers=ah)).status_code == 201
+    rows = {c["id"]: c for c in (await client.get("/api/v1/channels", headers=ah)).json()}
+    assert rows[quiet["id"]]["last_activity_at"] is not None
+    assert rows[busy["id"]]["last_activity_at"] >= rows[quiet["id"]]["last_activity_at"]
