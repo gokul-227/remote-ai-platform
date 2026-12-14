@@ -151,10 +151,15 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
   const q = useLoad<{ environment: string; containers: Container[]; healthy: boolean; checked_at: string }>(
     "/admin/deploy/status",
   );
+  const incomplete = q.data && !Array.isArray(q.data.containers);
   const body = (
     <>
-      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
-      {q.data && (
+      <State
+        loading={q.loading && !q.data}
+        error={q.error || (incomplete ? "Container status is unavailable." : undefined)}
+        retry={q.reload}
+      />
+      {q.data && !incomplete && (
         <div className="card">
           <p>
             Oracle VM, docker compose ({q.data.environment}):{" "}
