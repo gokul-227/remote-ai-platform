@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { BRAND } from "@/lib/brand";
 import localFont from "next/font/local";
 import "@/figma/index.css";
+import "@/figma/styles/v6-public.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

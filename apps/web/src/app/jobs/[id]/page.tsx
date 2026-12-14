@@ -208,7 +208,7 @@ export default async function JobPage({ params }: Props) {
           </p>
         </aside>
       </div>
-      <div className="mt-8 rounded-xl bg-navy p-6 text-white">
+      <div className="rap-pub-match mt-8 rounded-xl bg-navy p-6 text-white">
         <p className="text-lg font-bold">Get matched to jobs like this</p>
         <p className="mt-1 text-sm text-[#DCE8FF]">
           Free profile, Easy Apply on jobs posted here, and alerts for new roles.
