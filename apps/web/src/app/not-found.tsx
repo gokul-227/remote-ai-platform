@@ -1,13 +1,50 @@
 import Link from "next/link";
+import { Ic } from "@/figma/icons";
+import { PublicFrame } from "./PublicChrome";
+
+const PLACES = [
+  { href: "/remote-jobs", icon: "briefcase", tone: 0, title: "Remote jobs", text: "Browse every open remote role." },
+  {
+    href: "/remote-jobs/at",
+    icon: "building",
+    tone: 1,
+    title: "Companies hiring",
+    text: "See who is hiring remotely.",
+  },
+  { href: "/guides", icon: "compass", tone: 4, title: "Remote work guides", text: "Practical advice for remote work." },
+  { href: "/help", icon: "question", tone: 2, title: "Help centre", text: "Answers about your account." },
+] as const;
 
 export default function NotFound() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-24 text-center text-[#1c1e21]">
-      <h1 className="text-2xl font-bold">Page not found</h1>
-      <p className="mt-3 text-slate-600">This page doesn’t exist or is no longer available.</p>
-      <Link href="/#jobs" className="mt-6 inline-flex rounded-full bg-brand px-5 py-2.5 font-semibold text-white">
-        Browse remote jobs
-      </Link>
-    </main>
+    <PublicFrame wide>
+      <section className="rap-notfound" aria-labelledby="nf-title">
+        <span className="rap-notfound-art" aria-hidden>
+          <Ic n="compass" s={44} />
+        </span>
+        <h1 id="nf-title" className="text-3xl font-bold">
+          Page not found
+        </h1>
+        <p className="mt-3">This page doesn’t exist or is no longer available.</p>
+        <Link href="/#jobs" className="rap-pub-cta mt-6">
+          Browse remote jobs
+        </Link>
+      </section>
+      <ul className="rap-notfound-links" aria-label="Where to go next">
+        {PLACES.map((p) => (
+          <li key={p.href}>
+            <Link href={p.href} className="rap-pub-card rap-pub-pillar rap-notfound-link">
+              <span className="rap-pub-pillar-icon" data-tone={p.tone} aria-hidden>
+                <Ic n={p.icon} s={22} />
+              </span>
+              <span>
+                <b>{p.title}</b>
+                <span>{p.text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </PublicFrame>
   );
 }
