@@ -264,4 +264,20 @@
     gap: 6px;
     width: 100%;
   }
+  /* Title and participants take the full width; the actions wrap underneath. */
+  .rap-agenda-row .rap-meeting-time + .min-w-0 {
+    flex-basis: 100%;
+  }
+}
+
+/* Group discussion posts read like feed posts: author line with the group, larger text. */
+.rap-group-post {
+  transition: box-shadow 160ms ease;
+}
+.rap-group-post:hover {
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-group-post > p {
+  font-size: 15px;
+  line-height: 1.5;
 }

@@ -850,11 +850,15 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                     </button>
                   </form>
                   {(posts.data?.posts ?? []).map((p: any) => (
-                    <Card key={p.id} c="mt-4">
-                      <div className="flex items-center gap-2">
-                        <Av name={displayName(p.author)} s={32} />
-                        <b>{displayName(p.author)}</b>
-                        <span className="text-xs text-slate-500">{timeAgo(p.created_at)}</span>
+                    <Card key={p.id} c="rap-group-post mt-4">
+                      <div className="flex items-center gap-3">
+                        <Av name={displayName(p.author)} s={40} src={p.author?.avatar_url} />
+                        <span className="min-w-0">
+                          <b className="block">{displayName(p.author)}</b>
+                          <span className="block text-xs text-slate-500">
+                            {timeAgo(p.created_at)} · {g.name}
+                          </span>
+                        </span>
                         {(p.author_id === user.id || canManage) && (
                           <button
                             className="ml-auto text-xs text-slate-500 hover:text-red-600"
