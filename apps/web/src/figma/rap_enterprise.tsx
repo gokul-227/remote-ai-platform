@@ -64,6 +64,7 @@ export function WorkLedger() {
   const [hours, setHours] = useState("1");
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
+  const [partial, setPartial] = useState(false);
   const tasks = tasksQ.data ?? [];
   const title = (id: string) => tasks.find((t: any) => t.task.id === id)?.task.title || "Task";
   useEffect(() => {
@@ -71,21 +72,26 @@ export function WorkLedger() {
     if (!tasksQ.data) {
       return;
     }
+    let failed = false;
     Promise.all(
       pids.map((p) =>
         api
           .get(`/projects/${p}/ledger`)
           .then((r) => r.data)
-          .catch(() => []),
+          .catch(() => {
+            failed = true;
+            return [];
+          }),
       ),
-    ).then((all) =>
+    ).then((all) => {
+      setPartial(failed);
       setRows(
         all
           .flat()
           .filter((e: any) => e.worker_id === user?.id)
           .sort((a: any, b: any) => +new Date(b.created_at) - +new Date(a.created_at)),
-      ),
-    );
+      );
+    });
   }, [tasksQ.data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = (rows ?? []).filter((r: any) => r.status !== "VOID");
   const total = live.reduce((a: number, r: any) => a + r.duration_minutes, 0) / 60;
@@ -122,6 +128,12 @@ export function WorkLedger() {
       {!!tasksQ.error && !tasksQ.loading && (
         <ErrorState title="We couldn't load your tasks and time entries." onRetry={tasksQ.reload} />
       )}
+      {partial && (
+        <ErrorState
+          title="Some projects' time entries couldn't be loaded, so the totals may be incomplete."
+          onRetry={() => setTick((t) => t + 1)}
+        />
+      )}
       <Metrics
         items={[
           ["Logged hours", total.toFixed(1)],
@@ -151,6 +163,13 @@ export function WorkLedger() {
                   <td>{(r.duration_minutes / 60).toFixed(1)}</td>
                 </tr>
               ))}
+              {rows === null && !tasksQ.error && (
+                <tr>
+                  <td colSpan={4} role="status" className="text-center text-slate-500">
+                    Loading your work log…
+                  </td>
+                </tr>
+              )}
               {rows && !rows.length && (
                 <tr>
                   <td colSpan={4}>

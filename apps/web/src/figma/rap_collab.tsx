@@ -2350,17 +2350,24 @@ export function GithubConnect() {
           <b className="text-[17px]">GitHub</b>
           <p
             className="text-sm text-slate-500"
-            data-state={!s ? "checking" : !s.configured ? "off" : s.connected ? "on" : "idle"}
+            data-state={q.error && !s ? "error" : !s ? "checking" : !s.configured ? "off" : s.connected ? "on" : "idle"}
           >
-            {!s
-              ? "Checking…"
-              : !s.configured
-                ? "Not available on this server yet."
-                : s.connected
-                  ? `Connected as @${s.login}${s.private_access ? " · private repositories allowed" : " · public repositories only"}`
-                  : "Not connected"}
+            {q.error && !s
+              ? "Couldn’t check the GitHub connection."
+              : !s
+                ? "Checking…"
+                : !s.configured
+                  ? "Not available on this server yet."
+                  : s.connected
+                    ? `Connected as @${s.login}${s.private_access ? " · private repositories allowed" : " · public repositories only"}`
+                    : "Not connected"}
           </p>
         </div>
+        {!!q.error && !s && (
+          <Btn sm v="line" onClick={q.reload}>
+            Try again
+          </Btn>
+        )}
         {s?.configured && !s.connected && (
           <>
             <Btn sm onClick={() => connect("public")}>
@@ -2376,7 +2383,12 @@ export function GithubConnect() {
             sm
             v="line"
             onClick={async () => {
-              await api.delete("/github/connection").catch(() => undefined);
+              try {
+                await api.delete("/github/connection");
+                setErr("");
+              } catch (e) {
+                setErr(extractErrorMessage(e, "Couldn’t disconnect GitHub. Try again."));
+              }
               q.reload();
             }}
           >
