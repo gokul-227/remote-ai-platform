@@ -40,7 +40,10 @@ export default async function PersonPage({ params }: Props) {
         ]}
       />
       <section className="rap-pub-card rap-company-page mt-4 overflow-hidden rounded-xl">
-        <div className="rap-company-cover" data-tone={[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 4} />
+        <div
+          className="rap-company-cover rap-person-cover"
+          data-tone={[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 4}
+        />
         <div className="flex flex-col items-start gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:px-6 sm:pb-6">
           <div className="rap-person-badge" aria-hidden>
             {name.charAt(0)}
