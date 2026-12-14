@@ -102,7 +102,46 @@ export function PaidPlacements() {
 }
 
 /** "See plans" link shown where a paid option would help (post job, AI limit, profile). */
+// Whether billing is switched on, asked once per page load (the catalogue says so).
+let billingOn: boolean | undefined;
+let billingAsk: Promise<boolean> | undefined;
+
+/** True or false once known; undefined while the catalogue loads. */
+export function useBillingOn(ask = true): boolean | undefined {
+  const [on, setOn] = useState(billingOn);
+  useEffect(() => {
+    if (!ask || billingOn !== undefined) return;
+    let live = true;
+    billingAsk ??= api
+      .get<Catalog>("/billing/catalog")
+      .then((r) => (billingOn = !!r?.data?.enabled))
+      .catch(() => {
+        billingAsk = undefined;
+        return false;
+      });
+    billingAsk.then((v) => live && setOn(v));
+    return () => {
+      live = false;
+    };
+  }, [ask]);
+  return on;
+}
+
+/** Test hook: forget the cached billing state. */
+export function resetBillingOn(): void {
+  billingOn = undefined;
+  billingAsk = undefined;
+}
+
+/** A link to choose a plan; while billing is off it reads "coming soon" and goes nowhere. */
 export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?: string }) {
+  const on = useBillingOn(!!plan);
+  if (plan && on !== true)
+    return (
+      <span className="rap-upgrade-soon" aria-disabled="true" data-testid="upgrade-soon">
+        {text} (coming soon)
+      </span>
+    );
   return (
     <a
       className="text-sm font-semibold text-link underline"
@@ -110,6 +149,76 @@ export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?
     >
       {text}
     </a>
+  );
+}
+
+/** The paid plans (D-37), cheapest first; Free is shown beside them. */
+export function paidPlans(items: CatalogItem[]): CatalogItem[] {
+  return items
+    .filter((i) => i.is_active && i.mode === "subscription" && i.billing_interval === "month")
+    .sort((x, y) => x.price_cents - y.price_cents);
+}
+
+/** Free and the paid plans as cards. Without `onChoose` (billing off) every paid card says "Coming soon". */
+function PlanCards({
+  items,
+  current,
+  busy,
+  featured,
+  onChoose,
+}: {
+  items: CatalogItem[];
+  current: (slug: string) => boolean;
+  busy?: string;
+  featured?: string | null;
+  onChoose?: (item: CatalogItem) => void;
+}) {
+  const onFree = !items.some((i) => current(i.slug));
+  return (
+    <ul className="rap-plan-grid mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Plans">
+      <li
+        aria-current={onFree ? "true" : undefined}
+        className={cx(
+          "rap-plan-card rounded-lg border p-3",
+          onFree ? "rap-plan-current border-brand" : "border-slate-200",
+        )}
+      >
+        {onFree && <span className="rap-plan-badge">Current plan</span>}
+        <b className="block">Free</b>
+        <span className="rap-plan-price">€0</span>
+        <p className="mt-1 text-xs text-slate-600">
+          Job search, your profile, matches, messaging with connections, groups, events and Workspace.
+        </p>
+      </li>
+      {items.map((item) => {
+        const mine = current(item.slug);
+        return (
+          <li
+            key={item.slug}
+            aria-current={mine ? "true" : undefined}
+            className={cx(
+              "rap-plan-card rounded-lg border p-3",
+              mine && "rap-plan-current",
+              item.slug === featured || mine ? "border-brand" : "border-slate-200",
+            )}
+          >
+            {mine && <span className="rap-plan-badge">Current plan</span>}
+            <b className="block">{item.name}</b>
+            <span className="rap-plan-price">{priceLabel(item)}</span>
+            <p className="mt-1 text-xs text-slate-600">{item.description}</p>
+            {mine ? null : onChoose ? (
+              <Btn sm c="mt-2" disabled={!!busy} onClick={() => onChoose(item)}>
+                {busy === item.slug ? "Opening checkout…" : `Choose ${item.name}`}
+              </Btn>
+            ) : (
+              <Btn sm c="mt-2" disabled>
+                Coming soon
+              </Btn>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -135,7 +244,7 @@ export function ApplicationsLeft() {
       {a.remaining === 0 && (
         <>
           {" · "}
-          <UpgradeLink text="Plus: no limit" plan="plus_monthly" />
+          <UpgradeLink text="Pro: no limit" plan="pro_monthly" />
         </>
       )}
     </p>
@@ -189,11 +298,9 @@ function BillingPanelState() {
   const { user, loading: authLoading } = useAuth();
   const me = useApi<MyBilling>("/billing/me");
   const cat = useApi<Catalog>("/billing/catalog");
-  const jobs = useApi<{ id: string; title: string }[]>("/jobs/company");
   const ref = useApi<{ code: string; credit_cents: number }>("/billing/referral");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
-  const [job, setJob] = useState("");
   const [find, setFind] = useState("");
   const wanted = requestedPlan();
   const pendingDone = useRef(false);
@@ -236,34 +343,24 @@ function BillingPanelState() {
       setBusy("");
     }
   };
-  const buy = (item: CatalogItem) =>
-    run(item.slug, async () => {
-      if (item.target === "job" && !job) throw new Error("Choose a job first.");
-      await startCheckout(item.slug, item.target === "job" ? job : undefined);
-    });
+  const buy = (item: CatalogItem) => run(item.slug, () => startCheckout(item.slug));
   if (!enabled)
     return (
       <Card>
         <h2>Billing &amp; plans</h2>
         <p className="mt-3 text-sm text-slate-600" role="status">
-          Paid features are coming soon. Nothing can be bought or charged yet.
+          Paid plans are coming soon. Nothing can be bought or charged yet.
         </p>
-        <p className="mt-2">
-          <UpgradeLink text="See what's planned" />
+        <PlanCards items={paidPlans(cat.data?.items || [])} current={() => false} />
+        <p className="mt-3">
+          <UpgradeLink text="Compare Free, Pro, Pro Max and Ultra" />
         </p>
-        <div className="rap-setting-tiles">
-          <a href="#settings">
-            <span>Account preferences</span>
-          </a>
-          <a href="#help">
-            <span>Understand plans and allowances</span>
-          </a>
-        </div>
       </Card>
     );
   const data = me.data;
-  const featuredItem = wanted ? items.find((i) => i.slug === wanted) : undefined;
-  const ordered = featuredItem ? [featuredItem, ...items.filter((i) => i !== featuredItem)] : items;
+  const plans = paidPlans(items);
+  const isCurrent = (slug: string) =>
+    !!data?.subscriptions.some((s) => s.plan === slug && !["canceled", "incomplete_expired"].includes(s.status));
   return (
     <div className="rap-billing space-y-4">
       <Card>
@@ -363,55 +460,17 @@ function BillingPanelState() {
       )}
 
       <section
-        hidden={!!find && !"buy prices plans purchase".includes(find.toLowerCase())}
+        hidden={!!find && !"buy prices plans upgrade pro max ultra".includes(find.toLowerCase())}
         className="rounded-lg bg-surface p-4 shadow-sm"
       >
-        <h3 className="font-semibold">Buy</h3>
+        <h3 className="font-semibold">Plans</h3>
         <p className="text-xs text-slate-500">
           {cat.data?.tax_calculated
             ? "Prices include VAT where it applies; tax is calculated at checkout."
             : "Prices are the final amount you pay."}{" "}
-          Paid placements are always labelled.
+          Plans are monthly and renew until you cancel. Paid placements are always labelled.
         </p>
-        {(jobs.data?.length ?? 0) > 0 && (
-          <label className="mt-2 block text-sm">
-            Job for job-specific purchases{" "}
-            <select className="ml-2 rounded border px-2 py-1" value={job} onChange={(e) => setJob(e.target.value)}>
-              <option value="">Choose a job</option>
-              {jobs.data!.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <ul className="rap-plan-grid mt-3 grid gap-3 sm:grid-cols-2">
-          {ordered.map((item) => {
-            const current = !!data?.subscriptions.some(
-              (s) => s.plan === item.slug && !["canceled", "incomplete_expired"].includes(s.status),
-            );
-            return (
-              <li
-                key={item.slug}
-                aria-current={current ? "true" : undefined}
-                className={cx(
-                  "rap-plan-card rounded-lg border p-3",
-                  current && "rap-plan-current",
-                  item === featuredItem || current ? "border-brand" : "border-slate-200",
-                )}
-              >
-                {current && <span className="rap-plan-badge">Current plan</span>}
-                <b className="block">{item.name}</b>
-                <span className="rap-plan-price">{priceLabel(item)}</span>
-                <p className="mt-1 text-xs text-slate-600">{item.description}</p>
-                <Btn sm c="mt-2" disabled={!!busy} onClick={() => buy(item)}>
-                  {busy === item.slug ? "Opening checkout…" : "Buy"}
-                </Btn>
-              </li>
-            );
-          })}
-        </ul>
+        <PlanCards items={plans} current={isCurrent} busy={busy} featured={wanted} onChoose={buy} />
       </section>
 
       <section

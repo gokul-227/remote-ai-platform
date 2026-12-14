@@ -68,8 +68,8 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
           <h1 className="text-3xl font-bold sm:text-4xl">Compare plans</h1>
           <p className="mt-3 max-w-2xl text-[17px]">
             Free covers searching, your profile, applying and your workspace. Pro is for professionals and freelancers
-            who want more AI help, no application limit and more proposals; hiring starts with Pro Max, and Ultra is
-            for teams hiring at scale. All plans are monthly.
+            who want more AI help, no application limit and more proposals; hiring starts with Pro Max, and Ultra is for
+            teams hiring at scale. All plans are monthly.
           </p>
         </div>
       </section>

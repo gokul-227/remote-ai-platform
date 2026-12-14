@@ -8011,3 +8011,11 @@ article.rap-page-hero-lift {
 .rap-plan-body > a {
   background: var(--plan);
 }
+
+/* D-37: an upgrade link while billing is off reads "coming soon" and goes nowhere. */
+.rap-upgrade-soon {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rap-muted);
+  cursor: default;
+}
