@@ -4,6 +4,7 @@ import { BRAND } from "@/lib/brand";
 import localFont from "next/font/local";
 import "@/figma/index.css";
 import "@/figma/styles/v6-social.css";
+import "@/figma/styles/v6-work.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

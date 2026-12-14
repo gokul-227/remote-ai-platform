@@ -7,13 +7,20 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(async () => ({ data: [] })), post: vi.fn(), patch: vi.fn() },
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
-const state = vi.hoisted(() => ({ fail: "" as string, reload: () => {} }));
+const state = vi.hoisted(() => ({ fail: "" as string, reload: () => {}, contracts: null as unknown[] | null }));
 vi.mock("./live", async (importOriginal) => {
   const real = await importOriginal<typeof import("./live")>();
   return {
     ...real,
     useApi: (path: string | null) => ({
-      data: path && path === state.fail ? undefined : path?.startsWith("/projects/reputation") ? { reviews: [] } : [],
+      data:
+        path && path === state.fail
+          ? undefined
+          : path === "/contracts/me" && state.contracts
+            ? state.contracts
+            : path?.startsWith("/projects/reputation")
+              ? { reviews: [] }
+              : [],
       loading: false,
       error: path && path === state.fail ? new Error("x") : null,
       reload: state.reload,
@@ -56,6 +63,28 @@ describe("Contracts", () => {
     state.fail = "/contracts/me";
     render(<Contracts />);
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load your contracts.");
+  });
+  it("opens on offers waiting for a signature when nothing is active", () => {
+    state.fail = "";
+    state.contracts = [
+      {
+        id: "c1",
+        title: "Illustration commission",
+        status: "OFFERED",
+        rate_type: "FIXED",
+        rate_amount: 400,
+        currency: "USD",
+        milestones: [],
+        client_id: "c",
+        worker_id: "u1",
+        client: { full_name: "Dana Client" },
+        worker: { full_name: "Riley" },
+      },
+    ];
+    render(<Contracts />);
+    expect(screen.getByRole("tab", { name: "Pending signature" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Illustration commission" })).toBeInTheDocument();
+    state.contracts = null;
   });
 });
 
