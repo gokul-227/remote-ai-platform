@@ -1,7 +1,8 @@
+import { PublicContact } from "../PublicContact";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicFrame } from "../PublicChrome";
-import { LAST_UPDATED, LEGAL_PAGES, OPERATOR } from "@/figma/legal_content";
+import { LAST_UPDATED, LEGAL_PAGES } from "@/figma/legal_content";
 
 export const metadata: Metadata = {
   title: "Legal | Remote AI Platform",
@@ -17,11 +18,7 @@ export default function Page() {
         <h1 className="text-2xl font-bold">Legal</h1>
         <p className="mt-2 text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
         <p className="mt-4 text-sm leading-relaxed text-slate-700">
-          The policies that apply when you use Remote AI Platform. Questions about any of them:{" "}
-          <a className="text-brand underline" href={`mailto:${OPERATOR.contactEmail}`}>
-            {OPERATOR.contactEmail}
-          </a>
-          .
+          The policies that apply when you use Remote AI Platform. Questions about any of them: <PublicContact />.
         </p>
         <ul className="mt-8 divide-y divide-slate-100">
           {LEGAL_PAGES.map((p) => (

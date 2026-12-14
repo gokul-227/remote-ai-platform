@@ -1,5 +1,6 @@
+import { PublicContact } from "./PublicContact";
 import { PublicFrame } from "./PublicChrome";
-import { LAST_UPDATED, OPERATOR, isFact, type Section } from "@/figma/legal_content";
+import { LAST_UPDATED, isFact, type Section } from "@/figma/legal_content";
 
 /** In-page anchor for a section heading ("Paid services" -> "paid-services"). */
 export const anchor = (heading: string) =>
@@ -17,10 +18,7 @@ export function PublicLegalPage({ title, sections }: { title: string; sections: 
         <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
         <p className="mt-2 text-sm">
-          Contact:{" "}
-          <a className="text-brand underline" href={`mailto:${OPERATOR.contactEmail}`}>
-            {OPERATOR.contactEmail}
-          </a>
+          Contact: <PublicContact />
         </p>
       </header>
       <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-8">

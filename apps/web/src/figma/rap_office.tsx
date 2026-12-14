@@ -764,9 +764,12 @@ function LinksSection({ id }: { id: string }) {
             {!l.revoked_at && (
               <button
                 className="text-xs text-red-600 underline"
-                onClick={async () => {
+                onClick={async (event) => {
+                  const trigger = event.currentTarget;
+                  const panel = trigger.closest("aside");
                   try {
                     await api.delete(`/documents/${id}/links/${l.id}`);
+                    if (document.activeElement === trigger || document.activeElement === document.body) panel?.focus();
                     setCreated((current) => (current?.id === l.id ? null : current));
                     setErr("");
                     links.reload();
@@ -2128,11 +2131,20 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
   }, [i, slides]);
   useEffect(() => {
     box.current?.focus();
-    box.current?.requestFullscreen?.().catch(() => undefined);
+    const element = box.current;
+    element?.requestFullscreen?.().catch(() => undefined);
     return () => {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+      if (element && document.fullscreenElement === element) document.exitFullscreen().catch(() => undefined);
     };
   }, []);
+  // Some engines consume Escape themselves when leaving native fullscreen.
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) onExit();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, [onExit]);
   const s = slides[i];
   return (
     <div
