@@ -1,0 +1,272 @@
+/* v6 (D-35): Work, Workspace and Account screens — Facebook/Workplace-rich layer.
+ * Loaded after index.css (app/layout.tsx), so it wins over earlier layers at equal specificity.
+ * Tokens only; decorative photos come from /images/stock (decoration only, D-36). */
+
+/* Project workspace overview */
+.rap-pw-cover {
+  height: 96px;
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--rap-chart-6) 85%, black),
+      color-mix(in srgb, var(--rap-chart-6) 35%, transparent)
+    ),
+    url("/images/stock/planning.webp") center / cover;
+}
+.rap-pw-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rap-surface-3);
+}
+.rap-pw-bar > span {
+  min-width: 6px;
+}
+.rap-pw-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.rap-pw-bar > [data-state="TODO"],
+.rap-pw-dot[data-state="TODO"] {
+  background: var(--rap-border-strong);
+}
+.rap-pw-bar > [data-state="IN_PROGRESS"],
+.rap-pw-dot[data-state="IN_PROGRESS"] {
+  background: var(--rap-primary);
+}
+.rap-pw-bar > [data-state="BLOCKED"],
+.rap-pw-dot[data-state="BLOCKED"] {
+  background: var(--rap-chart-4);
+}
+.rap-pw-bar > [data-state="REVIEW"],
+.rap-pw-dot[data-state="REVIEW"] {
+  background: var(--rap-chart-5);
+}
+.rap-pw-bar > [data-state="COMPLETED"],
+.rap-pw-dot[data-state="COMPLETED"] {
+  background: var(--rap-chart-2);
+}
+.rap-pw-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.rap-pw-figure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--rap-border);
+  border-radius: 12px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-pw-figure b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.1;
+}
+.rap-pw-figure small {
+  color: var(--rap-muted);
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .rap-pw-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Hiring dashboard */
+.rap-codash-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.rap-codash-figure {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--rap-border);
+  border-radius: 12px;
+  text-align: left;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.rap-codash-figure:hover,
+.rap-codash-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rap-shadow-3);
+}
+.rap-codash-figure b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.rap-codash-figure small {
+  color: var(--rap-muted);
+  font-size: 13px;
+}
+.rap-codash-card {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.rap-codash-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.rap-codash-path {
+  counter-reset: none;
+  list-style: none;
+  padding: 0;
+}
+.rap-codash-step {
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--rap-border);
+  border-radius: 12px;
+  text-align: left;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--rap-primary) 7%, var(--rap-surface)),
+    var(--rap-surface)
+  );
+}
+.rap-codash-step:hover {
+  border-color: color-mix(in srgb, var(--rap-primary) 45%, var(--rap-border));
+}
+.rap-codash-num {
+  --tile: var(--rap-primary);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--rap-on-primary);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tile) 75%, white), var(--tile));
+}
+.rap-codash-num[data-n="2"] {
+  --tile: var(--rap-chart-5);
+}
+.rap-codash-num[data-n="3"] {
+  --tile: var(--rap-chart-6);
+}
+.rap-codash-num[data-n="4"] {
+  --tile: var(--rap-chart-2);
+}
+.rap-codash-company {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.rap-codash-company-art {
+  min-height: 150px;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--rap-primary) 35%, transparent), transparent),
+    url("/images/stock/boardroom.webp") center / cover;
+}
+@media (max-width: 767px) {
+  .rap-codash-figures {
+    grid-template-columns: 1fr;
+  }
+  .rap-codash-company {
+    grid-template-columns: 1fr;
+  }
+  .rap-codash-company-art {
+    min-height: 110px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-codash-figure:hover,
+  .rap-codash-card:hover {
+    transform: none;
+  }
+}
+
+/* Project board: cards carry their priority on the left edge and lift on hover; column counts in the column colour. */
+.rap-project-layout .rap-issue-card,
+.rap-issue-card {
+  --pri: var(--rap-border-strong);
+  border-left: 3px solid var(--pri);
+  border-radius: 10px;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+.rap-issue-card[data-pri="highest"] {
+  --pri: var(--rap-chart-4);
+}
+.rap-issue-card[data-pri="high"] {
+  --pri: color-mix(in srgb, var(--rap-chart-3) 70%, var(--rap-chart-4));
+}
+.rap-issue-card[data-pri="medium"] {
+  --pri: var(--rap-chart-3);
+}
+.rap-issue-card[data-pri="low"] {
+  --pri: var(--rap-chart-2);
+}
+.rap-project-layout .rap-issue-card:hover,
+.rap-issue-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-board > [data-col] {
+  border-radius: 12px;
+}
+.rap-board > [data-col] .rap-col-count {
+  color: var(--rap-on-primary);
+  background: var(--col);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-project-layout .rap-issue-card:hover,
+  .rap-issue-card:hover {
+    transform: none;
+  }
+}
+
+/* Work › Browse projects: the heading becomes a photo banner; list tabs wrap instead of clipping. */
+.rap-work-head {
+  overflow: hidden;
+  padding-top: 0;
+}
+.rap-work-head h1 {
+  margin: 0 -16px 4px;
+  padding: 28px 24px 26px;
+  color: var(--rap-on-primary);
+  font-size: 28px;
+  font-weight: 800;
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 70%, black) 0%,
+      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 70%, transparent) 60%,
+      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 25%, transparent) 100%
+    ),
+    url("/images/stock/collab.webp") right center / cover;
+}
+.rap-work-list .rap-work-tabs {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  overflow-x: visible;
+  padding-block: 8px;
+}
+.rap-work-list .rap-work-tabs > button {
+  flex: none;
+  white-space: nowrap;
+}
+.rap-codash-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
