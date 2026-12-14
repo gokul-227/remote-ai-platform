@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import api from "@/lib/api";
-import { useApi } from "./live";
+import { statusOf, useApi } from "./live";
 import { Card, Ic } from "./rap_kit";
 
 type Kind = "profile" | "job" | "post";
@@ -41,7 +41,7 @@ type Mine = {
 export function MyAnalyticsCard({ focus = "profile" }: { focus?: "profile" | "jobs" }) {
   const q = useApi<Mine>("/analytics/me");
   const d = q.data;
-  if (!d) return null;
+  if (!d && statusOf(q.error) === 404) return null;
   const stat = (label: string, w: Windowed) => (
     <div className="rap-stat" key={label}>
       <span className="text-xs text-slate-500">{label}</span>
@@ -58,13 +58,27 @@ export function MyAnalyticsCard({ focus = "profile" }: { focus?: "profile" | "jo
         <h2 className="text-base font-semibold">Your analytics</h2>
         <span className="ml-auto text-xs text-slate-500">Last 30 days · only you can see this</span>
       </div>
-      {focus === "profile" && (
+      {!d &&
+        (q.error ? (
+          <div role="alert" className="text-sm text-slate-500">
+            <p>We couldn’t load your analytics.</p>
+            <button type="button" className="mt-1 font-semibold text-link" onClick={q.reload}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p role="status" className="text-sm text-slate-500">
+            Loading your analytics…
+          </p>
+        ))}
+      {d && focus === "profile" && (
         <div className="rap-analytics-stats">
           {stat("Profile views", d.profile_views)}
           {stat("Post views", d.post_views)}
         </div>
       )}
-      {focus === "jobs" &&
+      {d &&
+        focus === "jobs" &&
         (d.jobs.length ? (
           <table className="rap-analytics-table">
             <thead>
