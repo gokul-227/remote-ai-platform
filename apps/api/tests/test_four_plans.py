@@ -202,3 +202,21 @@ async def test_stripe_sync_dry_run_describes_only_the_three_new_prices(billing_o
     assert "price for rap_pro_max_monthly would be created (2900 eur month)" in out
     created = [line for line in out.splitlines() if "would be created" in line]
     assert len(created) == 3
+
+
+@pytest.mark.asyncio
+async def test_existing_subscriber_must_change_plan_in_portal(client, billing_on, fake_stripe):  # noqa: F811
+    await seed_catalog(sell_retired=False)
+    member = await make_user()
+    await _subscribe(member, "pro_monthly")
+    for slug in PLAN_SLUGS:
+        res = await client.post("/api/v1/billing/checkout", headers=hdr(member), json={"plan": slug})
+        assert res.status_code == 409
+        assert "Billing" in res.text
+    assert not fake_stripe.named("checkout")
+    async with TestingSessionLocal() as db:
+        sub = await db.scalar(select(Subscription).where(Subscription.user_id == member.id))
+        sub.status = "canceled"
+        await db.commit()
+    await checkout(client, member, "ultra_monthly")
+    assert len(fake_stripe.named("checkout")) == 1

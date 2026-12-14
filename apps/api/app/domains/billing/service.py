@@ -21,6 +21,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.auth.models import User
 from app.domains.billing import grants
+from app.domains.billing.catalog import PLAN_SLUGS
 from app.domains.billing.models import (
     BillingCustomer,
     Invoice,
@@ -148,6 +149,17 @@ async def start_checkout(
     if quantity != 1 and plan.slug != "extra_seat":
         raise HTTPException(422, "Quantity is only adjustable for team seats")
     subject = await _check_subject(db, user, plan, subject_id)
+    if plan.slug in PLAN_SLUGS:
+        # A plan change belongs in the customer portal, including during
+        # cancellation at period end or a failed payment recovery.
+        existing = await db.scalar(
+            select(Subscription.id).where(
+                Subscription.user_id == user.id,
+                Subscription.status.in_(("active", "trialing", "past_due", "unpaid", "paused", "incomplete")),
+            ).limit(1)
+        )
+        if existing is not None:
+            raise HTTPException(409, "You already have a subscription. Manage it in Settings → Billing.")
     try:
         customer = await customer_for(db, user)
     except gateway.BillingConfigError as exc:
