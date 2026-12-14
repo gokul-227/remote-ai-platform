@@ -21,10 +21,10 @@ def test_synthetic_set_is_labelled_synthetic():
 def test_scorer_meets_the_synthetic_regression_floor():
     report = evaluate(load_cases())
     assert report.false_recommendations == []  # no unrelated job is ever recommended
-    assert (report.pairwise_accuracy or 0) >= 0.85
-    assert (report.mean_ndcg or 0) >= 0.9
+    assert (report.pairwise_accuracy or 0) >= 0.93  # A-10 fixes: 96% on synthetic v2
+    assert (report.mean_ndcg or 0) >= 0.95
     assert (report.precision or 0) >= 0.8
-    assert (report.recall or 0) >= 0.8
+    assert (report.recall or 0) >= 0.95
     # Calibration: higher score bands hold better-graded jobs.
     means = [b["mean_grade"] for b in report.bands if b["mean_grade"] is not None]
     assert means == sorted(means)
