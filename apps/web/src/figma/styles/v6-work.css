@@ -270,3 +270,63 @@
   flex-direction: column;
   align-items: flex-start;
 }
+
+/* Contract detail: a status-coloured photo band and figure tiles. */
+.rap-contract-cover {
+  --c: var(--rap-chart-2);
+  height: 64px;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--c) 85%, black), color-mix(in srgb, var(--c) 35%, transparent)),
+    url("/images/stock/desk.webp") center / cover;
+}
+.rap-contract-cover[data-status="DRAFT"],
+.rap-contract-cover[data-status="OFFERED"],
+.rap-contract-cover[data-status="SIGNED"] {
+  --c: color-mix(in srgb, var(--rap-chart-3) 70%, var(--rap-chart-4));
+}
+.rap-contract-cover[data-status="COMPLETED"] {
+  --c: var(--rap-primary);
+}
+.rap-contract-cover[data-status="TERMINATED"] {
+  --c: var(--rap-border-strong);
+}
+.rap-contract-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rap-contract-fig {
+  --c: var(--rap-primary);
+  min-width: 112px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: left;
+  background: color-mix(in srgb, var(--c) 9%, var(--rap-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent);
+}
+.rap-contract-fig[data-k="Approved"] {
+  --c: var(--rap-chart-5);
+}
+.rap-contract-fig[data-k="Released"] {
+  --c: var(--rap-chart-2);
+}
+@media (max-width: 767px) {
+  .rap-codash-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rap-codash-figure:first-child {
+    grid-column: span 2;
+  }
+  .rap-codash-figure {
+    padding: 10px 12px;
+  }
+}
+:root[data-theme="dark"] .rap-contract-cover,
+:root[data-theme="dark"] .rap-pw-cover,
+:root[data-theme="dark"] .rap-codash-company-art {
+  background-blend-mode: multiply;
+  filter: brightness(0.75);
+}
+:root[data-theme="dark"] .rap-work-head h1 {
+  background-blend-mode: multiply;
+}
