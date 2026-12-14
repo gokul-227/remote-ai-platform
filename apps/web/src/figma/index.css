@@ -6691,7 +6691,7 @@ button.rap-rail-row:hover {
   background: var(--rap-surface);
   box-shadow: var(--rap-shadow-1);
 }
-.rap-plan-price {
+.rap-plan-top .rap-plan-price {
   color: var(--rap-on-primary);
 }
 .rap-plan-groups {
