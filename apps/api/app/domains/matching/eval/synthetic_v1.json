@@ -1,0 +1,80 @@
+{
+  "label": "synthetic",
+  "version": 1,
+  "note": "SYNTHETIC cases written from first principles for regression checks. They are NOT judged by independent people and do not measure real-world accuracy. Grades: 3 = strong fit, 2 = related, 1 = weak, 0 = unrelated.",
+  "jobs": [
+    {"id": "de-senior", "title": "Senior Data Engineer", "description": "Build batch and streaming pipelines with Python, Spark and Airflow on AWS.", "skills": [], "experience_level": "senior", "is_remote": true},
+    {"id": "de-listed", "title": "Data Platform Engineer", "description": "Own our lakehouse.", "skills": ["Python", "SQL", "dbt", "Snowflake"], "experience_level": "mid", "is_remote": true},
+    {"id": "analytics-eng", "title": "Analytics Engineer", "description": "Model data in dbt and SQL for the finance team.", "skills": [], "experience_level": null, "is_remote": true},
+    {"id": "sre", "title": "Site Reliability Engineer", "description": "Run our AWS platform with Terraform; Python tooling.", "skills": [], "experience_level": "mid", "is_remote": true},
+    {"id": "ml-eng", "title": "Machine Learning Engineer", "description": "Train and ship models in Python with PyTorch.", "skills": [], "experience_level": "senior", "is_remote": true},
+    {"id": "frontend", "title": "Frontend Developer", "description": "Build product UI in React and TypeScript.", "skills": ["React", "TypeScript", "CSS"], "experience_level": "mid", "is_remote": true},
+    {"id": "fullstack", "title": "Full-stack Engineer", "description": "React front end, Node.js and PostgreSQL back end.", "skills": [], "experience_level": "mid", "is_remote": true},
+    {"id": "java-backend", "title": "Backend Engineer (Java)", "description": "Spring Boot services and Kafka.", "skills": ["Java", "Spring", "Kafka"], "experience_level": "senior", "is_remote": true},
+    {"id": "electrical", "title": "Senior Electrical Engineer", "description": "Design switchgear and substations.", "skills": [], "experience_level": "senior", "is_remote": false},
+    {"id": "graphic", "title": "Graphic Designer", "description": "Packaging and brand work in Figma, Illustrator and Photoshop.", "skills": [], "experience_level": null, "is_remote": true},
+    {"id": "ux", "title": "Product Designer (UX)", "description": "User research, wireframes and prototypes in Figma.", "skills": ["Figma", "User research", "Prototyping"], "experience_level": "mid", "is_remote": true},
+    {"id": "illustrator", "title": "Illustrator", "description": "Editorial illustrations for children's books.", "skills": ["Illustration", "Procreate"], "experience_level": null, "is_remote": true},
+    {"id": "sales-sv", "title": "Säljare – fast lön", "description": "Vi söker säljare till vårt team i Göteborg.", "skills": [], "experience_level": null, "is_remote": false},
+    {"id": "sdr", "title": "Sales Development Representative", "description": "Prospect B2B SaaS accounts using HubSpot and cold outreach.", "skills": [], "experience_level": "junior", "is_remote": true},
+    {"id": "account-exec", "title": "Account Executive", "description": "Close mid-market deals; Salesforce experience.", "skills": ["Salesforce", "Negotiation"], "experience_level": "mid", "is_remote": true},
+    {"id": "accountant", "title": "Staff Accountant", "description": "Month-end close, reconciliations and accounts payable in Xero.", "skills": [], "experience_level": "mid", "is_remote": true},
+    {"id": "bookkeeper", "title": "Remote Bookkeeper", "description": "Bookkeeping for small businesses in QuickBooks and Xero.", "skills": ["Bookkeeping", "QuickBooks", "Xero"], "experience_level": null, "is_remote": true},
+    {"id": "support", "title": "Customer Support Specialist", "description": "Answer tickets in Zendesk and chat with customers.", "skills": [], "experience_level": "junior", "is_remote": true},
+    {"id": "content-writer", "title": "Content Writer", "description": "Write SEO blog posts and newsletters.", "skills": ["SEO", "Copywriting"], "experience_level": null, "is_remote": true},
+    {"id": "technical-writer", "title": "Technical Writer", "description": "Write API documentation and developer guides in Markdown.", "skills": [], "experience_level": "mid", "is_remote": true},
+    {"id": "nurse", "title": "Registered Nurse (ICU)", "description": "Onsite intensive care shifts.", "skills": ["Critical care", "Patient assessment"], "experience_level": "mid", "is_remote": false},
+    {"id": "telehealth-nurse", "title": "Telehealth Nurse", "description": "Remote triage calls and patient assessment for a telehealth service.", "skills": [], "experience_level": null, "is_remote": true},
+    {"id": "pm", "title": "Project Manager", "description": "Run delivery for client projects with Jira and Scrum.", "skills": [], "experience_level": "mid", "is_remote": true}
+  ],
+  "profiles": [
+    {
+      "id": "data-engineer",
+      "skills": ["AWS", "Python", "Spark", "SQL", "Airflow"], "years_of_experience": 6,
+      "primary_role": "Data Engineer", "headline": "AWS Data Engineer",
+      "judgements": {"de-senior": 3, "de-listed": 3, "analytics-eng": 2, "sre": 1, "ml-eng": 1, "fullstack": 0, "electrical": 0, "sales-sv": 0, "graphic": 0, "accountant": 0}
+    },
+    {
+      "id": "frontend-dev",
+      "skills": ["React", "TypeScript", "CSS", "Next.js"], "years_of_experience": 4,
+      "primary_role": "Frontend Developer", "headline": "React and TypeScript developer",
+      "judgements": {"frontend": 3, "fullstack": 2, "ux": 1, "java-backend": 0, "de-senior": 0, "electrical": 0, "graphic": 0, "sales-sv": 0}
+    },
+    {
+      "id": "graphic-designer",
+      "skills": ["Figma", "Illustrator", "Photoshop", "Branding"], "years_of_experience": 5,
+      "primary_role": "Graphic Designer", "headline": "Brand and packaging designer",
+      "judgements": {"graphic": 3, "ux": 2, "illustrator": 1, "frontend": 0, "content-writer": 0, "de-senior": 0, "sales-sv": 0, "accountant": 0}
+    },
+    {
+      "id": "sales-rep",
+      "skills": ["Salesforce", "HubSpot", "Cold outreach", "Negotiation"], "years_of_experience": 3,
+      "primary_role": "Sales Representative", "headline": "B2B SaaS sales",
+      "judgements": {"account-exec": 3, "sdr": 3, "sales-sv": 1, "support": 1, "de-senior": 0, "graphic": 0, "accountant": 0, "nurse": 0}
+    },
+    {
+      "id": "accountant",
+      "skills": ["Xero", "QuickBooks", "Reconciliations", "Accounts payable"], "years_of_experience": 7,
+      "primary_role": "Accountant", "headline": "Chartered accountant",
+      "judgements": {"accountant": 3, "bookkeeper": 3, "pm": 0, "analytics-eng": 0, "sales-sv": 0, "graphic": 0, "frontend": 0}
+    },
+    {
+      "id": "nurse",
+      "skills": ["Patient assessment", "Triage", "Critical care"], "years_of_experience": 8,
+      "primary_role": "Registered Nurse", "headline": "ICU nurse moving to telehealth", "remote_preference": "remote",
+      "judgements": {"telehealth-nurse": 3, "nurse": 2, "support": 1, "de-senior": 0, "graphic": 0, "sales-sv": 0, "electrical": 0}
+    },
+    {
+      "id": "writer",
+      "skills": ["Copywriting", "SEO", "Markdown", "Editing"], "years_of_experience": 4,
+      "primary_role": "Content Writer", "headline": "Writer for SaaS blogs and docs",
+      "judgements": {"content-writer": 3, "technical-writer": 2, "graphic": 0, "sdr": 0, "frontend": 0, "electrical": 0}
+    },
+    {
+      "id": "new-member",
+      "skills": [], "years_of_experience": null,
+      "primary_role": null, "headline": null,
+      "judgements": {}
+    }
+  ]
+}
