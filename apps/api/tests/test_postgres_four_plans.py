@@ -17,7 +17,8 @@ pytestmark = pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL not set")
 
 @pytest.mark.asyncio
 async def test_head_sells_exactly_the_four_plan_set():
-    assert URL and urlsplit(URL).hostname in {"localhost", "127.0.0.1", "::1"}
+    assert URL
+    assert urlsplit(URL).hostname in {"localhost", "127.0.0.1", "::1"}
     engine = create_async_engine(URL)
     try:
         async with async_sessionmaker(engine)() as db:

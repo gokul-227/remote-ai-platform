@@ -238,7 +238,8 @@ async def test_disabled_billing_shows_catalog_but_nothing_is_chargeable(client: 
     assert slugs["pro_max_monthly"]["price_cents"] == 2900
     assert slugs["ultra_monthly"]["price_cents"] == 9900
     # Retired items (D-20, D-37), and the never-sold Verified badge, are not listed.
-    assert "hire" not in slugs and "plus_yearly" not in slugs
+    assert "hire" not in slugs
+    assert "plus_yearly" not in slugs
     assert "featured_job" not in slugs
     assert "verified_badge" not in slugs
     from app.core.config import settings as cfg
