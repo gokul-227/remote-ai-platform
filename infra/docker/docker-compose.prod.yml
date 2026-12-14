@@ -111,6 +111,9 @@ services:
     deploy:
       resources:
         limits: { memory: 256M }
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
 
   job-cache:
     image: redis:7-alpine
@@ -120,6 +123,9 @@ services:
     deploy:
       resources:
         limits: { memory: 256M }
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
 
   api:
     <<: *api-image
@@ -223,6 +229,9 @@ services:
     deploy:
       resources:
         limits: { memory: 64M }
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
 
   turn:
     # TURN relay for in-app calls behind strict NAT (docs/operations/turn-relay.md).
@@ -298,3 +307,7 @@ services:
     deploy:
       resources:
         limits: { memory: 128M }
+    # Access logs: rotate at 100 MB, keep 10 (an unrotated log reached 30 GB, 2026-12-14).
+    logging:
+      driver: json-file
+      options: { max-size: "100m", max-file: "10" }
