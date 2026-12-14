@@ -33,6 +33,7 @@ staff console (**Incidents**) for anything Sev 1–2; that also posts to `#alert
 | AI failing | Users get the manual path; check provider keys in the chain and allowance usage. |
 | Emails not sent | `email_outbox` backlog; Brevo daily cap (see [free-tier-limits.md](free-tier-limits.md)). |
 | Disk filling | `docker system prune` of old images; local backups keep only 3. Every container's log rotates (`logging:` in `docker-compose.prod.yml`; Caddy access log 10 × 100 MB). A container started without it can grow unbounded: check `docker inspect -f '{{.LogPath}}'` sizes. |
+| Worker killed (OOM) | `docker inspect -f '{{.State.OOMKilled}}' rap-prod-worker-1` and `dmesg -T | grep -i 'killed process'`. Pool processes are recycled after a task once they pass 600 MB (`worker_max_memory_per_child`); a kill despite that means one task alone exceeds the 3G limit: find it in `task_runs` by time. `task_acks_late` redelivers the killed task. |
 | VM reclaimed or lost | Recreate VM, install Docker, render env, restore latest backup into a fresh PostgreSQL 17, deploy the last `prod` SHA, point Cloudflare A records at the new IP. |
 | Leaked secret | Rotate at the provider first, update Infisical, re-render env, revoke the old key. |
 | Data loss | Stop writes; follow [backups-restore.md](backups-restore.md); decide on reconciliation in writing. |

@@ -28,6 +28,9 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     worker_max_tasks_per_child=100,
+    # Recycle a pool process once its resident memory passes ~600 MB (checked after each
+    # task). Imports grew children to 1.5 GB and the 2 GB container limit OOM-killed them.
+    worker_max_memory_per_child=600_000,  # KiB
     broker_connection_retry_on_startup=True,
     # Above the longest task time limit (imports: 3500 s), so a running task is
     # never redelivered to a second worker.
