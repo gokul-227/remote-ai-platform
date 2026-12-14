@@ -262,7 +262,9 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <div className="v2-empty">
               <Ic n="star" s={28} c="mx-auto" />
               <h2 className="text-base font-bold">Create your professional profile to see matches</h2>
-              <p>Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.</p>
+              <p>
+                Matches compare your skills, experience and preferences with every job. Until then, browse all jobs.
+              </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
                 <Btn v="outline" onClick={() => goRoute("jobs")}>
@@ -382,8 +384,11 @@ export function Applications({ initial }: { initial?: string } = {}) {
   const [selected, setSelected] = useState<any>(null);
   const [withdraw, setWithdraw] = useState<any>(null);
   const [err, setErr] = useState("");
-  // Open on pending invitations when there are any, so the next step is in front.
-  const tab = picked ?? (rows.some((x) => x.status === "INVITED") ? "In progress" : "Applied");
+  // Open on the most urgent stage that has something in it (pending invitations first), so the next step is in front.
+  const tab =
+    picked ??
+    ["In progress", "Interview", "Applied"].find((t) => rows.some((x) => TRACKER[t].includes(x.status))) ??
+    "Applied";
   const shown = rows.filter((x) => (TRACKER[tab] ?? []).includes(x.status));
   const count = (t: string) =>
     t === "Saved" ? (savedQ.data ?? []).length : rows.filter((x) => TRACKER[t].includes(x.status)).length;
@@ -1717,6 +1722,12 @@ export function Onboarding() {
   );
 }
 export function CoDash() {
+  const hiring = useApi<{
+    organisation: { id: string; name: string } | null;
+    open_jobs: number;
+    new_applicants: number;
+  }>("/companies/me/hiring-summary");
+  const h = hiring.data;
   return (
     <Page
       title="Your hiring workspace"
@@ -1727,45 +1738,76 @@ export function CoDash() {
         </Btn>
       }
     >
+      {h && (
+        <div className="rap-codash-figures" role="group" aria-label="Hiring at a glance">
+          {(
+            [
+              ["building", "Organisation", h.organisation?.name ?? "Not set up", "coprofile", 7],
+              ["briefcase", "Open jobs", h.open_jobs.toLocaleString(), "cojobs", 0],
+              ["users", "New applicants", h.new_applicants.toLocaleString(), "candidates", 1],
+            ] as const
+          ).map(([icon, label, value, path, tone]) => (
+            <button key={label} type="button" className="rap-codash-figure" onClick={() => visit(path)}>
+              <span className="rap-nav-icon rap-tool-tile" data-tone={tone} aria-hidden>
+                <Ic n={icon} s={20} />
+              </span>
+              <span className="min-w-0">
+                <b className="block truncate">{value}</b>
+                <small>{label}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <MyAnalyticsCard focus="jobs" />
       <div className="grid gap-4 md:grid-cols-3">
         {[
-          ["Job postings", "cojobs", "briefcase", "Manage active and paused roles."],
-          ["Candidates", "candidates", "users", "Review applications and explainable matches."],
-          ["Contracts & delivery", "contracts", "file", "Turn an accepted application into a clear agreement."],
-        ].map(([title, path, icon, copy]) => (
-          <Card key={path}>
-            <Ic n={icon} s={28} c="text-link" />
+          ["Job postings", "cojobs", "briefcase", "Manage active and paused roles.", 0],
+          ["Candidates", "candidates", "users", "Review applications and explainable matches.", 1],
+          ["Contracts & delivery", "contracts", "file", "Turn an accepted application into a clear agreement.", 4],
+        ].map(([title, path, icon, copy, tone]) => (
+          <Card key={path as string} c="rap-codash-card">
+            <span className="rap-nav-icon rap-codash-icon" data-tone={tone} aria-hidden>
+              <Ic n={icon as string} s={24} />
+            </span>
             <h2 className="mt-4">{title}</h2>
             <p className="my-3 text-sm text-slate-500">{copy}</p>
-            <Btn v="outline" onClick={() => visit(path)}>
-              Open {title.toLowerCase()}
+            <Btn v="outline" onClick={() => visit(path as string)}>
+              Open {(title as string).toLowerCase()}
             </Btn>
           </Card>
         ))}
       </div>
       <Card c="mt-5">
         <h2>A clear path from hiring to delivery</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-4">
+        <ol className="rap-codash-path mt-4 grid gap-3 md:grid-cols-4">
           {[
-            ["1", "Post a role", "postjob"],
-            ["2", "Review candidates", "candidates"],
-            ["3", "Agree on a contract", "contracts"],
-            ["4", "Start the project", "workspace"],
-          ].map(([n, title, path]) => (
-            <button key={n} onClick={() => visit(path)} className="rounded-lg bg-slate-50 p-4 text-left">
-              <span className="text-link">{n}</span>
-              <b className="mt-2 block">{title}</b>
-            </button>
+            ["1", "Post a role", "postjob", "Describe the work and publish it."],
+            ["2", "Review candidates", "candidates", "Compare applicants by match score."],
+            ["3", "Agree on a contract", "contracts", "Send an offer with scope and rate."],
+            ["4", "Start the project", "workspace", "Plan tasks and deliver together."],
+          ].map(([n, title, path, copy]) => (
+            <li key={n}>
+              <button onClick={() => visit(path)} className="rap-codash-step">
+                <span className="rap-codash-num" data-n={n} aria-hidden>
+                  {n}
+                </span>
+                <b className="mt-3 block">{title}</b>
+                <span className="mt-1 block text-sm text-slate-500">{copy}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
       </Card>
-      <Card c="mt-5">
-        <h2>Your company profile</h2>
-        <p className="my-3 text-slate-500">
-          Give professionals a clear picture of your team, mission and working style.
-        </p>
-        <Btn onClick={() => visit("coprofile")}>Edit company profile</Btn>
+      <Card p={false} c="rap-codash-company mt-5 overflow-hidden">
+        <div className="rap-codash-company-art" aria-hidden />
+        <div className="p-5">
+          <h2>Your company profile</h2>
+          <p className="my-3 text-slate-500">
+            Give professionals a clear picture of your team, mission and working style.
+          </p>
+          <Btn onClick={() => visit("coprofile")}>Edit company profile</Btn>
+        </div>
       </Card>
     </Page>
   );
@@ -2305,7 +2347,9 @@ export function Candidates() {
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
-      {!appsQ.loading && !!appsQ.error && !appsQ.data && <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />}
+      {!appsQ.loading && !!appsQ.error && !appsQ.data && (
+        <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />
+      )}
       {!appsQ.loading && !appsQ.error && !list.length && (
         <Empty
           icon="users"

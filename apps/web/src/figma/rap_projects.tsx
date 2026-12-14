@@ -571,6 +571,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         draggable
                         onDragStart={() => setDrag(i.id)}
                         onClick={() => setOpenId(i.id)}
+                        data-pri={i.pri}
                         className="rap-issue-card mb-2 cursor-grab bg-surface p-3 shadow-sm hover:bg-slate-50"
                       >
                         <p className="rap-card-title text-sm text-slate-800">{i.t}</p>
