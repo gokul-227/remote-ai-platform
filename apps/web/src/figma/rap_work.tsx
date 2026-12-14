@@ -562,7 +562,10 @@ export function Talent() {
   return (
     <div className="bg-surface">
       <div className="mx-auto max-w-[1300px] px-4 py-6">
-        <PageHeader title="Find talent" sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job." />
+        <PageHeader
+          title="Find talent"
+          sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job."
+        />
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -631,7 +634,8 @@ export function Talent() {
                   <p className="font-semibold">{p.headline || p.primary_role}</p>
                   <p className="mt-1 text-sm text-slate-600">
                     <b>${p.hourly_rate}/hr</b>
-                    {p.years_of_experience ? ` - ${p.years_of_experience} yrs experience` : ""} - {p.location || "Remote"}
+                    {p.years_of_experience ? ` - ${p.years_of_experience} yrs experience` : ""} -{" "}
+                    {p.location || "Remote"}
                   </p>
                   {p.bio && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{p.bio}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -757,7 +761,7 @@ export function Contracts() {
   const { user } = useAuth();
   const q = useApi<any[]>(user ? "/contracts/me" : null);
   const accepted = useApi<any[]>(isMember(user) ? "/applications/company" : null, { limit: 100 });
-  const [tab, setTab] = useState("Active");
+  const [picked, setTab] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [dt, setDt] = useState("Milestones");
   const [offer, setOffer] = useState(false);
@@ -766,6 +770,10 @@ export function Contracts() {
   const fb = useFeedbackTargets(user?.id);
   const [reviewing, setReviewing] = useState<FeedbackTarget | null>(null);
   const all = q.data ?? [];
+  // Open on Active work; with none, on offers waiting for a signature, so the next step is in front.
+  const tab =
+    picked ??
+    (["Active", "Pending signature"].find((t) => all.some((c: any) => CTABS[t].includes(c.status))) || "Active");
   const rows = all.filter((c: any) => CTABS[tab].includes(c.status));
   const cur = all.find((c: any) => c.id === openId) || rows[0];
   const isClient = cur && cur.client_id === user?.id;
@@ -910,7 +918,8 @@ export function Contracts() {
           )}
         </Card>
         {cur && CTABS[tab].includes(cur.status) && (
-          <Card c="mt-5 rounded-lg" p={false}>
+          <Card c="rap-contract-detail mt-5 overflow-hidden rounded-lg" p={false}>
+            <div className="rap-contract-cover" data-status={cur.status} aria-hidden />
             <div className="flex flex-wrap items-start justify-between gap-4 p-6">
               <div>
                 <Tag v="blue">
@@ -923,7 +932,7 @@ export function Contracts() {
                   {cur.start_date ? ` - Started ${new Date(cur.start_date).toLocaleDateString()}` : ""}
                 </p>
               </div>
-              <div className="flex gap-6 text-right">
+              <div className="rap-contract-figs">
                 {[
                   ["Budget", money(total(cur), cur.currency)],
                   [
@@ -945,7 +954,7 @@ export function Contracts() {
                     ),
                   ],
                 ].map((s) => (
-                  <div key={s[0]}>
+                  <div key={s[0]} className="rap-contract-fig" data-k={s[0]}>
                     <p className="text-xs text-slate-500">{s[0]}</p>
                     <p className="text-xl font-semibold">{s[1]}</p>
                   </div>
