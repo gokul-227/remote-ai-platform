@@ -232,6 +232,11 @@ export function Events() {
               key={event.id}
               className={`rap-panel rap-event-card${event.is_cancelled ? " rap-event-cancelled" : ""}`}
             >
+              <div
+                className="rap-event-cover"
+                data-tone={[...String(event.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % 4}
+                aria-hidden="true"
+              />
               <div className="flex gap-4 border-b border-slate-200 p-5">
                 <div aria-hidden="true" className="rap-event-date">
                   <span className="text-xs font-bold uppercase">
