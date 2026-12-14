@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
+from app.core.config import settings
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
@@ -88,6 +89,12 @@ async def open_ticket(
     if (open_count or 0) >= MAX_OPEN_PER_USER:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "You have too many open tickets; please reply on an existing one")
     severity = "HIGH" if payload.category == "SAFETY" else "NORMAL"
+    if severity == "NORMAL" and settings.BILLING_ENABLED:
+        from app.domains.billing import grants
+
+        # Ultra's priority support (D-37): its tickets start HIGH, a 24-hour first-response target.
+        if await grants.has_entitlement(db, current_user.id, "priority_support"):
+            severity = "HIGH"
     t = SupportTicket(
         requester_id=current_user.id,
         subject=payload.subject.strip(),

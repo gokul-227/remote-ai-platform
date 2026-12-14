@@ -2,6 +2,10 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-14
+
+- `feat(billing)`: D-37 four plans. Catalogue and migration `100_four_plans` sell only Pro (€9), Pro Max (€29) and Ultra (€99), monthly, no trials or packs; the D-20 plans and packs are retired but keep working for anyone who bought them. New grants: active-job limits (Pro Max 3, Ultra 25, 402 `JOB_LIMIT` while the hiring paywall is on), plan file storage (2/10/10/50 GB), Ultra priority support (tickets open as high severity). The hiring paywall asks for Pro Max or Ultra. `/pricing`, `/upgrade`, Settings > Billing and the upgrade sheet show Free, Pro, Pro Max and Ultra with "Coming soon" while billing is off; pack "Buy more" became a Pro upgrade link; terms and billing runbook updated. No Stripe object touched; billing stays off.
+
 ## 2026-12-13
 
 - `fix(jobs)`: keyword facets (`/jobs/facets?query=…`) returned 500 on PostgreSQL (two keyword CTEs with one name); one CTE per query now. Landing totals that hit the count cap carry `total_capped` / `capped` and the public pages say "10,000+" instead of stating the cap as an exact figure. `ops/deploy/pg-tests.sh` runs every `test_postgres_*.py` on a disposable PostgreSQL 17 and is now a release-gate step (`api-postgres`); the PostgreSQL tests had not run since GitHub Actions was disabled, which is how both bugs went unnoticed. Three stale PostgreSQL tests fixed (missing ANALYZE, pre-cap expectations).

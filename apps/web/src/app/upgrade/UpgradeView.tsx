@@ -3,15 +3,16 @@ import { CheckoutButton } from "@/components/CheckoutButton";
 import { TrackedLink } from "@/components/TrackedLink";
 import { perWeek, priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
 
-/** The five plans (D-20): monthly slug, yearly slug and column heading. */
+/** The four plans (D-37): Free plus these three monthly plans. */
 export const PLANS = [
-  { key: "plus", name: "Plus", monthly: "plus_monthly", yearly: "plus_yearly" },
-  { key: "freelancer", name: "Freelancer", monthly: "freelancer_monthly", yearly: "freelancer_yearly" },
-  { key: "hire", name: "Hire", monthly: "hire", yearly: "hire_yearly" },
-  { key: "hire_pro", name: "Hire Pro", monthly: "hire_pro", yearly: "hire_pro_yearly" },
+  { key: "pro", name: "Pro", monthly: "pro_monthly" },
+  { key: "pro_max", name: "Pro Max", monthly: "pro_max_monthly" },
+  { key: "ultra", name: "Ultra", monthly: "ultra_monthly" },
 ] as const;
 
 type Col = "free" | (typeof PLANS)[number]["key"];
+
+const gb = (mb: number) => `${Math.round(mb / 1024)} GB`;
 
 /** What each plan includes: grants from the catalogue (billing/catalog.py), allowances from the API's `limits`. */
 export function rows(limits?: CatalogLimits | null): [string, Record<Col, string>][] {
@@ -22,31 +23,28 @@ export function rows(limits?: CatalogLimits | null): [string, Record<Col, string
     typeof limits?.free_proposals_monthly === "number"
       ? `${limits.free_proposals_monthly} a month`
       : "A monthly allowance";
-  const extra =
-    typeof limits?.free_proposals_monthly === "number"
-      ? `${limits.free_proposals_monthly + 80} a month`
-      : "80 more a month";
-  const all = (v: string): Record<Col, string> => ({ free: v, plus: v, freelancer: v, hire: v, hire_pro: v });
+  const storage = typeof limits?.free_storage_mb === "number" ? gb(limits.free_storage_mb) : "Included";
+  const all = (v: string): Record<Col, string> => ({ free: v, pro: v, pro_max: v, ultra: v });
+  const paid = (v: string): Record<Col, string> => ({ ...all(v), free: "No" });
+  const hiring = (v: string, ultra = v): Record<Col, string> => ({ free: "No", pro: "No", pro_max: v, ultra });
   return [
-    ["Search and view jobs, your profile and matches", all("Yes")],
-    [
-      "Job applications",
-      { free: apps, plus: "No weekly limit", freelancer: "No weekly limit", hire: apps, hire_pro: apps },
-    ],
-    [
-      "AI calls (assistant, resume, cover letters)",
-      { free: ai, plus: moreAi, freelancer: moreAi, hire: ai, hire_pro: ai },
-    ],
-    ["Profile insights, Plus badge and priority applicant flag", { ...all("No"), plus: "Yes", freelancer: "Yes" }],
-    ["Proposals on freelance projects", { ...all(proposals), freelancer: extra }],
-    ["Promoted profile (always labelled)", { ...all("No"), freelancer: "Yes" }],
-    ["Post jobs and review applicants", all("Yes")],
-    ["Feature or mark Urgent any job post", { ...all("No"), hire: "Yes", hire_pro: "Yes" }],
-    ["Applicant pipeline, branded and featured company page", { ...all("No"), hire: "Yes", hire_pro: "Yes" }],
-    ["Extra team seats", { ...all("—"), hire: "2", hire_pro: "5" }],
-    ["Messages to people you aren't connected with", { ...all("—"), hire: "10 a month", hire_pro: "50 a month" }],
-    ["Candidate search", { ...all("No"), hire_pro: "Yes" }],
-    ["Social and newsletter boost of a job", { ...all("No"), hire_pro: "1 a month" }],
+    ["Search and view jobs, your profile, matches and job alerts", all("Yes")],
+    ["Messaging with connections, groups and events", all("Yes")],
+    ["Job applications", { ...all("No weekly limit"), free: apps }],
+    ["AI calls (assistant, resume, cover letters)", { ...all(moreAi), free: ai }],
+    ["Proposals on freelance projects", { ...all("80 a month"), free: proposals }],
+    ["Promoted freelancer profile (always labelled)", paid("Yes")],
+    ["Profile insights, Pro badge and priority applicant flag", paid("Yes")],
+    ["Files in Workspace", { free: storage, pro: "10 GB", pro_max: "10 GB", ultra: "50 GB" }],
+    ["Post jobs and freelance projects", hiring("Up to 3 active", "Up to 25 active")],
+    ["Applicant pipeline with AI match scores", hiring("Yes")],
+    ["Branded company page", hiring("Yes")],
+    ["Messages to people you aren't connected with", hiring("10 a month", "50 a month")],
+    ["Team seats", hiring("2", "5")],
+    ["Featured and Urgent badges on job posts", hiring("No", "Yes")],
+    ["Talent search across members", hiring("No", "Yes")],
+    ["Social and newsletter boost of a job", hiring("No", "1 a month")],
+    ["Priority support", hiring("No", "Yes")],
   ];
 }
 
@@ -60,18 +58,18 @@ function Cta({ item, name, enabled }: { item?: CatalogItem; name: string; enable
   return <CheckoutButton plan={item.slug} source="upgrade_page" label={`Get ${name}`} />;
 }
 
-/** Free and the four paid plans, priced from the live catalogue. */
+/** Free and the three paid plans, priced from the live catalogue. */
 export function UpgradeView({ catalog }: { catalog: Catalog }) {
-  const cols = PLANS.map((p) => ({ ...p, m: find(catalog, p.monthly), y: find(catalog, p.yearly) }));
+  const cols = PLANS.map((p) => ({ ...p, m: find(catalog, p.monthly) }));
   return (
     <article className="rap-pricing">
       <section className="rap-pub-hero rap-price-hero">
         <div>
           <h1 className="text-3xl font-bold sm:text-4xl">Compare plans</h1>
           <p className="mt-3 max-w-2xl text-[17px]">
-            Free covers searching, your profile, applying and hiring. Plus is for professionals who want more AI help
-            and no application limit; Freelancer adds more proposals and a promoted profile; Hire and Hire Pro are for
-            teams hiring. Yearly plans cost ten months.
+            Free covers searching, your profile, applying and your workspace. Pro is for professionals and freelancers
+            who want more AI help, no application limit and more proposals; hiring starts with Pro Max, and Ultra is for
+            teams hiring at scale. All plans are monthly.
           </p>
         </div>
       </section>
@@ -81,7 +79,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
         </p>
       )}
       <div className="rap-compare overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left text-sm">
+        <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200">
               <th scope="col" className="p-3" />
@@ -93,10 +91,6 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
                 <th key={c.key} scope="col" className="p-3 align-top" data-testid={`col-${c.key}`}>
                   <span className="block text-lg">{c.name}</span>
                   <span className="font-bold">{c.m ? priceLabel(c.m) : "—"}</span>
-                  {c.y && <span className="block text-xs text-slate-500">or {priceLabel(c.y)}</span>}
-                  {c.m?.trial_days ? (
-                    <span className="block text-xs text-slate-500">{c.m.trial_days}-day free trial</span>
-                  ) : null}
                 </th>
               ))}
             </tr>
@@ -137,7 +131,7 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
         </table>
       </div>
       <p className="rap-price-notes mt-6 text-sm text-slate-600">
-        Subscriptions renew until you cancel in Settings &gt; Billing. Prices and yearly options are also on the{" "}
+        Subscriptions renew monthly until you cancel in Settings &gt; Billing. Prices are also on the{" "}
         <Link className="text-link underline" href="/pricing">
           pricing page
         </Link>

@@ -117,7 +117,7 @@ async def test_unpaid_organisation_is_locked_and_paying_unlocks(client: AsyncCli
     for path in ("/api/v1/applications/company", "/api/v1/jobs/company"):
         r = await client.get(path, headers=h)
         assert r.status_code == 402, path
-        assert "Hire plan" in r.json()["detail"]
+        assert "Pro Max or Ultra" in r.json()["detail"]
     assert (await client.post("/api/v1/jobs", headers=h, json=JOB)).status_code == 402
     assert (
         await client.patch(f"/api/v1/jobs/{job}", headers=h, json={"title": "New"})
@@ -195,7 +195,7 @@ async def test_contract_offer_needs_an_organisation_with_hire(client: AsyncClien
     solo = await make_user(UserRole.COMPANY)
     from app.core.exceptions import PaymentRequired
 
-    with pytest.raises(PaymentRequired, match="Hire plan") as exc:
+    with pytest.raises(PaymentRequired, match="Pro Max or Ultra") as exc:
         async with TestingSessionLocal() as db:
             await require_hiring_for(db, solo, strict=True)
     assert exc.value.code == "HIRE_REQUIRED"
@@ -222,7 +222,7 @@ async def test_candidate_search_uses_the_organisation_plan_and_is_logged(
     r = await client.get("/api/v1/billing/candidates", headers=hdr(recruiter))
     assert r.status_code == 402
     assert r.json()["code"] == "HIRE_PRO_REQUIRED"
-    assert "Hire Pro" in r.json()["detail"]
+    assert "Ultra" in r.json()["detail"]
 
     await _grant(employer.id, "candidate_search")
     assert (

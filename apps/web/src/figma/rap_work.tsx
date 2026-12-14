@@ -3,7 +3,7 @@ import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { toApiParams, withValue, type Facets, type Filters } from "@/lib/jobFilters";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { MyBilling } from "./rap_billing";
+import { UpgradeLink, type MyBilling } from "./rap_billing";
 import { useApi, toFigmaJob, goRoute, safeHref, isMember, uniqueSkills, displayName, splitRunInHeadings } from "./live";
 import {
   Ic,
@@ -1886,9 +1886,7 @@ function ProposalCredits() {
         <button className="text-link" onClick={() => goRoute("billing")}>
           View details
         </button>
-        <button className="text-link" onClick={() => goRoute("billing")}>
-          Buy more
-        </button>
+        <UpgradeLink text="More proposals with Pro" plan="pro_monthly" />
       </div>
     </Card>
   );
