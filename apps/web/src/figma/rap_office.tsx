@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ErrorState, LoadingState } from "./rap_workkit";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Av, Btn, Card, Field, Ic, Notice, Tag, cx, inputCls } from "./rap_kit";
+import { Av, Btn, Card, Field, Ic, Notice, Tag, cx, inputCls, useDialogFocus } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo, useApi, displayName, rememberReturnTo, goRoute } from "./live";
@@ -339,6 +339,20 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
   const canEdit = ["OWNER", "EDIT"].includes(initial.my_role);
   const { doc, dirty, status, saving, conflict, change, save, replace, draft } = useDocumentDraft(initial, canEdit);
   const [panel, setPanel] = useState<"" | "versions" | "share" | "comments">("");
+  const panelBox = useRef<HTMLElement>(null);
+  const panelTrigger = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (panel) panelBox.current?.focus();
+  }, [panel]);
+  const togglePanel = (next: typeof panel) => {
+    if (next && panel !== next) {
+      panelTrigger.current = document.activeElement as HTMLElement;
+      setPanel(next);
+    } else {
+      setPanel("");
+      panelTrigger.current?.focus();
+    }
+  };
   const [editorGeneration, setEditorGeneration] = useState(0);
   const [proposalDirty, setProposalDirty] = useState(false);
   const recoverDraft = () =>
@@ -350,7 +364,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
   const remoteVersion = collab.version ?? doc.version;
   const present = collab.members.map((m) => m.name || "Member");
   return (
-    <div className="v2-page">
+    <div className="v2-page rap-office-editor">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500" role="status">
         {collab.available === null && "Connecting presence…"}
         {collab.available === false && "Presence unavailable"}
@@ -426,27 +440,14 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
             Save
           </Btn>
         )}
-        <Btn
-          sm
-          v={panel === "comments" ? "outline" : "ghost"}
-          onClick={() => setPanel(panel === "comments" ? "" : "comments")}
-        >
+        <Btn sm v={panel === "comments" ? "outline" : "ghost"} onClick={() => togglePanel("comments")}>
           Comments
         </Btn>
-        <Btn
-          sm
-          v={panel === "versions" ? "outline" : "ghost"}
-          onClick={() => setPanel(panel === "versions" ? "" : "versions")}
-        >
+        <Btn sm v={panel === "versions" ? "outline" : "ghost"} onClick={() => togglePanel("versions")}>
           History
         </Btn>
         {doc.my_role === "OWNER" && (
-          <Btn
-            sm
-            icon="share"
-            v={panel === "share" ? "outline" : "primary"}
-            onClick={() => setPanel(panel === "share" ? "" : "share")}
-          >
+          <Btn sm icon="share" v={panel === "share" ? "outline" : "primary"} onClick={() => togglePanel("share")}>
             Share
           </Btn>
         )}
@@ -472,7 +473,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
         </p>
       )}
       <CollabContext.Provider value={{ others: collab.others, setCursor: collab.setCursor }}>
-        <div className={cx("grid gap-3", panel && "lg:grid-cols-[1fr_320px]")}>
+        <div className={cx("rap-office-content grid gap-3", panel && "xl:grid-cols-[minmax(0,1fr)_320px]")}>
           <div className="min-w-0" key={editorGeneration}>
             {doc.kind === "DOC" && (
               <DocEditor
@@ -494,19 +495,38 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
               <SlidesEditor doc={doc} editable={canEdit} onChange={(content) => change({ content })} />
             )}
           </div>
-          {panel === "versions" && (
-            <VersionsPanel
-              id={doc.id}
-              version={doc.version}
-              canRestore={canEdit && !dirty && !saving && !proposalDirty}
-              onRestored={(d) => {
-                replace(d);
-                setEditorGeneration((n) => n + 1);
+          {panel && (
+            <aside
+              ref={panelBox}
+              tabIndex={-1}
+              className="rap-office-panel min-w-0 scroll-mt-24"
+              aria-label={panel === "share" ? "Sharing options" : panel === "versions" ? "Version history" : "Comments"}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && !e.defaultPrevented) togglePanel("");
               }}
-            />
+            >
+              <button
+                type="button"
+                className="mb-1 min-h-10 px-2 text-sm font-semibold text-link"
+                onClick={() => togglePanel("")}
+              >
+                Close panel
+              </button>
+              {panel === "versions" && (
+                <VersionsPanel
+                  id={doc.id}
+                  version={doc.version}
+                  canRestore={canEdit && !dirty && !saving && !proposalDirty}
+                  onRestored={(d) => {
+                    replace(d);
+                    setEditorGeneration((n) => n + 1);
+                  }}
+                />
+              )}
+              {panel === "share" && <SharePanel id={doc.id} />}
+              {panel === "comments" && <CommentsPanel id={doc.id} canComment={doc.my_role !== "VIEW"} />}
+            </aside>
           )}
-          {panel === "share" && <SharePanel id={doc.id} />}
-          {panel === "comments" && <CommentsPanel id={doc.id} canComment={doc.my_role !== "VIEW"} />}
         </div>
       </CollabContext.Provider>
     </div>
@@ -515,7 +535,7 @@ function LoadedEditor({ initial, onClose }: { initial: DocFull; onClose: () => v
 
 function Side({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card c="h-fit">
+    <Card c="h-fit min-w-0">
       <h3 className="mb-2 font-bold">{title}</h3>
       {children}
     </Card>
@@ -659,7 +679,7 @@ function LinksSection({ id }: { id: string }) {
   const [role, setRole] = useState("VIEW");
   const [audience, setAudience] = useState("ANYONE");
   const [days, setDays] = useState("7");
-  const [created, setCreated] = useState("");
+  const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
   const [err, setErr] = useState("");
   const orgName = (cid: string | null) => myOrgs.find((o) => o.id === cid)?.name ?? "organisation";
   return (
@@ -694,13 +714,13 @@ function LinksSection({ id }: { id: string }) {
         sm
         onClick={async () => {
           try {
-            const r = await api.post<{ token: string }>(`/documents/${id}/links`, {
+            const r = await api.post<{ id: string; token: string }>(`/documents/${id}/links`, {
               role,
               ...(audience === "ANYONE" ? { audience } : { audience: "ORG", company_id: audience }),
               expires_at: days ? new Date(Date.now() + Number(days) * 86_400_000).toISOString() : null,
             });
             const url = shareUrl(r.data.token);
-            setCreated(url);
+            setCreated({ id: r.data.id, url });
             setErr("");
             void navigator.clipboard?.writeText(url).catch(() => {});
             links.reload();
@@ -717,13 +737,17 @@ function LinksSection({ id }: { id: string }) {
           <input
             className={inputCls}
             readOnly
-            value={created}
+            value={created.url}
             aria-label="New share link"
             onFocus={(e) => e.target.select()}
           />
         </div>
       )}
-      {err && <p className="text-xs text-red-600">{err}</p>}
+      {err && (
+        <p role="alert" className="text-xs text-red-600">
+          {err}
+        </p>
+      )}
       <ul className="grid gap-1 text-sm">
         {(links.data ?? []).map((l) => (
           <li key={l.id} className="flex items-center justify-between gap-2">
@@ -741,8 +765,14 @@ function LinksSection({ id }: { id: string }) {
               <button
                 className="text-xs text-red-600 underline"
                 onClick={async () => {
-                  await api.delete(`/documents/${id}/links/${l.id}`);
-                  links.reload();
+                  try {
+                    await api.delete(`/documents/${id}/links/${l.id}`);
+                    setCreated((current) => (current?.id === l.id ? null : current));
+                    setErr("");
+                    links.reload();
+                  } catch (e) {
+                    setErr(extractErrorMessage(e, "Couldn’t revoke the link. Try again."));
+                  }
                 }}
               >
                 Revoke
@@ -1340,11 +1370,19 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
     else next[ref] = raw;
     persist(next);
   };
+  const grid = useRef<HTMLDivElement>(null);
+  const focusCell = (address: string) => {
+    const cell = grid.current?.querySelector<HTMLElement>(`[data-cell="${address}"]`);
+    if (!cell) return;
+    setSel(address);
+    cell.focus({ preventScroll: true });
+    cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
   const move = (dc: number, dr: number) => {
     const m = /^([A-Z]+)(\d+)$/.exec(sel)!;
     const c = Math.max(0, Math.min(cols - 1, colIndex(m[1]) + dc));
     const r = Math.max(1, Math.min(rows, Number(m[2]) + dr));
-    setSel(`${colName(c)}${r}`);
+    focusCell(`${colName(c)}${r}`);
   };
   const exportXlsx = async () => {
     try {
@@ -1390,6 +1428,12 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
         </label>
         <input
           id="formula-bar"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === "Escape") {
+              e.preventDefault();
+              focusCell(sel);
+            }
+          }}
           className={cx(inputCls, "flex-1 font-mono")}
           placeholder="Value, =SUM(A1:A5) or =Sheet2!A1"
           value={cells[sel] ?? ""}
@@ -1585,7 +1629,13 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           )}
         </p>
       ))}
-      <div className="max-h-[65vh] overflow-auto" role="grid" aria-label={`Spreadsheet ${tab.name}`}>
+      <div
+        ref={grid}
+        className="max-h-[65vh] overflow-auto"
+        style={{ scrollPaddingTop: tab.freezeRow ? 60 : 32, scrollPaddingLeft: tab.freezeColumn ? 140 : 44 }}
+        role="grid"
+        aria-label={`Spreadsheet ${tab.name}`}
+      >
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
@@ -1621,11 +1671,21 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
                       }}
                       title={remote ? `${remote.name} is here` : undefined}
                       role="gridcell"
+                      data-cell={ref}
+                      aria-label={v ? `${ref} ${v}` : ref}
                       aria-selected={sel === ref}
                       tabIndex={sel === ref ? 0 : -1}
                       onClick={() => setSel(ref)}
                       onKeyDown={(e) => {
-                        if (e.key === "ArrowRight" || e.key === "Tab") (e.preventDefault(), move(1, 0));
+                        if (e.key === "F2" && editable) {
+                          e.preventDefault();
+                          document.getElementById("formula-bar")?.focus();
+                        } else if (e.key === "Home" || e.key === "End") {
+                          e.preventDefault();
+                          const end = e.key === "End";
+                          const row = e.ctrlKey || e.metaKey ? (end ? rows : 1) : r + 1;
+                          focusCell(`${end ? colName(cols - 1) : "A"}${row}`);
+                        } else if (e.key === "ArrowRight") (e.preventDefault(), move(1, 0));
                         else if (e.key === "ArrowLeft") (e.preventDefault(), move(-1, 0));
                         else if (e.key === "ArrowDown" || e.key === "Enter") (e.preventDefault(), move(0, 1));
                         else if (e.key === "ArrowUp") (e.preventDefault(), move(0, -1));
@@ -1819,6 +1879,17 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
   );
   const [i, setI] = useState(0);
   const [presenting, setPresenting] = useState(false);
+  const selectedSlide = useRef<HTMLButtonElement>(null);
+  const presentButton = useRef<HTMLDivElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (presenting) return;
+    selectedSlide.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (returning.current) {
+      returning.current = false;
+      presentButton.current?.querySelector("button")?.focus();
+    }
+  }, [i, presenting]);
   const update = (next: Slide[]) => {
     setSlides(next);
     if (editable) onChange({ ...doc.content, slides: next });
@@ -1843,14 +1914,26 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
     }
     await pptx.writeFile({ fileName: `${doc.title}.pptx` });
   };
-  if (presenting) return <Presenter slides={slides} start={i} onExit={() => setPresenting(false)} />;
+  if (presenting)
+    return (
+      <Presenter
+        slides={slides}
+        start={i}
+        onExit={() => {
+          returning.current = true;
+          setPresenting(false);
+        }}
+      />
+    );
   return (
-    <div className="grid gap-3 md:grid-cols-[200px_1fr]">
+    <div className="rap-deck grid min-w-0 gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
       <Card p="p-2" c="h-fit">
-        <ol className="grid gap-2">
+        <ol aria-label="Slides" className="rap-slide-list">
           {slides.map((sl, k) => (
             <li key={k}>
               <button
+                ref={k === i ? selectedSlide : undefined}
+                aria-current={k === i ? "step" : undefined}
                 onClick={() => setI(k)}
                 className={cx(
                   "w-full rounded-lg border p-2 text-left text-xs",
@@ -1896,8 +1979,8 @@ function SlidesEditor({ doc, editable, onChange }: { doc: DocFull; editable: boo
           </div>
         )}
       </Card>
-      <div className="grid gap-2">
-        <div className="flex flex-wrap gap-2">
+      <div className="grid min-w-0 gap-2">
+        <div ref={presentButton} className="flex flex-wrap gap-2">
           <Btn sm icon="play" onClick={() => setPresenting(true)}>
             Present
           </Btn>
@@ -2002,6 +2085,7 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
   const [i, setI] = useState(start);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  useDialogFocus(box, true, onExit);
   const [presenterView, setPresenterView] = useState(false);
   const [revealed, setRevealed] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -2009,8 +2093,8 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
     const slide = slides[i];
     const lines = slide.body.split("\n").filter(Boolean).length;
     if (slide.animation === "by-point" && revealed < lines) setRevealed((n) => n + 1);
-    else {
-      setI((k) => Math.min(k + 1, slides.length - 1));
+    else if (i < slides.length - 1) {
+      setI((k) => k + 1);
       setRevealed(0);
     }
   };
@@ -2024,6 +2108,7 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
   }, []);
   useEffect(() => {
     const slide = slides[i];
+    if (stage.current) stage.current.scrollTop = 0;
     if (
       slide.transition === "none" ||
       !slide.transition ||
@@ -2055,8 +2140,10 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
       tabIndex={-1}
       role="dialog"
       aria-label="Presentation"
-      className="fixed inset-0 z-[200] flex flex-col bg-surface outline-none"
+      aria-modal="true"
+      className="rap-presenter fixed inset-0 z-[200] flex flex-col bg-surface outline-none"
       onKeyDown={(e) => {
+        if (e.key === " " && e.target !== e.currentTarget) return;
         if (["ArrowRight", " ", "PageDown"].includes(e.key)) {
           e.preventDefault();
           advance();
@@ -2065,13 +2152,12 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
           e.preventDefault();
           previous();
         }
-        if (e.key === "Escape") onExit();
       }}
       onClick={advance}
     >
       <div className="h-3 bg-brand" />
-      <div ref={stage} className="flex-1 overflow-auto p-8 md:p-16">
-        <h1 className="text-5xl font-bold">{s.title}</h1>
+      <div ref={stage} className="min-h-0 flex-1 overflow-auto p-4 md:p-16">
+        <h1 className="text-2xl md:text-5xl font-bold">{s.title}</h1>
         {s.layout === "title" ? (
           <p className="mt-8 whitespace-pre-line text-2xl text-slate-700">
             {s.animation === "by-point" ? s.body.split("\n").filter(Boolean).slice(0, revealed).join("\n") : s.body}
@@ -2090,7 +2176,7 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
       </div>
       {presenterView && (
         <aside
-          className="grid gap-3 border-t border-slate-200 p-4 md:grid-cols-2"
+          className="grid max-h-[34dvh] overflow-auto gap-3 border-t border-slate-200 p-4 md:grid-cols-2"
           onClick={(e) => e.stopPropagation()}
           aria-label="Presenter view"
         >
@@ -2109,7 +2195,7 @@ function Presenter({ slides, start, onExit }: { slides: Slide[]; start: number; 
           </p>
         </aside>
       )}
-      <div className="flex items-center justify-between p-4 text-sm text-slate-500">
+      <div className="rap-present-controls flex items-center justify-between p-4 text-sm text-slate-500">
         <span>
           {i + 1} / {slides.length}
         </span>
