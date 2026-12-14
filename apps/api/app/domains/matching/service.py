@@ -42,8 +42,98 @@ GENERIC_TITLE_WORDS = frozenset(
 )
 
 
+# A member who prefers remote work only: an onsite or hybrid job loses this many points (A-10).
+REMOTE_MISMATCH_PENALTY = 20.0
+# Role score for a neighbouring role (a frontend developer and a full-stack job).
+NEIGHBOUR_ROLE_SCORE = 60.0
+
+# Spellings of the same skill (A-10). Each group is matched as one skill; the first entry is the
+# canonical name. Short aliases that are ordinary words ("go") are deliberately left out.
+SKILL_SYNONYMS: tuple[tuple[str, ...], ...] = (
+    ("postgresql", "postgres", "psql"),
+    ("javascript", "js", "ecmascript"),
+    ("typescript", "ts"),
+    ("node.js", "nodejs", "node"),
+    ("react", "react.js", "reactjs"),
+    ("next.js", "nextjs"),
+    ("vue", "vue.js", "vuejs"),
+    ("kubernetes", "k8s"),
+    ("golang", "go lang"),
+    ("aws", "amazon web services"),
+    ("gcp", "google cloud", "google cloud platform"),
+    ("css", "css3"),
+    ("html", "html5"),
+    ("c#", "csharp"),
+    ("machine learning", "ml"),
+    ("seo", "search engine optimization", "search engine optimisation"),
+    ("salesforce", "sfdc"),
+    ("excel", "microsoft excel", "ms excel"),
+    ("ux", "user experience"),
+    ("ui", "user interface"),
+)
+_CANONICAL = {alias: group[0] for group in SKILL_SYNONYMS for alias in group}
+_ALIASES = {group[0]: group for group in SKILL_SYNONYMS}
+
+# Neighbouring roles (A-10): if the member's role or headline contains the key, a job title
+# containing one of the values is a neighbouring role. Compared without spaces or hyphens.
+NEIGHBOUR_ROLES: dict[str, tuple[str, ...]] = {
+    "frontend": ("fullstack", "webdeveloper", "webengineer", "uiengineer", "uideveloper"),
+    "backend": ("fullstack", "apiengineer", "apideveloper"),
+    "fullstack": ("frontend", "backend", "webdeveloper", "softwareengineer", "softwaredeveloper"),
+    "webdeveloper": ("frontend", "fullstack"),
+    "dataengineer": ("analyticsengineer", "dataplatform", "etl"),
+    "datascien": ("machinelearning", "mlengineer", "dataanalyst"),
+    "dataanalyst": ("analyticsengineer", "businessintelligence", "datascien"),
+    "graphicdesign": ("branddesign", "visualdesign"),
+    "productdesign": ("uxdesign", "uidesign", "interactiondesign"),
+    "uxdesign": ("productdesign", "uidesign", "interactiondesign"),
+    "accountant": ("bookkeep", "accounting"),
+    "bookkeep": ("accountant", "accounting"),
+    "salesrep": ("salesdevelopment", "accountexecutive", "businessdevelopment"),
+    "salesdevelopment": ("salesrepresentative", "accountexecutive", "businessdevelopment"),
+    "accountexecutive": ("salesrepresentative", "salesdevelopment"),
+    "contentwriter": ("copywriter", "technicalwriter", "contentstrateg"),
+    "copywriter": ("contentwriter", "contentstrateg"),
+    "technicalwriter": ("contentwriter", "documentation"),
+}
+
+
 def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9+#.]+", text) if len(w) > 1}
+
+
+def _canon(skill: str) -> str:
+    s = skill.lower().strip()
+    return _CANONICAL.get(s, s)
+
+
+def _mentions_skill(text: str, skill: str) -> bool:
+    """Whole-word mention of a skill or any of its spellings ("Postgres" for PostgreSQL)."""
+    canon = _canon(skill)
+    return any(_mentions(text, alias) for alias in _ALIASES.get(canon, (skill.lower(),)))
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[\s\-_/]+", "", text.lower())
+
+
+def _neighbour_role(role_text: str, title: str) -> bool:
+    role, job = _squash(role_text), _squash(title)
+    return any(
+        key in role and any(n in job for n in neighbours)
+        for key, neighbours in NEIGHBOUR_ROLES.items()
+    )
+
+
+def _affinity(profile_terms: set[str], job_text: str) -> float:
+    """Share of the member's distinctive terms the job text mentions (0-1), counting a shared
+    6-letter stem ("illustrator" and "illustrations"). Only orders jobs with no evidence of fit."""
+    if not profile_terms:
+        return 0.0
+    job_words = _words(job_text)
+    stems = {w[:6] for w in job_words if len(w) >= 6}
+    hits = sum(1 for t in profile_terms if t in job_words or (len(t) >= 6 and t[:6] in stems))
+    return hits / len(profile_terms)
 
 
 def _mentions(text: str, skill: str) -> bool:
@@ -74,19 +164,21 @@ class MatchingService:
         capped below the recommendation threshold.
         """
         eng_skill_list = [s for s in (engineer.skills or []) if s and s.strip()]
-        eng_skills = {s.lower() for s in eng_skill_list}
-        job_skills = {s.lower() for s in (job.skills or [])}
+        # Skills compare by canonical name, so "Postgres" on a profile matches "PostgreSQL" (A-10).
+        eng_skills = {_canon(s) for s in eng_skill_list}
+        job_skills = {_canon(s) for s in (job.skills or []) if s and s.strip()}
         job_title = (job.title or "").lower()
         job_text = f"{job_title}\n{(job.description or '')[:20000].lower()}"
 
         # 1. Skill Score (0-100)
-        matching_skills = [s for s in (job.skills or []) if s.lower() in eng_skills]
-        missing_skills = [s for s in (job.skills or []) if s.lower() not in eng_skills]
+        listed = [s for s in (job.skills or []) if s and s.strip()]
+        matching_skills = [s for s in listed if _canon(s) in eng_skills]
+        missing_skills = [s for s in listed if _canon(s) not in eng_skills]
         if job_skills:
             skill_score = min(100.0, (len(matching_skills) / max(len(job_skills), 1)) * 100.0)
         elif eng_skills:
             # The job lists no skills: count the member's skills its title and text mention.
-            matching_skills = [s for s in eng_skill_list if _mentions(job_text, s.lower())]
+            matching_skills = [s for s in eng_skill_list if _mentions_skill(job_text, s)]
             skill_score = min(100.0, len(matching_skills) / min(len(eng_skills), 4) * 100.0)
         else:
             skill_score = 50.0  # nothing to compare: neutral
@@ -115,6 +207,8 @@ class MatchingService:
             role_score = 100.0
         elif distinctive:
             role_score = 85.0
+        elif _neighbour_role(f"{eng_role} {(engineer.headline or '')}", job_title):
+            role_score = NEIGHBOUR_ROLE_SCORE  # a neighbouring role, e.g. frontend vs full-stack
         elif role_words & title_words:
             role_score = 45.0  # only generic words in common ("engineer", "senior")
         else:
@@ -174,9 +268,22 @@ class MatchingService:
             + 0.02 * availability_score,
             1,
         )
+        # A stated remote-only preference is a requirement, not a 5% detail (A-10): an onsite or
+        # hybrid job ranks below remote jobs that fit as well.
+        remote_only = "remote" in eng_remote_pref and not any(
+            w in eng_remote_pref for w in ("hybrid", "onsite", "on-site", "office")
+        )
+        remote_mismatch = remote_only and not job.is_remote
+        if remote_mismatch:
+            overall_score = round(max(0.0, overall_score - REMOTE_MISMATCH_PENALTY), 1)
         if not matching_skills and role_score <= 45.0 and (eng_skills or role_words):
-            # No evidence the job fits this member: never recommend it.
-            overall_score = min(overall_score, NO_EVIDENCE_CAP)
+            # No evidence the job fits this member: never recommend it. Within that band, order
+            # by how much of the member's vocabulary the job mentions, so non-matches don't tie.
+            terms = (role_words - GENERIC_TITLE_WORDS) | {
+                w for s in eng_skill_list for w in _words(s.lower())
+            }
+            affinity = _affinity(terms, job_text)
+            overall_score = min(round(overall_score * 0.75 + 8.0 * affinity, 1), NO_EVIDENCE_CAP)
 
         # Explainable AI rationale
         rationale_parts = []
@@ -198,8 +305,12 @@ class MatchingService:
             rationale_parts.append(
                 f"{candidate_exp} years of experience; the job targets about {required_exp}."
             )
-        if role_score <= 15.0:
+        if role_score == NEIGHBOUR_ROLE_SCORE:
+            rationale_parts.append("The job title is a role next to yours.")
+        elif role_score <= 15.0:
             rationale_parts.append("The job title is not close to your role.")
+        if remote_mismatch:
+            rationale_parts.append("This job isn't remote; your profile prefers remote work.")
         if missing_skills:
             rationale_parts.append(f"Gaps identified in: {', '.join(missing_skills[:2])}.")
 
