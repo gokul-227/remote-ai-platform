@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { anchor } from "../PublicLegalPage";
 import { PublicFrame } from "../PublicChrome";
 import { HELP_FAQ, LAST_UPDATED, OPERATOR } from "@/figma/legal_content";
+import { Ic } from "@/figma/icons";
 
 export const metadata: Metadata = {
   title: "Help Centre | Remote AI Platform",
@@ -23,15 +24,18 @@ export default function Page() {
         </p>
       </header>
       <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-10">
-        <nav aria-label="Help topics" className="mt-6 rounded-lg border border-slate-200 p-4">
+        <nav aria-label="Help topics" className="rap-help-topics mt-6 rounded-lg border border-slate-200 p-4">
           <h2 className="font-semibold">Find an answer</h2>
           <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
             {HELP_FAQ.map(([heading]) => (
               <li key={heading}>
                 <a
-                  className="inline-flex min-h-11 items-center py-2 text-sm text-brand underline"
+                  className="rap-help-topic inline-flex min-h-11 items-center py-2 text-sm text-brand underline"
                   href={`#${anchor(heading)}`}
                 >
+                  <span className="rap-help-topic-icon" aria-hidden>
+                    <Ic n="right" s={16} />
+                  </span>
                   {heading}
                 </a>
               </li>
