@@ -493,7 +493,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     ? "Boards"
                     : page.charAt(0).toUpperCase() + page.slice(1)}
             </h1>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="flex -space-x-2">
                 {members.slice(0, 5).map((m) => (
                   <Av key={m} name={name(m)} s={30} />
@@ -571,6 +571,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                         draggable
                         onDragStart={() => setDrag(i.id)}
                         onClick={() => setOpenId(i.id)}
+                        data-pri={i.pri}
                         className="rap-issue-card mb-2 cursor-grab bg-surface p-3 shadow-sm hover:bg-slate-50"
                       >
                         <p className="rap-card-title text-sm text-slate-800">{i.t}</p>
