@@ -59,10 +59,13 @@ class LimitsOut(BaseModel):
     free_ai_calls_weekly: int
     premium_ai_calls_weekly: int
     free_proposals_monthly: int
+    free_storage_mb: int = 0
 
 
 def free_limits(plans: list[Plan]) -> LimitsOut:
-    premium = next((p for p in plans if p.slug in ("pro_monthly", "plus_monthly", "premium_monthly")), None)
+    by_slug = {p.slug: p for p in plans}
+    # Pro (D-37) first; Plus and Premium are the older plans it replaced.
+    premium = next((by_slug[s] for s in ("pro_monthly", "plus_monthly", "premium_monthly") if s in by_slug), None)
     multiplier = int(premium.entitlements.get("ai_allowance_multiplier", 1)) if premium else 1
     base = settings.AI_FREE_CALLS_PER_WEEK
     return LimitsOut(
@@ -70,6 +73,7 @@ def free_limits(plans: list[Plan]) -> LimitsOut:
         free_ai_calls_weekly=base,
         premium_ai_calls_weekly=base * max(multiplier, 1),
         free_proposals_monthly=settings.BILLING_FREE_PROPOSALS_MONTHLY,
+        free_storage_mb=settings.FILES_USER_QUOTA_MB,
     )
 
 

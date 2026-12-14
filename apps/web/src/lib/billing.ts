@@ -31,6 +31,7 @@ export type CatalogLimits = {
   free_ai_calls_weekly: number;
   premium_ai_calls_weekly: number;
   free_proposals_monthly: number;
+  free_storage_mb?: number;
 };
 
 /** "30 a week" from the API's limits, or a number-free fallback. */
