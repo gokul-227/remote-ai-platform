@@ -1,0 +1,13 @@
+/* v6 (D-35) small fixes. Loaded last (app/layout.tsx); tokens only. */
+
+/* Profile sections (About, Experience, Skills…) on narrow phones: the "Add" button wraps
+ * below the text, lined up with it, instead of squeezing it into a thin column. */
+@media (max-width: 419px) {
+  .rap-profile-section-row {
+    flex-wrap: wrap;
+    row-gap: var(--rap-space-3);
+  }
+  .rap-profile-section-row > :last-child {
+    margin-left: calc(var(--rap-space-10) + var(--rap-space-3));
+  }
+}

@@ -818,7 +818,7 @@ export function Profile() {
             </Card>
             {sections.map(([title, text, icon]) => (
               <Card key={title} c="p-6">
-                <div className="flex items-start justify-between gap-4">
+                <div className="rap-profile-section-row flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-100 text-slate-600">
                       <Ic n={icon} s={20} />
@@ -843,7 +843,7 @@ export function Profile() {
                   [
                     ["spark", "Jobs and projects matched to your skills, with the reasons for each match"],
                     ["search", "Found by companies and clients searching for your skills"],
-                    ["zap", "One-click Easy Apply with the profile you already have"],
+                    ["zap", "Easy Apply with the profile you already have"],
                   ] as const
                 ).map(([icon, text]) => (
                   <li key={icon} className="flex gap-3">
