@@ -7,6 +7,9 @@ async function professional(page: Page, name: string, request: APIRequestContext
   await page.getByLabel("Professional headline").fill("Illustrator");
   await page.getByLabel(/skills/i).fill("Drawing");
   await page.getByRole("button", { name: "Continue" }).click();
+  const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
+  await expect(directory).not.toBeChecked();
+  await directory.check();
   await page.getByRole("button", { name: "Save profile" }).click();
   // The profile exists once the save has actually finished.
   await expect.poll(async () => (await apiAs(request, page, "get", "/engineers/me")).status()).toBe(200);
