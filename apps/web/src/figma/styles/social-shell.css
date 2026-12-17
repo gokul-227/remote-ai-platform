@@ -1,0 +1,397 @@
+/* Shared member surfaces. Existing component colors remain theme-aware. */
+:root:not([data-theme="dark"]) :is(.rap-app, .rap-auth-page) {
+  --rap-text: #162942;
+  --rap-text-2: #526379;
+  --rap-text-3: #5a6b80;
+  --rap-primary: #1864dc;
+  --rap-primary-text: #1558bd;
+  --rap-primary-soft: #e8f1ff;
+  --rap-border: #dce3ed;
+  --rap-border-strong: #bac8d9;
+  --rap-surface-2: #edf2f8;
+  --rap-shadow-card: 0 1px 2px rgb(21 42 74 / 6%), 0 5px 16px rgb(21 42 74 / 3%);
+}
+:is(.rap-app, .rap-auth-page) {
+  --rap-radius-card: 14px;
+  --rap-radius-control: 10px;
+  --edge: 1px solid var(--rap-border);
+  color: var(--rap-text);
+  font-variant-numeric: tabular-nums;
+}
+.rap-app .rap-top {
+  border-bottom: var(--edge);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-app .rap-brand-search form {
+  border: 1px solid transparent;
+  background: var(--rap-surface-2);
+}
+.rap-app .rap-brand-search form:focus-within {
+  background: var(--rap-surface);
+  border-color: var(--rap-primary-text);
+}
+.rap-app .rap-primary button {
+  position: relative;
+  gap: 2px;
+  border: none;
+  padding: 0;
+  border-radius: 10px;
+}
+.rap-app .rap-primary button.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 8%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+}
+.rap-primary button.active .rap-tab-icon {
+  transform: translateY(-1px);
+}
+.rap-primary button.active > span:last-child {
+  font-weight: 700;
+}
+.rap-tools > button[aria-expanded="true"],
+.rap-tools > button[aria-label="Create"] {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-tools > button[aria-label="Create"]:hover {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-app .rap-sidebar:not(.open) {
+  padding: 18px 12px 32px;
+  border-inline-end: var(--edge);
+  background: var(--rap-surface);
+}
+.rap-app .rap-section-head {
+  padding: 4px 6px 16px;
+}
+.rap-app .rap-section-head h2 {
+  font-size: 21px;
+}
+.rap-app .rap-tree-group h4 {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.rap-app .rap-sidebar .rap-nav {
+  border-radius: 10px;
+  min-height: 46px;
+  gap: 11px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.rap-app .rap-sidebar .rap-nav.selected {
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+  box-shadow: none;
+  font-weight: 700;
+}
+.rap-app .rap-sidebar .rap-nav-icon[data-tone],
+.rap-app .rap-menu .rap-nav-icon[data-tone] {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--tile, var(--rap-primary)) 11%, var(--rap-surface));
+  color: color-mix(in srgb, var(--tile, var(--rap-primary)) 57%, var(--rap-text));
+}
+.rap-app .rap-sidebar .selected .rap-nav-icon[data-tone] {
+  color: var(--rap-on-primary);
+  background: var(--rap-primary);
+}
+.rap-explore-tools,
+.rap-phone-search {
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  color: var(--rap-primary-text);
+}
+.rap-explore-tools {
+  display: flex;
+  width: 100%;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--rap-surface-2);
+}
+.rap-explore-tools:hover,
+.rap-create-tile:hover {
+  background: var(--rap-primary-soft);
+}
+.rap-phone-search {
+  display: none;
+}
+.rap-app .rap-menu,
+.rap-app .rap-search-drop,
+.rap-app .rap-dock-panel,
+.rap-app [role="dialog"].shadow-2xl {
+  border-radius: 18px;
+  border: var(--edge);
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-app .rap-menu-grid .rap-area {
+  background: var(--rap-surface-subtle);
+  border-radius: 14px;
+  padding: 12px;
+}
+.rap-app .rap-menu .rap-nav {
+  min-height: 44px;
+  font-size: 14px;
+}
+.rap-app .rap-theme button[aria-checked="true"] {
+  color: var(--rap-on-primary);
+  background: var(--rap-primary);
+}
+.rap-app .rap-theme button[aria-checked="true"]::before {
+  content: "✓ ";
+}
+.rap-app :is(.rap-card, .rap-panel, .rap-search-group, .rap-channel-layout, .rap-chat-intro) {
+  border-radius: var(--rap-radius-card);
+  box-shadow: var(--rap-shadow-card);
+  border-color: var(--rap-border);
+}
+.rap-app .rap-card .rap-card {
+  box-shadow: none;
+}
+.rap-app :is(.rap-card, .rap-panel) h2 {
+  letter-spacing: -0.02em;
+}
+.rap-app [data-control] {
+  border-radius: var(--rap-radius-control);
+  max-width: 100%;
+  font-weight: 650;
+}
+.rap-app [data-control="primary"]:not(:disabled) {
+  background-color: #145bcc;
+  color: #fff;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--rap-primary) 16%, transparent);
+}
+.rap-app [data-control="primary"]:not(:disabled):hover {
+  background-color: #104cae;
+}
+.rap-app [data-control="outline"] {
+  border: 1px solid var(--rap-primary-border);
+}
+.rap-app :is(input, textarea, select).rounded-lg {
+  border-radius: var(--rap-radius-control);
+  background-color: var(--rap-surface);
+  color: var(--rap-text);
+}
+.rap-app .rap-content :is(.rap-page-head, .v2-page-head) {
+  min-height: 100px;
+  padding: 20px 24px;
+  border-radius: var(--rap-radius-card);
+  margin-bottom: 16px;
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-app .rap-content :is(.rap-page-head, .v2-page-head) h1 {
+  font-size: clamp(22px, 2vw, 28px);
+  letter-spacing: -0.035em;
+}
+.rap-app .rap-content :is(.rap-page-head, .v2-page-head) p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rap-app .rap-content :is(.rap-page-head, .v2-page-head)::before,
+.rap-app .rap-content :is(.rap-page-head, .v2-page-head)::after {
+  display: none;
+}
+.rap-app .rap-main[data-section="Workspace"] .rap-content :is(.rap-page-head, .v2-page-head),
+.rap-app .rap-main[data-section="Messages"] .rap-content :is(.rap-page-head, .v2-page-head) {
+  min-height: 82px;
+  padding-block: 14px;
+}
+.rap-app .rap-chat-composer {
+  border-radius: 16px;
+  border: var(--edge);
+}
+.rap-app .rap-chat-chips button {
+  min-height: 40px;
+}
+.rap-app .rap-channel-list {
+  background: var(--rap-surface-subtle);
+  border-inline-end: var(--edge);
+}
+.rap-app .rap-channel-list button[aria-current="page"] {
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+}
+.rap-app .rap-search-head {
+  color: var(--rap-text);
+  background: var(--rap-surface);
+  border: var(--edge);
+  box-shadow: var(--rap-shadow-card);
+  padding: 20px;
+}
+.rap-app .rap-search-head h1 {
+  font-size: 24px;
+  color: var(--rap-text);
+}
+.rap-app .rap-search-page-form input {
+  background: var(--rap-surface-2);
+  color: var(--rap-text);
+  box-shadow: none;
+}
+.rap-app .rap-search-page-form button {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+  min-height: 44px;
+}
+.rap-app .rap-search-head .rap-tabs {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rap-app .rap-search-head .rap-tabs [role="tab"] {
+  background: var(--rap-surface-2);
+  color: var(--rap-text-2);
+  min-height: 36px;
+  padding: 6px 13px;
+}
+.rap-app .rap-search-head .rap-tabs [role="tab"][aria-selected="true"] {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-search-category {
+  display: none;
+}
+.rap-auth-page.min-h-screen {
+  background: radial-gradient(ellipse at 10% 12%, var(--rap-primary-soft), transparent 55%), var(--rap-bg);
+  color: var(--rap-text);
+}
+.rap-auth-page .rap-auth-brand :is(h1, b) {
+  color: var(--rap-text);
+}
+.rap-auth-page .rap-auth-brand h1 {
+  line-height: 1.09;
+  letter-spacing: -0.045em;
+}
+.rap-auth-page .rap-auth-brand p,
+.rap-auth-page .rap-auth-foot {
+  color: var(--rap-text-2);
+}
+.rap-auth-page .rap-auth-foot button {
+  color: var(--rap-primary-text);
+}
+.rap-auth-page .rap-auth-feature-ic {
+  background: var(--rap-surface);
+  color: var(--rap-primary-text);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-auth-page .rap-auth-card {
+  border: var(--edge);
+  border-radius: 20px;
+  box-shadow: var(--rap-shadow-menu);
+}
+.rap-auth-page .rap-auth-logo {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.rap-auth-page .rap-auth-provider {
+  min-height: 44px;
+}
+.rap-app .rap-dock-bubble {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--rap-surface);
+}
+:is(.rap-app, .rap-auth-page) :is(button, input, textarea, select, a, summary):focus-visible {
+  outline: 3px solid var(--rap-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .rap-app .rap-mobile {
+    box-shadow: 0 -4px 18px rgb(15 31 54 / 5%);
+  }
+  .rap-app .rap-mobile button {
+    min-width: 0;
+    flex: 1;
+  }
+  .rap-mobile button[aria-current="page"] .rap-tab-icon {
+    border-radius: 20px;
+    padding: 2px 9px;
+    background: var(--rap-primary-soft);
+  }
+  .rap-app .rap-dock-bubble {
+    width: 42px;
+    height: 42px;
+  }
+  .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
+    right: 10px;
+    bottom: 72px;
+  }
+  .rap-app .rap-content :is(.rap-page-head, .v2-page-head) {
+    padding: 16px;
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  .rap-app .rap-search-head .rap-tabs {
+    display: none;
+  }
+  .rap-search-category {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rap-search-category select {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--rap-surface-2);
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .rap-app .rap-phone-search {
+    display: flex;
+    background: var(--rap-surface-2);
+    border-radius: 24px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .rap-app .rap-search-head {
+    padding: 14px;
+  }
+  .rap-app .rap-search-page-form {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .rap-app .rap-search-page-form button {
+    width: 100%;
+  }
+  .rap-app .rap-main[data-screen="search"] .rap-content > div {
+    padding-inline: 0;
+  }
+  .rap-app .rap-menu {
+    border-radius: 16px;
+  }
+  .rap-app .rap-search-kinds {
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .rap-phone-search > span {
+    display: none;
+  }
+  .rap-mobile button > span:last-child {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.rap-app, .rap-auth-page) *,
+  :is(.rap-app, .rap-auth-page) *::before,
+  :is(.rap-app, .rap-auth-page) *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

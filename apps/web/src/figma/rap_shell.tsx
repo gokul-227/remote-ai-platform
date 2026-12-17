@@ -203,6 +203,56 @@ export const catalog: Record<string, Area> = {
     ],
   },
 };
+// Routes also available from contextual controls, outside the section rails.
+const extraTools: Record<string, NavItem[]> = {
+  Home: [
+    ["search", "Search everything", "search"],
+    ["notifications", "All notifications", "bell"],
+  ],
+  Jobs: [
+    ["postjob", "Post a job", "plus"],
+    ["talent", "Find freelancers", "users"],
+    ["recs", "AI-matched jobs", "spark"],
+  ],
+  Work: [
+    ["freelancework", "AI-matched work", "spark"],
+    ["copayments", "Company payments", "wallet"],
+  ],
+};
+const aliases: Record<string, string> = {
+  applications: "applications applied status interview",
+  engineer: "profile",
+  engineers: "directory professionals people",
+  groups: "groups community",
+  messenger: "messages chat direct",
+  notifysettings: "alerts preferences",
+  onboarding: "upload import resume cv profile setup",
+  repos: "github repository",
+  privacydata: "export download delete account",
+  taskmarket: "bids proposals",
+  sheets: "sheets spreadsheet",
+  docs: "docs editor",
+  slides: "slides presentation",
+  quality: "pull requests",
+  worklog: "hours time tracking",
+  talent: "freelancer talent",
+  codash: "recruiting employer",
+  support: "contact help",
+};
+export function findTools(query: string) {
+  const tokens = query.toLowerCase().trim().split(/\s+/);
+  return Object.entries(catalog)
+    .map(([name, area]) => ({
+      name,
+      area,
+      items: [...area.groups.flatMap((group) => group.items), ...(extraTools[name] ?? [])].filter(([route, label]) => {
+        const words = [name, label, route, aliases[route] ?? ""].join(" ").toLowerCase();
+        return tokens.every((token) => words.includes(token));
+      }),
+    }))
+    .filter((group) => group.items.length);
+}
+
 const sections: Record<string, string[][]> = Object.fromEntries(
   Object.entries(catalog).map(([name, a]) => [name, a.groups.flatMap((g) => g.items)]),
 );
@@ -297,17 +347,27 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     } catch {}
   };
   const conns = useApi<ShellConnection[]>(user && r === "feed" ? "/connections" : null, { status: "ACCEPTED" });
+  const lastRoute = useRef(r);
   useEffect(() => {
+    if (r === lastRoute.current) return;
+    lastRoute.current = r;
     unreadN.reload();
     unreadM.reload();
   }, [r]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const t = setInterval(() => {
+    if (!user) return;
+    const refresh = () => {
+      if (document.hidden) return;
       unreadN.reload();
       unreadM.reload();
-    }, 30000);
-    return () => clearInterval(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    };
+    const t = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const badges: Record<string, number> = {
     messages: unreadM.data?.count || 0,
     notifications: unreadN.data?.count || 0,
@@ -326,6 +386,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   };
   const [menu, setMenu] = useState("");
   const [toolSearch, setToolSearch] = useState("");
+  const toolGroups = findTools(toolSearch);
+  const closeTools = () => {
+    setMenu("");
+    setToolSearch("");
+  };
   const menuBox = useRef<HTMLDivElement>(null);
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
@@ -400,7 +465,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         key={path}
         onClick={() => {
           before?.();
-          setMenu("");
+          closeTools();
           setDrawer(false);
           go(path);
         }}
@@ -441,9 +506,19 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   const activeTab = r === "notifications" ? "Notifications" : section;
   const home = !!user && section === "Home" && r !== "notifications";
   // Guests' tabs share one area, so the route decides which one is current.
+  const toolHits =
+    user && q.trim().length > 1
+      ? findTools(q)
+          .flatMap((group) => group.items)
+          .slice(0, 3)
+      : [];
   const runSearch = (tab: string) => {
-    sessionStorage.setItem("rap-search", q);
-    sessionStorage.setItem("rap-search-tab", tab);
+    try {
+      sessionStorage.setItem("rap-search", q.trim());
+      sessionStorage.setItem("rap-search-tab", tab);
+    } catch {
+      /* Storage is optional for navigation. */
+    }
     setSearchOpen(false);
     window.dispatchEvent(new Event("rap-search"));
     go("search");
@@ -455,6 +530,10 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         <div className="rap-brand-search">
           <button aria-label="Remote AI home" onClick={() => go(user ? "home" : "jobs")}>
             <Brand s={42} />
+          </button>
+          <button className="rap-phone-search" aria-label="Open search" onClick={() => go("search")}>
+            <Ic n="search" s={19} />
+            <span>Search</span>
           </button>
           <form
             onSubmit={(e) => {
@@ -478,6 +557,22 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             />
             {searchOpen && q.trim().length > 1 && (
               <div className="rap-search-drop" aria-label="Search suggestions">
+                {toolHits.map(([path, label, icon]) => (
+                  <button
+                    type="button"
+                    className="rap-search-hit"
+                    key={path}
+                    onClick={() => {
+                      setSearchOpen(false);
+                      setQ("");
+                      go(path);
+                    }}
+                  >
+                    <Ic n={icon} s={18} />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    <span className="rap-search-hit-kind">Tool</span>
+                  </button>
+                ))}
                 {liveHits.map((h) => (
                   <button
                     key={`${h.kind}:${h.key}`}
@@ -556,7 +651,10 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 aria-label="All features"
                 title="All features"
                 aria-expanded={menu === "all"}
-                onClick={() => setMenu(menu === "all" ? "" : "all")}
+                onClick={() => {
+                  setToolSearch("");
+                  setMenu(menu === "all" ? "" : "all");
+                }}
               >
                 <Ic n="waffle" s={21} />
               </button>
@@ -650,6 +748,18 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             <button onClick={() => go("login")}>Sign in</button>
           </div>
         )}
+        {user && (
+          <button
+            className="rap-explore-tools"
+            onClick={() => {
+              setDrawer(false);
+              setToolSearch("");
+              setMenu("all");
+            }}
+          >
+            <Ic n="waffle" s={19} /> Browse all tools
+          </button>
+        )}
         <footer>
           <button onClick={() => go("privacy")}>Privacy</button> · <button onClick={() => go("terms")}>Terms</button> ·{" "}
           <button onClick={() => go("help")}>Help</button>
@@ -660,6 +770,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && <TwoStepPrompt />}
       <main
         className={cx("rap-main", r === "feed" && "rap-main-feed")}
+        data-screen={r}
         data-section={r === "notifications" ? "Notifications" : section}
       >
         <div className="rap-content" key={r}>
@@ -776,7 +887,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           >
             <div className="rap-menu-head">
               <h2>{MENU_TITLES[menu]}</h2>
-              <button aria-label="Close menu" onClick={() => setMenu("")}>
+              <button aria-label="Close menu" onClick={closeTools}>
                 <Ic n="x" />
               </button>
             </div>
@@ -795,6 +906,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               <>
                 <input
                   aria-label="Find a tool"
+                  type="search"
+                  onKeyDown={(event) => {
+                    const matches = toolGroups.flatMap((group) => group.items);
+                    if (event.key === "Enter" && matches.length === 1) {
+                      closeTools();
+                      go(matches[0][0]);
+                    }
+                  }}
                   placeholder="Find a tool"
                   value={toolSearch}
                   onChange={(event) => setToolSearch(event.target.value)}
@@ -818,41 +937,27 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   </ul>
                 )}
                 <div className="rap-menu-grid">
-                  {Object.entries(catalog)
-                    .map(([name, area]) => ({
-                      name,
-                      area,
-                      items: area.groups
-                        .flatMap((group) => group.items)
-                        .filter(([, label]) =>
-                          `${name} ${label}`.toLowerCase().includes(toolSearch.trim().toLowerCase()),
-                        ),
-                    }))
-                    .filter(({ items }) => items.length)
-                    .map(({ name, area, items }) => (
-                      <section key={name} className="rap-area">
-                        <div className="rap-area-head">
-                          <span className="rap-area-icon">
-                            <Ic n={area.icon} s={18} />
-                          </span>
-                          <div>
-                            <h3>{name}</h3>
-                            <p>{area.blurb}</p>
-                          </div>
+                  {toolGroups.map(({ name, area, items }) => (
+                    <section key={name} className="rap-area">
+                      <div className="rap-area-head">
+                        <span className="rap-area-icon">
+                          <Ic n={area.icon} s={18} />
+                        </span>
+                        <div>
+                          <h3>{name}</h3>
+                          <p>{area.blurb}</p>
                         </div>
-                        {nav(items)}
-                      </section>
-                    ))}
+                      </div>
+                      {nav(items)}
+                    </section>
+                  ))}
                 </div>
-                {!Object.entries(catalog).some(([name, area]) =>
-                  area.groups.some((group) =>
-                    group.items.some(([, label]) =>
-                      `${name} ${label}`.toLowerCase().includes(toolSearch.trim().toLowerCase()),
-                    ),
-                  ),
-                ) && (
+                {!toolGroups.length && (
                   <p role="status" className="p-4 text-sm text-slate-500">
-                    No tools match your search.
+                    No tools match your search.{" "}
+                    <button className="font-semibold text-link" onClick={() => setToolSearch("")}>
+                      Show all tools
+                    </button>
                   </p>
                 )}
               </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Ic } from "./icons";
 import { Section, State, StatusDot, useLoad, when } from "./kit";
 
 export interface Kpis {
@@ -80,9 +81,21 @@ function Kpi({
   href: string;
   tone?: "good" | "bad";
 }) {
+  const icons: Record<string, string> = {
+    users: "users",
+    jobs: "briefcase",
+    background: "layers",
+    revenue: "chart",
+    subscriptions: "clock",
+    reports: "chat",
+    ai: "spark",
+  };
   return (
     <a className={`card kpi accent-${accent}`} href={`#${href}`}>
-      <span className="kpi-label">{label}</span>
+      <span className="kpi-label">
+        <Ic n={icons[href] ?? "chart"} s={17} />
+        {label}
+      </span>
       <strong>{value}</strong>
       <span className={`kpi-hint${tone ? ` ${tone}` : ""}`}>{hint ?? "\u00a0"}</span>
     </a>

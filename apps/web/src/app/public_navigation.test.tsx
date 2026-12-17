@@ -1,0 +1,48 @@
+import { render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { SiteNav } from "./PublicChrome";
+import { fetchFilteredJobs, filterHref } from "./remote-jobs/PublicFilters";
+import { PublicLegalPage } from "./PublicLegalPage";
+
+vi.mock("./PubAuth", () => ({ PubAuth: () => null }));
+
+it("links to people and job discovery in public navigation", () => {
+  render(<SiteNav />);
+  const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+  expect(nav.getByRole("link", { name: "People" })).toHaveAttribute("href", "/people");
+  expect(nav.getByRole("link", { name: "Remote jobs" })).toHaveAttribute("href", "/remote-jobs");
+});
+
+it("links legal topics to their headings", () => {
+  render(
+    <PublicLegalPage
+      title="Help"
+      sections={["Account settings", "Access", "Reports"].map((h) => ({ h, body: ["Details"] }))}
+    />,
+  );
+  const details = screen.getByText("On this page").parentElement as HTMLDetailsElement;
+  details.open = true;
+  const href = within(details).getByRole("link", { name: "Account settings" }).getAttribute("href");
+  expect(href).toBe("#account-settings");
+  expect(document.querySelector(href!)).toHaveTextContent("Account settings");
+});
+
+it("preserves repeated filters and offsets the server request on page two", async () => {
+  const criteria = { query: "design & UX", workplace: ["remote", "hybrid"] };
+  const link = new URL(filterHref(criteria, 2), "https://example.test");
+  expect(link.searchParams.get("q")).toBe(criteria.query);
+  expect(link.searchParams.getAll("workplace")).toEqual(criteria.workplace);
+  expect(link.searchParams.get("page")).toBe("2");
+  const fetcher = vi.fn<(url: string) => Promise<Response>>(
+    async () => new Response("[]", { headers: { "x-total-count": "102" } }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    expect((await fetchFilteredJobs(criteria, 50, 50)).total).toBe(102);
+    const params = new URL(fetcher.mock.calls[0][0], "https://example.test").searchParams;
+    expect(params.get("skip")).toBe("50");
+    expect(params.get("query")).toBe(criteria.query);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
@@ -277,8 +277,12 @@ export const DESCRIPTIONS: Record<string, string> = {
 };
 
 const ALL = SECTIONS.flatMap((s) =>
-  s.groups.flatMap((g) => g.items.map(([k, l]) => ({ key: k, label: l, section: s.name, group: g.label }))),
+  s.groups.flatMap((g) => g.items.map(([k, l, icon]) => ({ key: k, label: l, icon, section: s.name, group: g.label }))),
 );
+const shortcuts = ["users", "mytickets", "reports", "status", "audit"].map((key) =>
+  ALL.find((item) => item.key === key)!,
+);
+
 const screenFromHash = () => {
   const k = typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, "");
   return ALL.some((x) => x.key === k) ? k : "overview";
@@ -293,6 +297,25 @@ export default function Console() {
   const [menu, setMenu] = useState(false);
   // Phones: the section's screen list folds behind a toggle above the page.
   const [sideOpen, setSideOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== "k" ||
+        !search.current ||
+        document.querySelector('[aria-modal="true"]')
+      )
+        return;
+      event.preventDefault();
+      setMenu(false);
+      search.current.focus();
+      search.current.select();
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
   const [menuQ, setMenuQ] = useState("");
   const [hitIndex, setHitIndex] = useState(0);
   const [theme, setTheme] = useState(() => {
@@ -312,7 +335,11 @@ export default function Console() {
     } catch {}
   }, [theme]);
   useEffect(() => {
-    const sync = () => setScreen(screenFromHash());
+    const sync = () => {
+      setScreen(screenFromHash());
+      setCollapsed(false);
+      setMenuQ("");
+    };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
@@ -324,6 +351,8 @@ export default function Console() {
     return () => window.removeEventListener("keydown", close);
   }, [menu]);
   const open = (k: string) => {
+    setCollapsed(false);
+    setMenuQ("");
     window.location.hash = k;
     setScreen(k);
     setMenu(false);
@@ -427,13 +456,21 @@ export default function Console() {
     security: <Audit prefix="auth.,admin.user.,admin.bootstrap" title="Security events" />,
   };
 
-  const hits = menuQ.trim()
-    ? ALL.filter((x) => `${x.section} ${x.group} ${x.label}`.toLowerCase().includes(menuQ.trim().toLowerCase())).slice(
-        0,
-        8,
+  const query = menuQ.trim().toLowerCase();
+  const hits = query
+    ? ALL.filter((x) => {
+        const text = [x.label, x.group, x.section, DESCRIPTIONS[x.key], x.key].join(" ").toLowerCase();
+        return query.split(/\s+/).every((part) => text.includes(part));
+      }).sort(
+        (a, b) => Number(b.label.toLowerCase().startsWith(query)) - Number(a.label.toLowerCase().startsWith(query)),
       )
     : [];
   const active = Math.min(hitIndex, Math.max(hits.length - 1, 0));
+  const selectHit = (key: string) => {
+    setSideOpen(false);
+    open(key);
+    document.getElementById("console-main")?.focus();
+  };
   const first = (sec: (typeof SECTIONS)[number]) => sec.groups[0].items[0][0];
   const initial = (me.full_name || me.email).trim().charAt(0).toUpperCase();
   return (
@@ -458,9 +495,16 @@ export default function Console() {
               <img src="/brand-mark.svg" width={30} height={30} alt="" />
             </picture>
           </button>
-          <div className="top-search">
+          <div
+            className="top-search"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setMenuQ("");
+            }}
+          >
             <Ic n="search" s={18} />
             <input
+              ref={search}
+              aria-keyshortcuts="Control+k Meta+k"
               role="combobox"
               aria-label="Find a console screen"
               aria-expanded={!!menuQ.trim()}
@@ -479,13 +523,15 @@ export default function Console() {
                   setMenuQ("");
                 } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) {
                   e.preventDefault();
-                  setHitIndex((active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
+                  const next = (active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length;
+                  setHitIndex(next);
+                  document.getElementById(`console-hit-${hits[next].key}`)?.scrollIntoView?.({ block: "nearest" });
                 } else if (e.key === "Enter" && hits.length) {
-                  open(hits[active].key);
-                  setMenuQ("");
+                  selectHit(hits[active].key);
                 }
               }}
             />
+            {!menuQ && <kbd aria-hidden="true">⌘ / Ctrl K</kbd>}
             {menuQ.trim() && (
               <div className="search-results" id="console-search-results" role="listbox" aria-label="Matching screens">
                 {hits.length ? (
@@ -497,11 +543,10 @@ export default function Console() {
                       tabIndex={-1}
                       aria-selected={i === active}
                       onMouseEnter={() => setHitIndex(i)}
-                      onClick={() => {
-                        open(x.key);
-                        setMenuQ("");
-                      }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => selectHit(x.key)}
                     >
+                      <Ic n={x.icon} s={18} />
                       <b>{x.label}</b>
                       <span>{x.group ? `${x.section} · ${x.group}` : x.section}</span>
                     </button>
@@ -563,28 +608,35 @@ export default function Console() {
           <nav id="console-side-nav" aria-label="Main navigation">
             {SECTIONS.map((sec) => {
               const current = sec.name === section.name;
+              const multi = sec.groups.flatMap((group) => group.items).length > 1;
               return (
                 <div key={sec.name} className={`nav-section accent-${sec.accent}${current ? " current" : ""}`}>
                   <button
                     className="nav-head"
                     aria-current={current && screen === first(sec) ? "page" : undefined}
-                    aria-expanded={current}
+                    aria-expanded={multi ? current && !collapsed : undefined}
                     title={sec.blurb}
                     onClick={() => {
-                      if (!current) open(first(sec));
+                      if (current && multi) setCollapsed(!collapsed);
+                      else {
+                        if (!multi) setSideOpen(false);
+                        open(first(sec));
+                      }
                     }}
                   >
                     <span className="nav-icon">
                       <Ic n={sec.icon} s={18} />
                     </span>
                     <span className="nav-label">{sec.name}</span>
+                    {multi && <Ic n="chevronRight" s={15} />}
                   </button>
                   {current &&
-                    sec.groups.flatMap((g) => g.items).length > 1 &&
+                    multi &&
+                    !collapsed &&
                     sec.groups.map((g) => (
                       <div key={g.label || sec.name} className="nav-group">
                         {g.label && <h2>{g.label}</h2>}
-                        {g.items.map(([k, label]) => (
+                        {g.items.map(([k, label, icon]) => (
                           <button
                             key={k}
                             className="nav-item"
@@ -594,7 +646,7 @@ export default function Console() {
                               open(k);
                             }}
                           >
-                            {label}
+                            <Ic n={icon} s={16} /> {label}
                           </button>
                         ))}
                       </div>
@@ -627,6 +679,20 @@ export default function Console() {
               <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
           </div>
+          <nav className="staff-shortcuts" aria-label="Staff shortcuts">
+            {shortcuts.map((item) => (
+              <button
+                type="button"
+                key={item.key}
+                title={DESCRIPTIONS[item.key]}
+                aria-current={item.key === screen ? "page" : undefined}
+                onClick={() => selectHit(item.key)}
+              >
+                <Ic n={item.icon} s={17} />
+                {item.label}
+              </button>
+            ))}
+          </nav>
           <div className="page" key={screen} data-screen={screen}>
             {view[screen]}
           </div>

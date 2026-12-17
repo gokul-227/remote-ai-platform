@@ -22,6 +22,18 @@ export function PublicLegalPage({ title, sections }: { title: string; sections: 
         </p>
       </header>
       <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-8">
+        {sections.length > 2 && (
+          <details className="rap-public-contents">
+            <summary>On this page</summary>
+            <nav aria-label="On this page">
+              {sections.map(({ h }) => (
+                <a key={h} href={`#${anchor(h)}`}>
+                  {h}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
         {sections.map((section) => (
           <section key={section.h} id={anchor(section.h)} className="mt-6">
             <h2 className="text-[17px] font-semibold">{section.h}</h2>

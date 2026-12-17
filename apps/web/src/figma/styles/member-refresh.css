@@ -1,0 +1,161 @@
+/* Member pages inherit the shell palette, including dark and high-contrast themes. */
+.rap-member-heading, .rap-member-links, .rap-member-links a, .rap-member-resume {
+  display: flex;
+  align-items: center;
+}
+.rap-member-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.rap-member-heading h1, .rap-work-head .rap-member-heading h1 {
+  margin: 0;
+  color: var(--rap-text);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.rap-member-links {
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.rap-member-links a, .rap-member-resume {
+  gap: 7px;
+  padding: 8px 11px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rap-text);
+  text-decoration: none;
+}
+.rap-member-links svg, .rap-member-resume {
+  color: var(--rap-primary-text);
+}
+.rap-member-links a:is(:hover, :focus-visible), .rap-member-resume:is(:hover, :focus-visible) {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-member-links a:focus-visible, .rap-member-resume:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.rap-li-profile .rap-member-links {
+  border-top: 1px solid var(--rap-border-subtle);
+  padding-top: 10px;
+  margin-top: 16px;
+}
+.rap-li-profile .rap-li-avatar {
+  box-shadow: 0 2px 8px rgb(12 34 68 / 16%);
+}
+.rap-li-profile .rap-li-cover {
+  --rap-cover-tint: linear-gradient(115deg, rgb(9 45 97 / 45%), rgb(24 100 220 / 5%));
+}
+.rap-li-profile h1 {
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.rap-member-feed .rap-panel,
+.rap-li-profile .rap-card,
+.rap-career-grid .rap-card,
+.rap-jx-page .rap-card,
+.rap-jobs-page .rap-jobs-search,
+.rap-work-page .rap-work-head,
+.rap-work-page .rap-jobs-split,
+.rap-jobs-page .rap-jobs-split,
+[aria-label="At a glance"] .rap-card {
+  border-radius: 14px;
+  background-color: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(15 32 60 / 8%), 0 0 0 1px var(--rap-border-subtle);
+}
+.rap-member-feed .rap-composer-pill {
+  min-height: 44px;
+  border-radius: 24px;
+}
+.rap-member-feed .rap-post-head {
+  align-items: center;
+  gap: 12px;
+}
+.rap-member-feed .rap-post-body {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.rap-member-feed .rap-post-name, .rap-jobs-split .rap-job-row-title {
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.rap-member-feed .rap-post-meta, .rap-jobs-split .rap-job-row-meta {
+  color: var(--rap-text-2);
+}
+.rap-member-feed .rap-post-actions > button, .rap-member-feed .rap-composer-actions > button {
+  min-height: 42px;
+  border-radius: 9px;
+}
+.rap-career-grid .rap-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px;
+}
+.rap-career-grid .rap-card > button:last-child {
+  margin-top: auto;
+}
+.rap-career-grid .rap-card > svg {
+  background: var(--rap-primary-soft);
+  border-radius: 12px;
+  padding: 10px;
+  width: 46px;
+  height: 46px;
+}
+[aria-label="At a glance"] button.rap-card:hover {
+  background-color: var(--rap-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--rap-primary);
+}
+.rap-jobs-split .rap-job-row {
+  padding-block: 16px;
+}
+.rap-jobs-split .rap-job-row.active {
+  border-inline-start-color: var(--rap-primary);
+  background: var(--rap-primary-soft);
+}
+.rap-jobs-split .rap-job-detail-title {
+  text-wrap: balance;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+@media (max-width: 640px) {
+  .rap-member-heading { align-items: flex-start; }
+  .rap-member-links { width: 100%; gap: 2px; }
+  .rap-member-links a {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .rap-jobs-split .rap-job-row { padding-block: 12px; }
+  .rap-member-feed .rap-post-actions > button, .rap-member-feed .rap-composer-actions > button {
+    min-height: 44px;
+  }
+}
+.rap-talent-result {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .rap-talent-result {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .rap-talent-result > :last-child {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    justify-content: flex-end;
+  }
+}

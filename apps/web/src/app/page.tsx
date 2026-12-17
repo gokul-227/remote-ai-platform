@@ -35,6 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const PILLARS = [
   {
     name: "Discover",
+    href: "/remote-jobs",
+    action: "Explore roles",
     icon: "search",
     tone: 0,
     title: "Opportunities that fit, with reasons",
@@ -42,6 +44,8 @@ const PILLARS = [
   },
   {
     name: "Connect",
+    href: "/people",
+    action: "Find people",
     icon: "users",
     tone: 7,
     title: "The people work comes from",
@@ -49,6 +53,8 @@ const PILLARS = [
   },
   {
     name: "Work",
+    href: "/remote-jobs/freelance",
+    action: "Find freelance work",
     icon: "briefcase",
     tone: 1,
     title: "Agree the work, clearly",
@@ -56,6 +62,8 @@ const PILLARS = [
   },
   {
     name: "Collaborate",
+    href: "#workspace",
+    action: "Open workspace",
     icon: "board",
     tone: 4,
     title: "Deliver in the same place",
@@ -63,6 +71,8 @@ const PILLARS = [
   },
   {
     name: "Intelligence",
+    href: "#assistant",
+    action: "Explore AI assistant",
     icon: "spark",
     tone: 2,
     title: "AI that explains itself",
@@ -86,9 +96,12 @@ export default async function Home() {
   const faqs = [...landingFaq("remote jobs", stats).filter((f) => f !== APPLY_FAQ), LOCATION_FAQ, APPLY_FAQ];
   return (
     <AppEntry>
-      <div className="min-h-screen bg-white text-charcoal">
+      <div className="rap-public rap-public-home min-h-screen text-charcoal">
+        <a className="rap-public-skip" href="#main">
+          Skip to content
+        </a>
         <SiteNav home />
-        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10">
           <section className="rap-pub-hero grid grid-cols-1 items-center gap-6 lg:gap-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div>
               <h1 className="font-bold" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", lineHeight: 1.15 }}>
@@ -190,6 +203,9 @@ export default async function Home() {
                   <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-brand">{p.name}</p>
                   <h3 className="mt-1 font-bold">{p.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{p.text}</p>
+                  <a className="rap-pillar-link" href={p.href}>
+                    {p.action} <span aria-hidden="true">→</span>
+                  </a>
                 </li>
               ))}
             </ul>

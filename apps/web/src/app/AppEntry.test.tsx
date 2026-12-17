@@ -45,3 +45,16 @@ describe("public landing and existing app navigation", () => {
     expect(screen.getByText("Member application")).toBeInTheDocument();
   });
 });
+
+it("keeps the homepage skip link on public content", () => {
+  render(
+    <AppEntry>
+      <main id="main">Public jobs</main>
+    </AppEntry>,
+  );
+  act(() => {
+    window.history.replaceState(null, "", "/#main");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.getByRole("main")).toHaveTextContent("Public jobs");
+});

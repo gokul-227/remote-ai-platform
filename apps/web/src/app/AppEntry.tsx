@@ -13,7 +13,8 @@ const subscribe = (notify: () => void) => {
     window.removeEventListener("popstate", notify);
   };
 };
-const hasRoute = () => window.location.hash.length > 1;
+// The public skip link stays on the server-rendered home page.
+const hasRoute = () => window.location.hash.length > 1 && window.location.hash !== "#main";
 const serverRoute = () => false;
 
 /** Preserve hash links and member sessions while serving useful public HTML. */

@@ -1872,7 +1872,13 @@ export function Search() {
           />
           <Btn icon="search">Search</Btn>
         </form>
-        <Tabs items={tabs} v={t} set={setT} />
+        <Tabs items={tabs} v={t} set={setT} label="Search categories" />
+        <label className="rap-search-category">
+          Search in
+          <select value={t} onChange={(event) => setT(event.target.value)}>
+            {tabs.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        </label>
       </div>
       <div className="mt-4 space-y-3" aria-live="polite" aria-busy={r.loading || undefined}>
         {r.loading && (

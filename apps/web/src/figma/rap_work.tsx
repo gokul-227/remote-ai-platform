@@ -1,3 +1,4 @@
+import { MemberLinks } from "./MemberLinks";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useRef, useState } from "react";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
@@ -152,7 +153,10 @@ export function Work() {
   return (
     <div className="rap-work-page">
       <div className="rap-work-head">
-        <h1>Projects for you</h1>
+        <div className="rap-member-heading">
+          <h1>Projects for you</h1>
+          {user && <MemberLinks label="Manage project work" routes={["workspace", "contracts", "earnings"]} />}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -555,6 +559,7 @@ export function Talent() {
       <div className="mx-auto max-w-[1300px] px-4 py-6">
         <PageHeader
           title="Find talent"
+          actions={<MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />}
           sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job."
         />
         <form
@@ -608,8 +613,8 @@ export function Talent() {
               {q1.loading ? "Loading…" : `${tal.length} freelancers shown`}
             </p>
             {tal.map((p: any) => (
-              <div key={p.id} className="flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
-                <Av name={displayName(p)} s={72} />
+              <div key={p.id} className="rap-talent-result flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
+                <Av name={displayName(p)} s={72} src={p.profile_image_url} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Navigation is a link: it opens in a new tab and says where it goes. */}

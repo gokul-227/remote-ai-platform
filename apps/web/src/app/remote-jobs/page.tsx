@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
-import { countLabel, fetchLandingJobs, lastPage, pageHref, parsePage } from "@/lib/landing";
+import { PAGE_SIZE, countLabel, fetchLandingJobs, lastPage, pageHref, parsePage } from "@/lib/landing";
 import { PLACES, TOPICS, topicForSearch } from "@/lib/seo";
 import { PublicFrame } from "../PublicChrome";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
-import { PublicFilterForm, fetchFilteredJobs } from "./PublicFilters";
+import { PublicFilterForm, fetchFilteredJobs, filterHref } from "./PublicFilters";
 import { activeCount, parseFilters } from "@/lib/jobFilters";
 
 // Dynamic because it reads searchParams. Not force-dynamic: that would turn off
@@ -42,11 +42,10 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
   const topic = q && Object.keys(sp).every((k) => k === "q") ? topicForSearch(q) : null;
   if (topic) permanentRedirect(`/remote-jobs/${topic.slug}`);
   const filtered = activeCount({ ...filters, query: undefined }) > 0 || !!filters.sort;
-  const result = filtered ? await fetchFilteredJobs(filters) : null;
+  const result = filtered ? await fetchFilteredJobs(filters, PAGE_SIZE, (page - 1) * PAGE_SIZE) : null;
   const { jobs: latest, total, capped } = result ?? (await fetchLandingJobs(q ? { query: q } : {}, page));
   const last = lastPage(total);
-  const base = q ? `/remote-jobs?q=${encodeURIComponent(q)}` : "/remote-jobs";
-  const href = (n: number) => (q ? (n <= 1 ? base : `${base}&page=${n}`) : pageHref(base, n));
+  const href = (n: number) => filterHref(filters, n);
   const groups = [...new Set(TOPICS.map((t) => t.group))];
   return (
     <PublicFrame wide>
@@ -66,6 +65,36 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
       <div className="rap-page-hero-lift">
         <PublicFilterForm value={filters} />
       </div>
+      <h2 className="mt-7 mb-3 text-xl font-bold">
+        {result
+          ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
+          : q
+            ? `${countLabel(total, capped)} remote jobs matching “${q}”`
+            : "Latest remote jobs"}
+      </h2>
+      <FeaturedJobs />
+      <JobList jobs={latest} />
+      {last > 1 && (
+        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
+          {page > 1 ? (
+            <a rel="prev" href={href(page - 1)} className="font-semibold text-brand underline">
+              ← Previous page
+            </a>
+          ) : (
+            <span />
+          )}
+          <span className="text-slate-600">
+            Page {page} of {last}
+          </span>
+          {page < last ? (
+            <a rel="next" href={href(page + 1)} className="font-semibold text-brand underline">
+              Next page →
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
       {groups.map((g) => (
         <section key={g} className="mt-8">
           <h2 className="mb-3 text-lg font-bold">{g}</h2>
@@ -102,36 +131,6 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           Companies hiring remotely
         </Link>
       </p>
-      <h2 className="mb-3 text-xl font-bold">
-        {result
-          ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
-          : q
-            ? `${countLabel(total, capped)} remote jobs matching “${q}”`
-            : "Latest remote jobs"}
-      </h2>
-      <FeaturedJobs />
-      <JobList jobs={latest} />
-      {!result && last > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
-          {page > 1 ? (
-            <a rel="prev" href={href(page - 1)} className="font-semibold text-brand underline">
-              ← Newer jobs
-            </a>
-          ) : (
-            <span />
-          )}
-          <span className="text-slate-600">
-            Page {page} of {last}
-          </span>
-          {page < last ? (
-            <a rel="next" href={href(page + 1)} className="font-semibold text-brand underline">
-              Older jobs →
-            </a>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
       {!result && !q && last > 1 && (
         // Every page of the full list, one click away: any live job is at most
         // three clicks from the home page (home → here → page N → job).
