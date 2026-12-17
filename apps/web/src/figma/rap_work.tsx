@@ -535,19 +535,12 @@ export function Talent() {
   const [lvl, setLvl] = useState<string[]>([]);
   const [inviting, setInviting] = useState<any>(null);
   const [notice, setNotice] = useState("");
-  const q1 = useProfileDirectory(term);
+  const q1 = useProfileDirectory(term, undefined, {
+    rate_band: rate === "Any" ? "listed" : rate === "$30 - $60" ? "30" : rate === "$60 - $100" ? "60" : "100",
+    ...(lvl.length ? { levels: lvl.join(",") } : {}),
+  });
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
-  const band = (y: number) => (y >= 8 ? "Expert" : y >= 3 ? "Intermediate" : "Entry");
-  const inRate = (r: number) =>
-    rate === "Any" ||
-    (rate === "$30 - $60" ? r >= 30 && r < 60 : rate === "$60 - $100" ? r >= 60 && r < 100 : r >= 100);
-  const tal = (q1.data ?? []).filter(
-    (e: any) =>
-      e.user_id !== user?.id &&
-      e.hourly_rate > 0 &&
-      inRate(e.hourly_rate) &&
-      (!lvl.length || lvl.includes(band(e.years_of_experience || 0))),
-  );
+  const tal = q1.data.filter((e) => e.user_id !== user?.id);
   const invite = async (jobId: string) => {
     try {
       await api.post(`/applications/jobs/${jobId}/invite/${inviting.id}`);

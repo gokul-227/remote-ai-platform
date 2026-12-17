@@ -5,7 +5,7 @@ Pydantic schemas for Engineer Profile domain.
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -196,6 +196,12 @@ class ResumeUploadResponse(BaseModel):
 
 
 class EngineerSearchQuery(BaseModel):
+    sort: Literal["recent", "rate", "experience"] = "recent"
+    timezone_region: str | None = None
+    max_rate: float | None = None
+    available_now: bool = False
+    rate_band: Literal["listed", "30", "60", "100"] | None = None
+    levels: str | None = None
     query: str | None = None
     skills: list[str] | None = None
     min_years_exp: int | None = None

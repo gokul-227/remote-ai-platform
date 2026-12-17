@@ -872,6 +872,64 @@ paths:
           description: Only members open to opportunities (opt-in)
           title: Is Open To Work
         description: Only members open to opportunities (opt-in)
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - recent
+          - rate
+          - experience
+          type: string
+          default: recent
+          title: Sort
+      - name: timezone_region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Timezone Region
+      - name: max_rate
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Max Rate
+      - name: available_now
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Available Now
+      - name: rate_band
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - listed
+            - '30'
+            - '60'
+            - '100'
+            type: string
+          - type: 'null'
+          title: Rate Band
+      - name: levels
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(Entry|Intermediate|Expert)(,(Entry|Intermediate|Expert)){0,2}$
+          - type: 'null'
+          title: Levels
       - name: skip
         in: query
         required: false

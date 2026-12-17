@@ -73,9 +73,44 @@ async def test_public_profile_pages(client, db):
     search = await client.get(url + "/search", params={"query": "Design", "is_open_to_work": True})
     assert search.headers["X-Total-Count"] == "50"
     for keyword, expected in [("Design", 100), ("Member", 101), ("%", 0), ("_", 0)]:
-        result = await client.get(
-            "/api/v1/search", params={"q": keyword, "limit": 10, "skip": 100}
-        )
+        result = await client.get("/api/v1/search", params={"q": keyword, "limit": 10, "skip": 100})
         assert result.status_code == 200
         assert result.json()["total_engineers"] == expected
         assert len(result.json()["engineers"]) == max(0, expected - 100)
+
+
+@pytest.mark.asyncio
+async def test_directory_filter_totals_and_order(client, db):
+    from app.domains.engineers.models import EngineerProfile
+
+    for i, rate in enumerate([None, 60, 30, 100, 45, 50]):
+        member = User(email=f"rate{i}@example.com", full_name="Test", role=UserRole.ENGINEER)
+        db.add(
+            EngineerProfile(
+                user=member,
+                hourly_rate=rate,
+                timezone="Europe/Berlin" if i != 4 else "Asia/Tokyo",
+                years_of_experience=i * 2,
+                is_open_to_work=i != 1,
+                availability="Available now",
+                is_public=i != 5,
+            )
+        )
+    await db.commit()
+    url = "/api/v1/engineers/search"
+    for filters, expected in [
+        ({"sort": "rate"}, [30, 45, 60, 100, None]),
+        ({"sort": "experience"}, [45, 100, 30, 60, None]),
+        ({"rate_band": "30", "levels": "Expert,Entry"}, [45]),
+        ({"rate_band": "60"}, [60]),
+        ({"rate_band": "100"}, [100]),
+        ({"max_rate": 60, "timezone_region": "Europe", "available_now": True}, [30]),
+    ]:
+        for i, rate in enumerate(expected):
+            res = await client.get(url, params={**filters, "limit": 1, "skip": i})
+            assert res.status_code == 200
+            assert res.headers["X-Total-Count"] == str(len(expected))
+            assert res.json()[0]["hourly_rate"] == rate
+            assert "profile_score" not in res.json()[0]
+    for invalid in [{"sort": "private"}, {"max_rate": -1}, {"levels": "bogus"}]:
+        assert (await client.get(url, params=invalid)).status_code == 422

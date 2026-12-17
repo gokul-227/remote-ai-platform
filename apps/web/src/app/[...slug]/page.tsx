@@ -21,7 +21,7 @@ const ROUTES: Array<[RegExp, string]> = [
   [/^engineer\/profile$|^profile$/, "profile"],
   [/^(engineer\/)?workspace$/, "workspace"],
   [/^(?:engineers|professionals)\/([^/]+)$/, "engineer/$1"],
-  [/^engineers$|^freelancers$|^professionals$/, "engineers"],
+  [/^(?:people|engineers|freelancers|professionals)$/, "engineers"],
   [/^companies\/([^/]+)$/, "company/$1"],
   [/^companies$/, "companies"],
   [/^company\/dashboard$/, "codash"],
