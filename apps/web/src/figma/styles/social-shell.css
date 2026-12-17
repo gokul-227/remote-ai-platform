@@ -395,3 +395,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Page banners use an inverted action against their colored background. */
+.rap-app .rap-content :is(.v2-page-head, .rap-page-head) button.bg-brand {
+  background: #fff;
+  color: #123b70;
+}
+.rap-app .rap-content :is(.v2-page-head, .rap-page-head) button.bg-brand:hover {
+  background: #e5efff;
+}

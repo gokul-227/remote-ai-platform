@@ -1158,7 +1158,10 @@ function AppearancePanel() {
               )}
               aria-hidden
             />
-            <b className="block">{l}</b>
+            <b className="block">
+              {l}
+              {theme === k && <span aria-hidden="true"> ✓</span>}
+            </b>
             <span className="text-sm text-slate-500">{d}</span>
           </button>
         ))}
