@@ -11,6 +11,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Response,
     UploadFile,
     status,
 )
@@ -51,12 +52,14 @@ async def get_engineer_service(db: AsyncSession = Depends(get_db)) -> EngineerSe
 
 @router.get("", response_model=list[EngineerPublicProfileResponse])
 async def list_engineers(
+    response: Response,
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     service: EngineerService = Depends(get_engineer_service),
 ) -> list[EngineerPublicProfileResponse]:
     """List public engineer profiles for company dashboards."""
     params = EngineerSearchQuery(skip=skip, limit=limit)
+    response.headers["X-Total-Count"] = str(await service.count_engineers(params))
     results = await service.search_engineers(params)
     return [EngineerPublicProfileResponse.model_validate(profile) for profile in results]
 
@@ -179,6 +182,7 @@ async def upload_resume(
 
 @router.get("/search", response_model=list[EngineerPublicProfileResponse])
 async def search_engineers(
+    response: Response,
     query: str | None = Query(None, description="Keywords search"),
     skills: list[str] | None = Query(None, description="Match any listed skill"),
     min_years_exp: int | None = Query(None, ge=0),
@@ -200,6 +204,7 @@ async def search_engineers(
         skip=skip,
         limit=limit,
     )
+    response.headers["X-Total-Count"] = str(await service.count_engineers(search_params))
     results = await service.search_engineers(search_params)
     return [EngineerPublicProfileResponse.model_validate(p) for p in results]
 

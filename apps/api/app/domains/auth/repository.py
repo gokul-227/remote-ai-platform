@@ -93,6 +93,23 @@ class UserRepository:
         is_active: bool | None = None,
         q: str | None = None,
     ) -> Sequence[User]:
+        stmt = self._matching_users(role, is_active, q)
+        stmt = stmt.offset(skip).limit(limit).order_by(User.created_at.desc(), User.id)
+        result = await self.db.execute(stmt)
+        return result.scalars().all()
+
+    async def count(
+        self,
+        role: UserRole | None = None,
+        is_active: bool | None = None,
+        q: str | None = None,
+    ) -> int:
+        stmt = self._matching_users(role, is_active, q).with_only_columns(func.count(User.id))
+        result = await self.db.execute(stmt)
+        return result.scalar_one() or 0
+
+    @staticmethod
+    def _matching_users(role: UserRole | None, is_active: bool | None, q: str | None):
         stmt = select(User)
         if q:
             pattern = f"%{q.strip().lower()}%"
@@ -103,19 +120,4 @@ class UserRepository:
             stmt = stmt.where(User.role == role)
         if is_active is not None:
             stmt = stmt.where(User.is_active == is_active)
-        stmt = stmt.offset(skip).limit(limit).order_by(User.created_at.desc())
-        result = await self.db.execute(stmt)
-        return result.scalars().all()
-
-    async def count(
-        self,
-        role: UserRole | None = None,
-        is_active: bool | None = None,
-    ) -> int:
-        stmt = select(func.count(User.id))
-        if role is not None:
-            stmt = stmt.where(User.role == role)
-        if is_active is not None:
-            stmt = stmt.where(User.is_active == is_active)
-        result = await self.db.execute(stmt)
-        return result.scalar_one() or 0
+        return stmt

@@ -97,3 +97,25 @@ describe("Home and Account polish", () => {
     expect((await screen.findAllByRole("checkbox", { name: /^In app for / })).length).toBeGreaterThan(0);
   });
 });
+
+it("continues people search from the unified results without repeating the first page", async () => {
+  sessionStorage.setItem("rap-search", "design");
+  sessionStorage.setItem("rap-search-tab", "People");
+  get
+    .mockReset()
+    .mockResolvedValueOnce({
+      data: { engineers: [{ id: "a", full_name: "First Designer" }], total_engineers: 2 },
+      headers: {},
+    })
+    .mockResolvedValueOnce({
+      data: [{ id: "b", full_name: "Second Designer" }],
+      headers: { "x-total-count": "2" },
+    });
+  render(<Search />);
+  fireEvent.click(await screen.findByText("Load more profiles"));
+  expect(await screen.findByText("Second Designer")).toBeInTheDocument();
+  expect(screen.getByText("First Designer")).toBeInTheDocument();
+  expect(get).toHaveBeenLastCalledWith("/engineers/search", { params: { query: "design", skip: 1, limit: 100 } });
+  expect(screen.queryByText("Load more profiles")).toBeNull();
+  sessionStorage.clear();
+});

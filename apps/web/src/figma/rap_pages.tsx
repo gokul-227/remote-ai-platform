@@ -1,3 +1,4 @@
+import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
@@ -1769,6 +1770,7 @@ export function Search() {
   }, []);
   const r = useApi<any>(q0.trim().length > 1 ? "/search" : null, { q: q0.trim(), limit: 20 });
   const d = r.data || { jobs: [], engineers: [], companies: [], projects: [], documents: [], channels: [] };
+  const people = useProfileDirectory(q0.trim(), { rows: d.engineers ?? [], total: d.total_engineers });
   const show = (x: string) => t === "All" || t === x;
   const mine: [string, string, { id: string; title: string; subtitle?: string | null; route: string }[]][] = [
     ["Posts", "Post", d.posts || []],
@@ -1793,7 +1795,7 @@ export function Search() {
   const groups: [string, Hit[]][] = [
     [
       "People",
-      (d.engineers || []).map((p: any) => ({
+      people.data.map((p: any) => ({
         key: String(p.id),
         name: displayName(p),
         sub: p.headline || p.primary_role,
@@ -1939,7 +1941,8 @@ export function Search() {
                   </li>
                 ))}
               </ul>
-              {t === "All" && hits.length > list.length && (
+              {name === "People" && t === "People" && <ProfilePages directory={people} />}
+              {t === "All" && (hits.length > list.length || (name === "People" && people.more)) && (
                 <button type="button" className="rap-search-more" onClick={() => setT(name)}>
                   See all {name.toLowerCase()} results
                 </button>

@@ -37,7 +37,7 @@ from app.domains.companies.models import CompanyProfile
 from app.domains.companies.schemas import CompanyProfileResponse
 from app.domains.documents.models import Document, DocumentShare
 from app.domains.engineers.repository import EngineerRepository
-from app.domains.engineers.schemas import EngineerPublicProfileResponse
+from app.domains.engineers.schemas import EngineerPublicProfileResponse, EngineerSearchQuery
 from app.domains.events.models import Event
 from app.domains.files.models import FileNode
 from app.domains.groups.models import Group, GroupMembership
@@ -360,7 +360,7 @@ async def global_search(
     payload: dict[str, Any] = {
         "query": q,
         "total_jobs": len(jobs),
-        "total_engineers": len(engineers),
+        "total_engineers": await engineer_repo.count_profiles(EngineerSearchQuery(query=q)),
         "total_companies": len(companies),
         "jobs": [job_for_viewer(j, user) for j in jobs],
         "engineers": [EngineerPublicProfileResponse.model_validate(e) for e in engineers],

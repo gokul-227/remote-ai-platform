@@ -318,6 +318,9 @@ class EngineerService:
         await self.repo.db.flush()
         return self.resume_download_url(profile) or filename, status
 
+    async def count_engineers(self, params: EngineerSearchQuery) -> int:
+        return await self.repo.count_profiles(params)
+
     async def search_engineers(self, params: EngineerSearchQuery) -> Sequence[EngineerProfile]:
         return await self.repo.search(
             query=params.query,

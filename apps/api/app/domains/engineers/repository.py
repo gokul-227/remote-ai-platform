@@ -11,7 +11,11 @@ from sqlalchemy.orm import selectinload
 
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
-from app.domains.engineers.schemas import EngineerProfileCreate, EngineerProfileUpdate
+from app.domains.engineers.schemas import (
+    EngineerProfileCreate,
+    EngineerProfileUpdate,
+    EngineerSearchQuery,
+)
 
 
 class EngineerRepository:
@@ -93,6 +97,17 @@ class EngineerRepository:
         skip: int = 0,
         limit: int = 20,
     ) -> Sequence[EngineerProfile]:
+        stmt = self.matching_profiles(query, skills, min_years_exp, primary_role, location, is_open_to_work)
+        # id breaks ties so consecutive pages never overlap or skip profiles.
+        stmt = stmt.order_by(EngineerProfile.updated_at.desc(), EngineerProfile.id.desc()).offset(skip).limit(limit)
+        result = await self.db.execute(stmt)
+        return result.scalars().all()
+
+    @staticmethod
+    def matching_profiles(
+        query: str | None, skills: list[str] | None, min_years_exp: int | None,
+        primary_role: str | None, location: str | None, is_open_to_work: bool | None,
+    ):
         stmt = (
             select(EngineerProfile)
             .options(selectinload(EngineerProfile.user))
@@ -126,17 +141,22 @@ class EngineerRepository:
                 stmt = stmt.where(or_(*skill_filters))
 
         if query:
-            q = f"%{query.lower()}%"
+            q = query.lower()
             stmt = stmt.where(
                 or_(
-                    func.lower(EngineerProfile.headline).like(q),
-                    func.lower(EngineerProfile.bio).like(q),
-                    func.lower(EngineerProfile.primary_role).like(q),
-                    cast(EngineerProfile.skills, Text).ilike(q),
+                    func.lower(User.full_name).contains(q, autoescape=True),
+                    func.lower(EngineerProfile.headline).contains(q, autoescape=True),
+                    func.lower(EngineerProfile.bio).contains(q, autoescape=True),
+                    func.lower(EngineerProfile.primary_role).contains(q, autoescape=True),
+                    func.lower(cast(EngineerProfile.skills, Text)).contains(q, autoescape=True),
                 )
             )
 
-        # id breaks ties so consecutive pages never overlap or skip profiles.
-        stmt = stmt.order_by(EngineerProfile.updated_at.desc(), EngineerProfile.id.desc()).offset(skip).limit(limit)
-        result = await self.db.execute(stmt)
-        return result.scalars().all()
+        return stmt
+
+    async def count_profiles(self, params: EngineerSearchQuery) -> int:
+        stmt = self.matching_profiles(
+            params.query, params.skills, params.min_years_exp, params.primary_role,
+            params.location, params.is_open_to_work,
+        )
+        return int(await self.db.scalar(stmt.with_only_columns(func.count(EngineerProfile.id))) or 0)

@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from redis.asyncio import Redis
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -161,6 +161,7 @@ async def get_activity_logs(
 
 @router.get("/users", response_model=list[UserResponse])
 async def list_all_users(
+    response: Response,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     role: UserRole | None = Query(None),
@@ -171,6 +172,7 @@ async def list_all_users(
 ) -> list[UserResponse]:
     """List all registered platform users (Admin only)."""
     repo = UserRepository(db)
+    response.headers["X-Total-Count"] = str(await repo.count(role=role, is_active=is_active, q=q))
     users = await repo.list_users(skip=skip, limit=limit, role=role, is_active=is_active, q=q)
     return [UserResponse.model_validate(u) for u in users]
 

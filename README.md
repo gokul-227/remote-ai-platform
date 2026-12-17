@@ -159,5 +159,5 @@ More detail (architecture, operations, runbooks, decisions) is in [`docs/`](docs
 
 ## License
 
-Proprietary. Copyright (c) 2026 Gokul. All rights reserved. The code is publicly visible but may not be used,
+Proprietary. See [LICENSE](LICENSE) for copyright and terms. The code is publicly visible but may not be used,
 copied or deployed without written permission; see [LICENSE](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
