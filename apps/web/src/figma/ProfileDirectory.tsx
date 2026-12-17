@@ -50,7 +50,7 @@ export function ProfilePages({ directory: d }: { directory: ReturnType<typeof us
       {(!!d.error || d.more) && (
         <button
           type="button"
-          className="rounded-full bg-blue-700 px-5 py-3 font-semibold text-white focus-visible:outline-2"
+          className="rounded-full bg-[#145bcc] hover:bg-[#104cae] px-5 py-3 font-semibold text-white focus-visible:outline-2"
           onClick={d.error ? d.reload : d.next}
         >
           {d.error ? "Retry" : "Load more profiles"}
