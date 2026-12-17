@@ -6,17 +6,25 @@ type DirectoryProfile = { id: string; user_id: string; hourly_rate?: number; yea
 
 const size = 100;
 
-export function useProfileDirectory(term: string, initial?: { rows: DirectoryProfile[]; total?: number }) {
+export function useProfileDirectory(
+  term: string,
+  initial?: { rows: DirectoryProfile[]; total?: number },
+  filters: Record<string, string | number | boolean> = {},
+) {
   const { user } = useAuth();
-  const key = JSON.stringify([user?.id, term]);
+  const key = JSON.stringify([user?.id, term, filters]);
   const [previous, setPrevious] = useState({ key, rows: [] as DirectoryProfile[], skip: 0 });
   if (previous.key !== key) setPrevious({ key, rows: [], skip: 0 });
   const seeded = initial && previous.skip === 0;
-  const request = useApi<DirectoryProfile[]>(seeded ? null : term ? "/engineers/search" : "/engineers", {
-    ...(term ? { query: term } : {}),
-    limit: size,
-    skip: previous.skip,
-  });
+  const request = useApi<DirectoryProfile[]>(
+    seeded ? null : term || Object.keys(filters).length ? "/engineers/search" : "/engineers",
+    {
+      ...(term ? { query: term } : {}),
+      ...filters,
+      limit: size,
+      skip: previous.skip,
+    },
+  );
   const page = seeded ? { ...request, data: initial.rows, total: initial.total } : request;
   const rows = page.data ?? [];
   const skip = previous.skip + rows.length;
@@ -37,7 +45,7 @@ export function ProfilePages({ directory: d }: { directory: ReturnType<typeof us
           ? "Could not load profiles."
           : d.loading
             ? "Loading profiles…"
-            : `${d.data.length.toLocaleString()}${d.total == null ? "" : " of " + d.total.toLocaleString()} public profiles loaded before local filters`}
+            : `${d.data.length.toLocaleString()}${d.total == null ? "" : " of " + d.total.toLocaleString()} matching public profiles loaded`}
       </span>
       {(!!d.error || d.more) && (
         <button

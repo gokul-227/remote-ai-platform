@@ -323,6 +323,7 @@ class EngineerService:
 
     async def search_engineers(self, params: EngineerSearchQuery) -> Sequence[EngineerProfile]:
         return await self.repo.search(
+            directory=params,
             query=params.query,
             skills=params.skills,
             min_years_exp=params.min_years_exp,

@@ -3,6 +3,7 @@ API Router for Engineer Profile domain.
 """
 
 import uuid
+from typing import Literal
 
 from fastapi import (
     APIRouter,
@@ -189,12 +190,24 @@ async def search_engineers(
     primary_role: str | None = Query(None),
     location: str | None = Query(None),
     is_open_to_work: bool | None = Query(None, description="Only members open to opportunities (opt-in)"),
+    sort: Literal["recent", "rate", "experience"] = Query("recent"),
+    timezone_region: str | None = Query(None, max_length=50),
+    max_rate: float | None = Query(None, gt=0, allow_inf_nan=False),
+    available_now: bool = Query(False),
+    rate_band: Literal["listed", "30", "60", "100"] | None = Query(None),
+    levels: str | None = Query(None, pattern=r"^(Entry|Intermediate|Expert)(,(Entry|Intermediate|Expert)){0,2}$"),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     service: EngineerService = Depends(get_engineer_service),
 ) -> list[EngineerPublicProfileResponse]:
     """Search public engineer profiles (for companies & admins)."""
     search_params = EngineerSearchQuery(
+        sort=sort,
+        timezone_region=timezone_region,
+        max_rate=max_rate,
+        available_now=available_now,
+        rate_band=rate_band,
+        levels=levels,
         query=query,
         skills=[skill.strip() for skill in skills or [] if skill.strip()] or None,
         min_years_exp=min_years_exp,

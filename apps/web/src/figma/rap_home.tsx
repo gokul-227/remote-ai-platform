@@ -659,10 +659,15 @@ export function Engineers() {
   const [avail, setAvail] = useState(false);
   const [tz, setTz] = useState("Any");
   const [maxRate, setMaxRate] = useState(0);
-  const [sort, setSort] = useState("match");
+  const [sort, setSort] = useState("recent");
   const [notice, setNotice] = useState("");
   const [inviting, setInviting] = useState<any>(null);
-  const q1 = useProfileDirectory(term);
+  const q1 = useProfileDirectory(term, undefined, {
+    ...(sort !== "recent" ? { sort } : {}),
+    ...(maxRate > 0 ? { max_rate: maxRate } : {}),
+    ...(avail ? { available_now: true } : {}),
+    ...(tz !== "Any" ? { timezone_region: tz === "Americas" ? "America" : tz } : {}),
+  });
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
   const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
@@ -679,22 +684,11 @@ export function Engineers() {
       sk: e.skills || [],
       av: e.availability || (e.is_open_to_work ? "Open to work" : "Not available"),
       exp: e.years_of_experience || 0,
-      sc: e.profile_score != null ? Math.round(e.profile_score) : null,
       tz: region(e.timezone),
       verified: e.is_verified,
     }));
-  const topRate = Math.max(0, ...ENGS.map((e: any) => e.rate));
-  const cap = maxRate || topRate;
-  const regions = ["Any", ...Array.from(new Set(ENGS.map((e: any) => e.tz).filter(Boolean)))].slice(0, 6) as string[];
-  const list = ENGS.filter(
-    (e: any) =>
-      (!cap || e.rate <= cap) &&
-      (!avail || /now|open/i.test(e.av)) &&
-      (tz === "Any" || e.tz === tz) &&
-      (q.trim() === term || (e.n + e.r + e.sk.join(" ")).toLowerCase().includes(q.toLowerCase())),
-  ).sort((x: any, y: any) =>
-    sort === "match" ? (y.sc ?? 0) - (x.sc ?? 0) : sort === "rate" ? x.rate - y.rate : y.exp - x.exp,
-  );
+  const regions = ["Any", "Africa", "Americas", "Asia", "Europe", "Australia", "Pacific", "Atlantic", "Indian", "Antarctica", "Arctic", "UTC"];
+  const list = ENGS;
   const connect = async (uid: string) => {
     if (!user) {
       goRoute("login");
@@ -727,69 +721,114 @@ export function Engineers() {
       w="max-w-none"
     >
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-[260px_minmax(0,1fr)]">
-        <Card c="h-fit rounded-xl" p="p-4">
-          <p className="mb-3 text-[17px] font-bold">Filters</p>
-          <label className="mb-1 block text-sm font-semibold">Keyword</label>
+        <Card c="min-w-0 h-fit rounded-xl" p="p-3 sm:p-4">
           <form
+            role="search"
+            aria-label="Professional directory"
             onSubmit={(e) => {
               e.preventDefault();
               setTerm(q.trim());
             }}
-            className="mb-4 flex h-10 items-center gap-2 rounded-full bg-slate-100 px-3"
           >
-            <Ic n="search" s={16} c="text-slate-500" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Name, role or skill"
-              aria-label="Search professionals"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </form>
-          <label className="mb-1 block text-sm font-semibold">Timezone</label>
-          <div className="mb-4 flex flex-wrap gap-2">
-            {regions.map((x) => (
-              <button
-                key={x}
-                onClick={() => setTz(x)}
-                className={cx(
-                  "rounded-full px-3 py-1 text-sm font-semibold",
-                  tz === x ? "bg-brand text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                )}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
-          {topRate > 0 && (
-            <>
-              <label className="mb-1 block text-sm font-semibold">Max hourly rate: USD {cap}</label>
+            <label htmlFor="directory-keyword" className="mb-2 block text-sm font-semibold">
+              Keyword
+            </label>
+            <div className="flex items-center gap-2">
               <input
-                type="range"
-                aria-label="Maximum hourly rate (USD)"
-                min={0}
-                max={topRate}
-                value={cap}
-                onChange={(e) => setMaxRate(Number(e.target.value))}
-                className="mb-4 w-full"
+                id="directory-keyword"
+                type="search"
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  if (!e.target.value) setTerm("");
+                }}
+                placeholder="Name, role or skill"
+                aria-label="Search professionals"
+                className="h-11 min-w-0 flex-1 rounded-full bg-slate-100 px-3 text-base focus-visible:ring-2 focus-visible:ring-brand sm:text-sm"
               />
-            </>
+              <button
+                type="submit"
+                aria-label="Search directory"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white"
+              >
+                <Ic n="search" s={20} />
+              </button>
+            </div>
+          </form>
+          {(q || term || avail || tz !== "Any" || maxRate > 0) && (
+            <button
+              type="button"
+              className="min-h-11 text-sm font-semibold text-link"
+              onClick={() => {
+                setQ("");
+                setTerm("");
+                setAvail(false);
+                setTz("Any");
+                setMaxRate(0);
+              }}
+            >
+              Clear search and filters
+            </button>
           )}
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" checked={avail} onChange={(e) => setAvail(e.target.checked)} />
-            Available now only
-          </label>
-          <div className="mt-4 rounded-lg bg-accent-soft p-3 text-sm">
-            <p className="mb-1 flex items-center gap-1 font-bold text-accent">
-              <Ic n="spark" s={14} />
-              AI tip
+          <details
+            className="mt-2 border-t border-slate-200"
+            ref={(el) => {
+              if (!el || el.dataset.initialized) return;
+              el.dataset.initialized = "true";
+              el.open = window.matchMedia?.("(min-width: 80rem)").matches ?? false;
+            }}
+          >
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">
+              Filters{(avail || tz !== "Any" || maxRate > 0) && " applied"}
+            </summary>
+            <p id="directory-zone" className="mb-2 text-sm font-semibold">
+              Timezone
             </p>
-            <p className="text-slate-700">
-              {isMember(user)
-                ? "Open a job’s Candidates view to see professionals ranked by match against that role."
-                : "Keep your own profile complete so companies find you here."}
-            </p>
-          </div>
+            <div role="group" aria-labelledby="directory-zone" className="mb-4 flex flex-wrap gap-2">
+              {regions.map((x) => (
+                <button
+                  key={x}
+                  aria-pressed={tz === x}
+                  onClick={() => setTz(x)}
+                  className={cx(
+                    "min-h-11 rounded-full px-3 py-1 text-sm font-semibold",
+                    tz === x ? "bg-brand text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                  )}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+            <label htmlFor="directory-rate" className="mb-1 block text-sm font-semibold">
+              Maximum hourly rate (USD)
+            </label>
+            <input
+              id="directory-rate"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              placeholder="No limit"
+              value={maxRate || ""}
+              onChange={(e) => setMaxRate(Math.max(0, Number(e.target.value)))}
+              className="mb-2 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm"
+            />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={avail} onChange={(e) => setAvail(e.target.checked)} />
+              Available now only
+            </label>
+            <div className="mt-4 rounded-lg bg-accent-soft p-3 text-sm">
+              <p className="mb-1 flex items-center gap-1 font-bold text-accent">
+                <Ic n="spark" s={14} />
+                AI tip
+              </p>
+              <p className="text-slate-700">
+                {isMember(user)
+                  ? "Open a job’s Candidates view to see professionals ranked by match against that role."
+                  : "Keep your own profile complete so companies find you here."}
+              </p>
+            </div>
+          </details>
         </Card>
         <div>
           <Card c="mb-3 rounded-xl" p="p-3">
@@ -798,12 +837,13 @@ export function Engineers() {
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-slate-500">Sort by</span>
                 {[
-                  ["match", "Profile strength"],
+                  ["recent", "Recently updated"],
                   ["rate", "Lowest rate"],
-                  ["exp", "Experience"],
+                  ["experience", "Experience"],
                 ].map((x) => (
                   <button
                     key={x[0]}
+                    aria-pressed={sort === x[0]}
                     onClick={() => setSort(x[0])}
                     className={cx(
                       "rounded-full px-3 py-1.5 font-semibold",
@@ -826,7 +866,6 @@ export function Engineers() {
                       <button onClick={() => open(e.id)} className="text-[17px] font-bold text-link hover:underline">
                         {e.n}
                       </button>
-                      {e.sc != null && <Tag v="blue">{e.sc}% profile</Tag>}
                       {e.verified && <Tag v="gray">Verified</Tag>}
                     </div>
                     <p className="text-sm text-slate-700">{e.r}</p>
