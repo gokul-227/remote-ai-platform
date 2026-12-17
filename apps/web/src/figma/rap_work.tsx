@@ -1,3 +1,4 @@
+import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useRef, useState } from "react";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { toApiParams, withValue, type Facets, type Filters } from "@/lib/jobFilters";
@@ -534,10 +535,7 @@ export function Talent() {
   const [lvl, setLvl] = useState<string[]>([]);
   const [inviting, setInviting] = useState<any>(null);
   const [notice, setNotice] = useState("");
-  const q1 = useApi<any[]>(
-    term ? "/engineers/search" : "/engineers",
-    term ? { query: term, is_open_to_work: false, limit: 100 } : { limit: 100 },
-  );
+  const q1 = useProfileDirectory(term);
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
   const band = (y: number) => (y >= 8 ? "Expert" : y >= 3 ? "Intermediate" : "Entry");
   const inRate = (r: number) =>
@@ -614,7 +612,7 @@ export function Talent() {
           </aside>
           <div>
             <p className="mb-3 text-sm text-slate-500">
-              {q1.loading ? "Loading…" : `${tal.length} freelancers match your search`}
+              {q1.loading ? "Loading…" : `${tal.length} freelancers shown`}
             </p>
             {tal.map((p: any) => (
               <div key={p.id} className="flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
@@ -674,7 +672,8 @@ export function Talent() {
                 </div>
               </div>
             ))}
-            {!q1.loading && !tal.length && (
+            <ProfilePages directory={q1} />
+            {!q1.loading && !q1.error && !q1.more && !tal.length && (
               <p className="border-t border-slate-200 p-6 text-sm text-slate-500">
                 No freelancers with a set rate match these filters.
               </p>

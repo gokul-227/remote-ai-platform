@@ -103,3 +103,6 @@ postman/
 
 # Local release gate logs (ops/deploy/release-gate.sh)
 .release-gate/
+
+# Generated deployment bundles and fetch caches
+/apps/web/.open-next/

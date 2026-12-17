@@ -1,4 +1,5 @@
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
+import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
@@ -661,10 +662,7 @@ export function Engineers() {
   const [sort, setSort] = useState("match");
   const [notice, setNotice] = useState("");
   const [inviting, setInviting] = useState<any>(null);
-  const q1 = useApi<any[]>(
-    term ? "/engineers/search" : "/engineers",
-    term ? { query: term, is_open_to_work: false, limit: 100 } : { limit: 100 },
-  );
+  const q1 = useProfileDirectory(term);
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
   const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
@@ -693,7 +691,7 @@ export function Engineers() {
       (!cap || e.rate <= cap) &&
       (!avail || /now|open/i.test(e.av)) &&
       (tz === "Any" || e.tz === tz) &&
-      (e.n + e.r + e.sk.join(" ")).toLowerCase().includes(q.toLowerCase()),
+      (q.trim() === term || (e.n + e.r + e.sk.join(" ")).toLowerCase().includes(q.toLowerCase())),
   ).sort((x: any, y: any) =>
     sort === "match" ? (y.sc ?? 0) - (x.sc ?? 0) : sort === "rate" ? x.rate - y.rate : y.exp - x.exp,
   );
@@ -796,7 +794,7 @@ export function Engineers() {
         <div>
           <Card c="mb-3 rounded-xl" p="p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">{q1.loading ? "Loading…" : `${list.length} professionals`}</p>
+              <p className="text-sm font-semibold">{q1.loading ? "Loading…" : `${list.length} professionals shown`}</p>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-slate-500">Sort by</span>
                 {[
@@ -869,7 +867,7 @@ export function Engineers() {
                 </div>
               </Card>
             ))}
-            {!q1.loading && !!q1.error && !q1.data && (
+            {!q1.loading && !!q1.error && !q1.data.length && (
               <Card c="rounded-xl" p="p-10">
                 <div role="alert" className="text-center text-slate-500">
                   <p>We couldn’t load professionals.</p>
@@ -879,7 +877,8 @@ export function Engineers() {
                 </div>
               </Card>
             )}
-            {!q1.loading && !q1.error && list.length === 0 && (
+            {(!q1.error || q1.data.length > 0) && <ProfilePages directory={q1} />}
+            {!q1.loading && !q1.error && !q1.more && list.length === 0 && (
               <Card c="rounded-xl" p="p-10">
                 <p className="text-center text-slate-500">
                   No professionals match these filters. Try a broader search.
@@ -1427,7 +1426,8 @@ export function Onboarding() {
     location: "",
     skills: "",
     rate: "",
-    availability: "Available now",
+    availability: "Not available",
+    isPublic: false,
     timezone: (() => {
       try {
         return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -1441,7 +1441,10 @@ export function Onboarding() {
   const [imported, setImported] = useState("");
   const [exists, setExists] = useState(false);
   const { user, updateUser } = useAuth();
-  const knownNoProfile = user?.has_professional_profile === false;
+  const [knownNoProfile] = useState(user?.has_professional_profile === false);
+  const [load, setLoad] = useState(knownNoProfile ? "ready" : "loading");
+  const [retry, setRetry] = useState(0);
+  const [availabilityChanged, setAvailabilityChanged] = useState(false);
   const steps = ["Start", "Resume", "Profile", "Preferences", "Ready"];
   const update = (k: string, v: string) => setData({ ...data, [k]: v });
   const fill = (p: any) =>
@@ -1459,21 +1462,28 @@ export function Onboarding() {
   useEffect(() => {
     // No profile yet (from /auth/me): nothing to prefill, and no 404 to provoke (A-13).
     if (knownNoProfile) return;
+    let active = true;
     api
       .get("/engineers/me")
       .then((r) => {
+        if (!active) return;
         setExists(true);
         fill(r.data);
+        setData((d: any) => ({ ...d, isPublic: !!r.data.is_public }));
+        setLoad("ready");
       })
-      .catch(() => {});
-  }, []);
+      .catch((e) => {
+        if (active) setLoad(statusOf(e) === 404 ? "ready" : "error");
+      });
+    return () => { active = false; };
+  }, [knownNoProfile, retry]);
   const importResume = async () => {
     if (!file) return;
     setBusy(true);
     setError("");
     try {
       if (!exists) {
-        await api.post("/engineers/me", {});
+        await api.post("/engineers/me", { is_public: false, is_open_to_work: false });
         setExists(true);
         updateUser({ has_professional_profile: true });
       }
@@ -1506,7 +1516,7 @@ export function Onboarding() {
     setBusy(true);
     setError("");
     try {
-      await api.post("/engineers/me", {
+      const fields = {
         headline: data.headline.trim() || undefined,
         primary_role: data.role.trim() || undefined,
         location: data.location.trim() || undefined,
@@ -1517,9 +1527,14 @@ export function Onboarding() {
           .filter(Boolean),
         hourly_rate: data.rate ? Number(data.rate) : undefined,
         timezone: data.timezone.trim() || undefined,
-        availability: data.availability,
-        is_open_to_work: data.availability !== "Not available",
-      });
+        ...(availabilityChanged || !exists ? {
+          availability: data.availability,
+          is_open_to_work: data.availability !== "Not available",
+        } : {}),
+        is_public: data.isPublic,
+      };
+      if (exists) await api.put("/engineers/me", fields);
+      else await api.post("/engineers/me", fields);
       updateUser({ has_professional_profile: true });
       setStep(4);
     } catch (e) {
@@ -1534,6 +1549,18 @@ export function Onboarding() {
       sub="A few details help the right opportunities find you"
       w="max-w-[900px]"
     >
+      {step < 4 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">Profile setup is optional. You can return from Settings.</p>
+          <Btn v="outline" disabled={busy} onClick={() => visit("home")}>Set up later</Btn>
+        </div>
+      )}
+      {load === "loading" ? <p role="status">Loading your profile…</p> : load === "error" ? (
+        <Card>
+          <p role="alert">We couldn’t load your profile. Retry before making changes.</p>
+          <Btn onClick={() => { setLoad("loading"); setRetry((n) => n + 1); }}>Retry</Btn>
+        </Card>
+      ) : (
       <Card>
         <div className="rap-steps">
           <div className="rap-steps-head">
@@ -1569,7 +1596,7 @@ export function Onboarding() {
           <>
             <h2>Let’s get to know your work</h2>
             <p className="my-4 text-slate-500">
-              Import a resume or build your profile by hand. You can review and edit every detail before sharing it.
+              Import a resume or build your profile by hand. You can edit these details later.
             </p>
             <div className="grid gap-3 md:grid-cols-2">
               <button
@@ -1591,8 +1618,7 @@ export function Onboarding() {
           <>
             <h2>Import your resume</h2>
             <p className="my-3 text-sm text-slate-500">
-              We read your resume with AI and fill in any empty profile fields. You can review and edit everything on
-              the next step.
+              AI imports details into your saved profile. New profiles start private. Existing public profiles may show changes immediately.
             </p>
             <label className="mt-4 block rounded-xl border-2 border-dashed border-slate-300 p-8 text-center">
               <Ic n="file" s={32} c="mx-auto mb-3 text-link" />
@@ -1614,14 +1640,14 @@ export function Onboarding() {
                 {imported}
               </p>
             )}
-            <Btn v="outline" c="mt-4" onClick={importResume}>
+            <Btn v="outline" c="mt-4" disabled={!file || busy} onClick={importResume}>
               {busy ? "Reading your resume…" : "Import with AI"}
             </Btn>
           </>
         ) : step === 2 ? (
           <>
             <h2>Review your profile</h2>
-            <p className="my-3 text-sm text-slate-500">Describe the work you want to be known for.</p>
+            <p className="my-3 text-sm text-slate-500">All fields are optional. Add what you want to share now.</p>
             <div className="space-y-4">
               {[
                 ["headline", "Professional headline"],
@@ -1646,6 +1672,11 @@ export function Onboarding() {
           <>
             <h2>Your work preferences</h2>
             <div className="mt-4 space-y-4">
+              <label className="flex items-center gap-3">
+                <input type="checkbox" checked={data.isPublic}
+                  onChange={(e) => setData({ ...data, isPublic: e.target.checked })} />
+                Show my profile in the public directory
+              </label>
               <Field label="Hourly rate (USD)">
                 <input
                   type="number"
@@ -1666,7 +1697,7 @@ export function Onboarding() {
                 <select
                   className={inputCls}
                   value={data.availability}
-                  onChange={(e) => update("availability", e.target.value)}
+                  onChange={(e) => { setAvailabilityChanged(true); update("availability", e.target.value); }}
                 >
                   {["Available now", "In 2 weeks", "In 1 month", "Not available"].map((v) => (
                     <option key={v}>{v}</option>
@@ -1691,8 +1722,9 @@ export function Onboarding() {
           </p>
         )}
         {step > 0 && step < 4 && (
-          <div className="mt-6 flex gap-2 border-t border-slate-200 pt-4">
+          <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
             <Btn
+              disabled={busy}
               v="gray"
               onClick={() => {
                 setError("");
@@ -1704,7 +1736,8 @@ export function Onboarding() {
             <span className="flex-1" />
             {step === 1 && (
               <Btn
-                v="gray"
+                disabled={busy}
+              v="gray"
                 onClick={() => {
                   setError("");
                   setStep(2);
@@ -1714,11 +1747,8 @@ export function Onboarding() {
               </Btn>
             )}
             <Btn
+              disabled={busy}
               onClick={() => {
-                if (step === 2 && (!data.headline.trim() || !data.skills.trim())) {
-                  setError("Add a headline and at least one skill to continue.");
-                  return;
-                }
                 setError("");
                 if (step === 3) {
                   save();
@@ -1732,6 +1762,7 @@ export function Onboarding() {
           </div>
         )}
       </Card>
+      )}
     </Page>
   );
 }
