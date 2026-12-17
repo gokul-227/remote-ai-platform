@@ -29,6 +29,7 @@ export const MAIN_SECTIONS: [string, string][] = [
   ["Work from home", "/work-from-home-jobs"],
   ["By country", "/remote-jobs/in"],
   ["Companies", "/remote-jobs/at"],
+  ["People", "/people"],
   ["Guides", "/guides"],
 ];
 
@@ -175,6 +176,11 @@ export function PublicFooter() {
           <h2 className="mb-3 text-sm font-semibold text-navy">Support</h2>
           <ul className="space-y-2">
             <li>
+              <Link className={linkClass} href="/pricing">
+                Plans and pricing
+              </Link>
+            </li>
+            <li>
               <Link className={linkClass} href="/about">
                 About
               </Link>
@@ -212,7 +218,7 @@ export function PublicFooter() {
 /** Shared frame for public pages: skip link, header, main landmark, trust footer. */
 export function PublicFrame({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
-    <div className="min-h-screen bg-mist text-charcoal">
+    <div className="rap-public min-h-screen text-charcoal">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-brand"

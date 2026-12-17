@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Console from "./Console";
 
@@ -116,4 +116,30 @@ it("asks staff with two-step sign-in for a code before any console screen", asyn
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByRole("heading", { level: 1, name: "User directory" });
   expect(api).toHaveBeenCalledWith("/auth/mfa/verify", { method: "POST", json: { code: "123456" } });
+});
+
+it("opens staff shortcuts and allows folding and reopening the current screen group", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  const shortcuts = await screen.findByRole("navigation", { name: "Staff shortcuts" });
+  fireEvent.click(within(shortcuts).getByRole("button", { name: "User directory" }));
+  await screen.findByRole("heading", { name: "User directory", level: 1 });
+  const group = screen.getByRole("button", { name: "User Management" });
+  fireEvent.click(group);
+  expect(group.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(group);
+  expect(group.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button", { name: "Staff & roles" })).toBeTruthy();
+});
+
+it("finds a screen by task description using keyboard search", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  const search = await screen.findByRole("combobox");
+  fireEvent.keyDown(window, { ctrlKey: true, key: "k" });
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(search, { target: { value: "restore deactivated" } });
+  fireEvent.keyDown(search, { key: "Enter" });
+  await screen.findByRole("heading", { level: 1, name: "Restricted accounts" });
+  expect(document.activeElement?.id).toBe("console-main");
 });

@@ -1,3 +1,4 @@
+import { MemberLinks } from "./MemberLinks";
 import { track } from "@/lib/analytics";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
 import { ErrorState, LoadingState } from "./NetworkStates";
@@ -260,7 +261,10 @@ export function Jobs() {
   const m = matchQ.data;
   return (
     <div className="rap-jobs-page">
-      <h1 className="sr-only">Jobs</h1>
+      <div className="rap-member-heading">
+        <h1>Jobs</h1>
+        {engineer && <MemberLinks label="Manage your job search" routes={["recs", "saved", "applications"]} />}
+      </div>
       {engineer && <PreferenceBar />}
       <div className="rap-jobs-search">
         <form
@@ -788,7 +792,7 @@ export function Profile() {
               <div className="px-6 pb-6">
                 <div className="-mt-16 mb-3">
                   <span className="inline-block rounded-full border-4 border-surface bg-surface">
-                    <Av name={who} s={136} />
+                    <Av name={who} s={136} src={user?.avatar_url} />
                   </span>
                 </div>
                 <h1 className="!text-2xl">{who}</h1>
@@ -964,7 +968,7 @@ export function Profile() {
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
-                  <Av name={name} s={152} />
+                  <Av name={name} s={152} src={user?.avatar_url} />
                 </div>
                 <button
                   aria-label="Edit intro"
@@ -1028,12 +1032,12 @@ export function Profile() {
                 <Btn v="outline" onClick={startEdit}>
                   Edit profile
                 </Btn>
-                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand px-4 py-2 text-[15px] font-semibold text-link hover:bg-brand-soft">
+                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand px-4 py-2 text-[15px] font-semibold text-link hover:bg-brand-soft focus-within:outline-2 focus-within:outline-offset-2">
                   {busy === "resume" ? "Uploading…" : p.resume_url ? "Replace resume" : "Upload resume"}
                   <input
                     type="file"
                     accept=".pdf,.docx"
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) upload(file);
@@ -1042,11 +1046,12 @@ export function Profile() {
                   />
                 </label>
                 {p.resume_url && (
-                  <a href={safeHref(p.resume_url)} target="_blank" rel="noopener noreferrer">
-                    <Btn v="line">View resume</Btn>
+                  <a className="rap-member-resume" href={safeHref(p.resume_url)} target="_blank" rel="noopener noreferrer">
+                    View resume
                   </a>
                 )}
               </div>
+              <MemberLinks label="Profile shortcuts" routes={["network", "recs", "settings"]} />
               {p.is_open_to_work !== false && (
                 <div className="mt-4 rounded-lg bg-brand-soft p-3 text-sm">
                   <p className="font-bold">Open to work</p>

@@ -75,7 +75,7 @@ export default function OAuthCallback() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F0F2F5] p-6 text-center text-[#1c1e21]">
+    <main className="rap-public rap-public-callback flex min-h-screen items-center justify-center bg-[#F0F2F5] p-6 text-center text-[#1c1e21]">
       {error ? (
         <div className="max-w-sm rounded-xl border border-slate-200 bg-white p-7">
           <h1 className="text-xl font-bold">Sign-in didn&apos;t finish</h1>
@@ -94,6 +94,6 @@ export default function OAuthCallback() {
           Finishing sign-in…
         </p>
       )}
-    </div>
+    </main>
   );
 }

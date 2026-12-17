@@ -143,6 +143,7 @@ export function Btn({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      data-control={v}
       className={cx(
         base,
         vs[v],

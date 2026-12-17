@@ -1,3 +1,4 @@
+import { MemberLinks } from "./MemberLinks";
 import { CompanyBranding } from "./rap_billing_extras";
 import { StoriesRail } from "./StoriesRail";
 import { notificationGroup, notificationTarget } from "./notification_routes";
@@ -438,7 +439,11 @@ export function Feed() {
     );
   };
   return (
-    <div className="space-y-5">
+    <div className="rap-member-feed space-y-5">
+      <div className="rap-member-heading">
+        <h1>Feed</h1>
+        {user && <MemberLinks label="Explore the community" routes={["groups", "events", "engineers"]} />}
+      </div>
       <StoriesRail
         onCreate={() => {
           setDraft("");
@@ -483,7 +488,6 @@ export function Feed() {
           </div>
         </div>
       )}
-      <h1 className="sr-only">Feed</h1>
       <div className="rap-feed-controls" role="search" aria-label="Search and sort posts">
         <div className="rap-feed-toolbar">
           {user && (

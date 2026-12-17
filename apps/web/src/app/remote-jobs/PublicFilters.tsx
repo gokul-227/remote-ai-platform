@@ -19,10 +19,11 @@ import { cappedHeader } from "@/lib/landing";
 export async function fetchFilteredJobs(
   f: Filters,
   limit = 30,
+  skip = 0,
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean }> {
   const qs = toQueryString(f);
   try {
-    const res = await fetch(`${API_URL}/api/v1/jobs?${qs}${qs ? "&" : ""}limit=${limit}`, {
+    const res = await fetch(`${API_URL}/api/v1/jobs?${qs}${qs ? "&" : ""}limit=${limit}&skip=${skip}`, {
       next: { revalidate: 600 },
     });
     if (!res.ok) return { jobs: [], total: 0 };
@@ -75,14 +76,6 @@ export function PublicFilterForm({ value }: { value: Filters }) {
     ...LIST_KEYS.flatMap((key) => (value[key] ?? []).slice(visibleLists.has(key) ? 1 : 0).map((v) => [key, v])),
     ...SCALAR_KEYS.flatMap((key) => (!visibleScalars.has(key) && value[key] ? [[key, value[key]!]] : [])),
   ];
-  const filterHref = (filters: Filters) => {
-    const params = new URLSearchParams(toQueryString(filters));
-    if (filters.query) {
-      params.delete("query");
-      params.set("q", filters.query);
-    }
-    return `/remote-jobs${params.size ? `?${params}` : ""}`;
-  };
   return (
     <form
       key={toQueryString(value)}
@@ -166,4 +159,14 @@ export function PublicFilterForm({ value }: { value: Filters }) {
       )}
     </form>
   );
+}
+
+export function filterHref(filters: Filters, page = 1) {
+  const params = new URLSearchParams(toQueryString(filters));
+  if (filters.query) {
+    params.delete("query");
+    params.set("q", filters.query);
+  }
+  if (page > 1) params.set("page", String(page));
+  return `/remote-jobs${params.size ? `?${params}` : ""}`;
 }

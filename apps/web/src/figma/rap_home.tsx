@@ -1,3 +1,4 @@
+import { MemberLinks } from "./MemberLinks";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useState } from "react";
@@ -120,7 +121,7 @@ export function Dashboard() {
   };
   return (
     <Page
-      title="Your next chapter starts here"
+      title="Career dashboard"
       sub="Keep your profile, opportunities and current work in one place"
       act={
         <Btn onClick={() => visit("jobs")} icon="search">
@@ -128,7 +129,7 @@ export function Dashboard() {
         </Btn>
       }
     >
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="rap-career-grid grid gap-4 md:grid-cols-3">
         {[
           ["My matches", "recs", "target", "Explore roles with a clear explanation of why they fit."],
           ["Applications", "applications", "file", "Follow your applications and invitations."],
@@ -677,6 +678,7 @@ export function Engineers() {
     .map((e: any) => ({
       id: e.id,
       uid: e.user_id,
+      photo: e.profile_image_url,
       n: displayName(e),
       r: e.headline || e.primary_role || "Professional",
       loc: e.location || "Remote",
@@ -717,6 +719,7 @@ export function Engineers() {
   return (
     <Page
       title="Professional directory"
+      act={<MemberLinks label="People and hiring" routes={user ? ["network", "invitations", "talent"] : ["talent", "companies"]} />}
       sub="Discover professionals by skills, availability and experience"
       w="max-w-none"
     >
@@ -860,7 +863,7 @@ export function Engineers() {
             {list.map((e: any) => (
               <Card key={e.id} c="rounded-xl" p="p-4">
                 <div className="flex flex-wrap items-start gap-4">
-                  <Av name={e.n} s={64} />
+                  <Av name={e.n} s={64} src={e.photo} />
                   <div className="min-w-[220px] flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <button onClick={() => open(e.id)} className="text-[17px] font-bold text-link hover:underline">
@@ -888,13 +891,13 @@ export function Engineers() {
                         <span className="text-sm font-medium text-slate-500">/hr</span>
                       </p>
                     )}
-                    <div className="mt-2 flex justify-end gap-2">
+                    <div className="mt-2 flex flex-wrap justify-end gap-2">
                       <Btn
                         v={known.has(e.uid) ? "gray" : "outline"}
                         sm
-                        onClick={() => !known.has(e.uid) && connect(e.uid)}
+                        onClick={() => (known.has(e.uid) ? visit("network") : connect(e.uid))}
                       >
-                        {known.has(e.uid) ? "Connected / pending" : "Connect"}
+                        {known.has(e.uid) ? "View network" : "Connect"}
                       </Btn>
                       {isMember(user) && (
                         <Btn v="primary" sm onClick={() => setInviting(e)}>
