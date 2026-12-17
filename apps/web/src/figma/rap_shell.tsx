@@ -910,6 +910,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   onKeyDown={(event) => {
                     const matches = toolGroups.flatMap((group) => group.items);
                     if (event.key === "Enter" && matches.length === 1) {
+                      // Focus returns to the launcher. Avoid activating it a second time.
+                      event.preventDefault();
                       closeTools();
                       go(matches[0][0]);
                     }
