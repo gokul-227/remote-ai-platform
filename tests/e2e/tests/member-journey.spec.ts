@@ -10,6 +10,9 @@ async function registerMember(page: Page, name: string) {
   await page.getByLabel("Professional headline").fill("Illustrator");
   await page.getByLabel(/skills/i).fill("Drawing");
   await page.getByRole("button", { name: "Continue" }).click();
+  const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
+  await expect(directory).not.toBeChecked();
+  await directory.check();
   const saved = page.waitForResponse(
     (response) => response.url().endsWith("/engineers/me") && response.request().method() === "POST",
   );

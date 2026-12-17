@@ -29,6 +29,7 @@ test("queued resume fills a draft and saves the member's edits", async ({ page, 
   const saved = await apiAs(request, page, "get", "/engineers/me");
   expect(saved.ok()).toBeTruthy();
   expect(await saved.json()).toMatchObject({
+    is_public: false,
     headline: "Scientific illustrator",
     parsed_resume_data: { headline: "Museum illustrator" },
     resume_parse_status: "parsed",

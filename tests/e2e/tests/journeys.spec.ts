@@ -76,6 +76,9 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
   await page.getByLabel("Primary role").fill("Illustrator");
   await page.getByLabel(/skills/i).fill("Illustration, Procreate");
   await page.getByRole("button", { name: "Continue" }).click();
+  const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
+  await expect(directory).not.toBeChecked();
+  await directory.check();
   await page.getByLabel("Hourly rate (USD)").fill("55");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("heading", { name: /you’re ready to explore/i })).toBeVisible();
