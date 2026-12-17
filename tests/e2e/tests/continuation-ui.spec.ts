@@ -52,3 +52,18 @@ test("all tools search filters accessible member routes", async ({ page }) => {
   await expect(page).toHaveURL(/#events$/);
   await expect(dialog).toBeHidden();
 });
+
+test("Enter opens a matching tool without reopening the menu over it", async ({ page }) => {
+  await signUp(page, { as: "professional", name: "Keyboard Review", email: unique("tool-keyboard") });
+  await page.goto("/#feed");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole("button", { name: "All features", exact: true }).click();
+    const finder = page.getByLabel("Find a tool");
+    await finder.fill("delete account");
+    await finder.press("Enter");
+    await expect(page).toHaveURL(/#privacydata$/);
+    await expect(finder).toBeHidden();
+    await page.goto("/#feed");
+  }
+});
