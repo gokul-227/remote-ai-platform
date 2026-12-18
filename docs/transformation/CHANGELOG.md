@@ -2,6 +2,18 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-18
+
+- `feat(nav)`: member navigation rebuilt: LinkedIn-style profile card on Home, short section lists, and a Workspace app bar (Apps, Boards, Files, Docs, Sheets, Slides, Browser, GitHub, Code review). Page titles match their menu names; payments keep "Payment records" (D-22).
+- `feat(network)`: every member is listed to signed-in members, like suggested profiles (migration `101_member_listing`, additive); existing members are shown with a notice (owner decision). Network screens rebuilt.
+- `feat(workspace)`: Boards as a full-width planning app; Files as a full file manager; Docs, Sheets and Slides as full Office apps (pages, ribbon, formulas, charts, themes, .docx/.xlsx/.pptx export, templates).
+- `feat(github)`: GitHub viewer for public repositories (code, commits, issues, pull requests) read by the member's browser, plus a server relay for connected members; pull request review with line comments stored in Remote AI (migration `102_github_review_comments`, additive) and AI review of changed code.
+- `feat(browser)`: full-window browser with tabs, a new tab page, bookmarks, history and Shields; non-addresses search in a new browser tab.
+- `feat(apps)`: Workspace home is now Apps: app tiles with live counts, recent and shared files as page previews, visual templates, and tasks, contracts, projects, deadlines and the time tracker in a side column.
+- `fix(auth)`: visitors on Settings, Privacy and data, Notification settings and Security are asked to sign in and returned afterwards.
+- `fix(docs)`: a shared document keeps its address after a guest signs in (the early `#docs` address was written back by Next.js).
+- `fix(a11y)`: slide cover text passes WCAG AA in every theme.
+
 ## 2026-12-14
 
 - `feat(billing)`: D-37 four plans. Catalogue and migration `100_four_plans` sell only Pro (€9), Pro Max (€29) and Ultra (€99), monthly, no trials or packs; the D-20 plans and packs are retired but keep working for anyone who bought them. New grants: active-job limits (Pro Max 3, Ultra 25, 402 `JOB_LIMIT` while the hiring paywall is on), plan file storage (2/10/10/50 GB), Ultra priority support (tickets open as high severity). The hiring paywall asks for Pro Max or Ultra. `/pricing`, `/upgrade`, Settings > Billing and the upgrade sheet show Free, Pro, Pro Max and Ultra with "Coming soon" while billing is off; pack "Buy more" became a Pro upgrade link; terms and billing runbook updated. No Stripe object touched; billing stays off.
