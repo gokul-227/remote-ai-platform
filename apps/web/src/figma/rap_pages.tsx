@@ -1605,7 +1605,7 @@ export function Security() {
     );
   return (
     <Wrap w="max-w-none">
-      <PageHeader title="Security and trust" sub="Protect your account and build trust with verified credentials" />
+      <PageHeader title="Security & verification" sub="Protect your account and build trust with verified credentials" />
       <Card c="mb-4">
         <h2>Find a security setting</h2>
         <p className="mb-3 mt-1 text-sm text-slate-500">
@@ -2085,7 +2085,7 @@ export function CoProfile() {
   return (
     <Wrap w="max-w-[900px]">
       <PageHeader
-        title="Company profile"
+        title="My company page"
         sub={
           exists
             ? "This is how candidates see your organization"

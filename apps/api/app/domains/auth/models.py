@@ -81,6 +81,10 @@ class User(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # Shown to signed-in members in the member list and suggestions (migration 101).
+    listed_in_directory: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     avatar_url: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,

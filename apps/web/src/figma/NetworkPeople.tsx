@@ -19,6 +19,7 @@ export type NetPerson = {
 type Suggestion = {
   id: string;
   full_name?: string | null;
+  avatar_url?: string | null;
   headline?: string | null;
   engineer_profile_id?: string | null;
   reasons?: string[];
@@ -88,6 +89,7 @@ export function buildSections(input: {
       name: displayName(s),
       headline: s.headline,
       reason: s.reasons?.[0],
+      photo: safePhoto(s.avatar_url),
     }))
     .filter(keep);
   const field = input.field.map((p) => fromProfile(p, input.mySkills, "Works in your field")).filter(keep);
@@ -115,7 +117,8 @@ export function PersonCard({
   onConnect: () => void;
   onDismiss: () => void;
 }) {
-  const open = () => p.profileId && goRoute(`engineer/${encodeURIComponent(p.profileId)}`);
+  const open = () =>
+    goRoute(p.profileId ? `engineer/${encodeURIComponent(p.profileId)}` : `member/${encodeURIComponent(p.userId)}`);
   return (
     <article className="rap-netcard" aria-label={p.name}>
       <div className="rap-netcard-cover" data-tone={tone(p.name)} />

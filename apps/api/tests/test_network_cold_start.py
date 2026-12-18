@@ -67,13 +67,18 @@ async def test_suggestions_use_signals_and_respect_privacy(client: AsyncClient):
     assert resp.status_code == 200, resp.text
     out = resp.json()
     got = {p["full_name"]: p for p in out}
-    assert set(got) == {"Skills Match", "Colleague", "Group Mate"}
+    # Signals first, then the newest members fill the open places. A shared private
+    # group or a single shared skill is never given as a reason.
+    assert {p["full_name"] for p in out[:3]} == {"Skills Match", "Colleague", "Group Mate"}
+    assert {p["full_name"] for p in out[3:]} == {"One Skill", "Private Mate", "Hidden"}
+    assert (got["Hidden"]["headline"], got["Hidden"]["engineer_profile_id"]) == (None, None)
+    assert all(p["reasons"] == ["New to Remote AI Platform"] for p in out[3:])
     assert got["Colleague"]["reasons"] == ["Same organisation"]
     assert got["Group Mate"]["reasons"] == ["Also in Remote Python"]
     assert got["Skills Match"]["reasons"][0].startswith("Shared skills: fastapi, python")
     assert out[0]["full_name"] == "Colleague"
     assert all("email" not in p for p in out)
-    for name in ("Hidden", "Blocked", "Connected", "Staff", "Gone", "Private Mate", "One Skill"):
+    for name in ("Blocked", "Connected", "Staff", "Gone"):
         assert ids[name] not in {p["id"] for p in out}
 
 

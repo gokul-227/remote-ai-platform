@@ -44,6 +44,8 @@ class UserResponse(UserBase):
     # Set by GET /auth/me only (None elsewhere): lets the web skip requests that would
     # only answer "no professional profile yet" with a 404 (A-13).
     has_professional_profile: bool | None = None
+    # Shown to other signed-in members in the member list and suggestions.
+    listed_in_directory: bool | None = None
 
 
 class MessageOut(BaseModel):

@@ -2,13 +2,17 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
-import { Jobs, Profile, Network, Company } from "./rap_jobs";
+import { Jobs, Profile, Company } from "./rap_jobs";
 import { AuthFlow } from "./rap_auth";
 import { AppShell } from "./rap_shell";
 
 // Screens load when first opened: a visitor on the job list doesn't download
 // the admin console, project boards or workspace. Jobs, sign-in and the shell
 // stay in the first bundle.
+const MyNetwork = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.MyNetwork })));
+const PeopleYouMayKnow = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.PeopleYouMayKnowScreen })));
+const Invitations = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.InvitationsScreen })));
+const MemberPage = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.MemberScreen })));
 const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
@@ -91,8 +95,9 @@ export const REG: Record<string, any> = {
   docs: () => <Office initial="DOC" />,
   sheets: () => <Office initial="SHEET" />,
   slides: () => <Office initial="SLIDES" />,
-  invitations: () => <Network view="invitations" />,
-  suggestions: () => <Network view="suggestions" />,
+  invitations: Invitations,
+  suggestions: PeopleYouMayKnow,
+  member: () => <MemberPage id={readRoute().id} />,
   calls: () => <Meetings calls />,
   backlog: () => <Projects initial="backlog" />,
   timeline: () => <Projects initial="timeline" />,
@@ -145,7 +150,7 @@ export const REG: Record<string, any> = {
   ride: TalentMatching,
   jobs: Jobs,
   profile: Profile,
-  network: Network,
+  network: MyNetwork,
   company: Company,
   work: Work,
   talent: Talent,
@@ -166,6 +171,7 @@ export const REG: Record<string, any> = {
  */
 export const ID_ROUTES: Record<string, { key: string; store: "local" | "session" }> = {
   engineer: { key: "rap-person-id", store: "session" },
+  member: { key: "rap-member-id", store: "session" },
   jobdetail: { key: "rap-selected-job", store: "local" },
   company: { key: "rap-company-id", store: "session" },
   contractsign: { key: "rap-contract-id", store: "session" },

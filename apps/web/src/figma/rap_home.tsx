@@ -1,3 +1,4 @@
+import { MemberListSetting } from "./MemberListing";
 import { MemberLinks } from "./MemberLinks";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
@@ -718,7 +719,7 @@ export function Engineers() {
   };
   return (
     <Page
-      title="Professional directory"
+      title="Find people"
       act={<MemberLinks label="People and hiring" routes={user ? ["network", "invitations", "talent"] : ["talent", "companies"]} />}
       sub="Discover professionals by skills, availability and experience"
       w="max-w-none"
@@ -1046,7 +1047,7 @@ export function Companies() {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
-    <Page title="Companies" sub="Discover teams hiring remote professionals" w="max-w-[1100px]">
+    <Page title="Company pages" sub="Follow companies, see their open roles and updates" w="max-w-none">
       <Card c="mb-4 rounded-xl" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3" style={{ minWidth: 220 }}>
@@ -1298,11 +1299,12 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       <b>Show my profile publicly</b>
                       <p className="mt-1 text-sm font-normal text-slate-500">
                         When off, your profile is hidden from the directory, search, candidate matching and shared
-                        links. Organisations you apply to can still see it.
+                        links. Organisations you apply to can still see it, and the member list shows only your name and photo.
                       </p>
                     </span>
                   </label>
                 )}
+                <MemberListSetting />
                 {eng && noProfile && (
                   <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
                     <p>Create your professional profile to choose whether it’s public and open to work.</p>

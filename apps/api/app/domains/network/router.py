@@ -736,7 +736,9 @@ async def websocket_messages(
 # No contact-book uploads and no imported graphs. Suggestions use only what
 # members chose to make visible: public profiles, public groups and shared
 # organisations. Blocked pairs, existing connections or requests (any status),
-# inactive and staff accounts and hidden profiles are never suggested.
+# inactive and staff accounts, hidden profiles and members who turned the member
+# list off are never suggested. Open places go to the newest members, with or
+# without a professional profile, so nobody starts with an empty list.
 
 SUGGESTION_POOL = 500
 
@@ -748,9 +750,9 @@ async def connection_suggestions(
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     from app.domains.applications.models import JobApplication
-    from app.domains.auth.models import UserRole
     from app.domains.companies.models import CompanyProfile, OrganisationMember
     from app.domains.groups.models import Group, GroupMembership
+    from app.domains.network.members import listed_member
 
     me = current_user.id
     excluded: set[uuid.UUID] = {me}
@@ -891,23 +893,26 @@ async def connection_suggestions(
         )).all():
             score[uid] += 0.5
 
-    if not score:
-        return []
-    # Visibility gate: active, non-staff accounts with a public profile.
-    visible = set(
-        (await db.execute(
-            select(User.id)
-            .join(EngineerProfile, EngineerProfile.user_id == User.id)
-            .where(
-                User.id.in_(list(score)),
-                User.is_active.is_(True),
-                User.role != UserRole.ADMIN,
-                EngineerProfile.is_public.is_(True),
-            )
-        )).scalars()
-    )
-    ranked = sorted((u for u in score if u in visible), key=lambda u: (-score[u], str(u)))
+    # A hidden profile keeps its member out of the signals; they can still fill an open
+    # place by name and photo, like members who have no profile yet.
+    public_profile = (EngineerProfile.user_id == User.id) & EngineerProfile.is_public.is_(True)
+    listed = select(User.id).outerjoin(EngineerProfile, public_profile).where(listed_member())
+    has_profile = EngineerProfile.id.is_not(None)
+    visible = set((await db.execute(listed.where(User.id.in_(list(score)), has_profile))).scalars()) if score else set()
+    ranked = sorted((u for u in score if u in visible), key=lambda u: (-score[u], str(u)))[:limit]
+    if len(ranked) < limit:
+        for uid in (await db.execute(
+            listed.where(User.id.not_in(excluded | set(ranked)))
+            .order_by(EngineerProfile.id.is_(None), User.created_at.desc(), User.id)
+            .limit(limit - len(ranked))
+        )).scalars():
+            ranked.append(uid)
+            reasons[uid] = ["New to Remote AI Platform"]
     people = await user_summaries(db, set(ranked))
+    for uid in (await db.execute(
+        select(EngineerProfile.user_id).where(EngineerProfile.user_id.in_(ranked), EngineerProfile.is_public.is_(False))
+    )).scalars():
+        people[uid] |= {"headline": None, "engineer_profile_id": None}
     # Suggestions show real names: accounts still on the "Member" placeholder
     # are left out rather than shown as anonymous cards.
     named = [u for u in ranked if u in people and has_real_name(people[u]["full_name"])][:limit]

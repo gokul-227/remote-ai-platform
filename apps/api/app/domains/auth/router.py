@@ -116,18 +116,23 @@ async def update_role(
 
 @router.patch("/me", response_model=UserResponse)
 async def update_me(
-    full_name: str = Body(..., embed=True, min_length=1, max_length=255),
+    full_name: str | None = Body(None, embed=True, min_length=1, max_length=255),
+    listed_in_directory: bool | None = Body(None, embed=True),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
-    """Update the current user's own display name.
+    """Update the current user's own display name and whether other members see them listed.
 
     Deliberately narrow — email/phone/avatar changes are not implemented
     (no verification flow, storage integration, or phone column exist yet),
     so this endpoint only accepts what's actually safe to change instantly.
     """
+    if full_name is None and listed_in_directory is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Nothing to update")
+    if listed_in_directory is not None:
+        current_user.listed_in_directory = listed_in_directory
     repo = UserRepository(db)
-    updated_user = await repo.update(current_user, UserUpdate(full_name=full_name))
+    updated_user = await repo.update(current_user, UserUpdate(full_name=full_name) if full_name else UserUpdate())
     await db.commit()
     return UserResponse.model_validate(updated_user)
 

@@ -380,6 +380,11 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                         : "Email me a sign-in code"}
                   </button>
                 </form>
+                {join && (
+                  <p className="mt-3 text-center text-xs text-slate-500">
+                    When you join, signed-in members can see your name and photo. You can change this in Settings.
+                  </p>
+                )}
                 {!recovery && (
                   <>
                     <div className="mt-6 border-t border-slate-200 pt-5 text-center">
