@@ -101,7 +101,7 @@ and contracts.
 
 ### How to find and invite talent
 
-**Jobs › Talent matching** ranks members against one of your postings and explains each match. From a
+**Jobs › Recommended talent** ranks members against one of your postings and explains each match. From a
 professional's profile or the **People** directory, choose **Invite to apply**. Messaging someone you are
 not connected with uses a messaging credit (returned if they do not reply within 14 days).
 

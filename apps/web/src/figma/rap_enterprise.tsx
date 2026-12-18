@@ -117,7 +117,7 @@ export function WorkLedger() {
   };
   return (
     <Page
-      title="Time & activity"
+      title="Work diary"
       sub="A transparent record of time and delivery against your assigned tasks."
       action={
         <Btn icon="plus" onClick={() => setOpen(true)}>

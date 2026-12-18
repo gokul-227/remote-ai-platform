@@ -154,7 +154,7 @@ export function Work() {
     <div className="rap-work-page">
       <div className="rap-work-head">
         <div className="rap-member-heading">
-          <h1>Projects for you</h1>
+          <h1>Find work</h1>
           {user && <MemberLinks label="Manage project work" routes={["workspace", "contracts", "earnings"]} />}
         </div>
         <form
@@ -558,7 +558,7 @@ export function Talent() {
     <div className="bg-surface">
       <div>
         <PageHeader
-          title="Find talent"
+          title="Find freelancers"
           actions={
             <MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />
           }
@@ -828,7 +828,7 @@ export function Contracts() {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <PageHeader
-          title="Contracts"
+          title="Your contracts"
           sub="Track agreements, milestones and the work you deliver together."
           actions={
             isMember(user) && (
@@ -1399,27 +1399,27 @@ export function CoPayments() {
 
 const TASK_HEADS: Record<string, { title: string; sub: string; what: string }> = {
   offers: {
-    title: "Proposals & offers",
+    title: "Proposals and offers",
     sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
     what: "your offers",
   },
   sent: {
-    title: "Proposals & offers",
+    title: "Proposals and offers",
     sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
     what: "offers you've sent",
   },
   tasks: {
-    title: "Proposals & offers",
+    title: "Proposals and offers",
     sub: "Respond to task offers, track the ones you've sent and manage your assigned work.",
     what: "your tasks",
   },
   submissions: {
-    title: "Deliverables",
+    title: "Submitted work",
     sub: "Work you've submitted for review, with reviewer feedback and requested changes.",
     what: "your deliverables",
   },
   reviews: {
-    title: "Reviews & ratings",
+    title: "Reviews",
     sub: "Your rating, completion rate and feedback from completed projects.",
     what: "your reviews",
   },

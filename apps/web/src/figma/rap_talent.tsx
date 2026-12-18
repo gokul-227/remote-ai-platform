@@ -75,7 +75,7 @@ export function TalentMatching() {
   return (
     <div className="v2-page">
       <PageHeader
-        title="Talent matching"
+        title="Recommended talent"
         sub="Professionals ranked against your job posting by skills, experience, role, time zone, availability, compensation and remote fit."
         actions={
           // The empty state carries its own "Post a job" call to action; never show two.

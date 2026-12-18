@@ -7,7 +7,7 @@ const destinations = {
   invitations: ["Invitations", "file"],
   engineers: ["Find people", "user"],
   companies: ["Companies", "building"],
-  talent: ["Find talent", "target"],
+  talent: ["Find freelancers", "target"],
   saved: ["Saved jobs", "bookmark"],
   applications: ["Job tracker", "board"],
   recs: ["My matches", "spark"],
