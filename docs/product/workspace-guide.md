@@ -125,12 +125,28 @@ Owners can add, rename, recolour or remove tags and filter files by tag. Tags ar
 you share with cannot see or edit them. Trashing a file keeps its tags and restoring brings them back.
 Your data export includes tags on files you own.
 
-## Repositories and code review
+## GitHub and code review
 
-**Workspace › Repositories** connects your GitHub account, so you can reference repositories and commits
-in deliverables and reviews. The status shows the connected login and whether private repositories are
-allowed. **Code review** sends a pasted snippet for an AI review of correctness, security and
-maintainability with a score, findings and suggestions (uses one AI call).
+**Workspace › GitHub** reads repositories the way github.com shows them: search all of GitHub or type
+`owner/name`, then open the code (branches, folders, files with syntax colours, the README), commits with
+their changes, pull requests and issues with their conversations. The home page lists the most starred
+repositories updated this year, and the ones you opened recently.
+
+- Public repositories are read by your own browser from GitHub's public API, which allows 60 reads an hour
+  for each internet address. When the limit is reached the screen says when to try again.
+- **Connect GitHub** (when the server has a GitHub sign-in app) lists your own repositories, opens private
+  ones if you allow it, and raises the limit. Reads then go through the API's relay with your token, which
+  only allows reading repositories, your repository list and repository search (`GET /github/relay`).
+
+**Workspace › Code review** has two modes:
+
+- **Pull request**: paste a pull request address (or type a repository to pick from its open pull requests).
+  You see every changed file as a diff. Comment on any line: comments are saved in Remote AI, not posted to
+  GitHub. On public repositories every member who opens the pull request sees them; on other repositories
+  only you do. **Review with AI** checks the changed code of a file (one AI call per file; **Review changes
+  with AI** does up to five files) and shows its findings on the lines they are about.
+- **Paste code**: describe what the code should do and paste it, for a score, findings, security flags and
+  suggestions (one AI call).
 
 ## Web browser
 

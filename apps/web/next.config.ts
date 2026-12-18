@@ -34,7 +34,7 @@ const sentryOrigin = (() => {
 const csp = [
   "default-src 'self'",
   // Web Push needs no extra origin: the browser talks to its push service itself.
-  `connect-src 'self' ${apiUrl} ${supabaseUrl} ${sentryOrigin}`.replace(
+  `connect-src 'self' https://api.github.com ${apiUrl} ${supabaseUrl} ${sentryOrigin}`.replace(
     /\s+/g,
     " ",
   ),

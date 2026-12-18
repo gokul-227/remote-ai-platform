@@ -35,7 +35,8 @@ const EngineerDetail = lazy(() => import("./rap_pages").then((m) => ({ default: 
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
 const ContractSign = lazy(() => import("./rap_pages").then((m) => ({ default: m.ContractSign })));
 const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
-const Quality = lazy(() => import("./rap_pages").then((m) => ({ default: m.Quality })));
+const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
+const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
 const Security = lazy(() => import("./rap_pages").then((m) => ({ default: m.Security })));
 const Search = lazy(() => import("./rap_pages").then((m) => ({ default: m.Search })));
 const CoProfile = lazy(() => import("./rap_pages").then((m) => ({ default: m.CoProfile })));
@@ -101,17 +102,7 @@ export const REG: Record<string, any> = {
   calls: () => <Meetings calls />,
   backlog: () => <Projects initial="backlog" />,
   timeline: () => <Projects initial="timeline" />,
-  repos: () => (
-    <div className="v2-page">
-      <header className="v2-page-head">
-        <div>
-          <h1>Repositories</h1>
-          <p>Connect GitHub to reference repositories and commits in your deliverables and code reviews.</p>
-        </div>
-      </header>
-      <GithubConnect />
-    </div>
-  ),
+  repos: GitHub,
   home: Home,
   notifysettings: () => <Settings initial="Notifications" />,
   privacydata: () => <Settings initial="Privacy" />,
@@ -123,7 +114,7 @@ export const REG: Record<string, any> = {
   contractsign: ContractSign,
   workspace: Workspace,
   project: () => <Projects initial="workspace" />,
-  quality: Quality,
+  quality: CodeReview,
   security: Security,
   search: Search,
   coprofile: CoProfile,

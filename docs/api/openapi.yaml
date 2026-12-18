@@ -6459,6 +6459,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/tasks/{task_id}/watch:
+    get:
+      tags:
+      - Projects
+      summary: Watch State
+      description: Whether the signed-in member is notified about changes to this item.
+      operationId: watch_state_api_v1_projects_tasks__task_id__watch_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
     post:
       tags:
       - Projects
@@ -11884,6 +11913,15 @@ paths:
             maxLength: 100
           - type: 'null'
           title: Q
+      - name: preview
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Include the first lines, cells or slide of each file
+          default: false
+          title: Preview
+        description: Include the first lines, cells or slide of each file
       - name: x-document-link
         in: header
         required: false
@@ -12772,6 +12810,25 @@ paths:
                   type: string
                 type: array
                 title: Response Tag Names Api V1 Files Tags Get
+      security:
+      - HTTPBearer: []
+  /api/v1/files/tags/colors:
+    get:
+      tags:
+      - Files
+      summary: List Tag Colors
+      description: The colour of each of the member's tags, for the sidebar.
+      operationId: list_tag_colors_api_v1_files_tags_colors_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response List Tag Colors Api V1 Files Tags Colors Get
       security:
       - HTTPBearer: []
   /api/v1/files/{node_id}/tags:
@@ -13721,6 +13778,149 @@ paths:
                 items:
                   $ref: '#/components/schemas/CommitOut'
                 title: Response Repo Commits Api V1 Github Repos  Owner   Repo  Commits Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/github/relay:
+    get:
+      tags:
+      - GitHub
+      summary: Relay
+      description: 'GET a GitHub API path with the member''s own token. Public data needs no relay: the browser reads it.'
+      operationId: relay_api_v1_github_relay_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 600
+          title: Path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/github/reviews/{owner}/{repo}/{number}/comments:
+    get:
+      tags:
+      - GitHub
+      summary: Review Comments
+      description: Comments on public repositories from every member, and the member's own on other repositories.
+      operationId: review_comments_api_v1_github_reviews__owner___repo___number__comments_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Owner
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Repo
+      - name: number
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Number
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReviewCommentOut'
+                title: Response Review Comments Api V1 Github Reviews  Owner   Repo   Number  Comments Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - GitHub
+      summary: Add Review Comment
+      operationId: add_review_comment_api_v1_github_reviews__owner___repo___number__comments_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Owner
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Repo
+      - name: number
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCommentIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewCommentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/github/reviews/comments/{comment_id}:
+    delete:
+      tags:
+      - GitHub
+      summary: Delete Review Comment
+      operationId: delete_review_comment_api_v1_github_reviews_comments__comment_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Comment Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
@@ -21001,6 +21201,12 @@ components:
         my_role:
           type: string
           title: My Role
+        preview:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Preview
         content:
           additionalProperties: true
           type: object
@@ -21078,6 +21284,12 @@ components:
         my_role:
           type: string
           title: My Role
+        preview:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Preview
       type: object
       required:
       - id
@@ -28415,6 +28627,84 @@ components:
       - ai_parse_status
       - message
       title: ResumeUploadResponse
+    ReviewCommentIn:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        line:
+          type: integer
+          maximum: 1000000.0
+          minimum: 1.0
+          title: Line
+        side:
+          type: string
+          enum:
+          - new
+          - old
+          title: Side
+          default: new
+        body:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Body
+      type: object
+      required:
+      - path
+      - line
+      - body
+      title: ReviewCommentIn
+    ReviewCommentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        path:
+          type: string
+          title: Path
+        line:
+          type: integer
+          title: Line
+        side:
+          type: string
+          title: Side
+        body:
+          type: string
+          title: Body
+        public:
+          type: boolean
+          title: Public
+        author_id:
+          type: string
+          format: uuid
+          title: Author Id
+        author_name:
+          type: string
+          title: Author Name
+        mine:
+          type: boolean
+          title: Mine
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - path
+      - line
+      - side
+      - body
+      - public
+      - author_id
+      - author_name
+      - mine
+      - created_at
+      title: ReviewCommentOut
     ReviewCreate:
       properties:
         project_id:
@@ -30227,6 +30517,21 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Estimated Hours
+        sprint_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Sprint Id
+        status:
+          type: string
+          enum:
+          - TODO
+          - IN_PROGRESS
+          - BLOCKED
+          - REVIEW
+          title: Status
+          default: TODO
       type: object
       required:
       - project_id
@@ -30410,6 +30715,12 @@ components:
             format: uuid
           - type: 'null'
           title: Sprint Id
+        milestone:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Milestone
       type: object
       title: TaskUpdate
     TeamAuditOut:
