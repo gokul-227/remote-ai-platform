@@ -8,10 +8,10 @@ to apply.
 
 ## How to search for jobs
 
-1. Open **Jobs › Job search**.
+1. Open **Jobs › Search jobs**. Pick a collection to filter the results. Members can reopen saved searches and see profile matches. Network jobs appear when available.
 2. Type a title, skill or company. Put words in quotes for an exact phrase.
 3. Use the quick filters (Remote, Past week, Has salary, Easy Apply, Visa sponsorship) or **Filters**.
-4. Switch to **AI-matched for you** to see roles ranked against your profile.
+4. Open **Recommended jobs** to see roles ranked against your profile.
 
 ### Filters
 
@@ -23,8 +23,7 @@ the posting and job board. Active filters appear as chips you can remove.
 
 ### How to save a search
 
-Select **Save this search**. You are alerted about new matches; change how in **Account › Notification
-settings**.
+Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**.
 
 ### Job preferences
 
@@ -37,7 +36,9 @@ Select a job to see the full description, skills, experience, time zone and comp
 match** explains your match score from your skills, experience, role, time zone, availability, rate and
 remote preference. Complete your profile to get a score. Imported jobs show their source board.
 
-In **Matches for you**, **Not relevant** hides a match. Staff see only totals per score band (shown,
+Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
+
+In **Recommended jobs**, **Not relevant** hides a match. Staff see only totals per score band (shown,
 saved or applied, not relevant) in the console under AI usage, to check that higher scores really are
 better matches; no member or job is identified there.
 
@@ -50,7 +51,7 @@ Select **Save** on a job. Saved jobs are listed in **Jobs › Saved jobs** and i
 - **Easy Apply** applies on the platform:
   1. **Contact info**: the company sees your profile and contact email.
   2. **Resume**: your profile resume is used. Optionally attach up to 3 files from Files.
-  3. **Questions**: answer the employer's screening questions, if any.
+  3. **Additional questions**: answer the employer's screening questions, if any.
   4. **Review**: check your cover note, answers and attachments, then **Submit application**.
 - **Apply on original site** opens the external board. Imported jobs without an application link must be
   applied for on the original board.

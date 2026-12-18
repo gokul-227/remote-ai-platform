@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Av, Btn, Card, Tag, Notice, PageHeader, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { goRoute, useApi, uniqueSkills, displayName } from "./live";
+import { goRoute, useApi, uniqueSkills, displayName, safeHref } from "./live";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 
 /* Talent matching: rank professionals against one of your job postings.
@@ -32,6 +32,8 @@ interface Candidate {
   engineer?: {
     id: string;
     user_id: string;
+    avatar_url?: string | null;
+    hourly_rate?: number | null;
     full_name?: string | null;
     headline?: string | null;
     primary_role?: string | null;
@@ -50,7 +52,7 @@ const FACTORS: [keyof Candidate, string][] = [
   ["compensation_score", "Compensation"],
   ["remote_score", "Remote fit"],
 ];
-const pct = (v: number) => Math.round(v <= 1 ? v * 100 : v);
+const pct = (v: number) => Math.round(v);
 
 export function TalentMatching() {
   const { user } = useAuth();
@@ -73,9 +75,9 @@ export function TalentMatching() {
   const rows = matches.data ?? [];
   const noPostings = !postings.loading && !postings.error && !postings.data?.length;
   return (
-    <div className="v2-page">
+    <div className="v2-page talent-matches">
       <PageHeader
-        title="Talent matching"
+        title="Recommended talent"
         sub="Professionals ranked against your job posting by skills, experience, role, time zone, availability, compensation and remote fit."
         actions={
           // The empty state carries its own "Post a job" call to action; never show two.
@@ -164,23 +166,29 @@ export function TalentMatching() {
                 const name = displayName(e);
                 const expanded = open === c.id;
                 return (
-                  <div key={c.id} className="v2-row" style={{ alignItems: "flex-start" }}>
+                  <div key={c.id} className="v2-row talent-match">
                     <span className="w-6 pt-3 text-sm font-semibold text-slate-400">{i + 1}</span>
-                    <Av name={name} s={52} />
+                    <Av name={name} s={52} src={safeHref(e?.avatar_url)} />
                     <div className="v2-row-main">
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          className="font-bold hover:underline"
-                          onClick={() => e && goRoute(`engineer/${encodeURIComponent(e.id)}`)}
-                        >
-                          {name}
-                        </button>
+                        {e ? (
+                          <button
+                            className="font-bold hover:underline"
+                            onClick={() => e && goRoute(`engineer/${encodeURIComponent(e.id)}`)}
+                          >
+                            {name}
+                          </button>
+                        ) : (
+                          <strong>Profile unavailable</strong>
+                        )}
                         <Tag t="blue">{pct(c.overall_score)}% match</Tag>
                       </div>
                       <p>
                         {[
                           e?.headline || e?.primary_role,
                           e?.location,
+                          e?.hourly_rate != null ? "$" + e.hourly_rate + "/hr" : "",
+                          e?.availability,
                           e?.years_of_experience ? `${e.years_of_experience} yrs` : "",
                         ]
                           .filter(Boolean)
@@ -237,13 +245,15 @@ export function TalentMatching() {
                         aria-expanded={expanded}
                         aria-controls={expanded ? `tm-why-${c.id}` : undefined}
                         onClick={() => setOpen(expanded ? null : c.id)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-brand px-3 py-1.5 text-[13px] font-semibold text-link hover:bg-brand-soft"
+                        className="rap-pill-btn soft"
                       >
                         {expanded ? "Hide breakdown" : "Why this match"}
                       </button>
-                      <Btn sm icon="chat" onClick={() => message(c)}>
-                        Message
-                      </Btn>
+                      {e?.user_id && (
+                        <Btn sm icon="chat" onClick={() => message(c)}>
+                          Message
+                        </Btn>
+                      )}
                     </div>
                   </div>
                 );

@@ -35,30 +35,37 @@ vi.mock("./live", async (importOriginal) => {
 import { Work } from "./rap_work";
 import { activelyRecruiting } from "./rap_jobs";
 
-describe("Work list and detail (LinkedIn Jobs anatomy)", () => {
+describe("Work list and detail drawer", () => {
   beforeEach(() => {
     sessionStorage.clear();
     window.location.hash = "work";
   });
-  it("shows the first project in a detail pane beside the list and switches on selection", async () => {
+  it("opens either project on selection and returns focus on Escape", async () => {
     render(<Work />);
     expect(screen.getByText("2 projects · Contract and freelance roles", { exact: false })).toBeInTheDocument();
-    const detail = screen.getByRole("region", { name: "Project details" });
+    const first = screen.getByRole("button", { name: "Design system audit" });
+    await userEvent.click(first);
+    const detail = screen.getByRole("dialog", { name: "Job details" });
     expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent("Design system audit");
     expect(within(detail).getByText("Duration")).toBeInTheDocument();
     expect(within(detail).getAllByText("1 to 3 months").length).toBeGreaterThan(0);
+    await userEvent.keyboard("{Escape}");
+    expect(first).toHaveFocus();
     const second = screen.getByRole("button", { name: "API integration" });
     await userEvent.click(second);
     expect(second).toHaveAttribute("aria-current", "true");
-    expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent("API integration");
+    expect(within(screen.getByRole("dialog")).getByRole("heading", { level: 2 })).toHaveTextContent("API integration");
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("opens the proposal form in a modal from the detail pane", async () => {
     render(<Work />);
-    const detail = screen.getByRole("region", { name: "Project details" });
-    await userEvent.click(within(detail).getByRole("button", { name: "Apply now" }));
+    const first = screen.getByRole("button", { name: "Design system audit" });
+    await userEvent.click(first);
+    const detail = screen.getByRole("dialog", { name: "Job details" });
+    await userEvent.click(within(detail).getByRole("button", { name: "Submit a proposal" }));
     expect(screen.getByRole("dialog", { name: "Submit a proposal" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Hourly rate")).toBeInTheDocument();
+    expect(screen.getByLabelText("Hourly rate (USD)")).toBeInTheDocument();
   });
 });
 

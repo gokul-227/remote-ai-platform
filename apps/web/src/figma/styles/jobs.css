@@ -40,3 +40,133 @@
     padding: var(--rap-space-6) var(--rap-space-4);
   }
 }
+
+.job-discovery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.job-discovery section {
+  padding: 16px;
+  background: var(--rap-surface);
+  color: var(--rap-text);
+  border-radius: 8px;
+  box-shadow: var(--rap-shadow-card);
+  overflow-wrap: anywhere;
+}
+.job-discovery section:first-child {
+  grid-column: 1/-1;
+}
+.job-discovery h2,
+.job-related h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.job-discovery button,
+.job-related button,
+.job-options summary {
+  display: block;
+  text-align: start;
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rap-primary-text);
+  cursor: pointer;
+  padding-block: 6px;
+}
+.job-discovery small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--rap-text-2);
+}
+.job-collections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.job-collections button {
+  padding-inline: 12px;
+  border-radius: 6px;
+  background: var(--rap-primary-soft);
+}
+.job-discovery button:hover,
+.job-related button:hover,
+.job-options summary:hover {
+  text-decoration: underline;
+}
+.job-related,
+.job-options {
+  margin-top: 12px;
+}
+.job-options summary {
+  display: list-item;
+}
+@media (max-width: 640px) {
+  .job-discovery button,
+  .job-related button,
+  .job-options summary,
+  .rap-jobs-page .rap-icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.job-select,
+html .rap-quick-filters > button[aria-pressed="false"] {
+  border: 0;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  border-radius: 6px;
+  padding: 0 10px;
+}
+.job-select {
+  font-weight: 600;
+  min-height: 36px;
+  max-width: 164px;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .job-select {
+    min-height: 44px;
+  }
+}
+.talent-matches .talent-match {
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.talent-matches .v2-toolbar {
+  flex-wrap: wrap;
+}
+.talent-matches select {
+  min-width: 0;
+  width: min(100%, 28rem);
+}
+@media (max-width: 640px) {
+  .talent-matches .talent-match {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+  .talent-match .v2-row-main {
+    flex: 1 1 55%;
+  }
+  .talent-matches .talent-match > div:last-child {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .talent-match button,
+  .talent-matches select {
+    min-height: 44px;
+  }
+  .rap-jobs-page .rap-job-row {
+    padding: 10px 6px;
+    gap: 4px;
+  }
+  .rap-jobs-page .rap-job-row-main {
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+}
