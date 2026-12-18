@@ -17,4 +17,11 @@ describe("Figma Make app", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
   });
+
+  it("asks a visitor to sign in on account pages and remembers the page", () => {
+    window.location.hash = "#privacydata";
+    render(<App />);
+    expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
+    expect(sessionStorage.getItem("rap-return-to")).toBe("privacydata");
+  });
 });

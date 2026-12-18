@@ -81,6 +81,9 @@ function AdminMoved() {
   );
 }
 
+/** Screens that only make sense for a signed-in member. */
+const ACCOUNT_ROUTES = ["settings", "privacydata", "notifysettings", "security"];
+
 export const REG: Record<string, any> = {
   submissions: () => <TaskMarketplace initial="submissions" />,
   reviews: () => <TaskMarketplace initial="reviews" />,
@@ -209,7 +212,7 @@ export function readRoute(): { route: string; id: string | null } {
 }
 
 function App() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, loading } = useAuth();
   const [loc, setLoc] = useState(readRoute);
   // The signed-in user is cached until sign-out: refresh it once per load so a name,
   // photo or professional profile changed on another device shows here too.
@@ -238,6 +241,9 @@ function App() {
     return next;
   };
   useEffect(() => {
+    if (!user && !loading && ACCOUNT_ROUTES.includes(loc.route)) rememberReturnTo(loc.route);
+  }, [user, loading, loc.route]);
+  useEffect(() => {
     const f = () => setLoc((from) => moveTo(readRoute(), from));
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -249,6 +255,9 @@ function App() {
   };
   // Visitors land on public job discovery rather than a members-only home feed.
   const r = !user && (loc.route === "feed" || loc.route === "home") ? "jobs" : loc.route;
+  // Account settings belong to a signed-in member: a visitor signs in first and comes back here.
+  const accountOnly = !user && !loading && ACCOUNT_ROUTES.includes(r);
+  if (accountOnly) return <AuthFlow key="login" route="login" go={go} />;
   if (AUTH_ROUTES.includes(r)) return <AuthFlow key={r} route={r} go={go} />;
   const Page = REG[r] || NotFound;
   return (
