@@ -1,7 +1,7 @@
 import { MemberLinks } from "./MemberLinks";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
 import { WorkFigures } from "./WorkFigures";
@@ -1502,6 +1502,7 @@ export function Onboarding() {
   const [load, setLoad] = useState(knownNoProfile ? "ready" : "loading");
   const [retry, setRetry] = useState(0);
   const [availabilityChanged, setAvailabilityChanged] = useState(false);
+  const rateInput = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState(false);
   const steps = manual ? ["Start", "Profile", "Preferences", "Ready"] : ["Start", "Resume", "Profile", "Preferences", "Ready"];
   const position = manual && step >= 2 ? step - 1 : step;
@@ -1529,7 +1530,7 @@ export function Onboarding() {
         if (!active) return;
         setExists(true);
         fill(r.data);
-        setData((d: any) => ({ ...d, isPublic: !!r.data.is_public }));
+        setData((d: any) => ({ ...d, timezone: r.data.timezone ?? "", isPublic: !!r.data.is_public }));
         setLoad("ready");
       })
       .catch((e) => {
@@ -1576,17 +1577,24 @@ export function Onboarding() {
     setBusy(true);
     setError("");
     try {
+      // An omitted property leaves the previous value in place on PUT.
+      const blank = exists ? null : undefined;
+      const rate = data.rate === "" ? blank : Number(data.rate);
+      if (rateInput.current?.validity.badInput || (rate != null && (!Number.isFinite(rate) || rate < 0))) {
+        setError("Enter a nonnegative hourly rate or leave it blank.");
+        return;
+      }
       const fields = {
-        headline: data.headline.trim() || undefined,
-        primary_role: data.role.trim() || undefined,
-        location: data.location.trim() || undefined,
-        bio: data.bio.trim() || undefined,
+        headline: data.headline.trim() || blank,
+        primary_role: data.role.trim() || blank,
+        location: data.location.trim() || blank,
+        bio: data.bio.trim() || blank,
         skills: data.skills
           .split(",")
           .map((s: string) => s.trim())
           .filter(Boolean),
-        hourly_rate: data.rate ? Number(data.rate) : undefined,
-        timezone: data.timezone.trim() || undefined,
+        hourly_rate: rate,
+        timezone: data.timezone.trim() || blank,
         ...(availabilityChanged || !exists ? {
           availability: data.availability,
           is_open_to_work: data.availability !== "Not available",
@@ -1716,12 +1724,13 @@ export function Onboarding() {
                 ["skills", "Skills, separated by commas"],
               ].map(([key, label]) => (
                 <Field key={key} label={label}>
-                  <input className={inputCls} value={data[key]} onChange={(e) => update(key, e.target.value)} />
+                  <input className={inputCls} maxLength={key === "skills" ? undefined : 255} value={data[key]} onChange={(e) => update(key, e.target.value)} />
                 </Field>
               ))}
               <Field label="About you">
                 <textarea
                   className={inputCls + " !h-24 py-2"}
+                  maxLength={10000}
                   value={data.bio}
                   onChange={(e) => update("bio", e.target.value)}
                 />
@@ -1741,6 +1750,8 @@ export function Onboarding() {
                 <input
                   type="number"
                   min="0"
+                  step="any"
+                  ref={rateInput}
                   className={inputCls}
                   value={data.rate}
                   onChange={(e) => update("rate", e.target.value)}
@@ -1749,6 +1760,7 @@ export function Onboarding() {
               <Field label="Timezone">
                 <input
                   className={inputCls}
+                  maxLength={50}
                   value={data.timezone}
                   onChange={(e) => update("timezone", e.target.value)}
                 />
