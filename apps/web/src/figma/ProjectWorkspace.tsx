@@ -1,3 +1,4 @@
+import { statusLabel } from "./boards/kit";
 import { ProjectDemos } from "./ProjectDemos";
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -161,7 +162,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
                 <li key={s} className="flex items-center justify-between py-1">
                   <span className="flex items-center gap-2">
                     <span className="rap-pw-dot" data-state={s} aria-hidden />
-                    {s.replace("_", " ").toLowerCase()}
+                    {statusLabel(s)}
                   </span>
                   <b>{counts[s] ?? 0}</b>
                 </li>

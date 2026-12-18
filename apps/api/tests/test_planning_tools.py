@@ -243,3 +243,40 @@ async def test_burndown_records_scope_estimates_reopens_and_closed_remainder(cli
     assert (
         await client.patch(f"/api/v1/projects/tasks/{tid}", headers=h, json={"sprint_id": sprint})
     ).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_items_are_created_in_a_column_and_sprint_and_moved_between_epics(client: AsyncClient):
+    h, pid, tid = await setup(client)
+    sprint = (await client.post(f"/api/v1/projects/{pid}/sprints", headers=h, json={"name": "Sprint 1"})).json()
+    body = {"project_id": pid, "title": "Pay", "status": "IN_PROGRESS", "sprint_id": sprint["id"]}
+    made = await client.post("/api/v1/projects/tasks", headers=h, json=body)
+    assert made.status_code == 201
+    assert (made.json()["status"], made.json()["sprint_id"]) == ("IN_PROGRESS", sprint["id"])
+    # Finished work goes through the completion checks, never straight in.
+    assert (
+        await client.post("/api/v1/projects/tasks", headers=h, json={**body, "status": "COMPLETED"})
+    ).status_code == 422
+    assert (
+        await client.post("/api/v1/projects/tasks", headers=h, json={**body, "sprint_id": str(uuid.uuid4())})
+    ).status_code == 422
+    other = await client.post("/api/v1/projects", headers=h, json={"title": "Other", "description": "Other"})
+    moved = await client.post(
+        "/api/v1/projects/tasks", headers=h, json={**body, "project_id": other.json()["id"]}
+    )
+    assert moved.status_code == 422
+    url = f"/api/v1/projects/tasks/{tid}"
+    assert (await client.patch(url, headers=h, json={"milestone": "Checkout"})).json()["milestone"] == "Checkout"
+    assert (await client.patch(url, headers=h, json={"milestone": None})).json()["milestone"] is None
+
+
+@pytest.mark.asyncio
+async def test_watch_state_is_personal_and_private_to_the_project(client: AsyncClient):
+    h, _, tid = await setup(client)
+    url = f"/api/v1/projects/tasks/{tid}/watch"
+    assert (await client.get(url, headers=h)).json()["watching"] is True  # the creator
+    await client.delete(url, headers=h)
+    assert (await client.get(url, headers=h)).json()["watching"] is False
+    stranger, _ = await actor(client, "watch-stranger@example.com", "ENGINEER")
+    assert (await client.get(url, headers=stranger)).status_code in (403, 404)
+    assert (await client.get(url)).status_code == 401
