@@ -101,8 +101,16 @@ const COLUMN_OF: Record<string, string> = {
 export const statusLabel = (s: string) => STATUSES.find((x) => x[0] === s)?.[1] ?? "To do";
 export const priorityLabel = (s: string) => PRIORITIES.find((x) => x[0] === s)?.[1] ?? "Medium";
 
+/** A short project key from the project name, as a planning tool shows it ("Booking app relaunch" → "BAR"). */
+export function projectKey(title?: string | null): string {
+  const words = (title ?? "").toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+  const key = words.length > 1 ? words.map((w) => w[0]).join("") : (words[0] ?? "").slice(0, 3);
+  return key.slice(0, 4) || "T";
+}
+
 export function toIssues(d?: Detail): Issue[] {
   const people = d?.people ?? {};
+  const prefix = d?.project ? projectKey(d.project.title) : "T";
   return (d?.tasks ?? []).map((t, i) => {
     const raw = (t.status || "TODO").toUpperCase();
     const status = COLUMN_OF[raw] ? raw : raw === "DONE" ? "COMPLETED" : "TODO";
@@ -110,7 +118,7 @@ export function toIssues(d?: Detail): Issue[] {
     const priority = (t.priority || "MEDIUM").toUpperCase();
     return {
       id: t.id,
-      key: `T-${i + 1}`,
+      key: `${prefix}-${i + 1}`,
       title: t.title,
       type: (t.item_type || "TASK").toUpperCase(),
       priority: priority === "CRITICAL" ? "URGENT" : priority,

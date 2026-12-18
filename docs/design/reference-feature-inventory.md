@@ -135,7 +135,7 @@ About 66 pages or surfaces were observed in total.
 |---|---|---|
 | Spaces list (I) | Table: name, key, type, lead, URL; templates; pagination | Y `#projects` |
 | Global sidebar (I) | For you, recent, starred, apps, plans, spaces, filters, dashboards, teams, goals, "customize sidebar" | ~ |
-| View tabs (I) | Summary, backlog, board, docs, development, plus an add-view menu (timeline, list, calendar, reports) | ~ `#project`, `#backlog`, `#timeline` (no summary or docs tab) |
+| View tabs (I) | Summary, backlog, board, docs, development, plus an add-view menu (timeline, list, calendar, reports) | Y, as a project menu: Planning (summary, timeline, backlog, board, calendar, list, reports, releases), Development (code, code review) and Project (team and resources) |
 | Board (I) | Filter, group-by, sprint selector, sprint insights, view settings, editable and collapsible columns, full screen | Y |
 | Backlog (I) | Sprint containers with dates, start and complete sprint, create sprint, insights, child progress | Y (~ sprint insights) |
 | Work-item detail (I) | Breadcrumb (epic and story), editable summary, description, attachment, subtask, linked items, child list with sortable columns. Activity tabs: all, comments, work log. Watch. Right fields: assignee, parent, sprint, priority, labels, due, team, start, estimate, reporter, development. | ~ |
