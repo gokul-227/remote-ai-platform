@@ -481,7 +481,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         busy={busy}
       />
       <div className="min-w-0 flex-1 p-3 md:p-4">
-        <header className="rap-page-head">
+        <header className="rap-page-head rap-project-head">
           <p className="text-xs">Projects / {d?.project?.title || "…"}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold capitalize">
@@ -494,11 +494,13 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                     : page.charAt(0).toUpperCase() + page.slice(1)}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex -space-x-2">
-                {members.slice(0, 5).map((m) => (
-                  <Av key={m} name={name(m)} s={30} />
-                ))}
-              </div>
+              {members.length > 0 && (
+                <div className="flex -space-x-2">
+                  {members.slice(0, 5).map((m) => (
+                    <Av key={m} name={name(m)} s={30} />
+                  ))}
+                </div>
+              )}
               <Btn v="gray" icon="share" onClick={share}>
                 Share
               </Btn>

@@ -121,12 +121,12 @@ function FollowButtonState({
         disabled={busy}
         onClick={toggle}
         className={cx(
-          "rap-follow inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors",
+          "rap-follow inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors",
           "disabled:cursor-not-allowed disabled:opacity-50",
           sm ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-[15px]",
           on
-            ? "border border-slate-400 text-slate-600 hover:bg-slate-100 hover:shadow-[inset_0_0_0_1px_var(--rap-border)]"
-            : "border border-brand text-link hover:bg-brand-soft hover:shadow-[inset_0_0_0_1px_var(--rap-primary)]",
+            ? "bg-[var(--rap-surface-3)] text-[var(--rap-text)] hover:bg-[var(--rap-surface-pressed)]"
+            : "bg-brand-soft text-link hover:brightness-95",
         )}
       >
         <Ic n={on ? "check" : "plus"} s={sm ? 14 : 16} />

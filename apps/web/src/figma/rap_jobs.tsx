@@ -967,7 +967,7 @@ export function Profile() {
             <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
-                <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
+                <div className="rap-li-avatar self-start rounded-full border-4 border-surface bg-surface">
                   <Av name={name} s={152} src={user?.avatar_url} />
                 </div>
                 <button
@@ -1032,7 +1032,7 @@ export function Profile() {
                 <Btn v="outline" onClick={startEdit}>
                   Edit profile
                 </Btn>
-                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand px-4 py-2 text-[15px] font-semibold text-link hover:bg-brand-soft focus-within:outline-2 focus-within:outline-offset-2">
+                <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--rap-surface-3)] px-4 text-[15px] font-semibold text-[var(--rap-text)] hover:bg-[var(--rap-surface-pressed)] focus-within:outline-2 focus-within:outline-offset-2">
                   {busy === "resume" ? "Uploading…" : p.resume_url ? "Replace resume" : "Upload resume"}
                   <input
                     type="file"
@@ -1046,7 +1046,12 @@ export function Profile() {
                   />
                 </label>
                 {p.resume_url && (
-                  <a className="rap-member-resume" href={safeHref(p.resume_url)} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className="rap-member-resume"
+                    href={safeHref(p.resume_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     View resume
                   </a>
                 )}
@@ -1458,7 +1463,13 @@ function NetworkContent({ view }: { view: NetworkView }) {
             </p>
           )}
           {view !== "invitations" && user && (
-            <NetworkPeople full={view === "suggestions"} exclude={connectedIds} pendingOut={pendingOut} onSent={conns.reload} onNotice={setNotice} />
+            <NetworkPeople
+              full={view === "suggestions"}
+              exclude={connectedIds}
+              pendingOut={pendingOut}
+              onSent={conns.reload}
+              onNotice={setNotice}
+            />
           )}
           {view === "connections" && accepted.length > 0 && (
             <Card c="rounded-lg" p={false}>
@@ -1804,7 +1815,7 @@ export function PreferenceBar() {
                     })
                   }
                 />
-                {t}
+                {t.charAt(0).toUpperCase() + t.slice(1)}
               </label>
             ))}
           </div>
@@ -1823,7 +1834,7 @@ export function PreferenceBar() {
           </p>
         )}
         <div className="mt-4 flex justify-end gap-2">
-          <Btn v="outline" onClick={() => setOpen(false)}>
+          <Btn v="gray" onClick={() => setOpen(false)}>
             Cancel
           </Btn>
           <Btn v="primary" onClick={save} disabled={busy}>

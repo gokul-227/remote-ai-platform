@@ -1326,6 +1326,8 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
     return m;
   }, [others, tab.name]);
   const [range, setRange] = useState("A1:B10");
+  // Open on desktop; on phones the grid comes first and the tools open on tap.
+  const [toolsOpen, setToolsOpen] = useState(() => window.innerWidth >= 640);
   const [delimiter, setDelimiter] = useState(",");
   const [ruleKind, setRuleKind] = useState<"number" | "list">("number");
   const [options, setOptions] = useState("");
@@ -1528,70 +1530,78 @@ function SheetEditor({ doc, editable, onChange }: { doc: DocFull; editable: bool
           }}
         />
       )}
-      <section className="flex flex-wrap items-end gap-2 border-b border-slate-200 p-2" aria-label="Sheet tools">
-        <Field label="Range">
-          <input className={inputCls} value={range} onChange={(e) => setRange(e.target.value)} />
-        </Field>
-        <Btn sm disabled={!editable} onClick={() => persist(cells, { freezeRow: !tab.freezeRow })}>
-          {tab.freezeRow ? "Unfreeze first row" : "Freeze first row"}
-        </Btn>
-        <Btn sm disabled={!editable} onClick={() => persist(cells, { freezeColumn: !tab.freezeColumn })}>
-          {tab.freezeColumn ? "Unfreeze first column" : "Freeze first column"}
-        </Btn>
-        <Btn sm disabled={!editable} onClick={() => operate("duplicates")}>
-          Remove duplicate rows in range
-        </Btn>
-        <Field label="Literal delimiter">
-          <input className={inputCls} value={delimiter} onChange={(e) => setDelimiter(e.target.value)} />
-        </Field>
-        <Btn sm disabled={!editable} onClick={() => operate("split")}>
-          Text to columns
-        </Btn>
-        <Field label="Validation">
-          <select
-            className={inputCls}
-            value={ruleKind}
-            onChange={(e) => setRuleKind(e.target.value as "number" | "list")}
-          >
-            <option value="number">Number</option>
-            <option value="list">List</option>
-          </select>
-        </Field>
-        <Field label="Allowed values, comma separated">
-          <input className={inputCls} value={options} onChange={(e) => setOptions(e.target.value)} />
-        </Field>
-        <Btn
-          sm
-          disabled={!editable}
-          onClick={() => {
-            try {
-              officeRange(range, cols, rows);
-              if (ruleKind === "list" && !options.trim()) throw new Error("Enter allowed values.");
-              persist(cells, { validation: [...(tab.validation ?? []), { range, kind: ruleKind, options }] });
-            } catch (e) {
-              fail(e);
-            }
-          }}
-        >
-          Apply validation
-        </Btn>
-        <p className="w-full text-xs text-slate-500">
-          Duplicate removal compacts only the selected range; other cells stay in place. Splitting uses a literal
-          delimiter, without CSV quoting.
-        </p>
-        {(tab.validation ?? []).map((rule: SheetRule, n: number) => (
-          <span key={n} className="text-xs">
-            {rule.range}: {rule.kind} {rule.options}
-            <button
-              disabled={!editable}
-              className="ml-2 text-link underline"
-              onClick={() => persist(cells, { validation: (tab.validation ?? []).filter((_, k) => k !== n) })}
+      <details
+        className="rap-sheet-tools border-b border-slate-200"
+        open={toolsOpen}
+        onToggle={(e) => setToolsOpen(e.currentTarget.open)}
+      >
+        <summary>Range tools</summary>
+        <section className="flex flex-wrap items-end gap-2 p-2 pt-0" aria-label="Sheet tools">
+          <Field label="Range">
+            <input className={inputCls} value={range} onChange={(e) => setRange(e.target.value)} />
+          </Field>
+          <Btn v="gray" sm disabled={!editable} onClick={() => persist(cells, { freezeRow: !tab.freezeRow })}>
+            {tab.freezeRow ? "Unfreeze first row" : "Freeze first row"}
+          </Btn>
+          <Btn v="gray" sm disabled={!editable} onClick={() => persist(cells, { freezeColumn: !tab.freezeColumn })}>
+            {tab.freezeColumn ? "Unfreeze first column" : "Freeze first column"}
+          </Btn>
+          <Btn v="gray" sm disabled={!editable} onClick={() => operate("duplicates")}>
+            Remove duplicate rows in range
+          </Btn>
+          <Field label="Literal delimiter">
+            <input className={inputCls} value={delimiter} onChange={(e) => setDelimiter(e.target.value)} />
+          </Field>
+          <Btn v="gray" sm disabled={!editable} onClick={() => operate("split")}>
+            Text to columns
+          </Btn>
+          <Field label="Validation">
+            <select
+              className={inputCls}
+              value={ruleKind}
+              onChange={(e) => setRuleKind(e.target.value as "number" | "list")}
             >
-              Remove rule
-            </button>
-          </span>
-        ))}
-      </section>
+              <option value="number">Number</option>
+              <option value="list">List</option>
+            </select>
+          </Field>
+          <Field label="Allowed values, comma separated">
+            <input className={inputCls} value={options} onChange={(e) => setOptions(e.target.value)} />
+          </Field>
+          <Btn
+            v="gray"
+            sm
+            disabled={!editable}
+            onClick={() => {
+              try {
+                officeRange(range, cols, rows);
+                if (ruleKind === "list" && !options.trim()) throw new Error("Enter allowed values.");
+                persist(cells, { validation: [...(tab.validation ?? []), { range, kind: ruleKind, options }] });
+              } catch (e) {
+                fail(e);
+              }
+            }}
+          >
+            Apply validation
+          </Btn>
+          <p className="w-full text-xs text-slate-500">
+            Duplicate removal compacts only the selected range; other cells stay in place. Splitting uses a literal
+            delimiter, without CSV quoting.
+          </p>
+          {(tab.validation ?? []).map((rule: SheetRule, n: number) => (
+            <span key={n} className="text-xs">
+              {rule.range}: {rule.kind} {rule.options}
+              <button
+                disabled={!editable}
+                className="ml-2 text-link underline"
+                onClick={() => persist(cells, { validation: (tab.validation ?? []).filter((_, k) => k !== n) })}
+              >
+                Remove rule
+              </button>
+            </span>
+          ))}
+        </section>
+      </details>
       {error && <Notice text={error} onDismiss={() => setError("")} />}
       {(tab.charts ?? []).map((chart) => {
         let chartValues: Cells = {},

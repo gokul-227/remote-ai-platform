@@ -597,7 +597,7 @@ function ScheduleMeeting({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Btn v="ghost" onClick={onClose}>
+          <Btn v="gray" onClick={onClose}>
             Cancel
           </Btn>
           <Btn disabled={busy} onClick={submit}>
@@ -880,7 +880,7 @@ function NewTicket({ open, onClose, onDone }: { open: boolean; onClose: () => vo
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Btn v="ghost" onClick={onClose}>
+          <Btn v="gray" onClick={onClose}>
             Cancel
           </Btn>
           <Btn onClick={submit}>Send</Btn>
@@ -1505,7 +1505,7 @@ function SubmitDeliverable({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Btn v="ghost" onClick={onClose}>
+          <Btn v="gray" onClick={onClose}>
             Cancel
           </Btn>
           <Btn onClick={submit}>Submit</Btn>
@@ -2088,7 +2088,7 @@ function NewChannel({ onClose, onDone }: { onClose: () => void; onDone: (id: str
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Btn v="ghost" onClick={onClose}>
+          <Btn v="gray" onClick={onClose}>
             Cancel
           </Btn>
           <Btn onClick={submit}>Create</Btn>
@@ -2863,7 +2863,7 @@ export function Browser() {
               >
                 ↻
               </button>
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 ring-1 ring-slate-200">
+              <div className="rap-browser-address flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 ring-1 ring-slate-200">
                 <Ic n="lock" s={14} c="text-slate-500" />
                 <input
                   aria-label="Address"
