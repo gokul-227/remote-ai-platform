@@ -4,6 +4,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi, uniqueSkills, displayName, safeHref } from "./live";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
+import { EmptyState } from "./States";
 
 /* Talent matching: rank professionals against one of your job postings.
    Scores come from the matching engine (/matching/candidates/{job}); each
@@ -150,15 +151,17 @@ export function TalentMatching() {
               </Btn>
             </Card>
           ) : !rows.length ? (
-            <Card c="rounded-xl p-8 text-center">
-              <h2 className="text-lg font-bold">No matches yet</h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Add required skills to the posting, or check back as more professionals complete their profiles.
-              </p>
-              <Btn v="outline" c="mt-4" onClick={() => goRoute("cojobs")}>
-                Manage postings
-              </Btn>
-            </Card>
+            <EmptyState
+              c="rap-st-fill"
+              icon="target"
+              title="No matches yet"
+              text="Add required skills to the posting, or check back as more professionals complete their profiles."
+              action={
+                <Btn v="outline" onClick={() => goRoute("cojobs")}>
+                  Manage postings
+                </Btn>
+              }
+            />
           ) : (
             <div className="v2-list">
               {rows.map((c, i) => {
