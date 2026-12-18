@@ -40,7 +40,13 @@ test("staff console capture", async ({ browser }) => {
     let errors: string[] = [];
     page.on("pageerror", (e) => errors.push("PAGE " + e.message.slice(0, 120)));
     page.on("response", (r) => {
-      if (r.status() >= 400 && r.url().includes("/api/")) errors.push(`${r.status()} ${r.url().replace(/^.*\/api\/v1/, "").slice(0, 80)}`);
+      if (r.status() >= 400 && r.url().includes("/api/"))
+        errors.push(
+          `${r.status()} ${r
+            .url()
+            .replace(/^.*\/api\/v1/, "")
+            .slice(0, 80)}`,
+        );
     });
     for (const route of ROUTES) {
       errors = [];
@@ -51,7 +57,9 @@ test("staff console capture", async ({ browser }) => {
         await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
         await page.screenshot({ path: `${OUT}/a-${route}-${width}-${theme}.png` });
       }
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       if (over > 0) errors.push(`overflow ${over}`);
       if (errors.length) found.push(`${width} ${route}: ${[...new Set(errors)].join(" | ")}`);
     }

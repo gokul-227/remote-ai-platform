@@ -53,6 +53,7 @@ Non-production senders prefix messages with `[<APP_ENV>]`.
 | Non-staff on staff endpoint | a member account calls `/admin/*` | security | per account per 15 min |
 | Refused `/rap` user | Slack user not linked to active staff | security | per Slack user per 15 min |
 | VM disk / memory / CPU | `ops/vm/slack-health.sh` every 5 min: disk ≥ 85 %, memory ≥ 90 %, load > 2/core | critical | hourly while high, one recovery |
+| Public 5xx rate | same script, from the Caddy access log: ≥ 5 % of requests and ≥ 20 failures in 5 min | critical | hourly while high, one recovery |
 | TLS expiry (VM check) | same script, ≤ 14 days | critical | hourly while true |
 | Postgres size | same script, ≥ `PG_WARN_MB`; also `cost_guard` and the KPI digest | critical / costs / kpis | hourly / per day |
 
