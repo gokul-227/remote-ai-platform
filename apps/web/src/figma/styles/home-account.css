@@ -54,3 +54,49 @@
 .rap-settings-panel {
   min-width: 0;
 }
+
+/* Connected apps: outside services, then the apps built into the account. */
+.rap-connected {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rap-connected h2 {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.rap-connected h2:first-child {
+  margin-top: 0;
+}
+.rap-connected-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-connected-note a {
+  color: var(--rap-primary-text);
+  font-weight: 600;
+}
+.rap-connected-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rap-connected-apps a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+.rap-connected-apps a:hover {
+  background: var(--rap-surface-3);
+}

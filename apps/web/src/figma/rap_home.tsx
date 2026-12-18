@@ -7,6 +7,8 @@ import { ErrorState, LoadingState } from "./States";
 import { MyAnalyticsCard } from "./Analytics";
 import { WorkFigures } from "./WorkFigures";
 import { GithubConnect } from "./rap_collab";
+import { FindGoogleContacts } from "./GoogleContacts";
+import { WORKSPACE_APPS } from "./WorkspaceBar";
 import { BillingPanel, UpgradeLink } from "./rap_billing";
 import api, { extractErrorMessage } from "@/lib/api";
 import { resumeParseMessage, waitForResumeParse } from "@/lib/resumeParse";
@@ -1214,6 +1216,35 @@ const SETTINGS_TITLES: Record<string, [title: string, sub: string]> = {
   Billing: ["Billing & plans", "Your plan and what each plan includes"],
   "Connected accounts": ["Connected apps", "Services linked to your account"],
 };
+/** Connected apps: outside services linked to the account, then the apps built into Remote AI. */
+function ConnectedApps({ onNotice }: { onNotice: (m: string) => void }) {
+  return (
+    <div className="rap-connected">
+      <h2>Outside services</h2>
+      <GithubConnect />
+      <p className="rap-connected-note">
+        Public repositories work without signing in: <a href="#repos">browse GitHub</a> or{" "}
+        <a href="#quality">review a pull request</a>.
+      </p>
+      <FindGoogleContacts onNotice={onNotice} />
+      <h2>Built into Remote AI</h2>
+      <p className="rap-connected-note">These apps come with your account. Nothing to connect.</p>
+      <ul className="rap-connected-apps">
+        {WORKSPACE_APPS.filter((a) => a.route !== "workspace").map((a) => (
+          <li key={a.route}>
+            <a href={`#${a.route}`}>
+              <span className="rap-app-icon" data-app={a.tone} aria-hidden>
+                <Ic n={a.icon} s={20} />
+              </span>
+              {a.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
   const [tab] = useState(() =>
@@ -1266,7 +1297,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
         <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
           <Card>
             {tab === "Connected accounts" ? (
-              <GithubConnect />
+              <ConnectedApps onNotice={setNotice} />
             ) : tab === "Billing" ? (
               <BillingPanel />
             ) : tab === "Notifications" ? (
