@@ -404,3 +404,8 @@
 .rap-app .rap-content :is(.v2-page-head, .rap-page-head) button.bg-brand:hover {
   background: #e5efff;
 }
+
+/* The curated feed carries its own recommendations. Keep the rail as a fallback. */
+.rap-app-feed:has([data-feed-jobs]) .rap-right .rap-rail-card[aria-label="Jobs for you"] {
+  display: none;
+}

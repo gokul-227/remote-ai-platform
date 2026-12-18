@@ -30,7 +30,7 @@ test("cleared profile details stay empty after saving and reloading", async ({ p
   for (const clear of [false, true]) {
     await page.getByRole("button", { name: /Build it myself/ }).click();
     for (const [label, value] of details) {
-      const field = page.getByLabel(label, { exact: true });
+      const field = page.getByRole("textbox", { name: label, exact: true });
       if (clear) await expect(field).toHaveValue(value);
       await field.fill(clear ? "" : value);
     }

@@ -63,3 +63,19 @@ describe("For you stream", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 });
+
+it("combines overlapping recommendations and keeps additional jobs accessible", async () => {
+  const job = (id: string) => ({ id, title: "Role " + id, company_name: "Example" });
+  get.mockResolvedValue(response([
+    { type: "jobs", jobs: [job("1"), job("2")] },
+    { type: "job", job: job("2") },
+    { type: "jobs", jobs: [job("1"), job("3"), job("4"), job("5")] },
+  ]));
+  render(<ForYouStream />);
+  expect(await screen.findByRole("region", { name: "Jobs for you" })).toBeVisible();
+  expect(screen.queryByText("Role 5")).toBeNull();
+  fireEvent.click(screen.getByText("Show all 4 jobs"));
+  for (const id of ["1", "2", "3", "4", "5"]) expect(screen.getAllByText("Role " + id)).toHaveLength(1);
+  fireEvent.click(screen.getByText("Show fewer jobs"));
+  expect(screen.queryByText("Role 5")).toBeNull();
+});
