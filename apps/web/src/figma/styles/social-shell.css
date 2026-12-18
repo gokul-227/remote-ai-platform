@@ -256,6 +256,7 @@
 }
 .rap-identity-cta {
   margin: 0 0 4px 56px;
+  min-height: 28px;
   color: var(--rap-primary-text);
   font-size: 13px;
   font-weight: 600;
