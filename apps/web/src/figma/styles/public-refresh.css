@@ -12,6 +12,10 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--rap-surface);
 }
+/* Brand blue is for fills; blue text on the grey canvas needs the darker shade (AA). */
+.rap-public .text-brand {
+  color: var(--rap-primary-text);
+}
 .rap-public :is([id], a, button, summary, select, input) {
   scroll-margin-block: 100px 16px;
 }

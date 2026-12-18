@@ -58,7 +58,11 @@ test("Enter opens a matching tool without reopening the menu over it", async ({ 
   await page.goto("/#feed");
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.getByRole("button", { name: "All features", exact: true }).click();
+    // Phones reach the tool finder through the Menu tab; wider screens have it in the top bar.
+    if (width < 768) {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("button", { name: "Browse all tools", exact: true }).click();
+    } else await page.getByRole("button", { name: "All features", exact: true }).click();
     const finder = page.getByLabel("Find a tool");
     await finder.fill("delete account");
     await finder.press("Enter");
