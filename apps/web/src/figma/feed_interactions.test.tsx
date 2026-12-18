@@ -114,3 +114,31 @@ it("puts posting first and shows the full job title when navigating the optional
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
+
+it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed has %i posts", async (count) => {
+  const media = Object.assign(document.createDocumentFragment(), { matches: false });
+  vi.stubGlobal("matchMedia", () => media);
+  try {
+    const posts = Array.from({ length: count }, (_, i) => item(String(i), "Update " + i).post);
+    get.mockImplementation(async (path: string) => {
+      if (path === "/social/posts/public") return { data: { posts } };
+      if (path === "/social/stream") return { data: { items: [], has_more: false } };
+      if (path === "/jobs") return { data: [{ id: "opening", title: "Test role", company_name: "Acme" }] };
+      return { data: [] };
+    });
+    render(<Feed />);
+    fireEvent.change(screen.getByLabelText("Feed audience"), { target: { value: "public" } });
+    await screen.findByText(count ? "Update 5" : "Your feed is quiet");
+    expect(screen.queryByRole("region", { name: "Jobs for you" })).not.toBeInTheDocument();
+    expect(get.mock.calls.some(([path]) => path === "/matching/recommendations")).toBe(false);
+    media.matches = true;
+    fireEvent(media, new Event("change"));
+    expect(await screen.findByRole("region", { name: "Jobs for you" })).toBeVisible();
+    media.matches = false;
+    fireEvent(media, new Event("change"));
+    expect(screen.queryByRole("region", { name: "Jobs for you" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Latest remote jobs" })).toBeVisible();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -97,6 +97,17 @@ export function Feed() {
   /* Live: /social feed, likes, comments, posts, moderation reports */ const { user } = useAuth();
   const me = user ? displayName(user) : "You";
   const first = me.split(" ")[0];
+  // The signed-in desktop shell already mounts JobsRail. Match .rap-right in index.css.
+  const [compactFeed, setCompactFeed] = useState(false);
+  useEffect(() => {
+    const compact = window.matchMedia?.("(max-width: 1200px)");
+    if (!compact) return;
+    const sync = () => setCompactFeed(compact.matches);
+    sync();
+    compact.addEventListener?.("change", sync);
+    return () => compact.removeEventListener?.("change", sync);
+  }, []);
+  const inlineJobs = !user || compactFeed;
   const [browseJobs, setBrowseJobs] = useState(false);
   const [jobLabel, setJobLabel] = useState("");
   const rail = useRef<HTMLDivElement>(null);
@@ -267,7 +278,7 @@ export function Feed() {
     return (
       <div key={p.id} className="space-y-4">
         {user && !quiet && idx === 2 && <PeopleCarousel onNotice={setNotice} />}
-        {idx === 5 && <JobsForYou />}
+        {inlineJobs && idx === 5 && <JobsForYou />}
         <article className="rap-panel overflow-hidden">
           <header className="rap-post-head">
             {p.company ? <Lg name={by} s={40} /> : <Av name={by} s={40} src={p.author?.avatar_url} />}
@@ -665,7 +676,7 @@ export function Feed() {
           {sorted.map((p: any, idx: number) => renderPost(p, idx))}
           {quiet && fallbackReady && !fallbackPosts.length && (
             <>
-              <JobsForYou />
+              {inlineJobs && <JobsForYou />}
               <ExternalReading />
             </>
           )}

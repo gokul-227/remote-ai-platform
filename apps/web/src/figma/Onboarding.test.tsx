@@ -81,3 +81,24 @@ it.each(["manual", "resume"])("stops a stale %s setup before replacing an existi
   );
   expect(mocks.api.put).not.toHaveBeenCalled();
 });
+
+it("keeps a cleared timezone blank, rejects negative rates and saves zero", async () => {
+  mocks.user.has_professional_profile = true;
+  mocks.api.get.mockResolvedValueOnce({ data: { hourly_rate: 20, timezone: null } });
+  render(<Onboarding />);
+  fireEvent.click(await screen.findByText("Build it myself"));
+  fireEvent.click(screen.getByText("Continue"));
+  expect(screen.getByLabelText("Timezone")).toHaveValue("");
+  const input = screen.getByLabelText("Hourly rate (USD)");
+  fireEvent.change(input, { target: { value: "-1" } });
+  fireEvent.click(screen.getByText("Save profile"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("hourly rate");
+  expect(mocks.api.put).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "0" } });
+  fireEvent.click(screen.getByText("Save profile"));
+  expect(await screen.findByText(/ready to explore/)).toBeInTheDocument();
+  expect(mocks.api.put).toHaveBeenCalledWith(
+    "/engineers/me",
+    expect.objectContaining({ hourly_rate: 0, timezone: null }),
+  );
+});
