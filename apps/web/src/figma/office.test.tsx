@@ -250,3 +250,38 @@ it("undoes and repeats a change to a cell", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Redo" }));
   expect(first()).toHaveTextContent("8");
 });
+
+it("expands the gallery and sorts recent files within the ownership filter", async () => {
+  sessionStorage.clear();
+  window.location.hash = "#docs";
+  mocks.get.mockResolvedValue({
+    data: [
+      { ...makeDoc("DOC", {}), id: "a", title: "Alpha", owner_id: "owner", updated_at: "2025-01-01" },
+      { ...makeDoc("DOC", {}), id: "b", title: "Beta", owner_id: "owner", updated_at: "2025-02-01" },
+      { ...makeDoc("DOC", {}, "VIEW"), id: "c", title: "Gamma", owner_id: "other", updated_at: "2025-03-01" },
+    ],
+  });
+  render(<Office initial="DOC" />);
+  const recent = within(await screen.findByRole("region", { name: "Recent files" }));
+  await recent.findByRole("button", { name: "Open Gamma" });
+  const names = () => recent.getAllByRole("button", { name: /^Open / }).map((b) => b.getAttribute("aria-label"));
+  expect(names()).toEqual(["Open Gamma", "Open Beta", "Open Alpha"]);
+  fireEvent.click(recent.getByRole("button", { name: "Owned by me" }));
+  fireEvent.change(recent.getByLabelText("Sort recent files"), { target: { value: "name" } });
+  expect(names()).toEqual(["Open Alpha", "Open Beta"]);
+  fireEvent.click(screen.getByRole("button", { name: "All templates" }));
+  expect(screen.getByRole("button", { name: "Show fewer" })).toHaveAttribute("aria-expanded", "true");
+});
+
+it("navigates grouped commands by keyboard and toggles the workspace bar", async () => {
+  mocks.get.mockResolvedValue({ data: makeDoc("SHEET", { cells: {}, cols: 3, rows: 20 }) });
+  render(<Office />);
+  const bar = await screen.findByRole("button", { name: "Workspace apps" });
+  expect(bar).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(bar);
+  expect(bar).toHaveAttribute("aria-expanded", "true");
+  const tabs = within(screen.getByRole("group", { name: "Ribbon tabs" }));
+  fireEvent.keyDown(tabs.getByRole("button", { name: "Home" }), { key: "ArrowRight" });
+  expect(tabs.getByRole("button", { name: "Insert" })).toHaveFocus();
+  expect(screen.getByRole("toolbar", { name: "Insert tools" })).toBeInTheDocument();
+});

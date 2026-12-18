@@ -64,7 +64,7 @@ export type Entry = {
   doc?: DocSummary;
 };
 export type Crumb = { id: string; name: string };
-export type Sort = "name" | "updated" | "size";
+export type Sort = "name" | "updated" | "size" | "kind";
 
 export const DOC_ROUTE: Record<DocKind, string> = { DOC: "docs", SHEET: "sheets", SLIDES: "slides" };
 export const DOC_NAME: Record<DocKind, string> = { DOC: "Document", SHEET: "Spreadsheet", SLIDES: "Presentation" };
@@ -144,14 +144,18 @@ const fromDoc = (d: DocSummary): Entry => ({
   doc: d,
 });
 
-export function sortEntries(rows: Entry[], sort: Sort) {
+export function sortEntries(rows: Entry[], sort: Sort, reversed = false) {
   const folderFirst = (a: Entry, b: Entry) => Number(b.kind === "folder") - Number(a.kind === "folder");
-  return [...rows].sort((a, b) =>
-    sort === "updated"
-      ? Date.parse(b.updated) - Date.parse(a.updated)
-      : sort === "size"
-        ? (b.size ?? -1) - (a.size ?? -1)
-        : folderFirst(a, b) || a.name.localeCompare(b.name, undefined, { numeric: true }),
+  const direction = reversed ? -1 : 1;
+  return [...rows].sort(
+    (a, b) =>
+      direction *
+      (sort === "updated"
+        ? Date.parse(b.node?.trashed_at ?? b.updated) - Date.parse(a.node?.trashed_at ?? a.updated)
+        : sort === "size"
+          ? (b.size ?? -1) - (a.size ?? -1)
+          : (sort === "kind" ? a.type.localeCompare(b.type) : direction * folderFirst(a, b)) ||
+            a.name.localeCompare(b.name, undefined, { numeric: true })),
   );
 }
 
@@ -173,11 +177,20 @@ export function groupEntries(rows: Entry[], by: GroupBy, now: number): { name: s
 /** The contents of a view or an open folder, uploads and native documents together. */
 export function useEntries(
   user: { id: string } | null,
-  { view, folder, sort, tag }: { view: string; folder: string | null; sort: Sort; tag: string },
+  {
+    view,
+    folder,
+    sort,
+    tag,
+    reversed,
+  }: { reversed?: boolean; view: string; folder: string | null; sort: Sort; tag: string },
 ) {
+  const apiSort = sort === "kind" ? "name" : sort;
   const files = useApi<Node[]>(
     user ? "/files" : null,
-    folder ? { parent_id: folder, sort, ...(tag ? { tag } : {}) } : { view, sort, ...(tag ? { tag } : {}) },
+    folder
+      ? { parent_id: folder, sort: apiSort, ...(tag ? { tag } : {}) }
+      : { view, sort: apiSort, ...(tag ? { tag } : {}) },
   );
   const kind = DOC_OF_VIEW[view];
   const withDocs = !!user && !folder && !tag && (!!kind || ["mine", "recent", "shared"].includes(view));
@@ -186,9 +199,9 @@ export function useEntries(
     view === "mine" ? d.my_role === "OWNER" : view === "shared" ? d.my_role !== "OWNER" : true,
   );
   const rows = [...(files.data ?? []).map((n) => fromNode(n, user?.id ?? "")), ...mine.map(fromDoc)];
-  const fixed = view === "trash" || (view === "recent" && !folder);
+
   return {
-    rows: view === "trash" ? rows : sortEntries(rows, fixed ? "updated" : sort),
+    rows: sortEntries(rows, sort, reversed),
     loading: (files.loading && !files.data) || (withDocs && docs.loading && !docs.data),
     error: !!files.error && !files.data,
     docsError: withDocs && !!docs.error && !docs.data,

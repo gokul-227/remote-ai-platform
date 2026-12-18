@@ -107,7 +107,7 @@ it("offers only allowed actions in the menu", async () => {
   await screen.findByRole("button", { name: "Brief" });
   fireEvent.contextMenu(screen.getByRole("button", { name: "Shared brief" }));
   const menu = screen.getByRole("menu", { name: "Shared brief" });
-  expect(within(menu).getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  expect(within(menu).getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
   expect(within(menu).queryByRole("menuitem", { name: "Tags…" })).not.toBeInTheDocument();
   fireEvent.keyDown(menu, { key: "Escape" });
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();

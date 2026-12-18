@@ -2,6 +2,11 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-19
+
+- `feat(files)`: sortable Kind column and reverse sorting, rename in place, select mode, Quick Look for Docs, Sheets and Slides, location summary in the info panel, and loading and error states in the sidebar.
+- `feat(office)`: expandable templates gallery, sorting of recent files, full-height editors, Review tab in Sheets and Slides, Layout tab in Sheets, layout switch in the Docs status bar, and keyboard movement between ribbon tabs.
+
 ## 2026-12-18
 
 - **Production release** of `e542129`: Jobs with LinkedIn contents (collections, recent searches, recommended and best-skill-match jobs, job alert switch) and Work with Upwork contents (project feed with proposals, credits and profile column, job drawer, grouped proposals, contract tabs, freelancer cards); remaining Jobs titles match the menu. No migrations. Gate with E2E passed; backup before deploy; live SHA and health verified.
