@@ -84,6 +84,9 @@ roll_out() {
   if [ "$(env_get EDGE_ENABLED)" = "true" ]; then
     [ "${SKIP_PULL:-0}" = "1" ] || compose pull caddy || return $?
     compose up -d --no-deps caddy || return $?
+    # Compose does not restart caddy when only the mounted Caddyfile changed. A reload checks the
+    # new file first and keeps the running configuration if it is invalid.
+    compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || return $?
   fi
   # TURN relay for calls: only when a shared secret is configured. A relay
   # failure must not fail the app deploy (calls fall back to STUN/Jitsi).

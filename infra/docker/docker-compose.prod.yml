@@ -200,6 +200,9 @@ services:
     image: ${WEB_IMAGE:-ghcr.io/gokul-227/remote-ai-platform-web:prod}
     environment:
       API_INTERNAL_URL: http://api:8000
+      # Exempts this server's own page rendering from the per-client API rate limit.
+      # Without it, crawler traffic turns public job pages and sitemaps into 500s.
+      INTERNAL_PUBLIC_READ_TOKEN: ${INTERNAL_PUBLIC_READ_TOKEN:?set it in Infisical prod:/vm and re-render the env}
     restart: unless-stopped
     networks:
       - edge

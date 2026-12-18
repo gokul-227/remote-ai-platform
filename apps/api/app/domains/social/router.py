@@ -605,8 +605,6 @@ async def list_comments(
     post_id: uuid.UUID,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=50),
-    q: str = Query(default="", max_length=200),
-    order: Literal["latest", "most_liked"] = "latest",
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[CommentResponse]:
@@ -615,7 +613,7 @@ async def list_comments(
     comments_result = await db.execute(
         select(PostComment)
         .where(PostComment.post_id == post_id)
-        .order_by(PostComment.created_at.asc())
+        .order_by(PostComment.created_at.asc(), PostComment.id.asc())
         .offset(offset)
         .limit(page_size)
     )

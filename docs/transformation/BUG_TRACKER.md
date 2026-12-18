@@ -1,0 +1,15 @@
+# Bug tracker
+
+Started 2026-12-18. Earlier issues: [MASTER_AUDIT](MASTER_AUDIT.md) and `docs/product-audit/ISSUE_REGISTER.md`.
+
+| ID | Severity | Problem | Evidence | Status |
+|---|---|---|---|---|
+| B-01 | Critical | About half of public job page requests, and most job sitemap requests, answered 500. Page rendering shares one API rate-limit budget, and the token that exempts it was never set in production. | Six hours of edge logs: 35,998 job page errors. Web log: "API answered 429". | Fixed in production 2026-12-18. The next 80 seconds had 234 successful responses and no 5xx. Compose now refuses to start without the token. Add the token to Infisical `prod:/vm` before the next environment render. |
+| B-02 | High | Monitoring stayed green during B-01: checks cover health endpoints, not public pages. | Health endpoints answered 200 throughout | Open: alert on the public 5xx rate |
+| B-03 | High | On a post with more than 20 comments, only the oldest 20 could be read. A new comment disappeared after a reload. | `rap_social.tsx`, `list_comments` | Fixed with a test, awaiting release |
+| B-04 | Medium | Comment listing accepted search and order options and ignored them. | `social/router.py` | Fixed, awaiting release |
+| B-05 | Medium | Trust endpoints did not apply the same account-status rule as profile pages. | `trust/router.py` | Fixed with a test, awaiting release |
+| B-06 | Medium | "Minified React error #441" was recorded 1,138 times, most recently during B-01. | Error tracker | Open: recheck now that B-01 is fixed |
+| B-07 | Low | "Cannot read properties of undefined (reading 'M_ID')" was recorded 380 times. | Error tracker | Open |
+| B-08 | Low | The error tracker answered 502 to about 5% of reports. | Edge logs | Open: recheck at normal volume |
+| B-09 | Low | Five moderate npm advisories through ExcelJS. | `npm audit` | Open upstream |

@@ -93,6 +93,8 @@ function ReactionPicker({ current, onPick }: { current: string; onPick: (kind: s
   );
 }
 
+const COMMENT_PAGE = 50;
+
 export function Feed() {
   /* Live: /social feed, likes, comments, posts, moderation reports */ const { user } = useAuth();
   const me = user ? displayName(user) : "You";
@@ -157,6 +159,7 @@ export function Feed() {
   const [sharing, setSharing] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, any[]>>({});
   const [commentsFailed, setCommentsFailed] = useState<string | null>(null);
+  const [nextComments, setNextComments] = useState<Record<string, number>>({});
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [txt, setTxt] = useState("");
   const [report, setReport] = useState<string | null>(null);
@@ -196,11 +199,19 @@ export function Feed() {
       fail(e, "Couldn't update your reaction.");
     }
   };
-  const loadComments = async (id: string) => {
+  // Oldest first, one page at a time: the API returns at most COMMENT_PAGE comments per request.
+  const loadComments = async (id: string, page = 1) => {
     setCommentsFailed(null);
     try {
-      const r = await api.get(`/social/posts/${id}/comments`);
-      setComments((c) => ({ ...c, [id]: r.data }));
+      const r = await api.get(`/social/posts/${id}/comments`, { params: { page, page_size: COMMENT_PAGE } });
+      setComments((c) => {
+        // A comment just written here sits at the end until its own page is loaded.
+        const seen = new Set(r.data.map((x: any) => x.id));
+        const kept = page === 1 ? [] : c[id] || [];
+        const pending = kept.filter((x: any) => x.local && !seen.has(x.id));
+        return { ...c, [id]: [...kept.filter((x: any) => !x.local && !seen.has(x.id)), ...r.data, ...pending] };
+      });
+      setNextComments((n) => ({ ...n, [id]: r.data.length === COMMENT_PAGE ? page + 1 : 0 }));
     } catch {
       setCommentsFailed(id);
     }
@@ -217,7 +228,7 @@ export function Feed() {
     if (!txt.trim()) return;
     try {
       const r = await api.post(`/social/posts/${p.id}/comments`, { content: txt.trim() });
-      setComments((c) => ({ ...c, [p.id]: [...(c[p.id] || []), r.data] }));
+      setComments((c) => ({ ...c, [p.id]: [...(c[p.id] || []), { ...r.data, local: true }] }));
       patch(p.id, { comment_count: (p.comment_count || 0) + 1 });
       setTxt("");
     } catch (e) {
@@ -426,7 +437,7 @@ export function Feed() {
             <div className="p-5 pt-1 space-y-4">
               {!comments[p.id] && commentsFailed !== p.id && <LoadingState text="Loading comments…" />}
               {commentsFailed === p.id && (
-                <ErrorState text="We couldn’t load the comments." retry={() => loadComments(p.id)} />
+                <ErrorState text="We couldn’t load the comments." retry={() => loadComments(p.id, nextComments[p.id] || 1)} />
               )}
               {(comments[p.id] || []).map((c: any) => (
                 <div key={c.id} className="flex gap-2">
@@ -437,6 +448,15 @@ export function Feed() {
                   </div>
                 </div>
               ))}
+              {!!nextComments[p.id] && commentsFailed !== p.id && (
+                <button
+                  type="button"
+                  className="text-sm font-semibold text-slate-600 hover:underline"
+                  onClick={() => loadComments(p.id, nextComments[p.id])}
+                >
+                  View more comments
+                </button>
+              )}
               {user && (
                 <div className="flex gap-2">
                   <Av name={me} s={32} src={user?.avatar_url} />
