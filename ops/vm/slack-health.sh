@@ -6,6 +6,8 @@
 #   memory used (MemTotal - MemAvailable) above MEM_WARN_PERCENT (default 90)
 #   cpu    1-minute load per core above LOAD_WARN_PER_CORE (default 2.0)
 #   tls    certificate of each TLS_HOSTS name expiring within TLS_WARN_DAYS (default 14)
+#   5xx    share of public requests Caddy answered with a 5xx in the last HTTP_WINDOW_MINUTES
+#          (default 5) at or above HTTP_5XX_PERCENT (default 5), once there are HTTP_MIN_5XX (20)
 #   pg     Postgres database size above PG_WARN_MB (default 40000; 0 = skip)
 #
 # Settings come from /opt/rap/.env (rendered from Infisical): SLACK_BOT_TOKEN and
@@ -34,6 +36,10 @@ TLS_HOSTS="${TLS_HOSTS:-api.remoteaiplatform.com remoteaiplatform.com admin.remo
 TLS_WARN_DAYS="${TLS_WARN_DAYS:-14}"
 PG_WARN_MB="${PG_WARN_MB:-40000}"
 PG_CONTAINER="${PG_CONTAINER:-$(docker ps -qf label=com.docker.compose.service=postgres 2>/dev/null | head -1)}"
+CADDY_CONTAINER="${CADDY_CONTAINER:-$(docker ps -qf label=com.docker.compose.service=caddy 2>/dev/null | head -1)}"
+HTTP_WINDOW_MINUTES="${HTTP_WINDOW_MINUTES:-5}"
+HTTP_5XX_PERCENT="${HTTP_5XX_PERCENT:-5}"
+HTTP_MIN_5XX="${HTTP_MIN_5XX:-20}"
 ALERT_REPEAT_MINUTES="${ALERT_REPEAT_MINUTES:-60}"
 STATE_DIR="${STATE_DIR:-/var/lib/rap-slack-health}"
 HOST="$(hostname -s 2>/dev/null || echo vm)"
@@ -112,6 +118,23 @@ if command -v openssl >/dev/null 2>&1; then
       clear_alert "tls_$host" "TLS certificate for $host renewed ($days days left)"
     fi
   done
+fi
+
+# ── public 5xx rate ────────────────────────────────────────────────────────
+# Health endpoints stayed green while half of the public job pages failed (B-02), so this reads
+# what visitors were actually answered from the edge access log.
+if [ -n "$CADDY_CONTAINER" ]; then
+  counts=$(docker logs --since "${HTTP_WINDOW_MINUTES}m" "$CADDY_CONTAINER" 2>&1 \
+    | awk 'match($0, /"status": ?[0-9][0-9][0-9]/) {
+             total++; if (substr($0, RSTART + RLENGTH - 3, 1) == "5") bad++
+           } END {print total + 0, bad + 0}')
+  total=${counts% *}
+  bad=${counts#* }
+  if [ "$bad" -ge "$HTTP_MIN_5XX" ] && [ $((bad * 100)) -ge $((total * HTTP_5XX_PERCENT)) ]; then
+    alert http_5xx "$bad of $total public requests failed with a 5xx in the last ${HTTP_WINDOW_MINUTES} min"
+  elif [ "$total" -gt 0 ]; then
+    clear_alert http_5xx "Public requests recovered ($bad of $total failed in the last ${HTTP_WINDOW_MINUTES} min)"
+  fi
 fi
 
 # ── Postgres size ──────────────────────────────────────────────────────────

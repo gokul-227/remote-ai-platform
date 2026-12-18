@@ -7,7 +7,9 @@ in TEST_RESULTS.md.
 **Current state: 2026-12-18.** Read `ENTERPRISE_TRANSFORMATION_MASTER_PLAN.md` first; it supersedes the
 release notes below where they differ. Commit ids written before 2026-12-18 no longer resolve (D-40).
 
-Production web and API verified at `7776ed9` on 2026-12-13. Deployment is on hold under D-31.
+Production runs `6c77e839` (2026-12-18). The third redesign (D-38) is on `transformation/discovery-refresh`:
+member app, public site and staff console are done at list level; dialogs, editors and detail screens,
+the full browser suite and the release gate remain before it goes live.
 
 | Phase | Status | Done | Remaining / next step |
 |---|---|---|---|
