@@ -122,7 +122,7 @@ export function Dashboard() {
   };
   return (
     <Page
-      title="Career dashboard"
+      title="My career insights"
       sub="Keep your profile, opportunities and current work in one place"
       act={
         <Btn onClick={() => visit("jobs")} icon="search">
@@ -288,7 +288,10 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
               <div className="flex items-start gap-4">
                 <Lg name={j.co} />
                 <div className="min-w-0 flex-1">
-                  <button onClick={() => goRoute("jobdetail/" + encodeURIComponent(j.id))} className="text-left text-lg font-bold text-link">
+                  <button
+                    onClick={() => goRoute("jobdetail/" + encodeURIComponent(j.id))}
+                    className="text-left text-lg font-bold text-link"
+                  >
                     {j.t}
                   </button>
                   <p className="mt-1 text-sm text-slate-500">{[j.co, j.loc, j.pay].filter(Boolean).join(" · ")}</p>
@@ -296,10 +299,16 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
                 <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
               </div>
               {kind === "freelance" && (
-                <p className="mt-2 text-sm">{[j.post && `Posted ${j.post}`, j.type, j.lvl, m.job.timeline].filter(Boolean).join(" · ")}</p>
+                <p className="mt-2 text-sm">
+                  {[j.post && `Posted ${j.post}`, j.type, j.lvl, m.job.timeline].filter(Boolean).join(" · ")}
+                </p>
               )}
-              {!!m.matching_skills?.length && <p className="mt-2 text-sm">Matched skills · {m.matching_skills.slice(0, 5).join(", ")}</p>}
-              {!!m.missing_skills?.length && <p className="mt-1 text-sm">Missing skills · {m.missing_skills.slice(0, 5).join(", ")}</p>}
+              {!!m.matching_skills?.length && (
+                <p className="mt-2 text-sm">Matched skills · {m.matching_skills.slice(0, 5).join(", ")}</p>
+              )}
+              {!!m.missing_skills?.length && (
+                <p className="mt-1 text-sm">Missing skills · {m.missing_skills.slice(0, 5).join(", ")}</p>
+              )}
               {m.reasoning && !/doesn.t state an experience level/i.test(m.reasoning) && (
                 <p className="my-4 text-sm text-slate-600">{m.reasoning}</p>
               )}
@@ -411,7 +420,10 @@ export function Applications({ initial }: { initial?: string } = {}) {
     }
   };
   return (
-    <Page title="Job tracker" sub="Saved jobs and every application, with a clear next step">
+    <Page
+      title={tab === "Saved" ? "Saved jobs" : "Job tracker"}
+      sub="Saved jobs and every application, with a clear next step"
+    >
       <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -695,7 +707,20 @@ export function Engineers() {
       tz: region(e.timezone),
       verified: e.is_verified,
     }));
-  const regions = ["Any", "Africa", "Americas", "Asia", "Europe", "Australia", "Pacific", "Atlantic", "Indian", "Antarctica", "Arctic", "UTC"];
+  const regions = [
+    "Any",
+    "Africa",
+    "Americas",
+    "Asia",
+    "Europe",
+    "Australia",
+    "Pacific",
+    "Atlantic",
+    "Indian",
+    "Antarctica",
+    "Arctic",
+    "UTC",
+  ];
   const list = ENGS;
   const connect = async (uid: string) => {
     if (!user) {
@@ -725,7 +750,12 @@ export function Engineers() {
   return (
     <Page
       title="Find people"
-      act={<MemberLinks label="People and hiring" routes={user ? ["network", "invitations", "talent"] : ["talent", "companies"]} />}
+      act={
+        <MemberLinks
+          label="People and hiring"
+          routes={user ? ["network", "invitations", "talent"] : ["talent", "companies"]}
+        />
+      }
       sub="Discover professionals by skills, availability and experience"
       w="max-w-none"
     >
@@ -1304,7 +1334,8 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       <b>Show my profile publicly</b>
                       <p className="mt-1 text-sm font-normal text-slate-500">
                         When off, your profile is hidden from the directory, search, candidate matching and shared
-                        links. Organisations you apply to can still see it, and the member list shows only your name and photo.
+                        links. Organisations you apply to can still see it, and the member list shows only your name and
+                        photo.
                       </p>
                     </span>
                   </label>
@@ -1518,7 +1549,9 @@ export function Onboarding() {
   const [availabilityChanged, setAvailabilityChanged] = useState(false);
   const rateInput = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState(false);
-  const steps = manual ? ["Start", "Profile", "Preferences", "Ready"] : ["Start", "Resume", "Profile", "Preferences", "Ready"];
+  const steps = manual
+    ? ["Start", "Profile", "Preferences", "Ready"]
+    : ["Start", "Resume", "Profile", "Preferences", "Ready"];
   const position = manual && step >= 2 ? step - 1 : step;
   const progress = Math.round((position / (steps.length - 1)) * 100);
   const update = (k: string, v: string) => setData({ ...data, [k]: v });
@@ -1550,7 +1583,9 @@ export function Onboarding() {
       .catch((e) => {
         if (active) setLoad(statusOf(e) === 404 ? "ready" : "error");
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [knownNoProfile, retry]);
   const importResume = async () => {
     if (!file) return;
@@ -1609,10 +1644,12 @@ export function Onboarding() {
           .filter(Boolean),
         hourly_rate: rate,
         timezone: data.timezone.trim() || blank,
-        ...(availabilityChanged || !exists ? {
-          availability: data.availability,
-          is_open_to_work: data.availability !== "Not available",
-        } : {}),
+        ...(availabilityChanged || !exists
+          ? {
+              availability: data.availability,
+              is_open_to_work: data.availability !== "Not available",
+            }
+          : {}),
         is_public: data.isPublic,
       };
       if (exists) await api.put("/engineers/me", fields);
@@ -1634,225 +1671,254 @@ export function Onboarding() {
       {step < 4 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">Profile setup is optional. You can return from Settings.</p>
-          <Btn v="outline" disabled={busy} onClick={() => visit("home")}>Set up later</Btn>
+          <Btn v="outline" disabled={busy} onClick={() => visit("home")}>
+            Set up later
+          </Btn>
         </div>
       )}
-      {load === "loading" ? <p role="status">Loading your profile…</p> : load === "error" ? (
+      {load === "loading" ? (
+        <p role="status">Loading your profile…</p>
+      ) : load === "error" ? (
         <Card>
           <p role="alert">We couldn’t load your profile. Retry before making changes.</p>
-          <Btn onClick={() => { setLoad("loading"); setRetry((n) => n + 1); }}>Retry</Btn>
+          <Btn
+            onClick={() => {
+              setLoad("loading");
+              setRetry((n) => n + 1);
+            }}
+          >
+            Retry
+          </Btn>
         </Card>
       ) : (
-      <Card>
-        <div className="rap-steps">
-          <div className="rap-steps-head">
-            <span>
-              Step {position + 1} of {steps.length}: <b>{steps[position]}</b>
-            </span>
-            <span>{progress}%</span>
-          </div>
-          <div
-            className="rap-steps-bar"
-            role="progressbar"
-            aria-label="Profile setup progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-          >
-            <span style={{ width: `${progress}%` }} />
-          </div>
-          <ol className="rap-steps-list">
-            {steps.map((label, i) => (
-              <li
-                key={label}
-                aria-current={i === position ? "step" : undefined}
-                className={cx(i < position && "done", i === position && "current")}
-              >
-                <span className="rap-steps-dot">{i < position ? <Ic n="check" s={14} /> : i + 1}</span>
-                <span>{label}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        {step === 0 ? (
-          <>
-            <h2>Let’s get to know your work</h2>
-            <p className="my-4 text-slate-500">
-              Import a resume or build your profile by hand. You can edit these details later.
-            </p>
-            <div className="grid gap-3 md:grid-cols-2">
-              <button
-                onClick={() => setStep(1)}
-                className="rounded-xl border border-brand-soft bg-brand-soft p-6 text-left"
-              >
-                <Ic n="file" c="text-link" />
-                <h3 className="mt-3">Start with your resume</h3>
-                <p className="mt-2 text-sm text-slate-500">PDF or DOCX, with a review step.</p>
-              </button>
-              <button onClick={() => { setManual(true); setStep(2); }} className="rounded-xl border border-slate-200 p-6 text-left">
-                <Ic n="edit" />
-                <h3 className="mt-3">Build it myself</h3>
-                <p className="mt-2 text-sm text-slate-500">Add your skills and experience.</p>
-              </button>
+        <Card>
+          <div className="rap-steps">
+            <div className="rap-steps-head">
+              <span>
+                Step {position + 1} of {steps.length}: <b>{steps[position]}</b>
+              </span>
+              <span>{progress}%</span>
             </div>
-          </>
-        ) : step === 1 ? (
-          <>
-            <h2>Import your resume</h2>
-            <p className="my-3 text-sm text-slate-500">
-              AI imports details into your saved profile. New profiles start private. Existing public profiles may show changes immediately.
-            </p>
-            <label className="mt-4 block rounded-xl border-2 border-dashed border-slate-300 p-8 text-center">
-              <Ic n="file" s={32} c="mx-auto mb-3 text-link" />
-              <span className="block">Choose a PDF or DOCX</span>
-              <input
-                aria-label="Resume file"
-                type="file"
-                accept=".pdf,.docx"
-                className="mt-4 max-w-full text-sm"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] || null);
-                  setImported("");
-                }}
-              />
-            </label>
-            {file && <p className="mt-3 text-sm">Selected: {file.name}</p>}
-            {imported && (
-              <p role="status" className="mt-3 text-sm text-green-700">
-                {imported}
-              </p>
-            )}
-            <Btn v="outline" c="mt-4" disabled={!file || busy} onClick={importResume}>
-              {busy ? "Reading your resume…" : "Import with AI"}
-            </Btn>
-          </>
-        ) : step === 2 ? (
-          <>
-            <h2>Review your profile</h2>
-            <p className="my-3 text-sm text-slate-500">All fields are optional. Add what you want to share now.</p>
-            <div className="space-y-4">
-              {[
-                ["headline", "Professional headline"],
-                ["role", "Primary role"],
-                ["location", "Location"],
-                ["skills", "Skills, separated by commas"],
-              ].map(([key, label]) => (
-                <Field key={key} label={label}>
-                  <input className={inputCls} maxLength={key === "skills" ? undefined : 255} value={data[key]} onChange={(e) => update(key, e.target.value)} />
-                </Field>
-              ))}
-              <Field label="About you">
-                <textarea
-                  className={inputCls + " !h-24 py-2"}
-                  maxLength={10000}
-                  value={data.bio}
-                  onChange={(e) => update("bio", e.target.value)}
-                />
-              </Field>
-            </div>
-          </>
-        ) : step === 3 ? (
-          <>
-            <h2>Your work preferences</h2>
-            <div className="mt-4 space-y-4">
-              <label className="flex items-center gap-3">
-                <input type="checkbox" checked={data.isPublic}
-                  onChange={(e) => setData({ ...data, isPublic: e.target.checked })} />
-                Show my profile in the public directory
-              </label>
-              <Field label="Hourly rate (USD)">
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  ref={rateInput}
-                  className={inputCls}
-                  value={data.rate}
-                  onChange={(e) => update("rate", e.target.value)}
-                />
-              </Field>
-              <Field label="Timezone">
-                <input
-                  className={inputCls}
-                  maxLength={50}
-                  value={data.timezone}
-                  onChange={(e) => update("timezone", e.target.value)}
-                />
-              </Field>
-              <Field label="Availability">
-                <select
-                  className={inputCls}
-                  value={data.availability}
-                  onChange={(e) => { setAvailabilityChanged(true); update("availability", e.target.value); }}
-                >
-                  {["Available now", "In 2 weeks", "In 1 month", "Not available"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-          </>
-        ) : (
-          <div className="py-8 text-center">
-            <Ic n="check" s={40} c="mx-auto text-green-600" />
-            <h2 className="mt-4">You’re ready to explore</h2>
-            <p className="my-3 text-slate-500">
-              Your profile is saved. Discover roles and refine your profile at any time.
-            </p>
-            <Btn onClick={() => visit(takeReturnTo("dash"))}>Go to my dashboard</Btn>
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-        {step > 0 && step < 4 && (
-          <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-            <Btn
-              disabled={busy}
-              v="gray"
-              onClick={() => {
-                setError("");
-                if (manual && step === 2) {
-                  setManual(false);
-                  setStep(0);
-                } else {
-                  setStep(step - 1);
-                }
-              }}
+            <div
+              className="rap-steps-bar"
+              role="progressbar"
+              aria-label="Profile setup progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
             >
-              Back
-            </Btn>
-            <span className="flex-1" />
-            {step === 1 && (
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <ol className="rap-steps-list">
+              {steps.map((label, i) => (
+                <li
+                  key={label}
+                  aria-current={i === position ? "step" : undefined}
+                  className={cx(i < position && "done", i === position && "current")}
+                >
+                  <span className="rap-steps-dot">{i < position ? <Ic n="check" s={14} /> : i + 1}</span>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          {step === 0 ? (
+            <>
+              <h2>Let’s get to know your work</h2>
+              <p className="my-4 text-slate-500">
+                Import a resume or build your profile by hand. You can edit these details later.
+              </p>
+              <div className="grid gap-3 md:grid-cols-2">
+                <button
+                  onClick={() => setStep(1)}
+                  className="rounded-xl border border-brand-soft bg-brand-soft p-6 text-left"
+                >
+                  <Ic n="file" c="text-link" />
+                  <h3 className="mt-3">Start with your resume</h3>
+                  <p className="mt-2 text-sm text-slate-500">PDF or DOCX, with a review step.</p>
+                </button>
+                <button
+                  onClick={() => {
+                    setManual(true);
+                    setStep(2);
+                  }}
+                  className="rounded-xl border border-slate-200 p-6 text-left"
+                >
+                  <Ic n="edit" />
+                  <h3 className="mt-3">Build it myself</h3>
+                  <p className="mt-2 text-sm text-slate-500">Add your skills and experience.</p>
+                </button>
+              </div>
+            </>
+          ) : step === 1 ? (
+            <>
+              <h2>Import your resume</h2>
+              <p className="my-3 text-sm text-slate-500">
+                AI imports details into your saved profile. New profiles start private. Existing public profiles may
+                show changes immediately.
+              </p>
+              <label className="mt-4 block rounded-xl border-2 border-dashed border-slate-300 p-8 text-center">
+                <Ic n="file" s={32} c="mx-auto mb-3 text-link" />
+                <span className="block">Choose a PDF or DOCX</span>
+                <input
+                  aria-label="Resume file"
+                  type="file"
+                  accept=".pdf,.docx"
+                  className="mt-4 max-w-full text-sm"
+                  onChange={(e) => {
+                    setFile(e.target.files?.[0] || null);
+                    setImported("");
+                  }}
+                />
+              </label>
+              {file && <p className="mt-3 text-sm">Selected: {file.name}</p>}
+              {imported && (
+                <p role="status" className="mt-3 text-sm text-green-700">
+                  {imported}
+                </p>
+              )}
+              <Btn v="outline" c="mt-4" disabled={!file || busy} onClick={importResume}>
+                {busy ? "Reading your resume…" : "Import with AI"}
+              </Btn>
+            </>
+          ) : step === 2 ? (
+            <>
+              <h2>Review your profile</h2>
+              <p className="my-3 text-sm text-slate-500">All fields are optional. Add what you want to share now.</p>
+              <div className="space-y-4">
+                {[
+                  ["headline", "Professional headline"],
+                  ["role", "Primary role"],
+                  ["location", "Location"],
+                  ["skills", "Skills, separated by commas"],
+                ].map(([key, label]) => (
+                  <Field key={key} label={label}>
+                    <input
+                      className={inputCls}
+                      maxLength={key === "skills" ? undefined : 255}
+                      value={data[key]}
+                      onChange={(e) => update(key, e.target.value)}
+                    />
+                  </Field>
+                ))}
+                <Field label="About you">
+                  <textarea
+                    className={inputCls + " !h-24 py-2"}
+                    maxLength={10000}
+                    value={data.bio}
+                    onChange={(e) => update("bio", e.target.value)}
+                  />
+                </Field>
+              </div>
+            </>
+          ) : step === 3 ? (
+            <>
+              <h2>Your work preferences</h2>
+              <div className="mt-4 space-y-4">
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={data.isPublic}
+                    onChange={(e) => setData({ ...data, isPublic: e.target.checked })}
+                  />
+                  Show my profile in the public directory
+                </label>
+                <Field label="Hourly rate (USD)">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    ref={rateInput}
+                    className={inputCls}
+                    value={data.rate}
+                    onChange={(e) => update("rate", e.target.value)}
+                  />
+                </Field>
+                <Field label="Timezone">
+                  <input
+                    className={inputCls}
+                    maxLength={50}
+                    value={data.timezone}
+                    onChange={(e) => update("timezone", e.target.value)}
+                  />
+                </Field>
+                <Field label="Availability">
+                  <select
+                    className={inputCls}
+                    value={data.availability}
+                    onChange={(e) => {
+                      setAvailabilityChanged(true);
+                      update("availability", e.target.value);
+                    }}
+                  >
+                    {["Available now", "In 2 weeks", "In 1 month", "Not available"].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </>
+          ) : (
+            <div className="py-8 text-center">
+              <Ic n="check" s={40} c="mx-auto text-green-600" />
+              <h2 className="mt-4">You’re ready to explore</h2>
+              <p className="my-3 text-slate-500">
+                Your profile is saved. Discover roles and refine your profile at any time.
+              </p>
+              <Btn onClick={() => visit(takeReturnTo("dash"))}>Go to my dashboard</Btn>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="mt-4 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          {step > 0 && step < 4 && (
+            <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
               <Btn
                 disabled={busy}
-              v="gray"
+                v="gray"
                 onClick={() => {
                   setError("");
-                  setStep(2);
+                  if (manual && step === 2) {
+                    setManual(false);
+                    setStep(0);
+                  } else {
+                    setStep(step - 1);
+                  }
                 }}
               >
-                Skip for now
+                Back
               </Btn>
-            )}
-            <Btn
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                if (step === 3) {
-                  save();
-                  return;
-                }
-                setStep(step + 1);
-              }}
-            >
-              {step === 1 ? "Review profile" : step === 3 ? (busy ? "Saving…" : "Save profile") : "Continue"}
-            </Btn>
-          </div>
-        )}
-      </Card>
+              <span className="flex-1" />
+              {step === 1 && (
+                <Btn
+                  disabled={busy}
+                  v="gray"
+                  onClick={() => {
+                    setError("");
+                    setStep(2);
+                  }}
+                >
+                  Skip for now
+                </Btn>
+              )}
+              <Btn
+                disabled={busy}
+                onClick={() => {
+                  setError("");
+                  if (step === 3) {
+                    save();
+                    return;
+                  }
+                  setStep(step + 1);
+                }}
+              >
+                {step === 1 ? "Review profile" : step === 3 ? (busy ? "Saving…" : "Save profile") : "Continue"}
+              </Btn>
+            </div>
+          )}
+        </Card>
       )}
     </Page>
   );
@@ -1866,7 +1932,7 @@ export function CoDash() {
   const h = hiring.data;
   return (
     <Page
-      title="Your hiring workspace"
+      title="Hiring overview"
       sub="Find the right people and keep hiring moving"
       act={
         <Btn icon="plus" onClick={() => visit("postjob")}>
@@ -2408,7 +2474,7 @@ export function Candidates() {
   const cur = sel ? list.find((c) => c.id === sel) : null;
   return (
     <Page
-      title="Candidates"
+      title="Applicants"
       sub="Applicants across all your job postings, ranked by match score"
       w="max-w-none"
       act={
