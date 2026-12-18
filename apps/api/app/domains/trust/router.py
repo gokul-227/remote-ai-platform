@@ -48,8 +48,8 @@ def _reviewer_summary(user: User) -> ReviewerSummary:
 async def _visible_user_or_404(db: AsyncSession, user_id: uuid.UUID, viewer: User | None) -> User:
     """The person whose trust data is requested, if this viewer may see it.
 
-    Same rule as the profile page: yourself and admins always; organisations
-    publicly; a professional only while their profile is public, or to an
+    Same rule as the profile page: yourself and admins always; nobody else while
+    the account is suspended; organisations publicly; a professional only while their profile is public, or to an
     organisation they applied to. Otherwise 404, so hidden people can't be
     confirmed to exist.
     """
@@ -57,6 +57,8 @@ async def _visible_user_or_404(db: AsyncSession, user_id: uuid.UUID, viewer: Use
     if target is not None:
         if viewer is not None and (viewer.id == target.id or viewer.role == UserRole.ADMIN):
             return target
+        if not target.is_active:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         if await db.scalar(select(CompanyProfile.id).where(CompanyProfile.user_id == target.id)):
             return target  # organisations are public
         is_public = await db.scalar(select(EngineerProfile.is_public).where(EngineerProfile.user_id == target.id))

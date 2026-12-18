@@ -1,6 +1,6 @@
 # Route discovery and verification matrix
 
-17 December 2026 · local source review
+18 December 2026 · local source review
 
 | Surface | Count | Source |
 |---|---:|---|
@@ -13,7 +13,7 @@
 
 The same journey can span multiple rows. Dynamic paths represent templates. The inventory includes both root pages, which a recursive glob restricted to nested directories can miss.
 
-**How to read the evidence.** The browser column lists up to three filenames from 34 Playwright specs in tests/e2e/tests, omitting .spec.ts. Literal fragment or path mentions are leads for review. They may occur in setup, comments or assertions. A dash means no literal match. Dynamic navigation and component tests may provide additional coverage. Each unchecked item requires a successful desktop and mobile journey, keyboard review, error handling and server-side persistence or access checks where applicable. No live workflow is certified by this matrix.
+**How to read the evidence.** The browser column lists up to three filenames from 35 Playwright specs in tests/e2e/tests, omitting .spec.ts. Literal fragment or path mentions are leads for review. They may occur in setup, comments or assertions. A dash means no literal match. Dynamic navigation and component tests may provide additional coverage. Each unchecked item requires a successful desktop and mobile journey, keyboard review, error handling and server-side persistence or access checks where applicable. No live workflow is certified by this matrix.
 
 ## Next.js paths
 
@@ -88,7 +88,7 @@ Shell labels are literal navigation tuples in rap_shell.tsx. A contextual entry 
 | ☐ | `#company/<id>` | Company | Check contextual entry | — |
 | ☐ | `#contracts` | Contracts | Contracts | contract-review |
 | ☐ | `#contractsign/<id>` | ContractSign | Check contextual entry | contract-review |
-| ☐ | `#copayments` | CoPayments | Check contextual entry | — |
+| ☐ | `#copayments` | CoPayments | Company payments | — |
 | ☐ | `#coprofile` | CoProfile | My company page | feature-visibility, team-audit |
 | ☐ | `#dash` | Dashboard | Career insights | — |
 | ☐ | `#docs[/<id>]` | Office | Document | document-sharing, platform, workspace-navigation |
@@ -96,14 +96,14 @@ Shell labels are literal navigation tuples in rap_shell.tsx. A contextual entry 
 | ☐ | `#engineer/<id>` | EngineerDetail | Check contextual entry | journeys, member-journey, safety |
 | ☐ | `#engineers` | Engineers | Discover professionals | accessibility |
 | ☐ | `#events` | Events | Event | continuation-ui, events |
-| ☐ | `#feed` | Feed | Post an update | feature-visibility, feed-discovery, navigation and 1 more |
+| ☐ | `#feed` | Feed | Post an update | continuation-ui, feature-visibility, feed-discovery and 2 more |
 | ☐ | `#files` | Files | File | files |
 | ☐ | `#forgot` | AuthFlow | Authentication | — |
 | ☐ | `#freelancework` | Recs | AI-matched work | — |
 | ☐ | `#group/<id>` | GroupDetail | Check contextual entry | — |
 | ☐ | `#groups` | Groups | Community | feature-visibility |
 | ☐ | `#help` | HelpCenter | Help center | accessibility |
-| ☐ | `#home` | Home | Overview | feature-visibility |
+| ☐ | `#home` | Home | Overview | feature-visibility, profile-setup |
 | ☐ | `#impressum` | Impressum | Check contextual entry | — |
 | ☐ | `#invitations` | Network | Invitations | member-journey |
 | ☐ | `#jobdetail/<id>` | JobDetail | Check contextual entry | journeys, navigation, public-discovery |
@@ -114,10 +114,10 @@ Shell labels are literal navigation tuples in rap_shell.tsx. A contextual entry 
 | ☐ | `#network` | Network | My network | — |
 | ☐ | `#notifications` | Notifications | All notifications | account-actions, platform |
 | ☐ | `#notifysettings` | Settings | Notification settings | account-actions, feature-visibility |
-| ☐ | `#onboarding` | Onboarding | Job preferences | journeys |
+| ☐ | `#onboarding` | Onboarding | Profile setup & job preferences | journeys |
 | ☐ | `#postjob` | PostJob | Post a job | journeys |
 | ☐ | `#privacy` | Privacy | Check contextual entry | accessibility, journeys |
-| ☐ | `#privacydata` | Settings | Privacy & data | — |
+| ☐ | `#privacydata` | Settings | Privacy & data | continuation-ui |
 | ☐ | `#profile` | Profile | My profile | — |
 | ☐ | `#project` | Projects | Check contextual entry | — |
 | ☐ | `#projects` | Projects | Project | feature-visibility, workspace-navigation |
@@ -129,7 +129,7 @@ Shell labels are literal navigation tuples in rap_shell.tsx. A contextual entry 
 | ☐ | `#reviews` | TaskMarketplace | Reviews & ratings | — |
 | ☐ | `#ride` | TalentMatching | Talent matching | — |
 | ☐ | `#saved` | Saved | Saved jobs | — |
-| ☐ | `#search` | Search | Check contextual entry | — |
+| ☐ | `#search` | Search | Search everything | — |
 | ☐ | `#security` | Security | Security & verification | — |
 | ☐ | `#settings` | Settings | Account settings | auth-workos, feature-visibility, journeys and 1 more |
 | ☐ | `#sharedfile/<token>` | SharedFile | Check contextual entry | — |
@@ -138,7 +138,7 @@ Shell labels are literal navigation tuples in rap_shell.tsx. A contextual entry 
 | ☐ | `#submissions` | TaskMarketplace | Deliverables | — |
 | ☐ | `#suggestions` | Engineers | People you may know | — |
 | ☐ | `#support` | Support | Support tickets | platform |
-| ☐ | `#talent` | Talent | Check contextual entry | — |
+| ☐ | `#talent` | Talent | Find freelancers | — |
 | ☐ | `#taskmarket` | TaskMarketplace | Proposals & offers | — |
 | ☐ | `#terms` | Terms | Check contextual entry | accessibility |
 | ☐ | `#timeline` | Projects | Timeline | platform, workspace-navigation |
@@ -210,7 +210,7 @@ Patterns omit outer anchors. Verify route precedence with concrete Next.js pages
 | ☐ | <code>/engineer/profile$&#124;^profile</code> | `#profile` |
 | ☐ | <code>/(engineer/)?workspace</code> | `#workspace` |
 | ☐ | <code>/(?:engineers&#124;professionals)/([^/]+)</code> | `#engineer/$1` |
-| ☐ | <code>/engineers$&#124;^freelancers$&#124;^professionals</code> | `#engineers` |
+| ☐ | <code>/(?:people&#124;engineers&#124;freelancers&#124;professionals)</code> | `#engineers` |
 | ☐ | <code>/companies/([^/]+)</code> | `#company/$1` |
 | ☐ | <code>/companies</code> | `#companies` |
 | ☐ | <code>/company/dashboard</code> | `#codash` |

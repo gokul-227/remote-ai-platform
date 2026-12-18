@@ -8521,24 +8521,6 @@ paths:
           minimum: 1
           default: 20
           title: Page Size
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-          default: ''
-          title: Q
-      - name: order
-        in: query
-        required: false
-        schema:
-          enum:
-          - latest
-          - most_liked
-          type: string
-          default: latest
-          title: Order
       responses:
         '200':
           description: Successful Response

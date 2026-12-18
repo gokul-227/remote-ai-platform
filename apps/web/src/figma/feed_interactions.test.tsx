@@ -142,3 +142,35 @@ it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed ha
     vi.unstubAllGlobals();
   }
 });
+
+it("loads every comment on a long thread and keeps one just written", async () => {
+  const all = Array.from({ length: 53 }, (_, i) => ({ id: "c" + i, content: "Reply " + i, author: { full_name: "Grace Hopper" } }));
+  const pages: number[] = [];
+  get.mockImplementation((path: string, config?: { params?: { page: number; page_size: number } }) => {
+    if (path === "/social/stream") return Promise.resolve({ data: { items: [item("p1", "Long thread")], has_more: false } });
+    if (path === "/social/posts/p1/comments") {
+      const { page, page_size } = config!.params!;
+      pages.push(page);
+      return Promise.resolve({ data: all.slice((page - 1) * page_size, page * page_size) });
+    }
+    return Promise.resolve({ data: [] });
+  });
+  post.mockImplementation(() => {
+    const mine = { id: "mine", content: "My own reply", author: { full_name: "Ada" } };
+    all.push(mine);
+    return Promise.resolve({ data: mine });
+  });
+  render(<Feed />);
+  await screen.findByText("Long thread");
+  fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+  expect(await screen.findByText("Reply 49")).toBeInTheDocument();
+  expect(screen.queryByText("Reply 50")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Write a comment"), { target: { value: "My own reply" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send comment" }));
+  expect(await screen.findByText("My own reply")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "View more comments" }));
+  expect(await screen.findByText("Reply 52")).toBeInTheDocument();
+  expect(screen.getAllByText("My own reply")).toHaveLength(1);
+  expect(pages).toEqual([1, 2]);
+  expect(screen.queryByRole("button", { name: "View more comments" })).not.toBeInTheDocument();
+});

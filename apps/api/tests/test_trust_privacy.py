@@ -65,3 +65,22 @@ async def test_public_view_shows_only_verified_badges_without_staff_details(clie
     own = (await client.get(f"/api/v1/trust/verifications/{person.id}",
                             headers={"Authorization": f"Bearer {token_for(person)}"})).json()
     assert {v["status"] for v in own} == {"VERIFIED", "REJECTED"}
+
+
+@pytest.mark.asyncio
+async def test_suspended_member_trust_data_is_hidden_from_others(client: AsyncClient):
+    from conftest import TestingSessionLocal
+
+    from app.domains.auth.models import User
+
+    person = await _professional(client, public=True)
+    stranger = await _professional(client, public=True)
+    paths = [f"/api/v1/trust/{kind}/{person.id}" for kind in ("scores", "reviews", "verifications")]
+    for path in paths:
+        assert (await client.get(path)).status_code == 200, path
+    async with TestingSessionLocal() as db:
+        (await db.get(User, person.id)).is_active = False
+        await db.commit()
+    for path in paths:
+        assert (await client.get(path)).status_code == 404, path
+        assert (await client.get(path, headers={"Authorization": f"Bearer {token_for(stranger)}"})).status_code == 404
