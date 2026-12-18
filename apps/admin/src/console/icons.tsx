@@ -33,6 +33,11 @@ const P: Record<string, string> = {
   x: "M18 6L6 18|M6 6l12 12",
   chevronLeft: "M15 18l-6-6 6-6",
   chevronRight: "M9 18l6-6-6-6",
+  chevronDown: "M6 9l6 6 6-6",
+  chevronUp: "M18 15l-6-6-6 6",
+  sort: "M8 9l4-4 4 4|M8 15l4 4 4-4",
+  refresh: "M21 12a9 9 0 1 1-3-6.7L21 8|M21 3v5h-5",
+  grid: "M4 4h7v7H4z|M13 4h7v7h-7z|M4 13h7v7H4z|M13 13h7v7h-7z",
 };
 
 export function Ic({ n, s = 20 }: { n: string; s?: number }) {
