@@ -20,7 +20,7 @@ Open **Account › Account settings**. Use **Search settings** to find a setting
 - **Privacy**: profile visibility (show my profile publicly) and open to work.
 - **Notifications**: see [notifications](notifications.md).
 - **Appearance**: light, dark or device default. Saved in this browser. Guests always see light.
-- **Connected accounts** (also **Account › Connected apps**): connect GitHub.
+- **Connected accounts** (also **Account › Connected apps**): outside services first: connect GitHub (public repositories work without connecting) and, when the `contacts_import` feature is on, find people you know from Google. Then the apps built into the account (Boards, Files, Docs, Sheets, Slides, Browser, GitHub, Code review), each a link; nothing to connect.
 - **Sign-in & security**: sign out of all sessions.
 
 ## Billing and plans
