@@ -62,11 +62,17 @@ for (const size of SIZES) {
   });
 }
 
-test("save this search creates an alert", async ({ page }) => {
+test("the job alert switch saves the search and turns its alert off and on", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Filter Pro", email: unique("filters") });
   await page.goto("/#jobs?workplace=remote&seniority=entry");
-  await page.getByRole("button", { name: "Save this search" }).first().click();
+  const alert = page.getByRole("switch", { name: /Job alert/ });
+  await expect(alert).toHaveAttribute("aria-checked", "false");
+  await alert.click();
   await expect(page.getByText(/Search saved/)).toBeVisible();
+  await expect(alert).toHaveAttribute("aria-checked", "true");
+  await alert.click();
+  await expect(page.getByText("Job alert off.")).toBeVisible();
+  await expect(alert).toHaveAttribute("aria-checked", "false");
 });
 
 test("public remote-jobs filters work without JavaScript state", async ({ page }) => {
