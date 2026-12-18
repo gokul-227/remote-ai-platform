@@ -599,6 +599,12 @@ html.rap-of-open .rap-main:has(.rap-of[data-apps="false"]) .rap-wsbar {
   .rap-fl-columns {
     height: 60dvh;
   }
+  .rap-fl-columns > .rap-fl-info.is-place {
+    display: none;
+  }
+  .rap-fl-column:only-of-type {
+    flex: 1;
+  }
   .rap-fl-gallery {
     height: 65dvh;
   }
