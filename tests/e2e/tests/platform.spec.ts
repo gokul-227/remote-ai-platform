@@ -39,13 +39,14 @@ test("top tabs open a section and Workspace shows its apps in one bar", async ({
   ).toBeVisible();
 });
 
-test("job search and AI-matched jobs share one page with a toggle", async ({ page }) => {
+test("the Jobs menu moves between job search and recommended jobs", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Toggle", email: unique("toggle") });
   await page.goto("/#jobs");
-  const toggle = page.getByRole("tablist", { name: "Show" });
-  await toggle.getByRole("tab", { name: "AI-matched for you" }).click();
+  const menu = page.getByRole("navigation", { name: "Jobs navigation" });
+  await menu.getByRole("button", { name: "Recommended jobs" }).click();
   await expect(page).toHaveURL(/#recs$/);
-  await toggle.getByRole("tab", { name: "All jobs" }).click();
+  await expect(menu.getByRole("button", { name: "Recommended jobs" })).toHaveAttribute("aria-current", "page");
+  await menu.getByRole("button", { name: "Search jobs" }).click();
   await expect(page).toHaveURL(/#jobs$/);
 });
 
