@@ -30,7 +30,7 @@ Updated 2026-12-18. Entry point for the programme. Detail lives in the linked do
 
 | Step | Work | Done when |
 |---|---|---|
-| 1 | Release the 2026-12-18 fixes | Gate passed, deployed, public error rate checked |
+| 1 | DONE (`6c77e839`): release the 2026-12-18 fixes | Gate passed, deployed, public error rate checked |
 | 2 | Alert on the public 5xx rate and on failed page rendering | A test alert reaches Slack |
 | 3 | Redesign foundation (D-38): merge the stylesheet layers into one token set; shell, cards, buttons, forms, tables, dialogs | Both themes, five widths, accessibility checks |
 | 4 | Redesign member screens by section: Feed and Home, Profile and Network, Messenger and Channels, Groups and Events, Jobs and Hiring, Freelance, Workspace and editors, Settings | Each page has before and after captures and a passing journey |
