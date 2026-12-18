@@ -2,7 +2,7 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Av, Btn, Ic, Lg } from "./rap_kit";
-import { displayName, goRoute, useApi } from "./live";
+import { displayName, goRoute, safeHref, timeAgo, useApi } from "./live";
 
 type Suggestion = {
   id: string;
@@ -247,6 +247,36 @@ export function EventsRail() {
           </button>
         );
       })}
+    </section>
+  );
+}
+
+type NewsLite = {
+  id: string;
+  title: string;
+  url: string;
+  published_at: string;
+  source: { name: string; label?: string | null };
+};
+
+/** Right-rail news: attributed headlines from public sources; hidden when there are none. */
+export function NewsRail() {
+  const list = useApi<{ items?: NewsLite[] }>("/social/external", { page_size: 5 });
+  const items = (Array.isArray(list.data?.items) ? list.data.items : []).slice(0, 5);
+  if (!items.length) return null;
+  return (
+    <section aria-label="Remote work news" className="rap-rail-card rap-news-rail">
+      <div className="rap-rail-head">
+        <h3>Remote work news</h3>
+      </div>
+      {items.map((n) => (
+        <a key={n.id} href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">
+          <b>{n.title}</b>
+          <span>
+            {n.source.label || n.source.name} · {timeAgo(n.published_at)}
+          </span>
+        </a>
+      ))}
     </section>
   );
 }

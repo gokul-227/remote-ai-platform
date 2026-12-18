@@ -26,10 +26,10 @@ describe("Home overview", () => {
     expect(within(list).getByText("Ask the AI assistant")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create a project" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload a file" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Find people" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Find people" }).length).toBeGreaterThan(0);
     for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
       expect(screen.getByRole("heading", { level: 3, name: area })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hiring dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hiring overview" })).toBeInTheDocument();
   });
   it("uses the Files sort contract and counts joined communities in setup progress", async () => {
     get.mockImplementation((path: string) =>

@@ -7,7 +7,9 @@ import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { displayName, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
-import { EventsRail, JobsRail, PeopleRail } from "./FeedCards";
+import { EventsRail, JobsRail, NewsRail, PeopleRail } from "./FeedCards";
+import { ProfileRail } from "./ProfileRail";
+import { WorkspaceBar, isWorkspaceRoute } from "./WorkspaceBar";
 import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 // Enterprise navigation: seven sections, each with named groups of screens.
 // The menu (top-left) lists every section; the sidebar shows only the section
@@ -29,13 +31,13 @@ type Area = { icon: string; blurb: string; groups: { label: string; items: NavIt
 export const catalog: Record<string, Area> = {
   Home: {
     icon: "home",
-    blurb: "Your day at a glance and updates from your network",
+    blurb: "Updates from your network and your day at a glance",
     groups: [
       {
         label: "",
         items: [
-          ["home", "Overview", "home"],
-          ["feed", "Feed", "list"],
+          ["feed", "Home", "home"],
+          ["home", "Dashboard", "chart"],
           ["assistant", "AI assistant", "spark"],
         ],
       },
@@ -43,29 +45,19 @@ export const catalog: Record<string, Area> = {
   },
   Network: {
     icon: "users",
-    blurb: "People, connections, communities, events and companies",
+    blurb: "Connections, people, company pages, groups and events",
     groups: [
       {
-        label: "My network",
+        label: "",
         items: [
           ["network", "My network", "users"],
           ["profile", "My profile", "user"],
           ["invitations", "Invitations", "inbox"],
-          ["suggestions", "People you may know", "user"],
-        ],
-      },
-      {
-        label: "Discover",
-        items: [
-          ["engineers", "People", "search"],
+          ["suggestions", "People you may know", "plus"],
+          ["engineers", "Find people", "search"],
           ["companies", "Company pages", "building"],
           ["coprofile", "My company page", "briefcase"],
-        ],
-      },
-      {
-        label: "Groups & events",
-        items: [
-          ["groups", "Communities", "globe"],
+          ["groups", "Groups", "globe"],
           ["events", "Events", "calendar"],
         ],
       },
@@ -93,89 +85,95 @@ export const catalog: Record<string, Area> = {
   },
   Jobs: {
     icon: "briefcase",
-    blurb: "Find roles and hire talent",
+    blurb: "Find a job, track applications and hire",
     groups: [
       {
-        label: "Find jobs",
+        label: "",
         items: [
-          ["jobs", "Job search", "briefcase"],
+          ["jobs", "Search jobs", "search"],
+          ["recs", "Recommended jobs", "spark"],
           ["saved", "Saved jobs", "bookmark"],
-        ],
-      },
-      {
-        label: "My job search",
-        items: [
           ["applications", "Job tracker", "file"],
-          ["dash", "Career insights", "chart"],
+          ["dash", "My career insights", "chart"],
         ],
       },
       {
         label: "Hiring",
         items: [
-          ["codash", "Hiring dashboard", "chart"],
-          ["cojobs", "Manage postings", "layers"],
+          ["codash", "Hiring overview", "chart"],
+          ["cojobs", "Job postings", "briefcase"],
           ["candidates", "Applicants", "users"],
-          ["ride", "Talent matching", "zap"],
+          ["ride", "Recommended talent", "target"],
         ],
       },
     ],
   },
   Work: {
     icon: "zap",
-    blurb: "Freelance projects: find work, deliver and get paid",
+    blurb: "Find freelance work, deliver it and manage your finances",
     groups: [
       {
         label: "Find work",
-        items: [["work", "Browse projects", "search"]],
-      },
-      {
-        label: "Engagements",
         items: [
-          ["taskmarket", "Proposals & offers", "inbox"],
-          ["contracts", "Contracts", "file"],
-          ["submissions", "Deliverables", "check"],
-          ["worklog", "Time & activity", "clock"],
+          ["work", "Find work", "search"],
+          ["freelancework", "Best matches", "spark"],
+          ["taskmarket", "Proposals and offers", "inbox"],
         ],
       },
       {
-        label: "Earnings",
+        label: "Deliver work",
         items: [
-          ["earnings", "Payment records", "wallet"],
-          ["reviews", "Reviews & ratings", "star"],
+          ["contracts", "Your contracts", "file"],
+          ["submissions", "Submitted work", "check"],
+          ["worklog", "Work diary", "clock"],
+        ],
+      },
+      {
+        label: "Manage finances",
+        items: [
+          ["earnings", "Financial overview", "wallet"],
+          ["reviews", "Reviews", "star"],
+        ],
+      },
+      {
+        label: "Hire talent",
+        items: [
+          ["talent", "Find freelancers", "users"],
+          ["copayments", "Payments to freelancers", "dollar"],
         ],
       },
     ],
   },
   Workspace: {
     icon: "board",
-    blurb: "Boards, documents, files and tools",
+    blurb: "Boards, files, documents, browser and code",
     groups: [
-      { label: "Overview", items: [["workspace", "Workspace", "layers"]] },
+      { label: "", items: [["workspace", "All apps", "waffle"]] },
       {
-        label: "Plan & track",
+        label: "Boards",
         items: [
-          ["projects", "Boards", "board"],
-          ["backlog", "Backlog & sprints", "list"],
-          ["timeline", "Timeline", "calendar"],
+          ["projects", "Boards", "columns"],
+          ["backlog", "Backlog", "list"],
+          ["timeline", "Timeline", "timeline"],
         ],
       },
       {
-        label: "Documents",
+        label: "Office",
         items: [
-          ["docs", "Documents", "file"],
-          ["sheets", "Spreadsheets", "grid"],
-          ["slides", "Presentations", "layers"],
-          ["files", "Files", "inbox"],
+          ["files", "Files", "folder"],
+          ["docs", "Docs", "file"],
+          ["sheets", "Sheets", "grid"],
+          ["slides", "Slides", "play"],
         ],
       },
       {
-        label: "Development",
+        label: "Web and code",
         items: [
-          ["repos", "Repositories", "code"],
-          ["quality", "Code review", "check"],
+          ["browser", "Browser", "globe"],
+          ["repos", "GitHub", "code"],
+          ["quality", "Code review", "shieldcheck"],
         ],
       },
-      { label: "Tools", items: [["browser", "Web browser", "globe"]] },
     ],
   },
   Account: {
@@ -210,32 +208,32 @@ const extraTools: Record<string, NavItem[]> = {
     ["search", "Search everything", "search"],
     ["notifications", "All notifications", "bell"],
   ],
-  Jobs: [
-    ["postjob", "Post a job", "plus"],
-    ["talent", "Find freelancers", "users"],
-    ["recs", "AI-matched jobs", "spark"],
-  ],
-  Work: [
-    ["freelancework", "AI-matched work", "spark"],
-    ["copayments", "Company payments", "wallet"],
-  ],
+  Jobs: [["postjob", "Post a job", "plus"]],
 };
 const aliases: Record<string, string> = {
+  feed: "feed news updates posts",
+  home: "overview today summary",
+  recs: "ai-matched matches recommendations",
+  freelancework: "ai-matched matches recommendations",
+  projects: "jira kanban sprint tasks issues project boards",
+  files: "drive folders storage",
+  browser: "web internet",
+  contracts: "agreements milestones",
   applications: "applications applied status interview",
   engineer: "profile",
   engineers: "directory professionals people",
-  groups: "groups community",
+  groups: "groups community communities",
   messenger: "messages chat direct",
   notifysettings: "alerts preferences",
   onboarding: "upload import resume cv profile setup",
-  repos: "github repository",
+  repos: "github repository repositories commits",
   privacydata: "export download delete account",
   taskmarket: "bids proposals",
-  sheets: "sheets spreadsheet",
-  docs: "docs editor",
-  slides: "slides presentation",
+  sheets: "sheets spreadsheets excel",
+  docs: "docs documents word editor",
+  slides: "slides presentations powerpoint",
   quality: "pull requests",
-  worklog: "hours time tracking",
+  worklog: "hours time tracking activity",
   talent: "freelancer talent",
   codash: "recruiting employer",
   support: "contact help",
@@ -260,57 +258,25 @@ const sections: Record<string, string[][]> = Object.fromEntries(
 // Facebook-style primary action at the top of a section rail (Groups: "Create new group").
 const RAIL_ACTION: Record<string, [route: string, label: string]> = {
   Jobs: ["postjob", "Post a job"],
-  Network: ["groups", "Find a community"],
   Messages: ["meetings", "Schedule meeting"],
-  Workspace: ["projects", "New board"],
 };
 // Screens reached from inside another screen belong to that screen's section.
 const HOME_OF: Record<string, string> = {
-  recs: "Jobs",
-  freelancework: "Work",
   jobdetail: "Jobs",
   postjob: "Jobs",
-  talent: "Jobs",
   engineer: "Network",
   company: "Network",
   group: "Network",
   contractsign: "Work",
-  copayments: "Work",
   search: "Home",
   project: "Workspace",
   sharedfile: "Workspace",
-};
-// Search screens and their AI-matched view share one page with a toggle.
-const JOBS_TOGGLE: NavItem[] = [
-  ["jobs", "All jobs", "briefcase"],
-  ["recs", "AI-matched for you", "spark"],
-];
-const WORK_TOGGLE: NavItem[] = [
-  ["work", "All projects", "briefcase"],
-  ["freelancework", "AI-matched for you", "spark"],
-];
-const MATCH_TOGGLE: Record<string, NavItem[]> = {
-  jobs: JOBS_TOGGLE,
-  recs: JOBS_TOGGLE,
-  work: WORK_TOGGLE,
-  freelancework: WORK_TOGGLE,
 };
 const MENU_TITLES: Record<string, string> = {
   account: "Your account",
   create: "Create",
   all: "All features",
 };
-// Home rail shortcuts to the most used screens in other sections.
-const SHORTCUTS: NavItem[] = [
-  ["recs", "AI-matched jobs", "spark"],
-  ["freelancework", "AI-matched work", "spark"],
-  ["channels", "Channels", "inbox"],
-  ["groups", "Communities", "globe"],
-  ["meetings", "Meetings", "calendar"],
-  ["projects", "Project boards", "board"],
-  ["files", "Files", "inbox"],
-  ["docs", "Documents", "file"],
-];
 // Quick "create" actions in the top bar, so the main features are one click away.
 const CREATE: NavItem[] = [
   ["feed", "Post an update", "edit"],
@@ -347,7 +313,9 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       localStorage.setItem("rap-hidden-notices", JSON.stringify(next.slice(-20)));
     } catch {}
   };
-  const conns = useApi<ShellConnection[]>(user && r === "feed" ? "/connections" : null, { status: "ACCEPTED" });
+  const conns = useApi<ShellConnection[]>(user && ["feed", "home"].includes(r) ? "/connections" : null, {
+    status: "ACCEPTED",
+  });
   const lastRoute = useRef(r);
   useEffect(() => {
     if (r === lastRoute.current) return;
@@ -526,12 +494,13 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     window.dispatchEvent(new Event("rap-search"));
     go("search");
   };
+  const suite = !!user && isWorkspaceRoute(r);
   const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
-    <div className={cx("rap-app", r === "feed" && "rap-app-feed")}>
+    <div className={cx("rap-app", home && "rap-app-feed", suite && "rap-app-suite")}>
       <header className="rap-top">
         <div className="rap-brand-search">
-          <button aria-label="Remote AI home" onClick={() => go(user ? "home" : "jobs")}>
+          <button aria-label="Remote AI home" onClick={() => go(user ? "feed" : "jobs")}>
             <Brand s={42} />
           </button>
           <button className="rap-phone-search" aria-label="Open search" onClick={() => go("search")}>
@@ -613,23 +582,23 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           {tabs
             .filter((t) => !isTool(t[3]))
             .map(([p, l, i, area]) => (
-            <button
-              key={p}
-              title={l}
-              aria-current={isActive(p, area) ? "page" : undefined}
-              className={isActive(p, area) ? "active" : ""}
-              onClick={() => {
-                if (area !== "Notifications") choose(area);
-                go(p);
-              }}
-            >
-              <span className="rap-tab-icon">
-                <NavIc n={i} s={26} on={isActive(p, area)} />
-                {badge(tabBadge(area))}
-              </span>
-              <span>{l}</span>
-            </button>
-          ))}
+              <button
+                key={p}
+                title={l}
+                aria-current={isActive(p, area) ? "page" : undefined}
+                className={isActive(p, area) ? "active" : ""}
+                onClick={() => {
+                  if (area !== "Notifications") choose(area);
+                  go(p);
+                }}
+              >
+                <span className="rap-tab-icon">
+                  <NavIc n={i} s={26} on={isActive(p, area)} />
+                  {badge(tabBadge(area))}
+                </span>
+                <span>{l}</span>
+              </button>
+            ))}
         </nav>
         <div className="rap-tools">
           {!user && (
@@ -719,17 +688,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             ))}
           </nav>
         )}
-        {/* One rail everywhere (spec L1): Home adds the identity card and shortcuts above the same nav. */}
-        {home && !drawer && <IdentityRow go={go} name={me} src={user?.avatar_url} />}
-        {
+        {/* Home has the profile card instead of a section list; every other section has one short list. */}
+        {home && !drawer && <ProfileRail name={me} src={user?.avatar_url} route={r} />}
+        {!(home && !drawer) && (
           <>
             {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
-            <div
-              className={cx(
-                "rap-section-head",
-                ((home && !drawer) || (section === "Messages" && !drawer)) && "sr-only",
-              )}
-            >
+            <div className={cx("rap-section-head", section === "Messages" && !drawer && "sr-only")}>
               <span className="rap-area-icon">
                 <Ic n={r === "notifications" ? "bell" : (catalog[section]?.icon ?? "layers")} s={20} />
               </span>
@@ -751,10 +715,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             >
               {(r === "notifications"
                 ? NOTIFICATION_RAIL
-                : [
-                    ...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }]),
-                    ...(home ? [{ label: "Shortcuts", items: SHORTCUTS }] : []),
-                  ]
+                : [...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }])]
               ).map((g) => (
                 <div key={g.label || section} className="rap-tree-group">
                   {g.label && <h4>{g.label}</h4>}
@@ -763,7 +724,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               ))}
             </nav>
           </>
-        }
+        )}
         {!user && (
           <div className="rap-guest-cta">
             <p>Join to apply, message and hire.</p>
@@ -792,10 +753,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && r !== "assistant" && <AssistantDock go={go} />}
       {user && <TwoStepPrompt />}
       <main
-        className={cx("rap-main", r === "feed" && "rap-main-feed")}
+        className={cx("rap-main", home && "rap-main-feed")}
         data-screen={r}
         data-section={r === "notifications" ? "Notifications" : section}
       >
+        {suite && <WorkspaceBar r={r} go={go} />}
         <div className="rap-content" key={r}>
           {user && needsName(user) && r !== "settings" && (
             <div role="status" className="rap-announcement">
@@ -821,29 +783,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 </button>
               </div>
             ))}
-          {MATCH_TOGGLE[r] && (
-            <div className="rap-match-toggle" role="tablist" aria-label="Show">
-              {MATCH_TOGGLE[r].map(([route, label, icon]) => (
-                <button
-                  key={route}
-                  role="tab"
-                  aria-selected={r === route}
-                  className={r === route ? "active" : ""}
-                  onClick={() => go(route)}
-                >
-                  <Ic n={icon} s={16} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
           {children}
         </div>
       </main>
-      {r === "feed" && (
-        <aside className="rap-right">
+      {home && (
+        <aside className="rap-right" aria-label="For you">
           {user && <PeopleRail />}
           {user && <JobsRail />}
+          <NewsRail />
           <EventsRail />
           {!!contacts.length && (
             <>
@@ -1030,30 +977,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         </div>
       )}
       {user && <UpgradeSheet />}
-    </div>
-  );
-}
-
-type CardProfile = { headline?: string | null; primary_role?: string | null };
-
-/** Home rail: the member's own row above the shortcuts, with their headline (or a prompt to add one). */
-function IdentityRow({ go, name, src }: { go: (route: string) => void; name: string; src?: string | null }) {
-  const p = useApi<CardProfile>("/engineers/me");
-  const headline = p.data?.headline || p.data?.primary_role || "";
-  return (
-    <div className="rap-identity">
-      <button className="rap-nav" aria-label="View my profile" onClick={() => go("profile")}>
-        <Av name={name} s={36} src={src} />
-        <span className="min-w-0">
-          <b>{name}</b>
-          {headline && <small>{headline}</small>}
-        </span>
-      </button>
-      {!p.loading && !headline && (
-        <button className="rap-identity-cta" onClick={() => go(p.data ? "profile" : "onboarding")}>
-          Add a headline
-        </button>
-      )}
     </div>
   );
 }
