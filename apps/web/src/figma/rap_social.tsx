@@ -353,7 +353,7 @@ export function Feed() {
               <Btn v="danger" onClick={() => remove(p.id)}>
                 Delete
               </Btn>
-              <Btn v="ghost" onClick={() => setConfirmDelete(null)}>
+              <Btn v="gray" onClick={() => setConfirmDelete(null)}>
                 Cancel
               </Btn>
             </div>
@@ -434,7 +434,10 @@ export function Feed() {
             <div className="p-5 pt-1 space-y-4">
               {!comments[p.id] && commentsFailed !== p.id && <LoadingState text="Loading comments…" />}
               {commentsFailed === p.id && (
-                <ErrorState text="We couldn’t load the comments." retry={() => loadComments(p.id, nextComments[p.id] || 1)} />
+                <ErrorState
+                  text="We couldn’t load the comments."
+                  retry={() => loadComments(p.id, nextComments[p.id] || 1)}
+                />
               )}
               {(comments[p.id] || []).map((c: any) => (
                 <div key={c.id} className="flex gap-2">
@@ -545,7 +548,13 @@ export function Feed() {
           Filters
         </button>
       </div>
-      <div id="feed-filters" hidden={!filters} className="rap-feed-controls" role="search" aria-label="Search and sort posts">
+      <div
+        id="feed-filters"
+        hidden={!filters}
+        className="rap-feed-controls"
+        role="search"
+        aria-label="Search and sort posts"
+      >
         <div className="rap-feed-toolbar">
           {user && (
             <select
@@ -712,6 +721,7 @@ export function Feed() {
         </div>
         <textarea
           aria-label="Post content"
+          data-autofocus
           value={draft}
           maxLength={3000}
           onChange={(e) => setDraft(e.target.value)}
@@ -1175,11 +1185,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             Description
             <textarea required value={desc} onChange={(e) => setDesc(e.target.value)} rows={4} />
           </label>
-          <label className="v2-field">
-            <span>
-              <input type="checkbox" checked={privateGroup} onChange={(e) => setPrivateGroup(e.target.checked)} />{" "}
-              Private group — requests require approval
-            </span>
+          <label className="rap-check-row mb-4">
+            <input type="checkbox" checked={privateGroup} onChange={(e) => setPrivateGroup(e.target.checked)} />
+            <span>Private group. You approve each request to join.</span>
           </label>
           <button className="rap-button w-full">Create group</button>
         </form>

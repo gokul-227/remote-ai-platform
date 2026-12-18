@@ -569,7 +569,7 @@ export function JobFilterPanel({
             <button
               type="button"
               onClick={onSave}
-              className="flex-1 rounded-full border border-brand px-3 py-2 text-sm font-bold text-link"
+              className="flex-1 rounded-lg bg-[var(--rap-surface-3)] px-3 py-2 text-[15px] font-semibold text-[var(--rap-text)] hover:bg-[var(--rap-surface-pressed)]"
             >
               Save this search
             </button>
@@ -577,7 +577,7 @@ export function JobFilterPanel({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white"
+            className="flex-1 rounded-lg bg-brand px-3 py-2 text-[15px] font-semibold text-white hover:bg-brand-hover"
           >
             Show {total != null ? total.toLocaleString() : ""} results
           </button>

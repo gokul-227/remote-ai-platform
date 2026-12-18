@@ -291,7 +291,12 @@ export function useDialogFocus(box: RefObject<HTMLElement | null>, open: boolean
           'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',
         ) ?? [],
       );
-    (focusables()[1] ?? focusables()[0] ?? box.current)?.focus();
+    (
+      box.current?.querySelector<HTMLElement>("[data-autofocus]") ??
+      focusables()[1] ??
+      focusables()[0] ??
+      box.current
+    )?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -337,7 +342,10 @@ export function Modal({
   useDialogFocus(box, open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div
+      className="rap-modal fixed inset-0 z-[100] !m-0 flex items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
       <div
         ref={box}
         role="dialog"
@@ -347,15 +355,15 @@ export function Modal({
         className={cx("max-h-[90vh] w-full overflow-y-auto rounded-xl bg-surface p-0 shadow-2xl outline-none", w)}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface px-5 py-3">
+        <div className="rap-modal-head sticky top-0 z-10 border-b border-slate-200 bg-surface">
           <h3 id={titleId} className="text-xl font-bold">
             {title}
           </h3>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-1.5 hover:bg-slate-100">
+          <button type="button" aria-label="Close" onClick={onClose} className="rap-modal-close">
             <Ic n="x" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="rap-modal-body p-4">{children}</div>
       </div>
     </div>
   );

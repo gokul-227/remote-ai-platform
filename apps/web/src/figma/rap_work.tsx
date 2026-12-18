@@ -517,7 +517,7 @@ export function Work() {
           />
         </Field>
         <div className="mt-5 flex justify-end gap-2">
-          <Btn v="outline" onClick={() => setProp(false)}>
+          <Btn v="gray" onClick={() => setProp(false)}>
             Cancel
           </Btn>
           <Btn v="primary" onClick={send} disabled={credits?.available === 0}>
@@ -559,7 +559,9 @@ export function Talent() {
       <div>
         <PageHeader
           title="Find talent"
-          actions={<MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />}
+          actions={
+            <MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />
+          }
           sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job."
         />
         <form
@@ -609,9 +611,7 @@ export function Talent() {
             </div>
           </aside>
           <div>
-            <p className="mb-3 text-sm text-slate-500">
-              {q1.loading ? "Loading…" : `${tal.length} freelancers shown`}
-            </p>
+            <p className="mb-3 text-sm text-slate-500">{q1.loading ? "Loading…" : `${tal.length} freelancers shown`}</p>
             {tal.map((p: any) => (
               <div key={p.id} className="rap-talent-result flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
                 <Av name={displayName(p)} s={72} src={p.profile_image_url} />
@@ -2141,7 +2141,7 @@ export function FeedbackModal({
             </p>
           )}
           <div className="mt-5 flex justify-end gap-2">
-            <Btn v="outline" onClick={close} disabled={busy}>
+            <Btn v="gray" onClick={close} disabled={busy}>
               Cancel
             </Btn>
             <Btn onClick={send} disabled={busy || rating < 1 || !comment.trim()}>

@@ -81,3 +81,10 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
    `setsid`); write a return-code file and follow the log.
 5. E2E harness: start the mock with `ISSUER=http://host.docker.internal:9999/auth/v1`; after
    restarting the mock, restart the API container (it caches the mock's signing key).
+
+### Dialogs, editors and detail screens (2026-12-18)
+
+- All dialogs share one layout: centred title, round close button, bottom sheet on phones. Cancel is grey everywhere.
+- Checked at 1440, 1280, 768, 390 and 360 px: member pages have no API errors and no sideways scrolling. Dialogs, editors and detail screens were reviewed at 1440 and 390 px; a sample of them in dark mode.
+- Fixed: browser address box unusable on small phones, message box hidden behind the bottom bar on tablets, dialog backdrop offset, spreadsheet tools covering the grid on phones.
+- Not reviewed visually: time-log, proposal, deliverable-review and live-call dialogs (they need contract or call data). They use the same shared dialog.

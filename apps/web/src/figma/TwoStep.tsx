@@ -107,7 +107,7 @@ export function TwoStepCard() {
               <Btn onClick={enable} disabled={busy || code.length !== 6}>
                 Turn on
               </Btn>
-              <Btn v="ghost" onClick={() => setSetup(null)}>
+              <Btn v="gray" onClick={() => setSetup(null)}>
                 Cancel
               </Btn>
             </div>
@@ -156,7 +156,7 @@ export function TwoStepCard() {
           <Btn v="danger" onClick={disable} disabled={busy || code.length < 6}>
             Turn off
           </Btn>
-          <Btn v="ghost" onClick={() => setDisabling(false)}>
+          <Btn v="gray" onClick={() => setDisabling(false)}>
             Cancel
           </Btn>
         </div>

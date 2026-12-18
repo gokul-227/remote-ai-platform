@@ -433,7 +433,10 @@ export function EngineerDetail() {
                 </div>
               )}
               {trust.data && (
-                <p className="mt-2 text-xs text-slate-500">Trust score {Math.round(trust.data.overall_score)}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <h3>Trust score</h3>
+                  <b>{Math.round(trust.data.overall_score)} / 100</b>
+                </div>
               )}
             </Card>
           )}
@@ -1903,7 +1906,9 @@ export function Search() {
         <label className="rap-search-category">
           Search in
           <select value={t} onChange={(event) => setT(event.target.value)}>
-            {tabs.map((name) => <option key={name}>{name}</option>)}
+            {tabs.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
         </label>
       </div>

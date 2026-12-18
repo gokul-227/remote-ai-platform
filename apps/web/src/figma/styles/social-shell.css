@@ -978,3 +978,130 @@
     margin-inline: auto;
   }
 }
+
+/* ---- Dialogs: centred title, round grey close, bottom sheet on phones ------------- */
+.rap-modal-head {
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 16px;
+}
+.rap-modal-head h3 {
+  margin: 0;
+  padding-left: 36px;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rap-modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+}
+.rap-modal-close:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-modal-body .v2-field {
+  margin: 0 0 16px;
+}
+.rap-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-check-row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--rap-primary);
+}
+@media (max-width: 560px) {
+  .rap-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .rap-modal > [role="dialog"].shadow-2xl {
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 12px 12px 0 0;
+  }
+  .rap-modal-body {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Flat buttons everywhere: no outlined pills. */
+.rap-app .rap-pill-btn {
+  padding-inline: 16px;
+  border-radius: 6px;
+}
+.rap-app .rap-pill-btn.outline {
+  border-color: transparent;
+  background: var(--rap-primary-soft);
+}
+.rap-app :is(.rap-li-actions button, .rap-li-actions label) {
+  border-radius: 6px;
+}
+
+/* Project title block: crumb above the title, actions on the same row as the title. */
+.rap-app .rap-project-head {
+  display: block;
+}
+.rap-app .rap-project-head > div {
+  justify-content: space-between;
+}
+
+/* Between phone and desktop the bottom bar is visible, so full-height panes end above it. */
+@media (max-width: 900px) and (min-width: 561px) {
+  .rap-app .rap-msgr.rap-fill-pane {
+    height: calc(100dvh - var(--rap-topbar) - 62px - 36px);
+  }
+}
+@media (max-width: 560px) {
+  /* Browser: the address takes its own row; the tools sit under it. */
+  .rap-app .rap-browser-main > form {
+    flex-wrap: wrap;
+  }
+  .rap-app .rap-browser-address {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .rap-app .rap-browser-main > form > button[type="submit"] {
+    margin-left: auto;
+  }
+  /* A search box in a toolbar gets a full row; the tabs follow. */
+  .rap-app .v2-toolbar > input[type="search"] {
+    flex: 1 0 100%;
+  }
+  /* Editor formatting bar: one row that scrolls sideways. */
+  .rap-app .rap-ribbon {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .rap-app .rap-ribbon > * {
+    flex: none;
+  }
+}
+.rap-app .rap-modal :is(.rap-button, button[type="submit"]) {
+  border-radius: 6px;
+}
+/* The post box has no frame; the caret shows focus. */
+.rap-app .rap-modal textarea[data-autofocus]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.rap-sheet-tools > summary {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
