@@ -50,7 +50,7 @@ describe("project workspace overview", () => {
   it("counts lower-case statuses and shows progress and key figures", () => {
     render(<ProjectWorkspace projectId="p" />);
     expect(screen.getByText("25% done")).toBeInTheDocument();
-    const todo = screen.getByText("todo").closest("li")!;
+    const todo = screen.getByText("To do").closest("li")!;
     expect(within(todo).getByText("2")).toBeInTheDocument();
     const figures = screen.getByRole("group", { name: "Project at a glance" });
     expect(within(figures).getByText("Members").previousSibling).toHaveTextContent("2");

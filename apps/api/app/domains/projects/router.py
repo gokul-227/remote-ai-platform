@@ -136,6 +136,9 @@ class TaskCreate(BaseModel):
     labels: list[str] = Field(default_factory=list)
     deadline: datetime | None = None
     estimated_hours: float | None = Field(default=None, ge=0)
+    # Create straight into an open sprint or board column.
+    sprint_id: uuid.UUID | None = None
+    status: Literal["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW"] = "TODO"
 
     _labels = field_validator("labels")(lambda cls, v: _clean_labels(v))
 
@@ -154,6 +157,8 @@ class TaskUpdate(BaseModel):
     estimated_hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     # A sprint of the same project, or null to move the item to the backlog.
     sprint_id: uuid.UUID | None = None
+    # The epic (a name shared by its items), or null for none.
+    milestone: str | None = Field(default=None, max_length=255)
 
     _labels = field_validator("labels")(lambda cls, v: _clean_labels(v))
 
@@ -737,6 +742,8 @@ async def create_task(
         assignee = await db.get(User, data.assigned_user_id)
         if assignee is None or not assignee.is_active or not await can_access(project, assignee, db):
             raise HTTPException(status_code=422, detail="Assignee must be a member of this project")
+    if data.sprint_id is not None:
+        await _open_sprint(db, data.sprint_id, project)
     task = ProjectTask(**data.model_dump())
     db.add(task)
     await db.flush()
@@ -1536,11 +1543,7 @@ async def update_task(
         if previous and previous.status == "COMPLETED":
             raise HTTPException(409, "Completed sprint scope is closed")
     if updates.get("sprint_id") is not None:
-        sprint = await db.get(Sprint, updates["sprint_id"])
-        if sprint is None or sprint.project_id != project.id:
-            raise HTTPException(status_code=422, detail="Sprint must belong to this project")
-        if sprint.status == "COMPLETED":
-            raise HTTPException(status_code=409, detail="That sprint is already completed")
+        await _open_sprint(db, updates["sprint_id"], project)
     if updates.get("status") and updates["status"] not in TASK_STATUSES:
         raise HTTPException(status_code=422, detail="Invalid task status")
     if updates.get("status") == "COMPLETED":
@@ -1578,6 +1581,15 @@ async def update_task(
     )
     await _watch(db, task.id, current_user.id)
     return task
+
+
+async def _open_sprint(db: AsyncSession, sprint_id: uuid.UUID, project: Project) -> None:
+    """Items may only join a sprint of their own project that has not finished."""
+    sprint = await db.get(Sprint, sprint_id)
+    if sprint is None or sprint.project_id != project.id:
+        raise HTTPException(status_code=422, detail="Sprint must belong to this project")
+    if sprint.status == "COMPLETED":
+        raise HTTPException(status_code=409, detail="That sprint is already completed")
 
 
 async def _watch(db: AsyncSession, task_id: uuid.UUID, user_id: uuid.UUID) -> None:
@@ -1702,6 +1714,23 @@ async def complete_sprint(
         {"sprint_id": str(sprint.id), "returned_to_backlog": len(unfinished)},
     )
     return {"sprint": sprint, "returned_to_backlog": len(unfinished)}
+
+
+@router.get("/tasks/{task_id}/watch", response_model=WatchOut)
+async def watch_state(
+    task_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Whether the signed-in member is notified about changes to this item."""
+    task = await db.get(ProjectTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    await require_project_access(task.project_id, current_user, db)
+    found = await db.scalar(
+        select(TaskWatcher.id).where(TaskWatcher.task_id == task.id, TaskWatcher.user_id == current_user.id)
+    )
+    return {"task_id": str(task.id), "watching": found is not None}
 
 
 @router.post("/tasks/{task_id}/watch", status_code=status.HTTP_200_OK, response_model=WatchOut)

@@ -15,7 +15,6 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "owner", role: "COMPANY" } }) }));
 vi.mock("./ProjectWorkspace", () => ({ ProjectWorkspace: () => null }));
-vi.mock("./rap_collab", () => ({ SprintBar: () => null }));
 import { ProjectSubItems, ProjectBurndown, ProjectReleases } from "./rap_projects";
 const item = { id: "sub", title: "Write tests", completed: false, version: 4 };
 const release = {
@@ -98,22 +97,22 @@ describe("project planning", () => {
     });
     render(<ProjectBurndown sprints={[{ id: "s", name: "Sprint 1", status: "ACTIVE" }]} />);
     expect(await screen.findByText("6 / 12h")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Remaining tasks over observation time" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "2 of 5 items left" })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/projects/sprints/s/burndown", expect.anything());
   });
   it("does not draw progress when no observations exist", async () => {
     get.mockResolvedValue({ data: { points: [], history_note: "Observed only" } });
     render(<ProjectBurndown sprints={[{ id: "s", name: "Sprint", status: "PLANNED" }]} />);
-    expect(await screen.findByText(/No observations yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing recorded yet/)).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
   it("creates persisted release scope and publishes with its version exactly once", async () => {
     get.mockResolvedValue({ data: { can_manage: true, releases: [release] } });
     render(<ProjectReleases projectId="p" tasks={release.tasks} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Create release" }));
-    fireEvent.change(screen.getByLabelText("Release name"), { target: { value: "v2" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create version" }));
+    fireEvent.change(screen.getByLabelText("Version name"), { target: { value: "v2" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Ship API/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save release" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save version" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/projects/p/releases", {
         name: "v2",
@@ -123,7 +122,7 @@ describe("project planning", () => {
       }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Edit v1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Publish release" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish version" }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith("/projects/p/releases/r", {
         name: "v1",
@@ -140,8 +139,8 @@ describe("project planning", () => {
     get.mockResolvedValue({ data: { can_manage: false, releases: [release] } });
     render(<ProjectReleases projectId="p" tasks={release.tasks} />);
     const section = await screen.findByRole("region", { name: "Project releases" });
-    expect(await within(section).findByText("v1 · PLANNED")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create release" })).not.toBeInTheDocument();
+    expect(await within(section).findByText("Unreleased")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create version" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit v1" })).not.toBeInTheDocument();
   });
 });
