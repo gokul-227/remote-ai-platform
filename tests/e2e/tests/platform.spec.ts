@@ -52,7 +52,7 @@ test("job search and AI-matched jobs share one page with a toggle", async ({ pag
 test("the in-app browser refuses private addresses", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Surfer", email: unique("surf") });
   await page.goto("/#browser");
-  await page.getByLabel("Address").fill("http://127.0.0.1:8000");
+  await page.getByLabel("Address", { exact: true }).fill("http://127.0.0.1:8000");
   await page.getByRole("button", { name: "Go" }).click();
   await expect(page.getByText("Only public websites can be opened")).toBeVisible();
 });
