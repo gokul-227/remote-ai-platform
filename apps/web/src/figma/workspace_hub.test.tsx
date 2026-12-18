@@ -34,7 +34,7 @@ describe("Workspace hub", () => {
     const recent = await screen.findByRole("region", { name: "Recent work" });
     const create = screen.getByRole("region", { name: "Create new" });
     expect(recent.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(recent).getAllByRole("button", { name: /^Open Budget/ })).toHaveLength(3);
+    expect(within(recent).getAllByRole("button", { name: /^Open Budget/ })).toHaveLength(4);
     fireEvent.click(within(recent).getByText("Show all 5 recent files"));
     fireEvent.click(within(recent).getByRole("button", { name: "Open Budget 4" }));
     expect(location.hash).toBe("#sheets/file-4");
@@ -52,6 +52,7 @@ describe("Workspace hub", () => {
     failed = false;
     fireEvent.click(retry);
     expect(await screen.findByText(/Files you create or open/)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Your apps" })).toHaveTextContent("Code review");
     expect(screen.queryByRole("region", { name: "Recent work" })).toBeNull();
   });
 

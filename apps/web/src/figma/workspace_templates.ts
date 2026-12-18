@@ -3,6 +3,8 @@
  * (sheet_book.ts), presentations are `{ slides: [{ title, body }] }`. Wording is profession-neutral:
  * members are not only software professionals (decision D-12). */
 
+import type { DocPreview } from "./files/model";
+
 export type TemplateKind = "DOC" | "SHEET" | "SLIDES";
 export type WorkspaceTemplate = {
   id: string;
@@ -428,3 +430,29 @@ export const TEMPLATES: WorkspaceTemplate[] = [
     },
   },
 ];
+
+/** The same short preview the API makes, for templates that are not saved yet. */
+export function previewOf(t: WorkspaceTemplate): DocPreview {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const c = t.content as any;
+  if (t.kind === "SHEET") {
+    const cells = c.sheets[0].cells;
+    return {
+      rows: Array.from({ length: 9 }, (_, r) =>
+        ["A", "B", "C", "D", "E"].map((l) => {
+          const v = cells[`${l}${r + 1}`] ?? "";
+          return v.startsWith("=") ? "" : v;
+        }),
+      ),
+    };
+  }
+  const textOf = (n: any): string => n.text ?? (n.content ?? []).map(textOf).join(n.type === "tableRow" ? " | " : " ");
+  const lines: { text: string; heading: boolean }[] = [];
+  const walk = (n: any) => {
+    if (n.type === "heading" || n.type === "paragraph" || n.type === "tableRow")
+      lines.push({ text: textOf(n) || " ", heading: n.type === "heading" });
+    else (n.content ?? []).forEach(walk);
+  };
+  walk(c);
+  return { lines: lines.slice(0, 22) };
+}

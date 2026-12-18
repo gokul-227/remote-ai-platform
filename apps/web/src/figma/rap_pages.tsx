@@ -2,7 +2,11 @@ import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
-import { TEMPLATES, type TemplateKind } from "./workspace_templates";
+import { TEMPLATES, previewOf, type TemplateKind } from "./workspace_templates";
+import { DocArt } from "./files/art";
+import type { DocPreview } from "./files/model";
+import { SlideView } from "./office/SlideView";
+import { WORKSPACE_APPS } from "./WorkspaceBar";
 import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
@@ -940,9 +944,9 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   sheets: "Spreadsheets with formulas and charts",
   slides: "Build and present slide decks",
   files: "Upload, organise and share files",
-  repos: "Connect GitHub repositories",
-  quality: "Review code and track quality",
-  browser: "Open saved sites inside the workspace",
+  repos: "Code, commits, pull requests and issues",
+  quality: "Review pull requests line by line, with AI",
+  browser: "Tabs, bookmarks and Shields for public sites",
 };
 export const workspaceTools = () =>
   catalog.Workspace.groups
@@ -952,7 +956,8 @@ export const workspaceTools = () =>
 /* Microsoft 365-style start: quick-create tiles, templates, every tool, recent and shared files. */
 function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
   const { user } = useAuth();
-  const docsQ = useApi<WsDoc[]>(user ? "/documents" : null);
+  const docsQ = useApi<(WsDoc & { preview?: DocPreview | null })[]>(user ? "/documents" : null, { preview: true });
+  const projectsQ = useApi<unknown[]>(user ? "/projects" : null);
   const docs = docsQ.data ?? [];
   const [expanded, setExpanded] = useState(false);
   const openDoc = (id: string, kind: string) => {
@@ -975,6 +980,14 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
       onError(extractErrorMessage(e, "Couldn’t create the file."));
     }
   };
+  const n = (kind: string) => docs.filter((d) => d.kind === kind).length;
+  const plural = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
+  const live: Record<string, string> = {
+    projects: projectsQ.data ? plural(projectsQ.data.length, "board") : "",
+    docs: docsQ.data ? plural(n("DOC"), "document") : "",
+    sheets: docsQ.data ? plural(n("SHEET"), "spreadsheet") : "",
+    slides: docsQ.data ? plural(n("SLIDES"), "presentation") : "",
+  };
   const tiles: [string, string, string, () => void][] = [
     ["Document", "file", "rap-ws-doc", () => create("DOC")],
     ["Spreadsheet", "grid", "rap-ws-sheet", () => create("SHEET")],
@@ -982,148 +995,139 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
     ["Board", "columns", "rap-ws-board", () => nav("projects")],
     ["Meeting", "video", "rap-ws-meet", () => nav("meetings")],
   ];
-  const table = (rows: WsDoc[], label: string, empty: string) => (
-    <Card p={false} c="rap-ws-table mb-4 overflow-x-auto">
-      <h2 className="px-4 pt-4 text-[17px] font-bold">{label}</h2>
-      {docsQ.loading && !docsQ.data ? (
-        <p className="p-4 text-sm text-slate-500">Loading…</p>
-      ) : !rows.length ? (
-        <p className="p-4 text-sm text-slate-500">{empty}</p>
-      ) : (
-        <table aria-label={label} className="w-full text-sm">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Owner</th>
-              <th scope="col">Modified</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((d) => (
-              <tr key={d.id}>
-                <td>
-                  <button
-                    type="button"
-                    className="rap-ws-name"
-                    onClick={() => openDoc(d.id, d.kind)}
-                    aria-label={`Open ${d.title}`}
-                  >
-                    <span className={cx("rap-ws-ficon", WS_KIND[d.kind]?.[2])} aria-hidden>
-                      <Ic n={WS_KIND[d.kind]?.[1] ?? "file"} s={16} />
-                    </span>
-                    <span className="truncate">{d.title}</span>
-                  </button>
-                </td>
-                <td className="text-slate-600">{d.owner_id === user?.id ? "You" : "Shared with you"}</td>
-                <td className="text-slate-500">{ago(d.updated_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Card>
+  const shown = docs.slice(0, expanded ? 12 : 4);
+  const shared = docs.filter((d) => d.owner_id !== user?.id).slice(0, 6);
+  const card = (d: WsDoc & { preview?: DocPreview | null }) => (
+    <li key={d.id} data-kind={d.kind}>
+      <button type="button" onClick={() => openDoc(d.id, d.kind)} aria-label={`Open ${d.title}`}>
+        <span className="rap-apps-thumb">
+          <DocArt kind={d.kind} preview={d.preview} name={d.title} />
+        </span>
+        <span className="rap-apps-name">
+          <span className={cx("rap-ws-ficon", WS_KIND[d.kind]?.[2])} aria-hidden>
+            <Ic n={WS_KIND[d.kind]?.[1] ?? "file"} s={13} />
+          </span>
+          <b>{d.title}</b>
+        </span>
+        <small>
+          {d.owner_id === user?.id ? "You" : "Shared with you"} · {ago(d.updated_at)}
+        </small>
+      </button>
+    </li>
   );
   return (
     <>
+      <section aria-label="Your apps" className="rap-apps-launch">
+        {WORKSPACE_APPS.filter((a) => a.route !== "workspace").map((a) => (
+          <button key={a.route} type="button" onClick={() => nav(a.route)}>
+            <span className="rap-app-icon rap-apps-icon" data-app={a.tone} aria-hidden>
+              <Ic n={a.icon} s={26} />
+            </span>
+            <b>{a.label}</b>
+            <small>{live[a.route] || WORKSPACE_TOOL_BLURBS[a.route]}</small>
+          </button>
+        ))}
+      </section>
       {docs.length > 0 && (
-        <section aria-label="Recent work" className="mb-4">
-          {table(docs.slice(0, expanded ? 8 : 3), "Recent", "")}
-          {docs.length > 3 && (
-            <button
-              type="button"
-              className="min-h-10 rounded-lg bg-surface px-4 text-sm font-semibold text-link"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? "Show fewer files" : `Show all ${Math.min(8, docs.length)} recent files`}
-            </button>
-          )}
+        <section aria-label="Recent work" className="rap-apps-block">
+          <div className="rap-apps-head">
+            <h2>Recent</h2>
+            {docs.length > 4 && (
+              <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? "Show fewer files" : `Show all ${Math.min(12, docs.length)} recent files`}
+              </button>
+            )}
+          </div>
+          <ul className="rap-apps-files">{shown.map(card)}</ul>
         </section>
       )}
       {!!docsQ.error && (
-        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-4">
+        <div role="alert" className="rap-apps-alert">
           <span>Couldn’t load your recent and shared files.</span>
-          <button type="button" className="min-h-10 px-3 font-semibold text-link" onClick={docsQ.reload}>
+          <button type="button" onClick={docsQ.reload}>
             Retry files
           </button>
         </div>
       )}
-      <section aria-label="Create new" className="rap-ws-create mb-4">
-        {tiles.map(([label, icon, tone, go]) => (
-          <button key={label} type="button" onClick={go} aria-label={`New ${label.toLowerCase()}`}>
-            <span className={cx("rap-ws-ficon", tone)} aria-hidden>
-              <Ic n={icon} s={20} />
-            </span>
-            <b>{label}</b>
-          </button>
-        ))}
+      {!docsQ.error && !docs.length && (
+        <p className="rap-apps-empty">
+          {docsQ.loading ? "Loading…" : "Files you create or open appear here. Start one below."}
+        </p>
+      )}
+      <section aria-label="Create new" className="rap-apps-block">
+        <div className="rap-apps-head">
+          <h2>Create new</h2>
+        </div>
+        <div className="rap-ws-create">
+          {tiles.map(([label, icon, tone, go]) => (
+            <button key={label} type="button" onClick={go} aria-label={`New ${label.toLowerCase()}`}>
+              <span className={cx("rap-ws-ficon", tone)} aria-hidden>
+                <Ic n={icon} s={20} />
+              </span>
+              <b>{label}</b>
+            </button>
+          ))}
+        </div>
       </section>
-      <section aria-labelledby="ws-templates" className="mb-4">
-        <h2 id="ws-templates" className="mb-2 text-[17px] font-bold">
-          Start from a template
-        </h2>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-labelledby="ws-templates" className="rap-apps-block">
+        <div className="rap-apps-head">
+          <h2 id="ws-templates">Start from a template</h2>
+        </div>
+        <ul className="rap-apps-templates">
           {TEMPLATES.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => create(t.kind, t.title, t.content)}
-                className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3 text-left hover:bg-slate-50"
-              >
-                <span className={cx("rap-ws-ficon", WS_KIND[t.kind][2])} aria-hidden>
-                  <Ic n={WS_KIND[t.kind][1]} s={16} />
+            <li key={t.id} data-kind={t.kind}>
+              <button type="button" onClick={() => create(t.kind, t.title, t.content)} title={t.blurb}>
+                <span className="rap-apps-thumb">
+                  {t.kind === "SLIDES" ? (
+                    <SlideView slide={(t.content as any).slides[0]} theme={(t.content as any).theme} />
+                  ) : (
+                    <DocArt kind={t.kind} preview={previewOf(t)} name={t.title} />
+                  )}
                 </span>
-                <span className="min-w-0">
-                  <b className="block text-sm">{t.title}</b>
-                  <span className="block text-xs text-slate-500">
-                    {WS_KIND[t.kind][0]} · {t.blurb}
-                  </span>
-                </span>
+                <b>{t.title}</b>
+                <small>
+                  {WS_KIND[t.kind][0]} · {t.blurb}
+                </small>
               </button>
             </li>
           ))}
         </ul>
       </section>
-      <section aria-labelledby="ws-tools" className="mb-4">
-        <h2 id="ws-tools" className="mb-2 text-[17px] font-bold">
-          All tools
-        </h2>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {!docsQ.error && shared.length > 0 && (
+        <section aria-label="Shared with you" className="rap-apps-block">
+          <div className="rap-apps-head">
+            <h2>Shared with you</h2>
+          </div>
+          <ul className="rap-apps-files">{shared.map(card)}</ul>
+        </section>
+      )}
+      <section aria-labelledby="ws-tools" className="rap-apps-block">
+        <div className="rap-apps-head">
+          <h2 id="ws-tools">All tools</h2>
+        </div>
+        <div className="rap-apps-tools">
           {workspaceTools().map((g) => (
-            <Card key={g.label} c="rounded-xl" p="p-4">
-              <h3 className="mb-2 text-sm font-semibold text-slate-500">{g.label}</h3>
-              <ul className="space-y-1">
+            <div key={g.label}>
+              <h3>{g.label}</h3>
+              <ul>
                 {g.items.map(([route, label, icon]) => (
                   <li key={route}>
-                    <button
-                      type="button"
-                      onClick={() => nav(route)}
-                      className="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-slate-50"
-                    >
+                    <button type="button" onClick={() => nav(route)}>
                       <span className="rap-nav-icon rap-tool-tile" data-tone={navTone(icon)} aria-hidden>
                         <Ic n={icon} s={18} />
                       </span>
-                      <span className="min-w-0">
-                        <b className="block text-sm">{label}</b>
-                        <span className="block text-xs text-slate-500">{WORKSPACE_TOOL_BLURBS[route]}</span>
+                      <span>
+                        <b>{label}</b>
+                        <small>{WORKSPACE_TOOL_BLURBS[route]}</small>
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </div>
           ))}
         </div>
       </section>
-      {!docsQ.error &&
-        !docs.length &&
-        table([], "Recent", "Files you create or open appear here. Start from a template above.")}
-      {!docsQ.error &&
-        table(
-          docs.filter((d) => d.owner_id !== user?.id).slice(0, 8),
-          "Shared with you",
-          "Nothing has been shared with you yet.",
-        )}
     </>
   );
 }
@@ -1211,23 +1215,31 @@ export function Workspace() {
         ["Completed", String((contractsQ.data ?? []).filter((c: any) => c.status === "COMPLETED").length), "Contracts"],
       ];
   return (
-    <Wrap w="max-w-none">
-      <PageHeader
-        title="My workspace"
-        sub={`${greeting()}${user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Active contracts, tasks and time in one place`}
-      />
-      <WorkspaceHome onError={setNotice} />
-      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {stats.map((x) => (
-          <Card key={x[0]} c="rounded-xl" p="p-4">
-            <p className="text-sm text-slate-500">{x[0]}</p>
-            <p className="text-2xl font-bold">{x[1]}</p>
-            <p className="text-sm text-link">{x[2]}</p>
+    <div className="rap-apps">
+      <header className="rap-apps-hero">
+        <h1>Apps</h1>
+        <p>
+          {greeting()}
+          {user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Your files, boards, code and work in one place.
+        </p>
+      </header>
+      <div className="rap-apps-cols">
+        <div className="rap-apps-main">
+          <WorkspaceHome onError={setNotice} />
+        </div>
+        <aside className="rap-apps-side" aria-label="Your work">
+          <Card c="rounded-xl" p="p-4">
+            <h2 className="mb-2 text-[17px] font-bold">Your work</h2>
+            <div className="rap-apps-stats">
+              {stats.map((x) => (
+                <div key={x[0]}>
+                  <p>{x[0]}</p>
+                  <b>{x[1]}</b>
+                  <small>{x[2]}</small>
+                </div>
+              ))}
+            </div>
           </Card>
-        ))}
-      </div>
-      <div className="grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-4">
           <>
             <Card c="rounded-xl" p="p-5">
               <div className="mb-3 flex items-center justify-between">
@@ -1303,8 +1315,6 @@ export function Workspace() {
               <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">No active contracts.</p>
             )}
           </Card>
-        </div>
-        <div className="space-y-4">
           {eng && (
             <Card c="rounded-xl" p="p-5">
               <h2 className="mb-2 text-[17px] font-bold">Time tracker</h2>
@@ -1370,10 +1380,10 @@ export function Workspace() {
               <p className="text-sm text-slate-500">No upcoming deadlines.</p>
             )}
           </Card>
-        </div>
+        </aside>
       </div>
       <Notice text={notice} onDismiss={() => setNotice("")} />
-    </Wrap>
+    </div>
   );
 }
 
