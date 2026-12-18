@@ -1540,14 +1540,6 @@ html {
 }
 
 /* Browser library: vertical tabs, bookmarks bar, side panels (Brave-style). */
-.rap-browser-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.rap-browser-body.vertical {
-  flex-direction: row;
-}
 .rap-browser-main {
   display: flex;
   flex-direction: column;
@@ -1704,9 +1696,6 @@ html {
   background: var(--rap-surface-hover);
 }
 @media (max-width: 768px) {
-  .rap-browser-body.vertical {
-    flex-direction: column;
-  }
   .rap-browser-vtabs {
     width: 100%;
     max-height: 160px;
@@ -4758,9 +4747,6 @@ button.rap-rail-row:hover {
 /* In-app browser fills the remaining viewport height. */
 .v2-page > .rap-browser {
   min-height: calc(100dvh - var(--rap-topbar) - 170px);
-}
-.v2-page > .rap-browser > .rap-browser-body {
-  flex: 1;
 }
 /* Office start: the Create new strip hugs its tiles instead of spanning an empty row. */
 
