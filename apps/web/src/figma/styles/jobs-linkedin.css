@@ -9,11 +9,22 @@
 html .rap-quick-filters > button {
   height: 32px;
 }
+html .rap-filter-pill.on {
+  border-color: var(--rap-primary);
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
 
-/* Buttons: 8px radius (Facebook), soft-blue secondary. */
+/* Primary and secondary actions */
+html .talent-match .rap-pill-btn,
 html .rap-jobs-page .rap-pill-btn,
-html .rap-work-page .rap-pill-btn {
-  border-radius: 8px;
+html .rap-work-page .rap-pill-btn,
+html .rap-quick-filters > button {
+  border: 0;
+  border-radius: 6px;
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 600;
 }
 html .rap-pill-btn.soft {
   background: var(--rap-primary-soft);
@@ -49,30 +60,10 @@ html .rap-job-match-head {
 html .rap-job-company {
   margin-top: 24px;
   padding: 16px;
-  border: 1px solid var(--rap-border);
-  border-top: 1px solid var(--rap-border);
+  background: var(--rap-surface-2);
   border-radius: 8px;
 }
 
-/* Freelance (#work): project rows use the job row anatomy. */
-html .rap-work-split > .rap-work-list {
-  box-shadow: var(--rap-shadow-card);
-}
-html .rap-work-row {
-  align-items: flex-start;
-  gap: 12px;
-}
-html .rap-work-row-h {
-  margin: 0;
-}
-html .rap-work-row .rap-work-title {
-  font-size: 16px;
-  line-height: 22px;
-}
-html .rap-work-row-terms {
-  color: var(--rap-text);
-  font-weight: 600;
-}
 html .rap-work-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -95,25 +86,6 @@ html .rap-work-facts dd {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-/* The right rail would squeeze the joined card: it moves below until wide screens. */
-@media (min-width: 1024px) {
-  html .rap-work-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html .rap-work-aside {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-}
-@media (min-width: 1536px) {
-  html .rap-work-grid {
-    grid-template-columns: minmax(0, 1fr) 300px;
-  }
-  html .rap-work-aside {
-    display: flex;
-  }
-}
-
 /* Job tracker (#applications / #saved): status pills like LinkedIn "My jobs". */
 html .rap-myjobs-tabs {
   gap: 8px;
@@ -123,10 +95,11 @@ html .rap-myjobs-tabs > button {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  height: 32px;
+  min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--rap-border-strong);
-  border-radius: var(--rap-radius-pill);
+  border: 0;
+  background: var(--rap-surface-3);
+  border-radius: 6px;
   color: var(--rap-text-2);
   font-size: 14px;
 }

@@ -32,13 +32,17 @@ import { cx, Ic, useDialogFocus } from "./rap_kit";
  * list/detail, and "All filters" opens the full set as a right-side drawer on
  * tablet/desktop and a bottom sheet on phones. No permanent third column.
  */
+const workTypes = JOB_TYPES.filter((o) => ["contract", "freelance"].includes(o.value));
+
 export function JobFilterChips({
+  workOnly = false,
   value,
   onChange,
   facets,
   open,
   onOpen,
 }: {
+  workOnly?: boolean;
   value: Filters;
   onChange: (f: Filters) => void;
   facets?: Facets;
@@ -93,6 +97,44 @@ export function JobFilterChips({
           <Ic n="filter" s={14} />
           All filters{n ? ` (${n})` : ""}
         </button>
+        {(
+          [
+            ["posted_within", "Date posted", POSTED],
+            ["seniority", "Experience level", SENIORITY],
+            ["job_type", "Job type", workOnly ? workTypes : JOB_TYPES],
+            [
+              "min_salary_yearly",
+              "Salary",
+              SALARY_YEARLY.map((n) => ({
+                value: String(n),
+                label: (value.salary_currency || "USD") + " " + n / 1000 + "k+ per year",
+              })),
+            ],
+          ] as const
+        ).map(([key, label, options]) => {
+          const multiple = key === "seniority" || key === "job_type";
+          return (
+            <select
+              key={key}
+              aria-label={label}
+              className="job-select"
+              value={multiple ? "" : (value[key] ?? "")}
+              onChange={(e) => {
+                const selected = e.target.value;
+                if (multiple) onChange(selected ? toggle(value, key, selected) : withValue(value, key, undefined));
+                else onChange(withValue(value, key, selected || undefined));
+              }}
+            >
+              <option value="">{label}</option>
+              {options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {multiple && value[key]?.includes(o.value) ? "✓ " : ""}
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          );
+        })}
         {quick.map((q) => (
           <button
             key={q.label}
@@ -288,6 +330,7 @@ function FacetPicker({
 }
 
 export function JobFilterPanel({
+  workOnly = false,
   value,
   onChange,
   facets,
@@ -296,6 +339,7 @@ export function JobFilterPanel({
   onClose,
   onSave,
 }: {
+  workOnly?: boolean;
   value: Filters;
   onChange: (f: Filters) => void;
   facets?: Facets;
@@ -385,7 +429,13 @@ export function JobFilterPanel({
             <Checks name="seniority" options={SENIORITY} value={value} onChange={onChange} facets={facets} />
           </Section>
           <Section title="Job type">
-            <Checks name="job_type" options={JOB_TYPES} value={value} onChange={onChange} facets={facets} />
+            <Checks
+              name="job_type"
+              options={workOnly ? workTypes : JOB_TYPES}
+              value={value}
+              onChange={onChange}
+              facets={facets}
+            />
           </Section>
           <Section title="Salary">
             <label className="flex items-center gap-2 text-sm text-slate-700">

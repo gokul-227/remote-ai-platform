@@ -1,6 +1,7 @@
-import { MemberLinks } from "./MemberLinks";
+import { FreelancerReviews } from "./FreelancerReviews";
+import { ProposalForm, ProposalList, buckets } from "./WorkProposals";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { toApiParams, withValue, type Facets, type Filters } from "@/lib/jobFilters";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -28,7 +29,6 @@ import {
 } from "./rap_kit";
 import { SectionTabs, LoadingState, ErrorState } from "./rap_workkit";
 
-const GR = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
 /** Two-line card preview: skip a leading heading ("About Acme") so the snippet starts with prose. */
 export function cardSnippet(text: string, company?: string): string {
@@ -48,19 +48,9 @@ export function Work() {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
-  const [mobileDetail, setMobileDetail] = useState(false);
-  const detailRef = useRef<HTMLElement>(null);
-  const pick = (id: string) => {
-    setSelId(id);
-    setMobileDetail(true);
-    window.requestAnimationFrame(() => {
-      detailRef.current?.focus({ preventScroll: true });
-      detailRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
-    });
-  };
+  const [revision, refreshSummary] = useState(0);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [prop, setProp] = useState(false);
-  const [bid, setBid] = useState(0);
-  const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
   const [where, setWhere] = useState("");
   const [filters, setFilters] = useState<Filters>({});
@@ -93,8 +83,15 @@ export function Work() {
     return {
       ...f,
       id: j.id,
-      tm: `Posted ${f.post}`,
-      kind: [f.type, f.pay].filter(Boolean).join(" · "),
+      tm: f.post ? `Posted ${f.post}` : "",
+      loc: j.location || (j.is_remote ? "Remote" : j.is_remote === false ? "On-site" : ""),
+      kind: [
+        j.salary_period === "hour" ? "Hourly" : j.salary_period === "project" ? "Fixed-price" : f.type,
+        f.lvl,
+        f.pay,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       est: j.timeline ? `Est. time: ${j.timeline}` : "",
       d: cardSnippet(j.description || "", f.co),
       sk: f.tags,
@@ -107,9 +104,7 @@ export function Work() {
     : tab === "Most recent"
       ? [...WORK].sort((a, b) => +new Date(b.raw.posted_at) - +new Date(a.raw.posted_at))
       : [...WORK].sort((a, b) => (score[b.id] ?? -1) - (score[a.id] ?? -1));
-  // The project shown in the detail pane (the first one until another is picked).
-  const cur = list.find((w) => w.id === selId) ?? list[0];
-  const sel = cur;
+  const cur = list.find((w) => w.id === selId);
   const toggle = async (id: string) => {
     if (!eng) {
       goRoute("login");
@@ -123,39 +118,24 @@ export function Work() {
     }
   };
   const startApply = () => {
-    if (!user) {
-      goRoute("login");
-      return;
-    }
-    if (!sel.easy && sel.raw.external_url) {
-      const link = safeHref(sel.raw.external_url);
+    if (!cur) return;
+    if (!user) return goRoute("login");
+    if (!cur.easy) {
+      const link = safeHref(cur.raw.external_url);
       if (link) window.open(link, "_blank", "noopener");
       return;
     }
-    setBid(prof.data?.hourly_rate || 0);
-    setCover("");
     setProp(true);
   };
   const billing = useApi<MyBilling>(eng ? "/billing/me" : null);
   const credits = billing.data?.balances?.proposals;
-  const send = async () => {
-    try {
-      await api.post(`/applications/jobs/${sel.id}`, {
-        cover_note: [bid ? `Proposed rate: $${bid}/hr` : "", cover.trim()].filter(Boolean).join("\n\n") || undefined,
-      });
-      setProp(false);
-      setNotice("Proposal sent");
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "We couldn't send your proposal."));
-    }
-  };
-  const loading = work.loading;
+  const source = tab === "Saved" ? savedQ : work;
+  const loading = source.loading;
   return (
     <div className="rap-work-page">
       <div className="rap-work-head">
         <div className="rap-member-heading">
           <h1>Find work</h1>
-          {user && <MemberLinks label="Manage project work" routes={["workspace", "contracts", "earnings"]} />}
         </div>
         <form
           onSubmit={(e) => {
@@ -187,13 +167,18 @@ export function Work() {
           <button className="rap-pill-btn primary">Search</button>
         </form>
         <JobFilterChips
+          workOnly
           value={filters}
-          onChange={setFilters}
+          onChange={(next) => {
+            setFilters(next);
+            setWhere(next.location ?? "");
+          }}
           facets={workFacets.data?.facets}
           open={panelOpen}
           onOpen={setPanelOpen}
         />
         <JobFilterPanel
+          workOnly
           value={filters}
           onChange={(f) => {
             setFilters(f);
@@ -206,22 +191,13 @@ export function Work() {
         />
       </div>
       <div className="rap-work-grid">
-        <div
-          className={cx(
-            "rap-jobs-split rap-work-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(300px,42%)_minmax(0,1fr)]",
-            !cur && "rap-jobs-split-empty",
-          )}
-        >
-          <section
-            className={cx("rap-work-list", mobileDetail && "hidden lg:block")}
-            aria-label="Projects"
-            aria-busy={loading}
-          >
+        <div className="min-w-0">
+          <section className="rap-work-list" aria-label="Projects" aria-busy={loading}>
             <WorkTabs
               items={[
                 { key: "Best matches", label: "Best matches" },
                 { key: "Most recent", label: "Most recent" },
-                { key: "Saved", label: `Saved (${savedWork.length})` },
+                { key: "Saved", label: `Saved jobs (${savedWork.length})` },
                 // Short label: the full "AI-matched for you" was cut off in the list column.
                 ...(eng ? [{ key: AI_TAB, label: "AI matches" }] : []),
               ]}
@@ -229,56 +205,68 @@ export function Work() {
               set={(t) => {
                 setTab(t);
                 setSelId(null);
-                setMobileDetail(false);
               }}
             />
             <p className="rap-work-hint" role="status" aria-live="polite">
               {loading
                 ? "Loading…"
                 : `${list.length} ${list.length === 1 ? "project" : "projects"} · ${filters.location || "Contract and freelance roles"}`}
-              {!loading && eng && tab === "Best matches" ? ", ordered by how well they match your profile" : ""}
+              {!loading && eng && list.some((w) => score[w.id] != null) && tab === "Best matches"
+                ? ", ordered by how well they match your profile"
+                : ""}
             </p>
-            {!!work.error && tab !== "Saved" && <ErrorState title="We couldn’t load projects" onRetry={work.reload} />}
+            {!!source.error && <ErrorState title="We couldn’t load projects" onRetry={source.reload} />}
             <div role="list" aria-label="Available projects">
               {list.map((w) => (
-                <div
-                  key={w.id}
-                  role="listitem"
-                  onClick={() => pick(w.id)}
-                  className={cx("rap-job-row rap-work-row", cur?.id === w.id && "active")}
-                >
-                  <Lg name={w.co} s={56} r={4} />
-                  <div className="rap-job-row-text">
-                    <h3 className="rap-work-row-h">
+                <div key={w.id} role="listitem" className="work-post" onClick={() => setSelId(w.id)}>
+                  <div>
+                    {w.tm && <small>{w.tm}</small>}
+                    <h2>
                       <button
-                        className="rap-job-row-title rap-work-title"
-                        aria-controls="work-selected-detail"
                         aria-current={cur?.id === w.id ? "true" : undefined}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          pick(w.id);
-                        }}
+                        aria-haspopup="dialog"
+                        onClick={() => setSelId(w.id)}
                       >
                         {w.t}
                       </button>
-                    </h3>
-                    <span className="rap-job-row-co">{w.co}</span>
-                    <span className="rap-job-row-loc">{w.loc}</span>
-                    <span className="rap-job-row-meta">
-                      {(w.pay || w.raw.timeline) && (
-                        <span className="rap-work-row-terms">
-                          {[w.pay, w.raw.timeline].filter(Boolean).join(" · ")}
-                        </span>
-                      )}
-                      <span>{w.tm}</span>
-                      {score[w.id] != null && <span className="rap-work-match">{Math.round(score[w.id])}% match</span>}
-                      {w.easy && (
-                        <span className="rap-job-row-easy">
-                          <Ic n="bolt" s={12} />
-                          Easy Apply
-                        </span>
-                      )}
-                    </span>
+                    </h2>
+                    <p>{[w.kind, w.est].filter(Boolean).join(" · ")}</p>
+                    {w.d && (
+                      <p>
+                        {expanded.includes(w.id) || w.d.length <= 240 ? w.d : w.d.slice(0, 240) + "…"}{" "}
+                        {w.d.length > 240 && (
+                          <button
+                            aria-expanded={expanded.includes(w.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpanded(
+                                expanded.includes(w.id) ? expanded.filter((x) => x !== w.id) : [...expanded, w.id],
+                              );
+                            }}
+                          >
+                            {expanded.includes(w.id) ? "Less" : "More"}
+                          </button>
+                        )}
+                      </p>
+                    )}
+                    {!!w.sk.length && (
+                      <ul className="rap-job-skills">
+                        {uniqueSkills(w.sk).map((skill) => (
+                          <li key={skill}>{skill}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <p>
+                      {[
+                        w.raw.company_name,
+                        w.loc,
+                        w.easy ? "Easy Apply" : "",
+                        w.easy && w.raw.applicant_count != null ? "Proposals received · " + w.raw.applicant_count : "",
+                        score[w.id] != null ? Math.round(score[w.id]) + "% match" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
                   {eng && (
                     <button
@@ -296,7 +284,7 @@ export function Work() {
                 </div>
               ))}
             </div>
-            {!loading && !list.length && !(work.error && tab !== "Saved") && (
+            {!loading && !list.length && !source.error && (
               <div className="rap-jobs-empty">
                 <Ic n={tab === "Saved" ? "heart" : "briefcase"} s={32} />
                 <p>
@@ -313,25 +301,18 @@ export function Work() {
               </div>
             )}
           </section>
-          {cur && (
-            <section
-              ref={detailRef}
-              id="work-selected-detail"
-              tabIndex={-1}
-              aria-label="Project details"
-              className={cx("rap-job-detail", !mobileDetail && "hidden lg:block")}
-            >
-              <button className="rap-link-btn mb-4 lg:hidden" onClick={() => setMobileDetail(false)}>
-                Back to projects
-              </button>
-              <div className="rap-job-detail-co">
-                <Lg name={cur.co} s={32} r={4} />
-                <span>{cur.co}</span>
-              </div>
+          {cur && !prop && (
+            <Modal title="Job details" open onClose={() => setSelId(null)} w="work-drawer">
+              {cur.raw.company_name && (
+                <div className="rap-job-detail-co">
+                  <Lg name={cur.co} s={32} r={4} />
+                  <span>{cur.co}</span>
+                </div>
+              )}
               <h2 className="rap-job-detail-title">{cur.t}</h2>
               <p className="rap-job-detail-meta">{[cur.loc, cur.tm].filter(Boolean).join(" · ")}</p>
               <ul className="rap-job-chips" aria-label="Project highlights">
-                {[cur.raw.is_remote === false ? "On-site" : "Remote", cur.type, cur.lvl, cur.pay, cur.raw.timeline]
+                {[cur.raw.workplace_type, cur.type, cur.lvl, cur.pay, cur.raw.timeline]
                   .filter(Boolean)
                   .map((l: string) => (
                     <li key={l} className="rap-job-chip">
@@ -341,9 +322,9 @@ export function Work() {
                   ))}
               </ul>
               <div className="rap-job-actions">
-                {(!user || eng) && (
+                {(!user || eng) && (cur.easy || safeHref(cur.raw.external_url)) && (
                   <button onClick={startApply} className="rap-pill-btn primary">
-                    {!user ? "Sign in to apply" : cur.easy ? "Apply now" : "Apply on company site"}
+                    {!user ? "Sign in to apply" : cur.easy ? "Submit a proposal" : "Apply on company site"}
                   </button>
                 )}
                 {eng && (
@@ -370,24 +351,21 @@ export function Work() {
               <div className="rap-job-about">
                 <h3>About the project</h3>
                 <dl className="rap-work-facts">
-                  <div>
-                    <dt>Budget</dt>
-                    <dd>{cur.pay || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Duration</dt>
-                    <dd>{cur.raw.timeline || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Experience level</dt>
-                    <dd>{cur.lvl || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Location</dt>
-                    <dd>{cur.raw.is_remote === false ? "On-site" : "Remote"}</dd>
-                  </div>
+                  {[
+                    ["Budget", cur.pay],
+                    ["Duration", cur.raw.timeline],
+                    ["Experience level", cur.lvl],
+                    ["Location", cur.loc],
+                  ].map(([label, value]) =>
+                    value ? (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ) : null,
+                  )}
                 </dl>
-                <RichText c="mt-3" text={cur.d || "No description provided."} />
+                <RichText c="mt-3" text={cur.raw.description || ""} />
                 {uniqueSkills(cur.sk).length > 0 && (
                   <>
                     <h4>Skills and expertise</h4>
@@ -399,14 +377,21 @@ export function Work() {
                   </>
                 )}
               </div>
+              {(cur.tm || (cur.easy && cur.raw.applicant_count != null)) && (
+                <section className="job-related">
+                  <h3>Activity on this job</h3>
+                  {cur.tm && <p>{cur.tm}</p>}
+                  {cur.easy && cur.raw.applicant_count != null && <p>Proposals received · {cur.raw.applicant_count}</p>}
+                </section>
+              )}
               <div className="rap-job-company">
                 <h3>About the client</h3>
                 <div className="rap-job-company-row">
-                  <Lg name={cur.co} s={56} r={4} />
+                  {cur.raw.company_name && <Lg name={cur.co} s={56} r={4} />}
                   <div>
-                    <p className="rap-job-company-name">{cur.co}</p>
+                    {cur.raw.company_name && <p className="rap-job-company-name">{cur.co}</p>}
                     <p className="rap-job-company-src">
-                      {cur.easy ? "Hiring on Remote AI Platform" : `Listed on ${cur.raw.source}`}
+                      {cur.easy ? "Hiring on Remote AI Platform" : cur.raw.source ? `Listed on ${cur.raw.source}` : ""}
                     </p>
                     {cur.raw.company_id && (
                       <button
@@ -422,15 +407,17 @@ export function Work() {
                   Clients and professionals agree terms and pay each other directly.
                 </p>
               </div>
-            </section>
+            </Modal>
           )}
         </div>
         <aside className="rap-work-aside">
+          {eng && <ProposalList key={revision} />}
           {eng && <ProposalCredits />}
           {eng && prof.data && (
             <Card c="rounded-lg">
+              <h2>Your profile</h2>
               <div className="flex items-center gap-3">
-                <Av name={user?.full_name || "You"} s={56} src={user?.avatar_url} />
+                <Av name={user?.full_name || "You"} s={56} src={safeHref(user?.avatar_url)} />
                 <div className="min-w-0">
                   <p className="font-semibold">{displayName(user)}</p>
                   <p className="truncate text-sm text-slate-600">{prof.data.headline || prof.data.primary_role}</p>
@@ -452,6 +439,7 @@ export function Work() {
           )}
           {eng && prof.data && (
             <Card c="rounded-lg">
+              <h2>Preferences</h2>
               <p className="font-semibold">Availability</p>
               <p className="text-sm text-slate-600">{prof.data.availability || "Not set"}</p>
               <p className="mt-3 font-semibold">Rate</p>
@@ -480,51 +468,21 @@ export function Work() {
           )}
         </aside>
       </div>
-      <Modal open={prop} onClose={() => setProp(false)} title="Submit a proposal" w="max-w-2xl">
-        <p className="mb-1 font-semibold">Terms</p>
-        <p className="mb-3 text-sm text-slate-500">What rate would you like to propose for this job?</p>
-        <div className="flex items-center justify-between rounded-lg border border-slate-200 p-4 text-sm">
-          <span className="font-bold">Hourly rate (USD)</span>
-          <input
-            aria-label="Hourly rate"
-            type="number"
-            min={0}
-            value={bid || ""}
-            onChange={(e) => setBid(Number(e.target.value))}
-            className="h-10 w-32 rounded-lg border border-slate-300 px-3 text-right"
-          />
-        </div>
-        {/* Fee breakdown: no service fee is taken while marketplace payments are off. */}
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 rounded-lg bg-slate-50 p-4 text-sm">
-          <dt>Your rate</dt>
-          <dd className="text-right tabular-nums">${(bid || 0).toFixed(2)}/hr</dd>
-          <dt>Service fee</dt>
-          <dd className="text-right tabular-nums">$0.00</dd>
-          <dt className="font-semibold">You’ll receive</dt>
-          <dd className="text-right font-semibold tabular-nums">${(bid || 0).toFixed(2)}/hr</dd>
-          <dd className="col-span-2 mt-1 text-xs text-slate-500">
-            Payments are arranged with the client directly; the platform takes no fee.
-          </dd>
-        </dl>
-        <Field label="Cover letter">
-          <textarea
-            rows={5}
-            maxLength={1900}
-            value={cover}
-            onChange={(e) => setCover(e.target.value)}
-            className={cx(inputCls, "mt-2 h-auto py-2")}
-            placeholder="Introduce yourself and explain why you are a strong fit"
-          />
-        </Field>
-        <div className="mt-5 flex justify-end gap-2">
-          <Btn v="gray" onClick={() => setProp(false)}>
-            Cancel
-          </Btn>
-          <Btn v="primary" onClick={send} disabled={credits?.available === 0}>
-            {credits ? `Send for 1 proposal credit (${credits.available} left)` : "Send proposal"}
-          </Btn>
-        </div>
-      </Modal>
+      {prop && cur && (
+        <ProposalForm
+          job={cur.raw}
+          rate={cur.raw.salary_period === "project" ? 0 : prof.data?.hourly_rate || 0}
+          credits={credits?.available}
+          close={() => setProp(false)}
+          sent={() => {
+            setProp(false);
+            setSelId(null);
+            refreshSummary((n) => n + 1);
+            billing.reload();
+            setNotice("Proposal sent");
+          }}
+        />
+      )}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>
   );
@@ -544,6 +502,15 @@ export function Talent() {
     ...(lvl.length ? { levels: lvl.join(",") } : {}),
   });
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
+  const applicants = useApi<{ application: { status: string }; candidate: { id: string } }[]>(
+    isMember(user) ? "/applications/company" : null,
+    { limit: 100 },
+  );
+  const eligible = new Set(
+    applicants.data
+      ?.filter((a) => ["SHORTLISTED", "ACCEPTED"].includes(a.application.status))
+      .map((a) => a.candidate.id),
+  );
   const tal = q1.data.filter((e) => e.user_id !== user?.id);
   const invite = async (jobId: string) => {
     try {
@@ -559,9 +526,6 @@ export function Talent() {
       <div>
         <PageHeader
           title="Find freelancers"
-          actions={
-            <MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />
-          }
           sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job."
         />
         <form
@@ -581,9 +545,7 @@ export function Talent() {
               className="min-w-0 flex-1 outline-none"
             />
           </div>
-          <button className="rounded-full px-6 font-semibold text-white" style={{ background: GR }}>
-            Search
-          </button>
+          <button className="rap-pill-btn primary">Search</button>
         </form>
         <div className="mt-6 grid gap-8 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="space-y-5 text-sm">
@@ -614,7 +576,7 @@ export function Talent() {
             <p className="mb-3 text-sm text-slate-500">{q1.loading ? "Loading…" : `${tal.length} freelancers shown`}</p>
             {tal.map((p: any) => (
               <div key={p.id} className="rap-talent-result flex gap-4 border-t border-slate-200 p-5 hover:bg-slate-50">
-                <Av name={displayName(p)} s={72} src={p.profile_image_url} />
+                <Av name={displayName(p)} s={72} src={safeHref(p.avatar_url) ?? safeHref(p.profile_image_url)} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Navigation is a link: it opens in a new tab and says where it goes. */}
@@ -629,10 +591,15 @@ export function Talent() {
                   </div>
                   <p className="font-semibold">{p.headline || p.primary_role}</p>
                   <p className="mt-1 text-sm text-slate-600">
-                    <b>${p.hourly_rate}/hr</b>
-                    {p.years_of_experience ? ` - ${p.years_of_experience} yrs experience` : ""} -{" "}
-                    {p.location || "Remote"}
+                    {[
+                      p.hourly_rate != null && "$" + p.hourly_rate + "/hr",
+                      p.years_of_experience ? p.years_of_experience + " yrs experience" : "",
+                      p.location,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
+                  {user && p.user_id && <FreelancerReviews userId={p.user_id} />}
                   {p.bio && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{p.bio}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {uniqueSkills(p.skills)
@@ -648,6 +615,9 @@ export function Talent() {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-2">
+                  {isMember(user) && eligible.has(p.user_id) && (
+                    <Btn onClick={() => goRoute("contracts?hire=" + encodeURIComponent(p.user_id))}>Hire</Btn>
+                  )}
                   {isMember(user) && (
                     <Btn v="primary" onClick={() => setInviting(p)}>
                       Invite to job
@@ -680,10 +650,14 @@ export function Talent() {
         </div>
       </div>
       <Modal open={!!inviting} onClose={() => setInviting(null)} title={`Invite ${inviting?.full_name ?? ""} to apply`}>
-        {(myJobs.data ?? []).filter((j: any) => j.is_active).length ? (
+        {myJobs.loading ? (
+          "Loading jobs…"
+        ) : myJobs.error ? (
+          <ErrorState title="Couldn’t load jobs" onRetry={myJobs.reload} />
+        ) : (myJobs.data ?? []).filter((j: any) => j.is_active && !j.expired_at).length ? (
           <div className="space-y-2">
             {(myJobs.data ?? [])
-              .filter((j: any) => j.is_active)
+              .filter((j: any) => j.is_active && !j.expired_at)
               .map((j: any) => (
                 <button
                   key={j.id}
@@ -696,7 +670,7 @@ export function Talent() {
               ))}
           </div>
         ) : (
-          <p className="text-slate-500">Post a job first, then invite professionals to apply.</p>
+          <Btn onClick={() => goRoute("postjob")}>Post a job to invite freelancers</Btn>
         )}
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
@@ -716,6 +690,7 @@ const money = (n: number, cur = "USD") => {
   }
 };
 const CTABS: Record<string, string[]> = {
+  All: [],
   Active: ["ACTIVE"],
   "Pending signature": ["DRAFT", "OFFERED", "SIGNED"],
   Ended: ["COMPLETED", "TERMINATED"],
@@ -761,8 +736,13 @@ export function Contracts() {
   const [picked, setTab] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [dt, setDt] = useState("Milestones");
-  const [offer, setOffer] = useState(false);
-  const [f, setF] = useState<any>({ worker: "", title: "", scope: "", rate_type: "FIXED", amount: "", ms: "" });
+  const [hire] = useState(() =>
+    typeof window !== "undefined" && isMember(user)
+      ? new URLSearchParams(window.location.hash.split("?")[1]).get("hire")
+      : "",
+  );
+  const [offer, setOffer] = useState(!!hire);
+  const [f, setF] = useState<any>({ worker: hire || "", title: "", scope: "", rate_type: "FIXED", amount: "", ms: "" });
   const [notice, setNotice] = useState("");
   const fb = useFeedbackTargets(user?.id);
   const [reviewing, setReviewing] = useState<FeedbackTarget | null>(null);
@@ -771,7 +751,7 @@ export function Contracts() {
   const tab =
     picked ??
     (["Active", "Pending signature"].find((t) => all.some((c: any) => CTABS[t].includes(c.status))) || "Active");
-  const rows = all.filter((c: any) => CTABS[tab].includes(c.status));
+  const rows = tab === "All" ? all : all.filter((c: any) => CTABS[tab].includes(c.status));
   const cur = all.find((c: any) => c.id === openId) || rows[0];
   const isClient = cur && cur.client_id === user?.id;
   const total = (c: any) =>
@@ -877,7 +857,17 @@ export function Contracts() {
                   <p className="truncate font-semibold" style={{ color: LINK }}>
                     {c.title}
                   </p>
-                  <p className="text-sm text-slate-500">{other ? displayName(other) : "—"}</p>
+                  <p className="text-sm text-slate-500">{other && displayName(other)}</p>
+                  <small>
+                    {c.rate_type?.toLowerCase()} · {progress(c)}% complete
+                  </small>
+                  {c.status === "ACTIVE" &&
+                    c.milestones?.find((m: { status: string }) => !["APPROVED", "PAID"].includes(m.status))?.title && (
+                      <p>
+                        Next ·{" "}
+                        {c.milestones.find((m: { status: string }) => !["APPROVED", "PAID"].includes(m.status)).title}
+                      </p>
+                    )}
                 </div>
                 <Tag t={c.status === "ACTIVE" ? "blue" : c.status === "COMPLETED" ? "green" : "gray"}>
                   {c.status.replace(/_/g, " ").toLowerCase()}
@@ -905,18 +895,24 @@ export function Contracts() {
           {!q.loading && !q.error && !rows.length && (
             <WorkEmpty
               icon="file"
-              title={`No ${tab.toLowerCase()} contracts yet`}
+              title={tab === "All" ? "No contracts yet" : `No ${tab.toLowerCase()} contracts yet`}
               action={isMember(user) && tab !== "Ended" ? "Send offer" : "Find projects"}
               onAction={() => (isMember(user) && tab !== "Ended" ? setOffer(true) : goRoute("work"))}
             >
-              Agree on the scope, rate and milestones before starting work. Signed agreements and delivery progress stay
-              together here.
+              1. Agree on the scope, rate and milestones.
+              <br />
+              2. Review and sign the offer.
+              <br />
+              3. Submit the work for approval and arrange payment directly.
+              <br />
+              <a className="rap-link-btn" href="#work">
+                Find work
+              </a>
             </WorkEmpty>
           )}
         </Card>
-        {cur && CTABS[tab].includes(cur.status) && (
+        {cur && rows.includes(cur) && (
           <Card c="rap-contract-detail mt-5 overflow-hidden rounded-lg" p={false}>
-            <div className="rap-contract-cover" data-status={cur.status} aria-hidden />
             <div className="flex flex-wrap items-start justify-between gap-4 p-6">
               <div>
                 <Tag v="blue">
@@ -942,7 +938,7 @@ export function Contracts() {
                     ),
                   ],
                   [
-                    "Released",
+                    "Marked paid",
                     money(
                       (cur.milestones || [])
                         .filter((m: any) => m.status === "PAID")
@@ -958,9 +954,35 @@ export function Contracts() {
                 ))}
               </div>
             </div>
-            <Tabs items={["Milestones", "Scope and terms"]} v={dt} set={setDt} c="px-4" />
+            <Tabs items={["Overview", "Milestones", "Time", "Messages/Files", "Details"]} v={dt} set={setDt} c="px-4" />
             <div className="p-6">
-              {dt === "Scope and terms" ? (
+              {dt === "Overview" ? (
+                <>
+                  <h3>{progress(cur)}% complete</h3>
+                  <Bar v={progress(cur)} />
+                  <p>{cur.scope_description}</p>
+                  <Btn onClick={() => setDt("Milestones")}>View milestones and signing</Btn>
+                </>
+              ) : dt === "Time" ? (
+                <>
+                  <p>Review your hours and add time in your work diary.</p>
+                  <Btn onClick={() => goRoute("worklog")}>Work diary</Btn>
+                </>
+              ) : dt === "Messages/Files" ? (
+                <div className="flex flex-wrap gap-2">
+                  <Btn
+                    onClick={() => {
+                      sessionStorage.setItem("rap-contact-id", isClient ? cur.worker_id : cur.client_id);
+                      goRoute("messenger");
+                    }}
+                  >
+                    Open chats
+                  </Btn>
+                  <Btn v="gray" onClick={() => goRoute("files")}>
+                    Open Files
+                  </Btn>
+                </div>
+              ) : dt === "Details" ? (
                 <>
                   <p className="whitespace-pre-line text-slate-700">{cur.scope_description}</p>
                   {cur.terms && (
@@ -1087,7 +1109,11 @@ export function Contracts() {
       <Modal open={offer} onClose={() => setOffer(false)} title="Send a contract offer" w="max-w-xl">
         <div className="space-y-3">
           <Field label="Professional">
-            <select className={inputCls} value={f.worker} onChange={(e) => setF({ ...f, worker: e.target.value })}>
+            <select
+              className={inputCls}
+              value={candidates.some((c) => c.id === f.worker) ? f.worker : ""}
+              onChange={(e) => setF({ ...f, worker: e.target.value })}
+            >
               <option value="">Choose a shortlisted or accepted candidate</option>
               {candidates.map((c: any) => (
                 <option key={c.id} value={c.id}>
@@ -1097,8 +1123,14 @@ export function Contracts() {
               ))}
             </select>
           </Field>
-          {!candidates.length && (
-            <p className="text-xs text-slate-500">Shortlist or accept a candidate on the Candidates board first.</p>
+          {accepted.loading ? (
+            "Loading candidates…"
+          ) : accepted.error ? (
+            <ErrorState title="Couldn’t load candidates" onRetry={accepted.reload} />
+          ) : (
+            !candidates.length && (
+              <p className="text-xs text-slate-500">Shortlist or accept a candidate in Applicants first.</p>
+            )
           )}
           <Field label="Contract title">
             <input className={inputCls} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
@@ -1145,7 +1177,12 @@ export function Contracts() {
           <Btn
             full
             onClick={() => {
-              if (!f.worker || !f.title.trim() || !f.scope.trim() || !(Number(f.amount) > 0)) {
+              if (
+                !candidates.some((c) => c.id === f.worker) ||
+                !f.title.trim() ||
+                !f.scope.trim() ||
+                !(Number(f.amount) > 0)
+              ) {
                 setNotice("Choose a professional and add a title, scope and rate.");
                 return;
               }
@@ -1462,6 +1499,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
   };
   const TABS: [string, string][] = [
     ["offers", `Offers received${pending.length ? ` (${pending.length})` : ""}`],
+    ...buckets.map((name): [string, string] => [name, name]),
     ["sent", "Offers sent"],
     ["tasks", "My tasks"],
     ["submissions", "Submitted work"],
@@ -1486,8 +1524,11 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
       <div className="rap-work-stack">
         <PageHeader title={head.title} sub={head.sub} />
         <SectionTabs label="Engagements" items={TABS} v={tab} set={setTab} c="mb-4" />
-        {!!failed && !loadingTab && <ErrorState title={`We couldn't load ${head.what}.`} onRetry={retry} />}
-        {loadingTab && <LoadingState label={`Loading ${head.what}…`} />}
+        {buckets.includes(tab) && <ProposalList key={tab} tab={tab} />}
+        {!buckets.includes(tab) && !!failed && !loadingTab && (
+          <ErrorState title={`We couldn't load ${head.what}.`} onRetry={retry} />
+        )}
+        {!buckets.includes(tab) && loadingTab && <LoadingState label={`Loading ${head.what}…`} />}
 
         {tab === "offers" && (
           <div className="space-y-3">

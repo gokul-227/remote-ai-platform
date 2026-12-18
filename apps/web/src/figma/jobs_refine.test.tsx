@@ -23,7 +23,7 @@ describe("Jobs section states", () => {
     let calls = 0;
     get.mockImplementation((p: string) => (p === "/matching/recommendations" && calls++ === 0 ? fail() : ok([])));
     render(<Recs />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Matches for you" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Recommended jobs" })).toBeInTheDocument();
     expect(await screen.findByText("We couldn’t load your matches")).toBeInTheDocument();
     expect(screen.queryByText("No matches yet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
