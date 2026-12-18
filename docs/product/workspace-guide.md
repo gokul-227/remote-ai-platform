@@ -150,7 +150,9 @@ repositories updated this year, and the ones you opened recently.
 
 ## Web browser
 
-**Workspace › Web browser** opens public HTTPS pages in a sandboxed frame with tabs (optionally vertical).
+**Workspace › Browser** opens public HTTPS pages in a sandboxed frame with tabs (optionally vertical). A new tab shows
+the time, one box to search or enter an address, your recent sites and bookmarks, and the protections in force. Words
+that are not an address search the web in a new browser tab, because search pages refuse to be shown inside another site.
 
 - Only public HTTPS sites; local and private addresses and addresses with credentials are refused.
   Pages have no access to your account or cookies and no referrer is sent. Sites that block embedding,
