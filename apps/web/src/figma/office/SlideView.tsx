@@ -109,7 +109,7 @@ export const THEMES: Record<string, Theme> = {
     title: "#7a2412",
     text: "#5c3b33",
     accent: "#f0592a",
-    cover: "#d9401f",
+    cover: "#c93a1b",
     coverText: "#ffffff",
     font: "Verdana, Geneva, sans-serif",
     look: "corner",
@@ -252,7 +252,7 @@ export function SlideView({
     color: ink,
     fontSize: units(layout === "cover" ? 32 : layout === "two" ? 26 : 30),
     lineHeight: 1.45,
-    opacity: cover ? 0.9 : 1,
+    opacity: 1,
   });
   const bullets = layout === "bullets" || layout === "two";
   const text = (f: "body" | "body2", all: string[], shown: number | undefined) => {
