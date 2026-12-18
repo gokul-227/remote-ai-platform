@@ -2,6 +2,11 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-19
+
+- `feat(boards)`: project menu grouped into Planning, Development and Project; project keys made from the project name (`BAR-8`); white columns and cards on the grey page; work items show the reporter and last change from the activity log; on phones the status sits under the title, the timeline opens on today and projects can be switched.
+- `feat(github)`: pull requests have Conversation, Commits and Files changed tabs with reviewers and their decisions; comments left on GitHub show on their lines; a file tree sits beside an open file; the light-theme file viewer is readable again. Approving and requesting changes still happen on GitHub, and the screen says so.
+
 ## 2026-12-18
 
 - **Production release** of `e542129`: Jobs with LinkedIn contents (collections, recent searches, recommended and best-skill-match jobs, job alert switch) and Work with Upwork contents (project feed with proposals, credits and profile column, job drawer, grouped proposals, contract tabs, freelancer cards); remaining Jobs titles match the menu. No migrations. Gate with E2E passed; backup before deploy; live SHA and health verified.

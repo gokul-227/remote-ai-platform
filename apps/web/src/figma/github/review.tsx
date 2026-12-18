@@ -57,6 +57,17 @@ type Comment = {
   author_name: string;
   mine: boolean;
   created_at: string;
+  /** Written on GitHub and shown read-only. */
+  github?: boolean;
+};
+type GhNote = {
+  id: number;
+  path: string;
+  line: number | null;
+  side?: "LEFT" | "RIGHT";
+  body: string;
+  user: { login: string } | null;
+  created_at: string;
 };
 type Finding = { line: number | null; severity: string; comment: string };
 type FileReview = { score: number; grade: string; summary: string; findings: Finding[] } | { error: string } | "busy";
@@ -161,7 +172,7 @@ export function Diff({
                         <div>
                           <p className="rap-gh-meta">
                             <b>{c.author_name}</b> · {ago(c.created_at)}
-                            {!c.public && " · only you can see this"}
+                            {c.github ? " · on GitHub" : !c.public && " · only you can see this"}
                             {c.mine && (
                               <button type="button" aria-label="Delete comment" onClick={() => onDelete?.(c.id)}>
                                 <Oi n="trash" s={13} />
@@ -221,12 +232,14 @@ export function PullFiles({
   number,
   title,
   body,
+  htmlUrl,
 }: {
   owner: string;
   repo: string;
   number: number;
   title: string;
   body?: string | null;
+  htmlUrl?: string;
 }) {
   const { user } = useAuth();
   const files = useGh<GhFile[]>(`repos/${owner}/${repo}/pulls/${number}/files`, { per_page: 100 });
@@ -234,8 +247,27 @@ export function PullFiles({
   const [reviews, setReviews] = useState<Record<string, FileReview>>({});
   const [shut, setShut] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState("");
+  const [finish, setFinish] = useState(false);
   const list = files.data ?? [];
-  const comments = thread.data ?? [];
+  // Comments left on GitHub show beside the ones saved here; outdated ones have no line in this diff.
+  const theirs = useGh<GhNote[]>(`repos/${owner}/${repo}/pulls/${number}/comments`, { per_page: 100 });
+  const comments: Comment[] = [
+    ...(Array.isArray(theirs.data) ? theirs.data : [])
+      .filter((c) => c.line)
+      .map((c) => ({
+        id: `gh${c.id}`,
+        path: c.path,
+        line: c.line!,
+        side: c.side === "LEFT" ? ("old" as const) : ("new" as const),
+        body: c.body,
+        public: true,
+        author_name: c.user?.login ?? "Someone",
+        mine: false,
+        created_at: c.created_at,
+        github: true,
+      })),
+    ...(thread.data ?? []),
+  ];
 
   const review = async (f: GhFile) => {
     const { code, lines } = snippetOf(parsePatch(f.patch ?? ""));
@@ -327,13 +359,49 @@ export function PullFiles({
               {busy ? "Reviewing…" : "Review changes with AI"}
             </button>
           )}
+          {htmlUrl && (
+            <button
+              type="button"
+              className="rap-gh-btn is-primary"
+              aria-expanded={finish}
+              onClick={() => setFinish(!finish)}
+            >
+              Finish your review
+              <Oi n="down" s={14} />
+            </button>
+          )}
         </div>
+        {finish && htmlUrl && (
+          <section className="rap-gh-finish" aria-label="Finish your review">
+            <h3>Your review</h3>
+            <ul>
+              <li>
+                <Oi n="comment" s={14} />
+                {comments.filter((c) => c.mine).length} line comment
+                {comments.filter((c) => c.mine).length === 1 ? "" : "s"} from you, saved in Remote AI
+              </li>
+              <li>
+                <Oi n="spark" s={14} />
+                {Object.values(reviews).filter((r) => typeof r === "object" && "score" in r).length} of {list.length}{" "}
+                files checked by the AI review
+              </li>
+            </ul>
+            <p>
+              Approving, requesting changes and posting a review summary happen on GitHub. Remote AI can’t send reviews
+              to GitHub, so finish there.
+            </p>
+            <a className="rap-gh-btn is-primary" href={`${htmlUrl}/files`} target="_blank" rel="noopener noreferrer">
+              <Oi n="external" s={13} /> Approve or request changes on GitHub
+            </a>
+          </section>
+        )}
         {!user && <p className="rap-gh-note">Sign in to comment on lines and run the AI review.</p>}
         {msg && (
           <p role="alert" className="rap-gh-error">
             {msg}
           </p>
         )}
+        {theirs.error && <p className="rap-gh-note">Comments left on GitHub couldn’t be loaded.</p>}
         {list.length >= 100 && <p className="rap-gh-note">Only the first 100 files are shown.</p>}
         {list.map((f) => {
           const r = reviews[f.filename];

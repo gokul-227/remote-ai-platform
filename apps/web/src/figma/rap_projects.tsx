@@ -9,7 +9,16 @@ import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
 import { IssueDialog } from "./boards/IssueDialog";
 import { CalendarView, ListView, SummaryView, TimelineView } from "./boards/Views";
-import { type Activity, type Detail, PRIORITIES, type Sprint, TYPES, statusLabel, toIssues } from "./boards/kit";
+import {
+  type Activity,
+  type Detail,
+  PRIORITIES,
+  type Sprint,
+  TYPES,
+  projectKey,
+  statusLabel,
+  toIssues,
+} from "./boards/kit";
 
 const VIEWS: [key: string, label: string, icon: string][] = [
   ["summary", "Summary", "globe"],
@@ -22,6 +31,8 @@ const VIEWS: [key: string, label: string, icon: string][] = [
   ["releases", "Releases", "tag"],
   ["workspace", "Team and resources", "users"],
 ];
+// The project menu, grouped the way planning tools group it.
+const PLANNING = ["summary", "timeline", "backlog", "board", "calendar", "issues", "reports", "releases"];
 const NO_FILTERS = { people: [] as string[], type: "", priority: "", label: "", epic: "", sprint: "" };
 const EMPTY = {
   title: "",
@@ -360,39 +371,58 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         ))}
       </select>
     );
-  const views = (
-    <nav aria-label="Project views">
-      {VIEWS.map(([key, label, icon]) => (
-        <button key={key} type="button" aria-current={page === key ? "page" : undefined} onClick={() => setPage(key)}>
-          <Ic n={icon} s={18} />
-          {label}
-        </button>
-      ))}
-    </nav>
+  const viewButton = ([key, label, icon]: (typeof VIEWS)[number]) => (
+    <button key={key} type="button" aria-current={page === key ? "page" : undefined} onClick={() => setPage(key)}>
+      <Ic n={icon} s={18} />
+      {label}
+    </button>
   );
+  const switcher = (label: string) => (
+    <select
+      aria-label={label}
+      value={pid || ""}
+      onChange={(e) => {
+        setPid(e.target.value);
+        setRisk("");
+        setF(NO_FILTERS);
+      }}
+    >
+      {projects.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.title}
+        </option>
+      ))}
+    </select>
+  );
+  const pkey = projectKey(d?.project?.title ?? projects.find((p) => p.id === pid)?.title);
   return (
     <div className={cx("rap-bd", !side && "is-wide")}>
       {side && (
         <aside className="rap-bd-side" aria-label="Project">
           <div className="rap-bd-project">
-            <span className="rap-bd-badge">{(d?.project?.title ?? "P").charAt(0).toUpperCase()}</span>
-            <select
-              aria-label="Project"
-              value={pid || ""}
-              onChange={(e) => {
-                setPid(e.target.value);
-                setRisk("");
-                setF(NO_FILTERS);
-              }}
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
+            <span className="rap-bd-badge" aria-hidden="true">
+              {pkey.slice(0, 2)}
+            </span>
+            <span className="rap-pg-switch">
+              {switcher("Project")}
+              <small>Software project · {pkey}</small>
+            </span>
           </div>
-          {views}
+          <nav aria-label="Project views" className="rap-pg-menu">
+            <p>Planning</p>
+            {VIEWS.filter((v) => PLANNING.includes(v[0])).map(viewButton)}
+            <p>Development</p>
+            <button type="button" onClick={() => goRoute("repos")}>
+              <Ic n="code" s={18} />
+              Code
+            </button>
+            <button type="button" onClick={() => goRoute("quality")}>
+              <Ic n="shieldcheck" s={18} />
+              Code review
+            </button>
+            <p>Project</p>
+            {VIEWS.filter((v) => !PLANNING.includes(v[0])).map(viewButton)}
+          </nav>
           {company && (
             <button type="button" className="rap-bd-add" onClick={() => setNewProject(true)}>
               <Ic n="plus" s={16} /> New project
@@ -412,7 +442,15 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             <Ic n="menu" s={20} />
           </button>
           <div className="min-w-0">
-            <p>Projects / {d?.project?.title || "…"}</p>
+            <nav aria-label="Breadcrumbs" className="rap-pg-crumbs">
+              <span>Projects</span>
+              <span aria-hidden="true">/</span>
+              <button type="button" onClick={() => setPage("summary")}>
+                {d?.project?.title || "…"}
+              </button>
+              {/* The project menu is hidden on phones, so switching happens here. */}
+              {switcher("Switch project")}
+            </nav>
             <h1>{title}</h1>
           </div>
           <div className="rap-bd-head-actions">
@@ -427,7 +465,22 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             </Btn>
           </div>
         </header>
-        <div className="rap-bd-tabs">{views}</div>
+        <div className="rap-bd-tabs">
+          <nav aria-label="Project views">
+            {VIEWS.map(viewButton)}
+            <button type="button" onClick={() => goRoute("repos")}>
+              Code
+            </button>
+            <button type="button" onClick={() => goRoute("quality")}>
+              Code review
+            </button>
+            {company && (
+              <button type="button" onClick={() => setNewProject(true)}>
+                New project
+              </button>
+            )}
+          </nav>
+        </div>
         {["board", "backlog", "timeline", "calendar", "issues"].includes(page) && (
           <div className="rap-bd-tools">
             <label className="rap-bd-search">

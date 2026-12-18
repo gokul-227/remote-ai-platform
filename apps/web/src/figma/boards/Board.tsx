@@ -152,6 +152,7 @@ export function BoardView({
           {COLUMNS.map((c) => (
             <h2 key={c[0]} data-col={c[0]}>
               {c[1]} <span>{rows.filter((i) => i.column === c[0]).length}</span>
+              {c[0] === "done" && <Ic n="check" s={14} c="rap-pg-donemark" />}
             </h2>
           ))}
         </div>

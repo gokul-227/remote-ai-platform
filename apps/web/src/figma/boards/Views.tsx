@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Av, Ic, TableScroll, cx } from "../rap_kit";
 import {
   type Activity,
@@ -436,6 +436,14 @@ export function TimelineView({
     n += len;
   }
   const x = (t: number) => Math.max(0, Math.min(days, (t - first.getTime()) / DAY)) * px;
+  // Open with today in view; on a phone the first of the month can be a screen away.
+  const scroller = useRef<HTMLDivElement>(null);
+  const today = x(now);
+  useEffect(() => {
+    const box = scroller.current;
+    const names = box?.querySelector<HTMLElement>(".rap-bd-tl-name")?.offsetWidth ?? 0;
+    if (box) box.scrollLeft = Math.max(0, today - (box.clientWidth - names) * 0.3);
+  }, [today]);
   const epics = [...new Set(rows.map((i) => i.epic))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));
   const row = (key: string, label: React.ReactNode, bar: React.ReactNode) => (
     <div key={key} className="rap-bd-tl-row">
@@ -457,7 +465,7 @@ export function TimelineView({
           ))}
         </div>
       </div>
-      <div className="rap-bd-tl-scroll" tabIndex={0} role="region" aria-label="Timeline">
+      <div ref={scroller} className="rap-bd-tl-scroll" tabIndex={0} role="region" aria-label="Timeline">
         <div className="rap-bd-tl-row is-head">
           <div className="rap-bd-tl-name">Work</div>
           <div className="rap-bd-tl-track" style={{ width: days * px }}>
