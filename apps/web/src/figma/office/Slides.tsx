@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { Menu, type Action } from "../files/parts";
 import { Notice } from "../rap_kit";
 import { useHistory } from "./history";
+import { reviewTab } from "./ReviewTab";
 import { Gi } from "./icons";
 import { download, pictureData, printNode, uid, MAX_CONTENT, type EditorProps } from "./model";
 import { Presenter } from "./Presenter";
@@ -62,6 +63,10 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
   const [show, setShow] = useState<null | { from: number; notes: boolean }>(null);
   const [sorter, setSorter] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
+  function toggleNotes() {
+    setNotesOpen(sorter || !notesOpen);
+    setSorter(false);
+  }
   const [zoom, setZoom] = useState(100);
   const [error, setError] = useState("");
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -583,6 +588,7 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
         </>
       ),
     },
+    reviewTab(openPanel),
     {
       key: "view",
       label: "View",
@@ -600,11 +606,17 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
             />
           </Group>
           <Group label="Show">
-            <Tool label="Notes" text="Notes" icon="notes" big active={notesOpen} on={() => setNotesOpen(!notesOpen)} />
+            <Tool label="Notes" text="Notes" icon="notes" big active={notesOpen && !sorter} on={toggleNotes} />
             <Tool label="Comments panel" text="Comments" icon="comment" big on={() => openPanel("comments")} />
           </Group>
           <Group label="Zoom">
-            <Tool label="Fit slide" text="Fit" icon="fit" big on={() => setZoom(100)} />
+            <Tool
+              label={sorter ? "Reset thumbnail size" : "Fit slide"}
+              text={sorter ? "100%" : "Fit"}
+              icon="fit"
+              big
+              on={() => setZoom(100)}
+            />
           </Group>
         </>
       ),
@@ -815,7 +827,9 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
       />
       {error && <Notice text={error} onDismiss={() => setError("")} />}
       {sorter ? (
-        <div className="rap-of-sorter">{strip}</div>
+        <div className="rap-of-sorter" style={{ "--thumb": `${zoom * 2.4}px` } as CSSProperties}>
+          {strip}
+        </div>
       ) : (
         <div className="rap-of-deck">
           {strip}
@@ -843,10 +857,10 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
           </div>
           {notesOpen && (
             <label className="rap-of-notes">
-              <span className="sr-only">Speaker notes</span>
+              <span>Speaker notes</span>
               <textarea
                 aria-label="Speaker notes"
-                placeholder={editable ? "Click to add speaker notes" : "No speaker notes"}
+                placeholder={editable ? "Add a note for the presenter" : "No speaker notes"}
                 readOnly={!editable}
                 value={s.notes ?? ""}
                 onChange={(e) => patch({ notes: e.target.value }, "notes")}
@@ -859,9 +873,9 @@ export function SlidesEditor({ doc, editable, onChange, openPanel }: EditorProps
         <span>
           Slide {i + 1} of {slides.length}
         </span>
-        <span>{t.name} theme</span>
+        <span className="is-wide">{t.name} theme</span>
         <i />
-        <button type="button" aria-pressed={notesOpen} onClick={() => setNotesOpen(!notesOpen)}>
+        <button type="button" aria-pressed={notesOpen && !sorter} onClick={toggleNotes}>
           <Gi n="notes" s={16} /> Notes
         </button>
         <Zoom value={zoom} onChange={setZoom} />
