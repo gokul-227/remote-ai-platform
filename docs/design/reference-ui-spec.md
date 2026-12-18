@@ -99,6 +99,11 @@ Icons: one outline set, 20px in nav rows, 24px in the top bar tabs, filled varia
 - **Three-column home** (≥1100): left rail 280–360 (sticky, scrolls independently, hidden scrollbar until
   hover), centre column max 680 (feed cards 500–680), right rail 280–360 (sticky: sponsored or "you may know",
   then contacts list). Rails collapse in this order: right rail below 1100, left rail below 900.
+  Section pages (Jobs, Work, Network and Account; `SectionRail.tsx`) also carry a right column of
+  real, signed-in cards: profile strength, proposal credits, job alerts, jobs for you, people you may
+  know, upcoming events, account and help. It is hidden below 1200. On those pages an empty-state card
+  keeps its tabs at the top and stretches its empty block to fill the screen, so no page ends in bare
+  grey space.
   Measured on the reference at 1440: 348 | 744 (cards 680) | 348.
 - **Section shell** (Network, Collaboration, Jobs, Freelancing, Projects, Settings): left section nav 280
   (title, grouped links, footer), content max 1100, centred. Two-pane tools (chats, mail, job search) fill the
