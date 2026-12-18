@@ -107,6 +107,7 @@ SOURCES: tuple[Source, ...] = (
     # Profiles, jobs and posts the member viewed (their own browsing history).
     Source("content_views", ("viewer_id",), drop=frozenset({"viewer_key"})),
     Source("github_connections", ("user_id",), drop=frozenset({"token_encrypted"})),
+    Source("github_review_comments", ("author_id",)),
     Source("support_tickets", ("requester_id",), drop=frozenset({"assignee_id", "version"})),
     Source("support_messages", ("author_id",)),
     Source("deliverables", ("submitted_by_id",), drop=frozenset({"file_key"})),

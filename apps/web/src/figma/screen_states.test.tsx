@@ -46,9 +46,12 @@ vi.mock("./live", async (importOriginal) => {
 });
 
 import { REG } from "./App";
+import { goRoute } from "./live";
 import { CoPayments, Earnings } from "./rap_work";
 import { Dashboard, Engineers } from "./rap_home";
-import { GroupDetail, Quality } from "./rap_pages";
+import { CodeReview } from "./github/CodeReview";
+import { GitHub } from "./github/GitHub";
+import { GroupDetail } from "./rap_pages";
 import { SharedFile } from "./rap_files";
 import { WorkLedger } from "./rap_enterprise";
 
@@ -77,30 +80,56 @@ describe("#admin", () => {
 });
 
 describe("#repos", () => {
-  const Repos = () => {
-    const C = REG.repos;
-    return <C />;
+  const Repos = GitHub;
+  const repo = {
+    full_name: "octo/app",
+    name: "app",
+    owner: { login: "octo", avatar_url: "https://avatars.example/u/1" },
+    description: "A tidy app",
+    private: false,
+    stargazers_count: 1200,
+    forks_count: 30,
+    language: "TypeScript",
+    pushed_at: new Date().toISOString(),
   };
-  it("shows checking while loading", async () => {
+  beforeEach(() => {
+    window.location.hash = "#repos";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ total_count: 1, items: [repo] }),
+      })),
+    );
+  });
+  it("waits for the connection check, then lists repositories from GitHub", async () => {
     h.res["/github/status"] = loading;
+    const { unmount } = render(<Repos />);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    unmount();
+    h.res["/github/status"] = { data: { configured: false, connected: false } };
     render(<Repos />);
-    expect(await screen.findByText("Checking…")).toBeInTheDocument();
+    expect(screen.getByText(/isn’t set up on this server yet/)).toBeInTheDocument();
+    fireEvent.click((await screen.findAllByRole("button", { name: /octo\/app/ }))[0]);
+    expect(goRoute).toHaveBeenCalledWith("repos/octo/app");
   });
   it("offers a retry when the status check fails", () => {
     h.res["/github/status"] = { error: fail() };
     render(<Repos />);
-    expect(screen.getByText("Couldn’t check the GitHub connection.")).toBeInTheDocument();
+    expect(screen.getByText(/Couldn’t check your GitHub connection/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(h.reload).toHaveBeenCalled();
   });
   it("shows the connect buttons when not connected, and the account when connected", () => {
     h.res["/github/status"] = { data: { configured: true, connected: false } };
     const { unmount } = render(<Repos />);
-    expect(screen.getByRole("button", { name: "Connect public repos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect GitHub" })).toBeInTheDocument();
     unmount();
     h.res["/github/status"] = { data: { configured: true, connected: true, login: "octo", private_access: false } };
     render(<Repos />);
-    expect(screen.getByText(/Connected as @octo/)).toBeInTheDocument();
+    expect(screen.getByText(/Connected as/)).toHaveTextContent("Connected as @octo. Public repositories only.");
   });
   it("reports a failed disconnect", async () => {
     h.res["/github/status"] = { data: { configured: true, connected: true, login: "octo" } };
@@ -219,7 +248,8 @@ describe("#group", () => {
 
 describe("#quality", () => {
   it("asks for input, reports an AI failure and shows a finished review", async () => {
-    render(<Quality />);
+    render(<CodeReview />);
+    fireEvent.click(screen.getByRole("tab", { name: "Paste code" }));
     expect(screen.getByText("Run a review to see scores, findings and suggested fixes.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Run review" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Describe the task and paste the code to review.");
@@ -236,6 +266,7 @@ describe("#quality", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run review" }));
     expect(await screen.findByText("Clean and correct.")).toBeInTheDocument();
     expect(screen.getByText("91")).toBeInTheDocument();
+    expect(screen.getByText("Grade A · good quality")).toBeInTheDocument();
   });
 });
 

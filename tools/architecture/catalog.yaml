@@ -334,6 +334,16 @@ ignore:
     - "@tiptap/pm"
     - "@tiptap/react"
     - "@tiptap/starter-kit"
+    - "@tiptap/extension-highlight"
+    - "@tiptap/extension-image"
+    - "@tiptap/extension-list"
+    - "@tiptap/extension-subscript"
+    - "@tiptap/extension-superscript"
+    - "@tiptap/extension-table"
+    - "@tiptap/extension-text-align"
+    - "@tiptap/extension-text-style"
+    - "@tiptap/extensions"
+    - lowlight                 # syntax colours for code in the GitHub screens
     - docx
     - exceljs
     - mammoth

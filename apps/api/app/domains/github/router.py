@@ -6,6 +6,7 @@ fixed hosts are called. "public" access requests no scopes (public data only);
 "private" requests `repo` so deliverables can reference private repositories.
 """
 
+import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -14,9 +15,9 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
-from sqlalchemy import delete, select
+from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -24,7 +25,7 @@ from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.github.crypto import decrypt, encrypt
-from app.domains.github.models import GithubConnection, GithubOAuthState
+from app.domains.github.models import GithubConnection, GithubOAuthState, GithubReviewComment
 
 router = APIRouter(prefix="/github", tags=["GitHub"])
 
@@ -228,3 +229,164 @@ async def repo_commits(
         {"sha": c["sha"], "message": (c["commit"]["message"] or "").split("\n")[0][:200], "date": c["commit"]["author"]["date"]}
         for c in res.json()
     ]
+
+
+# ---- Read-only relay for members who connected GitHub (private repositories) ----
+
+# Only reads of repositories, the member's own repository list and repository search pass through.
+_RELAY = re.compile(
+    r"^(user/repos|search/repositories|repos/[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}"
+    r"(/(readme|branches|commits|contents|pulls|issues|compare|languages|contributors|git/trees)(/[^?#]*)?)?)$"
+)
+_RELAY_PARAMS = {"per_page", "page", "sha", "ref", "state", "q", "sort", "direction", "recursive"}
+_RELAY_MAX = 4_000_000
+
+
+@router.get("/relay")
+async def relay(
+    request: Request,
+    path: str = Query(..., max_length=600),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """GET a GitHub API path with the member's own token. Public data needs no relay: the browser reads it."""
+    if ".." in path or "//" in path or not _RELAY.match(path):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This GitHub address can't be opened here")
+    token = await _token(db, current_user.id)
+    params = {k: v for k, v in request.query_params.items() if k in _RELAY_PARAMS}
+    try:
+        res = await _gh("GET", f"{API}/{path}", token, params=params)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "GitHub didn't answer; try again") from exc
+    if res.status_code == 401:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your GitHub connection expired; reconnect it")
+    if res.status_code in (403, 429) and res.headers.get("x-ratelimit-remaining") == "0":
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "GitHub's hourly limit is reached; try again later")
+    if res.status_code == 404:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found on GitHub")
+    if res.status_code != 200 or len(res.content) > _RELAY_MAX:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "GitHub didn't answer; try again")
+    return Response(res.content, media_type="application/json", headers={"Cache-Control": "private, max-age=30"})
+
+
+# ---- Line comments on pull requests ----
+
+_REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
+
+
+class ReviewCommentIn(BaseModel):
+    path: str = Field(..., min_length=1, max_length=500)
+    line: int = Field(..., ge=1, le=1_000_000)
+    side: Literal["new", "old"] = "new"
+    body: str = Field(..., min_length=1, max_length=5000)
+
+
+class ReviewCommentOut(BaseModel):
+    id: uuid.UUID
+    path: str
+    line: int
+    side: str
+    body: str
+    public: bool
+    author_id: uuid.UUID
+    author_name: str
+    mine: bool
+    created_at: datetime
+
+
+def _repo_name(owner: str, repo: str) -> str:
+    name = f"{owner}/{repo}"
+    if not _REPO.match(name) or ".." in name:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid repository name")
+    return name.lower()
+
+
+async def _is_public(db: AsyncSession, name: str, user_id: uuid.UUID) -> bool:
+    """Whether GitHub shows the repository to anyone. Unknown or hidden repositories are refused."""
+    recent = await db.scalar(
+        select(GithubReviewComment.id).where(
+            GithubReviewComment.repo == name, GithubReviewComment.public.is_(True),
+            GithubReviewComment.created_at > datetime.now(UTC) - timedelta(days=1),
+        ).limit(1)
+    )
+    if recent is not None:
+        return True
+    try:
+        res = await _gh("GET", f"{API}/repos/{name}")
+        if res.status_code == 200:
+            return not res.json().get("private", False)
+        token = await user_token(db, user_id)
+        if token:
+            mine = await _gh("GET", f"{API}/repos/{name}", token)
+            if mine.status_code == 200:
+                return not mine.json().get("private", True)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "GitHub didn't answer; try again") from exc
+    if res.status_code in (403, 429):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "GitHub is busy; try again in a few minutes")
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "Repository not found on GitHub")
+
+
+def _comment_out(c: GithubReviewComment, author: str, me: uuid.UUID) -> dict[str, Any]:
+    return {
+        "id": c.id, "path": c.path, "line": c.line, "side": c.side, "body": c.body, "public": c.public,
+        "author_id": c.author_id, "author_name": author, "mine": c.author_id == me, "created_at": c.created_at,
+    }
+
+
+@router.get("/reviews/{owner}/{repo}/{number}/comments", response_model=list[ReviewCommentOut])
+async def review_comments(
+    owner: str, repo: str, number: int,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Comments on public repositories from every member, and the member's own on other repositories."""
+    name = _repo_name(owner, repo)
+    rows = await db.execute(
+        select(GithubReviewComment, User.full_name)
+        .join(User, User.id == GithubReviewComment.author_id)
+        .where(
+            GithubReviewComment.repo == name, GithubReviewComment.number == number,
+            (GithubReviewComment.public.is_(True)) | (GithubReviewComment.author_id == current_user.id),
+        )
+        .order_by(GithubReviewComment.created_at)
+        .limit(500)
+    )
+    return [_comment_out(c, author or "Member", current_user.id) for c, author in rows.all()]
+
+
+@router.post("/reviews/{owner}/{repo}/{number}/comments", response_model=ReviewCommentOut, status_code=201)
+async def add_review_comment(
+    owner: str, repo: str, number: int, body: ReviewCommentIn,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    name = _repo_name(owner, repo)
+    if not 1 <= number <= 10_000_000:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid pull request number")
+    count = await db.scalar(
+        select(func.count()).select_from(GithubReviewComment).where(
+            GithubReviewComment.author_id == current_user.id,
+            GithubReviewComment.created_at > datetime.now(UTC) - timedelta(hours=1),
+        )
+    )
+    if (count or 0) >= 200:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "That's a lot of comments for one hour; try again later")
+    c = GithubReviewComment(
+        repo=name, number=number, path=body.path, line=body.line, side=body.side, body=body.body.strip(),
+        public=await _is_public(db, name, current_user.id), author_id=current_user.id,
+    )
+    db.add(c)
+    await db.commit()
+    await db.refresh(c)
+    return _comment_out(c, current_user.full_name or "Member", current_user.id)
+
+
+@router.delete("/reviews/comments/{comment_id}", status_code=204)
+async def delete_review_comment(
+    comment_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> Response:
+    c = await db.get(GithubReviewComment, comment_id)
+    if c is None or c.author_id != current_user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Comment not found")
+    await db.delete(c)
+    await db.commit()
+    return Response(status_code=204)

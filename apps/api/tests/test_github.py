@@ -90,3 +90,44 @@ async def test_connect_flow_and_isolation(client: AsyncClient, db: AsyncSession,
     assert (await client.delete("/api/v1/github/connection", headers=h)).json() == {"connected": False}
     assert any(c.startswith("DELETE api.github.com/applications/cid/grant") for c in github)
     assert (await client.get("/api/v1/github/status", headers=h)).json()["connected"] is False
+
+
+@pytest.mark.asyncio
+async def test_relay_reads_only_repository_paths_with_the_members_token(client: AsyncClient, github):
+    h = await _user(client)
+    assert (await client.get("/api/v1/github/relay", params={"path": "user/repos"}, headers=h)).status_code == 409
+    state = parse_qs(urlsplit((await client.post("/api/v1/github/connect", headers=h)).json()["authorize_url"]).query)["state"][0]
+    await client.get("/api/v1/github/callback", params={"code": "c", "state": state})
+    ok = await client.get("/api/v1/github/relay", params={"path": "user/repos", "per_page": "5", "token": "x"}, headers=h)
+    assert ok.status_code == 200
+    assert ok.json()[0]["full_name"] == "octo/app"
+    for bad in ["user", "repos/a/b/../../user", "applications/cid/grant", "repos/a/b/hooks", "https://evil.example/x"]:
+        assert (await client.get("/api/v1/github/relay", params={"path": bad}, headers=h)).status_code == 422, bad
+
+
+@pytest.mark.asyncio
+async def test_review_comments_are_shared_on_public_repos_and_private_otherwise(client: AsyncClient, monkeypatch):
+    import app.domains.github.router as r
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/repos/open/lib":
+            return httpx.Response(200, json={"private": False})
+        return httpx.Response(404)
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(r.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    a, b = await _user(client), await _user(client)
+    url = "/api/v1/github/reviews/Open/lib/7/comments"
+    made = await client.post(url, json={"path": "src/a.py", "line": 3, "body": "  Check for None here "}, headers=a)
+    assert made.status_code == 201
+    assert (made.json()["public"], made.json()["body"]) == (True, "Check for None here")
+    seen = (await client.get(url, headers=b)).json()
+    assert [(c["line"], c["mine"]) for c in seen] == [(3, False)]
+    hidden = "/api/v1/github/reviews/someone/secret/1/comments"
+    assert (await client.post(hidden, json={"path": "a", "line": 1, "body": "x"}, headers=a)).status_code == 404
+    assert (await client.post(url, json={"path": "a", "line": 0, "body": "x"}, headers=a)).status_code == 422
+    assert (await client.get("/api/v1/github/reviews/bad..name/x/1/comments", headers=a)).status_code == 422
+    cid = made.json()["id"]
+    assert (await client.delete(f"/api/v1/github/reviews/comments/{cid}", headers=b)).status_code == 404
+    assert (await client.delete(f"/api/v1/github/reviews/comments/{cid}", headers=a)).status_code == 204
+    assert (await client.get(url, headers=b)).json() == []
