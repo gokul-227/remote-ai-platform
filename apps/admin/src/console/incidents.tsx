@@ -82,7 +82,7 @@ export function Incidents({ writable }: { writable: boolean }) {
           </label>
           <label>
             Severity
-            <select name="severity" defaultValue="SEV3">
+            <select className="input" name="severity" defaultValue="SEV3">
               {severities.map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -264,7 +264,6 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
           />
           <form
             className="toolbar"
-            style={{ marginTop: 12 }}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -329,7 +328,7 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
         retry={activity.reload}
       />
       {activity.data?.map((a) => (
-        <article key={a.id}>
+        <article className="card" key={a.id}>
           <strong>{a.action}</strong> · {when(a.created_at)} · {a.actor_id ?? "Deleted staff"}
           <p>{a.payload.reason}</p>
           {a.payload.body && <p>{a.payload.body}</p>}

@@ -361,7 +361,7 @@ export function ReasonDialog({
       }}
     >
       <div>
-        <h3 style={{ marginTop: 0 }}>{title}</h3>
+        <h3>{title}</h3>
         <label className="field">
           {reasonStored ? "Reason (recorded in the audit log)" : "Confirmation note (not stored by this endpoint)"}
           <textarea
@@ -499,7 +499,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
       top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - (popup.current?.offsetHeight ?? 0) - 8)),
       right: Math.max(8, window.innerWidth - rect.right),
     });
-    popup.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
+    popup.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus({ preventScroll: true });
     const away = (e: MouseEvent) => {
       if (!trigger.current?.contains(e.target as Node) && !popup.current?.contains(e.target as Node)) setOpen(false);
     };

@@ -14,11 +14,14 @@ import time
 from dataclasses import dataclass
 
 import jwt
+import structlog
 from fastapi import HTTPException, status
 from jwt import PyJWKClient
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from app.core.config import settings
+
+logger = structlog.get_logger(__name__)
 
 _jwks_client: PyJWKClient | None = None
 
@@ -39,6 +42,24 @@ class SupabaseIdentity:
     # The person's name as the provider holds it (Supabase user_metadata), so
     # new accounts show a real name instead of the "Member" placeholder.
     display_name: str | None = None
+
+
+def _refused(exc: Exception) -> HTTPException:
+    """401 for a bad token; 503 when the provider's keys could not be fetched.
+
+    The second case says nothing about the token, and a 401 would sign the member out.
+    Only the error class is logged: messages can quote token content.
+    """
+    unreachable = isinstance(exc, jwt.PyJWKClientConnectionError)
+    logger.warning(
+        "access_token_refused", reason=type(exc).__name__, provider_unreachable=unreachable
+    )
+    if unreachable:
+        return HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Sign-in is temporarily unavailable",
+        )
+    return _unauthorized()
 
 
 def _metadata_name(payload: dict) -> str | None:
@@ -129,9 +150,7 @@ def verify_supabase_token(token: str) -> SupabaseIdentity:
             },
         )
     except (jwt.PyJWTError, TypeError, ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token"
-        ) from exc
+        raise _refused(exc) from exc
 
     _validate_claims(payload)
     # Read only the verified top-level claim, never client-editable metadata.
@@ -219,9 +238,7 @@ def _verify_extra_issuer_token(token: str, config: dict[str, str]) -> SupabaseId
             options={"require": ["exp", "iat", "sub", "aud", "iss"]},
         )
     except (jwt.PyJWTError, TypeError, ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token"
-        ) from exc
+        raise _refused(exc) from exc
     _validate_claims(payload)
     sub = payload.get("sub")
     if not sub:
@@ -272,7 +289,7 @@ def verify_workos_token(token: str) -> SupabaseIdentity:
             options={"require": ["exp", "iat", "sub", "iss"], "verify_aud": False},
         )
     except jwt.PyJWTError as exc:
-        raise _unauthorized() from exc
+        raise _refused(exc) from exc
     if str(payload.get("iss", "")).rstrip("/") not in settings.workos_issuers:
         raise _unauthorized("Invalid token")
     aud = payload.get("aud")

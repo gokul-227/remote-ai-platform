@@ -386,6 +386,10 @@
 .rap-app .rap-av {
   background: var(--av);
 }
+/* These three are too light for white initials at full strength (WCAG AA needs 4.5:1). */
+.rap-app :is(.rap-av-2, .rap-av-3, .rap-av-4) {
+  background: color-mix(in srgb, var(--av) 72%, black);
+}
 .rap-app .rap-chip {
   border-radius: 50%;
   color: var(--chip);

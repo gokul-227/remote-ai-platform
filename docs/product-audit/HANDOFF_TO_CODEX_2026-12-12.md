@@ -22,7 +22,7 @@ Picks up after `CONTINUATION_2026-12-12.md` (your earlier checkpoint). Read both
 2. `7667dd2` UI foundation (owner-approved Facebook style): `States.tsx` is the ONLY
    loading/error/empty set (old per-area components delegate to it); Btn = 8px radius, 36/32px,
    soft-blue (`outline`/`soft`) and grey (`gray`/`line`) secondaries; themed selects; brand cover
-   gradient (`--rap-cover`); focus ring; `styles/foundation.css`; console `console-polish.css`.
+   gradient (`--rap-cover`); focus ring; `styles/foundation.css`; console `globals.css` (one file since D-38).
    Fixes: Network selected-row contrast, `TableScroll` is `relative` (sr-only text widened phones),
    own profile no longer suggested to yourself.
 3. `fcecf94` Network tab lands on a people grid (`NetworkPeople.tsx`).

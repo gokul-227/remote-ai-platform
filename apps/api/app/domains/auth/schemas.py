@@ -32,6 +32,11 @@ class UserUpdate(BaseModel):
 class UserResponse(UserBase):
     model_config = ConfigDict(from_attributes=True)
 
+    # Stored values are returned as they are. Accounts without an email carry a reserved
+    # placeholder address (auth/service.py) that EmailStr rejects, and one such row used to
+    # fail /auth/me and every staff list that contained it.
+    email: str  # type: ignore[assignment]
+    full_name: str
     id: uuid.UUID
     is_active: bool
     created_at: datetime

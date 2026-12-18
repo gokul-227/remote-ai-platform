@@ -144,7 +144,7 @@ export function Funnel() {
     (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>Funnel (30 days)</h3>
+      <h3>Funnel (30 days)</h3>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
@@ -337,7 +337,7 @@ function TicketPanel({
         value={tab}
         onChange={setTab}
       />
-      <div className="row" style={{ margin: "10px 0" }}>
+      <div className="row ticket-actions">
         <select
           className="input"
           disabled={!writable}
@@ -390,7 +390,7 @@ function TicketPanel({
           ]}
         />
       )}
-      <ul className="thread" style={{ padding: 0 }} hidden={tab !== "thread"}>
+      <ul className="thread" hidden={tab !== "thread"}>
         {q.data.messages.map((m) => (
           <li key={m.id} className={m.internal ? "internal" : m.from_staff ? "staff" : ""}>
             <div className="muted" style={{ fontSize: 12 }}>
@@ -615,8 +615,16 @@ export function People({
           />
           <Facts
             items={(Object.entries(detail) as [string, unknown][]).map(([k, v]) => [
-              k.replace(/_/g, " "),
-              v == null ? "—" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v),
+              human(k),
+              v == null
+                ? "—"
+                : typeof v === "boolean"
+                  ? v
+                    ? "Yes"
+                    : "No"
+                  : k.endsWith("_at")
+                    ? when(String(v))
+                    : String(v),
             ])}
           />
           <p className="muted">Every action asks for a reason, which is recorded in the audit log.</p>
@@ -879,7 +887,7 @@ export function AiUsage() {
           </p>
           {(["model_breakdown", "feature_breakdown"] as const).map((k) => (
             <div className="card" key={k}>
-              <h3 style={{ marginTop: 0 }}>{k === "model_breakdown" ? "By model" : "By feature"}</h3>
+              <h3>{k === "model_breakdown" ? "By model" : "By feature"}</h3>
               {Object.keys(d[k]).length ? (
                 <BarChart
                   label={k === "model_breakdown" ? "Calls by model" : "Calls by feature"}
@@ -911,7 +919,7 @@ export function MatchQuality() {
   const q = useLoad<QualityBand[]>("/admin/matching/quality");
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>Match quality</h3>
+      <h3>Match quality</h3>
       <p className="muted">
         Percentages use all generated matches in each score band, including matches members may never have seen. Saves
         and applications can come from anywhere on the platform.
@@ -1862,7 +1870,7 @@ export function UsageLimits() {
             </div>
           </div>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Job import by source</h3>
+            <h3>Job import by source</h3>
             <table>
               <thead>
                 <tr>
@@ -1890,7 +1898,7 @@ export function UsageLimits() {
             </table>
           </div>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Provider dashboards</h3>
+            <h3>Provider dashboards</h3>
             <ul>
               {Object.entries(u.dashboards).map(([name, url]) => (
                 <li key={name}>
@@ -1930,7 +1938,7 @@ interface SearchStatus {
 function SearchTable({ title, rows, first }: { title: string; rows: SearchRow[]; first: string }) {
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>{title}</h3>
+      <h3>{title}</h3>
       {rows.length ? (
         <table>
           <thead>
@@ -2015,7 +2023,7 @@ export function GoogleSearch() {
           <SearchTable title="Top searches" rows={s.top_queries ?? []} first="Search" />
           <SearchTable title="Top pages" rows={s.top_pages ?? []} first="Page" />
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Check yourself</h3>
+            <h3>Check yourself</h3>
             <ul>
               <li>
                 <a

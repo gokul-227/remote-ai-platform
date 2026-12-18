@@ -14,3 +14,5 @@ Started 2026-12-18. Earlier issues: [MASTER_AUDIT](MASTER_AUDIT.md) and `docs/pr
 | B-08 | Low | The error tracker answered 502 to about 5% of reports. | Edge logs | Open: recheck at normal volume |
 | B-09 | Low | Five moderate npm advisories through ExcelJS. | `npm audit` | Open upstream |
 | B-10 | Medium | Each release causes about a minute of errors on public pages, because the web and API containers restart together. | 130 errors at 14:07 UTC on 2026-12-18, none after | Open: start the new API before stopping the old one |
+| B-11 | High | An account without an email carries a placeholder address that the API's own response check rejected. That member's `/auth/me` failed, and so did any staff user list containing them. | Found on the Restricted accounts screen; reproduced by test | Fixed on the redesign branch with a test; not deployed |
+| B-12 | Medium | If the sign-in provider's keys could not be fetched, the API answered 401, as for a bad token, and logged no reason. | `auth/supabase_auth.py`; two sign-ups failed this way in a browser run, cause not reproduced | Branch answers 503 and logs the reason; not deployed |

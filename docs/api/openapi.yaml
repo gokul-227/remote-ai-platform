@@ -30623,12 +30623,9 @@ components:
       properties:
         email:
           type: string
-          format: email
           title: Email
         full_name:
           type: string
-          maxLength: 255
-          minLength: 1
           title: Full Name
         role:
           $ref: '#/components/schemas/UserRole'
