@@ -350,7 +350,7 @@
   white-space: nowrap;
 }
 .rap-bd-due.is-late {
-  color: var(--rap-danger);
+  color: var(--rap-danger-text);
 }
 .rap-bd-add {
   display: flex;
