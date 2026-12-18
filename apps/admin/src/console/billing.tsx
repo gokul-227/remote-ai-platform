@@ -465,45 +465,47 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                   <td>
                     <span className={`pill ${p.is_active ? "green" : ""}`}>{p.is_active ? "yes" : "no"}</span>
                   </td>
-                  <td>
-                    <button
-                      className="btn"
-                      disabled={!writable || !validPrice(edits[p.slug])}
-                      onClick={() => {
-                        const cents = Math.round(Number(edits[p.slug]) * 100);
-                        setDialog({
-                          title: `Change ${p.name} to ${eur(cents)}`,
-                          run: async (reason) => {
-                            await api(`/admin/billing/plans/${p.slug}`, {
-                              method: "PATCH",
-                              json: { reason, price_cents: cents },
-                            });
-                            setEdits(({ [p.slug]: _drop, ...rest }) => rest);
-                            list.reload();
-                          },
-                        });
-                      }}
-                    >
-                      Save price
-                    </button>{" "}
-                    <button
-                      className="btn"
-                      disabled={!writable}
-                      onClick={() =>
-                        setDialog({
-                          title: `${p.is_active ? "Withdraw" : "Offer"} ${p.name}`,
-                          run: async (reason) => {
-                            await api(`/admin/billing/plans/${p.slug}`, {
-                              method: "PATCH",
-                              json: { reason, is_active: !p.is_active },
-                            });
-                            list.reload();
-                          },
-                        })
-                      }
-                    >
-                      {p.is_active ? "Withdraw" : "Offer"}
-                    </button>
+                  <td className="actions">
+                    <div className="row">
+                      <button
+                        className="btn"
+                        disabled={!writable || !validPrice(edits[p.slug])}
+                        onClick={() => {
+                          const cents = Math.round(Number(edits[p.slug]) * 100);
+                          setDialog({
+                            title: `Change ${p.name} to ${eur(cents)}`,
+                            run: async (reason) => {
+                              await api(`/admin/billing/plans/${p.slug}`, {
+                                method: "PATCH",
+                                json: { reason, price_cents: cents },
+                              });
+                              setEdits(({ [p.slug]: _drop, ...rest }) => rest);
+                              list.reload();
+                            },
+                          });
+                        }}
+                      >
+                        Save price
+                      </button>
+                      <button
+                        className="btn"
+                        disabled={!writable}
+                        onClick={() =>
+                          setDialog({
+                            title: `${p.is_active ? "Withdraw" : "Offer"} ${p.name}`,
+                            run: async (reason) => {
+                              await api(`/admin/billing/plans/${p.slug}`, {
+                                method: "PATCH",
+                                json: { reason, is_active: !p.is_active },
+                              });
+                              list.reload();
+                            },
+                          })
+                        }
+                      >
+                        {p.is_active ? "Withdraw" : "Offer"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

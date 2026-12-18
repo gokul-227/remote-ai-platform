@@ -345,11 +345,15 @@ export default function Console() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   useEffect(() => {
-    if (!menu) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    if (!menu && !sideOpen) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenu(false);
+      setSideOpen(false);
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [menu]);
+  }, [menu, sideOpen]);
   const open = (k: string) => {
     setCollapsed(false);
     setMenuQ("");
@@ -487,6 +491,15 @@ export default function Console() {
       </a>
       <header className="top">
         <div className="top-left">
+          <button
+            className="side-toggle"
+            aria-label={sideOpen ? "Hide screens" : "Show screens"}
+            aria-expanded={sideOpen}
+            aria-controls="console-side-nav"
+            onClick={() => setSideOpen(!sideOpen)}
+          >
+            <Ic n={sideOpen ? "x" : "menu"} s={20} />
+          </button>
           <button className="logo" aria-label="Operations console home" onClick={() => open("overview")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <picture>
@@ -511,7 +524,7 @@ export default function Console() {
               aria-controls="console-search-results"
               aria-autocomplete="list"
               aria-activedescendant={hits.length ? `console-hit-${hits[active].key}` : undefined}
-              placeholder="Search the console"
+              placeholder="Search"
               value={menuQ}
               onChange={(e) => {
                 setMenuQ(e.target.value);
@@ -594,17 +607,7 @@ export default function Console() {
       </header>
       <div className="shell">
         <aside className={sideOpen ? "side open" : "side"}>
-          <button
-            className="side-toggle"
-            aria-label={sideOpen ? "Hide screens" : "Show screens"}
-            aria-expanded={sideOpen}
-            aria-controls="console-side-nav"
-            onClick={() => setSideOpen(!sideOpen)}
-          >
-            <Ic n="menu" s={20} />
-            <span className={`dot accent-${section.accent}`} aria-hidden />
-            {section.name} · {here.label}
-          </button>
+          <h2 className="side-title">Operations</h2>
           <nav id="console-side-nav" aria-label="Main navigation">
             {SECTIONS.map((sec) => {
               const current = sec.name === section.name;
@@ -655,6 +658,23 @@ export default function Console() {
               );
             })}
           </nav>
+          <nav className="staff-shortcuts" aria-label="Staff shortcuts">
+            <h2>Your shortcuts</h2>
+            {shortcuts.map((item) => (
+              <button
+                type="button"
+                className="nav-item"
+                key={item.key}
+                title={DESCRIPTIONS[item.key]}
+                onClick={() => selectHit(item.key)}
+              >
+                <span className="nav-icon">
+                  <Ic n={item.icon} s={18} />
+                </span>
+                {item.label}
+              </button>
+            ))}
+          </nav>
         </aside>
         <main className="main" id="console-main" tabIndex={-1}>
           {version && !writable && (
@@ -663,36 +683,17 @@ export default function Console() {
               Changes are disabled.
             </div>
           )}
-          <div className={`page-head accent-${section.accent}`}>
-            <span className="page-icon" aria-hidden>
-              <Ic n={section.icon} s={20} />
-            </span>
-            <div>
-              <h1 className="page-title">
-                {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
-              </h1>
-              <p className="muted page-crumb">
-                {section.groups.flatMap((g) => g.items).length > 1
-                  ? `${here.section}${here.group ? ` · ${here.group}` : ""}`
-                  : section.blurb}
-              </p>
-              <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
-            </div>
+          <div className="page-head">
+            <p className="page-crumb">
+              {section.groups.flatMap((g) => g.items).length > 1
+                ? `${here.section}${here.group && here.group !== here.section ? ` · ${here.group}` : ""}`
+                : section.blurb}
+            </p>
+            <h1 className="page-title">
+              {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
+            </h1>
+            <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
           </div>
-          <nav className="staff-shortcuts" aria-label="Staff shortcuts">
-            {shortcuts.map((item) => (
-              <button
-                type="button"
-                key={item.key}
-                title={DESCRIPTIONS[item.key]}
-                aria-current={item.key === screen ? "page" : undefined}
-                onClick={() => selectHit(item.key)}
-              >
-                <Ic n={item.icon} s={17} />
-                {item.label}
-              </button>
-            ))}
-          </nav>
           <div className="page" key={screen} data-screen={screen}>
             {view[screen]}
           </div>
@@ -769,7 +770,6 @@ function SignIn() {
         Work email
         <input
           className="input"
-          style={{ width: "100%" }}
           type="email"
           autoComplete="email"
           required
@@ -779,11 +779,10 @@ function SignIn() {
         />
       </label>
       {sent && (
-        <label style={{ display: "block", marginTop: 8 }}>
+        <label>
           Code from the email
           <input
             className="input"
-            style={{ width: "100%" }}
             inputMode="numeric"
             autoComplete="one-time-code"
             required
@@ -798,7 +797,7 @@ function SignIn() {
           {err}
         </p>
       )}
-      <div style={{ marginTop: 12 }}>
+      <div>
         {sent ? (
           <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
             {busy ? "Verifying…" : "Verify"}
@@ -845,9 +844,9 @@ function TwoStepGate({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <div style={{ maxWidth: 380, margin: "80px auto", padding: 24 }}>
-      <h1 style={{ fontSize: 22, marginBottom: 8 }}>Two-step sign-in</h1>
-      <p style={{ marginBottom: 16 }}>Enter the 6-digit code from your authenticator app, or a backup code.</p>
+    <div className="card signin-card">
+      <h1>Two-step sign-in</h1>
+      <p className="muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
       <input
         aria-label="Code"
         autoFocus
@@ -857,17 +856,17 @@ function TwoStepGate({ onDone }: { onDone: () => void }) {
         onKeyDown={(e) => {
           if (e.key === "Enter" && code.length >= 6 && !busy) void submit();
         }}
-        style={{ width: "100%", padding: 10, marginBottom: 12 }}
+        className="input"
       />
       {err && (
-        <p role="alert" style={{ color: "var(--rap-danger-text, #b3261e)", marginBottom: 12 }}>
+        <p role="alert" className="error">
           {err}
         </p>
       )}
-      <button type="button" onClick={() => void submit()} disabled={busy || code.length < 6}>
+      <button className="btn primary" type="button" onClick={() => void submit()} disabled={busy || code.length < 6}>
         Continue
-      </button>{" "}
-      <button type="button" onClick={() => void signOut()}>
+      </button>
+      <button className="btn" type="button" onClick={() => void signOut()}>
         Sign out
       </button>
     </div>

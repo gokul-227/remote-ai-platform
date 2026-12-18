@@ -234,3 +234,16 @@ def test_jwks_fetch_has_a_short_timeout(monkeypatch):
     client = supabase_auth._get_jwks_client()
     assert client.timeout <= 5
     monkeypatch.setattr(supabase_auth, "_jwks_client", None)
+
+
+def test_unreachable_key_server_is_not_reported_as_a_bad_token():
+    """A 401 signs the member out; a provider outage must not do that."""
+
+    def unreachable(_token):
+        raise jwt.PyJWKClientConnectionError("timed out")
+
+    with patch.object(
+        supabase_auth, "_jwks_client", SimpleNamespace(get_signing_key_from_jwt=unreachable)
+    ), pytest.raises(HTTPException) as caught:
+        supabase_auth.verify_supabase_token(_make_token())
+    assert caught.value.status_code == 503

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, useLoad, when, At, Badge } from "./kit";
+import { ReasonDialog, Section, State, useLoad, when, At, Badge, human } from "./kit";
 
 interface Operations {
   measured_at: string;
@@ -157,7 +157,9 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
         >
           <option value="">All statuses</option>
           {STATUSES.map((value) => (
-            <option key={value}>{value}</option>
+            <option key={value} value={value}>
+              {human(value)}
+            </option>
           ))}
         </select>
         <button className="btn">Search</button>
@@ -207,7 +209,9 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
                       onChange={(event) => setChange({ project, status: event.target.value })}
                     >
                       {STATUSES.map((value) => (
-                        <option key={value}>{value}</option>
+                        <option key={value} value={value}>
+                          {human(value)}
+                        </option>
                       ))}
                     </select>
                   </td>

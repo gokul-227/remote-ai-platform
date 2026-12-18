@@ -50,7 +50,7 @@ export function SlackLink() {
 
   return (
     <div className="card" aria-label="Slack">
-      <h3 style={{ marginTop: 0 }}>Slack (/rap)</h3>
+      <h3>Slack (/rap)</h3>
       <p className="muted">
         Run console actions from Slack with <code>/rap</code>. Generate a one-time code, then type the command it shows
         in any Slack channel. The code works once and expires in a few minutes.

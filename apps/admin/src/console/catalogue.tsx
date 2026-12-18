@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, State, useLoad, when, At } from "./kit";
+import { Section, State, useLoad, when, At, human } from "./kit";
 
 /* Service catalogue and backup evidence. Read-only: statuses come from live
    probes and from runs the backup scripts report; nothing here is assumed. */
@@ -43,7 +43,7 @@ const BACKUP_TEXT: Record<string, string> = {
   restore_unverified: "No verified restore in the last 35 days",
 };
 
-const pill = (s: string) => <span className={`pill ${GOOD.has(s) ? "green" : ""}`}>{s.replace("_", " ")}</span>;
+const pill = (s: string) => <span className={`pill ${GOOD.has(s) ? "green" : ""}`}>{human(s)}</span>;
 
 export function BackupSummary({ b }: { b: Backup }) {
   return (
@@ -76,7 +76,7 @@ export function ServiceCatalogue() {
       {q.data && (
         <>
           <p className="muted">
-            Measured {when(q.data.measured_at)}. NOT PROBED means the API has no live check for it.
+            Measured {when(q.data.measured_at)}. "Not probed" means the API has no live check for it.
           </p>
           <div className="card">
             <table>

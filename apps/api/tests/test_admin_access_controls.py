@@ -64,3 +64,20 @@ async def test_user_search(client: AsyncClient, db: AsyncSession):
     email = (await db.get(User, target)).email
     res = await client.get("/api/v1/admin/users", params={"q": email[:10].upper()}, headers=ah)
     assert [u["email"] for u in res.json()] == [email]
+
+
+@pytest.mark.asyncio
+async def test_account_without_an_email_does_not_break_responses(client: AsyncClient, db: AsyncSession):
+    """Sign-ins without an email get a reserved placeholder address; it must still serialise."""
+    _, ah = await _user(client, db, admin=True)
+    target, th = await _user(client, db)
+    placeholder = f"{uuid.uuid4()}@users.remoteaiplatform.invalid"
+    user = await db.get(User, target)
+    user.email = placeholder
+    await db.commit()
+    listed = await client.get("/api/v1/admin/users", params={"q": placeholder}, headers=ah)
+    assert listed.status_code == 200
+    assert [u["email"] for u in listed.json()] == [placeholder]
+    me = await client.get("/api/v1/auth/me", headers=th)
+    assert me.status_code == 200
+    assert me.json()["email"] == placeholder
