@@ -1487,6 +1487,18 @@ export function Onboarding() {
   const [exists, setExists] = useState(false);
   const { user, updateUser } = useAuth();
   const [knownNoProfile] = useState(user?.has_professional_profile === false);
+  // A stale account flag or another setup tab must never trigger the legacy replacement POST.
+  const createProfile = async (fields: object) => {
+    try {
+      await api.post("/engineers/me", fields, { headers: { "If-None-Match": "*" } });
+      return true;
+    } catch (e) {
+      if (statusOf(e) !== 412) throw e;
+      updateUser({ has_professional_profile: true });
+      setError("A profile already exists. Reload this page to review it before continuing. Nothing was overwritten.");
+      return false;
+    }
+  };
   const [load, setLoad] = useState(knownNoProfile ? "ready" : "loading");
   const [retry, setRetry] = useState(0);
   const [availabilityChanged, setAvailabilityChanged] = useState(false);
@@ -1531,7 +1543,7 @@ export function Onboarding() {
     setError("");
     try {
       if (!exists) {
-        await api.post("/engineers/me", { is_public: false, is_open_to_work: false });
+        if (!(await createProfile({ is_public: false, is_open_to_work: false }))) return;
         setExists(true);
         updateUser({ has_professional_profile: true });
       }
@@ -1582,7 +1594,7 @@ export function Onboarding() {
         is_public: data.isPublic,
       };
       if (exists) await api.put("/engineers/me", fields);
-      else await api.post("/engineers/me", fields);
+      else if (!(await createProfile(fields))) return;
       updateUser({ has_professional_profile: true });
       setStep(4);
     } catch (e) {

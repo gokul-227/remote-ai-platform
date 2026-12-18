@@ -17,3 +17,31 @@ async def test_creating_a_profile_keeps_rate_availability_and_preferences(client
     for key in ("hourly_rate", "availability", "timezone", "remote_preference", "languages", "desired_salary_min"):
         assert me[key] == body[key], key
     assert me["experience"][0]["company"] == "Acme"
+
+
+@pytest.mark.asyncio
+async def test_conditional_setup_rejects_stale_manual_and_resume_posts(client: AsyncClient, auth_headers):
+    url = "/api/v1/engineers/me"
+    guarded = {**auth_headers, "If-None-Match": "*"}
+    original = {
+        "headline": "Existing profile",
+        "skills": ["Rust"],
+        "is_public": True,
+        "is_open_to_work": True,
+        "experience": [{"company": "Acme", "title": "Engineer", "start_date": "2020"}],
+    }
+    first = await client.post(url, headers=guarded, json=original)
+    assert first.status_code == 201
+    for stale in (
+        {"skills": [], "experience": [], "headline": "Stale edit"},
+        {"is_public": False, "is_open_to_work": False},
+    ):
+        rejected = await client.post(url, headers=guarded, json=stale)
+        assert rejected.status_code == 412
+        saved = (await client.get(url, headers=auth_headers)).json()
+        for key in original:
+            assert saved[key] == first.json()[key]
+    legacy = await client.post(url, headers=auth_headers, json={"headline": "Legacy", "skills": []})
+    assert legacy.status_code == 201
+    assert legacy.json()["headline"] == "Legacy"
+    assert legacy.json()["skills"] == []

@@ -33,7 +33,7 @@ features:
   - organisation
   screens:
   - route: onboarding
-    label: Job preferences
+    label: Profile setup & job preferences
   - route: settings
     label: Account settings
   - route: notifysettings
