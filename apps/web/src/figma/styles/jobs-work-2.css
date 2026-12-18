@@ -1,0 +1,377 @@
+/* Keep the section palette local to these six screens. */
+.rap-main:is(
+  [data-screen="worklog"],
+  [data-screen="postjob"],
+  [data-screen="cojobs"],
+  [data-screen="jobdetail"],
+  [data-screen="candidates"],
+  [data-screen="engineer"]
+) {
+  --rap-text: #080809;
+  --rap-text-2: #65686c;
+  --rap-primary-soft: #ebf5ff;
+  color: var(--rap-text);
+  background: var(--rap-bg);
+}
+:root[data-theme="dark"]
+  .rap-main:is(
+    [data-screen="worklog"],
+    [data-screen="postjob"],
+    [data-screen="cojobs"],
+    [data-screen="jobdetail"],
+    [data-screen="candidates"],
+    [data-screen="engineer"]
+  ) {
+  --rap-bg: #1c1c1d;
+  --rap-surface: #252728;
+  --rap-text: inherit;
+  --rap-text-2: inherit;
+  --rap-primary-soft: inherit;
+}
+.rap-work-related {
+  display: none;
+}
+@media (min-width: 1201px) {
+  .rap-app .rap-work-related {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    align-items: start;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 0;
+  }
+}
+.diary-week {
+  container-type: inline-size;
+  margin-bottom: 16px;
+}
+.diary-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.diary-controls button {
+  min-width: 36px;
+  border-radius: 6px;
+}
+.diary-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 16px 0 8px;
+  gap: 6px;
+  font-size: 13px;
+}
+.diary-grid section {
+  background: var(--rap-surface-subtle);
+  padding: 10px 6px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.diary-grid h3 {
+  color: var(--rap-text-2);
+  font-weight: 600;
+  font-size: 13px;
+}
+.diary-grid [aria-current] h3,
+.diary-controls strong {
+  color: var(--rap-primary-text);
+}
+.diary-grid article {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.diary-grid article b {
+  display: block;
+}
+.diary-log {
+  overflow: hidden;
+}
+.diary-log p,
+.diary-week p {
+  color: var(--rap-text-2);
+  font-size: 15px;
+}
+.diary-log td:nth-child(2),
+.diary-log td:nth-child(3) {
+  overflow-wrap: anywhere;
+}
+@container (max-width:670px) {
+  .diary-grid {
+    grid-template-columns: 1fr;
+  }
+  .diary-grid section {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 8px 12px;
+  }
+  .diary-grid article {
+    grid-column: 1/-1;
+  }
+  .diary-grid article b {
+    display: inline;
+  }
+  .diary-controls button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.rap-main[data-screen="worklog"] :focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .rap-main[data-screen="worklog"] button {
+    min-height: 44px;
+  }
+  .diary-log .v2-table :is(th, td) {
+    padding: 10px 5px;
+    font-size: 13px;
+  }
+}
+/* Guided posting and hiring review */
+.hiring-guide,
+.hiring-split {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.hiring-guide > *,
+.hiring-split > *,
+.hiring-guide input,
+.hiring-guide select,
+.hiring-guide label {
+  min-width: 0;
+  max-width: 100%;
+}
+.hiring-guide button,
+.hiring-split button {
+  min-height: 36px;
+  min-width: 32px;
+}
+.hiring-guide button:focus-visible,
+.hiring-split button:focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: -2px;
+}
+.hiring-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hiring-list {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
+.hiring-row {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  margin-block: 4px;
+}
+.hiring-row:hover {
+  background: var(--rap-surface-2);
+}
+.hiring-row[data-current="true"] {
+  background: var(--rap-primary-soft);
+}
+.hiring-row > button:first-child {
+  display: flex;
+  align-items: start;
+  padding: 12px 8px;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.hiring-row > button:last-child {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+}
+.hiring-postings td {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1000px) {
+  .hiring-split {
+    grid-template-columns: minmax(255px, 36%) minmax(0, 1fr);
+  }
+  .hiring-list {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100dvh - 100px);
+  }
+  .hiring-guide {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 36%);
+  }
+  .hiring-steps {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 1220px) {
+  .hiring-guide {
+    grid-template-columns: 158px minmax(0, 1fr) minmax(280px, 32%);
+  }
+  .hiring-steps {
+    grid-column: auto;
+    display: grid;
+  }
+  .hiring-preview {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    padding-bottom: 4px;
+  }
+  .hiring-preview,
+  .hiring-steps {
+    position: sticky;
+    top: 72px;
+  }
+}
+@media (max-width: 767px) {
+  .hiring-split button[data-control] {
+    padding-inline: 6px;
+    white-space: normal;
+    height: auto;
+  }
+  .hiring-guide button,
+  .hiring-split button,
+  .hiring-postings button {
+    min-height: 44px;
+  }
+  .hiring-postings table,
+  .hiring-postings tbody,
+  .hiring-postings tr,
+  .hiring-postings td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .hiring-postings thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .hiring-postings td:not([colspan]) {
+    padding: 6px 12px;
+  }
+  .hiring-postings td:nth-child(3)::before {
+    content: "Applicants · ";
+  }
+  .hiring-postings td:nth-child(4)::before {
+    content: "Shortlisted · ";
+  }
+  .hiring-postings tr {
+    padding-block: 8px;
+  }
+}
+/* Job and freelancer details */
+.rap-post-heading,
+.rap-detail-page {
+  overflow-wrap: anywhere;
+}
+.profile-actions button,
+.rap-detail-page button[data-control],
+.hiring-postings button[data-control],
+.hiring-guide button[data-control],
+.hiring-split button[data-control] {
+  border-radius: 6px;
+}
+.rap-detail-page :focus-visible,
+.hiring-postings :focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: -2px;
+}
+.rap-detail-page {
+  container-type: inline-size;
+}
+.rap-detail-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container (min-width: 800px) {
+  .rap-detail-columns {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+.rap-detail-page .rap-li-menu {
+  left: auto;
+  right: 0;
+}
+.rap-profile-cover {
+  height: 112px;
+  background: var(--rap-primary-soft);
+  border-radius: 8px 8px 0 0;
+  position: relative;
+  overflow: hidden;
+}
+.rap-profile-cover:has(img) {
+  height: clamp(112px, 20vw, 200px);
+}
+.rap-detail-page h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.rap-job-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.rap-job-buttons:empty {
+  display: none;
+}
+.rap-related-job {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding-block: 12px;
+}
+.rap-related-job + .rap-related-job {
+  border-top: 1px solid var(--rap-border);
+}
+.rap-related-job:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .rap-job-buttons {
+    position: fixed;
+    inset: auto 0 0;
+    background: var(--rap-surface);
+    z-index: 40;
+    justify-content: center;
+    padding: 8px;
+    box-shadow: var(--rap-shadow-1);
+  }
+  .rap-app:has(.rap-mobile) .rap-job-buttons {
+    bottom: 62px;
+    padding-right: 64px;
+  }
+  .rap-detail-page:has(.rap-job-buttons) {
+    padding-bottom: 112px;
+  }
+  .rap-detail-page button {
+    min-height: 44px;
+  }
+  .rap-job-buttons button {
+    padding-inline: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 230px;
+    white-space: normal;
+    height: auto;
+  }
+  html:has(.rap-job-buttons) {
+    scroll-padding-bottom: 180px;
+  }
+}

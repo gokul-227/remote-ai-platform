@@ -10,6 +10,7 @@ import { WORKSPACE_APPS } from "./WorkspaceBar";
 import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
+import { JobHeading, JobBody } from "./JobHeading";
 import { JobSource } from "@/components/JobSource";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -31,6 +32,7 @@ import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
 import {
   useApi,
+  type ApiJob,
   toFigmaJob,
   goRoute,
   rememberReturnTo,
@@ -57,7 +59,6 @@ import {
   cx,
   Field,
   inputCls,
-  RichText,
   Notice,
   PageHeader,
 } from "./rap_kit";
@@ -88,6 +89,13 @@ export function EngineerDetail() {
   const blocks = useApi<{ user_id: string }[]>(user ? "/blocks" : null);
   const [blockOpen, setBlockOpen] = useState(false);
   const myJobs = useApi<any[]>(isMember(user) ? "/jobs/company" : null, { limit: 100 });
+  const applicants = useApi<{ application: { status: string }; candidate: { id: string } }[]>(
+    isMember(user) && p0 && p0.user_id !== user?.id ? "/applications/company" : null,
+    { limit: 100 },
+  );
+  const eligible = applicants.data?.some(
+    (a) => a.candidate.id === p0?.user_id && ["SHORTLISTED", "ACCEPTED"].includes(a.application.status),
+  );
   const [t, setT] = useState("About");
   const [invOpen, setInvOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -113,6 +121,14 @@ export function EngineerDetail() {
     };
   }, [moreOpen]);
   const [notice, setNotice] = useState("");
+  if (q.error && statusOf(q.error) !== 404)
+    return (
+      <Wrap>
+        <Card>
+          <ErrorState text="We couldn’t load this profile." retry={q.reload} />
+        </Card>
+      </Wrap>
+    );
   if (!id || q.error)
     return (
       <Wrap>
@@ -141,7 +157,7 @@ export function EngineerDetail() {
   const p = {
     n: displayName(p0),
     t: p0.headline || p0.primary_role || "Professional",
-    loc: p0.location || "Remote",
+    loc: p0.location,
     rate: p0.hourly_rate,
     skills: p0.skills || [],
     score: Math.round(p0.profile_score || 0),
@@ -168,6 +184,7 @@ export function EngineerDetail() {
     sessionStorage.setItem("rap-contact-id", p0.user_id);
     goRoute("messenger");
   };
+  const openJobs = (myJobs.data ?? []).filter((job) => job.is_active && !job.expired_at);
   const invite = async (jobId: string) => {
     try {
       await api.post(`/applications/jobs/${jobId}/invite/${p0.id}`);
@@ -191,12 +208,12 @@ export function EngineerDetail() {
     setBlockOpen(false);
   };
   return (
-    <Wrap>
-      <Card p={false} c="rap-li-profile overflow-hidden rounded-xl">
-        <div className="rap-li-cover relative bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-brand">
-          {p0.cover_url && (
+    <Wrap w="rap-detail-page max-w-[1160px]">
+      <Card p={false} c="rap-li-profile">
+        <div className="rap-profile-cover">
+          {safeHref(p0.cover_url) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p0.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={safeHref(p0.cover_url)} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
           {self && p0.is_public !== false && (
             <ProfileImageControl
@@ -216,7 +233,7 @@ export function EngineerDetail() {
         <div className="px-6 pb-4">
           <div className="-mt-20 flex items-end justify-between gap-3">
             <div className="rap-li-avatar rounded-full border-4 border-surface bg-surface">
-              <Av name={p.n} s={152} src={p0.avatar_url} />
+              <Av name={p.n} s={152} src={safeHref(p0.avatar_url)} />
             </div>
             {self && (
               <button
@@ -240,7 +257,10 @@ export function EngineerDetail() {
             />
           )}
           <h1 className="mt-3 text-2xl font-black">{p.n}</h1>
-          <p className="text-lg text-slate-700">{p.t}</p>
+          <div className="flex flex-wrap justify-between gap-2 text-lg font-semibold">
+            <p>{p.t}</p>
+            {p.rate != null && <strong>${p.rate}/hr</strong>}
+          </div>
           <p className="mt-1 text-sm text-slate-500">
             {[
               p.loc,
@@ -249,7 +269,7 @@ export function EngineerDetail() {
                   ? "500+ connections"
                   : `${p0.connection_count} connection${p0.connection_count === 1 ? "" : "s"}`
                 : null,
-              p.rate != null ? `$${p.rate}/hr` : null,
+
               trust.data?.review_count
                 ? `${trust.data.rating_avg.toFixed(1)}★ from ${trust.data.review_count} review${trust.data.review_count > 1 ? "s" : ""}`
                 : null,
@@ -258,21 +278,27 @@ export function EngineerDetail() {
               .join(" · ")}
           </p>
           {!self && user && blocked && (
-            <div className="rap-li-actions mt-3 flex gap-2">
+            <div className="profile-actions mt-3 flex gap-2">
               <Btn v="gray" onClick={() => setBlock(false)}>
                 Unblock
               </Btn>
             </div>
           )}
           {!self && !blocked && (
-            <div className="rap-li-actions mt-3 flex flex-nowrap items-center gap-2">
+            <div className="profile-actions mt-3 flex flex-wrap items-center gap-2">
               <Btn v={conn ? "gray" : "primary"} icon={conn ? "check" : "plus"} onClick={() => !conn && connect()}>
                 {conn ? (conn.status === "ACCEPTED" ? "Connected" : "Pending") : "Connect"}
               </Btn>
               <Btn v="outline" icon="chat" onClick={message}>
                 Message
               </Btn>
-              <div className="rap-li-more" ref={moreRef}>
+              {isMember(user) && (
+                <Btn v="gray" onClick={() => setInvOpen(true)}>
+                  Invite to job
+                </Btn>
+              )}
+              {eligible && <Btn onClick={() => goRoute("contracts?hire=" + encodeURIComponent(p0.user_id))}>Hire</Btn>}
+              <div className="rap-li-more ml-auto" ref={moreRef}>
                 <button
                   ref={moreBtn}
                   type="button"
@@ -327,7 +353,7 @@ export function EngineerDetail() {
             </div>
           )}
           {self && p0?.id && p0.is_public !== false && (
-            <div className="rap-li-actions mt-3 flex gap-2">
+            <div className="profile-actions mt-3 flex gap-2">
               <Btn v="outline" icon="link" onClick={() => setShareOpen(true)}>
                 Share profile
               </Btn>
@@ -345,7 +371,7 @@ export function EngineerDetail() {
         </div>
         <Tabs items={["About", "Experience", "Projects", "Reviews"]} v={t} set={setT} c="px-4" />
       </Card>
-      <div className="mt-4 grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-4 rap-detail-columns">
         <Card c="rounded-xl">
           {t === "About" && (
             <>
@@ -363,7 +389,8 @@ export function EngineerDetail() {
               {user && p0.user_id && <Endorsements userId={p0.user_id} canEndorse={user.id !== p0.user_id} />}
             </>
           )}
-          {t === "Experience" &&
+          {(t === "Experience" || t === "About") && <h3 className="mt-4">Work history</h3>}
+          {(t === "Experience" || t === "About") &&
             ((p0.experience || []).length ? (
               p0.experience.map((e: any, i: number) => (
                 <div key={i} className="flex gap-3 border-b border-slate-200 py-3 last:border-0">
@@ -371,7 +398,7 @@ export function EngineerDetail() {
                   <div>
                     <p className="font-semibold">{e.title}</p>
                     <p className="text-sm text-slate-500">
-                      {e.company} - {e.start_date} – {e.is_current ? "Present" : e.end_date || "Present"}
+                      {e.company} - {e.start_date} – {e.is_current ? "Present" : e.end_date || ""}
                     </p>
                     {e.description && <p className="mt-1 text-sm text-slate-700">{e.description}</p>}
                   </div>
@@ -407,8 +434,13 @@ export function EngineerDetail() {
             ) : (
               <p className="text-sm text-slate-500">No projects listed.</p>
             ))}
-          {t === "Reviews" &&
-            ((reviews.data ?? []).length ? (
+          {(t === "Reviews" || t === "About") && <h3 className="mt-4">Reviews</h3>}
+          {(t === "Reviews" || t === "About") &&
+            (reviews.loading ? (
+              <LoadingState text="Loading reviews…" />
+            ) : reviews.error ? (
+              <ErrorState text="We couldn’t load reviews." retry={reviews.reload} />
+            ) : (reviews.data ?? []).length ? (
               (reviews.data ?? []).map((r: any) => (
                 <div key={r.id} className="border-b border-slate-200 py-3 last:border-0">
                   <Stars v={r.rating} />
@@ -421,6 +453,10 @@ export function EngineerDetail() {
             ))}
         </Card>
         <div className="space-y-4">
+          {applicants.loading && <LoadingState text="Checking offer options…" />}
+          {!!applicants.error && statusOf(applicants.error) !== 404 && (
+            <ErrorState text="We couldn’t check offer options." retry={applicants.reload} />
+          )}
           {/* ai_summary / profile_score are private to the owner (and admins); other viewers only get the trust score. */}
           {(p0.ai_summary != null || p0.profile_score != null || trust.data) && (
             <Card c="rounded-xl">
@@ -453,20 +489,22 @@ export function EngineerDetail() {
         </div>
       </div>
       <Modal open={invOpen} onClose={() => setInvOpen(false)} title={`Invite ${p.n} to apply`}>
-        {(myJobs.data ?? []).filter((j: any) => j.is_active).length ? (
+        {myJobs.loading ? (
+          <LoadingState text="Loading open jobs…" />
+        ) : myJobs.error && statusOf(myJobs.error) !== 404 ? (
+          <ErrorState text="We couldn’t load your jobs." retry={myJobs.reload} />
+        ) : openJobs.length ? (
           <div className="space-y-2">
-            {(myJobs.data ?? [])
-              .filter((j: any) => j.is_active)
-              .map((j: any) => (
-                <button
-                  key={j.id}
-                  onClick={() => invite(j.id)}
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-200 p-3 text-left hover:bg-slate-50"
-                >
-                  <b>{j.title}</b>
-                  <Ic n="send" s={16} />
-                </button>
-              ))}
+            {openJobs.map((j: any) => (
+              <button
+                key={j.id}
+                onClick={() => invite(j.id)}
+                className="flex w-full items-center justify-between rounded-lg border border-slate-200 p-3 text-left hover:bg-slate-50"
+              >
+                <b>{j.title}</b>
+                <Ic n="send" s={16} />
+              </button>
+            ))}
           </div>
         ) : (
           <p className="text-slate-500">Post a job first, then invite professionals to apply.</p>
@@ -507,6 +545,20 @@ export function JobDetail() {
   const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
   const j = jq.data;
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const questions: NonNullable<ApiJob["screening_questions"]> = j?.screening_questions ?? [];
+  const [submitting, setSubmitting] = useState(false);
+  const requiredMissing = questions.some((q) => q.required !== false && !answers[q.id]?.trim());
+  const skills: string[] = j?.skills ?? [];
+  const related = useApi<ApiJob[]>(skills.length ? "/jobs" : null, { skills: skills.slice(0, 10), limit: 8 });
+  const similar = (related.data ?? [])
+    .filter(
+      (job) =>
+        job.id !== id &&
+        !job.expired_at &&
+        job.skills?.some((skill) => skills.some((s) => s.toLowerCase() === skill.toLowerCase())),
+    )
+    .slice(0, 3);
   const gone = !id || [404, 410].includes(statusOf(jq.error) ?? 0);
   if (gone || (jq.error && !j))
     return (
@@ -571,68 +623,58 @@ export function JobDetail() {
         );
       return;
     }
-    if (!user) {
-      nav("login");
-      return;
-    }
     setApply(true);
   };
   const submit = async () => {
     try {
-      await api.post(`/applications/jobs/${j.id}`, { cover_note: cover.trim() || undefined });
+      setSubmitting(true);
+      await api.post(`/applications/jobs/${j.id}`, {
+        cover_note: cover.trim() || undefined,
+        answers: questions
+          .filter((q) => answers[q.id]?.trim())
+          .map((q) => ({ question_id: q.id, answer: answers[q.id].trim() })),
+      });
       setNotice("Application sent to " + fj.co);
       appsQ.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn't submit your application."));
     }
+    setSubmitting(false);
     setApply(false);
   };
   return (
-    <Wrap w="max-w-none">
-      <div className="grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <Wrap w="rap-detail-page max-w-[1160px]">
+      <div className="rap-detail-columns">
         <div className="space-y-4">
-          <Card c="rounded-xl overflow-hidden" p="p-0">
-            <div className="h-20 bg-gradient-to-r from-brand to-brand-hover" />
-            <div className="px-6 pb-5">
-              <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
-                <div className="flex items-start gap-4">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-surface bg-orange-600 text-2xl font-bold text-white">
-                    {fj.co.slice(0, 2).toUpperCase()}
-                  </span>
-                  <div className="mt-10 pb-1">
-                    <h1 className="text-2xl font-bold">{fj.t}</h1>
-                    <p className="text-sm text-slate-600">
-                      {fj.co} - {fj.loc} - Posted {fj.post}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  {applied ? (
-                    <Btn v="gray" icon="check">
-                      Applied
+          <Card p={false}>
+            <div className="p-4">
+              <JobHeading job={j} />
+              {m && <Tag v="blue">{Math.round(m.overall_score)}% match</Tag>}
+              <div className="rap-job-buttons">
+                {applied ? (
+                  <Btn v="gray" icon="check">
+                    Applied
+                  </Btn>
+                ) : (
+                  (!user || eng || !fj.easy) && (
+                    <Btn v="primary" icon="send" disabled={eng && fj.easy && appsQ.loading} onClick={startApply}>
+                      {!user ? "Sign up to apply" : !fj.easy ? "Apply on original site" : "Easy Apply"}
                     </Btn>
-                  ) : (
-                    (!user || eng || !fj.easy) && (
-                      <Btn v="primary" icon="send" onClick={startApply}>
-                        {!user ? "Sign up to apply" : !fj.easy ? "Apply on original site" : "Easy Apply"}
-                      </Btn>
-                    )
-                  )}
-                  {eng && (
-                    <Btn v={saved ? "gray" : "outline"} icon="bookmark" onClick={toggleSave}>
-                      {saved ? "Saved" : "Save"}
-                    </Btn>
-                  )}
-                </div>
+                  )
+                )}
+                {eng && (
+                  <Btn
+                    v={saved ? "gray" : "outline"}
+                    icon="bookmark"
+                    disabled={savedQ.loading || !!savedQ.error}
+                    onClick={toggleSave}
+                  >
+                    {saved ? "Saved" : "Save"}
+                  </Btn>
+                )}
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[fj.type, fj.lvl, fj.pay, j.is_remote === false ? "On-site" : "Remote"].filter(Boolean).map((x) => (
-                  <Tag key={x} v="gray">
-                    {x}
-                  </Tag>
-                ))}
-                {m && <Tag v="blue">{Math.round(m.overall_score)}% match</Tag>}
-              </div>
+              {eng && !!savedQ.error && <ErrorState text="We couldn’t check your saved jobs." retry={savedQ.reload} />}
+              {eng && !!appsQ.error && <ErrorState text="We couldn’t check your applications." retry={appsQ.reload} />}
               {j.id && (
                 <div className="mt-3">
                   <ShareButtons
@@ -660,57 +702,69 @@ export function JobDetail() {
           </Card>
           {tab === "Overview" && (
             <Card c="rounded-xl" p="p-6">
-              <h2 className="mb-2 text-xl font-bold">About the role</h2>
+              <h2 className="mb-2 text-xl font-bold">About the job</h2>
               {j.expired_at && (
                 <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                   This job is no longer available (its source stopped listing it or it is over 6 months old). Check the
                   original posting before applying.
                 </p>
               )}
-              <RichText text={j.description || "No description provided."} />
-              {fj.tags.length > 0 && (
-                <>
-                  <h3 className="mb-2 mt-5 text-[17px] font-bold">Skills</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {fj.tags.map((k) => (
-                      <Tag key={k} v="gray">
-                        {k}
-                      </Tag>
-                    ))}
-                  </div>
-                </>
-              )}
+              <JobBody job={j} />
             </Card>
           )}
-          {tab === "Company" && (
-            <Card c="rounded-xl" p="p-6">
-              <h2 className="mb-2 text-xl font-bold">{fj.co}</h2>
-              <p className="whitespace-pre-line text-slate-700">
-                {co.data?.description ||
-                  (fj.easy
-                    ? "This company hasn’t added a description yet."
-                    : `Listed on ${j.source}. See the original posting for company details.`)}
-              </p>
-              {co.data && (
-                <Btn
-                  v="outline"
-                  c="mt-4"
-                  onClick={() => {
-                    nav(`company/${encodeURIComponent(String(co.data.id))}`);
-                  }}
-                >
-                  View company page
-                </Btn>
-              )}
-            </Card>
-          )}
+          <Card>
+            <h2 className="mb-2 text-xl font-bold">About the company</h2>
+            <h3>{co.data?.name || fj.co}</h3>
+            {co.loading ? (
+              <LoadingState text="Loading company…" />
+            ) : co.error ? (
+              <ErrorState text="We couldn’t load the company." retry={co.reload} />
+            ) : (
+              <>
+                <p className="mb-2 text-sm text-slate-500">
+                  {[co.data?.industry, co.data?.company_size, co.data?.location, co.data?.country]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="whitespace-pre-line text-slate-700">
+                  {co.data?.description ||
+                    (fj.easy
+                      ? "This company hasn’t added a description yet."
+                      : `Listed on ${j.source}. See the original posting for company details.`)}
+                </p>
+                {co.data && (
+                  <Btn
+                    v="outline"
+                    c="mt-4"
+                    onClick={() => {
+                      nav(`company/${encodeURIComponent(String(co.data.id))}`);
+                    }}
+                  >
+                    View company page
+                  </Btn>
+                )}
+              </>
+            )}
+          </Card>
         </div>
         <div className="space-y-4">
           {eng && (
             <Card c="rounded-xl" p="p-5">
               <h3 className="mb-3 font-bold">How you match</h3>
-              {m ? (
+              {mq.error && statusOf(mq.error) !== 404 ? (
+                <ErrorState text="We couldn’t load your match." retry={mq.reload} />
+              ) : m ? (
                 <>
+                  {!!m.matching_skills?.length && (
+                    <p className="mb-2 text-sm">
+                      <b>Matching skills</b> · {m.matching_skills.join(", ")}
+                    </p>
+                  )}
+                  {!!m.missing_skills?.length && (
+                    <p className="mb-2 text-sm">
+                      <b>Missing from your profile</b> · {m.missing_skills.join(", ")}
+                    </p>
+                  )}
                   {fit.map(([l, v]: any) => (
                     <div key={l} className="mt-2">
                       <div className="flex justify-between text-xs text-slate-600">
@@ -732,14 +786,54 @@ export function JobDetail() {
             </Card>
           )}
           <Card c="rounded-xl" p="p-5">
+            <h3>Similar jobs</h3>
+            {related.loading ? (
+              <LoadingState text="Loading similar jobs…" />
+            ) : related.error ? (
+              <ErrorState text="We couldn’t load similar jobs." retry={related.reload} />
+            ) : similar.length ? (
+              similar.map((job) => (
+                <button
+                  type="button"
+                  className="rap-related-job"
+                  key={job.id}
+                  onClick={() => nav("jobdetail/" + encodeURIComponent(job.id))}
+                >
+                  <strong className="text-link">{job.title}</strong>
+                  <span className="block text-sm text-slate-500">
+                    {[job.company_name, job.location, toFigmaJob(job).pay].filter(Boolean).join(" · ")}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="text-sm text-slate-500">No jobs with shared skills to show.</p>
+            )}
+            <Btn v="gray" c="mt-2" onClick={() => nav("jobs")}>
+              Browse jobs
+            </Btn>
+          </Card>
+          <Card>
             <h3 className="font-bold">Source</h3>
             <p className="mt-1 text-sm text-slate-600">
-              <JobSource source={j.source} url={user ? j.external_url : undefined} />
+              <JobSource source={j.source} url={user ? safeHref(j.external_url) : undefined} />
             </p>
           </Card>
         </div>
       </div>
       <Modal open={apply} onClose={() => setApply(false)} title={"Apply to " + fj.co}>
+        {questions.map((q) => (
+          <Field key={q.id} label={q.question + (q.required === false ? " (optional)" : "")}>
+            <textarea
+              rows={2}
+              maxLength={2000}
+              aria-label={q.question}
+              aria-required={q.required !== false}
+              className={cx(inputCls, "h-auto py-2")}
+              value={answers[q.id] ?? ""}
+              onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+            />
+          </Field>
+        ))}
         <Field label="Cover note (optional)">
           <textarea
             rows={5}
@@ -750,12 +844,14 @@ export function JobDetail() {
             placeholder="Why you are a strong fit"
           />
         </Field>
-        <p className="mt-2 text-xs text-slate-500">The company sees your profile, resume and contact email.</p>
+        <p className="mt-2 text-xs text-slate-500">The company can see your profile details and application.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Btn v="gray" onClick={() => setApply(false)}>
             Cancel
           </Btn>
-          <Btn onClick={submit}>Submit application</Btn>
+          <Btn disabled={submitting || requiredMissing} onClick={submit}>
+            Submit application
+          </Btn>
         </div>
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />

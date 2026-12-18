@@ -105,3 +105,48 @@ describe("Jobs section states", () => {
     expect(screen.queryByText("Post a job to see matched talent")).not.toBeInTheDocument();
   });
 });
+it("separates paused and expired jobs and uses the posting's applicant count", async () => {
+  get.mockImplementation((p: string) =>
+    ok(
+      p === "/jobs/company"
+        ? [
+            { id: "open", title: "Active role", is_active: true, applicant_count: 132 },
+            { id: "paused", title: "Paused role", applicant_count: 0, is_active: false },
+            { id: "expired", title: "Closed role", applicant_count: 0, expired_at: "2025-01-02", is_active: true },
+          ]
+        : [],
+    ),
+  );
+  render(<CoJobs />);
+  expect(await screen.findByText("Active role")).toBeInTheDocument();
+  expect(screen.getAllByText("132")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("tab", { name: "Paused" }));
+  expect(screen.getByText("Paused role")).toBeInTheDocument();
+  expect(screen.getByText("Reactivate")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Closed" }));
+  expect(screen.getByText("Closed role")).toBeInTheDocument();
+  expect(screen.queryByText("Paused role")).not.toBeInTheDocument();
+});
+it("navigates applicants with arrow keys and displays submitted answers separately", async () => {
+  get.mockImplementation(() =>
+    ok(
+      ["First", "Second"].map((name, i) => ({
+        application: {
+          id: String(i),
+          status: "SUBMITTED",
+          cover_note: name + " note",
+          answers: [{ question_id: "a", answer: name + " answer" }],
+        },
+        job: { title: "Role", screening_questions: [{ id: "a", question: "When?" }] },
+        candidate: { full_name: name },
+      })),
+    ),
+  );
+  render(<Candidates />);
+  expect(await screen.findByText("First note")).toBeInTheDocument();
+  fireEvent.keyDown(screen.getByRole("button", { name: /^First/ }), { key: "ArrowDown" });
+  expect(screen.getByText("Second answer")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Second/ })).toHaveFocus();
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+  expect(screen.getByText("First answer")).toBeInTheDocument();
+});
