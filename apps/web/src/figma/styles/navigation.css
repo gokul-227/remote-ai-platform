@@ -1,0 +1,223 @@
+/* Navigation: Home profile column, Workspace app bar, compact section rails. */
+
+/* ---- Home: profile card ---- */
+.rap-prail {
+  display: grid;
+  gap: 8px;
+  padding: 4px 8px 0;
+}
+.rap-prail-card {
+  overflow: hidden;
+  border-radius: var(--rap-radius-card, 8px);
+  background: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.rap-prail-cover {
+  height: 64px;
+  background: var(--rap-primary-soft) center / cover;
+}
+.rap-prail-who {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  margin-top: -36px;
+  padding: 0 16px 12px;
+  text-align: left;
+}
+.rap-prail-who > :first-child {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--rap-surface);
+}
+.rap-prail-who b {
+  margin-top: 8px;
+  color: var(--rap-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.rap-prail-who:hover b {
+  text-decoration: underline;
+}
+.rap-prail-who span {
+  color: var(--rap-text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rap-prail-who small {
+  margin-top: 2px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+}
+.rap-prail-cta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px 12px;
+  min-height: 32px;
+  color: var(--rap-primary-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rap-prail-stats {
+  padding: 6px 0;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-prail-stats button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 16px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rap-prail-stats b {
+  color: var(--rap-primary-text);
+}
+.rap-prail-links {
+  padding: 6px 0;
+}
+.rap-prail-links button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  color: var(--rap-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rap-prail-links svg {
+  color: var(--rap-text-2);
+}
+.rap-prail-links button[aria-current] {
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+}
+.rap-prail-links button[aria-current] svg {
+  color: inherit;
+}
+.rap-prail :is(.rap-prail-stats, .rap-prail-links) button:hover {
+  background: var(--rap-surface-2);
+}
+
+/* ---- Section rails: one compact list ---- */
+.rap-app .rap-sidebar:not(.rap-sidebar-home) .rap-nav {
+  min-height: 44px;
+}
+.rap-app .rap-sidebar:not(.rap-sidebar-home) .rap-nav-icon {
+  width: 32px;
+  height: 32px;
+}
+
+/* ---- Workspace: full width, app bar on top, no section rail ---- */
+.rap-app-suite {
+  --rail: 0px;
+}
+@media (min-width: 901px) {
+  .rap-app-suite .rap-sidebar:not(.open) {
+    display: none;
+  }
+}
+.rap-wsbar {
+  position: sticky;
+  top: 56px;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--rap-border);
+  background: var(--rap-surface);
+  scrollbar-width: none;
+}
+.rap-wsbar-app {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border-radius: 8px;
+  color: var(--rap-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rap-wsbar-app:hover {
+  background: var(--rap-surface-2);
+}
+.rap-wsbar-app.active {
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+}
+/* App icon: a coloured tile shared by the bar and the Apps screen. */
+.rap-app-icon {
+  --app: var(--rap-primary);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--app);
+}
+.rap-app-icon[data-app="home"] {
+  --app: #606770;
+}
+.rap-app-icon[data-app="boards"] {
+  --app: #0c66e4;
+}
+.rap-app-icon[data-app="files"] {
+  --app: #0a7ea4;
+}
+.rap-app-icon[data-app="docs"] {
+  --app: #185abd;
+}
+.rap-app-icon[data-app="sheets"] {
+  --app: #107c41;
+}
+.rap-app-icon[data-app="slides"] {
+  --app: #c43e1c;
+}
+.rap-app-icon[data-app="browser"] {
+  --app: #c2410c;
+}
+.rap-app-icon[data-app="github"] {
+  --app: #24292f;
+}
+.rap-app-icon[data-app="review"] {
+  --app: #7c3aed;
+}
+[data-theme="dark"] .rap-app-icon[data-app="github"] {
+  --app: #57606a;
+}
+
+/* ---- Home: news in the right rail ---- */
+.rap-news-rail > a {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.rap-news-rail > a:hover {
+  background: var(--rap-surface-2);
+}
+.rap-news-rail b {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rap-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.rap-news-rail span {
+  color: var(--rap-text-2);
+  font-size: 12px;
+}

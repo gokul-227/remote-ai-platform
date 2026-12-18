@@ -10,6 +10,7 @@ import "@/figma/styles/v6-fixes.css";
 import "@/figma/styles/social-shell.css";
 import "@/figma/styles/public-refresh.css";
 import "@/figma/styles/member-refresh.css";
+import "@/figma/styles/navigation.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

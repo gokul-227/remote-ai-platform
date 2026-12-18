@@ -44,7 +44,7 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   await expect(page).toHaveURL(/#feed/);
   await mobile.getByRole("button", { name: "Menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Menu" });
-  for (const item of ["Overview", "Feed", "Notifications", "AI assistant"])
+  for (const item of ["Dashboard", "Notifications", "AI assistant"])
     await expect(drawer.getByRole("button", { name: item, exact: true })).toBeVisible();
   await drawer.getByRole("button", { name: "Workspace", exact: true }).click();
   await mobile.getByRole("button", { name: "Menu" }).click();
