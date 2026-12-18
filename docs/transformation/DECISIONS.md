@@ -48,6 +48,7 @@ integration branch) are carried forward here so they are not asked again.
 | D-38 | 2026-12-18 | Third redesign of every screen, public site, member app and staff console, visually as close to Facebook as possible. No Meta logos, assets or trademarks. Every feature and route stays. Refined the same day: nearly identical in colour, spacing and icon style across all three products; own names and logos, and a sign-in page that is clearly our own. |
 | D-39 | 2026-12-18 | Non-billing work deploys directly after the release gate, without pull requests. Branch protection and security settings are tightened at the end. |
 | D-40 | 2026-12-18 | Public repositories stay public as a portfolio but hold no server addresses, account ids, credentials or personal paths. Git history was rewritten once for this. Commit ids in older documents no longer resolve. |
+| D-41 | 2026-12-18 | npm audit: 5 moderate findings are one `glob` advisory (GHSA-c6wh-w8c3-cv3g, absolute `ignore` patterns bypassed when the path contains braces), reached only via `exceljs` → `archiver`. Accepted: Sheets export writes in memory in the browser and never globs a folder; npm's proposed fix downgrades `exceljs` to 0.3.0, which breaks Sheets. Recheck when `exceljs` ships a newer `archiver`. | Claude (risk accepted, reported to owner) |
 
 ## Transformation decisions (this programme)
 
