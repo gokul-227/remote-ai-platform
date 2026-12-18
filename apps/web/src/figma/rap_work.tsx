@@ -1464,8 +1464,8 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
     ["offers", `Offers received${pending.length ? ` (${pending.length})` : ""}`],
     ["sent", "Offers sent"],
     ["tasks", "My tasks"],
-    ["submissions", "Deliverables"],
-    ["reviews", "Reviews & ratings"],
+    ["submissions", "Submitted work"],
+    ["reviews", "Reviews"],
   ];
   // Each nav entry (#taskmarket, #submissions, #reviews) gets its own heading (ISS-05).
   const head = TASK_HEADS[tab] ?? TASK_HEADS.offers;
@@ -2134,7 +2134,7 @@ export function FeedbackModal({
               />
             </Field>
           </div>
-          <p className="mt-2 text-xs text-slate-500">Your feedback appears on their profile under Reviews & ratings.</p>
+          <p className="mt-2 text-xs text-slate-500">Your feedback appears on their profile under Reviews.</p>
           {err && (
             <p role="alert" className="mt-3 text-sm text-red-600">
               {err}

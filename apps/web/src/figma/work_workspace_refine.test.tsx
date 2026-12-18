@@ -44,7 +44,7 @@ describe("Work: own headings per nav entry (ISS-05)", () => {
   it("switching tab updates the heading", async () => {
     state.fail = "";
     render(<TaskMarketplace />);
-    await userEvent.click(screen.getByRole("tab", { name: "Deliverables" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Submitted work" }));
     expect(screen.getByRole("heading", { level: 1, name: "Submitted work" })).toBeInTheDocument();
   });
   it("shows an error with retry instead of an empty state", async () => {
