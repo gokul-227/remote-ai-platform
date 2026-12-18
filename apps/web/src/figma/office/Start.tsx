@@ -50,14 +50,23 @@ export function Office({ initial }: { initial?: Kind }) {
     const pendingToken = takePendingDocLink();
     const token = hashToken || pendingToken;
     if (!token) return;
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#docs`);
+    // Replace the address once, with its final value: Next.js keeps the last replaced URL and writes it back
+    // later, so an early "#docs" here could overwrite the document's own address after it opens.
+    const settle = (route: string) => {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${route}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    };
     api
       .post<{ document_id: string; kind: Kind }>("/documents/links/resolve", { token })
       .then((r) => {
         rememberDocLink(r.data.document_id, token);
-        openDoc(r.data.document_id, r.data.kind);
+        setOpen(r.data.document_id);
+        settle(`${KIND_ROUTE[r.data.kind]}/${encodeURIComponent(r.data.document_id)}`);
       })
-      .catch((e) => setMsg(extractErrorMessage(e, "This link isn’t valid or has expired.")));
+      .catch((e) => {
+        settle(KIND_ROUTE[initial ?? "DOC"]);
+        setMsg(extractErrorMessage(e, "This link isn’t valid or has expired."));
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
   if (!user) return <SignIn />;
