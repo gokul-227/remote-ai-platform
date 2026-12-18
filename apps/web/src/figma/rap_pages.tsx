@@ -1613,6 +1613,59 @@ const SEARCH_KIND_ICON: Record<string, string> = {
   Channels: "chat",
 };
 
+/** Before anything is typed: the newest jobs and some companies, so the page has somewhere to go. Hidden while empty. */
+function SearchStart({ tab }: { tab: string }) {
+  const jobs = useApi<any[]>(tab === "All" || tab === "Jobs" ? "/jobs" : null, { limit: 4 });
+  const companies = useApi<any[]>(tab === "All" || tab === "Companies" ? "/companies/public" : null, { limit: 4 });
+  const groups = [
+    {
+      name: "Newest jobs",
+      all: "jobs",
+      rows: (Array.isArray(jobs.data) ? jobs.data : []).slice(0, 4).map((j) => ({
+        key: String(j.id),
+        name: j.title as string,
+        sub: [j.company_name, j.location || "Remote"].filter(Boolean).join(" · "),
+        route: `jobdetail/${encodeURIComponent(String(j.id))}`,
+      })),
+    },
+    {
+      name: "Companies",
+      all: "companies",
+      rows: (Array.isArray(companies.data) ? companies.data : []).slice(0, 4).map((c) => ({
+        key: String(c.id),
+        name: c.name as string,
+        sub: [c.industry, c.location].filter(Boolean).join(" · "),
+        route: `company/${encodeURIComponent(String(c.id))}`,
+      })),
+    },
+  ].filter((g) => g.rows.length);
+  return (
+    <>
+      {groups.map((g) => (
+        <section key={g.all} className="rap-search-group" aria-labelledby={`search-start-${g.all}`}>
+          <h2 id={`search-start-${g.all}`}>{g.name}</h2>
+          <ul>
+            {g.rows.map((h) => (
+              <li key={h.key}>
+                <button type="button" className="rap-search-hit" onClick={() => nav(h.route)}>
+                  <Lg name={h.name} s={48} r={8} />
+                  <span className="min-w-0 flex-1">
+                    <span className="rap-search-name">{h.name}</span>
+                    {h.sub && <span className="rap-search-sub">{h.sub}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="rap-search-more" onClick={() => nav(g.all)}>
+            See all {g.all}
+          </button>
+        </section>
+      ))}
+    </>
+  );
+}
+
 export function Search() {
   // Live: /search (jobs, people, companies) for the query typed in the top bar.
   const [q0, setQ0] = useState(
@@ -1781,6 +1834,7 @@ export function Search() {
             </ul>
           </Card>
         )}
+        {q0.trim().length < 2 && <SearchStart tab={t} />}
         {visibleGroups.map(([name, hits]) => {
           const list = t === "All" ? hits.slice(0, 3) : hits;
           return (

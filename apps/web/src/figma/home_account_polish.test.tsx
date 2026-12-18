@@ -37,6 +37,24 @@ describe("Home and Account polish", () => {
       expect.objectContaining({ params: expect.objectContaining({ q: "data" }) }),
     );
   });
+  it("search offers new jobs and companies before a query, then only results", async () => {
+    get.mockImplementation(async (path: string) => ({
+      data:
+        path === "/jobs"
+          ? [{ id: "j9", title: "Support Lead", company_name: "Acme" }]
+          : path === "/companies/public"
+            ? [{ id: "c9", name: "Acme Studio" }]
+            : { jobs: [], engineers: [], companies: [] },
+      headers: {},
+    }));
+    render(<Search />);
+    expect(await screen.findByText("Support Lead")).toBeInTheDocument();
+    expect(await screen.findByText("Acme Studio")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Search people, jobs, companies/), { target: { value: "zzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText(/No results for/)).toBeInTheDocument();
+    expect(screen.queryByText("Support Lead")).toBeNull();
+  });
   it("search shows a retry when the request fails", async () => {
     sessionStorage.setItem("rap-search", "react");
     get.mockRejectedValue(new Error("down"));
