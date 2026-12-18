@@ -9,7 +9,7 @@ test("public navigation renders on the home route", async ({ page }) => {
 
 test("hiring dashboard route renders", async ({ page }) => {
   await page.goto("/#codash");
-  await expect(page.getByRole("heading", { name: /your hiring workspace/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /hiring overview/i })).toBeVisible({ timeout: 15_000 });
 });
 
 test("sign-in screen renders", async ({ page }) => {
