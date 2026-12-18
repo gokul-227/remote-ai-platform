@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { timeAgo, useApi } from "../live";
 import { Btn, Ic, Modal, cx, inputCls } from "../rap_kit";
-import { Art, Glyph, TagDots } from "./art";
+import { Art, FolderArt, Glyph, TagDots } from "./art";
 import { type Crumb, type Entry, type Sort, fmtSize, useEntries } from "./model";
 
 export type Action = {
@@ -30,10 +30,12 @@ export function Menu({
   const [pos, setPos] = useState(at);
   useLayoutEffect(() => {
     const r = box.current!.getBoundingClientRect();
-    setPos({
-      x: Math.max(8, Math.min(at.x, window.innerWidth - r.width - 8)),
-      y: Math.max(8, Math.min(at.y, window.innerHeight - r.height - 8)),
-    });
+    queueMicrotask(() =>
+      setPos({
+        x: Math.max(8, Math.min(at.x, window.innerWidth - r.width - 8)),
+        y: Math.max(8, Math.min(at.y, window.innerHeight - r.height - 8)),
+      }),
+    );
   }, [at]);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -187,7 +189,11 @@ export function MoveDialog({
             </button>
           </li>
         ))}
-        {!folders.length && <li className="rap-fl-quiet">{list.loading ? "Loading…" : "No folders inside."}</li>}
+        {!folders.length && (
+          <li className="rap-fl-quiet">
+            {list.loading ? "Loading…" : list.error ? "Couldn’t load folders." : "No folders inside."}
+          </li>
+        )}
       </ul>
       <div className="mt-4 flex justify-end gap-2">
         <Btn v="gray" onClick={onClose}>
@@ -207,6 +213,8 @@ export function Column({
   name,
   sort,
   tag,
+  reversed,
+  inline,
   active,
   match,
   onPick,
@@ -219,31 +227,35 @@ export function Column({
   name: string;
   sort: Sort;
   tag: string;
+  reversed: boolean;
+  inline: (e: Entry) => React.ReactNode;
   active: string[];
   match: (e: Entry) => boolean;
   onPick: (e: Entry) => void;
   onOpen: (e: Entry) => void;
   onMenu: (ev: React.MouseEvent, e: Entry) => void;
 }) {
-  const list = useEntries(user, { view, folder, sort, tag });
+  const list = useEntries(user, { view, folder, sort, tag, reversed });
   const rows = list.rows.filter(match);
   return (
     <ul aria-label={name} className="rap-fl-column">
       {rows.map((e) => (
         <li key={e.id}>
-          <button
-            type="button"
-            aria-label={e.name}
-            className={cx(active.includes(e.id) && "is-on")}
-            onClick={() => onPick(e)}
-            onDoubleClick={() => onOpen(e)}
-            onContextMenu={(ev) => onMenu(ev, e)}
-          >
-            <Glyph e={e} />
-            <span className="truncate">{e.name}</span>
-            <TagDots tags={e.tags} />
-            {e.kind === "folder" && <Ic n="right" s={14} c="ml-auto" />}
-          </button>
+          {inline(e) ?? (
+            <button
+              type="button"
+              aria-label={e.name}
+              className={cx(active.includes(e.id) && "is-on")}
+              onClick={() => onPick(e)}
+              onDoubleClick={() => onOpen(e)}
+              onContextMenu={(ev) => onMenu(ev, e)}
+            >
+              <Glyph e={e} />
+              <span className="truncate">{e.name}</span>
+              <TagDots tags={e.tags} />
+              {e.kind === "folder" && <Ic n="right" s={14} c="ml-auto" />}
+            </button>
+          )}
         </li>
       ))}
       {!rows.length && (
@@ -257,11 +269,27 @@ const when = (v?: string) =>
   v ? new Date(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Not recorded";
 
 /** "Get info": everything known about the selection. */
-export function Info({ e, where, actions }: { e: Entry | null; where: string; actions: Action[] }) {
+export function Info({
+  e,
+  where,
+  actions,
+  count,
+}: {
+  e: Entry | null;
+  where: string;
+  actions: Action[];
+  /** Items in the open location, shown when nothing is selected. */
+  count?: number;
+}) {
   const folder = useApi<unknown[]>(e?.kind === "folder" ? "/files" : null, { parent_id: e?.id, sort: "name" });
   if (!e)
     return (
-      <aside aria-label="Info" className="rap-fl-info">
+      <aside aria-label="Info" className="rap-fl-info is-place">
+        <span className="rap-fl-art is-big">
+          <FolderArt />
+        </span>
+        <h3>{where}</h3>
+        {count !== undefined && <p className="rap-fl-quiet">{count === 1 ? "1 item" : `${count} items`}</p>}
         <p className="rap-fl-quiet">Select an item to see its details.</p>
       </aside>
     );
@@ -312,5 +340,39 @@ export function Info({ e, where, actions }: { e: Entry | null; where: string; ac
         </div>
       </dl>
     </aside>
+  );
+}
+
+export function RenameInput({ entry, finish }: { entry: Entry; finish: (name?: string) => void }) {
+  const done = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = field.current;
+    if (!input) return;
+    input.focus();
+    const dot = entry.name.lastIndexOf(".");
+    input.setSelectionRange(0, entry.kind === "file" && dot > 0 ? dot : entry.name.length);
+  }, [entry.name, entry.kind]);
+  function submit(value?: string) {
+    if (done.current) return;
+    done.current = true;
+    finish(value?.trim());
+  }
+  return (
+    <input
+      className="rap-fl-rename"
+      aria-label="Name"
+      defaultValue={entry.name}
+      maxLength={255}
+      ref={field}
+      onBlur={(ev) => submit(ev.target.value)}
+      onKeyDown={(ev) => {
+        if (ev.nativeEvent.isComposing) return;
+        if (ev.key === "Escape" || ev.key === "Enter") {
+          ev.preventDefault();
+          submit(ev.key === "Enter" ? ev.currentTarget.value : undefined);
+        }
+      }}
+    />
   );
 }
