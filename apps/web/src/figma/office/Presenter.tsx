@@ -61,7 +61,6 @@ export function Presenter({
     return () => run?.cancel();
   }, [i, slides]);
   useEffect(() => {
-    box.current?.focus();
     const element = box.current;
     element?.requestFullscreen?.().catch(() => undefined);
     return () => {
@@ -131,7 +130,9 @@ export function Presenter({
         <span>
           {i + 1} / {slides.length}
         </span>
-        <button onClick={advance}>Next</button>
+        <button data-autofocus onClick={advance}>
+          Next
+        </button>
         <i />
         <button onClick={() => setNotes(!notes)}>{notes ? "Hide presenter view" : "Presenter view"}</button>
         <button onClick={onExit}>Exit (Esc)</button>

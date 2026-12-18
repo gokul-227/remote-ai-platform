@@ -55,6 +55,7 @@ const PANEL_NAME: Record<Exclude<Panel, "">, string> = {
 function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void }) {
   const canEdit = ["OWNER", "EDIT"].includes(initial.my_role);
   const { doc, dirty, status, saving, conflict, change, save, replace, draft } = useDocumentDraft(initial, canEdit);
+  const [apps, setApps] = useState(false);
   const [panel, setPanel] = useState<Panel>("");
   const [proposalDirty, setProposalDirty] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -63,7 +64,7 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
   useEffect(() => {
     if (panel) panelBox.current?.focus();
   }, [panel]);
-  // Writing and calculating need the whole phone screen, so the app bars step aside while a file is open.
+  // Leave the full area below the top bar available for editing.
   useEffect(() => {
     document.documentElement.classList.add("rap-of-open");
     return () => document.documentElement.classList.remove("rap-of-open");
@@ -108,6 +109,7 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
     <div
       className="rap-of"
       data-kind={doc.kind}
+      data-apps={apps}
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
@@ -116,7 +118,23 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
       }}
     >
       <header className="rap-of-head">
-        <button type="button" className="rap-of-back" aria-label={`Back to ${APP_NAME[doc.kind]}`} onClick={leave}>
+        <button
+          type="button"
+          className="rap-of-act"
+          title="Workspace apps"
+          aria-label="Workspace apps"
+          aria-expanded={apps}
+          onClick={() => setApps(!apps)}
+        >
+          <Ic n="waffle" s={20} />
+        </button>
+        <button
+          type="button"
+          className="rap-of-back"
+          title={`Back to ${APP_NAME[doc.kind]}`}
+          aria-label={`Back to ${APP_NAME[doc.kind]}`}
+          onClick={leave}
+        >
           <KindIcon kind={doc.kind} s={20} />
         </button>
         <div className="rap-of-name">

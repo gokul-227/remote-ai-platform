@@ -54,6 +54,7 @@ import { ChartForm, PivotForm, SheetChart } from "../sheet_objects_view";
 import { officeRange, sheetOperation, validateSheet } from "../sheet_ops";
 import { exportWorkbook, importWorkbook } from "../sheet_xlsx";
 import { useHistory } from "./history";
+import { reviewTab } from "./ReviewTab";
 import { Gi } from "./icons";
 import { takeImport } from "./io";
 import { download, printNode, uid, type EditorProps } from "./model";
@@ -745,6 +746,18 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
       on={() => setPane(pane === key ? "" : key)}
     />
   );
+  function sizeColumns(reset: boolean, start = rect.c0, end = rect.c1) {
+    if (!editable) return;
+    const widths = { ...tab.widths };
+    for (let c = start; c <= end; c++) {
+      if (reset) delete widths[c];
+      else {
+        const longest = layout.visible.reduce((max, r) => Math.max(max, (values[at(c, r)] ?? "").length), 0);
+        widths[c] = Math.max(40, Math.min(480, longest * 8 + 18));
+      }
+    }
+    change({ widths });
+  }
   const tabs: RibbonTab[] = [
     {
       key: "home",
@@ -1027,6 +1040,50 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
       ),
     },
     {
+      key: "layout",
+      label: "Layout",
+      body: (
+        <>
+          <Group label="Columns">
+            <Tool
+              label="Fit selected columns"
+              text="AutoFit"
+              icon="fit"
+              big
+              disabled={off}
+              on={() => sizeColumns(false)}
+            />
+            <Tool
+              label="Reset column width"
+              text="Reset width"
+              icon="textcols"
+              big
+              disabled={off}
+              on={() => sizeColumns(true)}
+            />
+          </Group>
+          <Group label="Rows">
+            <Tool
+              label="Insert row above"
+              text="Above"
+              icon="rowabove"
+              big
+              disabled={off}
+              on={() => lines("row", false, true)}
+            />
+            <Tool
+              label="Insert row below"
+              text="Below"
+              icon="rowbelow"
+              big
+              disabled={off}
+              on={() => lines("row", true, true)}
+            />
+          </Group>
+        </>
+      ),
+    },
+    {
       key: "formulas",
       label: "Formulas",
       body: (
@@ -1133,6 +1190,7 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
         </>
       ),
     },
+    reviewTab(openPanel),
     {
       key: "view",
       label: "View",
@@ -1215,6 +1273,8 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
       r={r}
       {...rowProps}
       height={layout.tall.get(r) ?? ROW}
+      firstSelected={r >= rect.r0 && r <= rect.r1 ? rect.c0 : -1}
+      lastSelected={r >= rect.r0 && r <= rect.r1 ? rect.c1 : -1}
       active={parseRef(sel)!.r === r ? parseRef(sel)!.c : -1}
       top={top}
       filter={filterRect && filterRect.r0 === r && editable ? pairOf(filterRect.c0, filterRect.c1) : null}
@@ -1324,10 +1384,8 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
           onDoubleClick={(e) => {
             const h = (e.target as HTMLElement).closest<HTMLElement>("[data-resize]");
             if (h && editable) {
-              // Fit the column to its longest text.
               const c = Number(h.dataset.resize);
-              const longest = Math.max(0, ...layout.visible.map((r) => (values[at(c, r)] ?? "").length));
-              change({ widths: { ...tab.widths, [c]: Math.max(40, Math.min(480, longest * 8 + 18)) } });
+              sizeColumns(false, c, c);
             } else if (cellAt(e.target)) startEdit();
           }}
           onKeyDown={onKey}
@@ -1374,7 +1432,13 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
                     />
                   </th>
                   {Array.from({ length: cols }, (_, c) => (
-                    <th key={c} scope="col" data-col={c} data-on={c >= rect.c0 && c <= rect.c1 ? "" : undefined}>
+                    <th
+                      key={c}
+                      scope="col"
+                      className={tab.freezeColumn && c === 0 ? "is-pinned" : undefined}
+                      data-col={c}
+                      data-on={c >= rect.c0 && c <= rect.c1 ? "" : undefined}
+                    >
                       {colName(c)}
                       {editable && <span data-resize={c} aria-hidden />}
                     </th>
@@ -1670,20 +1734,22 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
           onMove={(id, delta) => tabAction(() => ({ book: moveSheet(wb, id, delta) }))}
         />
         <i />
-        {hidden.size > 0 && (
-          <span>
-            {filterRect!.r1 - filterRect!.r0 - hidden.size} of {filterRect!.r1 - filterRect!.r0} rows shown
-          </span>
-        )}
-        {stats && stats.numbers > 1 && (
-          <>
-            <span>Average: {short(stats.average)}</span>
-            <span className="is-wide">Min: {short(stats.min)}</span>
-            <span className="is-wide">Max: {short(stats.max)}</span>
-          </>
-        )}
-        {stats && stats.count > 1 && <span>Count: {stats.count}</span>}
-        {stats && stats.numbers > 1 && <span>Sum: {short(stats.sum)}</span>}
+        <div className="rap-sh-summary">
+          {hidden.size > 0 && (
+            <span>
+              {filterRect!.r1 - filterRect!.r0 - hidden.size} of {filterRect!.r1 - filterRect!.r0} rows shown
+            </span>
+          )}
+          {stats && stats.numbers > 0 && (
+            <>
+              <span>Average: {short(stats.average)}</span>
+              <span className="is-wide">Min: {short(stats.min)}</span>
+              <span className="is-wide">Max: {short(stats.max)}</span>
+            </>
+          )}
+          {stats && <span>Count: {stats.count}</span>}
+          {stats && stats.numbers > 0 && <span>Sum: {short(stats.sum)}</span>}
+        </div>
         <Zoom value={zoom} onChange={setZoom} />
       </footer>
       {menu && <Menu at={menu} label={`Cell ${range}`} items={cellMenu} onClose={() => setMenu(null)} />}
