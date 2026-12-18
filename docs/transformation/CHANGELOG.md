@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-18
 
+- **Production release** of `e542129`: Jobs with LinkedIn contents (collections, recent searches, recommended and best-skill-match jobs, job alert switch) and Work with Upwork contents (project feed with proposals, credits and profile column, job drawer, grouped proposals, contract tabs, freelancer cards); remaining Jobs titles match the menu. No migrations. Gate with E2E passed; backup before deploy; live SHA and health verified.
 - **Production release** of `37d6403`: navigation rebuild, member listing, Network, Boards, Files, Office apps, GitHub and code review, Browser, Apps (migrations 101 and 102 applied, both additive). Gate with E2E passed; on-demand encrypted backup before deploy; live SHA, health, migration head and row level security verified.
 - `feat(nav)`: member navigation rebuilt: LinkedIn-style profile card on Home, short section lists, and a Workspace app bar (Apps, Boards, Files, Docs, Sheets, Slides, Browser, GitHub, Code review). Page titles match their menu names; payments keep "Payment records" (D-22).
 - `feat(network)`: every member is listed to signed-in members, like suggested profiles (migration `101_member_listing`, additive); existing members are shown with a notice (owner decision). Network screens rebuilt.
