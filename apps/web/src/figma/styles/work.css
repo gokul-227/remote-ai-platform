@@ -1,0 +1,117 @@
+.work-post {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--rap-border-subtle);
+  font-size: 15px;
+  color: var(--rap-text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.work-post > div {
+  min-width: 0;
+}
+.work-post:hover {
+  background: var(--rap-surface-hover);
+}
+.work-post small,
+.work-post p:last-child {
+  color: var(--rap-text-2);
+  font-size: 13px;
+}
+.work-post p {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.work-post button:not(.rap-icon-btn) {
+  text-align: left;
+  color: var(--rap-primary-text);
+  font-weight: 600;
+  min-height: 24px;
+}
+.work-post h2,
+.rap-work-aside h2,
+.rap-work-page form h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.work-post h2 button:hover {
+  text-decoration: underline;
+}
+html .rap-modal:has(.work-drawer) {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+html .rap-modal .work-drawer {
+  max-width: 720px;
+  max-height: 100dvh;
+  border-radius: 8px 0 0 8px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.rap-work-page .rap-modal label {
+  display: block;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+.rap-work-page .rap-modal input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+.rap-work-page :focus-visible,
+.rap-jobs-page :focus-visible {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 2px;
+}
+html .rap-work-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+html .rap-work-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  html .rap-work-grid:has(.rap-work-aside:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 21vw, 300px);
+  }
+}
+@media (max-width: 640px) {
+  .work-post {
+    padding: 12px;
+    gap: 6px;
+  }
+  .work-post button,
+  html .rap-work-page .rap-pill-btn,
+  html .rap-jobs-page .rap-pill-btn,
+  html .rap-quick-filters > button {
+    min-height: 44px;
+  }
+  .work-post .rap-icon-btn {
+    min-width: 44px;
+  }
+  html .rap-modal:has(.work-drawer) {
+    align-items: flex-end;
+  }
+  html .rap-modal .work-drawer {
+    max-height: 92dvh;
+    border-radius: 8px 8px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html .rap-talent-result {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+  }
+  html .rap-talent-result > div:last-child {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+}

@@ -1,3 +1,4 @@
+import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
 import { MemberLinks } from "./MemberLinks";
 import { track } from "@/lib/analytics";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
@@ -103,6 +104,7 @@ export function Jobs() {
   }
   const [panelOpen, setPanelOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
   const easy = filters.apply === "platform";
   const [selId, setSelId] = useState<string | null>(() => {
     try {
@@ -140,6 +142,7 @@ export function Jobs() {
     const onHash = () => {
       if (!window.location.hash.toLowerCase().startsWith("#jobs")) return;
       const next = parseFilters(window.location.hash);
+      setHidden([]);
       setFiltersState(next);
       setQ(next.query ?? "");
       setPage(0);
@@ -151,7 +154,11 @@ export function Jobs() {
   }, []);
   // Easy Apply = jobs posted directly on the platform; filtered server-side so it covers every page.
   const apiParams = toApiParams(filters);
-  const jobsQ = useApi<ApiJob[]>("/jobs", { ...apiParams, skip: page * PAGE, limit: PAGE });
+  const jobsQ = useApi<(ApiJob & { applicant_count?: number; workplace_type?: string })[]>("/jobs", {
+    ...apiParams,
+    skip: page * PAGE,
+    limit: PAGE,
+  });
   const facetsQ = useApi<{ total: number; facets: Facets }>("/jobs/facets", apiParams);
   const total = jobsQ.total ?? jobsQ.data?.length ?? 0;
   const totalLabel = `${total.toLocaleString()}${jobsQ.capped ? "+" : ""}`;
@@ -161,7 +168,12 @@ export function Jobs() {
     { limit: 100 },
   );
   const jobs = (jobsQ.data ?? []).map(toFigmaJob);
-  const list = jobs.filter((j) => !easy || j.easy);
+  const list = jobs.filter((j) => (!easy || j.easy) && !hidden.includes(j.id));
+  const recent = useApi<Search[]>(engineer ? "/jobs/saved-searches" : null);
+  const alertSearch = recent.data?.find(
+    (s) => toQueryString(savedFilters(s.params)) === toQueryString({ ...filters, sort: undefined }),
+  );
+  const [saving, setSaving] = useState(false);
   const sel = list.find((j) => j.id === selId) ?? list[0];
   useTrackView("job", selId ? sel?.id : null);
   const saved = new Set((savedQ.data ?? []).map((j) => j.id));
@@ -175,11 +187,19 @@ export function Jobs() {
     matching_skills: string[];
     missing_skills: string[];
   }>(engineer && sel ? `/matching/jobs/${sel.id}` : null);
-  const steps = ["Contact info", "Resume", "Questions", "Review"];
+  const similar = sel
+    ? list.filter((j) => j.id !== sel.id && j.tags.some((t) => sel.tags.includes(t))).slice(0, 3)
+    : [];
+  const applicants = jobsQ.data?.find((j) => j.id === sel?.id)?.applicant_count;
+  const steps = ["Contact info", "Resume", "Additional questions", "Review"];
   const toggleSave = async (id: string) => {
     if (!engineer) return;
-    await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
-    savedQ.reload();
+    try {
+      await (saved.has(id) ? api.delete(`/saved-jobs/${id}`) : api.post(`/saved-jobs/${id}`));
+      savedQ.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "Couldn’t update saved jobs."));
+    }
   };
   const startApply = () => {
     if (!sel) return;
@@ -230,6 +250,7 @@ export function Jobs() {
     setApply(false);
   };
   const setFilters = useCallback((next: Filters) => {
+    setHidden([]);
     setFiltersState(next);
     setQ(next.query ?? "");
     setMobileDetail(false);
@@ -246,24 +267,33 @@ export function Jobs() {
       // History unavailable (sandboxed frame): state still applies.
     }
   }, []);
-  const saveSearch = async () => {
+  const saveSearch = async (toggle = false) => {
     if (!user) {
       goRoute("login");
       return;
     }
     try {
-      await api.post("/jobs/saved-searches", { name: describeFilters(filters), params: apiParams });
-      setNotice("Search saved. We’ll alert you about new matches (change how in Settings › Notifications).");
+      setSaving(true);
+      if (alertSearch) {
+        const alerts = toggle ? !alertSearch.alerts : true;
+        await api.patch("/jobs/saved-searches/" + alertSearch.id, { alerts });
+        setNotice(alerts ? "Job alert on." : "Job alert off.");
+      } else {
+        await api.post("/jobs/saved-searches", { name: describeFilters(filters).slice(0, 120), params: apiParams });
+        setNotice("Search saved. We’ll alert you about new matches (change how in Settings › Notifications).");
+      }
+      recent.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn't save this search."));
+    } finally {
+      setSaving(false);
     }
   };
   const m = matchQ.data;
   return (
     <div className="rap-jobs-page">
       <div className="rap-member-heading">
-        <h1>Jobs</h1>
-        {engineer && <MemberLinks label="Manage your job search" routes={["recs", "saved", "applications"]} />}
+        <h1>Search jobs</h1>
       </div>
       {engineer && <PreferenceBar />}
       <div className="rap-jobs-search">
@@ -301,8 +331,15 @@ export function Jobs() {
             Search
           </button>
           {engineer && (
-            <button type="button" onClick={saveSearch} className="rap-pill-btn outline">
-              Save this search
+            <button
+              type="button"
+              disabled={saving || recent.loading || !!recent.error}
+              onClick={() => saveSearch(true)}
+              role="switch"
+              aria-checked={!!alertSearch?.alerts}
+              className="rap-pill-btn soft"
+            >
+              {alertSearch?.alerts ? "Job alert on" : "Job alert off"}
             </button>
           )}
         </form>
@@ -321,8 +358,28 @@ export function Jobs() {
         total={total}
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        onSave={engineer ? saveSearch : undefined}
+        onSave={engineer ? () => saveSearch() : undefined}
       />
+      {!Object.keys(apiParams).length && !mobileDetail && page === 0 && (
+        <JobDiscovery
+          member={engineer}
+          change={setFilters}
+          recent={recent.data ?? []}
+          loading={recent.loading}
+          error={!!recent.error}
+          retry={recent.reload}
+        />
+      )}
+      {!!recent.error && !!Object.keys(apiParams).length && (
+        <button className="rap-link-btn" onClick={recent.reload}>
+          Couldn’t load job alerts. Retry
+        </button>
+      )}
+      {!!hidden.length && (
+        <button className="rap-link-btn" onClick={() => setHidden([])}>
+          Show dismissed jobs ({hidden.length})
+        </button>
+      )}
       <div
         className={cx(
           "rap-jobs-split grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(320px,42%)_minmax(0,1fr)] 2xl:grid-cols-[520px_minmax(0,1fr)]",
@@ -341,7 +398,7 @@ export function Jobs() {
                 ? "Loading…"
                 : jobsQ.error
                   ? "Results unavailable. Try again to keep your current search and filters."
-                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || "Remote roles"}`}
+                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || (filters.workplace?.length ? "All locations" : "Remote roles")}`}
             </p>
           </div>
           {!!jobsQ.error && (
@@ -354,7 +411,7 @@ export function Jobs() {
             </div>
           )}
           <PaidPlacements />
-          {!jobsQ.loading && !jobsQ.error && list.length === 0 && (
+          {!jobsQ.loading && !jobsQ.error && list.length === 0 && !hidden.length && (
             <div className="rap-jobs-empty">
               <Ic n="search" s={32} />
               <p>No jobs match your filters.</p>
@@ -389,7 +446,11 @@ export function Jobs() {
                   aria-current={sel?.id === j.id ? "true" : undefined}
                   className="rap-job-row-main"
                 >
-                  <Lg name={j.co} s={56} r={4} />
+                  {safeHref(j.raw.company_logo) ? (
+                    <Av name={j.co} s={48} src={safeHref(j.raw.company_logo)} />
+                  ) : (
+                    <Lg name={j.co} s={48} r={6} />
+                  )}
                   <span className="rap-job-row-text">
                     <span className="rap-job-row-title">{j.t}</span>
                     <span className="rap-job-row-co">{j.co}</span>
@@ -412,6 +473,16 @@ export function Jobs() {
                       {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Actively recruiting</span>}
                     </span>
                   </span>
+                </button>
+                <button
+                  className="rap-icon-btn"
+                  aria-label={"Dismiss " + j.t}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHidden((ids) => [...ids, j.id]);
+                  }}
+                >
+                  ×
                 </button>
                 {engineer && (
                   <button
@@ -479,23 +550,38 @@ export function Jobs() {
             >
               Back to results
             </button>
-            <div
-              className="rap-job-detail-cover"
-              aria-hidden
-              data-tone={[...sel.co].reduce((h, c) => h + c.charCodeAt(0), 0) % 4}
-            />
             <div className="rap-job-detail-co">
-              <Lg name={sel.co} s={64} r={14} />
+              {safeHref(sel.raw.company_logo) ? (
+                <Av name={sel.co} s={56} src={safeHref(sel.raw.company_logo)} />
+              ) : (
+                <Lg name={sel.co} s={56} r={6} />
+              )}
               <span>{sel.co}</span>
             </div>
             <h2 className="rap-job-detail-title">{sel.t}</h2>
             <p className="rap-job-detail-meta">
-              {[sel.loc, sel.post && `Posted ${sel.post}`, activelyRecruiting(sel.raw) && "Actively recruiting"]
+              {[
+                sel.loc,
+                sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
+                sel.post && `Posted ${sel.post}`,
+                activelyRecruiting(sel.raw) && "Actively recruiting",
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
             <ul className="rap-job-chips" aria-label="Job highlights">
-              {[sel.raw.is_remote === false ? "On-site" : "Remote", sel.type, sel.lvl, sel.pay]
+              {[
+                jobsQ.data?.find((j) => j.id === sel.id)?.workplace_type === "hybrid"
+                  ? "Hybrid"
+                  : sel.raw.is_remote === false
+                    ? "On-site"
+                    : sel.raw.is_remote
+                      ? "Remote"
+                      : "",
+                sel.type,
+                sel.lvl,
+                sel.pay,
+              ]
                 .filter(Boolean)
                 .map((l) => (
                   <li key={l} className="rap-job-chip">
@@ -529,6 +615,7 @@ export function Jobs() {
                 </button>
               )}
             </div>
+            <JobOptions key={sel.id} job={sel.raw} member={!!user} />
             {engineer && (
               <div className="rap-job-match">
                 <div className="rap-job-match-head">
@@ -598,6 +685,9 @@ export function Jobs() {
             </div>
             <div className="rap-job-company">
               <h3>About the company</h3>
+              {sel.raw.company_id && (
+                <FollowButton key={sel.raw.company_id} companyId={sel.raw.company_id} name={sel.co} />
+              )}
               <div className="rap-job-company-row">
                 <Lg name={sel.co} s={56} r={4} />
                 <div>
@@ -608,6 +698,16 @@ export function Jobs() {
                 </div>
               </div>
             </div>
+            {!!similar.length && (
+              <section className="job-related">
+                <h3>Similar jobs</h3>
+                {similar.map((j) => (
+                  <button key={j.id} onClick={() => selectJob(j.id)}>
+                    {j.t} · {j.co}
+                  </button>
+                ))}
+              </section>
+            )}
           </section>
         )}
       </div>
@@ -680,7 +780,12 @@ export function Jobs() {
                       </label>
                     );
                   })}
-                {!myFilesQ.loading && !(myFilesQ.data ?? []).some((f) => f.kind === "file") && (
+                {myFilesQ.loading ? (
+                  "Loading files…"
+                ) : myFilesQ.error ? (
+                  <button onClick={myFilesQ.reload}>Couldn’t load files. Retry</button>
+                ) : null}
+                {!myFilesQ.loading && !myFilesQ.error && !(myFilesQ.data ?? []).some((f) => f.kind === "file") && (
                   <p className="text-sm text-slate-500">Upload a CV or portfolio in Files to attach it here.</p>
                 )}
               </div>

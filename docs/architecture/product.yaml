@@ -97,7 +97,7 @@ features:
   - professional
   screens:
   - route: jobs
-    label: Jobs
+    label: Search jobs
   - route: jobdetail
     label: Job detail
   - route: saved
@@ -117,6 +117,8 @@ features:
     prefix: /api/v1/jobs/saved-searches
   - domain: saved_jobs
     prefix: /api/v1/saved-jobs
+  - domain: matching
+    prefix: /api/v1/matching
   - domain: search
     prefix: /api/v1/search
   - domain: seo
@@ -137,7 +139,7 @@ features:
   - organisation
   screens:
   - route: recs
-    label: Recommendations
+    label: Recommended jobs
   - route: ride
     label: Recommended talent
   - route: freelancework
@@ -164,7 +166,7 @@ features:
   - route: candidates
     label: Applicants
   - route: talent
-    label: Talent
+    label: Find freelancers
   - route: coprofile
     label: My company page
   api:
@@ -276,9 +278,9 @@ features:
   - route: contractsign
     label: Sign contract
   - route: earnings
-    label: Payments (professional)
+    label: Payment records
   - route: copayments
-    label: Payments (organisation)
+    label: Payments to freelancers
   api:
   - domain: contracts
     prefix: /api/v1/contracts
@@ -338,7 +340,7 @@ features:
   - route: worklog
     label: Work diary
   - route: work
-    label: Work
+    label: Find work
   - route: files
     label: File
   - route: sharedfile
@@ -358,6 +360,14 @@ features:
     prefix: /api/v1/projects
   - domain: projects.demos
     prefix: /api/v1/projects
+  - domain: applications
+    prefix: /api/v1/applications
+  - domain: jobs
+    prefix: /api/v1/jobs
+  - domain: saved_jobs
+    prefix: /api/v1/saved-jobs
+  - domain: matching
+    prefix: /api/v1/matching
   - domain: documents
     prefix: /api/v1/documents
   - domain: files

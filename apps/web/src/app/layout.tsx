@@ -17,6 +17,7 @@ import "@/figma/styles/office.css";
 import "@/figma/styles/github.css";
 import "@/figma/styles/browser.css";
 import "@/figma/styles/apps.css";
+import "@/figma/styles/work.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 
