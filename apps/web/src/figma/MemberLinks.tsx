@@ -6,14 +6,14 @@ const destinations = {
   network: ["My network", "users"],
   invitations: ["Invitations", "file"],
   engineers: ["Find people", "user"],
-  companies: ["Companies", "building"],
+  companies: ["Company pages", "building"],
   talent: ["Find freelancers", "target"],
   saved: ["Saved jobs", "bookmark"],
   applications: ["Job tracker", "board"],
-  recs: ["My matches", "spark"],
-  contracts: ["Contracts", "file"],
+  recs: ["Recommended jobs", "spark"],
+  contracts: ["Your contracts", "file"],
   workspace: ["Workspace", "board"],
-  earnings: ["Earnings", "briefcase"],
+  earnings: ["Payment records", "wallet"],
   settings: ["Settings", "settings"],
 } as const;
 
