@@ -315,7 +315,7 @@
 .rap-fl-file::before {
   position: absolute;
   inset: 12px 10px 30px;
-  border-block: 3px solid var(--rap-surface-3);
+  border-block: 3px solid #e4e6eb;
   content: "";
 }
 .rap-fl-file b {
