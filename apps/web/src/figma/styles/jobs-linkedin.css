@@ -9,11 +9,6 @@
 html .rap-quick-filters > button {
   height: 32px;
 }
-html .rap-filter-pill.on {
-  border-color: var(--rap-primary);
-  background: var(--rap-primary);
-  color: var(--rap-on-primary);
-}
 
 /* Buttons: 8px radius (Facebook), soft-blue secondary. */
 html .rap-jobs-page .rap-pill-btn,

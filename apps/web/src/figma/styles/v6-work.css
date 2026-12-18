@@ -194,44 +194,6 @@
 }
 
 /* Project board: cards carry their priority on the left edge and lift on hover; column counts in the column colour. */
-.rap-project-layout .rap-issue-card,
-.rap-issue-card {
-  --pri: var(--rap-border-strong);
-  border-left: 3px solid var(--pri);
-  border-radius: 10px;
-  transition:
-    transform 140ms ease,
-    box-shadow 140ms ease;
-}
-.rap-issue-card[data-pri="highest"] {
-  --pri: var(--rap-chart-4);
-}
-.rap-issue-card[data-pri="high"] {
-  --pri: color-mix(in srgb, var(--rap-chart-3) 70%, var(--rap-chart-4));
-}
-.rap-issue-card[data-pri="medium"] {
-  --pri: var(--rap-chart-3);
-}
-.rap-issue-card[data-pri="low"] {
-  --pri: var(--rap-chart-2);
-}
-.rap-project-layout .rap-issue-card:hover,
-.rap-issue-card:hover {
-  background-color: var(--rap-surface-hover);
-}
-.rap-board > [data-col] {
-  border-radius: 12px;
-}
-.rap-board > [data-col] .rap-col-count {
-  color: var(--rap-on-primary);
-  background: var(--col);
-}
-@media (prefers-reduced-motion: reduce) {
-  .rap-project-layout .rap-issue-card:hover,
-  .rap-issue-card:hover {
-    transform: none;
-  }
-}
 
 .rap-work-head {
   padding-top: 16px;

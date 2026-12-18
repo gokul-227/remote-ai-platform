@@ -9,7 +9,8 @@
 
 export type Cells = Record<string, string>;
 type Val = number | string | boolean;
-type Arg = Val | Val[];
+/** Values of a range, row by row; `w` is how many columns it has. */
+type Arg = Val | (Val[] & { w?: number });
 
 export const colName = (i: number): string => {
   let s = "";
@@ -101,8 +102,138 @@ const FUNCTIONS: Record<string, (args: Arg[]) => Val> = {
   CONCAT: (a) => flat(a).map(String).join(""),
   LEN: (a) => String(flat([a[0]])[0] ?? "").length,
   UPPER: (a) => String(flat([a[0]])[0] ?? "").toUpperCase(),
-  LOWER: (a) => String(flat([a[0]])[0] ?? "").toLowerCase(),
+  LOWER: (a) => one(a[0]).toLowerCase(),
+  PROPER: (a) =>
+    one(a[0])
+      .toLowerCase()
+      .replace(/(^|[^\p{L}'’])\p{L}/gu, (m) => m.toUpperCase()),
+  TRIM: (a) => one(a[0]).trim().replace(/ +/g, " "),
+  LEFT: (a) => one(a[0]).slice(0, a[1] === undefined ? 1 : Math.max(0, numOf(a[1]))),
+  RIGHT: (a) => {
+    const n = a[1] === undefined ? 1 : Math.max(0, numOf(a[1]));
+    return n ? one(a[0]).slice(-n) : "";
+  },
+  MID: (a) => one(a[0]).slice(Math.max(0, numOf(a[1]) - 1), Math.max(0, numOf(a[1]) - 1) + Math.max(0, numOf(a[2]))),
+  SUBSTITUTE: (a) => (one(a[1]) ? one(a[0]).split(one(a[1])).join(one(a[2])) : one(a[0])),
+  TEXTJOIN: (a) =>
+    flat(a.slice(2))
+      .filter((v) => v !== "" || !truthy(flat([a[1]])[0]))
+      .map(String)
+      .join(one(a[0])),
+  PRODUCT: (a) => (nums(a).length ? nums(a).reduce((x, y) => x * y, 1) : 0),
+  MEDIAN: (a) => {
+    const n = nums(a).sort((x, y) => x - y);
+    if (!n.length) throw new FormulaError("#NUM!");
+    return (n[Math.floor((n.length - 1) / 2)] + n[Math.ceil((n.length - 1) / 2)]) / 2;
+  },
+  MOD: (a) => {
+    const d = numOf(a[1]);
+    if (!d) throw new FormulaError("#DIV/0!");
+    return numOf(a[0]) - d * Math.floor(numOf(a[0]) / d);
+  },
+  POWER: (a) => numOf(a[0]) ** numOf(a[1]),
+  SQRT: (a) => {
+    if (numOf(a[0]) < 0) throw new FormulaError("#NUM!");
+    return Math.sqrt(numOf(a[0]));
+  },
+  INT: (a) => Math.floor(numOf(a[0])),
+  ROUNDUP: (a) => roundTo(a, (n) => Math.sign(n) * Math.ceil(Math.abs(n) - 1e-9)),
+  ROUNDDOWN: (a) => roundTo(a, (n) => Math.sign(n) * Math.floor(Math.abs(n) + 1e-9)),
+  COUNTBLANK: (a) => flat(a).filter((v) => v === "").length,
+  COUNTIF: (a) => matching(a[0], a[1]).length,
+  SUMIF: (a) => nums([picked(a)]).reduce((x, y) => x + y, 0),
+  AVERAGEIF: (a) => {
+    const n = nums([picked(a)]);
+    if (!n.length) throw new FormulaError("#DIV/0!");
+    return n.reduce((x, y) => x + y, 0) / n.length;
+  },
+  MATCH: (a) => {
+    const i = lookup(flat([a[1]]), a[0], a[2] !== undefined && numOf(a[2]) === 0);
+    if (i < 0) throw new FormulaError("#N/A");
+    return i + 1;
+  },
+  INDEX: (a) => {
+    const list = Array.isArray(a[0]) ? a[0] : [a[0]];
+    const w = (Array.isArray(a[0]) && a[0].w) || 1;
+    const h = list.length / w;
+    // One row or one column needs a single position.
+    const [r, c] =
+      a[2] === undefined && h === 1 ? [1, numOf(a[1])] : [numOf(a[1]), a[2] === undefined ? 1 : numOf(a[2])];
+    if (r < 1 || c < 1 || r > h || c > w) throw new FormulaError("#REF!");
+    return list[(r - 1) * w + c - 1];
+  },
+  VLOOKUP: (a) => {
+    const list = Array.isArray(a[1]) ? a[1] : [a[1]];
+    const w = (Array.isArray(a[1]) && a[1].w) || 1;
+    const c = numOf(a[2]);
+    if (c < 1 || c > w) throw new FormulaError("#REF!");
+    const i = lookup(
+      list.filter((_, k) => k % w === 0),
+      a[0],
+      a[3] !== undefined && !truthy(flat([a[3]])[0]),
+    );
+    if (i < 0) throw new FormulaError("#N/A");
+    return list[i * w + c - 1];
+  },
+  TODAY: () => new Date().toLocaleDateString("en-CA"),
+  DAYS: (a) => {
+    const [end, start] = [one(a[0]), one(a[1])].map((d) => Date.parse(`${d}T00:00:00Z`));
+    if (Number.isNaN(end) || Number.isNaN(start)) throw new FormulaError("#VALUE!");
+    return Math.round((end - start) / 86_400_000);
+  },
 };
+
+const one = (a: Arg | undefined): string => String(flat([a ?? ""])[0] ?? "");
+const numOf = (a: Arg | undefined): number => num(flat([a ?? 0])[0] ?? 0);
+const roundTo = (a: Arg[], f: (n: number) => number): number => {
+  const k = 10 ** numOf(a[1]);
+  return f(numOf(a[0]) * k) / k;
+};
+/** Positions in a range that meet a condition such as 5, "Done", ">10" or "<>x" (* stands for any text). */
+function matching(range: Arg, condition: Arg): number[] {
+  const m = /^(<>|<=|>=|=|<|>)?([\s\S]*)$/.exec(one(condition))!;
+  const [op, want] = [m[1] ?? "=", m[2].trim()];
+  const wantNum = want !== "" && !Number.isNaN(Number(want)) ? Number(want) : null;
+  const like = want.includes("*")
+    ? new RegExp(
+        `^${want
+          .split("*")
+          .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+          .join(".*")}$`,
+        "i",
+      )
+    : null;
+  const hit = (v: Val) => {
+    if (op === "=" || op === "<>") {
+      const same = like
+        ? like.test(String(v))
+        : wantNum !== null
+          ? v !== "" && Number(v) === wantNum
+          : String(v).toUpperCase() === want.toUpperCase();
+      return same === (op === "=");
+    }
+    if (wantNum === null || typeof v !== "number") return false;
+    return op === "<" ? v < wantNum : op === "<=" ? v <= wantNum : op === ">" ? v > wantNum : v >= wantNum;
+  };
+  return flat([range]).flatMap((v, i) => (hit(v) ? [i] : []));
+}
+const picked = (a: Arg[]): Val[] => {
+  const from = flat([a[2] ?? a[0]]);
+  return matching(a[0], a[1]).map((i) => from[i] ?? "");
+};
+/** Exact position, or (as in Excel) the last value not above the one looked for in a sorted list. */
+function lookup(list: Val[], want: Arg, exact: boolean): number {
+  const w = flat([want])[0] ?? "";
+  const same = (v: Val) =>
+    typeof v === "number" && typeof w === "number" ? v === w : String(v).toUpperCase() === String(w).toUpperCase();
+  if (exact) return list.findIndex(same);
+  let at = -1;
+  list.forEach((v, i) => {
+    if (v === "" || typeof v !== typeof w) return;
+    if (typeof v === "number" ? v <= (w as number) : String(v).toUpperCase() <= String(w).toUpperCase()) at = i;
+  });
+  return at;
+}
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 
@@ -219,14 +350,15 @@ export function evaluateBook(sheets: { name: string; cells: Cells }[]): Record<s
     return v;
   };
 
-  const rangeValues = (sheet: string, range: string): Val[] => {
+  const rangeValues = (sheet: string, range: string): Val[] & { w?: number } => {
     const [a, b] = range.split(":").map(parseRef);
     if (!a || !b) throw new FormulaError("#REF!");
     if ((Math.abs(a.r - b.r) + 1) * (Math.abs(a.c - b.c) + 1) > 100_000) throw new FormulaError("#RANGE!");
-    const vals: Val[] = [];
+    const vals: Val[] & { w?: number } = [];
     for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r); r++)
       for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++)
         vals.push(cellValue(sheet, `${colName(c)}${r + 1}`));
+    vals.w = Math.abs(a.c - b.c) + 1;
     return vals;
   };
 
@@ -238,6 +370,50 @@ export function evaluateBook(sheets: { name: string; cells: Cells }[]): Record<s
       if (peek()?.t !== "range") return parseExpr(0);
       const tok = toks[pos++];
       return rangeValues(tok.s ?? sheet, tok.v.replace(/\$/g, ""));
+    };
+    /** Step over one argument without working it out. */
+    const skipArg = () => {
+      for (let depth = 0; pos < toks.length; pos++) {
+        const t = toks[pos].t;
+        if (depth === 0 && (t === "," || t === ")")) return;
+        if (t === "(") depth++;
+        if (t === ")") depth--;
+      }
+    };
+    /** IF and IFERROR only work out the side they return, so =IF(B1=0,"",A1/B1) is safe. */
+    const choose = (name: string): Val => {
+      if (toks[pos++]?.t !== "(") throw new FormulaError("#ERROR!");
+      const first = () => {
+        const v = parseArg();
+        return Array.isArray(v) ? (v[0] ?? "") : v;
+      };
+      let result: Val = false;
+      if (name === "IF") {
+        const yes = truthy(first());
+        if (yes) result = true;
+        for (const want of [true, false]) {
+          if (peek()?.t !== ",") break;
+          pos++;
+          if (want === yes) result = first();
+          else skipArg();
+        }
+      } else {
+        const start = pos;
+        try {
+          result = first();
+          if (peek()?.t !== ",") throw new FormulaError("#ERROR!");
+          pos++;
+          skipArg();
+        } catch (e) {
+          if (!(e instanceof FormulaError)) throw e;
+          pos = start;
+          skipArg();
+          if (toks[pos++]?.t !== ",") throw new FormulaError("#ERROR!");
+          result = first();
+        }
+      }
+      if (toks[pos++]?.t !== ")") throw new FormulaError("#ERROR!");
+      return result;
     };
     const parsePrimary = (): Val => {
       const tok = toks[pos++];
@@ -254,6 +430,7 @@ export function evaluateBook(sheets: { name: string; cells: Cells }[]): Record<s
       }
       if (tok.t === "id") {
         if (tok.v === "TRUE" || tok.v === "FALSE") return tok.v === "TRUE";
+        if (tok.v === "IF" || tok.v === "IFERROR") return choose(tok.v);
         const fn = FUNCTIONS[tok.v];
         if (!fn || toks[pos++]?.t !== "(") throw new FormulaError("#NAME?");
         const args: Arg[] = [];

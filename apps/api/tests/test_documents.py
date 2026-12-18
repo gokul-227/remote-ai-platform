@@ -84,6 +84,10 @@ async def test_list_previews_are_short_and_only_sent_on_request(client: AsyncCli
         ("DOC", {"type": "doc", "content": [{"type": "heading", "content": [{"type": "text", "text": "Plan"}]}, nested]}),
         ("SHEET", {"sheets": [{"name": "One", "cells": {"A1": "Item", "B2": "4", "C2": "=B2*2", "Z9": "far"}}]}),
         ("SLIDES", {"slides": [{"title": "Kickoff", "body": "Hello"}, {"title": "Two", "body": ""}]}),
+        ("SLIDES", {"theme": "night", "slides": [{"title": "Cover", "body": "", "layout": "cover", "bg": None}]}),
+        ("DOC", {"type": "doc", "content": [{"type": "table", "content": [{"type": "tableRow", "content": [
+            {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": t}]}]} for t in ("Task", "Owner")
+        ]}]}]}),
         ("DOC", {"content": "not a list"}),
     ]
     for kind, content in files:
@@ -95,5 +99,7 @@ async def test_list_previews_are_short_and_only_sent_on_request(client: AsyncCli
     assert {"lines": [{"text": "Plan", "heading": True}, {"text": "x" * 90, "heading": False}]} in got
     assert {"lines": []} in got
     assert {"title": "Kickoff", "body": "Hello", "count": 2} in got
+    assert {"title": "Cover", "body": "", "count": 1, "theme": "night", "layout": "cover"} in got
+    assert {"lines": [{"text": "Task | Owner", "heading": False}]} in got
     sheet = next(p for p in got if "rows" in p)
     assert (sheet["rows"][1][2], sheet["rows"][0][0], sheet["rows"][1][1], len(sheet["rows"]), len(sheet["rows"][0])) == ("", "Item", "4", 9, 5)

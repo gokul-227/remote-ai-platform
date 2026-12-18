@@ -191,9 +191,13 @@ def preview_of(kind: str, content: dict[str, Any]) -> dict[str, Any]:
         slides = content.get("slides")
         slides = slides if isinstance(slides, list) else []
         first = slides[0] if slides and isinstance(slides[0], dict) else {}
-        return {
+        out: dict[str, Any] = {
             "title": str(first.get("title") or "")[:80], "body": str(first.get("body") or "")[:160], "count": len(slides),
         }
+        # The look of the first slide, so the picture matches the file.
+        look = {"theme": content.get("theme"), "layout": first.get("layout"), "bg": first.get("bg"), "body2": first.get("body2")}
+        out.update({k: v[:160] for k, v in look.items() if isinstance(v, str) and v})
+        return out
     lines: list[dict[str, Any]] = []
     todo = list(content.get("content") or []) if isinstance(content.get("content"), list) else []
     while todo and len(lines) < 14:
@@ -203,7 +207,11 @@ def preview_of(kind: str, content: dict[str, Any]) -> dict[str, Any]:
         if node.get("type") in ("bulletList", "orderedList", "listItem", "blockquote", "taskList", "taskItem"):
             todo = list(node.get("content") or []) + todo
             continue
-        if text := _text_of(node).strip():
+        if node.get("type") == "table":
+            todo = list(node.get("content") or []) + todo
+            continue
+        cells = node.get("content") if node.get("type") == "tableRow" else None
+        if text := (" | ".join(_text_of(c) for c in cells) if isinstance(cells, list) else _text_of(node)).strip(" |"):
             lines.append({"text": text[:90], "heading": node.get("type") == "heading"})
     return {"lines": lines}
 

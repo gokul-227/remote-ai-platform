@@ -7,7 +7,9 @@ describe("formatPay", () => {
   it("shows nothing for a zero (unstated) salary or budget, never $0", () => {
     expect(formatPay(job({ salary_min: 0, salary_max: 0, currency: "USD" }))).toBe("");
     expect(formatPay(job({ budget_min: 0, budget_max: 0 }))).toBe("");
-    expect(formatPay(job({ salary_min: 0, salary_max: 50000, salary_period: "year", currency: "USD" }))).toBe("$50K/yr");
+    expect(formatPay(job({ salary_min: 0, salary_max: 50000, salary_period: "year", currency: "USD" }))).toBe(
+      "$50K/yr",
+    );
   });
   it("drops a yearly period that cannot be a salary (sources mislabel hourly rates)", () => {
     expect(formatPay(job({ salary_min: 83, salary_max: 105, salary_period: "year", currency: "USD" }))).toBe(

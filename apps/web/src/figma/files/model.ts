@@ -32,6 +32,10 @@ export type DocPreview = {
   rows?: string[][];
   title?: string;
   body?: string;
+  body2?: string;
+  layout?: string;
+  theme?: string;
+  bg?: string | null;
   count?: number;
 };
 export type DocSummary = {

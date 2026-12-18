@@ -23,15 +23,8 @@
 .rap-skel-row .rap-skel {
   border-radius: 6px;
 }
-.v2-empty > button,
-.v2-empty > .rap-empty-actions {
+.v2-empty > button {
   margin-top: 16px;
-}
-.rap-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
   .rap-skel {

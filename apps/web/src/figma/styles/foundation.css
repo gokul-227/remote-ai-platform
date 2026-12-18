@@ -189,6 +189,3 @@ table td {
     var(--rap-cover-tint),
     url("/images/stock/office.webp") center / cover !important;
 }
-.rap-profile-card::before {
-  background: var(--rap-cover);
-}

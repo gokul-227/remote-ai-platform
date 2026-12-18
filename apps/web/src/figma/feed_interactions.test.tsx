@@ -96,9 +96,16 @@ describe("interactive For you feed", () => {
 
 it("puts posting first, then a job strip that arrow keys and the next button move through", async () => {
   const title = "Principal distributed systems engineer for international infrastructure";
-  get.mockImplementation((path: string) => Promise.resolve({
-    data: path === "/social/stream" ? {items: [item("1", "Fresh post")], has_more: false} : path === "/jobs" ? [{ id: "opening", title, company_name: "Acme" }] : [],
-  }));
+  get.mockImplementation((path: string) =>
+    Promise.resolve({
+      data:
+        path === "/social/stream"
+          ? { items: [item("1", "Fresh post")], has_more: false }
+          : path === "/jobs"
+            ? [{ id: "opening", title, company_name: "Acme" }]
+            : [],
+    }),
+  );
   render(<Feed />);
   const composer = screen.getByRole("button", { name: /on your mind/ });
   const card = await screen.findByRole("button", { name: title + " at Acme" });
@@ -151,10 +158,15 @@ it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed ha
 });
 
 it("loads every comment on a long thread and keeps one just written", async () => {
-  const all = Array.from({ length: 53 }, (_, i) => ({ id: "c" + i, content: "Reply " + i, author: { full_name: "Grace Hopper" } }));
+  const all = Array.from({ length: 53 }, (_, i) => ({
+    id: "c" + i,
+    content: "Reply " + i,
+    author: { full_name: "Grace Hopper" },
+  }));
   const pages: number[] = [];
   get.mockImplementation((path: string, config?: { params?: { page: number; page_size: number } }) => {
-    if (path === "/social/stream") return Promise.resolve({ data: { items: [item("p1", "Long thread")], has_more: false } });
+    if (path === "/social/stream")
+      return Promise.resolve({ data: { items: [item("p1", "Long thread")], has_more: false } });
     if (path === "/social/posts/p1/comments") {
       const { page, page_size } = config!.params!;
       pages.push(page);

@@ -7,6 +7,29 @@ import { placePivot, type ChartSpec, type PivotSpec } from "./sheet_objects";
  * the top level; `readBook` reads them as "Sheet1" and `writeBook` writes the new shape. */
 
 export type SheetRule = { range: string; kind: "number" | "list"; options: string };
+/** How a cell looks. Missing keys mean the default look. */
+export type CellFormat = {
+  b?: boolean;
+  i?: boolean;
+  u?: boolean;
+  s?: boolean;
+  color?: string;
+  fill?: string;
+  align?: "left" | "center" | "right";
+  wrap?: boolean;
+  border?: boolean;
+  font?: string;
+  size?: number;
+  nf?: "number" | "currency" | "percent" | "text";
+  /** Currency code for `nf: "currency"`. */
+  cur?: string;
+  /** Digits after the point. */
+  dp?: number;
+};
+/** Colour cells of a range whose value meets a condition. */
+export type ColorRule = { range: string; op: ">" | "<" | "=" | "contains"; value: string; color: string };
+/** Rows of `range` (first row: headings) are hidden when their value in a column is listed. */
+export type SheetFilter = { range: string; hide: Record<string, string[]> };
 export type SheetTab = {
   id: string;
   name: string;
@@ -17,11 +40,29 @@ export type SheetTab = {
   validation?: SheetRule[];
   freezeRow?: boolean;
   freezeColumn?: boolean;
+  formats?: Record<string, CellFormat>;
+  widths?: Record<string, number>;
+  rules?: ColorRule[];
+  filter?: SheetFilter;
+  noGrid?: boolean;
 };
 export type Book = { sheets: SheetTab[]; cols: number; extra: Record<string, unknown> };
 
 /** Per-tab keys that legacy single-sheet content kept at the top level. */
-const TAB_KEYS = ["cells", "rows", "charts", "pivots", "validation", "freezeRow", "freezeColumn"] as const;
+const TAB_KEYS = [
+  "cells",
+  "rows",
+  "charts",
+  "pivots",
+  "validation",
+  "freezeRow",
+  "freezeColumn",
+  "formats",
+  "widths",
+  "rules",
+  "filter",
+  "noGrid",
+] as const;
 /** Settings of the removed "category sums" tools; dropped on read. */
 const RETIRED_KEYS = ["chart", "pivot"];
 export const MAX_SHEETS = 50;
@@ -35,7 +76,11 @@ function tabFrom(raw: any, name: string, id: string): SheetTab {
     cells: { ...(raw?.cells ?? {}) },
     rows: Math.min(5000, Math.max(1, Number(raw?.rows ?? 100) || 100)),
   };
-  for (const key of ["charts", "pivots", "validation"] as const) if (Array.isArray(raw?.[key])) tab[key] = raw[key];
+  for (const key of ["charts", "pivots", "validation", "rules"] as const)
+    if (Array.isArray(raw?.[key])) tab[key] = raw[key];
+  for (const key of ["formats", "widths", "filter"] as const)
+    if (raw?.[key] && typeof raw[key] === "object" && !Array.isArray(raw[key])) tab[key] = raw[key];
+  if (raw?.noGrid) tab.noGrid = true;
   if (raw?.freezeRow) tab.freezeRow = true;
   if (raw?.freezeColumn) tab.freezeColumn = true;
   return tab;

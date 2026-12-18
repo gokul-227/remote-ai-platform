@@ -240,27 +240,6 @@
 .rap-app .rap-sidebar-home .rap-nav-icon[data-tone="7"] {
   --tile: var(--rap-chart-6);
 }
-.rap-identity .rap-nav > span {
-  display: grid;
-}
-.rap-identity b {
-  font-weight: 600;
-}
-.rap-identity small {
-  overflow: hidden;
-  color: var(--rap-text-2);
-  font-size: 13px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rap-identity-cta {
-  margin: 0 0 4px 56px;
-  min-height: 28px;
-  color: var(--rap-primary-text);
-  font-size: 13px;
-  font-weight: 600;
-}
 .rap-explore-tools,
 .rap-phone-search {
   align-items: center;
@@ -453,14 +432,6 @@
   border-radius: 3px 3px 0 0;
   background: var(--rap-primary);
 }
-.rap-app .rap-match-toggle {
-  padding: 0;
-  border: 0;
-  gap: 8px;
-  background: none;
-  box-shadow: none;
-}
-.rap-app .rap-match-toggle button,
 .rap-app .rap-pill-tab,
 .rap-app .rap-segmented button {
   min-height: 36px;
@@ -473,7 +444,6 @@
   font-size: 15px;
   font-weight: 600;
 }
-.rap-app .rap-match-toggle button.active,
 .rap-app .rap-pill-tab.is-on,
 .rap-app .rap-segmented button:is([aria-selected="true"], [aria-checked="true"]) {
   color: var(--rap-primary-text);
@@ -833,14 +803,6 @@
 .rap-app .rap-company-cover {
   background: color-mix(in srgb, var(--cover, var(--rap-primary)) 24%, var(--rap-surface-2)) !important;
 }
-.rap-app .rap-office-home .rap-start-tiles {
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-}
-.rap-app .rap-office-home .rap-start-tile:not(.rap-start-template) .rap-start-page {
-  background: var(--kindc);
-  box-shadow: none;
-}
 .rap-app .rap-gh-mark {
   border-radius: 50%;
   background: var(--rap-primary);
@@ -848,11 +810,6 @@
 }
 .rap-app .rap-search-kinds button {
   border-radius: 8px;
-}
-.rap-app .rap-board > [data-col] {
-  border-top: 0;
-  border-radius: 8px;
-  background: var(--rap-surface-2);
 }
 @media (max-width: 900px) {
   /* The assistant opens from the top bar, so it never covers a button in the page. */
@@ -933,9 +890,6 @@
 }
 :root[data-theme="dark"] .rap-app .rap-search-kinds button svg {
   background: color-mix(in srgb, var(--k) 55%, black);
-}
-:root[data-theme="dark"] .rap-app .rap-start-tile:not(.rap-start-template) .rap-start-page {
-  background: color-mix(in srgb, var(--kindc) 55%, black);
 }
 :root[data-theme="dark"] .rap-app .rap-story[data-tone="2"],
 :root[data-theme="dark"] .rap-app .rap-story[data-tone="3"] {
@@ -1053,12 +1007,6 @@
 }
 
 /* Project title block: crumb above the title, actions on the same row as the title. */
-.rap-app .rap-project-head {
-  display: block;
-}
-.rap-app .rap-project-head > div {
-  justify-content: space-between;
-}
 
 /* Between phone and desktop the bottom bar is visible, so full-height panes end above it. */
 @media (max-width: 900px) and (min-width: 561px) {
@@ -1083,13 +1031,6 @@
     flex: 1 0 100%;
   }
   /* Editor formatting bar: one row that scrolls sideways. */
-  .rap-app .rap-ribbon {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  .rap-app .rap-ribbon > * {
-    flex: none;
-  }
 }
 .rap-app .rap-modal :is(.rap-button, button[type="submit"]) {
   border-radius: 6px;
@@ -1098,10 +1039,4 @@
 .rap-app .rap-modal textarea[data-autofocus]:focus-visible {
   outline: none;
   box-shadow: none;
-}
-.rap-sheet-tools > summary {
-  padding: 10px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
