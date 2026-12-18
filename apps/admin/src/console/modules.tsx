@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import {
   DetailHeader,
@@ -14,6 +14,7 @@ import {
   StatusDot,
   Tabs,
   errText,
+  relTime,
   human,
   useLoad,
   when,
@@ -21,7 +22,10 @@ import {
   FilterBar,
   NoMatches,
   At,
+  toneOf,
   Badge,
+  Chips,
+  useSort,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
@@ -92,6 +96,8 @@ export function Overview() {
         {queue("Matches computed", stats.data?.total_matches as number | undefined, "spark", "ai", "pink")}
       </div>
       <div className="dash-cols">
+        <FailingJobs />
+        <RecentActivity />
         <div className="card">
           <h3>Service health</h3>
           <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
@@ -122,6 +128,118 @@ export function Overview() {
       <h3>Deploy & containers</h3>
       <DeployStatus compact />
     </Section>
+  );
+}
+
+interface FailedTask {
+  id: string;
+  task_name: string;
+  error: string | null;
+  created_at: string;
+}
+
+/** Jobs that need a look: tasks that failed every attempt, then sources whose last imports failed. */
+export function FailingJobs() {
+  const dead = useLoad<FailedTask[]>("/admin/background/dead-letters?limit=5");
+  const sources =
+    useLoad<{ name: string; consecutive_failures: number; last_error: string | null }[]>("/admin/background/sources");
+  const failing = (Array.isArray(sources.data) ? sources.data : [])
+    .filter((s) => s.consecutive_failures > 0)
+    .sort((a, b) => b.consecutive_failures - a.consecutive_failures)
+    .slice(0, 5);
+  const tasks = Array.isArray(dead.data) ? dead.data.slice(0, 5) : [];
+  const error = dead.error || sources.error;
+  const ready = !!dead.data && !!sources.data;
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Failing jobs</h3>
+        <a href="#background">See all</a>
+      </div>
+      <State
+        loading={!ready && !error}
+        error={error}
+        retry={() => {
+          dead.reload();
+          sources.reload();
+        }}
+      />
+      {ready && !error && !tasks.length && !failing.length && (
+        <div className="inline-empty">
+          <span className="empty-icon" aria-hidden>
+            <Ic n="check" s={24} />
+          </span>
+          <b>No failing jobs</b>
+          <span className="muted">Nothing is waiting for a retry and no import source is failing.</span>
+        </div>
+      )}
+      {(!!tasks.length || !!failing.length) && (
+        <ul className="activity-list" aria-label="Failing jobs">
+          {tasks.map((t) => (
+            <li key={t.id}>
+              <span className="nav-icon bad" aria-hidden>
+                <Ic n="alert" s={18} />
+              </span>
+              <div>
+                <b>{human(t.task_name)}</b>
+                <span className="muted clip">{t.error ?? "No error text recorded"}</span>
+              </div>
+              <time className="muted" dateTime={t.created_at} title={when(t.created_at)}>
+                {relTime(t.created_at)}
+              </time>
+            </li>
+          ))}
+          {failing.map((s) => (
+            <li key={s.name}>
+              <span className="nav-icon bad" aria-hidden>
+                <Ic n="globe" s={18} />
+              </span>
+              <div>
+                <b>{s.name} import</b>
+                <span className="muted clip">{s.last_error ?? "No error text recorded"}</span>
+              </div>
+              <span className="muted">{s.consecutive_failures} in a row</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The latest entries of the audit log. */
+export function RecentActivity() {
+  const q = useLoad<AuditRow[]>("/admin/audit-events?limit=8");
+  const rows = Array.isArray(q.data) ? q.data.slice(0, 8) : [];
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Recent activity</h3>
+        <a href="#audit">See all</a>
+      </div>
+      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      {q.data && !q.error && !rows.length && <p className="muted">No staff or system actions recorded yet.</p>}
+      {!!rows.length && (
+        <ul className="activity-list" aria-label="Recent activity">
+          {rows.map((e) => (
+            <li key={e.id}>
+              <span className="nav-icon" aria-hidden>
+                <Ic n={e.actor_role ? "user" : "zap"} s={18} />
+              </span>
+              <div>
+                <b>{human(e.action)}</b>
+                <span className="muted clip">
+                  {e.actor_role ? roleWord(e.actor_role) : "System"} · {human(e.resource_type)}
+                </span>
+              </div>
+              <time className="muted" dateTime={e.created_at} title={when(e.created_at)}>
+                {relTime(e.created_at)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -205,28 +323,38 @@ export function Support({
   const q = useLoad<Ticket[]>(`/admin/support/tickets?${filter}&limit=100`);
   const f = useFilter(q.data, (t) => `${t.subject} ${t.category} ${t.requester_email ?? ""} ${t.severity} ${t.status}`);
   const [sel, setSel] = useState<string | null>(null);
+  const sort = useSort(f.shown, {
+    subject: (t) => t.subject,
+    requester: (t) => t.requester_email,
+    severity: (t) => ["LOW", "NORMAL", "HIGH", "URGENT"].indexOf(t.severity),
+    status: (t) => t.status,
+    due: (t) => t.sla_due_at,
+  });
   return (
     <Section title={title}>
-      <div className="toolbar">
-        <label className="muted" htmlFor="ticket-filter">
-          Show
-        </label>
-        <select
-          id="ticket-filter"
-          className="input"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          aria-label="Filter tickets"
-        >
-          <option value="status=active">Active</option>
-          <option value="overdue=true">Overdue first response</option>
-          <option value="assignee=me">Assigned to me</option>
-          <option value="assignee=none&status=active">Unassigned</option>
-          <option value="status=RESOLVED">Resolved</option>
-          <option value="status=CLOSED">Closed</option>
-        </select>
-        {q.total != null && <span className="muted">{q.total.toLocaleString()} tickets</span>}
-      </div>
+      <FilterBar
+        label="Filter tickets by text"
+        value={f.q}
+        onChange={f.setQ}
+        shown={f.shown.length}
+        total={q.total ?? q.data?.length ?? 0}
+        noInput={!q.data || q.data.length <= 10}
+        lead={
+          <Chips
+            label="Filter tickets"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              ["status=active", "Active"],
+              ["overdue=true", "Overdue"],
+              ["assignee=me", "Assigned to me"],
+              ["assignee=none&status=active", "Unassigned"],
+              ["status=RESOLVED", "Resolved"],
+              ["status=CLOSED", "Closed"],
+            ]}
+          />
+        }
+      />
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -236,35 +364,22 @@ export function Support({
         emptyHint="Pick another filter above, or check Resolved tickets for recently closed requests."
         emptyIcon="inbox"
       />
-      {q.data && q.data.length > 10 && (
-        <FilterBar
-          label="Filter tickets by text"
-          value={f.q}
-          onChange={f.setQ}
-          shown={f.shown.length}
-          total={q.data.length}
-        />
-      )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                <th>Subject</th>
-                <th>Requester</th>
-                <th>Severity</th>
-                <th>Status</th>
-                <th>First response due</th>
+                {sort.th("subject", "Subject")}
+                {sort.th("requester", "Requester")}
+                {sort.th("severity", "Severity")}
+                {sort.th("status", "Status")}
+                {sort.th("due", "First response due")}
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((t) => (
-                <tr
-                  key={t.id}
-                  onClick={() => setSel(t.id)}
-                  style={{ cursor: "pointer", background: sel === t.id ? "var(--rap-primary-soft)" : undefined }}
-                >
+              {sort.sorted.map((t) => (
+                <tr key={t.id} onClick={() => setSel(t.id)} className={sel === t.id ? "row-selected" : "row-click"}>
                   <td>
                     <button className="linkish" onClick={() => setSel(t.id)}>
                       {t.subject}
@@ -288,7 +403,11 @@ export function Support({
           </table>
         </div>
       )}
-      {sel && <TicketPanel key={sel} id={sel} writable={writable} meId={meId} onChanged={q.reload} />}
+      {sel && (
+        <Drawer title="Support ticket" onClose={() => setSel(null)}>
+          <TicketPanel key={sel} id={sel} writable={writable} meId={meId} onChanged={q.reload} />
+        </Drawer>
+      )}
     </Section>
   );
 }
@@ -323,7 +442,7 @@ function TicketPanel({
     }
   };
   return (
-    <div className="card">
+    <div className="ticket-panel">
       <DetailHeader
         title={t.subject}
         subtitle={`${t.requester_email ?? "Unknown requester"} · ${t.category.toLowerCase()} · v${t.version}`}
@@ -462,9 +581,17 @@ export function People({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<UserRow | null>(null);
+  // Chips filter on the server (role / is_active); a preset screen (Restricted accounts) keeps its own.
+  const [view, setView] = useState("");
   const q = useLoad<UserRow[]>(
-    `/admin/users?limit=50&skip=${page * 50}${preset}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+    `/admin/users?limit=50&skip=${page * 50}${preset || view}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
+  const sort = useSort(q.data, {
+    person: (u) => (u.full_name || u.email).toLowerCase(),
+    role: (u) => u.role,
+    status: (u) => u.is_active,
+    joined: (u) => u.created_at,
+  });
   const [pending, setPending] = useState<{
     user: UserRow;
     kind: "suspend" | "reactivate" | "role" | "revoke";
@@ -494,8 +621,25 @@ export function People({
           setQuery(search.trim());
         }}
       >
+        {!preset && (
+          <Chips
+            label="Show accounts"
+            value={view}
+            onChange={(v) => {
+              setPage(0);
+              setView(v);
+            }}
+            options={[
+              ["", "All"],
+              ["&is_active=true", "Active"],
+              ["&is_active=false", "Suspended"],
+              ["&role=ADMIN", "Staff"],
+            ]}
+          />
+        )}
         <input
           className="input"
+          type="search"
           placeholder="Search email or name"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -516,17 +660,17 @@ export function People({
           <table>
             <thead>
               <tr>
-                <th>Person</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Joined</th>
+                {sort.th("person", "Person")}
+                {sort.th("role", "Role")}
+                {sort.th("status", "Status")}
+                {sort.th("joined", "Joined")}
                 <th className="actions">
                   <span className="muted">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {q.data.map((u) => (
+              {sort.sorted.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div className="person-cell">
@@ -618,13 +762,15 @@ export function People({
               human(k),
               v == null
                 ? "—"
-                : typeof v === "boolean"
-                  ? v
-                    ? "Yes"
-                    : "No"
-                  : k.endsWith("_at")
-                    ? when(String(v))
-                    : String(v),
+                : k === "role"
+                  ? roleWord(v)
+                  : typeof v === "boolean"
+                    ? v
+                      ? "Yes"
+                      : "No"
+                    : k.endsWith("_at")
+                      ? when(String(v))
+                      : String(v),
             ])}
           />
           <p className="muted">Every action asks for a reason, which is recorded in the audit log.</p>
@@ -665,54 +811,104 @@ const DECISION_FOR: Record<string, string> = { JOB: "HIDE_JOB", USER: "SUSPEND_U
 
 export function Moderation({ writable, history = false }: { writable: boolean; history?: boolean }) {
   const q = useLoad<Report[]>("/moderation/reports");
-  const [showClosed, setShowClosed] = useState(history);
+  const [show, setShow] = useState<"open" | "decided" | "all">(history ? "decided" : "open");
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
-  const rows = (q.data ?? []).filter((r) => (history ? r.status !== "OPEN" : showClosed || r.status === "OPEN"));
+  const all = q.data ?? [];
+  const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
+  const sort = useSort(rows, {
+    target: (r) => r.target_type,
+    reason: (r) => r.reason,
+    status: (r) => r.status,
+    reported: (r) => r.created_at,
+  });
+  const openCount = all.filter((r) => r.status === "OPEN").length;
   return (
     <Section title={history ? "Moderation history" : "Review queue"}>
       <div className="toolbar">
-        <label>
-          <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} /> Show decided
-          reports
-        </label>
-        <span className="muted">{rows.length.toLocaleString()} shown</span>
+        <Chips
+          label="Show reports"
+          value={show}
+          onChange={setShow}
+          options={[
+            ["open", "Open", q.data ? openCount : null],
+            ["decided", "Decided", q.data ? all.length - openCount : null],
+            ["all", "All", q.data ? all.length : null],
+          ]}
+        />
+        <span className="muted toolbar-count" aria-live="polite">
+          {rows.length.toLocaleString()} shown
+        </span>
       </div>
       <State
         loading={q.loading && !q.data}
         error={q.error}
-        empty={!q.loading && rows.length === 0}
+        empty={!q.loading && !q.error && rows.length === 0}
         retry={q.reload}
-        emptyTitle={history ? "No decided reports yet" : "The review queue is clear"}
+        emptyTitle={
+          show === "open"
+            ? "The review queue is clear"
+            : show === "decided"
+              ? "No decided reports yet"
+              : "No reports yet"
+        }
         emptyHint={
-          history
-            ? "Decisions appear here once a report is actioned or dismissed in the review queue."
-            : "New member reports land here. Tick “Show decided reports” to look back at earlier decisions."
+          show === "open"
+            ? "New member reports land here. Pick Decided to look back at earlier decisions."
+            : "Decisions appear here once a report is actioned or dismissed in the review queue."
         }
         emptyIcon="flag"
       />
-      {rows.map((r) => (
-        <div className="card" key={r.id}>
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <strong>
-              {r.target_type} <span className="muted">{r.target_id}</span>
-            </strong>
-            <Badge status={r.status} />
-          </div>
-          <pre style={{ margin: "8px 0" }}>{r.reason}</pre>
-          <div className="muted">Reported {when(r.created_at)}</div>
-          {r.status === "OPEN" && (
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn danger" disabled={!writable} onClick={() => setPending({ r, action: true })}>
-                {DECISION_FOR[r.target_type]?.replace("_", " ").toLowerCase()}
-              </button>
-              <button className="btn" disabled={!writable} onClick={() => setPending({ r, action: false })}>
-                Dismiss
-              </button>
-            </div>
-          )}
-          {r.decision && <div className="muted">Decision: {r.decision}</div>}
+      {!!rows.length && (
+        <div className="card">
+          <table>
+            <thead>
+              <tr>
+                {sort.th("target", "Reported item")}
+                {sort.th("reason", "Reason")}
+                {sort.th("status", "Status")}
+                {sort.th("reported", "Reported")}
+                <th className="actions">Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sort.sorted.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    {human(r.target_type)}
+                    <div className="muted mono-id">{r.target_id}</div>
+                  </td>
+                  <td className="cell-text">{r.reason}</td>
+                  <td>
+                    <Badge status={r.status} />
+                    {r.decision && <div className="muted">{human(r.decision)}</div>}
+                  </td>
+                  <td className="time">
+                    <At iso={r.created_at} />
+                  </td>
+                  <td className="actions">
+                    {r.status === "OPEN" ? (
+                      <div className="row">
+                        <button
+                          className="btn danger"
+                          disabled={!writable}
+                          onClick={() => setPending({ r, action: true })}
+                        >
+                          {human(DECISION_FOR[r.target_type])}
+                        </button>
+                        <button className="btn" disabled={!writable} onClick={() => setPending({ r, action: false })}>
+                          Dismiss
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="muted">Decided</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      )}
       {pending && (
         <ReasonDialog
           title={pending.action ? `Act on ${pending.r.target_type.toLowerCase()} report` : "Dismiss report"}
@@ -773,6 +969,12 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
   const q = useLoad<AuditRow[]>(
     `/admin/audit-events?limit=100&skip=${page * 100}${prefix ? `&action_prefix=${encodeURIComponent(prefix)}` : ""}${action ? `&action=${encodeURIComponent(action)}` : ""}`,
   );
+  const sort = useSort(q.data, {
+    when: (e) => e.created_at,
+    actor: (e) => e.actor_role,
+    action: (e) => e.action,
+    target: (e) => e.resource_type,
+  });
   return (
     <Section title={title}>
       <div className="toolbar">
@@ -802,28 +1004,27 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Target</th>
+                {sort.th("when", "When")}
+                {sort.th("actor", "Actor")}
+                {sort.th("action", "Action")}
+                {sort.th("target", "Target")}
                 <th>Details</th>
               </tr>
             </thead>
             <tbody>
-              {q.data.map((e) => (
+              {sort.sorted.map((e) => (
                 <tr key={e.id}>
                   <td className="time">
                     <At iso={e.created_at} />
                   </td>
                   <td>
-                    {e.actor_role ?? "system"}
-                    <div className="muted" style={{ fontSize: 11 }}>
-                      {e.actor_id}
-                    </div>
+                    {e.actor_role ? roleWord(e.actor_role) : "System"}
+                    <div className="muted mono-id">{e.actor_id}</div>
                   </td>
                   <td title={e.action}>{human(e.action)}</td>
                   <td>
-                    {e.resource_type} <span className="muted">{e.resource_id}</span>
+                    {human(e.resource_type)}
+                    <div className="muted mono-id">{e.resource_id}</div>
                   </td>
                   <td>
                     <AuditPayload payload={e.payload} />
@@ -917,6 +1118,10 @@ const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : 
 /** A-10: match quality by score band, from members' own actions (aggregates only). */
 export function MatchQuality() {
   const q = useLoad<QualityBand[]>("/admin/matching/quality");
+  const sort = useSort(q.data, {
+    band: (b) => b.band,
+    shown: (b) => b.shown,
+  });
   return (
     <div className="card">
       <h3>Match quality</h3>
@@ -929,14 +1134,14 @@ export function MatchQuality() {
         <table>
           <thead>
             <tr>
-              <th>Score</th>
-              <th>Generated matches</th>
+              {sort.th("band", "Score")}
+              {sort.th("shown", "Generated matches")}
               <th>Saved or applied</th>
               <th>Not relevant</th>
             </tr>
           </thead>
           <tbody>
-            {q.data.map((b) => (
+            {sort.sorted.map((b) => (
               <tr key={b.band}>
                 <td>{b.band}</td>
                 <td>{b.shown.toLocaleString()}</td>
@@ -997,7 +1202,23 @@ export function JobSources() {
       created_at: string;
     }[]
   >("/admin/sync-logs");
-  const f = useFilter(q.data, (s) => `${s.source} ${s.status} ${s.error_message ?? ""}`);
+  const [show, setShow] = useState<"all" | "ok" | "failed">("all");
+  const failed = (s: { status: string; error_message: string | null }) =>
+    toneOf(s.status) === "red" || !!s.error_message;
+  const inView = useMemo(
+    () => q.data?.filter((s) => show === "all" || failed(s) === (show === "failed")),
+    [q.data, show],
+  );
+  const failures = q.data?.filter(failed).length ?? 0;
+  const f = useFilter(inView, (s) => `${s.source} ${s.status} ${s.error_message ?? ""}`);
+  const sort = useSort(f.shown, {
+    when: (s) => s.created_at,
+    source: (s) => s.source,
+    status: (s) => s.status,
+    fetched: (s) => s.jobs_fetched,
+    duration: (s) => s.duration_ms,
+    error: (s) => s.error_message,
+  });
   return (
     <Section title="Job sources">
       <State
@@ -1005,8 +1226,8 @@ export function JobSources() {
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No job sources configured"
-        emptyHint="Import sources appear here with their schedule and last run."
+        emptyTitle="No import runs recorded yet"
+        emptyHint="Each run of a job source is listed here. Schedules are under Background processing."
       />
       {!!q.data?.length && (
         <FilterBar
@@ -1014,7 +1235,27 @@ export function JobSources() {
           value={f.q}
           onChange={f.setQ}
           shown={f.shown.length}
-          total={q.data.length}
+          total={inView?.length ?? 0}
+          lead={
+            <Chips
+              label="Show runs"
+              value={show}
+              onChange={setShow}
+              options={[
+                ["all", "All", q.data.length],
+                ["failed", "Failed", failures],
+                ["ok", "Clean", q.data.length - failures],
+              ]}
+            />
+          }
+        />
+      )}
+      {!f.filtering && !!q.data?.length && !f.shown.length && (
+        <State
+          empty
+          emptyTitle={show === "failed" ? "No failed imports" : "No runs in this view"}
+          emptyHint="Pick All to see every recorded run."
+          emptyIcon="check"
         />
       )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
@@ -1023,16 +1264,16 @@ export function JobSources() {
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Source</th>
-                <th>Status</th>
-                <th className="num">Fetched / new / updated</th>
-                <th className="num">Duration</th>
-                <th>Error</th>
+                {sort.th("when", "When")}
+                {sort.th("source", "Source")}
+                {sort.th("status", "Status")}
+                {sort.th("fetched", "Fetched / new / updated", "num")}
+                {sort.th("duration", "Duration", "num")}
+                {sort.th("error", "Error")}
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((s) => (
+              {sort.sorted.map((s) => (
                 <tr key={s.id}>
                   <td className="time">
                     <At iso={s.created_at} />
@@ -1137,9 +1378,16 @@ export function Jobs({ writable }: { writable: boolean }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [active, setActive] = useState("");
   const q = useLoad<AdminJob[]>(
-    `/admin/jobs?limit=50&skip=${page * 50}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+    `/admin/jobs?limit=50&skip=${page * 50}${active}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
+  const sort = useSort(q.data, {
+    job: (j) => j.title,
+    source: (j) => j.source,
+    status: (j) => j.is_active,
+    posted: (j) => j.posted_at,
+  });
   const [pending, setPending] = useState<{ job: AdminJob; kind: "toggle" | "delete" } | null>(null);
   return (
     <Section title="Job listings">
@@ -1151,8 +1399,22 @@ export function Jobs({ writable }: { writable: boolean }) {
           setQuery(search.trim());
         }}
       >
+        <Chips
+          label="Show jobs"
+          value={active}
+          onChange={(v) => {
+            setPage(0);
+            setActive(v);
+          }}
+          options={[
+            ["", "All"],
+            ["&active=true", "Live"],
+            ["&active=false", "Hidden"],
+          ]}
+        />
         <input
           className="input"
+          type="search"
           placeholder="Title or company"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -1173,17 +1435,17 @@ export function Jobs({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Job</th>
-                <th>Source</th>
-                <th>Status</th>
-                <th>Posted</th>
+                {sort.th("job", "Job")}
+                {sort.th("source", "Source")}
+                {sort.th("status", "Status")}
+                {sort.th("posted", "Posted")}
                 <th className="actions">
                   <span className="muted">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {q.data.map((j) => (
+              {sort.sorted.map((j) => (
                 <tr key={j.id}>
                   <td>
                     {j.title}
@@ -1255,7 +1517,16 @@ export function Verifications({ writable }: { writable: boolean }) {
     useLoad<{ id: string; user_id: string; verification_type: string; status: string; created_at: string }[]>(
       "/trust/verifications",
     );
-  const f = useFilter(q.data, (v) => `${v.verification_type} ${v.user_id} ${v.status}`);
+  const [show, setShow] = useState("");
+  const inView = useMemo(() => q.data?.filter((v) => !show || v.status === show), [q.data, show]);
+  const countOf = (s: string) => q.data?.filter((v) => v.status === s).length;
+  const f = useFilter(inView, (v) => `${v.verification_type} ${v.user_id} ${v.status}`);
+  const sort = useSort(f.shown, {
+    type: (v) => v.verification_type,
+    user: (v) => v.user_id,
+    status: (v) => v.status,
+    submitted: (v) => v.created_at,
+  });
   const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
   return (
     <Section title="Identity verification">
@@ -1273,8 +1544,24 @@ export function Verifications({ writable }: { writable: boolean }) {
           value={f.q}
           onChange={f.setQ}
           shown={f.shown.length}
-          total={q.data.length}
+          total={inView?.length ?? 0}
+          lead={
+            <Chips
+              label="Show requests"
+              value={show}
+              onChange={setShow}
+              options={[
+                ["", "All", q.data.length],
+                ["PENDING", "Waiting", countOf("PENDING")],
+                ["VERIFIED", "Verified", countOf("VERIFIED")],
+                ["REJECTED", "Rejected", countOf("REJECTED")],
+              ]}
+            />
+          }
         />
+      )}
+      {!f.filtering && !!q.data?.length && !f.shown.length && (
+        <State empty emptyTitle="No requests in this view" emptyHint="Pick All to see every request." />
       )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
@@ -1282,18 +1569,18 @@ export function Verifications({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Type</th>
-                <th>User</th>
-                <th>Status</th>
-                <th>Submitted</th>
+                {sort.th("type", "Type")}
+                {sort.th("user", "User")}
+                {sort.th("status", "Status")}
+                {sort.th("submitted", "Submitted")}
                 <th className="actions">Decision</th>
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((v) => (
+              {sort.sorted.map((v) => (
                 <tr key={v.id}>
-                  <td>{v.verification_type.replace(/_/g, " ").toLowerCase()}</td>
-                  <td className="muted">{v.user_id}</td>
+                  <td>{human(v.verification_type)}</td>
+                  <td className="muted mono-id">{v.user_id}</td>
                   <td>
                     <Badge status={v.status} />
                   </td>
@@ -1354,6 +1641,11 @@ export function Organisations() {
       { id: string; name: string; industry?: string | null; location?: string | null; website?: string | null }[]
     >("/companies/public?limit=100");
   const f = useFilter(q.data, (c) => `${c.name} ${c.industry ?? ""} ${c.location ?? ""}`);
+  const sort = useSort(f.shown, {
+    name: (c) => c.name,
+    industry: (c) => c.industry,
+    location: (c) => c.location,
+  });
   return (
     <Section title="Company directory">
       <State
@@ -1379,13 +1671,13 @@ export function Organisations() {
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Industry</th>
-                <th>Location</th>
+                {sort.th("name", "Name")}
+                {sort.th("industry", "Industry")}
+                {sort.th("location", "Location")}
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((c) => (
+              {sort.sorted.map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td>{c.industry ?? "—"}</td>
@@ -1421,25 +1713,40 @@ export function Contracts() {
     q.data,
     (c) => `${c.title} ${c.client.name ?? ""} ${c.client.email ?? ""} ${c.worker.name ?? ""} ${c.worker.email ?? ""}`,
   );
+  const sort = useSort(f.shown, {
+    title: (c) => c.title,
+    client: (c) => c.client.name || c.client.email,
+    worker: (c) => c.worker.name || c.worker.email,
+    rate: (c) => c.rate_amount,
+    status: (c) => c.status,
+    created: (c) => c.created_at,
+  });
   return (
-    <Section
-      title="Contracts"
-      action={
-        <select
-          className="input"
-          aria-label="Filter contracts"
-          value={statusF}
-          onChange={(e) => setStatusF(e.target.value)}
-        >
-          <option value="">All</option>
-          {["DRAFT", "PENDING", "SIGNED", "ACTIVE", "COMPLETED", "TERMINATED"].map((s) => (
-            <option key={s} value={s}>
-              {s.replace("_", " ").toLowerCase()}
-            </option>
-          ))}
-        </select>
-      }
-    >
+    <Section title="Contracts">
+      <FilterBar
+        label="Filter contracts by text"
+        value={f.q}
+        onChange={f.setQ}
+        shown={f.shown.length}
+        total={q.data?.length ?? 0}
+        noInput={!q.data || q.data.length <= 10}
+        lead={
+          <Chips
+            label="Filter contracts"
+            value={statusF}
+            onChange={setStatusF}
+            options={[
+              ["", "All"],
+              ["DRAFT", "Draft"],
+              ["PENDING", "Pending"],
+              ["SIGNED", "Signed"],
+              ["ACTIVE", "Active"],
+              ["COMPLETED", "Completed"],
+              ["TERMINATED", "Terminated"],
+            ]}
+          />
+        }
+      />
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -1448,31 +1755,22 @@ export function Contracts() {
         emptyTitle="No contracts in this view"
         emptyHint="Contracts appear here once members draft one. Pick All to see every status."
       />
-      {q.data && q.data.length > 10 && (
-        <FilterBar
-          label="Filter contracts by text"
-          value={f.q}
-          onChange={f.setQ}
-          shown={f.shown.length}
-          total={q.data.length}
-        />
-      )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                <th>Contract</th>
-                <th>Client</th>
-                <th>Professional</th>
-                <th className="num">Rate</th>
-                <th>Status</th>
-                <th>Created</th>
+                {sort.th("title", "Contract")}
+                {sort.th("client", "Client")}
+                {sort.th("worker", "Professional")}
+                {sort.th("rate", "Rate", "num")}
+                {sort.th("status", "Status")}
+                {sort.th("created", "Created")}
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((c) => (
+              {sort.sorted.map((c) => (
                 <tr key={c.id}>
                   <td>{c.title}</td>
                   <td>{c.client.name || c.client.email || "—"}</td>
@@ -1504,25 +1802,37 @@ export function AssistantActivity() {
     { id: string; user_email: string; tool: string; summary: string; status: string; created_at: string }[]
   >(`/admin/assistant-actions?limit=200${statusF ? `&status=${statusF}` : ""}`);
   const f = useFilter(q.data, (a) => `${a.user_email} ${a.tool} ${a.summary}`);
+  const sort = useSort(f.shown, {
+    when: (a) => a.created_at,
+    member: (a) => a.user_email,
+    tool: (a) => a.tool,
+    summary: (a) => a.summary,
+    status: (a) => a.status,
+  });
   return (
-    <Section
-      title="Assistant activity"
-      action={
-        <select
-          className="input"
-          aria-label="Filter actions"
-          value={statusF}
-          onChange={(e) => setStatusF(e.target.value)}
-        >
-          <option value="">All</option>
-          {["PENDING", "EXECUTED", "FAILED", "CANCELLED"].map((s) => (
-            <option key={s} value={s}>
-              {s.toLowerCase()}
-            </option>
-          ))}
-        </select>
-      }
-    >
+    <Section title="Assistant activity">
+      <FilterBar
+        label="Filter assistant actions"
+        value={f.q}
+        onChange={f.setQ}
+        shown={f.shown.length}
+        total={q.data?.length ?? 0}
+        noInput={!q.data || q.data.length <= 10}
+        lead={
+          <Chips
+            label="Filter actions"
+            value={statusF}
+            onChange={setStatusF}
+            options={[
+              ["", "All"],
+              ["PENDING", "Pending"],
+              ["EXECUTED", "Executed"],
+              ["FAILED", "Failed"],
+              ["CANCELLED", "Cancelled"],
+            ]}
+          />
+        }
+      />
       <p className="muted">
         Actions the AI assistant proposed and members confirmed. Arguments are hidden: they can contain private content.
       </p>
@@ -1534,30 +1844,21 @@ export function AssistantActivity() {
         emptyTitle="No assistant actions yet"
         emptyHint="Actions the AI assistant proposes and members confirm are listed here."
       />
-      {q.data && q.data.length > 10 && (
-        <FilterBar
-          label="Filter assistant actions"
-          value={f.q}
-          onChange={f.setQ}
-          shown={f.shown.length}
-          total={q.data.length}
-        />
-      )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Member</th>
-                <th>Tool</th>
-                <th>Summary</th>
-                <th>Status</th>
+                {sort.th("when", "When")}
+                {sort.th("member", "Member")}
+                {sort.th("tool", "Tool")}
+                {sort.th("summary", "Summary")}
+                {sort.th("status", "Status")}
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((a) => (
+              {sort.sorted.map((a) => (
                 <tr key={a.id}>
                   <td className="time">
                     <At iso={a.created_at} />
@@ -1594,6 +1895,12 @@ interface AnnouncementRow {
 export function Announcements({ writable }: { writable: boolean }) {
   const q = useLoad<AnnouncementRow[]>("/admin/announcements");
   const f = useFilter(q.data, (a) => `${a.title} ${a.body} ${a.severity}`);
+  const sort = useSort(f.shown, {
+    title: (a) => a.title,
+    severity: (a) => ["INFO", "WARNING", "CRITICAL"].indexOf(a.severity),
+    published: (a) => a.created_at,
+    status: (a) => a.active,
+  });
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [severity, setSeverity] = useState("INFO");
@@ -1625,23 +1932,11 @@ export function Announcements({ writable }: { writable: boolean }) {
         </p>
         <label>
           Title
-          <input
-            className="input"
-            style={{ width: "100%" }}
-            value={title}
-            maxLength={160}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+          <input className="input" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <label style={{ display: "block", marginTop: 8 }}>
+        <label>
           Message
-          <textarea
-            className="input"
-            style={{ width: "100%", minHeight: 70 }}
-            value={body}
-            maxLength={2000}
-            onChange={(e) => setBody(e.target.value)}
-          />
+          <textarea className="input" value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} />
         </label>
         <div className="row" style={{ marginTop: 8 }}>
           <select
@@ -1683,21 +1978,21 @@ export function Announcements({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Title</th>
-                <th>Severity</th>
-                <th>Published</th>
-                <th>Status</th>
+                {sort.th("title", "Title")}
+                {sort.th("severity", "Severity")}
+                {sort.th("published", "Published")}
+                {sort.th("status", "Status")}
                 <th className="actions">
                   <span className="muted">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((a) => (
+              {sort.sorted.map((a) => (
                 <tr key={a.id}>
                   <td>
                     <b>{a.title}</b>
-                    <div className="muted">{a.body}</div>
+                    <div className="muted cell-text">{a.body}</div>
                   </td>
                   <td>
                     <Badge status={a.severity} />
@@ -1729,6 +2024,11 @@ export function Announcements({ writable }: { writable: boolean }) {
 
 export function SystemStatus() {
   const health = useLoad<Health>("/admin/health/details");
+  const sort = useSort(health.data?.services, {
+    service: (x) => x.service,
+    status: (x) => x.status,
+    latency: (x) => x.latency_ms,
+  });
   return (
     <Section
       title="System status"
@@ -1745,14 +2045,14 @@ export function SystemStatus() {
           <table>
             <thead>
               <tr>
-                <th>Service</th>
-                <th>Status</th>
-                <th className="num">Latency</th>
+                {sort.th("service", "Service")}
+                {sort.th("status", "Status")}
+                {sort.th("latency", "Latency", "num")}
                 <th>Details</th>
               </tr>
             </thead>
             <tbody>
-              {health.data.services.map((x) => (
+              {sort.sorted.map((x) => (
                 <tr key={x.service}>
                   <td>{x.service}</td>
                   <td>
@@ -1790,7 +2090,7 @@ interface Usage {
 
 function Meter({ label, value, limit, unit = "" }: { label: string; value: number; limit: number; unit?: string }) {
   const pct = Math.min(100, Math.round((value / limit) * 100));
-  const tone = pct >= 85 ? "var(--danger)" : pct >= 60 ? "var(--rap-warning-text)" : "var(--brand)";
+  const tone = pct >= 85 ? " bad" : pct >= 60 ? " warn" : "";
   return (
     <div className="card metric">
       <span>{label}</span>
@@ -1802,10 +2102,10 @@ function Meter({ label, value, limit, unit = "" }: { label: string; value: numbe
           {unit}
         </small>
       </strong>
-      <div style={{ height: 8, background: "var(--chip)", borderRadius: 4, marginTop: 8 }}>
-        <div style={{ width: `${pct}%`, height: 8, background: tone, borderRadius: 4 }} />
+      <div className="bar-track">
+        <span className={`bar-fill${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <span style={{ marginTop: 6 }}>{pct}% of the free limit</span>
+      <span>{pct}% of the free limit</span>
     </div>
   );
 }

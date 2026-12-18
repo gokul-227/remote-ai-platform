@@ -1,7 +1,7 @@
 "use client";
 
 import { Ic } from "./icons";
-import { Section, State, StatusDot, useLoad, when } from "./kit";
+import { Section, State, StatusDot, human, useLoad, when } from "./kit";
 
 export interface Kpis {
   users: number | null;
@@ -129,9 +129,11 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
                 ? "Import health unavailable"
                 : k.imports_failed_24h
                   ? "Failures need a look"
-                  : "All clean"
+                  : k.imports_ok_24h
+                    ? "All clean"
+                    : "No imports ran"
             }
-            tone={k.imports_failed_24h == null ? undefined : k.imports_failed_24h ? "bad" : "good"}
+            tone={k.imports_failed_24h ? "bad" : k.imports_failed_24h === 0 && k.imports_ok_24h ? "good" : undefined}
             accent="teal"
             href="background"
           />
@@ -196,7 +198,7 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
                   <td>{c.name}</td>
                   <td>
                     <StatusDot tone={c.status === "healthy" ? "ok" : c.status === "unknown" ? "off" : "bad"}>
-                      {c.status}
+                      {human(c.status)}
                     </StatusDot>
                   </td>
                   <td>{c.git_sha ? <code>{c.git_sha.slice(0, 7)}</code> : "—"}</td>

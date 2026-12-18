@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, State, useLoad, when, At, human } from "./kit";
+import { Section, State, useLoad, when, At, human, useSort } from "./kit";
 
 /* Service catalogue and backup evidence. Read-only: statuses come from live
    probes and from runs the backup scripts report; nothing here is assumed. */
@@ -63,6 +63,11 @@ export function BackupSummary({ b }: { b: Backup }) {
 
 export function ServiceCatalogue() {
   const q = useLoad<{ measured_at: string; components: Component[]; backup: Backup }>("/admin/catalogue");
+  const sort = useSort(q.data?.components, {
+    name: (c) => c.name,
+    status: (c) => c.status,
+    host: (c) => c.host,
+  });
   return (
     <Section
       title="Service catalogue"
@@ -82,15 +87,15 @@ export function ServiceCatalogue() {
             <table>
               <thead>
                 <tr>
-                  <th>Component</th>
-                  <th>Status</th>
-                  <th>Runs on</th>
+                  {sort.th("name", "Component")}
+                  {sort.th("status", "Status")}
+                  {sort.th("host", "Runs on")}
                   <th>Depends on</th>
                   <th>Runbook</th>
                 </tr>
               </thead>
               <tbody>
-                {q.data.components.map((c) => (
+                {sort.sorted.map((c) => (
                   <tr key={c.id}>
                     <td>
                       {c.name}
@@ -119,8 +124,15 @@ export function ServiceCatalogue() {
 
 export function Backups() {
   const q = useLoad<{ summary: Backup; runs: Run[] }>("/admin/backups");
+  const sort = useSort(q.data?.runs, {
+    finished: (r) => r.finished_at,
+    kind: (r) => r.kind,
+    status: (r) => r.status,
+    archive: (r) => r.archive_name,
+  });
   return (
     <Section title="Backups & restores">
+      {q.data && <BackupSummary b={q.data.summary} />}
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -129,21 +141,20 @@ export function Backups() {
         emptyTitle="No backup runs recorded"
         emptyHint="Nightly backup and restore-test runs are listed here once they report in."
       />
-      {q.data && <BackupSummary b={q.data.summary} />}
       {!!q.data?.runs.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                <th>Finished</th>
-                <th>Run</th>
-                <th>Result</th>
-                <th>Archive</th>
+                {sort.th("finished", "Finished")}
+                {sort.th("kind", "Run")}
+                {sort.th("status", "Result")}
+                {sort.th("archive", "Archive")}
                 <th>Tables / objects</th>
               </tr>
             </thead>
             <tbody>
-              {q.data.runs.map((r) => (
+              {sort.sorted.map((r) => (
                 <tr key={r.id}>
                   <td className="time">
                     <At iso={r.finished_at} />
