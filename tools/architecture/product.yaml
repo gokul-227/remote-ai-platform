@@ -41,7 +41,7 @@ features:
     step: 3
     personas: [visitor, professional]
     screens: [jobs, jobdetail, saved, search, companies, company]
-    api: [jobs, jobs.preferences, jobs.saved_searches, saved_jobs, search, seo]
+    api: [jobs, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
     uses: [job-boards, job-cache]
   - id: matching
     icon: concepts/sparkles
@@ -103,7 +103,7 @@ features:
     step: 8
     personas: [professional, organisation]
     screens: [workspace, project, projects, backlog, timeline, taskmarket, submissions, worklog, work, files, sharedfile, docs, sheets, slides, repos, browser]
-    api: [projects, projects.demos, documents, files, github, browser, browser.library]
+    api: [projects, projects.demos, applications, jobs, saved_jobs, matching, documents, files, github, browser, browser.library]
     uses: [storage]
   - id: trust
     icon: concepts/star
@@ -137,14 +137,16 @@ features:
 
 # Labels for screens that are not in the navigation (detail pages and legal).
 screen_labels:
-  earnings: Payments (professional)
-  copayments: Payments (organisation)
+  earnings: Financial overview
+  copayments: Payments to freelancers
   jobdetail: Job detail
   engineer: Professional detail
   company: Company page
   group: Group page
   contractsign: Sign contract
-  recs: Recommendations
+  recs: Recommended jobs
+  ride: Recommended talent
+  freelancework: Best matches
   applications: My applications
   saved: Saved jobs
   search: Search
@@ -155,9 +157,13 @@ screen_labels:
   feed: Home feed
   notifysettings: Notification settings
   groups: Groups
-  jobs: Jobs
-  talent: Talent
-  work: Work
+  jobs: Search jobs
+  talent: Find freelancers
+  work: Find work
+  contracts: Your contracts
+  taskmarket: Proposals and offers
+  submissions: Submitted work
+  reviews: Reviews
   terms: Terms
   privacy: Privacy
   impressum: Impressum

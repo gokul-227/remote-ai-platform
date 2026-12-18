@@ -32,9 +32,9 @@ import { SectionTabs } from "./rap_workkit";
 
 describe("Work: own headings per nav entry (ISS-05)", () => {
   it.each([
-    [undefined, "Proposals & offers"],
-    ["submissions", "Deliverables"],
-    ["reviews", "Reviews & ratings"],
+    [undefined, "Proposals and offers"],
+    ["submissions", "Submitted work"],
+    ["reviews", "Reviews"],
   ])("initial=%s shows %s", (initial, title) => {
     state.fail = "";
     render(<TaskMarketplace initial={initial} />);
@@ -44,8 +44,8 @@ describe("Work: own headings per nav entry (ISS-05)", () => {
   it("switching tab updates the heading", async () => {
     state.fail = "";
     render(<TaskMarketplace />);
-    await userEvent.click(screen.getByRole("tab", { name: "Deliverables" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Deliverables" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Submitted work" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Submitted work" })).toBeInTheDocument();
   });
   it("shows an error with retry instead of an empty state", async () => {
     state.fail = "/projects/my-offers";

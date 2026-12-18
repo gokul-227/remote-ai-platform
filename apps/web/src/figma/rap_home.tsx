@@ -243,7 +243,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
   };
   return (
     <Page
-      title="Matches for you"
+      title={kind === "freelance" ? "Best matches" : "Recommended jobs"}
       sub="Compare your skills, experience, role, timezone, availability, rate and remote preferences."
     >
       {kind === "freelance" ? (
@@ -287,18 +287,23 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
               <div className="flex items-start gap-4">
                 <Lg name={j.co} />
                 <div className="min-w-0 flex-1">
-                  <button onClick={() => openJob(j.id)} className="text-left text-lg font-bold text-link">
+                  <button onClick={() => goRoute("jobdetail/" + encodeURIComponent(j.id))} className="text-left text-lg font-bold text-link">
                     {j.t}
                   </button>
                   <p className="mt-1 text-sm text-slate-500">{[j.co, j.loc, j.pay].filter(Boolean).join(" · ")}</p>
                 </div>
                 <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
               </div>
+              {kind === "freelance" && (
+                <p className="mt-2 text-sm">{[j.post && `Posted ${j.post}`, j.type, j.lvl, m.job.timeline].filter(Boolean).join(" · ")}</p>
+              )}
+              {!!m.matching_skills?.length && <p className="mt-2 text-sm">Matched skills · {m.matching_skills.slice(0, 5).join(", ")}</p>}
+              {!!m.missing_skills?.length && <p className="mt-1 text-sm">Missing skills · {m.missing_skills.slice(0, 5).join(", ")}</p>}
               {m.reasoning && !/doesn.t state an experience level/i.test(m.reasoning) && (
                 <p className="my-4 text-sm text-slate-600">{m.reasoning}</p>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
-                <Btn onClick={() => openJob(j.id)}>View match & apply</Btn>
+                <Btn onClick={() => goRoute("jobdetail/" + encodeURIComponent(j.id))}>View match & apply</Btn>
                 <Btn v={saved.has(j.id) ? "soft" : "gray"} icon="bookmark" onClick={() => toggle(j.id)}>
                   {saved.has(j.id) ? "Saved" : "Save job"}
                 </Btn>

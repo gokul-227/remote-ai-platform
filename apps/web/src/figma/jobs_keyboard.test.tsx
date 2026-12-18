@@ -29,6 +29,7 @@ vi.mock("./live", async (importOriginal) => {
   return {
     ...real,
     useApi: (path: string | null, params?: Record<string, unknown>) => {
+      if (path === "/jobs" && params?.in_network) return { data: [], loading: false, error: null };
       if (path === "/jobs") request.params = params ?? {};
       return {
         data:
@@ -155,4 +156,21 @@ it("clears the visible search fields with empty-result filters", async () => {
   expect(screen.getByRole("textbox", { name: "Job location" })).toHaveValue("");
   expect(request.params).toEqual({ skip: 0, limit: 25 });
   expect(window.location.hash).toBe("#jobs");
+});
+
+it("opens the contract collection and restores dismissed jobs", async () => {
+  render(<Jobs />);
+  await userEvent.click(screen.getByRole("button", { name: "Contract" }));
+  expect(request.params.job_type).toEqual(["contract"]);
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss Frontend Engineer" }));
+  expect(screen.queryByRole("button", { name: "Save Frontend Engineer" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Show dismissed jobs/ }));
+  expect(screen.getByRole("button", { name: "Save Frontend Engineer" })).toBeInTheDocument();
+});
+
+it("restores JSON filter values from saved searches", async () => {
+  const { savedFilters } = await import("./JobDiscovery");
+  expect(savedFilters({ is_remote: true, has_salary: true, min_salary_yearly: 60000, job_type: ["contract"] })).toEqual(
+    { has_salary: "true", min_salary_yearly: "60000", job_type: ["contract"] },
+  );
 });

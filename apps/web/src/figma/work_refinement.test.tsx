@@ -19,7 +19,15 @@ vi.mock("./live", async (importOriginal) => {
       const types = ([] as unknown[]).concat(params?.job_type ?? []);
       return {
         data:
-          path === "/jobs" ? (types.includes("contract") ? [job] : []) : path === "/saved-jobs" ? [saved] : undefined,
+          path === "/jobs"
+            ? types.includes("contract")
+              ? [job]
+              : []
+            : path === "/saved-jobs"
+              ? [saved]
+              : path === "/files"
+                ? [{ id: "doc", kind: "file", name: "Portfolio" }]
+                : undefined,
         loading: false,
         error: null,
         reload: vi.fn(),
@@ -36,7 +44,7 @@ describe("Work refinements", () => {
   });
   it("shows saved contracts beyond the current search page", async () => {
     render(<Work />);
-    await userEvent.click(screen.getByRole("tab", { name: "Saved (1)" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Saved jobs (1)" }));
     expect(screen.getByRole("button", { name: "Older saved contract" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Contract design" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("tablist", { name: "Projects" })).getAllByRole("tab")).toHaveLength(4);
@@ -78,4 +86,43 @@ describe("Work filters (same as Jobs, limited to contract and freelance)", () =>
     expect(screen.getByLabelText("Distance")).toBeInTheDocument();
     expect(screen.getByLabelText("Minimum yearly salary")).toBeInTheDocument();
   });
+});
+
+it("groups contract and freelance applications by status and invitation expiry", async () => {
+  const { bucket } = await import("./WorkProposals");
+  const classify = (status: string, invite_expires_at?: string) =>
+    bucket({ job, application: { id: "a", status, invite_expires_at } });
+  expect(classify("SUBMITTED")).toBe("Submitted proposals");
+  expect(classify("REVIEWING")).toBe("Active proposals");
+  expect(classify("INVITED")).toBe("Invitations");
+  expect(classify("INVITED", "2000-01-01")).toBe("Archived");
+  expect(classify("WITHDRAWN")).toBe("Archived");
+  expect(bucket({ job: { ...job, job_type: "full-time" }, application: { id: "a", status: "SUBMITTED" } })).toBe("");
+});
+
+it("submits fixed terms, screening answers and selected files through applications", async () => {
+  const { ProposalForm } = await import("./WorkProposals");
+  const api = (await import("@/lib/api")).default;
+  const sent = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <ProposalForm
+      job={{ ...job, salary_period: "project", screening_questions: [{ id: "q", question: "When can you start?" }] }}
+      rate={0}
+      close={vi.fn()}
+      sent={sent}
+    />,
+  );
+  await user.type(screen.getByLabelText("Fixed price (USD)"), "250");
+  await user.type(screen.getByLabelText("Estimated duration"), "Two weeks");
+  await user.type(screen.getByLabelText("Cover letter"), "See portfolio");
+  await user.type(screen.getByLabelText("When can you start?"), "Monday");
+  await user.click(screen.getByLabelText("Portfolio"));
+  await user.click(screen.getByRole("button", { name: "Send proposal" }));
+  expect(api.post).toHaveBeenCalledWith("/applications/jobs/j1", {
+    cover_note: "Fixed price: $250\n\nDuration: Two weeks\n\nSee portfolio",
+    attachment_ids: ["doc"],
+    answers: [{ question_id: "q", answer: "Monday" }],
+  });
+  expect(sent).toHaveBeenCalledOnce();
 });
