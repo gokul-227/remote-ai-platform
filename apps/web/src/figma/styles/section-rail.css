@@ -63,12 +63,16 @@
    over bare canvas. Only on section pages at desktop width. */
 @media (min-width: 901px) {
   .rap-main-railed .rap-card:has(> .v2-empty),
+  .rap-main-railed .rap-card:has(> .rap-st-empty),
+  .rap-main-railed .rap-st-empty.rap-st-fill,
   .rap-main-railed .rap-myjobs-emptycard {
     display: flex;
     flex-direction: column;
     min-height: max(320px, calc(100dvh - var(--rap-topbar, 56px) - 300px));
   }
   .rap-main-railed .rap-card:has(> .v2-empty) > .v2-empty,
+  .rap-main-railed .rap-card:has(> .rap-st-empty) > .rap-st-empty,
+  .rap-main-railed .rap-st-empty.rap-st-fill,
   .rap-main-railed .rap-myjobs-emptycard > .v2-empty {
     display: flex;
     flex: 1;
@@ -91,4 +95,9 @@
   border-radius: 8px;
   background: var(--rap-surface);
   box-shadow: var(--rap-shadow-1, 0 1px 2px rgb(0 0 0 / 0.1));
+}
+
+/* A self-framed empty state (States.tsx) that fills its column on section pages. */
+.rap-st-fill {
+  width: 100%;
 }
