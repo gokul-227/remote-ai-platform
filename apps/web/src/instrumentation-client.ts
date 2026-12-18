@@ -16,6 +16,9 @@ if (dsn) {
       tracesSampleRate: 0.1,
       // Never attach PII (IP address, cookies) to events.
       sendDefaultPii: false,
+      // Scripts that browser extensions and automation tools inject. They are not ours, and one
+      // visitor's tool sent 701 reports in a day.
+      denyUrls: [/\/executors\/\d+\.js/, /^(chrome|moz|safari-web)-extension:\/\//],
     }),
   );
 }
