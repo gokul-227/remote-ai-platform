@@ -1,91 +1,6 @@
 /* v6 (D-35) social and communication screens: Network, Groups, Events, Companies, Messages,
  * Meetings and Notifications. Loaded after index.css (app/layout.tsx). Tokens only. */
 
-/* Shared tile tones (same order as the menu tiles: rap-nav-icon[data-tone]). */
-.rap-notif-icon,
-.rap-event-cover {
-  --tile: var(--rap-primary);
-}
-.rap-notif-icon[data-tone="1"] {
-  --tile: var(--rap-chart-2);
-}
-.rap-notif-icon[data-tone="2"] {
-  --tile: color-mix(in srgb, var(--rap-chart-3) 75%, var(--rap-chart-4));
-}
-.rap-notif-icon[data-tone="3"] {
-  --tile: var(--rap-chart-4);
-}
-.rap-notif-icon[data-tone="4"] {
-  --tile: var(--rap-chart-5);
-}
-.rap-notif-icon[data-tone="5"] {
-  --tile: var(--rap-chart-6);
-}
-.rap-notif-icon[data-tone="6"] {
-  --tile: color-mix(in srgb, var(--rap-chart-4) 55%, var(--rap-chart-5));
-}
-.rap-notif-icon[data-tone="7"] {
-  --tile: var(--rap-accent);
-}
-
-/* Notifications: a colour icon per kind instead of initials of the title. */
-.rap-notif-icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  color: var(--rap-on-primary);
-  background: var(--tile);
-}
-.rap-notif-row {
-  transition: background-color 120ms ease;
-}
-.rap-notif-row:hover {
-  background: var(--rap-surface-2);
-}
-.rap-notif-unread {
-  background: color-mix(in srgb, var(--rap-primary) 7%, var(--rap-surface));
-}
-
-/* Groups and events grids: every card starts on the same line (the generic panel stack
- * margin pushed all but the first card down). */
-.rap-content .rap-group-grid > .rap-panel.rap-group-card + .rap-panel.rap-group-card,
-.rap-content .rap-event-grid > .rap-panel.rap-event-card + .rap-panel.rap-event-card {
-  margin-top: 0;
-}
-.rap-group-card,
-.rap-event-card {
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-.rap-event-card {
-  overflow: hidden;
-}
-.rap-event-card:hover {
-  box-shadow: var(--rap-shadow-2);
-}
-
-/* Event cards get a decorative photo strip, tinted per event (D-36: decoration only). */
-.rap-event-cover {
-  height: 96px;
-  background: color-mix(in srgb, var(--tile) 24%, var(--rap-surface-2));
-}
-.rap-event-cover[data-tone="1"] {
-  --tile: var(--rap-chart-2);
-}
-.rap-event-cover[data-tone="2"] {
-  --tile: var(--rap-chart-5);
-}
-.rap-event-cover[data-tone="3"] {
-  --tile: var(--rap-chart-6);
-}
-.rap-event-card .rap-event-date {
-  margin-top: -40px;
-  box-shadow: var(--rap-shadow-2);
-}
-
 /* Company cards: one photo per company tone instead of the same office for all. */
 .rap-company-cover[data-tone="1"] {
   background:
@@ -131,12 +46,6 @@
   margin-top: 8px;
   border-color: var(--rap-border);
   background: var(--rap-surface);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rap-event-card:hover {
-    transform: none;
-  }
 }
 
 /* Channels: each channel gets a colour "#" tile. */
@@ -231,16 +140,4 @@
   .rap-agenda-row .rap-meeting-time + .min-w-0 {
     flex-basis: 100%;
   }
-}
-
-/* Group discussion posts read like feed posts: author line with the group, larger text. */
-.rap-group-post {
-  transition: box-shadow 160ms ease;
-}
-.rap-group-post:hover {
-  box-shadow: var(--rap-shadow-2);
-}
-.rap-group-post > p {
-  font-size: 15px;
-  line-height: 1.5;
 }

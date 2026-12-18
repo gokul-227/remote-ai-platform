@@ -3,6 +3,8 @@ import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { Jobs, Profile, Company } from "./rap_jobs";
+import { Btn, Card } from "./rap_kit";
+import { ProfileView } from "./PeopleProfile";
 import { AuthFlow } from "./rap_auth";
 import { AppShell } from "./rap_shell";
 
@@ -84,13 +86,30 @@ function AdminMoved() {
 /** Screens that only make sense for a signed-in member. */
 const ACCOUNT_ROUTES = ["settings", "privacydata", "notifysettings", "security"];
 
+function SupportPage() {
+  const { user, loading } = useAuth();
+  return (
+    <>
+      <Support />
+      {!user && !loading && (
+        <Card c="mt-3 flex flex-wrap items-center justify-center gap-3">
+          <Btn onClick={() => goRoute("login")}>Sign in to contact support</Btn>
+          <Btn v="gray" onClick={() => goRoute("help")}>
+            Browse help articles
+          </Btn>
+        </Card>
+      )}
+    </>
+  );
+}
+
 export const REG: Record<string, any> = {
   submissions: () => <TaskMarketplace initial="submissions" />,
   reviews: () => <TaskMarketplace initial="reviews" />,
   worklog: WorkLedger,
   help: HelpCenter,
   meetings: Meetings,
-  support: Support,
+  support: SupportPage,
   assistant: Assistant,
   channels: Channels,
   files: Files,
@@ -143,7 +162,11 @@ export const REG: Record<string, any> = {
   projects: () => <Projects initial="board" />,
   ride: TalentMatching,
   jobs: Jobs,
-  profile: Profile,
+  profile: () => (
+    <ProfileView>
+      <Profile />
+    </ProfileView>
+  ),
   network: MyNetwork,
   company: Company,
   work: Work,
@@ -152,7 +175,7 @@ export const REG: Record<string, any> = {
   earnings: Earnings,
   feed: Feed,
   groups: Groups,
-  events: Events,
+  events: () => <Events id={readRoute().id} />,
   messenger: Messenger,
   notifications: Notifications,
 };
@@ -208,7 +231,7 @@ export function readRoute(): { route: string; id: string | null } {
       // Storage unavailable (private mode): the URL id still identifies the page.
     }
   }
-  return { route, id: spec || ["docs", "sheets", "slides"].includes(route) ? id : null };
+  return { route, id: spec || ["docs", "sheets", "slides", "events"].includes(route) ? id : null };
 }
 
 function App() {

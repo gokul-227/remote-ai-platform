@@ -19,6 +19,7 @@ import "@/figma/styles/browser.css";
 import "@/figma/styles/apps.css";
 import "@/figma/styles/work.css";
 import "@/figma/styles/section-rail.css";
+import "@/figma/styles/people-pages.css";
 import "@/figma/styles/files-office-suite.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";

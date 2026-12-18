@@ -14,14 +14,14 @@ export const anchor = (heading: string) =>
 export function PublicLegalPage({ title, sections }: { title: string; sections: Section[] }) {
   return (
     <PublicFrame>
-      <header className="rap-pub-hero rap-page-hero">
-        <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+      <header className="policy-title">
+        <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
         <p className="mt-2 text-sm">
           Contact: <PublicContact />
         </p>
       </header>
-      <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-8">
+      <article className="policy-body">
         {sections.length > 2 && (
           <details className="rap-public-contents">
             <summary>On this page</summary>

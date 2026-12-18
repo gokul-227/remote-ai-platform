@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PublicFrame>
-      <header className="rap-pub-hero rap-page-hero">
-        <h1 className="text-3xl font-bold sm:text-4xl">Help Centre</h1>
+      <header className="policy-title">
+        <h1 className="text-2xl font-bold">Help Centre</h1>
         <p className="mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
         <p className="mt-2 text-sm">
           Contact:{" "}
@@ -23,8 +23,8 @@ export default function Page() {
           </a>
         </p>
       </header>
-      <article className="rap-page-hero-lift rounded-xl bg-white p-4 sm:p-10">
-        <nav aria-label="Help topics" className="rap-help-topics mt-6 rounded-lg border border-slate-200 p-4">
+      <article className="policy-body">
+        <nav aria-label="Help topics" className="rap-help-topics">
           <h2 className="font-semibold">Find an answer</h2>
           <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
             {HELP_FAQ.map(([heading]) => (

@@ -1,8 +1,9 @@
+import { MemberDetails, OtherMembers, useMemberDetails } from "./PeopleProfile";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Av, Btn, Card, Ic, Notice, PageHeader, Tabs } from "./rap_kit";
-import { displayName, goRoute, useApi } from "./live";
+import { displayName, goRoute, useApi, safeHref, statusOf } from "./live";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { InviteBanner, InviteLink } from "./NetworkColdStart";
 import { MemberListNotice } from "./MemberListing";
@@ -331,7 +332,15 @@ export function MyNetwork() {
   const list = conns.accepted.filter((c) => displayName(c.person).toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <div className="rap-network">
-      <PageHeader title="My network" sub="Your connections, invitations and the people you may know" />
+      <PageHeader
+        actions={
+          <Btn icon="users" onClick={() => goRoute("suggestions")}>
+            Find people
+          </Btn>
+        }
+        title="My network"
+        sub="Your connections, invitations and the people you may know"
+      />
       <MemberListNotice />
       <InviteBanner onNotice={setNotice} />
       {!user ? (
@@ -344,11 +353,18 @@ export function MyNetwork() {
             <>
               <section className="rap-netsec" aria-label="Invitations">
                 <div className="rap-netsec-head">
-                  <h2>{conns.received.length ? `Invitations (${conns.received.length})` : "No pending invitations"}</h2>
+                  <h2>
+                    {!conns.data
+                      ? "Invitations"
+                      : conns.received.length
+                        ? `Invitations (${conns.received.length})`
+                        : "No pending invitations"}
+                  </h2>
                   <button type="button" className="rap-netsec-all" onClick={() => goRoute("invitations")}>
                     Manage
                   </button>
                 </div>
+                {conns.loading && !conns.data && <LoadingState text="Loading invitations…" />}
                 <Received conns={conns} limit={3} onNotice={setNotice} />
               </section>
               <NetworkPeople
@@ -420,7 +436,7 @@ export function PeopleYouMayKnowScreen() {
     <div className="rap-network">
       <PageHeader
         title="People you may know"
-        sub="Everyone on Remote AI Platform you are not connected with yet"
+        sub="Find members by name, role or location"
         actions={
           <Btn v="gray" icon="filter" onClick={() => goRoute("engineers")}>
             Filter by skill or rate
@@ -495,7 +511,7 @@ export function InvitationsScreen() {
   );
 }
 
-/** The page of a member who has not filled in a professional profile yet. */
+/** Keep the directory identity visible and link to the full professional profile. */
 export function MemberScreen({ id }: { id: string | null }) {
   const { user } = useAuth();
   const conns = useConnections();
@@ -503,11 +519,14 @@ export function MemberScreen({ id }: { id: string | null }) {
   const [sent, setSent] = useState(false);
   const [notice, setNotice] = useState("");
   const m = q.data;
-  useEffect(() => {
-    if (m?.engineer_profile_id) goRoute(personRoute(m.id, m.engineer_profile_id));
-  }, [m]);
+  const details = useMemberDetails(m?.engineer_profile_id);
+  const cover = safeHref(details.data?.cover_url);
+  const [failedCover, setFailedCover] = useState<string>();
+  const [sending, setSending] = useState(false);
+
   if (!user) return <GuestNetwork />;
   if (q.loading && !m) return <LoadingState text="Loading member…" />;
+  if (q.error && statusOf(q.error) !== 404) return <ErrorState title="Couldn’t load this member" onRetry={q.reload} />;
   if (!m || q.error)
     return (
       <EmptyState
@@ -518,42 +537,74 @@ export function MemberScreen({ id }: { id: string | null }) {
       />
     );
   const connect = async () => {
+    setSending(true);
     try {
       await api.post("/connections", { receiver_id: m.id });
       setSent(true);
       setNotice(`Connection request sent to ${m.full_name}`);
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't send that request."));
+    } finally {
+      setSending(false);
     }
   };
   const state = sent ? "sent" : m.connection;
   return (
     <div className="rap-network">
       <section className="rap-member-head" aria-label={m.full_name}>
-        <div className="rap-member-cover" />
+        <div className="rap-member-cover">
+          {cover && cover !== failedCover && (
+            <img
+              src={cover}
+              alt=""
+              className="relative h-full w-full object-cover"
+              onError={() => setFailedCover(cover)}
+            />
+          )}
+        </div>
         <div className="rap-member-who">
           <Av name={m.full_name} s={132} src={m.avatar_url} />
           <div className="min-w-0 flex-1">
             <h1>{m.full_name}</h1>
-            <p>Remote AI Platform member · {joined(m.joined_at)}</p>
+            <p>{m.headline || "Remote AI Platform member"}</p>
           </div>
-          {state === "none" && (
-            <Btn icon="plus" onClick={connect}>
-              Connect
-            </Btn>
-          )}
-          {state === "sent" && <span className="rap-person-state">Request pending</span>}
-          {state === "received" && <Btn onClick={() => goRoute("invitations")}>Answer invitation</Btn>}
-          {state === "connected" && (
-            <Btn icon="chat" onClick={() => message(m.id)}>
-              Message
+          {m.engineer_profile_id && (
+            <Btn v="soft" onClick={() => goRoute(personRoute(m.id, m.engineer_profile_id))}>
+              Full profile
             </Btn>
           )}
         </div>
-        <p className="rap-member-note">
-          {m.full_name.split(" ")[0]} hasn’t added a headline, skills or experience yet. Connect to stay in touch.
-        </p>
       </section>
+      <div className="people-columns">
+        <MemberDetails
+          id={m.id}
+          q={details}
+          location={m.location}
+          skills={details.data?.skills ?? m.skills}
+          joined={joined(m.joined_at)}
+        />
+        <aside className="space-y-3">
+          <Card>
+            <h2>Contact</h2>
+            <div className="mt-3">
+              {state === "declined" && <p>No active connection</p>}
+              {state === "none" && (
+                <Btn icon="plus" disabled={sending} onClick={connect}>
+                  Connect
+                </Btn>
+              )}
+              {state === "sent" && <span className="rap-person-state">Request pending</span>}
+              {state === "received" && <Btn onClick={() => goRoute("invitations")}>Answer invitation</Btn>}
+              {state === "connected" && (
+                <Btn icon="chat" onClick={() => message(m.id)}>
+                  Message
+                </Btn>
+              )}
+            </div>
+          </Card>
+          <OtherMembers id={m.id} />
+        </aside>
+      </div>
       <NetworkPeople
         exclude={new Set([...conns.known, m.id])}
         pendingOut={new Set(conns.sent.map((c) => c.receiver_id))}

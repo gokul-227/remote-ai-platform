@@ -22,7 +22,7 @@ export default function NotFound() {
         <span className="rap-notfound-art" aria-hidden>
           <Ic n="compass" s={44} />
         </span>
-        <h1 id="nf-title" className="text-3xl font-bold">
+        <h1 id="nf-title" className="text-2xl font-bold">
           Page not found
         </h1>
         <p className="mt-3">This page doesn’t exist or is no longer available.</p>

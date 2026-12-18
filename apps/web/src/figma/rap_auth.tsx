@@ -21,9 +21,6 @@ const OAUTH_LABELS: [OAuthProvider, string][] = [
   ["linkedin_oidc", "LinkedIn"],
 ];
 
-// Figma Make "AuthFlow" — markup unchanged; the simulated steps are replaced
-// with the real Supabase email-code / OAuth sign-in and the backend's
-// password-recovery endpoints.
 // One kind of member account: everyone starts on the feed (staff use the separate console).
 const homeFor = () => "home";
 
@@ -34,8 +31,8 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
   const [step, setStep] = useState("email");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  // Only the providers this environment has enabled; null = unknown, show all.
-  const [providers, setProviders] = useState<OAuthProvider[] | null>(null);
+  // Only the providers this environment has enabled; undefined while loading, null if discovery fails.
+  const [providers, setProviders] = useState<OAuthProvider[] | null>();
   const [passkey, setPasskey] = useState(false);
   useEffect(() => {
     if (workos.WORKOS_ENABLED) workos.passkeyEnabled().then(setPasskey);
@@ -173,32 +170,21 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     if (oauthError) setError("That sign-in option isn't available right now. Use an email code instead.");
   };
 
-  const button =
-    "rap-auth-primary flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
+  const alternatives = passkey || providers == null || providers.length > 0;
+  const button = "rap-auth-primary bg-brand text-white hover:bg-brand-hover disabled:opacity-50";
   return (
     <div className="rap-auth-page min-h-screen text-slate-900">
-      <main className="mx-auto grid min-h-[calc(100vh-110px)] max-w-[1080px] items-center gap-16 px-6 py-12 lg:grid-cols-[1fr_420px]">
+      <main>
         <section className="rap-auth-brand">
-          <span className="rap-auth-logo">
-            <Logo variant="primary" h={56} />
-          </span>
-          <h1 className="mt-7 text-5xl">
-            Your network.{" "}
-            <br />
-            Your next opportunity.
-          </h1>
-          <p className="mt-5 max-w-lg text-xl leading-8">
-            Meet professionals, find remote work, and bring great projects to life together.
-          </p>
-          <div className="rap-auth-features mt-8 space-y-5">
+          <a href="#main" className="rap-auth-logo" aria-label="Remote AI Platform home">
+            <Logo variant="primary" h={44} />
+          </a>
+          <h1>Find work and stay connected</h1>
+          <div className="rap-auth-features">
             {[
-              ["users", "Connect with your community", "Share your work and learn from other professionals."],
-              ["target", "Find a role that fits", "Understand the skills and experience behind every match."],
-              [
-                "board",
-                "Go from opportunity to delivery",
-                "Manage contracts, milestones and project work in one place.",
-              ],
+              ["users", "Meet professionals", "Join groups, share updates and find events."],
+              ["target", "Explore jobs", "Save roles and see how your skills match."],
+              ["board", "Work with your team", "Plan projects, share files and meet online."],
             ].map(([icon, title, copy]) => (
               <div key={title} className="flex items-start gap-4">
                 <span className="rap-auth-feature-ic rounded-full p-3">
@@ -218,8 +204,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               <>
                 <h2>Passwords are no longer used</h2>
                 <p className="mt-2 text-sm text-slate-500">
-                  Sign in with a one-time code sent to your email, or with Google, Microsoft or GitHub. Your account and
-                  profile are unchanged.
+                  Sign in with a one-time code sent to your email. Your account and profile are unchanged.
                 </p>
                 <button type="button" className={button + " mt-6"} onClick={() => go("login")}>
                   Go to sign in
@@ -284,13 +269,21 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                   {join
                     ? "One account to find work, freelance, hire and collaborate."
                     : recovery
-                      ? "Enter the email you signed up with. We'll email you a one-time sign-in code, so you don't need a password. If you signed up with Google, Microsoft or GitHub, use that button on the sign-in page."
-                      : "Continue with one of the accounts below, or sign in with an email code. No password needed."}
+                      ? "Enter the email you signed up with. We'll email you a one-time sign-in code, so you don't need a password. You can also check other options on the sign-in page."
+                      : "Use your email to sign in without a password."}
                 </p>
-                {!recovery && (
+                {!recovery && alternatives && (
                   <>
-                    {/* Provider sign-in first: it needs no email delivery, which
-                        the free email plan caps at 100 messages a day. */}
+                    {providers === undefined && (
+                      <p role="status" className="mt-4 text-sm">
+                        Checking sign-in options…
+                      </p>
+                    )}
+                    {providers === null && (
+                      <p role="status" className="mt-4 text-sm">
+                        We couldn’t check which options are available. You can try one or use email.
+                      </p>
+                    )}
                     <div className="mt-5">
                       <div className="rap-auth-providers">
                         {passkey && (
@@ -313,7 +306,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                             <span>Continue with a passkey</span>
                           </button>
                         )}
-                        {OAUTH_LABELS.filter(([id]) => providers === null || providers.includes(id)).map(
+                        {OAUTH_LABELS.filter(([id]) => providers === null || providers?.includes(id)).map(
                           ([id, label]) => (
                             <button
                               key={id}
@@ -388,7 +381,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                 {!recovery && (
                   <>
                     <div className="mt-6 border-t border-slate-200 pt-5 text-center">
-                      <button onClick={() => go(join ? "login" : "register")} className="font-semibold text-link">
+                      <button onClick={() => go(join ? "login" : "register")} className="rap-auth-switch">
                         {join ? "Already a member? Sign in" : "New here? Create an account"}
                       </button>
                     </div>
@@ -409,14 +402,14 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               </p>
             )}
           </div>
-          <div className="rap-auth-foot mt-5 flex justify-center gap-5 text-xs">
+          <div className="rap-auth-foot mt-3 flex flex-wrap justify-center gap-x-4 text-[13px]">
             {["terms", "privacy", "impressum"].map((p) => (
               <button key={p} onClick={() => go(p)} className="capitalize hover:underline">
                 {p}
               </button>
             ))}
           </div>
-          <p className="rap-auth-foot mt-4 text-center text-xs">Remote AI Platform · 2026</p>
+          <p className="rap-auth-foot mt-1 text-center text-[13px]">Remote AI Platform</p>
         </section>
       </main>
     </div>

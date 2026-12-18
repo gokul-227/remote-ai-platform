@@ -76,3 +76,21 @@ Owners and admins can open **View team activity** for a history of invitations, 
 and of company page edits, jobs posted or closed and contract offers sent by team members.
 
 With Pro Max or Ultra you can also add a cover video and testimonials.
+
+## Profile and directory views
+
+On **My profile**, use **Overview** to edit your details. **Projects** shows the projects listed on
+your professional profile. **Activity** shows your personal posts from the latest page of your feed.
+It excludes posts made on behalf of companies.
+
+A member page shows the member’s headline, location, skills and any available professional details.
+Choose **Full profile** for more actions when a member has a listed profile. Use **Contact** to
+connect, respond to a request or message a connection. **Other members** opens more directory entries.
+
+In **My network**, choose **Find people** to search the member list. Use **Grow** for invitations and
+suggestions, **Catch up** for updates or **Connections** to message people. The invitations page
+separates received and sent requests.
+
+Company search includes location, industry and focus. **Clear filters** also resets the companies you
+follow filter. Open role counts reflect the direct jobs loaded in the directory. In **My company page**
+the header previews your logo, name, industry and location as you edit. Save to publish the changes.
