@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
 const del = vi.fn();
+const patch = vi.fn();
 const logout = vi.fn();
 vi.mock("@/lib/api", () => ({
   default: {
@@ -10,7 +11,7 @@ vi.mock("@/lib/api", () => ({
     delete: (...a: unknown[]) => del(...a),
     post: vi.fn(),
     put: vi.fn(),
-    patch: vi.fn(),
+    patch: (...a: unknown[]) => patch(...a),
   },
   extractErrorMessage: (e: { message?: string }, f: string) => e?.message || f,
 }));
@@ -33,7 +34,9 @@ describe("Settings › Privacy", () => {
   });
 
   it("a failed profile load offers a retry instead of claiming there is no profile", async () => {
-    get.mockRejectedValueOnce(httpError(500));
+    get.mockImplementation((path: string) =>
+      path === "/auth/me" ? Promise.resolve({ data: { listed_in_directory: true } }) : Promise.reject(httpError(500)),
+    );
     render(<Settings initial="Privacy" />);
     expect(await screen.findByText("We couldn’t load your profile settings")).toBeInTheDocument();
     expect(screen.queryByText(/Create your professional profile/)).not.toBeInTheDocument();
@@ -43,9 +46,25 @@ describe("Settings › Privacy", () => {
   });
 
   it("a missing profile (404) invites the member to create one", async () => {
-    get.mockRejectedValueOnce(httpError(404));
+    get.mockImplementation((path: string) =>
+      path === "/auth/me" ? Promise.resolve({ data: { listed_in_directory: true } }) : Promise.reject(httpError(404)),
+    );
     render(<Settings initial="Privacy" />);
     expect(await screen.findByText(/Create your professional profile/)).toBeInTheDocument();
+  });
+
+  it("lets a member leave the member list, with or without a profile", async () => {
+    get.mockImplementation((path: string) =>
+      path === "/auth/me" ? Promise.resolve({ data: { listed_in_directory: true } }) : Promise.reject(httpError(404)),
+    );
+    patch.mockResolvedValue({ data: { listed_in_directory: false } });
+    render(<Settings initial="Privacy" />);
+    const box = await screen.findByRole("checkbox", { name: /Show me in the member list/ });
+    await waitFor(() => expect(box).toBeChecked());
+    fireEvent.click(box);
+    expect(await screen.findByText("Saved. You are no longer listed.")).toBeInTheDocument();
+    expect(patch).toHaveBeenCalledWith("/auth/me", { listed_in_directory: false });
+    expect(box).not.toBeChecked();
   });
 
   it("shows why an account can't be deleted inside the dialog", async () => {

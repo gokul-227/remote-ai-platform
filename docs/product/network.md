@@ -33,19 +33,27 @@ member's profile to endorse their skills.
 
 ### How to connect with someone
 
-1. Open **Network › People** (search by name, role or skill; filter by timezone, rate and availability)
-   or **People you may know**.
-2. Select **Connect**. The other person sees the request in **Invitations**.
+1. Open **Network › People you may know**. It lists everyone you are not connected with yet; search by
+   name, role or location, or sort by newest. **Filter by skill or rate** opens **Find people**, which covers
+   professional profiles.
+2. Select **Connect**. The other person sees the request in **My network** and **Invitations**.
+
+### Who can see you
+
+Signed-in members see your name, photo and the month you joined from sign-up on, even before you build a
+profile. People who are not signed in never see this list. To leave it, turn off **Show me in the member
+list** in **Account › Privacy & data**. Hiding your profile there keeps your name and photo in the list and
+hides everything else. Blocked members never see each other.
 
 ### How to answer invitations
 
-Open **Network › Invitations** and accept or decline each request.
+Open **Network › My network** (or **Invitations** through search) and accept or decline each request.
 
 ### How to grow your network
 
-- On **Connections**, share your invite link, or use **Find Google contacts** to see which of your
+- On **My network**, share your invite link, or use **Find Google contacts** to see which of your
   contacts are already members and invite the others. Invites use signed, rate-limited links.
-- **Catch up with your network** shows recent connection activity.
+- The **Catch up** tab shows recent connection activity.
 
 ### How to block someone
 

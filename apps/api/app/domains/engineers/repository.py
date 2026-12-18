@@ -119,7 +119,7 @@ class EngineerRepository:
             .where(EngineerProfile.is_public.is_(True))
             # Suspended or deactivated members never appear in public listings.
             .join(User, User.id == EngineerProfile.user_id)
-            .where(User.is_active.is_(True))
+            .where(User.is_active.is_(True), User.listed_in_directory.is_(True))
         )
 
         if directory:

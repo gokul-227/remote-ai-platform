@@ -268,7 +268,7 @@ export function HelpCenter() {
           {(
             [
               ["settings", "settings", "Account preferences", "Name, theme and notifications"],
-              ["security", "lock", "Security and trust", "Sessions, devices and blocking"],
+              ["security", "lock", "Security & verification", "Sessions, devices and blocking"],
               ["support", "chat", "Support tickets", "Ask our team and follow replies"],
             ] as const
           ).map(([to, icon, label, desc]) => (

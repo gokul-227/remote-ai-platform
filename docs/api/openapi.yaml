@@ -305,7 +305,7 @@ paths:
       - Authentication
       summary: Update Me
       description: |-
-        Update the current user's own display name.
+        Update the current user's own display name and whether other members see them listed.
 
         Deliberately narrow — email/phone/avatar changes are not implemented
         (no verification flow, storage integration, or phone column exist yet),
@@ -316,7 +316,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Body_update_me_api_v1_auth_me_patch'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -7879,6 +7878,116 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InviteAcceptedOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/members:
+    get:
+      tags:
+      - Network
+      summary: Everyone on the platform (signed-in members only)
+      operationId: list_members_api_v1_members_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          description: Name, headline, role or location
+          title: Q
+        description: Name, headline, role or location
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - suggested
+          - newest
+          type: string
+          default: suggested
+          title: Sort
+      - name: exclude_connected
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Exclude Connected
+      - name: joined_before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Keeps pages stable while new members join
+          title: Joined Before
+        description: Keeps pages stable while new members join
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 60
+          minimum: 1
+          default: 24
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberCardOut'
+                title: Response List Members Api V1 Members Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/members/{user_id}:
+    get:
+      tags:
+      - Network
+      summary: One member's card (signed-in members only)
+      operationId: get_member_api_v1_members__user_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberCardOut'
         '422':
           description: Validation Error
           content:
@@ -18541,13 +18650,18 @@ components:
     Body_update_me_api_v1_auth_me_patch:
       properties:
         full_name:
-          type: string
-          maxLength: 255
-          minLength: 1
+          anyOf:
+          - type: string
+            maxLength: 255
+            minLength: 1
+          - type: 'null'
           title: Full Name
+        listed_in_directory:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Listed In Directory
       type: object
-      required:
-      - full_name
       title: Body_update_me_api_v1_auth_me_patch
     Body_upload_api_v1_files_upload_post:
       properties:
@@ -25308,6 +25422,63 @@ components:
           default: false
       type: object
       title: MeetingSecurity
+    MemberCardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        joined_at:
+          type: string
+          format: date-time
+          title: Joined At
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+        skills:
+          items:
+            type: string
+          type: array
+          title: Skills
+          default: []
+        connection:
+          type: string
+          enum:
+          - none
+          - sent
+          - received
+          - declined
+          - connected
+          title: Connection
+          default: none
+      type: object
+      required:
+      - id
+      - full_name
+      - joined_at
+      title: MemberCardOut
+      description: 'A member as other signed-in members see them: never an email or contact detail.'
     MemberIn:
       properties:
         user_id:
@@ -30655,6 +30826,11 @@ components:
           - type: boolean
           - type: 'null'
           title: Has Professional Profile
+        listed_in_directory:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Listed In Directory
       type: object
       required:
       - email

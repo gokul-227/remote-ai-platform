@@ -71,8 +71,8 @@ features:
     name: Network & messaging
     step: 6
     personas: [professional, organisation]
-    screens: [network, invitations, suggestions, messenger, channels, meetings, calls, notifications]
-    api: [network, network.contacts, notifications, meetings, channels]
+    screens: [network, invitations, suggestions, member, messenger, channels, meetings, calls, notifications]
+    api: [network, network.members, network.contacts, notifications, meetings, channels]
     uses: [resend]
   - id: community
     icon: concepts/users

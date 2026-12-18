@@ -14,7 +14,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "12 December 2026";
+export const LAST_UPDATED = "18 December 2026";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
@@ -79,8 +79,9 @@ export const PRIVACY: Section[] = [
   {
     h: "How your information is shared",
     body: [
-      "With other members, as you choose:",
+      "With other members:",
       [
+        "From sign-up, other signed-in members can see your name, profile photo and the month you joined in the member list and in “People you may know”, so that people can find and connect with each other. People who are not signed in, and search engines, cannot see this list. You can leave it at any time in Settings > Privacy.",
         "If your profile is public, anyone can see your name, headline, bio, skills, experience, location, time zone, availability, hourly rate and links. If you hide it, it is visible only to you, our staff and organisations you apply to.",
         "An organisation you apply to sees your application, your profile and the match explanation for its job.",
         "Messages are visible to the people in the conversation; posts and group content to the audience you shared them with.",
@@ -119,7 +120,7 @@ export const PRIVACY: Section[] = [
         "Access and portability: download a copy of your data at any time in Settings > Privacy.",
         "Correction: edit your profile and account details yourself.",
         "Deletion: delete your account in Settings > Privacy.",
-        "Visibility: make your profile public or hidden, and block members.",
+        "Visibility: leave the member list, make your profile public or hidden, and block members.",
         "Notifications: choose which notifications you receive and how.",
         "Objection, restriction and withdrawal of consent: contact us and we will act on your request.",
       ],

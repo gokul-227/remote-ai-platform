@@ -69,7 +69,7 @@ features:
   - route: profile
     label: My profile
   - route: dash
-    label: Career insights
+    label: My career insights
   - route: engineer
     label: Professional detail
   - route: engineers
@@ -139,9 +139,9 @@ features:
   - route: recs
     label: Recommendations
   - route: ride
-    label: Talent matching
+    label: Recommended talent
   - route: freelancework
-    label: AI-matched work
+    label: Best matches
   api:
   - domain: matching
     prefix: /api/v1/matching
@@ -156,9 +156,9 @@ features:
   - organisation
   screens:
   - route: codash
-    label: Hiring dashboard
+    label: Hiring overview
   - route: cojobs
-    label: Manage postings
+    label: Job postings
   - route: postjob
     label: Post a job
   - route: candidates
@@ -207,6 +207,8 @@ features:
     label: Invitations
   - route: suggestions
     label: People you may know
+  - route: member
+    label: member
   - route: messenger
     label: Messages
   - route: channels
@@ -220,6 +222,8 @@ features:
   api:
   - domain: network
     prefix: /api/v1/{blocks,connections,conversations,invites,messages}
+  - domain: network.members
+    prefix: /api/v1/members
   - domain: network.contacts
     prefix: /api/v1/contacts
   - domain: notifications
@@ -268,7 +272,7 @@ features:
   - organisation
   screens:
   - route: contracts
-    label: Contracts
+    label: Your contracts
   - route: contractsign
     label: Sign contract
   - route: earnings
@@ -318,21 +322,21 @@ features:
   - organisation
   screens:
   - route: workspace
-    label: Workspace
+    label: All apps
   - route: project
     label: project
   - route: projects
     label: Project
   - route: backlog
-    label: Backlog & sprints
+    label: Backlog
   - route: timeline
     label: Timeline
   - route: taskmarket
-    label: Proposals & offers
+    label: Proposals and offers
   - route: submissions
-    label: Deliverables
+    label: Submitted work
   - route: worklog
-    label: Time & activity
+    label: Work diary
   - route: work
     label: Work
   - route: files
@@ -342,13 +346,13 @@ features:
   - route: docs
     label: Document
   - route: sheets
-    label: Spreadsheets
+    label: Sheets
   - route: slides
-    label: Presentations
+    label: Slides
   - route: repos
-    label: Repositories
+    label: GitHub
   - route: browser
-    label: Web browser
+    label: Browser
   api:
   - domain: projects
     prefix: /api/v1/projects
@@ -377,7 +381,7 @@ features:
   - organisation
   screens:
   - route: reviews
-    label: Reviews & ratings
+    label: Reviews
   - route: quality
     label: Code review
   api:
@@ -480,7 +484,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 69
+  screens: 70
 api:
   technology: FastAPI 0.142 · Docker
   provider: Render web service
@@ -563,6 +567,8 @@ api:
     prefix: /meetings
   - domain: network.contacts
     prefix: /contacts
+  - domain: network.members
+    prefix: /members
   - domain: network
     prefix: /{blocks,connections,conversations,invites,messages}
   - domain: notifications

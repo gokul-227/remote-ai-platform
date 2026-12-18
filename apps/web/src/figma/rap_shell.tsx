@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { displayName, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
 import { EventsRail, JobsRail, NewsRail, PeopleRail } from "./FeedCards";
+import { MemberListNotice } from "./MemberListing";
 import { ProfileRail } from "./ProfileRail";
 import { WorkspaceBar, isWorkspaceRoute } from "./WorkspaceBar";
 import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
@@ -50,13 +51,10 @@ export const catalog: Record<string, Area> = {
       {
         label: "",
         items: [
-          ["network", "My network", "users"],
           ["profile", "My profile", "user"],
-          ["invitations", "Invitations", "inbox"],
+          ["network", "My network", "users"],
           ["suggestions", "People you may know", "plus"],
-          ["engineers", "Find people", "search"],
           ["companies", "Company pages", "building"],
-          ["coprofile", "My company page", "briefcase"],
           ["groups", "Groups", "globe"],
           ["events", "Events", "calendar"],
         ],
@@ -208,6 +206,11 @@ const extraTools: Record<string, NavItem[]> = {
     ["search", "Search everything", "search"],
     ["notifications", "All notifications", "bell"],
   ],
+  Network: [
+    ["invitations", "Invitations", "inbox"],
+    ["engineers", "Find people", "search"],
+    ["coprofile", "My company page", "briefcase"],
+  ],
   Jobs: [["postjob", "Post a job", "plus"]],
 };
 const aliases: Record<string, string> = {
@@ -265,6 +268,10 @@ const HOME_OF: Record<string, string> = {
   jobdetail: "Jobs",
   postjob: "Jobs",
   engineer: "Network",
+  engineers: "Network",
+  member: "Network",
+  invitations: "Network",
+  coprofile: "Network",
   company: "Network",
   group: "Network",
   contractsign: "Work",
@@ -495,6 +502,16 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     go("search");
   };
   const suite = !!user && isWorkspaceRoute(r);
+  // The browser tab names the screen, so open tabs and history can be told apart. Visitors
+  // keep the page titles written for search engines.
+  const screen = user
+    ? (Object.values(sections)
+        .flat()
+        .find((x) => x[0] === r)?.[1] ?? "")
+    : "";
+  useEffect(() => {
+    if (screen) document.title = `${screen} | Remote AI Platform`;
+  }, [screen]);
   const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
   return (
     <div className={cx("rap-app", home && "rap-app-feed", suite && "rap-app-suite")}>
@@ -783,6 +800,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 </button>
               </div>
             ))}
+          {home && <MemberListNotice />}
           {children}
         </div>
       </main>

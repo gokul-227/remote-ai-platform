@@ -132,6 +132,7 @@ components:
     - matching
     - meetings
     - network.contacts
+    - network.members
     - network
     - notifications
     - payments

@@ -1041,7 +1041,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         <>
           <div className="v2-page-head">
             <div>
-              <h1>Find your community</h1>
+              <h1>Groups</h1>
               <p>Meet people who care about the work you do.</p>
             </div>
             <Btn icon="plus" onClick={() => setCreate(true)}>

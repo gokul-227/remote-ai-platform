@@ -130,7 +130,7 @@ SCREENS: dict[str, str] = {
     "assistant": "AI assistant",
     # Network
     "profile": "my profile", "network": "connections", "invitations": "connection invitations",
-    "suggestions": "suggested connections", "engineers": "people directory", "companies": "company pages",
+    "suggestions": "people you may know", "engineers": "find people by skill and rate", "companies": "company pages",
     "coprofile": "my company page",
     # Collaboration
     "channels": "channels", "groups": "communities", "events": "community events", "meetings": "meetings", "calls": "calls",

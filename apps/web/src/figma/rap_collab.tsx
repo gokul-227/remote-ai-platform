@@ -647,13 +647,13 @@ export function Support() {
   );
   if (!user)
     return (
-      <Page title="Support" sub="Sign in to contact support.">
+      <Page title="Support tickets" sub="Sign in to contact support.">
         <Empty icon="question" title="Sign in to open a ticket" text="Browse the help center for common questions." />
       </Page>
     );
   return (
     <Page
-      title="Support"
+      title="Support tickets"
       sub="Ask our team for help. We reply here and notify you."
       action={
         <Btn icon="plus" onClick={() => setOpen(true)}>

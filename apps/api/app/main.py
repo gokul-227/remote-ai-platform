@@ -65,6 +65,7 @@ from app.domains.jobs.saved_searches import router as saved_job_searches_router
 from app.domains.matching.router import router as matching_router
 from app.domains.meetings.router import router as meetings_router
 from app.domains.network.contacts import router as contacts_router
+from app.domains.network.members import router as members_router
 from app.domains.network.router import router as network_router
 from app.domains.notifications.router import router as notifications_router
 from app.domains.payments.router import router as payments_router
@@ -354,6 +355,7 @@ def create_app() -> FastAPI:
     app.include_router(projects_router, prefix=prefix)
     app.include_router(notifications_router, prefix=prefix)
     app.include_router(network_router, prefix=prefix)
+    app.include_router(members_router, prefix=prefix)
     app.include_router(contacts_router, prefix=prefix)
     app.include_router(social_router, prefix=prefix)
     app.include_router(admin_feed_router, prefix=prefix)

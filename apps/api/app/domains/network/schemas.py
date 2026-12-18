@@ -5,6 +5,7 @@ Exactly the fields these endpoints returned before; new columns are not sent unt
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -92,6 +93,20 @@ class BlockCreatedOut(BaseModel):
 
 class SuggestionOut(MemberSummary):
     reasons: list[str] = []
+
+
+class MemberCardOut(BaseModel):
+    """A member as other signed-in members see them: never an email or contact detail."""
+
+    id: uuid.UUID
+    full_name: str
+    avatar_url: str | None = None
+    joined_at: datetime
+    engineer_profile_id: uuid.UUID | None = None
+    headline: str | None = None
+    location: str | None = None
+    skills: list[str] = []
+    connection: Literal["none", "sent", "received", "declined", "connected"] = "none"
 
 
 class InviterOut(BaseModel):
