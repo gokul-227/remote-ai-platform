@@ -51,9 +51,12 @@
 	# chunks that a later deploy deleted (blank pages after deploys). Pages keep
 	# Next's own headers; speed comes from Next's fetch cache and the API's Redis
 	# cache (docs/operations/seo.md, "Speed and caching").
+	# During a release a container is briefly unreachable: hold the request and retry the
+	# connection instead of answering 502. Only failed connections are retried. No active health
+	# check: with one server it can only take the site offline until the next check.
 	reverse_proxy web:3000 {
-		health_uri /api/version
-		health_interval 30s
+		lb_try_duration 20s
+		lb_try_interval 250ms
 	}
 }
 
@@ -64,7 +67,10 @@
 
 {$ADMIN_HOST:admin.remoteaiplatform.com} {
 	import common
-	reverse_proxy admin:8080
+	reverse_proxy admin:8080 {
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
 }
 
 # Browser error reports only (Sentry protocol) -> self-hosted GlitchTip.
@@ -97,8 +103,8 @@
 		}
 	}
 	reverse_proxy api:8000 {
-		health_uri /health/live
-		health_interval 30s
+		lb_try_duration 20s
+		lb_try_interval 250ms
 		transport http {
 			read_timeout 90s
 		}
