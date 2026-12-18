@@ -34,6 +34,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_github_review_comments_author_id", "github_review_comments", ["author_id"])
     op.create_index("ix_github_review_comments_pull", "github_review_comments", ["repo", "number"])
+    # Like every public table (DATA-03): no direct Data API access; the app's own role is unaffected.
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("ALTER TABLE github_review_comments ENABLE ROW LEVEL SECURITY")
 
 
 def downgrade() -> None:
