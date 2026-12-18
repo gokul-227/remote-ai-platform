@@ -1,6 +1,16 @@
 "use client";
 
-import { Children, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Children,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/client";
 import { Ic } from "./icons";
@@ -75,6 +85,8 @@ export function FilterBar({
   shown,
   total,
   children,
+  lead,
+  noInput,
 }: {
   label: string;
   value: string;
@@ -82,29 +94,113 @@ export function FilterBar({
   shown: number;
   total: number;
   children?: ReactNode;
+  /** Filter chips or other controls shown before the search box. */
+  lead?: ReactNode;
+  /** Short lists show only the lead controls and the count. */
+  noInput?: boolean;
 }) {
   return (
     <div className="toolbar" role="search">
-      <input
-        className="input"
-        type="search"
-        aria-label={label}
-        placeholder={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && value) {
-            e.preventDefault();
-            onChange("");
-          }
-        }}
-      />
+      {lead}
+      {!noInput && (
+        <input
+          className="input"
+          type="search"
+          aria-label={label}
+          placeholder={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && value) {
+              e.preventDefault();
+              onChange("");
+            }
+          }}
+        />
+      )}
       {children}
       <span className="muted toolbar-count" aria-live="polite">
         {value.trim() ? `${shown.toLocaleString()} of ${total.toLocaleString()}` : `${total.toLocaleString()} total`}
       </span>
     </div>
   );
+}
+
+/** Filter chips (one choice from a short list): grey pills, the chosen one pale blue. */
+export function Chips<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: [key: K, text: string, count?: number | null][];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {options.map(([k, text, count]) => (
+        <button key={k} type="button" className="chip" aria-pressed={value === k} onClick={() => onChange(k)}>
+          {text}
+          {count != null && <span className="chip-count">{count.toLocaleString()}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type SortValue = string | number | boolean | null | undefined;
+type SortState = { key: string; dir: "asc" | "desc" } | null;
+
+/** Compare two cell values: numbers by size, text by locale (numeric aware), blanks last. */
+export function compareValues(a: SortValue, b: SortValue) {
+  const blankA = a == null || a === "";
+  const blankB = b == null || b === "";
+  if (blankA || blankB) return blankA === blankB ? 0 : blankA ? 1 : -1;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+}
+
+/**
+ * Client-side sorting for rows already loaded. `columns` maps a column key to the value it sorts by;
+ * `th(key, label)` renders a header button with aria-sort. Server-paged lists sort the current page only.
+ */
+export function useSort<T>(rows: T[] | undefined, columns: Record<string, (row: T) => SortValue>, initial?: SortState) {
+  const [sort, setSort] = useState<SortState>(initial ?? null);
+  const colsRef = useRef(columns);
+  colsRef.current = columns;
+  const sorted = useMemo(() => {
+    const list = rows ?? [];
+    const get = sort && colsRef.current[sort.key];
+    if (!sort || !get) return list;
+    const dir = sort.dir === "asc" ? 1 : -1;
+    // Blanks stay last in both directions.
+    return [...list].sort((x, y) => {
+      const a = get(x);
+      const b = get(y);
+      const blank = (v: SortValue) => v == null || v === "";
+      if (blank(a) || blank(b)) return compareValues(a, b);
+      return compareValues(a, b) * dir;
+    });
+  }, [rows, sort]);
+  const th = (key: string, label: ReactNode, className?: string) => {
+    const active = sort?.key === key;
+    return (
+      <th className={className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+        <button
+          type="button"
+          className={`sort-btn${active ? " active" : ""}`}
+          onClick={() => setSort(active ? (sort.dir === "asc" ? { key, dir: "desc" } : null) : { key, dir: "asc" })}
+        >
+          {label}
+          <Ic n={active ? (sort.dir === "asc" ? "chevronUp" : "chevronDown") : "sort"} s={14} />
+        </button>
+      </th>
+    );
+  };
+  return { sorted, th, sort };
 }
 
 /** Shown in place of a table when a filter hides every row. */
@@ -240,6 +336,7 @@ const TONES: [Tone, string[]][] = [
     [
       "FAILED",
       "FAILURE",
+      "DEAD",
       "DOWN",
       "ERROR",
       "REJECTED",
@@ -267,6 +364,7 @@ const TONES: [Tone, string[]][] = [
       "WAITING_ON_USER",
       "DEGRADED",
       "RUNNING",
+      "RETRYING",
       "QUEUED",
       "IN_REVIEW",
       "SEV3",
@@ -276,7 +374,22 @@ const TONES: [Tone, string[]][] = [
       "STALE",
     ],
   ],
-  ["blue", ["COMPLETED", "IN_PROGRESS", "INVESTIGATING", "MONITORING", "TRIALING", "NEW", "INFO", "LOW", "DRAFT"]],
+  [
+    "blue",
+    [
+      "COMPLETED",
+      "IN_PROGRESS",
+      "STARTED",
+      "ACKNOWLEDGED",
+      "INVESTIGATING",
+      "MONITORING",
+      "TRIALING",
+      "NEW",
+      "INFO",
+      "LOW",
+      "DRAFT",
+    ],
+  ],
 ];
 /** One tone per status word across every screen. Unknown codes are neutral. */
 export const toneOf = (code?: string | null): Tone => {
@@ -308,6 +421,7 @@ export function ReasonDialog({
   confirmWord,
   danger,
   reasonStored = true,
+  field,
   onCancel,
   onConfirm,
 }: {
@@ -315,24 +429,28 @@ export function ReasonDialog({
   confirmWord?: string;
   danger?: boolean;
   reasonStored?: boolean;
+  /** One value to edit along with the reason (for example a schedule); passed to onConfirm. */
+  field?: { label: string; initial: string; hint?: string };
   onCancel: () => void;
-  onConfirm: (reason: string) => Promise<void>;
+  onConfirm: (reason: string, value: string) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const [opener] = useState(() =>
     typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null),
   );
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    dialog.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+    return () => {
       if (opener?.isConnected) opener.focus();
-    },
-    [opener],
-  );
+    };
+  }, [opener]);
   const [reason, setReason] = useState("");
   const [typed, setTyped] = useState("");
+  const [value, setValue] = useState(field?.initial ?? "");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const ok = reason.trim().length >= 3 && (!confirmWord || typed === confirmWord) && !busy;
+  const changed = !field || (!!value.trim() && value.trim() !== field.initial);
+  const ok = changed && reason.trim().length >= 3 && (!confirmWord || typed === confirmWord) && !busy;
   return (
     <div
       ref={dialog}
@@ -361,30 +479,37 @@ export function ReasonDialog({
       }}
     >
       <div>
-        <h3>{title}</h3>
+        <div className="dialog-head">
+          <h3>{title}</h3>
+          <button type="button" className="round-close" aria-label="Close" disabled={busy} onClick={onCancel}>
+            <Ic n="x" s={20} />
+          </button>
+        </div>
+        {field && (
+          <label className="field dialog-value">
+            {field.label}
+            <input className="input" value={value} onChange={(e) => setValue(e.target.value)} />
+            {field.hint && <span className="setting-hint">{field.hint}</span>}
+          </label>
+        )}
         <label className="field">
           {reasonStored ? "Reason (recorded in the audit log)" : "Confirmation note (not stored by this endpoint)"}
           <textarea
             className="input"
-            style={{ width: "100%", height: 70 }}
             value={reason}
             aria-invalid={reason.length > 0 && reason.trim().length < 3}
             onChange={(e) => setReason(e.target.value)}
-            autoFocus
           />
           {reason.length > 0 && reason.trim().length < 3 && (
             <span className="field-error">Give at least 3 characters so the audit entry is useful.</span>
           )}
         </label>
         {confirmWord && (
-          <label style={{ display: "block", marginTop: 8 }}>
-            Type <code>{confirmWord}</code> to confirm
-            <input
-              className="input"
-              style={{ width: "100%" }}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
+          <label className="field confirm-field">
+            <span>
+              Type <code>{confirmWord}</code> to confirm
+            </span>
+            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </label>
         )}
         {err && (
@@ -403,7 +528,7 @@ export function ReasonDialog({
               setBusy(true);
               setErr("");
               try {
-                await onConfirm(reason.trim());
+                await onConfirm(reason.trim(), value.trim());
               } catch (e) {
                 setErr(errText(e));
                 setBusy(false);
@@ -437,6 +562,8 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
         aria-modal="true"
         aria-label={title}
         onKeyDown={(e) => {
+          // A confirmation dialog opened from inside the panel handles its own keys.
+          if ((e.target as HTMLElement).closest?.('[aria-modal="true"]') !== panel.current) return;
           if (e.key === "Escape" && !e.defaultPrevented) {
             e.preventDefault();
             onClose();
@@ -458,7 +585,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
       >
         <div className="drawer-head">
           <h2>{title}</h2>
-          <button ref={closeButton} className="btn icon-btn" onClick={onClose} aria-label="Close">
+          <button ref={closeButton} className="round-close" onClick={onClose} aria-label="Close">
             <Ic n="x" s={18} />
           </button>
         </div>
@@ -492,7 +619,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
     setOpen(false);
     trigger.current?.focus();
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const rect = trigger.current!.getBoundingClientRect();
     setPosition({
@@ -504,13 +631,18 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
       if (!trigger.current?.contains(e.target as Node) && !popup.current?.contains(e.target as Node)) setOpen(false);
     };
     const dismiss = () => setOpen(false);
+    // Close once the button really moves; the last event of a scroll that already ended is ignored.
+    const scrolled = () => {
+      const now = trigger.current?.getBoundingClientRect();
+      if (!now || Math.abs(now.top - rect.top) > 4 || Math.abs(now.left - rect.left) > 4) dismiss();
+    };
     document.addEventListener("mousedown", away);
     window.addEventListener("resize", dismiss);
-    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("mousedown", away);
       window.removeEventListener("resize", dismiss);
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", scrolled, true);
     };
   }, [open]);
   if (!Children.toArray(children).length) return <span className="muted">—</span>;
@@ -667,4 +799,73 @@ export function StatusDot({ tone, children }: { tone: "ok" | "warn" | "bad" | "o
       {children}
     </span>
   );
+}
+
+/**
+ * Waiting-work counts for the left rail and top tabs, read from the same endpoints the screens use.
+ * Each figure is fetched on its own; one that fails is simply left out. Refreshed when the screen changes.
+ */
+export function useRailCounts(enabled: boolean, screen: string) {
+  const [counts, setCounts] = useState<Record<string, number | undefined>>({});
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const put = (key: string, value: number | null | undefined) => {
+      if (live && typeof value === "number") setCounts((c) => (c[key] === value ? c : { ...c, [key]: value }));
+    };
+    const total = (key: string, path: string) =>
+      api<unknown[]>(path)
+        .then((r) => put(key, r.total))
+        .catch(() => {});
+    void total("tickets", "/admin/support/tickets?status=active&limit=1");
+    void total("mytickets", "/admin/support/tickets?assignee=me&limit=1");
+    api<{ status: string }[]>("/moderation/reports")
+      .then((r) => put("reports", r.data.filter((x) => x.status === "OPEN").length))
+      .catch(() => {});
+    api<{ status: string }[]>("/trust/verifications")
+      .then((r) => put("verifications", r.data.filter((x) => x.status === "PENDING").length))
+      .catch(() => {});
+    api<{ dead_letters_open: number }>("/admin/background/overview")
+      .then((r) => put("background", r.data.dead_letters_open))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [enabled, screen]);
+  return counts;
+}
+
+/**
+ * Phones show tables as stacked cards: each cell gets its column name in `data-label`
+ * (read from the table's header row) so CSS can print it beside the value.
+ */
+export function useCellLabels(root: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof MutationObserver === "undefined") return;
+    let frame = 0;
+    const label = () => {
+      frame = 0;
+      el.querySelectorAll("table").forEach((table) => {
+        const heads = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent?.trim() ?? "");
+        if (!heads.length) return;
+        table.querySelectorAll("tbody tr").forEach((tr) => {
+          Array.from(tr.children).forEach((cell, i) => {
+            const name = heads[i] ?? "";
+            if (cell.getAttribute("data-label") !== name) cell.setAttribute("data-label", name);
+          });
+        });
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(label);
+    };
+    label();
+    const observer = new MutationObserver(schedule);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  });
 }
