@@ -1011,7 +1011,9 @@
   background: #8a8d91;
   content: "";
 }
+/* The page is white in both themes, so its controls stay light too. */
 .rap-of-sheet {
+  color-scheme: light;
   position: relative;
   margin: 20px auto 0;
   color: #1c1e21;
@@ -1157,6 +1159,7 @@
   vertical-align: top;
 }
 .rap-of-sheet .rap-doc th {
+  color: #3a3b3c;
   font-weight: 700;
   background: #f2f3f5;
 }
