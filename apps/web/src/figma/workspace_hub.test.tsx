@@ -21,6 +21,40 @@ describe("Workspace hub", () => {
     get.mockResolvedValue({ data: [], headers: {} });
   });
 
+  it("puts recent files before creation tools and opens a file from the expanded list", async () => {
+    const docs = Array.from({ length: 5 }, (_, i) => ({
+      id: `file-${i}`,
+      kind: "SHEET",
+      title: `Budget ${i}`,
+      owner_id: "me",
+      updated_at: "2026-01-02T00:00:00Z",
+    }));
+    get.mockImplementation(async (path) => ({ data: path === "/documents" ? docs : [], headers: {} }));
+    render(<Workspace />);
+    const recent = await screen.findByRole("region", { name: "Recent work" });
+    const create = screen.getByRole("region", { name: "Create new" });
+    expect(recent.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(recent).getAllByRole("button", { name: /^Open Budget/ })).toHaveLength(3);
+    fireEvent.click(within(recent).getByText("Show all 5 recent files"));
+    fireEvent.click(within(recent).getByRole("button", { name: "Open Budget 4" }));
+    expect(location.hash).toBe("#sheets/file-4");
+  });
+
+  it("keeps the launcher available while recovering document errors", async () => {
+    let failed = true;
+    get.mockImplementation(async (path) => {
+      if (failed && path === "/documents") throw new Error("offline");
+      return { data: [], headers: {} };
+    });
+    render(<Workspace />);
+    const retry = await screen.findByText("Retry files");
+    expect(screen.getByRole("region", { name: "Create new" })).toBeVisible();
+    failed = false;
+    fireEvent.click(retry);
+    expect(await screen.findByText(/Files you create or open/)).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Recent work" })).toBeNull();
+  });
+
   it("describes every Workspace tool in the navigation catalog", () => {
     const routes = catalog.Workspace.groups.flatMap((g) => g.items.map(([r]) => r)).filter((r) => r !== "workspace");
     expect(routes.length).toBeGreaterThan(0);

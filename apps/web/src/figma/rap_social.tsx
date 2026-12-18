@@ -97,6 +97,16 @@ export function Feed() {
   /* Live: /social feed, likes, comments, posts, moderation reports */ const { user } = useAuth();
   const me = user ? displayName(user) : "You";
   const first = me.split(" ")[0];
+  const [browseJobs, setBrowseJobs] = useState(false);
+  const [jobLabel, setJobLabel] = useState("");
+  const rail = useRef<HTMLDivElement>(null);
+  const currentStory = useRef(0);
+  const moveStory = (delta: number) => {
+    const cards = rail.current?.querySelectorAll<HTMLButtonElement>(".rap-story");
+    if (!cards?.length) return;
+    const start = currentStory.current;
+    cards[(start + delta + cards.length) % cards.length].focus();
+  };
   const [page, setPage] = useState(1);
   const [streamVersion, setStreamVersion] = useState(0);
   const [scope, setScope] = useState("connections");
@@ -444,13 +454,6 @@ export function Feed() {
         <h1>Feed</h1>
         {user && <MemberLinks label="Explore the community" routes={["groups", "events", "engineers"]} />}
       </div>
-      <StoriesRail
-        onCreate={() => {
-          setDraft("");
-          setEdit(null);
-          setCompose(true);
-        }}
-      />
       {user && (
         <div className="rap-panel rap-composer-card">
           <div className="flex items-center gap-2">
@@ -485,6 +488,65 @@ export function Feed() {
               <Ic n="calendar" c="rap-ic-event" />
               Event
             </button>
+          </div>
+        </div>
+      )}
+      {user && (
+        <div className="rap-panel px-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-2 text-sm font-semibold text-link"
+              aria-expanded={browseJobs}
+              aria-controls="feed-latest-jobs"
+              onClick={() => {
+                currentStory.current = 0;
+                setJobLabel("");
+                setBrowseJobs(!browseJobs);
+              }}
+            >
+              <Ic n="briefcase" s={18} />
+              Latest remote jobs
+              <Ic n="right" s={16} c={browseJobs ? "rotate-90" : ""} />
+            </button>
+            <a href="#jobs" className="inline-flex min-h-11 items-center text-sm font-semibold text-link">
+              Search jobs
+            </a>
+          </div>
+          <div id="feed-latest-jobs" hidden={!browseJobs}>
+            {browseJobs && (
+              <>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <button type="button" className="min-h-11 px-2 text-link" onClick={() => moveStory(-1)}>
+                    Previous
+                  </button>
+                  <span className="min-w-0 break-words text-center">{jobLabel || "Browse the latest openings"}</span>
+                  <button type="button" className="min-h-11 px-2 text-link" onClick={() => moveStory(1)}>
+                    Next
+                  </button>
+                </div>
+                <div
+                  ref={rail}
+                  onFocus={(event) => {
+                    currentStory.current = Array.from(event.currentTarget.querySelectorAll(".rap-story")).indexOf(event.target);
+                    setJobLabel(event.target.getAttribute("aria-label") || event.target.textContent || "");
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                    event.preventDefault();
+                    moveStory(event.key === "ArrowRight" ? 1 : -1);
+                  }}
+                >
+                  <StoriesRail
+                    onCreate={() => {
+                      setDraft("");
+                      setEdit(null);
+                      setCompose(true);
+                    }}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1439,11 +1501,18 @@ export function Messenger() {
                 <p className="max-w-sm text-sm text-slate-500">
                   {(convs.data ?? []).length
                     ? "No chats match this view. Show all chats or start a new one."
-                    : "Start a conversation with someone in your network."}
+                    : "Choose a connection from your network or find people in the professional directory."}
                 </p>
-                <Btn icon="plus" onClick={() => go("network")}>
-                  New message
-                </Btn>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Btn icon="plus" onClick={() => go("network")}>
+                    New message
+                  </Btn>
+                  {!convs.data?.length && (
+                    <Btn v="outline" icon="search" onClick={() => go("engineers")}>
+                      Find people
+                    </Btn>
+                  )}
+                </div>
               </>
             )}
           </div>
@@ -1497,6 +1566,7 @@ export function Notifications() {
               type="button"
               className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
               aria-label="Manage notification settings"
+              title="Manage notification settings"
               onClick={() => go("notifysettings")}
             >
               <Ic n="settings" s={18} />

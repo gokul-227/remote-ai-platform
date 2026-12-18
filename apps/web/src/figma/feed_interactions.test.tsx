@@ -93,3 +93,24 @@ describe("interactive For you feed", () => {
     await waitFor(() => expect(screen.queryByText("Hello world")).not.toBeInTheDocument());
   });
 });
+
+it("puts posting first and shows the full job title when navigating the optional strip", async () => {
+  const title = "Principal distributed systems engineer for international infrastructure";
+  get.mockImplementation((path: string) => Promise.resolve({
+    data: path === "/social/stream" ? {items: [item("1", "Fresh post")], has_more: false} : path === "/jobs" ? [{ id: "opening", title, company_name: "Acme" }] : [],
+  }));
+  render(<Feed />);
+  const composer = screen.getByRole("button", { name: /on your mind/ });
+  const toggle = screen.getByRole("button", { name: "Latest remote jobs" });
+  expect(composer.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Stories" })).toBeNull();
+  fireEvent.click(toggle);
+  const card = await screen.findByRole("button", { name: title + " at Acme" });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(card).toHaveFocus();
+  expect(screen.getByText(title + " at Acme")).toBeVisible();
+  fireEvent.keyDown(card, { key: "ArrowRight" });
+  expect(screen.getByRole("button", { name: "All remote jobs" })).toHaveFocus();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+});

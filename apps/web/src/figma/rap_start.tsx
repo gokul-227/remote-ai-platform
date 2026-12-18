@@ -213,8 +213,7 @@ export function Home() {
   const showChecklist = loaded && !hidden && done < steps.length;
   const upcoming = (meetings.data ?? [])
     .filter((m) => m.starts_at && new Date(m.starts_at) > new Date())
-    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!))
-    .slice(0, 2);
+    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -240,34 +239,6 @@ export function Home() {
           }
         />
 
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="At a glance" role="group">
-          <Stat label="Connections" value={accepted} icon="users" tone="blue" to="network" loading={conns.loading} />
-          <Stat
-            label="Unread messages"
-            value={unread}
-            icon="chat"
-            tone="indigo"
-            to="messenger"
-            loading={convs.loading}
-          />
-          <Stat
-            label="Saved jobs"
-            value={(saved.data ?? []).length}
-            icon="bookmark"
-            tone="green"
-            to="saved"
-            loading={saved.loading}
-          />
-          <Stat
-            label="Upcoming meetings"
-            value={upcoming.length}
-            icon="calendar"
-            tone="amber"
-            to="meetings"
-            loading={meetings.loading}
-          />
-        </div>
-
         {showChecklist && (
           <Card c="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -276,7 +247,7 @@ export function Home() {
                 <div>
                   <h2 className="text-[17px] font-bold">Get started</h2>
                   <p className="text-sm text-slate-500">
-                    {done} of {steps.length} done · each step unlocks more of Remote AI
+                    {done} of {steps.length} done · Choose any task or come back later.
                   </p>
                 </div>
               </div>
@@ -321,6 +292,34 @@ export function Home() {
             </ol>
           </Card>
         )}
+
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="At a glance" role="group">
+          <Stat label="Connections" value={accepted} icon="users" tone="blue" to="network" loading={conns.loading} />
+          <Stat
+            label="Unread messages"
+            value={unread}
+            icon="chat"
+            tone="indigo"
+            to="messenger"
+            loading={convs.loading}
+          />
+          <Stat
+            label="Saved jobs"
+            value={(saved.data ?? []).length}
+            icon="bookmark"
+            tone="green"
+            to="saved"
+            loading={saved.loading}
+          />
+          <Stat
+            label="Upcoming meetings"
+            value={upcoming.length}
+            icon="calendar"
+            tone="amber"
+            to="meetings"
+            loading={meetings.loading}
+          />
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
@@ -479,7 +478,7 @@ export function Home() {
               action={upcoming.length ? "See meetings" : "Schedule a meeting"}
             >
               {upcoming.length ? (
-                upcoming.map((m) => (
+                upcoming.slice(0, 2).map((m) => (
                   <Line key={m.id} onClick={() => goRoute("meetings")}>
                     <Ic n="calendar" s={14} />
                     <span className="flex-1 truncate">

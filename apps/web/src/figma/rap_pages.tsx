@@ -951,6 +951,7 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
   const { user } = useAuth();
   const docsQ = useApi<WsDoc[]>(user ? "/documents" : null);
   const docs = docsQ.data ?? [];
+  const [expanded, setExpanded] = useState(false);
   const openDoc = (id: string, kind: string) => {
     try {
       sessionStorage.setItem("rap-doc-id", id);
@@ -986,7 +987,7 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
       ) : !rows.length ? (
         <p className="p-4 text-sm text-slate-500">{empty}</p>
       ) : (
-        <table className="w-full text-sm">
+        <table aria-label={label} className="w-full text-sm">
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -1021,6 +1022,29 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
   );
   return (
     <>
+      {docs.length > 0 && (
+        <section aria-label="Recent work" className="mb-4">
+          {table(docs.slice(0, expanded ? 8 : 3), "Recent", "")}
+          {docs.length > 3 && (
+            <button
+              type="button"
+              className="min-h-10 rounded-lg bg-surface px-4 text-sm font-semibold text-link"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Show fewer files" : `Show all ${Math.min(8, docs.length)} recent files`}
+            </button>
+          )}
+        </section>
+      )}
+      {!!docsQ.error && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-4">
+          <span>Couldn’t load your recent and shared files.</span>
+          <button type="button" className="min-h-10 px-3 font-semibold text-link" onClick={docsQ.reload}>
+            Retry files
+          </button>
+        </div>
+      )}
       <section aria-label="Create new" className="rap-ws-create mb-4">
         {tiles.map(([label, icon, tone, go]) => (
           <button key={label} type="button" onClick={go} aria-label={`New ${label.toLowerCase()}`}>
@@ -1088,12 +1112,15 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
           ))}
         </div>
       </section>
-      {table(docs.slice(0, 8), "Recent", "Files you create or open appear here. Start from a template above.")}
-      {table(
-        docs.filter((d) => d.owner_id !== user?.id).slice(0, 8),
-        "Shared with you",
-        "Nothing has been shared with you yet.",
-      )}
+      {!docsQ.error &&
+        !docs.length &&
+        table([], "Recent", "Files you create or open appear here. Start from a template above.")}
+      {!docsQ.error &&
+        table(
+          docs.filter((d) => d.owner_id !== user?.id).slice(0, 8),
+          "Shared with you",
+          "Nothing has been shared with you yet.",
+        )}
     </>
   );
 }
