@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { safeHref, useApi } from "../live";
+import { Ic, cx } from "../rap_kit";
+import type { DocPreview, Entry } from "./model";
+
+/** A folder, drawn in the product blue. */
+export function FolderArt({ shared }: { shared?: boolean }) {
+  return (
+    <span className="rap-fl-folder">
+      <svg viewBox="0 0 96 76" aria-hidden>
+        <path d="M6 14a6 6 0 0 1 6-6h22a6 6 0 0 1 4.6 2.2L43 16h41a6 6 0 0 1 6 6v44a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" />
+        <path className="front" d="M6 28h84v38a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" />
+      </svg>
+      {shared && <Ic n="users" s={18} />}
+    </span>
+  );
+}
+
+/** A small drawing of the start of a Docs, Sheets or Slides file. */
+export function DocArt({ kind, preview, name }: { kind: string; preview?: DocPreview | null; name: string }) {
+  if (kind === "SHEET")
+    return (
+      <span className="rap-fl-page" data-kind="SHEET" aria-hidden>
+        <span className="grid">
+          {(preview?.rows ?? Array.from({ length: 9 }, () => ["", "", "", "", ""])).flatMap((r, y) =>
+            r.map((v, x) => <i key={`${x}-${y}`}>{v}</i>),
+          )}
+        </span>
+      </span>
+    );
+  if (kind === "SLIDES")
+    return (
+      <span className="rap-fl-page" data-kind="SLIDES" aria-hidden>
+        <b>{preview?.title || name}</b>
+        <i>{preview?.body}</i>
+      </span>
+    );
+  return (
+    <span className="rap-fl-page" data-kind="DOC" aria-hidden>
+      {(preview?.lines ?? []).map((l, i) => (l.heading ? <b key={i}>{l.text}</b> : <i key={i}>{l.text}</i>))}
+    </span>
+  );
+}
+
+const EXT_TONE: Record<string, string> = {
+  PDF: "red",
+  Spreadsheet: "green",
+  Presentation: "amber",
+  Document: "blue",
+  Image: "violet",
+  Video: "violet",
+};
+function FileArt({ e }: { e: Entry }) {
+  const dot = e.name.lastIndexOf(".");
+  const ext = dot > 0 && e.name.length - dot <= 6 ? e.name.slice(dot + 1) : e.type;
+  return (
+    <span className="rap-fl-file" data-tone={EXT_TONE[e.type] ?? "grey"} aria-hidden>
+      <b>{ext}</b>
+    </span>
+  );
+}
+function ImageArt({ e }: { e: Entry }) {
+  const q = useApi<{ kind: string; url?: string }>(`/files/${e.id}/preview`);
+  const [broken, setBroken] = useState(false);
+  const src = q.data?.kind === "url" ? safeHref(q.data.url) : null;
+  if (!src || broken) return <FileArt e={e} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="rap-fl-photo" src={src} alt="" draggable={false} onError={() => setBroken(true)} />;
+}
+
+/** The picture for any row: folder, image, document page or file. */
+export function Art({ e, big }: { e: Entry; big?: boolean }) {
+  return (
+    <span className={cx("rap-fl-art", big && "is-big")}>
+      {e.kind === "folder" ? (
+        <FolderArt shared={!e.mine} />
+      ) : e.doc ? (
+        <DocArt kind={e.doc.kind} preview={e.doc.preview} name={e.name} />
+      ) : e.type === "Image" && !e.node?.trashed_at ? (
+        <ImageArt e={e} />
+      ) : (
+        <FileArt e={e} />
+      )}
+    </span>
+  );
+}
+
+/** The small coloured icon used in lists and columns. */
+export function Glyph({ e }: { e: Entry }) {
+  const [icon, tone] =
+    e.kind === "folder"
+      ? ["folder", "folder"]
+      : e.type === "Document"
+        ? ["file", "docs"]
+        : e.type === "Spreadsheet"
+          ? ["grid", "sheets"]
+          : e.type === "Presentation"
+            ? ["play", "slides"]
+            : e.type === "Image"
+              ? ["image", "media"]
+              : e.type === "Video"
+                ? ["video", "media"]
+                : ["file", e.type === "PDF" ? "pdf" : "other"];
+  return (
+    <span className="rap-fl-glyph" data-tone={tone} aria-hidden>
+      <Ic n={icon} s={14} />
+    </span>
+  );
+}
+
+export const TagDots = ({ tags }: { tags: Entry["tags"] }) =>
+  tags.length ? (
+    <span className="rap-fl-dots" aria-label={`Tags: ${tags.map((t) => t.name).join(", ")}`} role="img">
+      {tags.slice(0, 3).map((t) => (
+        <i key={t.name} data-tag={t.color} />
+      ))}
+    </span>
+  ) : null;

@@ -25,7 +25,7 @@ test("sign-in lands on a home overview with a checklist and every area", async (
   await expect(steps.getByRole("button", { name: "Join a community" })).toBeVisible();
   for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
     await expect(page.getByRole("heading", { level: 3, name: area, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Hiring dashboard" }).click();
+  await page.getByRole("button", { name: "Hiring overview" }).click();
   await expect(page).toHaveURL(/#codash/);
   // The Home tab opens the feed (Facebook-style); the overview stays in the Home rail.
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Home" }).click();
@@ -71,7 +71,7 @@ test("a member is guided to an organisation page, then creates a project board",
   await expect(page.getByText("Company profile saved.")).toBeVisible();
   await page.goto("/#projects");
   await create();
-  await expect(page.getByText("Visibility launch").first()).toBeVisible();
+  await expect(page.getByText("Projects / Visibility launch")).toBeVisible();
   await page.goto("/#home");
   await expect(page.getByRole("button", { name: "Open boards" })).toBeVisible();
 });

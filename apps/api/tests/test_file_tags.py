@@ -112,3 +112,21 @@ async def test_folder_tag_filter_and_private_node_denial(client):
     assert (
         await client.get(root, headers=other, params={"parent_id": folder["id"], "tag": "Private"})
     ).json() == []
+
+
+async def test_tag_colours_cover_only_my_own_items(client):
+    async def member(email):
+        r = await client.post(
+            "/api/v1/auth/register",
+            json={"email": email, "password": "secure-pass", "full_name": "Tag User", "role": "ENGINEER"},
+        )
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    mine, other = await member("tag-colour-a@example.com"), await member("tag-colour-b@example.com")
+    folder = (await client.post("/api/v1/files/folders", headers=mine, json={"name": "Work"})).json()
+    put = await client.put(
+        f"/api/v1/files/{folder['id']}/tags", headers=mine, json={"tags": [{"name": "Client", "color": "amber"}]}
+    )
+    assert put.status_code == 200
+    assert (await client.get("/api/v1/files/tags/colors", headers=mine)).json() == {"Client": "amber"}
+    assert (await client.get("/api/v1/files/tags/colors", headers=other)).json() == {}

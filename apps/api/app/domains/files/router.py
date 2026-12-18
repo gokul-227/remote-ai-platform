@@ -614,6 +614,19 @@ async def tag_names(
     )
 
 
+@router.get("/tags/colors", response_model=dict[str, str])
+async def list_tag_colors(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> dict[str, str]:
+    """The colour of each of the member's tags, for the sidebar."""
+    rows = await db.execute(
+        select(FileNodeTag.name, FileNodeTag.color)
+        .join(FileNode, FileNode.id == FileNodeTag.node_id)
+        .where(FileNode.owner_id == user.id, FileNode.trashed_at.is_(None))
+    )
+    return dict(rows.tuples().all())
+
+
 @router.put("/{node_id}/tags", response_model=list[FileTagIn])
 async def replace_tags(
     node_id: uuid.UUID,

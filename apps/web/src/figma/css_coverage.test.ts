@@ -14,7 +14,9 @@ const defined = new Set([...css.matchAll(/\.(rap-[a-zA-Z0-9_-]+)/g)].map((m) => 
 describe("CSS coverage", () => {
   it("every rap-* className used in screens has a style rule", () => {
     const used = new Set<string>();
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".tsx") && !n.includes(".test."))) {
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter(
+      (n) => n.endsWith(".tsx") && !n.includes(".test."),
+    )) {
       const src = readFileSync(join(dir, f), "utf8");
       for (const m of src.matchAll(/className="([^"]*)"/g))
         for (const c of m[1].split(/\s+/)) if (c.startsWith("rap-")) used.add(c);
