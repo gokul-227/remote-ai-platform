@@ -9,8 +9,8 @@ Started 2026-12-18. Earlier issues: [MASTER_AUDIT](MASTER_AUDIT.md) and `docs/pr
 | B-03 | High | On a post with more than 20 comments, only the oldest 20 could be read. A new comment disappeared after a reload. | `rap_social.tsx`, `list_comments` | Fixed with a test, live 2026-12-18 (`6c77e839`) |
 | B-04 | Medium | Comment listing accepted search and order options and ignored them. | `social/router.py` | Fixed, live 2026-12-18 (`6c77e839`) |
 | B-05 | Medium | Trust endpoints did not apply the same account-status rule as profile pages. | `trust/router.py` | Fixed with a test, live 2026-12-18 (`6c77e839`) |
-| B-06 | Medium | "Minified React error #441" was recorded 1,138 times, most recently during B-01. | Error tracker | Open: recheck now that B-01 is fixed |
-| B-07 | Low | "Cannot read properties of undefined (reading 'M_ID')" was recorded 380 times. | Error tracker | Open |
+| B-06 | Medium | "Minified React error #441" was recorded 1,138 times, most recently during B-01. | Error tracker | Not seen since 13:23 UTC on 2026-12-18, before the B-01 fix went live. Recheck after a full day |
+| B-07 | Low | "Cannot read properties of undefined (reading 'M_ID')" was recorded 701 times in a day. Not our code: the stack is `executors/200.js`, a script injected into the page by a visitor's browser tool (Chrome on Windows only). | Error tracker | Filtered from reports on the redesign branch; not deployed |
 | B-08 | Low | The error tracker answered 502 to about 5% of reports. | Edge logs | Open: recheck at normal volume |
 | B-09 | Low | Five moderate npm advisories through ExcelJS. | `npm audit` | Open upstream |
 | B-10 | Medium | Each release causes about a minute of errors on public pages, because the web and API containers restart together. | 130 errors at 14:07 UTC on 2026-12-18, none after | Open: start the new API before stopping the old one |
