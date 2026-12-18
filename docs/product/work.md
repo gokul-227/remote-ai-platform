@@ -38,6 +38,8 @@ Open **Work › Proposals and offers** to check your proposals and tasks.
 
 Search by role or skill. Expand **Reviews** on a profile to read project feedback. Invite a freelancer to an open job. **Hire** opens the offer form for shortlisted or accepted applicants.
 
+Open a name in **Find freelancers** or **Jobs › Recommended talent** to see the profile. Check the title, hourly rate when listed, skills, work history, projects and reviews. **Invite to job** lets you choose a posting. **Hire** opens the offer form when the professional has a shortlisted or accepted application among your latest 100 applications.
+
 ## Contracts
 
 Use **All**, **Active**, **Pending signature** or **Ended** to find agreements. The **Time** and **Messages/Files** tabs link to the diary, chats and Files.
@@ -60,10 +62,13 @@ Open the contract, choose **Milestones** and select **Review and sign**, or decl
 - The client selects **Approve** or **Request changes**.
 - Either party can end the contract. Ending cannot be undone.
 
-## Time and activity
+## Work diary
 
-**Work › Work diary** is a work log: choose a task and log between 0 and 24 hours with notes. The
-**Workspace** overview also has a timer that logs time to a task.
+Open **Work › Work diary** to see your entries from Monday to Sunday. The day is based on when you logged the time in your local time zone. Use the arrows to change weeks or **This week** to return. Days stack on small screens.
+
+Select **Log time**, choose an assigned task and enter 0.25 to 24 hours in quarter-hour steps. Add a note if needed. The **Workspace** timer also logs time to a task.
+
+**All entries** lists your time across weeks for projects where you have assigned tasks. Voided entries stay visible but do not count toward totals. If a project fails to load, retry before relying on the totals.
 
 ## Earnings
 
