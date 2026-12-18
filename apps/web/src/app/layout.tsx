@@ -12,6 +12,7 @@ import "@/figma/styles/public-refresh.css";
 import "@/figma/styles/member-refresh.css";
 import "@/figma/styles/navigation.css";
 import "@/figma/styles/boards.css";
+import "@/figma/styles/files.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

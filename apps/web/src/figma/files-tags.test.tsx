@@ -67,15 +67,50 @@ it("validates duplicates and retains unsaved edits after API failure", async () 
   expect(close).not.toHaveBeenCalled();
   expect(screen.getByLabelText("Tag 1 name")).toHaveValue("Client");
 });
-it("integrates owner-only editing, badges and server filtering in Files", async () => {
+const select = (name: string) => fireEvent.click(screen.getByRole("button", { name }), { detail: 1 });
+
+it("lets only the owner edit tags, and filters by a tag on the server", async () => {
   render(<Files />);
-  expect(await screen.findByText("Client", { selector: "span" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Edit tags for Brief" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Edit tags for Shared brief" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Filter by tag"), { target: { value: "Client" } });
+  expect(await screen.findByRole("img", { name: "Tags: Client" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Edit tags" })).toBeDisabled();
+  select("Shared brief");
+  expect(screen.getByRole("button", { name: "Edit tags" })).toBeDisabled();
+  select("Brief");
+  expect(screen.getByRole("button", { name: "Edit tags" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Tag Client" }));
   await waitFor(() =>
     expect(get).toHaveBeenCalledWith("/files", { params: { view: "mine", sort: "name", tag: "Client" } }),
   );
+});
+it("lists Docs, Sheets and Slides next to uploads, but not shared ones in My files", async () => {
+  const doc = { kind: "DOC", version: 1, updated_at: "2026-11-02", owner_id: "owner", preview: { lines: [] } };
+  get.mockImplementation((path: string) =>
+    Promise.resolve({
+      data:
+        path === "/files"
+          ? [node]
+          : path === "/documents"
+            ? [
+                { ...doc, id: "d1", title: "Launch notes", my_role: "OWNER" },
+                { ...doc, id: "d2", title: "Someone else’s", my_role: "VIEW" },
+              ]
+            : [],
+    }),
+  );
+  render(<Files />);
+  expect(await screen.findByRole("button", { name: "Launch notes" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Brief" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Someone else’s" })).not.toBeInTheDocument();
+});
+it("offers only allowed actions in the menu", async () => {
+  render(<Files />);
+  await screen.findByRole("button", { name: "Brief" });
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Shared brief" }));
+  const menu = screen.getByRole("menu", { name: "Shared brief" });
+  expect(within(menu).getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  expect(within(menu).queryByRole("menuitem", { name: "Tags…" })).not.toBeInTheDocument();
+  fireEvent.keyDown(menu, { key: "Escape" });
+  expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 });
 it("allows removing every tag", async () => {
   render(<FileTagsEditor node={node} onClose={vi.fn()} onChanged={vi.fn()} />);
@@ -84,13 +119,12 @@ it("allows removing every tag", async () => {
   await waitFor(() => expect(put).toHaveBeenCalledWith("/files/node/tags", { tags: [] }));
 });
 
-it.each(["Icons", "Columns", "Gallery"])("keeps tags editable in the %s view", async (mode) => {
+it.each(["List", "Columns", "Gallery"])("keeps tags editable in the %s view", async (mode) => {
   render(<Files />);
-  await screen.findByRole("button", { name: "Edit tags for Brief" });
+  await screen.findByRole("button", { name: "Brief" });
   fireEvent.click(screen.getByRole("radio", { name: mode }));
-  const tiles = within(screen.getByRole("list", { name: "My files" }));
-  expect(tiles.getByText("Client", { selector: "span" })).toBeVisible();
-  fireEvent.click(tiles.getByRole("button", { name: "Edit tags for Brief" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Brief" }), { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Edit tags" }));
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.getByLabelText("Tag 1 name")).toHaveValue("Client");
 });

@@ -2781,40 +2781,6 @@ body[class] {
   border-radius: 4px;
 }
 
-.rap-file-actions {
-  background: var(--rap-surface);
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 16px;
-  border: 1px solid var(--rap-border);
-}
-.rap-file-actions h2 {
-  font-size: 17px;
-  margin-bottom: 12px;
-}
-.rap-file-actions > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
-}
-.rap-file-actions button {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding: 16px;
-  text-align: left;
-  border-radius: 8px;
-  background: var(--rap-surface-2);
-  color: var(--rap-primary-text);
-}
-.rap-file-actions button span {
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-file-actions button:hover {
-  background: var(--rap-primary-soft);
-}
-
 /* Settings discovery tiles, shared by settings-style pages. */
 .rap-setting-tiles {
   display: grid;
@@ -4026,37 +3992,6 @@ button.rap-rail-row:hover {
 }
 .rap-sort-head:hover {
   color: var(--rap-text);
-}
-.rap-ftype {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 6px;
-  background: var(--rap-surface-3);
-  color: var(--rap-text-2);
-}
-.rap-ftype-inbox {
-  background: var(--rap-warning-soft);
-  color: var(--rap-warning-text);
-}
-.rap-ftype-image,
-.rap-ftype-video {
-  background: var(--rap-accent-soft);
-  color: var(--rap-accent);
-}
-.rap-ftype-grid {
-  background: var(--rap-success-soft);
-  color: var(--rap-success-text);
-}
-.rap-ftype-layers {
-  background: var(--rap-danger-soft);
-  color: var(--rap-danger-text);
-}
-.rap-ftype-file {
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
 }
 .rap-tag-chip {
   border-radius: var(--rap-radius-pill);
@@ -5602,29 +5537,6 @@ button.rap-rail-row:hover {
 .rap-office-home .rap-start-tiles-row > .rap-start-tile {
   width: 150px;
 }
-/* Files on phones: folder navigation becomes one horizontal strip, like Drive/OneDrive, so files show first. */
-@media (max-width: 767px) {
-  .rap-files-nav {
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
-  .rap-files-nav > * {
-    display: flex;
-    flex-shrink: 0;
-    gap: 4px;
-    margin: 0 !important;
-  }
-  .rap-files-nav p,
-  .rap-files-nav > :last-child:not(:has(button)) {
-    display: none;
-  }
-  .rap-files-nav button {
-    white-space: nowrap;
-    width: auto;
-  }
-}
 
 /* refine: jobs-work */
 /* Preference prompt sits as a slim card above the search card instead of a full-bleed strip. */
@@ -5729,15 +5641,6 @@ button.rap-rail-row:hover {
 .rap-li-menu button:hover,
 .rap-li-menu button:focus-visible {
   background: var(--rap-surface-hover);
-}
-
-/* Files: the folder path is the visible title inside the shared header card. */
-.rap-files-head {
-  justify-content: flex-start;
-  gap: 8px;
-}
-.rap-files-head > nav {
-  flex: 1 1 auto;
 }
 
 /* Network screens sit under the shared page header: align with it. */
@@ -6637,16 +6540,6 @@ button.rap-rail-row:hover {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-}
-.rap-content .rap-page-head.rap-files-head > nav {
-  font-size: 28px;
-  font-weight: 800;
-}
-.rap-content .rap-page-head.rap-files-head > nav button {
-  padding: 0;
-  color: inherit;
-  background: transparent;
-  backdrop-filter: none;
 }
 
 /* v6 (D-35) public site: photo hero, pillar icons, photo band. */

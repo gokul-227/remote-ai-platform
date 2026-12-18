@@ -167,6 +167,47 @@ async def _doc(
     return doc, role
 
 
+def _text_of(node: Any) -> str:
+    """The plain text inside an editor node."""
+    if not isinstance(node, dict):
+        return ""
+    if isinstance(node.get("text"), str):
+        return str(node["text"])
+    inner = node.get("content")
+    return "".join(_text_of(c) for c in inner) if isinstance(inner, list) else ""
+
+
+def preview_of(kind: str, content: dict[str, Any]) -> dict[str, Any]:
+    """The start of a file, cut short: never the whole content. Old or odd content gives an empty preview."""
+    if kind == "SHEET":
+        sheets = content.get("sheets")
+        first = sheets[0] if isinstance(sheets, list) and sheets and isinstance(sheets[0], dict) else content
+        cells = first.get("cells")
+        cells = cells if isinstance(cells, dict) else {}
+        # Formulas are worked out in the browser, so their cells stay empty here.
+        shown = {k: "" if str(v or "").startswith("=") else str(v or "")[:16] for k, v in cells.items()}
+        return {"rows": [[shown.get(f"{c}{r}", "") for c in "ABCDE"] for r in range(1, 10)]}
+    if kind == "SLIDES":
+        slides = content.get("slides")
+        slides = slides if isinstance(slides, list) else []
+        first = slides[0] if slides and isinstance(slides[0], dict) else {}
+        return {
+            "title": str(first.get("title") or "")[:80], "body": str(first.get("body") or "")[:160], "count": len(slides),
+        }
+    lines: list[dict[str, Any]] = []
+    todo = list(content.get("content") or []) if isinstance(content.get("content"), list) else []
+    while todo and len(lines) < 14:
+        node = todo.pop(0)
+        if not isinstance(node, dict):
+            continue
+        if node.get("type") in ("bulletList", "orderedList", "listItem", "blockquote", "taskList", "taskItem"):
+            todo = list(node.get("content") or []) + todo
+            continue
+        if text := _text_of(node).strip():
+            lines.append({"text": text[:90], "heading": node.get("type") == "heading"})
+    return {"lines": lines}
+
+
 def _summary(doc: Document, role: str) -> DocumentSummary:
     return DocumentSummary(
         id=doc.id, kind=doc.kind, title=doc.title, owner_id=doc.owner_id, project_id=doc.project_id,
@@ -219,6 +260,7 @@ async def list_documents(
     project_id: uuid.UUID | None = None,
     contract_id: uuid.UUID | None = None,
     q: str | None = Query(None, max_length=100),
+    preview: bool = Query(False, description="Include the first lines, cells or slide of each file"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[DocumentSummary]:
@@ -238,7 +280,10 @@ async def list_documents(
     for doc in (await db.execute(query.order_by(Document.updated_at.desc()).limit(200))).scalars():
         role = await _role(db, doc, current_user)
         if role:
-            out.append(_summary(doc, role))
+            row = _summary(doc, role)
+            if preview:
+                row.preview = preview_of(doc.kind, doc.content or {})
+            out.append(row)
     response.headers["X-Total-Count"] = str(len(out))
     return out
 

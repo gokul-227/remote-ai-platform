@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -16,6 +17,8 @@ class DocumentSummary(BaseModel):
     version: int
     updated_at: datetime
     my_role: str
+    # Only with ?preview=true: the first few lines, cells or words, enough to draw a small picture of the file.
+    preview: dict[str, Any] | None = None
 
 
 class CanvasOut(BaseModel):

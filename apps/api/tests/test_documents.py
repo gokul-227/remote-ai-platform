@@ -73,3 +73,27 @@ async def test_content_size_limit(client: AsyncClient):
     _, h = await _user(client)
     big = {"type": "doc", "text": "x" * 1_000_100}
     assert (await client.post("/api/v1/documents", json={"kind": "DOC", "title": "Big", "content": big}, headers=h)).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_previews_are_short_and_only_sent_on_request(client: AsyncClient):
+    _, h = await _user(client)
+    para = {"type": "paragraph", "content": [{"type": "text", "text": "x" * 500}]}
+    nested = {"type": "bulletList", "content": [{"type": "listItem", "content": [para]}]}
+    files = [
+        ("DOC", {"type": "doc", "content": [{"type": "heading", "content": [{"type": "text", "text": "Plan"}]}, nested]}),
+        ("SHEET", {"sheets": [{"name": "One", "cells": {"A1": "Item", "B2": "4", "C2": "=B2*2", "Z9": "far"}}]}),
+        ("SLIDES", {"slides": [{"title": "Kickoff", "body": "Hello"}, {"title": "Two", "body": ""}]}),
+        ("DOC", {"content": "not a list"}),
+    ]
+    for kind, content in files:
+        made = await client.post("/api/v1/documents", json={"kind": kind, "title": "F", "content": content}, headers=h)
+        assert made.status_code == 201
+    plain = (await client.get("/api/v1/documents", headers=h)).json()
+    assert all(d["preview"] is None for d in plain)
+    got = [d["preview"] for d in (await client.get("/api/v1/documents?preview=true", headers=h)).json()]
+    assert {"lines": [{"text": "Plan", "heading": True}, {"text": "x" * 90, "heading": False}]} in got
+    assert {"lines": []} in got
+    assert {"title": "Kickoff", "body": "Hello", "count": 2} in got
+    sheet = next(p for p in got if "rows" in p)
+    assert (sheet["rows"][1][2], sheet["rows"][0][0], sheet["rows"][1][1], len(sheet["rows"]), len(sheet["rows"][0])) == ("", "Item", "4", 9, 5)
