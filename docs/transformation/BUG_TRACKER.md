@@ -13,3 +13,4 @@ Started 2026-12-18. Earlier issues: [MASTER_AUDIT](MASTER_AUDIT.md) and `docs/pr
 | B-07 | Low | "Cannot read properties of undefined (reading 'M_ID')" was recorded 380 times. | Error tracker | Open |
 | B-08 | Low | The error tracker answered 502 to about 5% of reports. | Edge logs | Open: recheck at normal volume |
 | B-09 | Low | Five moderate npm advisories through ExcelJS. | `npm audit` | Open upstream |
+| B-10 | Medium | Each release causes about a minute of errors on public pages, because the web and API containers restart together. | 130 errors at 14:07 UTC on 2026-12-18, none after | Open: start the new API before stopping the old one |
