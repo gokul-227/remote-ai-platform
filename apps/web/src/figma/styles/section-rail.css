@@ -101,3 +101,34 @@
 .rap-st-fill {
   width: 100%;
 }
+
+/* The assistant page is a full-height chat panel: suggestions centred, messages scroll, the composer stays at the
+   bottom (like a Messenger conversation). The floating assistant bubble (compact, no shadow) is unchanged. */
+@media (min-width: 901px) {
+  .rap-main .rap-card:not(.shadow-none):has(> .rap-chat-composer) {
+    display: flex;
+    flex-direction: column;
+    min-height: max(420px, calc(100dvh - var(--rap-topbar, 56px) - 190px));
+  }
+  .rap-main .rap-card:not(.shadow-none):has(> .rap-chat-composer) > .rap-chat-intro {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .rap-main .rap-card:not(.shadow-none):has(> .rap-chat-composer) > ol:empty {
+    display: none;
+  }
+  .rap-main .rap-card:not(.shadow-none):has(> .rap-chat-composer) > ol {
+    flex: 1;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .rap-main .rap-card:not(.shadow-none):has(> .rap-chat-composer) > .rap-chat-composer {
+    margin-top: auto;
+  }
+}
