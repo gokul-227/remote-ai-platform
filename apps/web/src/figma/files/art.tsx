@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { safeHref, useApi } from "../live";
 import { Ic, cx } from "../rap_kit";
+import { LAYOUTS, SlideView } from "../office/SlideView";
 import type { DocPreview, Entry } from "./model";
 
 /** A folder, drawn in the product blue. */
@@ -31,8 +32,16 @@ export function DocArt({ kind, preview, name }: { kind: string; preview?: DocPre
   if (kind === "SLIDES")
     return (
       <span className="rap-fl-page" data-kind="SLIDES" aria-hidden>
-        <b>{preview?.title || name}</b>
-        <i>{preview?.body}</i>
+        <SlideView
+          theme={preview?.theme}
+          slide={{
+            title: preview ? (preview.title ?? "") : name,
+            body: preview?.body ?? "",
+            body2: preview?.body2,
+            layout: LAYOUTS.find(([k]) => k === preview?.layout)?.[0],
+            bg: preview?.bg,
+          }}
+        />
       </span>
     );
   return (

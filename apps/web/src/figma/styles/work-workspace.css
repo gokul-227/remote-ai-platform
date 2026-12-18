@@ -29,41 +29,9 @@
   outline: 2px solid var(--rap-focus);
   outline-offset: -2px;
 }
-.rap-ws-state {
-  display: flex;
-  align-items: center;
-  gap: var(--rap-space-3);
-  margin-bottom: var(--rap-space-4);
-  padding: var(--rap-space-4) var(--rap-space-5);
-  border: 1px solid var(--rap-border);
-  border-radius: var(--rap-radius-card);
-  background: var(--rap-surface);
-  color: var(--rap-text-2);
-  font-size: var(--rap-font-size-body-sm);
-}
-.rap-ws-error {
-  flex-wrap: wrap;
-  border-color: var(--rap-danger-border);
-  background: var(--rap-danger-soft);
-  color: var(--rap-danger-text);
-}
-.rap-ws-spinner {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  border: 2px solid var(--rap-border);
-  border-top-color: var(--rap-primary);
-  border-radius: 50%;
-  animation: rap-ws-spin 0.8s linear infinite;
-}
 @keyframes rap-ws-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rap-ws-spinner {
-    animation: none;
   }
 }
 /* Phones (390px): headers stack so actions never overflow. */
@@ -71,89 +39,5 @@
   .rap-work-page .rap-page-head {
     flex-direction: column;
     align-items: stretch;
-  }
-}
-
-.rap-office-editor, .rap-office-content, .rap-office-content > div, .rap-office-editor .rap-ribbon {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.rap-office-editor .rap-office-title {
-  flex-basis: 12rem;
-  color: var(--rap-text);
-}
-.rap-deck :is(input, textarea, select, label) {
-  min-width: 0;
-  max-width: 100%;
-}
-@media (max-width: 1279px) {
-  .rap-office-content > .rap-office-panel { grid-row: 1; }
-}
-@media (max-width: 767px) {
-  .rap-office-editor .rap-office-head button { min-height: 40px; }
-  .rap-office-editor .rap-ribbon { flex-wrap: wrap; }
-}
-.rap-deck > *,
-.rap-slide-list > li,
-.rap-office-panel :is(label, select, input, li, .grid) {
-  min-width: 0;
-  max-width: 100%;
-}
-.rap-slide-list {
-  display: grid;
-  gap: 8px;
-  max-height: 55dvh;
-  overflow: auto;
-  padding: 3px;
-  scroll-padding: 3px;
-}
-.rap-slide-list [aria-current="step"] {
-  box-shadow: inset 3px 0 var(--rap-primary);
-}
-.rap-office-panel,
-.rap-presenter {
-  overflow-wrap: anywhere;
-}
-.rap-present-controls button {
-  min-height: 44px;
-  color: var(--rap-primary-text);
-}
-.rap-office-editor [role="gridcell"]:focus-visible {
-  outline: 2px solid var(--rap-focus);
-  outline-offset: -2px;
-}
-@media (max-width: 767px) {
-  .rap-slide-list {
-    display: flex;
-    scroll-snap-type: x proximity;
-  }
-  .rap-slide-list > li {
-    flex: 0 0 min(75%, 10rem);
-    scroll-snap-align: start;
-  }
-  .rap-deck > .rap-card > div {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .rap-deck > .rap-card button {
-    min-height: 44px;
-  }
-  .rap-present-controls {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 8px;
-    padding: 4px 12px calc(4px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--rap-border);
-  }
-  .rap-present-controls > div {
-    grid-area: 2 / 1 / 3 / -1;
-    justify-content: space-between;
-  }
-  .rap-present-controls > button {
-    grid-area: 1 / 2;
-  }
-  .rap-office-editor #formula-bar {
-    min-width: 8rem;
   }
 }

@@ -481,16 +481,15 @@
   white-space: nowrap;
 }
 .rap-fl-page[data-kind="SLIDES"] {
-  display: grid;
-  align-content: center;
-  width: 96px;
-  height: 58px;
-  padding: 4px 8px;
-  border-top-color: #c43e1c;
-  text-align: center;
+  width: 100px;
+  height: 57px;
+  padding: 0;
+  border-width: 1px;
 }
-.rap-fl-page[data-kind="SLIDES"] b {
-  font-size: 8px;
+/* The slide inside is drawn to scale, so the small page text sizes do not apply. */
+.rap-fl-page[data-kind="SLIDES"] :is(b, i) {
+  margin: 0;
+  font-size: inherit;
 }
 .rap-fl-art.is-big {
   width: 100%;

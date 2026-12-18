@@ -20,7 +20,7 @@ for (const kind of ["SHEET", "SLIDES"])
       await page.keyboard.press("Control+End");
       await expect(cell("Z180")).toBeFocused();
       await page.keyboard.press("F2");
-      const input = page.getByLabel("Cell contents");
+      const input = page.getByLabel("Edit Z180");
       await expect(input).toBeFocused();
       await input.fill("42");
       await input.press("Enter");
@@ -28,6 +28,9 @@ for (const kind of ["SHEET", "SLIDES"])
       await btn("Save").click();
       await expect(page.getByText("All changes saved", { exact: true })).toBeVisible();
       await page.reload();
+      // Only rows near the screen are drawn, so go to the end of the sheet first.
+      await cell("A1").focus();
+      await page.keyboard.press("Control+End");
       await expect(cell("Z180")).toContainText("42");
       await btn("Share").press("Enter");
       await btn("Create link").click();

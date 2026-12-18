@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: mocks, extractErrorMessage: () => "Request failed" }));
@@ -13,6 +13,14 @@ const makeDoc = (kind: string, content: unknown, my_role = "OWNER") => ({
   version: 1,
   updated_at: new Date().toISOString(),
 });
+const ribbon = (tab: string) => {
+  const tabs = document.querySelector(".rap-of-tabs") as HTMLElement;
+  fireEvent.click(within(tabs).getByRole("button", { name: tab }));
+};
+const sheetMenu = (sheet: string, item: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `Options for ${sheet}` }));
+  return screen.getByRole("menuitem", { name: item });
+};
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
@@ -47,6 +55,7 @@ it("reads a legacy single-sheet document as Sheet1 and saves the tabbed shape", 
   render(<Office />);
   expect(await screen.findByRole("tab", { name: "Sheet1" })).toHaveAttribute("aria-selected", "true");
   expect(screen.queryByRole("button", { name: "Chart category sums" })).not.toBeInTheDocument();
+  ribbon("View");
   fireEvent.click(screen.getByRole("button", { name: "Freeze first row" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(mocks.put).toHaveBeenCalled());
@@ -65,7 +74,10 @@ it("disables mutation for viewers", async () => {
     data: makeDoc("SHEET", { cells: { A1: "Ops", B1: "4" }, cols: 3, rows: 60, freezeRow: true }, "VIEW"),
   });
   render(<Office />);
-  expect(await screen.findByRole("button", { name: "Unfreeze first row" })).toBeDisabled();
+  await screen.findByRole("tab", { name: "Sheet1" });
+  ribbon("View");
+  expect(screen.getByRole("button", { name: "Unfreeze first row" })).toBeDisabled();
+  ribbon("Data");
   expect(screen.getByRole("button", { name: "Text to columns" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Import .xlsx" })).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Add sheet" })).not.toBeInTheDocument();
@@ -81,10 +93,10 @@ it("adds, renames, reorders and deletes sheet tabs with cross-sheet formulas", a
   fireEvent.change(screen.getByLabelText("Cell contents"), { target: { value: "=Sheet1!A1*2" } });
   expect(screen.getAllByRole("gridcell")[0]).toHaveTextContent("10");
   fireEvent.click(screen.getByRole("tab", { name: "Sheet1" }));
-  fireEvent.click(screen.getByRole("button", { name: "Rename sheet" }));
+  fireEvent.click(sheetMenu("Sheet1", "Rename sheet"));
   fireEvent.change(screen.getByLabelText("Sheet name"), { target: { value: "Data set" } });
   fireEvent.keyDown(screen.getByLabelText("Sheet name"), { key: "Enter" });
-  fireEvent.click(screen.getByRole("button", { name: "Move sheet right" }));
+  fireEvent.click(sheetMenu("Data set", "Move sheet right"));
   expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Sheet2", "Data set"]);
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(mocks.put).toHaveBeenCalled());
@@ -92,9 +104,10 @@ it("adds, renames, reorders and deletes sheet tabs with cross-sheet formulas", a
   expect(sheets.map((s: { name: string }) => s.name)).toEqual(["Sheet2", "Data set"]);
   expect(sheets[0].cells.A1).toBe("='Data set'!A1*2");
   fireEvent.click(screen.getByRole("tab", { name: "Sheet2" }));
-  fireEvent.click(screen.getByRole("button", { name: "Delete sheet" }));
+  vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+  fireEvent.click(sheetMenu("Sheet2", "Delete sheet"));
   expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]);
-  expect(screen.getByRole("button", { name: "Delete sheet" })).toBeDisabled();
+  expect(sheetMenu("Data set", "Delete sheet")).toBeDisabled();
 });
 it("persists slide settings and reveals points with presenter notes", async () => {
   const doc = makeDoc("SLIDES", {
@@ -107,7 +120,9 @@ it("persists slide settings and reveals points with presenter notes", async () =
   mocks.get.mockResolvedValue({ data: doc });
   mocks.put.mockImplementation((_path, payload) => Promise.resolve({ data: { ...doc, ...payload, version: 2 } }));
   render(<Office />);
-  fireEvent.change(await screen.findByLabelText("Transition"), { target: { value: "fade" } });
+  await screen.findByLabelText("Slide title");
+  ribbon("Transitions");
+  fireEvent.change(screen.getByLabelText("Transition"), { target: { value: "fade" } });
   fireEvent.change(screen.getByLabelText("Text animation"), { target: { value: "by-point" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
@@ -141,7 +156,9 @@ it("inserts a chart and a refreshing PivotTable from the Insert ribbon", async (
   mocks.get.mockResolvedValue({ data: doc });
   mocks.put.mockImplementation((_path, payload) => Promise.resolve({ data: { ...doc, ...payload, version: 2 } }));
   render(<Office />);
-  fireEvent.click(await screen.findByRole("button", { name: "Chart" }));
+  await screen.findByRole("tab", { name: "Sheet1" });
+  ribbon("Insert");
+  fireEvent.click(screen.getByRole("button", { name: "Chart" }));
   fireEvent.change(screen.getByLabelText("Chart type"), { target: { value: "line" } });
   fireEvent.change(screen.getByLabelText("Data range"), { target: { value: "A1:B3" } });
   fireEvent.change(screen.getByLabelText("Chart title"), { target: { value: "Hours" } });
@@ -189,7 +206,9 @@ it("places a new PivotTable on a new Pivot1 tab that tracks its source", async (
   });
   mocks.get.mockResolvedValue({ data: doc });
   render(<Office />);
-  fireEvent.click(await screen.findByRole("button", { name: "PivotTable" }));
+  await screen.findByRole("tab", { name: "Sheet1" });
+  ribbon("Insert");
+  fireEvent.click(screen.getByRole("button", { name: "PivotTable" }));
   fireEvent.change(screen.getByLabelText("Source range"), { target: { value: "A1:B4" } });
   expect(screen.getByLabelText("Place PivotTable")).toHaveDisplayValue("New sheet (Pivot1)");
   fireEvent.change(screen.getByLabelText("Rows field"), { target: { value: "Team" } });
@@ -219,4 +238,15 @@ it("starts a document from a template with its starter content", async () => {
   const body = mocks.post.mock.calls[0][1];
   expect(body).toMatchObject({ kind: "DOC", title: "Meeting notes" });
   expect(body.content).toMatchObject({ type: "doc" });
+});
+it("undoes and repeats a change to a cell", async () => {
+  mocks.get.mockResolvedValue({ data: makeDoc("SHEET", { cells: { A1: "5" }, cols: 3, rows: 20 }) });
+  render(<Office />);
+  fireEvent.change(await screen.findByLabelText("Cell contents"), { target: { value: "8" } });
+  const first = () => screen.getAllByRole("gridcell")[0];
+  expect(first()).toHaveTextContent("8");
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(first()).toHaveTextContent("5");
+  fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+  expect(first()).toHaveTextContent("8");
 });

@@ -1,5 +1,8 @@
 /* Member pages inherit the shell palette, including dark and high-contrast themes. */
-.rap-member-heading, .rap-member-links, .rap-member-links a, .rap-member-resume {
+.rap-member-heading,
+.rap-member-links,
+.rap-member-links a,
+.rap-member-resume {
   display: flex;
   align-items: center;
 }
@@ -9,7 +12,8 @@
   gap: 8px 16px;
   min-width: 0;
 }
-.rap-member-heading h1, .rap-work-head .rap-member-heading h1 {
+.rap-member-heading h1,
+.rap-work-head .rap-member-heading h1 {
   margin: 0;
   color: var(--rap-text);
   font-size: 24px;
@@ -21,7 +25,8 @@
   gap: 4px;
   min-width: 0;
 }
-.rap-member-links a, .rap-member-resume {
+.rap-member-links a,
+.rap-member-resume {
   gap: 7px;
   padding: 8px 11px;
   min-height: 40px;
@@ -32,14 +37,17 @@
   color: var(--rap-text);
   text-decoration: none;
 }
-.rap-member-links svg, .rap-member-resume {
+.rap-member-links svg,
+.rap-member-resume {
   color: var(--rap-primary-text);
 }
-.rap-member-links a:is(:hover, :focus-visible), .rap-member-resume:is(:hover, :focus-visible) {
+.rap-member-links a:is(:hover, :focus-visible),
+.rap-member-resume:is(:hover, :focus-visible) {
   background: var(--rap-primary-soft);
   color: var(--rap-primary-text);
 }
-.rap-member-links a:focus-visible, .rap-member-resume:focus-visible {
+.rap-member-links a:focus-visible,
+.rap-member-resume:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
@@ -66,14 +74,17 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.rap-member-feed .rap-post-name, .rap-jobs-split .rap-job-row-title {
+.rap-member-feed .rap-post-name,
+.rap-jobs-split .rap-job-row-title {
   font-weight: 650;
-  letter-spacing: -.01em;
+  letter-spacing: -0.01em;
 }
-.rap-member-feed .rap-post-meta, .rap-jobs-split .rap-job-row-meta {
+.rap-member-feed .rap-post-meta,
+.rap-jobs-split .rap-job-row-meta {
   color: var(--rap-text-2);
 }
-.rap-member-feed .rap-post-actions > button, .rap-member-feed .rap-composer-actions > button {
+.rap-member-feed .rap-post-actions > button,
+.rap-member-feed .rap-composer-actions > button {
   min-height: 42px;
   border-radius: 9px;
 }
@@ -109,8 +120,13 @@
   line-height: 1.25;
 }
 @media (max-width: 640px) {
-  .rap-member-heading { align-items: flex-start; }
-  .rap-member-links { width: 100%; gap: 2px; }
+  .rap-member-heading {
+    align-items: flex-start;
+  }
+  .rap-member-links {
+    width: 100%;
+    gap: 2px;
+  }
   .rap-member-links a {
     flex: 1 1 auto;
     justify-content: center;
@@ -119,8 +135,11 @@
     padding-inline: 6px;
     gap: 5px;
   }
-  .rap-jobs-split .rap-job-row { padding-block: 12px; }
-  .rap-member-feed .rap-post-actions > button, .rap-member-feed .rap-composer-actions > button {
+  .rap-jobs-split .rap-job-row {
+    padding-block: 12px;
+  }
+  .rap-member-feed .rap-post-actions > button,
+  .rap-member-feed .rap-composer-actions > button {
     min-height: 44px;
   }
 }

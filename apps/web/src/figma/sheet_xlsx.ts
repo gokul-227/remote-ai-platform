@@ -1,5 +1,6 @@
 import { colName, parseRef, quoteSheet, type Cells } from "./sheet_formula";
-import { bookValues, resolveRange, type Book, type BookValues, type SheetTab } from "./sheet_book";
+import { bookValues, resolveRange, type Book, type BookValues, type CellFormat, type SheetTab } from "./sheet_book";
+import { excelFormat, fromExcelFormat, hiddenRows } from "./sheet_edit";
 import { extractChartData, readRange, type ChartData, type ChartSpec } from "./sheet_objects";
 import { readZip, writeZip } from "./sheet_zip";
 
@@ -224,6 +225,49 @@ function usedColumns(cells: Cells) {
   return max + 1;
 }
 
+const argb = (hex: string) => `FF${hex.replace("#", "").toUpperCase()}`;
+const isHex = (c: unknown): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
+function styleCell(cell: any, f: CellFormat) {
+  if (f.b || f.i || f.u || f.s || f.color || f.font || f.size)
+    cell.font = {
+      ...(f.b && { bold: true }),
+      ...(f.i && { italic: true }),
+      ...(f.u && { underline: true }),
+      ...(f.s && { strike: true }),
+      ...(isHex(f.color) && { color: { argb: argb(f.color) } }),
+      ...(f.font && { name: f.font.split(",")[0].replace(/['"]/g, "") }),
+      ...(f.size && { size: Math.round(f.size * 0.75) }),
+    };
+  if (isHex(f.fill)) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(f.fill) } };
+  if (f.align || f.wrap) cell.alignment = { horizontal: f.align, wrapText: !!f.wrap };
+  if (f.border) {
+    const line = { style: "thin" as const };
+    cell.border = { top: line, left: line, bottom: line, right: line };
+  }
+  const code = excelFormat(f);
+  if (code) cell.numFmt = code;
+}
+function readStyle(cell: any): CellFormat | null {
+  const { font, fill, alignment, border, numFmt } = cell;
+  const rgb = (c: any) =>
+    typeof c?.argb === "string" && c.argb.length === 8 ? `#${c.argb.slice(2).toLowerCase()}` : undefined;
+  const color = rgb(font?.color);
+  const paint = fill?.type === "pattern" && fill.pattern === "solid" ? rgb(fill.fgColor) : undefined;
+  const f: CellFormat = {
+    ...(font?.bold && { b: true }),
+    ...(font?.italic && { i: true }),
+    ...(font?.underline && { u: true }),
+    ...(font?.strike && { s: true }),
+    ...(color && color !== "#000000" && { color }),
+    ...(paint && { fill: paint }),
+    ...(["left", "center", "right"].includes(alignment?.horizontal) && { align: alignment.horizontal }),
+    ...(alignment?.wrapText && { wrap: true }),
+    ...(border?.top && border?.bottom && { border: true }),
+    ...fromExcelFormat(numFmt),
+  };
+  return Object.keys(f).length ? f : null;
+}
+
 /** Write every tab as a worksheet, with formulas, cached results and native charts. */
 export async function exportWorkbook(book: Book, values: BookValues = bookValues(book)): Promise<Uint8Array> {
   const ExcelJS = (await import("exceljs")).default;
@@ -245,8 +289,15 @@ export async function exportWorkbook(book: Book, values: BookValues = bookValues
         } as never;
       } else cell.value = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
     }
-    if (tab.freezeRow || tab.freezeColumn)
-      ws.views = [{ state: "frozen", xSplit: tab.freezeColumn ? 1 : 0, ySplit: tab.freezeRow ? 1 : 0 }];
+    for (const [ref, f] of Object.entries(tab.formats ?? {})) styleCell(ws.getCell(ref), f);
+    for (const [c, w] of Object.entries(tab.widths ?? {})) ws.getColumn(Number(c) + 1).width = Math.round(w / 7);
+    if (tab.filter) ws.autoFilter = tab.filter.range;
+    for (const r of hiddenRows(tab.filter, vals, book.cols, tab.rows)) ws.getRow(r + 1).hidden = true;
+    const showGridLines = !tab.noGrid;
+    ws.views =
+      tab.freezeRow || tab.freezeColumn
+        ? [{ state: "frozen", xSplit: tab.freezeColumn ? 1 : 0, ySplit: tab.freezeRow ? 1 : 0, showGridLines }]
+        : [{ state: "normal", showGridLines }];
   }
   const charts: PlacedChart[] = [];
   for (const tab of book.sheets) {
@@ -278,20 +329,40 @@ export async function importWorkbook(data: ArrayBuffer, cols: number): Promise<S
   const used = new Set<string>();
   return wb.worksheets.slice(0, 50).map((ws, i) => {
     const cells: Cells = {};
+    const formats: Record<string, CellFormat> = {};
+    const widths: Record<string, number> = {};
     ws.eachRow((row, r) =>
       row.eachCell((cell, c) => {
         if (c > cols || r > 5000) return;
         const v: any = cell.value;
         const text =
-          v && typeof v === "object" && "formula" in v ? `=${v.formula}` : String(v?.text ?? v?.result ?? v ?? "");
-        if (text !== "") cells[`${colName(c - 1)}${r}`] = text;
+          v && typeof v === "object" && "formula" in v
+            ? `=${v.formula}`
+            : v instanceof Date
+              ? v.toISOString().slice(0, 10)
+              : Array.isArray(v?.richText)
+                ? v.richText.map((t: any) => t.text).join("")
+                : String(v?.text ?? v?.result ?? v ?? "");
+        const ref = `${colName(c - 1)}${r}`;
+        if (text !== "") cells[ref] = text;
+        const f = readStyle(cell);
+        if (f) formats[ref] = f;
       }),
     );
+    for (let c = 1; c <= Math.min(cols, ws.columnCount); c++) {
+      const w = ws.getColumn(c).width;
+      if (w && Math.abs(w - 9) > 0.5) widths[c - 1] = Math.round(Math.max(30, Math.min(600, w * 7)));
+    }
+    const view = ws.views?.[0];
     return {
       id: `x${i}${Math.random().toString(36).slice(2, 8)}`,
       name: excelSheetName(ws.name || `Sheet${i + 1}`, used),
       cells,
       rows: Math.min(5000, Math.max(100, ws.rowCount)),
+      ...(Object.keys(formats).length && { formats }),
+      ...(Object.keys(widths).length && { widths }),
+      ...(view?.state === "frozen" && view.ySplit === 1 && { freezeRow: true }),
+      ...(view?.state === "frozen" && view.xSplit === 1 && { freezeColumn: true }),
     };
   });
 }

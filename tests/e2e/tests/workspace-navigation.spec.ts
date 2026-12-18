@@ -21,14 +21,14 @@ test("planning destinations and Office libraries open distinct views after editi
     );
   }
   await page.goto("/#docs");
-  await expect(page.getByRole("heading", { level: 1, name: "Documents", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Docs", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "New document", exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Open Navigation DOC", exact: true }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Navigation DOC");
   for (const [route, title, file] of [
-    ["sheets", "Spreadsheets", "SHEET"],
-    ["slides", "Presentations", "SLIDES"],
-    ["docs", "Documents", "DOC"],
+    ["sheets", "Sheets", "SHEET"],
+    ["slides", "Slides", "SLIDES"],
+    ["docs", "Docs", "DOC"],
   ]) {
     await page.goto(`/#${route}`);
     await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();

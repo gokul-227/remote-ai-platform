@@ -4,27 +4,34 @@ import { apiAs, signUp, unique } from "./support";
 /* Journeys for the platform features added in the expansion: navigation tree and
    launcher, Docs/Sheets/Slides, channels, meetings, support and the assistant. */
 
-test("top tabs open a section and the sidebar shows only that section", async ({ page }) => {
+test("top tabs open a section and Workspace shows its apps in one bar", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Nav Tree", email: unique("navtree") });
   const tabs = page.getByRole("navigation", { name: "Main navigation" });
   for (const area of ["Home", "Network", "Jobs", "Work", "Workspace"])
     await expect(tabs.getByRole("button", { name: area, exact: true })).toBeVisible();
   await tabs.getByRole("button", { name: "Workspace", exact: true }).click();
   await expect(page).toHaveURL(/#workspace$/);
-  const side = page.getByRole("navigation", { name: "Workspace navigation" });
-  await side.getByRole("button", { name: "Spreadsheets", exact: true }).click();
-  await expect(page).toHaveURL(/#sheets$/);
-  await expect(side.getByRole("button", { name: "Timeline", exact: true })).toBeVisible();
-  // Other sections stay out of the sidebar.
-  await expect(side.getByRole("button", { name: "Job search", exact: true })).toHaveCount(0);
-  // The member app has no breadcrumb; the rail heading names the section.
-  await expect(page.getByRole("heading", { level: 2, name: "Workspace", exact: true })).toBeVisible();
-  await side.getByRole("button", { name: "Timeline", exact: true }).click();
-  await expect(page).toHaveURL(/#timeline$/);
+  const apps = page.getByRole("navigation", { name: "Workspace apps" });
+  for (const [app, route] of [
+    ["Sheets", "sheets"],
+    ["Files", "files"],
+    ["Boards", "projects"],
+  ]) {
+    await apps.getByRole("button", { name: app, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#${route}$`));
+    await expect(page.getByRole("heading", { level: 1, name: app, exact: true })).toBeVisible();
+    await expect(apps.getByRole("button", { name: app, exact: true })).toHaveAttribute("aria-current", "page");
+  }
   // Messages and notifications are round buttons on the right; Create and All features open as panels.
-  await page.getByRole("banner").getByRole("button", { name: /^Notifications/ }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /^Notifications/ })
+    .click();
   await expect(page).toHaveURL(/#notifications$/);
-  await page.getByRole("banner").getByRole("button", { name: /^Messages/ }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /^Messages/ })
+    .click();
   await expect(page).toHaveURL(/#messenger$/);
   await page.getByRole("button", { name: "All features" }).click();
   await expect(

@@ -66,11 +66,13 @@ describe("For you stream", () => {
 
 it("combines overlapping recommendations and keeps additional jobs accessible", async () => {
   const job = (id: string) => ({ id, title: "Role " + id, company_name: "Example" });
-  get.mockResolvedValue(response([
-    { type: "jobs", jobs: [job("1"), job("2")] },
-    { type: "job", job: job("2") },
-    { type: "jobs", jobs: [job("1"), job("3"), job("4"), job("5")] },
-  ]));
+  get.mockResolvedValue(
+    response([
+      { type: "jobs", jobs: [job("1"), job("2")] },
+      { type: "job", job: job("2") },
+      { type: "jobs", jobs: [job("1"), job("3"), job("4"), job("5")] },
+    ]),
+  );
   render(<ForYouStream />);
   expect(await screen.findByRole("region", { name: "Jobs for you" })).toBeVisible();
   expect(screen.queryByText("Role 5")).toBeNull();

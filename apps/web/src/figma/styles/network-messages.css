@@ -7,41 +7,10 @@
   font-size: var(--rap-font-size-body-sm);
   color: var(--rap-text-2);
 }
-.rap-state-error {
-  flex-wrap: wrap;
-  border: 1px solid var(--rap-border-subtle);
-  border-radius: var(--rap-radius-card);
-  background: var(--rap-surface);
-  color: var(--rap-text);
-}
-.rap-state-spinner {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: 2px solid var(--rap-border-subtle);
-  border-top-color: var(--rap-primary);
-  animation: rap-state-spin 0.8s linear infinite;
-}
 @keyframes rap-state-spin {
   to {
     transform: rotate(360deg);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rap-state-spinner {
-    animation: none;
-  }
-}
-.rap-state-empty h2 {
-  margin-top: 8px;
-  font-size: 16px;
-  font-weight: 700;
-}
-.rap-state-empty p {
-  margin: 6px auto 0;
-  max-width: 42ch;
-  font-size: var(--rap-font-size-body-sm);
-  line-height: 1.5;
 }
 .rap-state-action {
   margin-top: var(--rap-space-4);
@@ -65,7 +34,6 @@
     justify-content: flex-end;
   }
 }
-.rap-network-manage-row:focus-visible,
 .rap-msgr-row:focus-visible,
 .rap-chan-row:focus-visible,
 .rap-msgr-pill:focus-visible {
@@ -73,12 +41,3 @@
   outline-offset: -2px;
 }
 /* Selected row: Facebook-style soft-blue fill with AA text in both themes. */
-.rap-network-manage-row[aria-current="page"] {
-  color: var(--rap-primary-text);
-  background: var(--rap-primary-soft);
-  border-radius: var(--rap-radius-sm);
-  font-weight: 600;
-}
-.rap-msgr-switch {
-  max-width: min(40vw, 180px);
-}

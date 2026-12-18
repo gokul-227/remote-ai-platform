@@ -298,17 +298,6 @@ p {
   bottom: 0;
   overflow: auto;
 }
-.rap-side-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 18px;
-}
-.rap-side-title > button:not(.rap-person) {
-  padding: 9px;
-  background: var(--rap-surface-3);
-  border-radius: 50%;
-}
 .rap-nav {
   display: flex;
   width: 100%;
@@ -392,27 +381,6 @@ p {
   font-size: 14px;
   font-weight: 500;
 }
-.rap-opportunity {
-  text-align: left;
-  display: block;
-  padding: 12px 6px;
-  width: 100%;
-}
-.rap-opportunity b {
-  display: block;
-  margin-top: 12px;
-  font-size: 14px;
-}
-.rap-opportunity p {
-  font-size: 12px;
-  color: var(--rap-text-2);
-  margin: 5px 0 12px;
-}
-.rap-opportunity span:last-child {
-  font-size: 13px;
-  color: var(--rap-primary-text);
-  font-weight: 600;
-}
 .rap-company-mark {
   display: grid;
   place-items: center;
@@ -495,13 +463,6 @@ p {
 }
 .rap-panel {
   background: var(--rap-surface);
-}
-.rap-panel-head {
-  padding: 22px 24px;
-  border-bottom: 1px solid var(--rap-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .v2-page {
   max-width: 1180px;
@@ -646,12 +607,6 @@ p {
   justify-content: flex-end;
   gap: 12px;
   margin-top: 24px;
-}
-.rap-notice-icon {
-  padding: 12px;
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
-  border-radius: 10px;
 }
 .rap-content table {
   border-collapse: collapse;
@@ -946,23 +901,6 @@ p {
 }
 
 /* Enterprise navigation: app launcher, grouped sidebar, breadcrumb. */
-.rap-menu-search {
-  width: 100%;
-  border: 1px solid var(--rap-border-strong);
-  border-radius: 20px;
-  background: var(--rap-surface-2);
-  padding: 10px 16px;
-  margin: -8px 0 18px;
-  outline: none;
-}
-.rap-launcher {
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 24px;
-}
-.rap-launcher .rap-menu-grid {
-  gap: 16px;
-}
 .rap-area {
   background: var(--rap-surface-subtle);
   border: 1px solid var(--rap-border);
@@ -986,14 +924,6 @@ p {
 }
 .rap-area-icon {
   flex-shrink: 0;
-}
-.rap-area-group {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--rap-text-2);
-  padding: 8px 12px 2px;
-  font-weight: 600;
 }
 .rap-area .rap-nav {
   min-height: 40px;
@@ -1035,9 +965,6 @@ p {
   letter-spacing: 0.04em;
 }
 @media (max-width: 900px) {
-  .rap-launcher {
-    grid-template-columns: 1fr;
-  }
   .rap-create {
     border-left: 0;
     padding-left: 0;
@@ -1136,33 +1063,12 @@ p {
   color: var(--rap-text-2);
   margin-top: 2px;
 }
-.rap-all-sections {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 8px 12px;
-  padding: 6px 12px;
-  border-radius: 16px;
-  background: var(--rap-surface-2);
-  color: var(--rap-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-.rap-all-sections:hover {
-  background: var(--rap-surface-3);
-}
 .rap-section-nav {
   display: flex;
   flex-direction: column;
 }
 .rap-menu.tall {
   width: 440px;
-}
-.rap-panel-embed > div {
-  max-width: none;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
 }
 @media (max-width: 900px) {
   .rap-main {
@@ -1171,20 +1077,6 @@ p {
 }
 
 /* The all-features launcher opens from the top-left button. */
-.rap-launcher-btn {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--rap-surface-3);
-  flex-shrink: 0;
-}
-.rap-launcher-btn:hover,
-.rap-launcher-btn[aria-expanded="true"] {
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
-}
 .rap-menu.wide {
   left: 18px;
   right: auto;
@@ -1275,50 +1167,6 @@ p {
   background: transparent;
   border-right: 0;
 }
-.rap-home-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.rap-profile-card {
-  text-align: center;
-  padding-bottom: 12px;
-}
-.rap-profile-cover {
-  height: 56px;
-  background: linear-gradient(135deg, var(--rap-primary-text), var(--rap-primary-2));
-}
-.rap-profile-avatar {
-  margin-top: -36px;
-  border: 3px solid var(--rap-surface);
-  border-radius: 50%;
-  display: inline-block;
-}
-.rap-profile-name {
-  display: block;
-  width: 100%;
-  font-weight: 700;
-  font-size: 16px;
-  margin-top: 6px;
-}
-.rap-profile-name:hover {
-  text-decoration: underline;
-}
-.rap-profile-headline {
-  font-size: 13px;
-  color: var(--rap-text-2);
-  padding: 2px 14px;
-}
-.rap-profile-meta {
-  font-size: 12px;
-  color: var(--rap-text-2);
-}
-.rap-profile-cta {
-  font-size: 13px;
-  color: var(--rap-primary-text);
-  font-weight: 600;
-  margin-top: 4px;
-}
 .rap-card-stats {
   border-top: 1px solid var(--rap-border);
   margin-top: 12px;
@@ -1369,29 +1217,6 @@ p {
 .rap-theme button[aria-checked="true"] {
   background: var(--rap-primary);
   color: var(--rap-on-primary);
-}
-.rap-match-toggle {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--rap-surface-3);
-  border-radius: 22px;
-  margin-bottom: 18px;
-}
-.rap-match-toggle button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--rap-text-2);
-}
-.rap-match-toggle button.active {
-  background: var(--rap-surface);
-  color: var(--rap-primary-text);
-  box-shadow: var(--rap-shadow-1);
 }
 .rap-mobile button {
   flex: 1;
@@ -1632,59 +1457,8 @@ html {
 }
 
 /* Home rail: quick access is the nav itself, not a second card (L1). */
-.rap-profile-card.rap-quick {
-  background: transparent;
-  border: 0;
-}
-
-.rap-sidebar .rap-home-side {
-  margin-bottom: 12px;
-}
 
 /* Office start page and editor chrome (Word/Excel/PowerPoint online pattern). */
-.rap-start-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-}
-.rap-start-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: var(--rap-radius-lg);
-  text-align: left;
-  font-size: 14px;
-}
-.rap-start-tile:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-start-page {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--rap-radius-sm);
-  background: var(--rap-surface);
-  border: 1px solid var(--rap-border);
-  border-top: 6px solid var(--rap-chart-1);
-  color: var(--rap-text-2);
-}
-.rap-start-sheet .rap-start-page {
-  border-top-color: var(--rap-chart-2);
-}
-.rap-start-slides .rap-start-page {
-  border-top-color: var(--rap-chart-3);
-}
-.rap-ribbon {
-  background: var(--rap-surface-subtle);
-  border-radius: var(--rap-radius-lg) var(--rap-radius-lg) 0 0;
-}
-.rap-ribbon > span.mx-1 {
-  height: 28px;
-}
-.rap-editor-bar input#doc-title {
-  font-size: 17px;
-}
 
 /* Files views. */
 .rap-segmented button[aria-checked="true"] {
@@ -2038,25 +1812,6 @@ html {
 }
 
 /* Jira-style board: fixed-width columns that scroll sideways, sticky headers. */
-.rap-board {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(272px, 1fr);
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-}
-.rap-board > div {
-  min-height: 240px;
-}
-.rap-board-head {
-  position: sticky;
-  top: 0;
-  background: inherit;
-}
-.rap-issue-drawer {
-  border-left: 1px solid var(--rap-border);
-}
 
 /* Assistant: the floating button opens a right-side sheet (spec 4.13); full screen on phones. */
 .rap-dock-panel {
@@ -2149,16 +1904,6 @@ html {
   place-items: center;
   font-weight: 700;
 }
-.rap-external-label {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--rap-radius-pill);
-  color: var(--rap-text-2);
-  background: var(--rap-surface-2);
-  border: 1px solid var(--rap-border);
-  white-space: nowrap;
-}
 .rap-reading-body h3 {
   margin: 0;
   font-weight: 600;
@@ -2208,109 +1953,6 @@ html {
   background: var(--rap-surface-hover);
 }
 
-.rap-profile-identity {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  padding: 12px;
-  background: none;
-  border: 0;
-  text-align: left;
-  cursor: pointer;
-  color: var(--rap-text);
-  border-radius: 8px;
-}
-.rap-profile-identity:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-profile-identity > span:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.rap-profile-identity b {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rap-profile-identity small {
-  font-size: 12px;
-  color: var(--rap-text-3);
-}
-.rap-profile-initial {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  color: var(--rap-on-primary);
-  background: var(--rap-primary);
-}
-
-.rap-next-step {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  margin-bottom: 16px;
-  background: var(--rap-surface);
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
-  box-shadow: var(--rap-shadow-1);
-}
-.rap-rail-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--rap-text-3);
-}
-.rap-next-step h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--rap-text);
-}
-.rap-next-step p {
-  margin: 0 0 6px;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-next-step button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px;
-  background: none;
-  border: 0;
-  border-radius: 8px;
-  text-align: left;
-  cursor: pointer;
-  color: var(--rap-text);
-}
-.rap-next-step button:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-next-step button > span {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--rap-surface-2);
-  color: var(--rap-primary-text);
-  flex-shrink: 0;
-}
-.rap-next-step button b {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .rap-skeleton {
   border-radius: 8px;
   background: linear-gradient(
@@ -2345,7 +1987,6 @@ html {
 /* ══ Visual layer v3 (2026-11-23): decisive Facebook/LinkedIn look. Last in file so it wins. ══ */
 /* Cards: borderless, soft shadow, 8px radius (Facebook card). */
 .rap-panel,
-.rap-profile-card,
 .rap-reading-card {
   border: 0;
   border-radius: 8px;
@@ -2354,7 +1995,6 @@ html {
     0 0 0 1px rgb(0 0 0 / 0.03);
 }
 :root[data-theme="dark"] .rap-panel,
-:root[data-theme="dark"] .rap-profile-card,
 :root[data-theme="dark"] .rap-reading-card,
 .dark .rap-panel,
 .dark .rap-reading-card {
@@ -2410,31 +2050,6 @@ html {
 }
 
 /* Profile card: LinkedIn-style cover band + avatar. */
-.rap-profile-card {
-  overflow: hidden;
-  background: var(--rap-surface);
-  margin: 0 0 12px;
-  position: relative;
-}
-.rap-profile-card::before {
-  content: "";
-  display: block;
-  height: 56px;
-  background: linear-gradient(120deg, var(--rap-primary), var(--rap-primary-hover));
-}
-.rap-profile-identity {
-  align-items: flex-end;
-}
-.rap-profile-identity .rap-profile-initial {
-  margin-top: -24px;
-  width: 56px;
-  height: 56px;
-  font-size: 22px;
-}
-.rap-profile-initial {
-  border: 3px solid var(--rap-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
-}
 
 /* Feed column: Facebook width, centred between the rails. */
 .rap-main-feed .rap-content {
@@ -2503,8 +2118,7 @@ html {
 }
 
 /* Content screens (jobs, network, work…): consistent page heading + card spacing. */
-.rap-content > div > h1:first-child,
-.rap-content h1.rap-page-title {
+.rap-content > div > h1:first-child {
   font-size: 24px;
   margin-bottom: 4px;
 }
@@ -2708,78 +2322,8 @@ body[class] {
 }
 
 /* Dense planning workspace; the board owns horizontal scrolling. */
-.rap-project-layout {
-  width: 100%;
-  min-width: 0;
-  border-radius: 8px;
-  border: 1px solid var(--rap-border);
-  overflow: clip;
-}
-.rap-project-layout > aside {
-  width: 200px;
-}
-.rap-project-layout .rap-board {
-  grid-auto-columns: 272px;
-  gap: 8px;
-}
-.rap-project-layout .rap-board-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--rap-surface-2);
-}
-.rap-issue-card {
-  border-radius: 8px;
-  border: 1px solid var(--rap-border);
-}
-.rap-issue-card:focus-visible {
-  outline: 2px solid var(--rap-primary);
-  outline-offset: 2px;
-}
-
-.rap-backlog > div {
-  overflow: hidden;
-}
-.rap-backlog > div > div:not(:first-child) {
-  min-height: 44px;
-}
-.rap-backlog {
-  color: var(--rap-text);
-}
-
-.rap-timeline {
-  background: var(--rap-surface);
-}
-.rap-timeline > div:first-child {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.rap-timeline > div > div:first-child {
-  border-right: 1px solid var(--rap-border);
-}
 
 /* Office home: creation gallery, compact recent-file table. */
-.rap-office-home .rap-start-tiles {
-  padding: 16px;
-  background: var(--rap-surface);
-}
-.rap-office-table th {
-  height: 40px;
-  background: var(--rap-surface-2);
-}
-.rap-office-table td {
-  height: 48px;
-}
-.rap-office-table button {
-  text-align: left;
-  color: var(--rap-primary-text);
-}
-.rap-office-table button:focus-visible {
-  outline: 2px solid var(--rap-primary);
-  outline-offset: 4px;
-  border-radius: 4px;
-}
 
 /* Settings discovery tiles, shared by settings-style pages. */
 .rap-setting-tiles {
@@ -3076,19 +2620,6 @@ body[class] {
 .rap-notif-badge-wrap {
   position: relative;
   flex-shrink: 0;
-}
-.rap-notif-kind {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 2px solid var(--rap-surface);
-  background: var(--rap-primary);
-  color: var(--rap-on-primary);
 }
 .rap-notif-action {
   display: inline-block;
@@ -3608,33 +3139,6 @@ button.rap-rail-row:hover {
 .rap-network {
   background: var(--rap-bg);
 }
-.rap-network-manage-title {
-  padding: 16px 16px 8px;
-  font-size: 17px;
-  font-weight: 600;
-}
-.rap-network-manage-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 16px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--rap-text-2);
-  text-align: left;
-}
-.rap-network-manage-row:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-network-manage-row:last-child {
-  border-bottom-left-radius: var(--rap-radius-card);
-  border-bottom-right-radius: var(--rap-radius-card);
-}
-.rap-network-count {
-  color: var(--rap-text-2);
-  font-weight: 400;
-}
 .rap-invite-row {
   display: flex;
   flex-wrap: wrap;
@@ -3759,9 +3263,7 @@ button.rap-rail-row:hover {
   box-shadow: var(--rap-shadow-1);
 }
 .rap-ws-create > button:focus-visible,
-.rap-ws-name:focus-visible,
-.rap-sort-head:focus-visible,
-.rap-backlog-row:focus-visible {
+.rap-ws-name:focus-visible {
   outline: 2px solid var(--rap-focus);
   outline-offset: 2px;
 }
@@ -3794,9 +3296,6 @@ button.rap-rail-row:hover {
 }
 .rap-ws-meet {
   background: var(--rap-chart-3);
-}
-.rap-ws-hello p {
-  margin-top: 2px;
 }
 .rap-ws-table table th {
   height: 36px;
@@ -3834,169 +3333,10 @@ button.rap-rail-row:hover {
 }
 
 /* Boards / backlog / timeline (Jira). */
-.rap-col-count {
-  display: inline-grid;
-  min-width: 20px;
-  height: 18px;
-  margin-left: 6px;
-  padding: 0 6px;
-  place-items: center;
-  border-radius: var(--rap-radius-pill);
-  background: var(--rap-surface-3);
-  color: var(--rap-text-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-.rap-project-layout .rap-issue-card {
-  padding: 8px 10px;
-  margin-bottom: 6px;
-  border-radius: 4px;
-  box-shadow: var(--rap-shadow-1);
-}
-.rap-project-layout .rap-issue-card:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-card-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 20px;
-}
-.rap-issue-card .mt-3 {
-  margin-top: 8px;
-}
-.rap-points {
-  display: inline-grid;
-  min-width: 24px;
-  height: 18px;
-  padding: 0 6px;
-  place-items: center;
-  border-radius: var(--rap-radius-pill);
-  background: var(--rap-surface-3);
-  color: var(--rap-text-2);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rap-backlog-group {
-  border: 1px solid var(--rap-border);
-  border-radius: var(--rap-radius-card);
-  background: var(--rap-surface);
-  overflow: hidden;
-}
-.rap-backlog-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--rap-surface-2);
-  border-bottom: 1px solid var(--rap-border);
-}
-.rap-backlog-head h3 {
-  font-size: 14px;
-  font-weight: 700;
-}
-.rap-backlog-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 14px;
-  cursor: pointer;
-  border-top: 1px solid var(--rap-border-subtle);
-}
-.rap-backlog-head + .rap-backlog-row {
-  border-top: 0;
-}
-.rap-backlog-row:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-tl-today {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--rap-primary);
-  opacity: 0.6;
-}
-.rap-tl-bar {
-  box-shadow: var(--rap-shadow-1);
-}
 
 /* Docs / Sheets / Slides header (Office): kind badge, inline title, presence, share. */
-.rap-office-head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  box-shadow: var(--rap-shadow-1);
-}
-.rap-office-kind {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  color: var(--rap-on-primary);
-  background: var(--rap-chart-1);
-}
-.rap-office-kind.rap-start-sheet {
-  background: var(--rap-chart-2);
-}
-.rap-office-kind.rap-start-slides {
-  background: var(--rap-chart-4);
-}
-.rap-office-title {
-  border: 1px solid transparent;
-}
-.rap-office-title:hover:not([readonly]) {
-  border-color: var(--rap-border);
-}
-.rap-office-title:focus {
-  border-color: var(--rap-primary);
-  outline: none;
-}
-.rap-presence {
-  display: inline-flex;
-  align-items: center;
-}
-.rap-presence > span {
-  margin-left: -8px;
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px var(--rap-surface);
-}
-.rap-presence > span:first-child {
-  margin-left: 0;
-}
-.rap-presence-more {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  background: var(--rap-surface-3);
-  color: var(--rap-text-2);
-  font-size: 11px;
-  font-weight: 700;
-}
 
 /* Files: sortable headers, typed icons, tag chips. */
-.rap-sort-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font: inherit;
-  text-transform: inherit;
-  color: inherit;
-}
-.rap-sort-head:hover {
-  color: var(--rap-text);
-}
-.rap-tag-chip {
-  border-radius: var(--rap-radius-pill);
-  font-weight: 600;
-}
 
 /* Profile (LinkedIn): cover, overlapping 152 px avatar, pill actions, section cards. */
 .rap-li-cover {
@@ -4049,17 +3389,6 @@ button.rap-rail-row:hover {
   font-weight: 400;
   color: var(--rap-text-2);
   line-height: 16px;
-}
-.rap-fb-nav {
-  align-self: start;
-  padding: 8px;
-  border-radius: var(--rap-radius-card);
-  background: var(--rap-surface);
-  box-shadow: var(--rap-shadow-card);
-}
-.rap-fb-nav > button[aria-current="page"] .rap-fb-chip {
-  background: var(--rap-primary);
-  color: var(--rap-on-primary);
 }
 .rap-setting-tiles > button > span.rap-fb-chip {
   flex: none;
@@ -4623,9 +3952,6 @@ button.rap-rail-row:hover {
   min-width: 0;
 }
 /* One tab row on freelance screens: the shell's All/AI-matched toggle is folded into it. */
-.rap-content:has(.rap-work-tabs) > .rap-match-toggle {
-  display: none;
-}
 /* Search card with the full-width pill filter row directly under it (LinkedIn Jobs). */
 .rap-jobs-search,
 .rap-work-head {
@@ -4716,35 +4042,6 @@ button.rap-rail-row:hover {
 .rap-pill-btn.applied {
   background: var(--rap-success-soft);
   color: var(--rap-success-text);
-}
-.rap-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-.rap-filter-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  height: 32px;
-  align-items: center;
-  gap: 4px;
-  padding: 0 12px;
-  border: 1px solid var(--rap-border-strong);
-  border-radius: var(--rap-radius-pill);
-  background: var(--rap-surface);
-  color: var(--rap-text-2);
-  font-size: 14px;
-  font-weight: 600;
-}
-.rap-filter-pill:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-filter-pill.on {
-  border-color: var(--rap-success-fill);
-  background: var(--rap-success-fill);
-  color: var(--rap-text-inverse);
 }
 .rap-link-btn {
   color: var(--rap-primary-text);
@@ -5096,27 +4393,6 @@ button.rap-rail-row:hover {
   font-size: 13px;
   color: var(--rap-text-2);
 }
-.rap-work-card {
-  padding: 16px 20px;
-  border-top: 1px solid var(--rap-border-subtle);
-  cursor: pointer;
-}
-.rap-work-card:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-work-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.rap-work-posted {
-  margin: 0;
-  font-size: 12px;
-  color: var(--rap-text-2);
-}
-.rap-work-card h3 {
-  margin: 2px 0 0;
-}
 .rap-work-title {
   color: var(--rap-primary-text);
   font-size: 18px;
@@ -5127,45 +4403,9 @@ button.rap-rail-row:hover {
 .rap-work-title:hover {
   text-decoration: underline;
 }
-.rap-work-terms {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
 .rap-work-match {
   color: var(--rap-primary-text);
   font-weight: 600;
-}
-.rap-work-desc {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 10px 0 12px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 14px;
-  line-height: 21px;
-  color: var(--rap-text);
-}
-.rap-work-desc::first-letter {
-  text-transform: uppercase;
-}
-.rap-work-client {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-work-client-name {
-  font-weight: 600;
-  color: var(--rap-text);
-}
-.rap-work-client-loc {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 /* Proposals, contracts, earnings, reviews: 48 px rows and tables. */
 .rap-work-page .rap-card > div[class*="cursor-pointer"] {
@@ -5236,11 +4476,6 @@ button.rap-rail-row:hover {
 }
 .rap-myjobs-title:hover {
   text-decoration: underline;
-}
-.rap-myjobs-loading {
-  margin: 0;
-  padding: 16px 20px;
-  color: var(--rap-text-2);
 }
 .rap-myjobs-emptycard {
   padding: 0 20px 20px;
@@ -5528,15 +4763,6 @@ button.rap-rail-row:hover {
   flex: 1;
 }
 /* Office start: the Create new strip hugs its tiles instead of spanning an empty row. */
-.rap-office-home .rap-start-tiles-row {
-  display: flex;
-  flex-wrap: wrap;
-  width: fit-content;
-  max-width: 100%;
-}
-.rap-office-home .rap-start-tiles-row > .rap-start-tile {
-  width: 150px;
-}
 
 /* refine: jobs-work */
 /* Preference prompt sits as a slim card above the search card instead of a full-bleed strip. */
@@ -6003,16 +5229,6 @@ button.rap-rail-row:hover {
   background: var(--rap-surface);
   box-shadow: var(--rap-shadow-1);
 }
-.rap-plan-groups {
-  display: grid;
-  gap: 28px;
-  margin-top: 28px;
-}
-@media (min-width: 1024px) {
-  .rap-plan-groups {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 
 /* v5 sign-in / join (D-33): full brand gradient, white card, light copy. */
 
@@ -6207,72 +5423,6 @@ button.rap-rail-row:hover {
 /* v5 job detail (D-33): coloured cover with the company tile overlapping it. */
 
 /* v5 office start page (D-33): coloured blank tile plus template thumbnails. */
-.rap-office-home .rap-start-tiles {
-  --kindc: var(--rap-chart-1);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  border: 0;
-  border-radius: 16px;
-  box-shadow: var(--rap-shadow-2);
-}
-.rap-office-home .rap-start-tile {
-  --kindc: var(--rap-chart-1);
-}
-.rap-office-home .rap-start-tile.rap-start-sheet {
-  --kindc: var(--rap-chart-2);
-}
-.rap-office-home .rap-start-tile.rap-start-slides {
-  --kindc: var(--rap-warning);
-}
-.rap-office-home .rap-start-tile:not(.rap-start-template) .rap-start-page {
-  color: var(--rap-on-primary);
-  border: 0;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--kindc) 75%, black), var(--kindc));
-  box-shadow: var(--rap-shadow-2);
-}
-.rap-office-home .rap-start-tile .rap-start-page {
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-.rap-start-template .rap-start-page {
-  place-items: start stretch;
-  align-content: start;
-  gap: 6px;
-  padding: 10px;
-  border-top-color: var(--kindc);
-  box-shadow: var(--rap-shadow-1);
-}
-.rap-start-template-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--rap-text);
-  text-align: left;
-}
-.rap-start-template-lines {
-  height: 34px;
-  background: repeating-linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--kindc) 22%, transparent) 0 4px,
-    transparent 4px 10px
-  );
-  border-radius: 2px;
-}
-.rap-start-template-blurb {
-  margin-top: -4px;
-  font-size: 12px;
-  color: var(--rap-text-2);
-}
-@media (max-width: 639px) {
-  .rap-office-home .rap-start-tiles-row {
-    width: 100%;
-    gap: 12px;
-  }
-  .rap-office-home .rap-start-tiles-row > .rap-start-tile {
-    width: calc(50% - 6px);
-  }
-}
 /* Dark theme: its chart colours are lighter, so the section hero mixes in more black for contrast. */
 .rap-pub-jobcard {
   overflow: hidden;
@@ -6339,33 +5489,6 @@ button.rap-rail-row:hover {
 }
 
 /* Project boards (D-33): coloured project header band and status-coloured columns. */
-.rap-board > [data-col] {
-  --col: var(--rap-text-3);
-  border-top: 4px solid var(--col);
-  background: color-mix(in srgb, var(--col) 7%, var(--rap-surface-2));
-}
-.rap-board > [data-col="prog"] {
-  --col: var(--rap-primary);
-}
-.rap-board > [data-col="rev"] {
-  --col: var(--rap-chart-5);
-}
-.rap-board > [data-col="done"] {
-  --col: var(--rap-success);
-}
-.rap-board > [data-col] .rap-board-head {
-  color: var(--rap-text);
-}
-.rap-board > [data-col] .rap-board-head::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--col);
-  vertical-align: 1px;
-}
 
 /* Sign-in / join on the smallest phones: the wordmark scales down instead of widening the page. */
 .rap-auth-page main > * {

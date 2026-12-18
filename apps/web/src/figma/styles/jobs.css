@@ -22,10 +22,6 @@
   max-width: 46ch;
   margin-inline: auto;
 }
-.rap-jx-loading {
-  margin-top: var(--rap-space-3);
-  font-size: var(--rap-font-size-body-sm);
-}
 @media (max-width: 640px) {
   .rap-jx-page .rap-page-head {
     padding: var(--rap-space-3) var(--rap-space-4);

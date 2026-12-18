@@ -14,6 +14,9 @@ export type ChartSpec = {
   xLabel: string;
   yLabel: string;
   legend: boolean;
+  /** Where the chart floats on the sheet, in pixels from its first cell. */
+  x?: number;
+  y?: number;
 };
 export type Aggregate = "sum" | "count" | "average" | "min" | "max";
 export const AGGREGATES: Aggregate[] = ["sum", "count", "average", "min", "max"];
