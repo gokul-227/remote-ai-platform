@@ -481,7 +481,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         busy={busy}
       />
       <div className="min-w-0 flex-1 p-3 md:p-4">
-        <header className="rap-page-head rap-project-head">
+        <header className="rap-page-head">
           <p className="text-xs">Projects / {d?.project?.title || "…"}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold capitalize">

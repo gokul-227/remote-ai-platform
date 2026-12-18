@@ -771,7 +771,7 @@ export function Profile() {
   const p = q.data;
   if (q.loading && !p)
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-10">
+      <div className="mx-auto max-w-[1200px]">
         <Card c="rounded-lg p-10 text-center text-slate-500">Loading your profile…</Card>
       </div>
     );
@@ -954,8 +954,8 @@ export function Profile() {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="rap-li-profile bg-slate-100 py-5">
-      <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="rap-li-profile">
+      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
             open={p.is_open_to_work === true}
@@ -1001,7 +1001,7 @@ export function Profile() {
                     )}
                   </p>
                   <p className="mt-1 text-sm font-bold" style={{ color: LINK }}>
-                    {(conns.data ?? []).length} connections
+                    {(conns.data ?? []).length} connection{conns.data?.length === 1 ? "" : "s"}
                   </p>
                 </div>
                 {p.primary_role && (
@@ -1210,7 +1210,7 @@ export function Profile() {
           <Card c="rounded-lg">
             <p className="text-xl font-bold">Activity</p>
             <p className="text-sm font-semibold" style={{ color: LINK }}>
-              {(conns.data ?? []).length} connections
+              {(conns.data ?? []).length} connection{conns.data?.length === 1 ? "" : "s"}
             </p>
             <p className="mt-2 text-sm text-slate-600">Posts you share appear in your network’s feed.</p>
             <Btn sm v="outline" c="mt-3" onClick={() => goRoute("home")}>
@@ -1313,10 +1313,21 @@ export function Profile() {
   );
 }
 
-export function Network({ view = "connections" }: { view?: "connections" | "invitations" } = {}) {
+type NetworkView = "connections" | "invitations" | "suggestions";
+export function Network({ view = "connections" }: { view?: NetworkView } = {}) {
   const header =
     view === "connections" ? (
       <PageHeader title="My network" sub="Your connections, invitations and the people you may know" />
+    ) : view === "suggestions" ? (
+      <PageHeader
+        title="People you may know"
+        sub="Suggested from your skills, location, communities and shared connections"
+        actions={
+          <Btn v="gray" icon="search" onClick={() => goRoute("engineers")}>
+            Browse everyone
+          </Btn>
+        }
+      />
     ) : (
       <PageHeader title="Invitations" sub="Connection requests you have received and sent" />
     );
@@ -1335,7 +1346,7 @@ export function Network({ view = "connections" }: { view?: "connections" | "invi
   );
 }
 
-function NetworkContent({ view }: { view: "connections" | "invitations" }) {
+function NetworkContent({ view }: { view: NetworkView }) {
   // Live: real invitations, connections, suggestions (/connections, /engineers).
   const { user } = useAuth();
   const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
@@ -1373,15 +1384,15 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
     goRoute(`engineer/${encodeURIComponent(String(id))}`);
   };
   return (
-    <div className="rap-network py-5">
+    <div className="rap-network">
       {/* One navigation per page (D-30): the section rail lists these screens, so the page no longer
           repeats them in a "Manage my network" panel. */}
-      <div className="mx-auto max-w-[1040px] px-4">
+      <div>
         <section className="min-w-0 space-y-3">
           <InviteBanner onNotice={setNotice} />
           {!!conns.error && !conns.data && <ErrorState text="We couldn’t load your network." retry={conns.reload} />}
           {conns.loading && !conns.data && <LoadingState text="Loading your network…" />}
-          {(view === "invitations" || inv.length > 0) && (
+          {(view === "invitations" || (view === "connections" && inv.length > 0)) && (
             <Card c="rounded-lg" p={false}>
               <div className="flex items-center justify-between p-4">
                 <p className="font-bold">Invitations ({inv.length})</p>
@@ -1446,8 +1457,8 @@ function NetworkContent({ view }: { view: "connections" | "invitations" }) {
               response.
             </p>
           )}
-          {view === "connections" && user && (
-            <NetworkPeople exclude={connectedIds} pendingOut={pendingOut} onSent={conns.reload} onNotice={setNotice} />
+          {view !== "invitations" && user && (
+            <NetworkPeople full={view === "suggestions"} exclude={connectedIds} pendingOut={pendingOut} onSent={conns.reload} onNotice={setNotice} />
           )}
           {view === "connections" && accepted.length > 0 && (
             <Card c="rounded-lg" p={false}>
@@ -1504,7 +1515,7 @@ export function Company() {
   const c = q.data;
   if (!id || q.error)
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-10">
+      <div className="mx-auto max-w-[1200px]">
         <Card c="rounded-lg p-10 text-center">
           <h2>Company not found</h2>
           <p className="mt-2 text-slate-500">This company page isn’t available or may have been removed.</p>
@@ -1521,7 +1532,7 @@ export function Company() {
     );
   if (!c)
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-10">
+      <div className="mx-auto max-w-[1200px]">
         <Card c="rounded-lg">
           <LoadingState text="Loading company…" c="justify-center" />
         </Card>
@@ -1597,7 +1608,7 @@ export function Company() {
   );
   return (
     <div className="bg-slate-100 py-5">
-      <div className="mx-auto grid max-w-[1200px] gap-5 px-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
             <div className="h-40 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-cyan-500" />

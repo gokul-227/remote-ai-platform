@@ -556,7 +556,7 @@ export function Talent() {
   };
   return (
     <div className="bg-surface">
-      <div className="mx-auto max-w-[1300px] px-4 py-6">
+      <div>
         <PageHeader
           title="Find talent"
           actions={<MemberLinks label="Explore professionals" routes={user ? ["engineers", "network"] : ["engineers"]} />}

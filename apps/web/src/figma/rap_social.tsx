@@ -1,4 +1,3 @@
-import { MemberLinks } from "./MemberLinks";
 import { CompanyBranding } from "./rap_billing_extras";
 import { StoriesRail } from "./StoriesRail";
 import { notificationGroup, notificationTarget } from "./notification_routes";
@@ -20,7 +19,7 @@ import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
+import { useApi, useWide, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
 const go = (r: string) => {
   goRoute(r);
 };
@@ -110,15 +109,13 @@ export function Feed() {
     return () => compact.removeEventListener?.("change", sync);
   }, []);
   const inlineJobs = !user || compactFeed;
-  const [browseJobs, setBrowseJobs] = useState(false);
-  const [jobLabel, setJobLabel] = useState("");
+  const [filters, setFilters] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
-  const currentStory = useRef(0);
   const moveStory = (delta: number) => {
-    const cards = rail.current?.querySelectorAll<HTMLButtonElement>(".rap-story");
-    if (!cards?.length) return;
-    const start = currentStory.current;
-    cards[(start + delta + cards.length) % cards.length].focus();
+    const cards = [...(rail.current?.querySelectorAll<HTMLButtonElement>(".rap-story") ?? [])];
+    if (!cards.length) return;
+    const from = Math.max(cards.indexOf(document.activeElement as HTMLButtonElement), 0);
+    cards[(from + delta + cards.length) % cards.length].focus();
   };
   const [page, setPage] = useState(1);
   const [streamVersion, setStreamVersion] = useState(0);
@@ -481,10 +478,7 @@ export function Feed() {
   };
   return (
     <div className="rap-member-feed space-y-5">
-      <div className="rap-member-heading">
-        <h1>Feed</h1>
-        {user && <MemberLinks label="Explore the community" routes={["groups", "events", "engineers"]} />}
-      </div>
+      <h1 className="sr-only">Feed</h1>
       {user && (
         <div className="rap-panel rap-composer-card">
           <div className="flex items-center gap-2">
@@ -523,65 +517,35 @@ export function Feed() {
         </div>
       )}
       {user && (
-        <div className="rap-panel px-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              className="flex min-h-11 items-center gap-2 text-sm font-semibold text-link"
-              aria-expanded={browseJobs}
-              aria-controls="feed-latest-jobs"
-              onClick={() => {
-                currentStory.current = 0;
-                setJobLabel("");
-                setBrowseJobs(!browseJobs);
-              }}
-            >
-              <Ic n="briefcase" s={18} />
-              Latest remote jobs
-              <Ic n="right" s={16} c={browseJobs ? "rotate-90" : ""} />
-            </button>
-            <a href="#jobs" className="inline-flex min-h-11 items-center text-sm font-semibold text-link">
-              Search jobs
-            </a>
-          </div>
-          <div id="feed-latest-jobs" hidden={!browseJobs}>
-            {browseJobs && (
-              <>
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <button type="button" className="min-h-11 px-2 text-link" onClick={() => moveStory(-1)}>
-                    Previous
-                  </button>
-                  <span className="min-w-0 break-words text-center">{jobLabel || "Browse the latest openings"}</span>
-                  <button type="button" className="min-h-11 px-2 text-link" onClick={() => moveStory(1)}>
-                    Next
-                  </button>
-                </div>
-                <div
-                  ref={rail}
-                  onFocus={(event) => {
-                    currentStory.current = Array.from(event.currentTarget.querySelectorAll(".rap-story")).indexOf(event.target);
-                    setJobLabel(event.target.getAttribute("aria-label") || event.target.textContent || "");
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-                    event.preventDefault();
-                    moveStory(event.key === "ArrowRight" ? 1 : -1);
-                  }}
-                >
-                  <StoriesRail
-                    onCreate={() => {
-                      setDraft("");
-                      setEdit(null);
-                      setCompose(true);
-                    }}
-                  />
-                </div>
-              </>
-            )}
-          </div>
+        <div
+          className="rap-story-strip"
+          ref={rail}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            moveStory(event.key === "ArrowRight" ? 1 : -1);
+          }}
+        >
+          <StoriesRail
+            onCreate={() => {
+              setDraft("");
+              setEdit(null);
+              setCompose(true);
+            }}
+          />
+          <button type="button" aria-label="Next jobs" className="rap-story-next" onClick={() => moveStory(4)}>
+            <Ic n="right" s={22} />
+          </button>
         </div>
       )}
-      <div className="rap-feed-controls" role="search" aria-label="Search and sort posts">
+      <div className="rap-feed-bar">
+        <h2>Posts</h2>
+        <button type="button" aria-expanded={filters} aria-controls="feed-filters" onClick={() => setFilters(!filters)}>
+          <Ic n="filter" s={16} />
+          Filters
+        </button>
+      </div>
+      <div id="feed-filters" hidden={!filters} className="rap-feed-controls" role="search" aria-label="Search and sort posts">
         <div className="rap-feed-toolbar">
           {user && (
             <select
@@ -1244,7 +1208,10 @@ export function Messenger() {
       (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()) &&
       (only === "all" || c.unread_count > 0),
   );
-  const cur = (convs.data ?? []).find((c: any) => c.id === who) || list[0];
+  // Phones show the list first and one chat at a time; wide screens show both, with the latest chat open.
+  const wide = useWide();
+  const cur = (convs.data ?? []).find((c: any) => c.id === who) || (wide ? list[0] : undefined);
+  const listHidden = !wide && (!!cur || !convs.data?.length);
   const msgsLoaded = !!cur && messageState?.conversation === cur.id;
   const msgs = msgsLoaded ? (messageState?.messages ?? []) : [];
   const setMsgs = (value: any[] | ((previous: any[]) => any[])) => {
@@ -1319,9 +1286,8 @@ export function Messenger() {
   };
   return (
     <div className="rap-panel rap-msgr rap-fill-pane">
-      {/* The list (and its heading) is hidden on phones; keep a page heading for screen readers there. */}
-      <h1 className="sr-only md:hidden">Chats</h1>
-      <aside className="rap-msgr-list hidden md:flex" aria-label="Conversations">
+      {listHidden && <h1 className="sr-only">Chats</h1>}
+      <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
         <div className="rap-msgr-head">
           <h1 className="!text-2xl">Chats</h1>
           <button aria-label="New message" title="New message" onClick={() => go("network")} className="rap-msgr-icon">
@@ -1394,7 +1360,7 @@ export function Messenger() {
           )}
         </div>
       </aside>
-      <section className="flex flex-1 flex-col min-w-0">
+      <section className={cx("flex-1 flex-col min-w-0", wide || listHidden ? "flex" : "hidden")}>
         {startErr && (
           <p role="alert" className="px-5 pt-3 text-sm text-red-600">
             {startErr}
@@ -1403,18 +1369,11 @@ export function Messenger() {
         {cur ? (
           <>
             <header className="rap-msgr-thread-head">
-              <select
-                aria-label="Switch conversation"
-                value={cur.id}
-                onChange={(e) => setWho(e.target.value)}
-                className="rap-msgr-switch md:hidden rounded-full bg-slate-100 px-3 py-2 text-xs"
-              >
-                {(convs.data ?? []).map((c: any) => (
-                  <option key={c.id} value={c.id}>
-                    {displayName(c.other_participant)}
-                  </option>
-                ))}
-              </select>
+              {!wide && (
+                <button aria-label="Back to chats" className="rap-msgr-back" onClick={() => setWho(null)}>
+                  <Ic n="right" s={22} c="rotate-180" />
+                </button>
+              )}
               <Av name={name} src={cur.other_participant?.avatar_url} />
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-[15px] font-bold">{name}</h2>
@@ -1505,6 +1464,7 @@ export function Messenger() {
             />
             <div className="rap-msgr-composer">
               <Composer
+                compact
                 label="Message"
                 placeholder="Write a message…"
                 value={draft.slice(0, 10000)}

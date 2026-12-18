@@ -5,7 +5,7 @@
  * map records into the field shapes the Figma markup already reads, so the
  * screens stay visually identical while showing real data.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -311,4 +311,18 @@ export function splitRunInHeadings(text: string, company?: string): string {
     const lead = pre === "" ? "" : pre === "\n" ? "\n" : `${pre.trimEnd()}\n\n`;
     return `${lead}${head}\n`;
   });
+}
+
+const WIDE = "(min-width: 768px)";
+/** True from tablet width up (and where media queries are unavailable). */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    (change) => {
+      const media = window.matchMedia?.(WIDE);
+      media?.addEventListener?.("change", change);
+      return () => media?.removeEventListener?.("change", change);
+    },
+    () => window.matchMedia?.(WIDE)?.matches ?? true,
+    () => true,
+  );
 }

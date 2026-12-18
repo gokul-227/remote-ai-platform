@@ -94,25 +94,32 @@ describe("interactive For you feed", () => {
   });
 });
 
-it("puts posting first and shows the full job title when navigating the optional strip", async () => {
+it("puts posting first, then a job strip that arrow keys and the next button move through", async () => {
   const title = "Principal distributed systems engineer for international infrastructure";
   get.mockImplementation((path: string) => Promise.resolve({
     data: path === "/social/stream" ? {items: [item("1", "Fresh post")], has_more: false} : path === "/jobs" ? [{ id: "opening", title, company_name: "Acme" }] : [],
   }));
   render(<Feed />);
   const composer = screen.getByRole("button", { name: /on your mind/ });
-  const toggle = screen.getByRole("button", { name: "Latest remote jobs" });
-  expect(composer.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "Stories" })).toBeNull();
-  fireEvent.click(toggle);
   const card = await screen.findByRole("button", { name: title + " at Acme" });
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  expect(card).toHaveFocus();
-  expect(screen.getByText(title + " at Acme")).toBeVisible();
+  expect(composer.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  card.focus();
   fireEvent.keyDown(card, { key: "ArrowRight" });
   expect(screen.getByRole("button", { name: "All remote jobs" })).toHaveFocus();
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+  expect(card).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Next jobs" }));
+  expect(card).not.toHaveFocus();
+});
+
+it("keeps feed filters closed until they are asked for", async () => {
+  get.mockResolvedValue({ data: [] });
+  render(<Feed />);
+  const toggle = screen.getByRole("button", { name: "Filters" });
+  expect(screen.queryByRole("combobox", { name: "Feed order" })).toBeNull();
   fireEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("combobox", { name: "Feed order" })).toBeVisible();
 });
 
 it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed has %i posts", async (count) => {
@@ -137,7 +144,7 @@ it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed ha
     media.matches = false;
     fireEvent(media, new Event("change"));
     expect(screen.queryByRole("region", { name: "Jobs for you" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Latest remote jobs" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Stories" })).toBeVisible();
   } finally {
     vi.unstubAllGlobals();
   }

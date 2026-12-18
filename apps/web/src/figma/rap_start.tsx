@@ -271,7 +271,7 @@ export function Home() {
             />
             <ol aria-label="Getting started" className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {steps.map(([ok, label, route, extra]) => (
-                <li key={label}>
+                <li key={label} className={cx(ok && "max-sm:hidden")}>
                   <button
                     onClick={() => {
                       extra?.();

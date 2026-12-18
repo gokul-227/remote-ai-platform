@@ -183,7 +183,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
             <Logo variant="primary" h={56} />
           </span>
           <h1 className="mt-7 text-5xl">
-            Your network.
+            Your network.{" "}
             <br />
             Your next opportunity.
           </h1>

@@ -155,6 +155,7 @@ export function NetworkPeople({
   pendingOut,
   onSent,
   onNotice,
+  full = false,
 }: {
   /** User ids already connected (or invited you). */
   exclude: Set<string>;
@@ -162,6 +163,8 @@ export function NetworkPeople({
   pendingOut: Set<string>;
   onSent?: () => void;
   onNotice: (m: string) => void;
+  /** The "People you may know" screen itself: its first section needs no link back to it. */
+  full?: boolean;
 }) {
   const { user } = useAuth();
   const mine = useApi<Profile>(user ? "/engineers/me" : null);
@@ -219,10 +222,15 @@ export function NetworkPeople({
         .map((s) => (
           <section key={s.key} aria-label={s.title} className="rap-netsec">
             <div className="rap-netsec-head">
-              <h2>{s.title}</h2>
-              <button className="rap-netsec-all" onClick={() => goRoute("engineers")}>
-                See all
-              </button>
+              <h2>{full && s.key === "pymk" ? "Suggested for you" : s.title}</h2>
+              {!(full && s.key === "pymk") && (
+                <button
+                  className="rap-netsec-all"
+                  onClick={() => goRoute(s.key === "pymk" ? "suggestions" : "engineers")}
+                >
+                  See all
+                </button>
+              )}
             </div>
             <div className="rap-netgrid">
               {s.people.map((p) => (

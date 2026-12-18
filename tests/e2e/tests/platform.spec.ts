@@ -7,7 +7,7 @@ import { apiAs, signUp, unique } from "./support";
 test("top tabs open a section and the sidebar shows only that section", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Nav Tree", email: unique("navtree") });
   const tabs = page.getByRole("navigation", { name: "Main navigation" });
-  for (const area of ["Home", "Network", "Jobs", "Work", "Messages", "Notifications", "Workspace"])
+  for (const area of ["Home", "Network", "Jobs", "Work", "Workspace"])
     await expect(tabs.getByRole("button", { name: area, exact: true })).toBeVisible();
   await tabs.getByRole("button", { name: "Workspace", exact: true }).click();
   await expect(page).toHaveURL(/#workspace$/);
@@ -21,10 +21,10 @@ test("top tabs open a section and the sidebar shows only that section", async ({
   await expect(page.getByRole("heading", { level: 2, name: "Workspace", exact: true })).toBeVisible();
   await side.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page).toHaveURL(/#timeline$/);
-  // Messages and notifications are top tabs; Create and All features open as panels.
-  await tabs.getByRole("button", { name: "Notifications", exact: true }).click();
+  // Messages and notifications are round buttons on the right; Create and All features open as panels.
+  await page.getByRole("banner").getByRole("button", { name: /^Notifications/ }).click();
   await expect(page).toHaveURL(/#notifications$/);
-  await tabs.getByRole("button", { name: "Messages", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: /^Messages/ }).click();
   await expect(page).toHaveURL(/#messenger$/);
   await page.getByRole("button", { name: "All features" }).click();
   await expect(
