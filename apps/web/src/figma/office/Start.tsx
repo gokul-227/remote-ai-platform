@@ -2,43 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { DocArt } from "../files/art";
-import type { DocPreview, DocSummary } from "../files/model";
+import type { DocSummary } from "../files/model";
 import { Menu, NameDialog, type Action } from "../files/parts";
 import { goRoute, rememberReturnTo, timeAgo, useApi } from "../live";
 import { linkFromHash, rememberDocLink, rememberPendingDocLink, takePendingDocLink } from "../office_collab";
 import { Btn, Ic, Notice, cx } from "../rap_kit";
 import { EmptyState, ErrorState, LoadingState } from "../States";
-import { TEMPLATES, type WorkspaceTemplate } from "../workspace_templates";
+import { TEMPLATES, previewOf } from "../workspace_templates";
+export { previewOf };
 import { Gi } from "./icons";
 import { holdImport } from "./io";
 import { APP_NAME, KIND_LABEL, KIND_ROUTE, type DocFile, type Kind } from "./model";
 import { KindIcon, OpenFile } from "./Shell";
 import { SlideView } from "./SlideView";
-
-/** The same short preview the API makes, for templates that are not saved yet. */
-export function previewOf(t: WorkspaceTemplate): DocPreview {
-  const c = t.content as any;
-  if (t.kind === "SHEET") {
-    const cells = c.sheets[0].cells;
-    return {
-      rows: Array.from({ length: 9 }, (_, r) =>
-        ["A", "B", "C", "D", "E"].map((l) => {
-          const v = cells[`${l}${r + 1}`] ?? "";
-          return v.startsWith("=") ? "" : v;
-        }),
-      ),
-    };
-  }
-  const textOf = (n: any): string => n.text ?? (n.content ?? []).map(textOf).join(n.type === "tableRow" ? " | " : " ");
-  const lines: { text: string; heading: boolean }[] = [];
-  const walk = (n: any) => {
-    if (n.type === "heading" || n.type === "paragraph" || n.type === "tableRow")
-      lines.push({ text: textOf(n) || " ", heading: n.type === "heading" });
-    else (n.content ?? []).forEach(walk);
-  };
-  walk(c);
-  return { lines: lines.slice(0, 22) };
-}
 
 const ACCEPT: Record<Kind, string> = { DOC: ".docx", SHEET: ".xlsx,.csv", SLIDES: "" };
 const BLURB: Record<Kind, string> = {

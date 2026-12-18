@@ -1,0 +1,397 @@
+/* Apps: the Workspace home with every app, recent files as page previews, templates and the member's work. */
+.rap-app .rap-main[data-screen="workspace"] .rap-content {
+  max-width: none;
+  padding: 0;
+}
+.rap-apps {
+  min-height: calc(100dvh - var(--rap-topbar, 56px) - 57px);
+  padding: 0 max(24px, calc((100% - 1400px) / 2)) 48px;
+  background: var(--rap-bg);
+}
+.rap-apps :is(h1, h2, h3, p, ul) {
+  margin: 0;
+}
+.rap-apps-hero {
+  padding: 24px 0 18px;
+}
+.rap-apps-hero h1 {
+  font-size: 28px;
+  font-weight: 700;
+}
+.rap-apps-hero p {
+  color: var(--rap-text-2);
+  font-size: 15px;
+}
+.rap-apps-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.rap-apps-main {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.rap-apps-side {
+  display: grid;
+  gap: 16px;
+}
+.rap-apps-launch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.rap-apps-launch > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  color: var(--rap-text);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+  text-align: left;
+  transition: transform var(--rap-duration-fast, 0.12s) ease;
+}
+.rap-apps-launch > button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rap-shadow-2);
+}
+.rap-apps-launch .rap-apps-icon {
+  grid-row: span 2;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.rap-apps-launch b {
+  align-self: end;
+  font-size: 16px;
+}
+.rap-apps-launch small {
+  align-self: start;
+  overflow: hidden;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-apps-block {
+  display: grid;
+  gap: 12px;
+}
+.rap-apps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rap-apps-head h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.rap-apps-head button {
+  color: var(--rap-primary-text);
+  font-weight: 600;
+}
+.rap-apps-files,
+.rap-apps-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.rap-apps-templates {
+  grid-template-columns: none;
+  grid-auto-columns: 200px;
+  grid-auto-flow: column;
+  padding-bottom: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.rap-apps-templates > li {
+  scroll-snap-align: start;
+}
+.rap-apps-files > li > button,
+.rap-apps-templates > li > button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--rap-border);
+  border-radius: 10px;
+  color: var(--rap-text);
+  background: var(--rap-surface);
+  text-align: left;
+}
+.rap-apps-templates > li > button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rap-apps-files > li > button:hover,
+.rap-apps-templates > li > button:hover .rap-apps-thumb {
+  border-color: var(--rap-primary);
+  box-shadow: 0 0 0 1px var(--rap-primary);
+}
+.rap-apps-thumb {
+  display: grid;
+  height: 150px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--rap-border);
+  background: #f3f4f6;
+  place-items: start stretch;
+}
+.rap-apps-templates .rap-apps-thumb {
+  height: 140px;
+  border: 1px solid var(--rap-border);
+  border-radius: 10px;
+}
+.rap-apps-templates [data-kind="SLIDES"] .rap-apps-thumb {
+  place-items: center;
+  padding: 0;
+  background: none;
+}
+.rap-apps-files [data-kind="SLIDES"] .rap-apps-thumb {
+  place-items: center;
+  padding: 12px;
+}
+.rap-apps-thumb > .rap-fl-page {
+  width: 100%;
+  height: 100%;
+  padding: 12px 12px 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.rap-apps-thumb > .rap-fl-page :is(b, i) {
+  font-size: 7px;
+}
+.rap-apps-thumb > .rap-fl-page b {
+  margin-top: 4px;
+  font-size: 9.5px;
+}
+.rap-apps-thumb > .rap-fl-page[data-kind="SHEET"] {
+  padding: 0;
+}
+.rap-apps-thumb > .rap-fl-page .grid {
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+}
+.rap-apps-thumb > .rap-fl-page .grid i {
+  height: 14px;
+  padding: 0 3px;
+  font-size: 7px;
+  line-height: 13px;
+}
+.rap-apps-thumb > .rap-fl-page[data-kind="SLIDES"] {
+  height: auto;
+  padding: 0;
+  aspect-ratio: 16 / 9;
+}
+.rap-apps-thumb > .rap-sl,
+.rap-apps-files [data-kind="SLIDES"] .rap-fl-page {
+  width: 100%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+}
+.rap-apps-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 0;
+  min-width: 0;
+}
+.rap-apps-name b,
+.rap-apps-templates b {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-apps-files small {
+  padding: 0 12px;
+  color: var(--rap-text-2);
+  font-size: 12.5px;
+}
+.rap-apps-templates b {
+  margin-top: 6px;
+}
+.rap-apps-templates small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rap-text-2);
+  font-size: 12.5px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.rap-ws-ficon {
+  display: inline-grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #fff;
+  place-items: center;
+}
+.rap-ws-doc {
+  background: #185abd;
+}
+.rap-ws-sheet {
+  background: #107c41;
+}
+.rap-ws-slides {
+  background: #c43e1c;
+}
+.rap-ws-board {
+  background: #0866ff;
+}
+.rap-ws-meet {
+  background: #7448d8;
+}
+.rap-ws-create {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.rap-ws-create > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--rap-text);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-ws-create > button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-ws-create .rap-ws-ficon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.rap-apps-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--rap-surface);
+}
+.rap-apps-alert button {
+  color: var(--rap-primary-text);
+  font-weight: 600;
+}
+.rap-apps-empty {
+  padding: 16px;
+  border-radius: 12px;
+  color: var(--rap-text-2);
+  background: var(--rap-surface);
+}
+.rap-apps-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.rap-apps-tools > div {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--rap-surface);
+}
+.rap-apps-tools h3 {
+  margin-bottom: 6px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rap-apps-tools ul {
+  padding: 0;
+  list-style: none;
+}
+.rap-apps-tools li button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--rap-text);
+  text-align: left;
+}
+.rap-apps-tools li button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-apps-tools b,
+.rap-apps-tools small {
+  display: block;
+}
+.rap-apps-tools b {
+  font-size: 14px;
+}
+.rap-apps-tools small {
+  color: var(--rap-text-2);
+  font-size: 12.5px;
+}
+.rap-apps-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rap-apps-stats > div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--rap-surface-2);
+}
+.rap-apps-stats p,
+.rap-apps-stats small {
+  color: var(--rap-text-2);
+  font-size: 12.5px;
+}
+.rap-apps-stats b {
+  display: block;
+  font-size: 22px;
+}
+.rap-apps-stats small {
+  color: var(--rap-primary-text);
+}
+@media (max-width: 1200px) {
+  .rap-apps-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rap-apps-side {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 900px) {
+  .rap-apps {
+    padding: 0 14px 32px;
+  }
+  .rap-apps-launch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rap-apps-launch > button {
+    padding: 12px;
+    column-gap: 10px;
+  }
+  .rap-apps-launch .rap-apps-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .rap-ws-create {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .rap-apps-files {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rap-apps-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

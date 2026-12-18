@@ -6,10 +6,14 @@ Workspace covers project boards, documents, spreadsheets, presentations, files, 
 in-app browser. Availability of storage and some services depends on the deployment's configuration.
 Events, channels, meetings and huddles are described in [Messages](messages.md).
 
-## Workspace overview
+## Apps
 
-**Workspace › Workspace** shows your open tasks, active contracts, projects, upcoming deadlines and a
-**time tracker**: choose a task, start the timer, pause or resume, and the time is logged to the task.
+**Workspace › Apps** is the Workspace home. It shows every app (Boards, Files, Docs, Sheets, Slides,
+Browser, GitHub and Code review) with how many boards, documents, spreadsheets and presentations you
+have; your recent files as page previews; buttons to create a document, spreadsheet, presentation,
+board or meeting; templates shown as previews; files shared with you; and all tools. The side column
+shows your open tasks, active contracts, projects, upcoming deadlines and a **time tracker**: choose a
+task, start the timer, pause or resume, and the time is logged to the task.
 
 ## Project boards
 
