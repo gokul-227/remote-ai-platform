@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { AssistantDock } from "./rap_collab";
 import { TwoStepPrompt } from "./TwoStep";
+import { NavIc } from "./icons";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
@@ -495,6 +496,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           ["notifications", "Notifications", "bell", "Notifications"],
           ["workspace", "Workspace", "board", "Workspace"],
         ];
+  // Facebook layout: sections in the centre, messages and notifications as round buttons on the right.
+  const isTool = (area: string) => area === "Messages" || area === "Notifications";
   const tabBadge = (area: string) =>
     area === "Messages" ? badges.messages : area === "Notifications" ? badges.notifications : 0;
   const badge = (n: number) =>
@@ -607,7 +610,9 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           </form>
         </div>
         <nav className="rap-primary" aria-label="Main navigation">
-          {tabs.map(([p, l, i, area]) => (
+          {tabs
+            .filter((t) => !isTool(t[3]))
+            .map(([p, l, i, area]) => (
             <button
               key={p}
               title={l}
@@ -619,7 +624,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               }}
             >
               <span className="rap-tab-icon">
-                <Ic n={i} s={24} />
+                <NavIc n={i} s={26} on={isActive(p, area)} />
                 {badge(tabBadge(area))}
               </span>
               <span>{l}</span>
@@ -658,6 +663,24 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               >
                 <Ic n="waffle" s={21} />
               </button>
+              {tabs
+                .filter((t) => isTool(t[3]))
+                .map(([p, l, i, area]) => (
+                  <button
+                    key={p}
+                    title={l}
+                    aria-label={tabBadge(area) ? `${l}, ${tabBadge(area)} unread` : l}
+                    aria-current={isActive(p, area) ? "page" : undefined}
+                    className="rap-tool-tab"
+                    onClick={() => {
+                      if (area !== "Notifications") choose(area);
+                      go(p);
+                    }}
+                  >
+                    <NavIc n={i} s={21} on />
+                    {badge(tabBadge(area))}
+                  </button>
+                ))}
             </>
           )}
           {user && (
@@ -675,7 +698,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         role={drawer ? "dialog" : undefined}
         aria-modal={drawer ? true : undefined}
         aria-label={drawer ? "Menu" : undefined}
-        className={cx("rap-sidebar", drawer && "open")}
+        className={cx("rap-sidebar", drawer && "open", home && "rap-sidebar-home")}
       >
         {drawer && (
           <nav className="rap-drawer-sections" aria-label="Sections">
@@ -697,7 +720,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           </nav>
         )}
         {/* One rail everywhere (spec L1): Home adds the identity card and shortcuts above the same nav. */}
-        {home && !drawer && <ProfileCard go={go} name={me} />}
+        {home && !drawer && <IdentityRow go={go} name={me} src={user?.avatar_url} />}
         {
           <>
             {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
@@ -863,14 +886,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             }}
           >
             <span className="rap-tab-icon">
-              <Ic n={i} />
+              <NavIc n={i} s={24} on={isActive(p, area)} />
               {badge(tabBadge(area))}
             </span>
             <span>{l}</span>
           </button>
         ))}
         <button aria-label="Menu" aria-controls="rap-sidebar" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
-          <Ic n={drawer ? "x" : "layers"} />
+          <Ic n={drawer ? "x" : "menu"} s={24} />
           <span>Menu</span>
         </button>
       </nav>
@@ -969,11 +992,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   <Av name={me} s={48} src={user?.avatar_url} />
                   <b>{me}</b>
                 </button>
-                {user && (
-                  <p className="px-3 pb-2">
-                    <PremiumEntry where="account_menu" />
-                  </p>
-                )}
+                {user && <AccountFigures go={go} />}
                 <div className="rap-divider" />
                 {nav([
                   ["profile", "My profile", "user"],
@@ -1015,20 +1034,35 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   );
 }
 
-type CardProfile = {
-  headline?: string | null;
-  primary_role?: string | null;
-  location?: string | null;
-  profile_completeness?: number | null;
-};
+type CardProfile = { headline?: string | null; primary_role?: string | null };
 
-// Home: a LinkedIn-style identity card instead of section navigation.
-function ProfileCard({ go, name }: { go: (route: string) => void; name: string }) {
+/** Home rail: the member's own row above the shortcuts, with their headline (or a prompt to add one). */
+function IdentityRow({ go, name, src }: { go: (route: string) => void; name: string; src?: string | null }) {
   const p = useApi<CardProfile>("/engineers/me");
+  const headline = p.data?.headline || p.data?.primary_role || "";
+  return (
+    <div className="rap-identity">
+      <button className="rap-nav" aria-label="View my profile" onClick={() => go("profile")}>
+        <Av name={name} s={36} src={src} />
+        <span className="min-w-0">
+          <b>{name}</b>
+          {headline && <small>{headline}</small>}
+        </span>
+      </button>
+      {!p.loading && !headline && (
+        <button className="rap-identity-cta" onClick={() => go(p.data ? "profile" : "onboarding")}>
+          Add a headline
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Account menu: plan, and the member's own counts. */
+function AccountFigures({ go }: { go: (route: string) => void }) {
   const conns = useApi<unknown[]>("/connections", { status: "ACCEPTED", limit: 200 });
   const saved = useApi<unknown[]>("/saved-jobs", { limit: 100 });
   const apps = useApi<unknown[]>("/applications/me", { limit: 100 });
-  const headline = p.data?.headline || p.data?.primary_role || "";
   const stat = (label: string, value: number | undefined, route: string) => (
     <button className="rap-card-stat" onClick={() => go(route)}>
       <span>{label}</span>
@@ -1036,36 +1070,16 @@ function ProfileCard({ go, name }: { go: (route: string) => void; name: string }
     </button>
   );
   return (
-    <div className="rap-home-side">
-      <section className="rap-profile-card">
-        <button className="rap-profile-identity" aria-label="View my profile" onClick={() => go("profile")}>
-          <span className="rap-profile-initial" aria-hidden="true">
-            {name.slice(0, 1).toUpperCase()}
-          </span>
-          <span>
-            <b>{name}</b>
-            <small>View your profile</small>
-          </span>
-          <Ic n="right" s={15} />
-        </button>
-        {headline ? (
-          <p className="rap-profile-headline">{headline}</p>
-        ) : (
-          <button className="rap-profile-cta" onClick={() => go(p.data ? "profile" : "onboarding")}>
-            Add a headline
-          </button>
-        )}
-        {p.data?.location && <p className="rap-profile-meta">{p.data.location}</p>}
-        <p className="rap-profile-meta">
-          <PremiumEntry where="profile_card" />
-        </p>
-        <div className="rap-card-stats">
-          {stat("Connections", conns.data?.length, "network")}
-          {stat("Saved jobs", saved.data?.length, "saved")}
-          {stat("Applications", apps.data?.length, "applications")}
-        </div>
-      </section>
-    </div>
+    <>
+      <p className="px-3 pb-2">
+        <PremiumEntry where="account_menu" />
+      </p>
+      <div className="rap-card-stats">
+        {stat("Connections", conns.data?.length, "network")}
+        {stat("Saved jobs", saved.data?.length, "saved")}
+        {stat("Applications", apps.data?.length, "applications")}
+      </div>
+    </>
   );
 }
 

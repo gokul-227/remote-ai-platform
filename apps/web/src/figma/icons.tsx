@@ -100,3 +100,26 @@ export function Ic({ n, s = 20, c = "" }: { n: string; s?: number; c?: string })
     </svg>
   );
 }
+
+/** Filled versions of the navigation icons, shown for the current section. */
+const SOLID: Record<string, string> = {
+  home: "M12 2.4 21.8 10.6V20a1.8 1.8 0 0 1-1.8 1.8h-4.8V15H8.8v6.8H4A1.8 1.8 0 0 1 2.2 20v-9.4z",
+  users:
+    "M9 11.6a4.3 4.3 0 1 0 0-8.6 4.3 4.3 0 0 0 0 8.6zM1.4 21v-1c0-3.9 3.3-6.4 7.6-6.4s7.6 2.5 7.6 6.4v1zM16 11.4a3.8 3.8 0 1 0-1.2-7.3 6.4 6.4 0 0 1-.3 6.9c.5.3 1 .4 1.5.4zM18.8 21h3.8v-1c0-3.2-2.2-5.4-5.5-5.9 1.1 1.6 1.7 3.6 1.7 5.9z",
+  briefcase:
+    "M8 7V5a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v2h4a2 2 0 0 1 2 2v3.6H2V9a2 2 0 0 1 2-2zm2 0h4V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1zM2 14.6h7.6v1.6h4.8v-1.6H22V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z",
+  zap: "M13.4 1.6 3.4 14.2h7l-1 8.2L20.6 9.4h-7.4z",
+  chat: "M12 2.6a9.4 9.4 0 1 1-4.4 17.7L2.8 21.6l1.3-4.7A9.4 9.4 0 0 1 12 2.6z",
+  bell: "M12 2.2A6.8 6.8 0 0 0 5.2 9c0 5.6-2.8 7.2-2.8 8.9h19.2c0-1.7-2.8-3.3-2.8-8.9A6.8 6.8 0 0 0 12 2.2zM8.8 19.4a3.2 3.2 0 0 0 6.4 0z",
+  board:
+    "M3 5.2A2.2 2.2 0 0 1 5.2 3h3v18h-3A2.2 2.2 0 0 1 3 18.8zM9.8 3h4.4v18H9.8zM15.8 3h3A2.2 2.2 0 0 1 21 5.2v13.6a2.2 2.2 0 0 1-2.2 2.2h-3z",
+  building: "M3.6 2.6h12v6h5v13H3.6zm3 4v2h2.4v-2zm4 0v2H13v-2zm-4 4v2h2.4v-2zm4 0v2H13v-2zm-4 4v2h2.4v-2zm4 0v2H13v-2zm5 0v2H18v-2z",
+};
+export function NavIc({ n, s = 24, on = false }: { n: string; s?: number; on?: boolean }) {
+  if (!on || !SOLID[n]) return <Ic n={n} s={s} />;
+  return (
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" className="shrink-0">
+      <path d={SOLID[n]} />
+    </svg>
+  );
+}

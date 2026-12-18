@@ -104,8 +104,7 @@
 }
 .rap-codash-figure:hover,
 .rap-codash-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--rap-shadow-3);
+  background-color: var(--rap-surface-hover);
 }
 .rap-codash-figure b {
   font-size: 20px;
@@ -218,8 +217,7 @@
 }
 .rap-project-layout .rap-issue-card:hover,
 .rap-issue-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--rap-shadow-2);
+  background-color: var(--rap-surface-hover);
 }
 .rap-board > [data-col] {
   border-radius: 12px;
@@ -235,25 +233,8 @@
   }
 }
 
-/* Work › Browse projects: the heading becomes a photo banner; list tabs wrap instead of clipping. */
 .rap-work-head {
-  overflow: hidden;
-  padding-top: 0;
-}
-.rap-work-head h1 {
-  margin: 0 -16px 4px;
-  padding: 28px 24px 26px;
-  color: var(--rap-on-primary);
-  font-size: 28px;
-  font-weight: 800;
-  background:
-    linear-gradient(
-      110deg,
-      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 70%, black) 0%,
-      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 70%, transparent) 60%,
-      color-mix(in srgb, var(--hero, var(--rap-chart-2)) 25%, transparent) 100%
-    ),
-    url("/images/stock/collab.webp") right center / cover;
+  padding-top: 16px;
 }
 .rap-work-list .rap-work-tabs {
   flex-wrap: wrap;
@@ -326,9 +307,6 @@
 :root[data-theme="dark"] .rap-codash-company-art {
   background-blend-mode: multiply;
   filter: brightness(0.75);
-}
-:root[data-theme="dark"] .rap-work-head h1 {
-  background-blend-mode: multiply;
 }
 .rap-codash-figures[data-count="4"] {
   grid-template-columns: repeat(4, minmax(0, 1fr));

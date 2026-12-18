@@ -4,15 +4,12 @@ import { displayName, goRoute, useApi } from "./live";
 
 type JobLite = { id: string; title: string; company_name?: string | null; location?: string | null };
 
-/** Decorative scenes for story cards (public/images/stock, D-36: decoration only). */
-const SCENES = ["office", "desk", "laptops", "planning", "homeoffice", "collab", "typing", "workspace", "code"];
-
-const sceneFor = (id: string) =>
-  `/images/stock/${SCENES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 5) % SCENES.length]}.webp`;
+/** Flat colour per job, so the strip costs no image downloads on mobile data. */
+const toneFor = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 5) % 5;
 
 /**
  * Facebook-style stories strip at the top of the feed: a "Create post" card, then the newest
- * remote jobs as tall photo cards, then a card that opens every job. Hidden for guests.
+ * remote jobs as tall colour cards, then a card that opens every job. Hidden for guests.
  */
 export function StoriesRail({ onCreate }: { onCreate: () => void }) {
   const { user } = useAuth();
@@ -25,7 +22,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
       <button type="button" className="rap-story rap-story-create" onClick={onCreate}>
         <span
           className="rap-story-me"
-          style={{ backgroundImage: `url(${user?.avatar_url || "/images/stock/homeoffice.webp"})` }}
+          style={user?.avatar_url ? { backgroundImage: `url(${user.avatar_url})` } : undefined}
         >
           {!user?.avatar_url && <Av name={me} s={56} />}
         </span>
@@ -39,7 +36,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
           type="button"
           key={j.id}
           className="rap-story"
-          style={{ backgroundImage: `url(${sceneFor(j.id)})` }}
+          data-tone={toneFor(j.id)}
           aria-label={`${j.title} at ${j.company_name || "a company"}`}
           onClick={() => {
             localStorage.setItem("rap-selected-job", j.id);

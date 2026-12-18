@@ -12,10 +12,9 @@
 .rap-member-heading h1, .rap-work-head .rap-member-heading h1 {
   margin: 0;
   color: var(--rap-text);
-  font-size: clamp(22px, 2vw, 28px);
-  font-weight: 750;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -.025em;
 }
 .rap-member-links {
   flex-wrap: wrap;
@@ -52,25 +51,8 @@
 .rap-li-profile .rap-li-avatar {
   box-shadow: 0 2px 8px rgb(12 34 68 / 16%);
 }
-.rap-li-profile .rap-li-cover {
-  --rap-cover-tint: linear-gradient(115deg, rgb(9 45 97 / 45%), rgb(24 100 220 / 5%));
-}
 .rap-li-profile h1 {
-  letter-spacing: -.025em;
   overflow-wrap: anywhere;
-}
-.rap-member-feed .rap-panel,
-.rap-li-profile .rap-card,
-.rap-career-grid .rap-card,
-.rap-jx-page .rap-card,
-.rap-jobs-page .rap-jobs-search,
-.rap-work-page .rap-work-head,
-.rap-work-page .rap-jobs-split,
-.rap-jobs-page .rap-jobs-split,
-[aria-label="At a glance"] .rap-card {
-  border-radius: 14px;
-  background-color: var(--rap-surface);
-  box-shadow: 0 1px 2px rgb(15 32 60 / 8%), 0 0 0 1px var(--rap-border-subtle);
 }
 .rap-member-feed .rap-composer-pill {
   min-height: 44px;
@@ -124,7 +106,6 @@
 }
 .rap-jobs-split .rap-job-detail-title {
   text-wrap: balance;
-  letter-spacing: -.025em;
   line-height: 1.25;
 }
 @media (max-width: 640px) {

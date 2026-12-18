@@ -64,7 +64,7 @@ const nav = (h: string) => {
 function Wrap({ children, w }: { children: any; w?: string }) {
   return (
     <div className="bg-slate-100 py-6">
-      <div className={cx("mx-auto px-4", w || "max-w-[1100px]")}>{children}</div>
+      <div className={cx("mx-auto", w || "max-w-[1240px]")}>{children}</div>
     </div>
   );
 }

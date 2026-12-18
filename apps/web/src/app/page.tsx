@@ -157,7 +157,7 @@ export default async function Home() {
               <p className="mt-3 text-slate-600">
                 Create your free profile to connect, save opportunities and manage your work in one place.
               </p>
-              <a href="#register" className="rap-pub-cta mt-6">
+              <a href="#register" className="rap-pub-cta mt-6 sm:!w-auto">
                 Create your free account
               </a>
               <p className="mt-3 text-center text-sm text-slate-600">
@@ -223,11 +223,6 @@ export default async function Home() {
               <a href="#register" className="rap-pub-cta mt-6">
                 Join Remote AI Platform
               </a>
-            </div>
-            <div className="rap-pub-band-photos" aria-hidden>
-              <span style={{ backgroundImage: "url(/images/stock/collab.webp)" }} />
-              <span style={{ backgroundImage: "url(/images/stock/homeoffice.webp)" }} />
-              <span style={{ backgroundImage: "url(/images/stock/meeting.webp)" }} />
             </div>
           </section>
 

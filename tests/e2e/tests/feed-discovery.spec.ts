@@ -24,6 +24,7 @@ test("members discover public updates, search literal phrases and page without e
   expect((await apiAs(request, author, "post", "/social/posts", { content: `${marker} secret`, visibility: "PRIVATE" })).ok()).toBeTruthy();
   await signUp(page, { as: "professional", name: "Community Reader", email: unique("discovery-reader") });
   await page.goto("/#feed");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const feed = new CommunityFeed(page);
   await feed.search(marker);
   await expect(page.getByText("No matching posts", { exact: true })).toBeVisible();

@@ -1,20 +1,11 @@
 /* Scoped to public templates. Member themes use the existing shared tokens. */
 .rap-public {
-  --pub-radius: 14px;
-  --pub-shadow: 0 1px 2px rgb(22 43 75 / 6%), 0 5px 16px rgb(22 43 75 / 4%);
-  --pub-canvas: var(--rap-surface-2);
+  --pub-radius: 8px;
+  --pub-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  --pub-canvas: var(--rap-bg);
   background: var(--pub-canvas);
   color: var(--rap-text);
   overflow-wrap: anywhere;
-}
-:root:not([data-theme="dark"]) .rap-public {
-  --pub-canvas: #f0f2f5;
-  --rap-surface: #fff;
-  --rap-text: #142640;
-  --rap-text-2: #475b73;
-  --rap-primary: #1864dc;
-  --rap-primary-text: #145ac8;
-  --rap-border-subtle: #dce3eb;
 }
 .rap-public :is(a, button, summary, select, input):focus-visible {
   outline: 3px solid var(--rap-primary-text);
@@ -29,7 +20,7 @@
   inset: 10px auto auto 12px;
   z-index: 60;
   background: var(--rap-surface);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 12px 18px;
   color: var(--rap-primary-text);
   transform: translateY(-160%);
@@ -54,7 +45,7 @@
   justify-content: center;
   min-height: 44px;
   padding-inline: 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--rap-text);
   text-align: center;
   text-decoration: none;
@@ -70,14 +61,14 @@
 .rap-public .rap-pub-auth :is(.rap-pub-join, .rap-pub-signin) {
   min-height: 42px;
   padding-inline: 16px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .rap-public .rap-pub-auth .rap-pub-join {
-  color: #fff;
-  background: #1864dc;
+  color: var(--rap-on-primary);
+  background: var(--rap-primary);
 }
 .rap-public .rap-pub-auth .rap-pub-join:hover {
-  background: #104db4;
+  background: var(--rap-primary-hover);
 }
 .rap-public .rap-pub-signin {
   box-shadow: none;
@@ -90,14 +81,7 @@
   margin-inline: 0;
 }
 .rap-public main#main :is(h1, h2, h3) {
-  letter-spacing: -0.025em;
   text-wrap: balance;
-}
-.rap-public main#main :is(.rap-pub-hero, .rap-page-hero, .rap-price-hero) {
-  margin: 0;
-  border-radius: var(--pub-radius);
-  padding: clamp(24px, 4vw, 48px);
-  box-shadow: var(--pub-shadow);
 }
 .rap-public .rap-page-hero-lift {
   margin-top: 16px;
@@ -124,7 +108,7 @@
   line-height: 1.7;
 }
 .rap-public-contents {
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px 18px;
   background: var(--pub-canvas);
 }
@@ -165,11 +149,10 @@
   align-items: flex-start;
 }
 .rap-public .rap-pub-logo {
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .rap-public .rap-pub-job-title {
   font-size: 1.0625rem;
-  letter-spacing: -0.015em;
 }
 .rap-public .rap-pub-job p {
   margin-top: 4px;
@@ -198,7 +181,6 @@
 .rap-public .rap-pub-footer h2 {
   color: var(--rap-text);
   font-size: 0.95rem;
-  letter-spacing: -0.01em;
   text-transform: none;
 }
 .rap-public .rap-pub-footer nav a {
@@ -225,31 +207,23 @@
   .rap-public .rap-pub-sections {
     order: 3;
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    white-space: normal;
-    overflow: visible;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
     padding: 0;
+    scrollbar-width: none;
   }
   .rap-public .rap-pub-sections a {
-    padding: 5px;
-    height: 100%;
-    font-size: 0.8125rem;
-    line-height: 1.25;
-    background: var(--pub-canvas);
+    flex: none;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 0.875rem;
   }
   .rap-public :is([id], a, button, summary, select, input) {
     scroll-margin-block: 16px;
   }
 }
 @media (max-width: 730px) {
-  .rap-public .rap-pub-sections {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .rap-public .rap-pub-sections a {
-    min-height: 40px;
-  }
   .rap-public .rap-pub-top nav {
     padding-inline: 12px;
   }
@@ -266,9 +240,6 @@
   }
   .rap-public main#main {
     padding: 12px;
-  }
-  .rap-public main#main :is(.rap-pub-hero, .rap-page-hero, .rap-price-hero) {
-    padding: 24px 16px;
   }
   .rap-public main#main :is(input[type="search"], select) {
     font-size: 1rem;
@@ -290,4 +261,252 @@
   .rap-public :is(.rap-topic-chip, .rap-pub-pillar):hover {
     transform: none;
   }
+}
+
+/* ---- Flat public pages (D-38): titles on the canvas, white cards, one blue. ---- */
+.rap-public main#main :is(.rap-pub-hero, .rap-page-hero) {
+  margin: 0;
+  padding: 8px 0 20px;
+}
+.rap-public main#main .rap-pub-hero:not(.rap-page-hero, .rap-price-hero) {
+  padding: clamp(16px, 4vw, 48px) 0;
+}
+.rap-public .rap-pub-hero h1 {
+  color: var(--rap-text);
+}
+.rap-public .rap-pub-hero p,
+.rap-public .rap-page-hero nav,
+.rap-public .rap-pub-stats dt {
+  color: var(--rap-text-2);
+}
+.rap-public .rap-page-hero :is(p, nav) a {
+  color: var(--rap-primary-text);
+}
+.rap-public .rap-pub-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.rap-public .rap-pub-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.rap-public .rap-pub-stats dt {
+  font-size: 13px;
+}
+.rap-public .rap-pub-stats dd {
+  color: var(--rap-text);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rap-public .rap-pub-search {
+  border-color: var(--rap-border);
+  background: var(--rap-surface);
+}
+.rap-public :is(.rap-pub-chips a, .rap-topic-chip) {
+  color: var(--rap-text);
+  background: var(--rap-surface-3);
+  box-shadow: none;
+}
+.rap-public :is(.rap-pub-chips a, .rap-topic-chip):hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-public :is(.rap-pub-cta, .rap-hero-btn, .rap-price-compare, .rap-pub-search button) {
+  border-radius: 6px;
+}
+.rap-public :is(.rap-hero-btn, .rap-price-compare) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+.rap-public .rap-hero-btn {
+  color: var(--rap-on-primary);
+  background: var(--rap-primary);
+}
+.rap-public .rap-page-hero p a.rap-hero-btn {
+  color: var(--rap-on-primary);
+}
+.rap-public :is(.rap-hero-btn-ghost, .rap-price-compare),
+.rap-public .rap-page-hero p a.rap-hero-btn-ghost {
+  color: var(--rap-text);
+  background: var(--rap-surface-3);
+}
+.rap-public .rap-pub-job-cover {
+  --cover: var(--rap-primary);
+  height: 96px;
+  margin: -24px -24px 0;
+  background: color-mix(in srgb, var(--cover) 24%, var(--rap-surface-2));
+}
+.rap-public :is(.rap-pub-job-cover, .rap-company-cover)[data-tone="1"] {
+  --cover: var(--rap-success);
+}
+.rap-public :is(.rap-pub-job-cover, .rap-company-cover)[data-tone="2"] {
+  --cover: var(--rap-chart-5);
+}
+.rap-public :is(.rap-pub-job-cover, .rap-company-cover)[data-tone="3"] {
+  --cover: var(--rap-chart-6);
+}
+.rap-public .rap-company-cover {
+  background: color-mix(in srgb, var(--cover, var(--rap-primary)) 24%, var(--rap-surface-2)) !important;
+}
+.rap-public :is(.rap-company-badge, .rap-person-badge) {
+  background: var(--rap-primary);
+  box-shadow: none;
+}
+.rap-public .rap-company-badge {
+  border-radius: 8px;
+}
+.rap-public .rap-pub-logo {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--logo) 82%, black);
+}
+.rap-public :is(.rap-pub-pillar, .rap-guide-card, .rap-notfound-link, .rap-help-topic) {
+  border: 0;
+  border-radius: var(--pub-radius);
+  background: var(--rap-surface);
+  box-shadow: var(--pub-shadow);
+}
+.rap-public :is(.rap-guide-card, .rap-notfound-link, .rap-help-topic):hover {
+  background: var(--rap-surface-hover);
+}
+.rap-public :is(.rap-pub-pillar-icon, .rap-help-topic-icon) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+  box-shadow: none;
+}
+.rap-public .rap-help-topics {
+  border: 0;
+  padding: 0;
+}
+.rap-public .rap-help-topics ul {
+  gap: 8px;
+}
+.rap-public .rap-help-topic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--rap-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.rap-public :is(.rap-pub-band, .rap-pub-match) {
+  padding: 24px;
+  color: var(--rap-text);
+  background: var(--rap-surface);
+}
+.rap-public .rap-pub-match :is(h2, h3, p, li, b, span) {
+  color: inherit;
+}
+.rap-public .rap-notfound {
+  display: grid;
+  justify-items: center;
+  padding: 48px 24px 40px;
+  text-align: center;
+  background: var(--rap-surface);
+}
+.rap-public .rap-notfound-art {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  color: var(--rap-text-2);
+  background: var(--rap-surface-2);
+}
+.rap-notfound-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.rap-notfound-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 100%;
+  padding: 16px;
+  color: var(--rap-text);
+}
+.rap-notfound-link b {
+  display: block;
+}
+.rap-notfound-link b + span {
+  color: var(--rap-text-2);
+  font-size: 14px;
+}
+/* Pricing */
+.rap-public .rap-pricing [role="status"] {
+  margin-bottom: 16px;
+}
+.rap-public .rap-price-free {
+  padding: 20px 24px;
+  border-radius: var(--pub-radius);
+  background: var(--rap-surface);
+  box-shadow: var(--pub-shadow);
+}
+.rap-public .rap-price-free > div > p {
+  font-size: 28px;
+}
+.rap-public .rap-plan {
+  --plan: var(--rap-primary);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--pub-radius);
+  background: var(--rap-surface);
+  box-shadow: var(--pub-shadow);
+}
+.rap-public .rap-plan-top {
+  padding: 20px 18px 12px;
+  border-bottom: 1px solid var(--rap-border);
+}
+.rap-public .rap-plan-top h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.rap-public .rap-plan-top .rap-plan-for {
+  color: var(--rap-text-2);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.rap-public .rap-plan-price {
+  margin-top: 4px;
+  color: var(--rap-text);
+  font-size: 28px;
+  font-weight: 700;
+}
+.rap-public .rap-compare {
+  margin-top: 0;
+  border-radius: var(--pub-radius);
+  box-shadow: var(--pub-shadow);
+}
+.rap-public .rap-compare thead th {
+  border-top: 0;
+}
+@media (min-width: 640px) {
+  .rap-public .rap-pub-job-cover {
+    margin: -32px -32px 0;
+  }
+}
+/* Pub hero layout: two columns on wide screens come from the page's own grid classes. */
+.rap-public .rap-pub-search {
+  border-radius: 8px;
+}
+.rap-public a.bg-brand {
+  border-radius: 6px;
+}
+.rap-public .rap-notfound-link {
+  flex-direction: row;
+  text-align: left;
 }

@@ -84,7 +84,7 @@ function Loading({ text }: { text: string }) {
 
 function Page({ title, sub, act, children, w }: { title: string; sub?: string; act?: any; children: any; w?: string }) {
   return (
-    <div className="rap-jx-page py-2">
+    <div className="rap-jx-page">
       <div className={cx("mx-auto", w || "max-w-[1200px]")}>
         <PageHeader title={title} sub={sub} actions={act} />
         {children}
@@ -1171,6 +1171,13 @@ function AppearancePanel() {
 }
 
 // Settings search (inventory gap 13): each section with the words people look for.
+const SETTINGS_TITLES: Record<string, [title: string, sub: string]> = {
+  Account: ["Account settings", "Your name, sign-in email and appearance"],
+  Notifications: ["Notification settings", "Choose what reaches you, and how often"],
+  Privacy: ["Privacy & data", "Who can see your profile, and your copy of your data"],
+  Billing: ["Billing & plans", "Your plan and what each plan includes"],
+  "Connected accounts": ["Connected apps", "Services linked to your account"],
+};
 export function Settings({ initial }: { initial?: string } = {}) {
   /* Live: /auth/me, /engineers/me (open to work), /auth/logout-all */ const { user, updateUser, logout } = useAuth();
   const [tab] = useState(() =>
@@ -1216,10 +1223,10 @@ export function Settings({ initial }: { initial?: string } = {}) {
     }
   };
   return (
-    <Page title="Settings" sub="Manage your account and how your profile appears">
+    <Page title={SETTINGS_TITLES[tab][0]} sub={SETTINGS_TITLES[tab][1]} w="max-w-[880px]">
       {/* One navigation per page (D-30): the Account rail opens each settings screen, so the page shows
           only the panel for its route instead of repeating the categories. */}
-      <div className="rap-fb-settings mx-auto max-w-[880px]">
+      <div className="rap-fb-settings">
         <section aria-label={`${tab} settings`} className="rap-settings-panel min-w-0">
           <Card>
             {tab === "Connected accounts" ? (
