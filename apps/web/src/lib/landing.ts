@@ -60,7 +60,7 @@ export const cappedHeader = (res: Response) => res.headers.get("x-total-count-ca
 export async function fetchLandingJobs(
   filter: LandingFilter,
   page = 1,
-): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean }> {
+): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
   const p = params(filter);
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
@@ -69,7 +69,7 @@ export async function fetchLandingJobs(
       headers: internalPublicReadHeaders(),
       next: { revalidate: 1800 },
     });
-    if (!res.ok) return { jobs: [], total: 0 };
+    if (!res.ok) return { jobs: [], total: 0, unavailable: true };
     const jobs: PublicJob[] = await res.json();
     return {
       jobs: jobs.filter((j) => !j.expired_at),
@@ -77,7 +77,7 @@ export async function fetchLandingJobs(
       capped: cappedHeader(res),
     };
   } catch {
-    return { jobs: [], total: 0 };
+    return { jobs: [], total: 0, unavailable: true };
   }
 }
 
@@ -186,9 +186,7 @@ export function landingIntro(subject: string, stats: LandingStats | null): strin
   if (!stats || !stats.total) return [];
   const out = [
     `There ${stats.total === 1 ? "is" : "are"} ${totalLabel(stats)} open ${subject} right now` +
-      (stats.new_last_7_days
-        ? `, ${newLabel(stats)} of them posted in the last 7 days.`
-        : "."),
+      (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days.` : "."),
   ];
   const top = stats.top_companies.slice(0, 3);
   if (top.length > 1)

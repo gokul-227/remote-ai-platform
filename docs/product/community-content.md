@@ -31,16 +31,16 @@ contact graphs. Instead:
 
 ## Sources assessed (November 2026; re-check terms before enabling a source)
 
-| Source | Terms summary | We store | Decision |
-| --- | --- | --- | --- |
-| DEV Community (Forem) API, `tag=remote` | Public read API; `description` is the author's own summary | title, description (280 chars), canonical URL, discussion URL, tags, date | Enabled by default; 4 fetches a day, 30 items |
-| Hacker News Search (Algolia) | Public; titles and links only, `story_text` not copied | title, story URL, discussion URL, date | Enabled by default; 4 fetches a day |
-| Public RSS/Atom feeds (first: GitLab blog) | Copyright stays with the publisher; terms differ | title, summary (280 chars), link, categories, date | Registered **paused**; staff confirm each feed's terms in the console first |
-| Stack Exchange API | CC BY-SA 4.0; attribution must name the author | — | Deferred: attribution needs author names |
-| Reddit | Data API terms restrict commercial redistribution | — | Rejected |
-| LinkedIn, X, Facebook | Terms forbid scraping and redistribution | — | Rejected (owner rule) |
-| GitHub trending/discussions | — | — | Rejected (owner rule) |
-| Medium and newsletters | Per-publication terms; feeds carry full text | — | Not added; can be added as paused feeds |
+| Source                                     | Terms summary                                              | We store                                                                  | Decision                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| DEV Community (Forem) API, `tag=remote`    | Public read API; `description` is the author's own summary | title, description (280 chars), canonical URL, discussion URL, tags, date | Enabled by default; 4 fetches a day, 30 items                               |
+| Hacker News Search (Algolia)               | Public; titles and links only, `story_text` not copied     | title, story URL, discussion URL, date                                    | Enabled by default; 4 fetches a day                                         |
+| Public RSS/Atom feeds (first: GitLab blog) | Copyright stays with the publisher; terms differ           | title, summary (280 chars), link, categories, date                        | Registered **paused**; staff confirm each feed's terms in the console first |
+| Stack Exchange API                         | CC BY-SA 4.0; attribution must name the author             | —                                                                         | Deferred: attribution needs author names                                    |
+| Reddit                                     | Data API terms restrict commercial redistribution          | —                                                                         | Rejected                                                                    |
+| LinkedIn, X, Facebook                      | Terms forbid scraping and redistribution                   | —                                                                         | Rejected (owner rule)                                                       |
+| GitHub trending/discussions                | —                                                          | —                                                                         | Rejected (owner rule)                                                       |
+| Medium and newsletters                     | Per-publication terms; feeds carry full text               | —                                                                         | Not added; can be added as paused feeds                                     |
 
 ## External reading
 
@@ -53,7 +53,7 @@ contact graphs. Instead:
   at 2 MB, 50 items per run.
 - Scheduling: each source is a `job_sources` row named `NEWS_*`, run on the Celery worker by
   `news.import_source`. Staff pause it, change its cron, run it now or confirm/withdraw permission in
-  *Background processing → Sources* ([job imports runbook](../operations/job-imports.md)).
+  _Background processing → Sources_ ([job imports runbook](../operations/job-imports.md)).
 - Retention: each import prunes items fetched more than 30 days ago.
 - API: `GET /api/v1/social/external` (public, paginated) returns only items from enabled, permission-
   confirmed sources, with `{source: {label, homepage}}` and `external: true`. Staff remove one item with
@@ -85,3 +85,14 @@ contact graphs. Instead:
 2. If a publisher objects, set `permission_confirmed=false`; its items are purged at once.
 
 Follow-ups: Stack Exchange (author attribution); following companies (there is no follow model yet).
+
+## Groups and events
+
+Use **Groups** to search the directory or view groups you joined. Open a group
+(`#group/<id>`) to read **Discussion**, browse **Members** or check **About**.
+Members can post. Owners and admins have a **Manage** tab. Private groups can require approval.
+
+In **Events**, open a title to see the full event (`#events/<id>`). Times use your device time zone.
+Select **Going** or **Interested**. Select the same option again to clear it.
+Attendance is shown as counts. The event API does not include guest names. Related events come
+from upcoming events visible to you with the same host or group.

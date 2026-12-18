@@ -763,6 +763,24 @@ export function Feed() {
     </div>
   );
 }
+function CommunityCover({ banner, size }: { banner?: string; size: number }) {
+  const url = safeHref(banner);
+  const [failed, setFailed] = useState("");
+  return url && failed !== url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      className="w-full h-full object-cover"
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(url)}
+    />
+  ) : (
+    <Ic n="users" s={size} />
+  );
+}
+
 export function Groups({ initial }: { initial?: string | null } = {}) {
   /* Live: /groups (discover, joined, detail, posts, members, join/leave, manage) */ const { user } = useAuth();
   const me = user?.full_name || "You";
@@ -792,9 +810,8 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
     page_size: 100,
   });
   const g = gq.error ? undefined : gq.data;
-  const list = ((tab === "Your groups" ? joined.data?.groups : discover.data?.groups) ?? []).filter((x: any) =>
-    x.name.toLowerCase().includes(q.toLowerCase()),
-  );
+  const directory = tab === "Your groups" ? joined : discover;
+  const list = (directory.data?.groups ?? []).filter((x: any) => x.name.toLowerCase().includes(q.toLowerCase()));
   const canManage = g && ["owner", "admin"].includes((g.my_role || "").toLowerCase());
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try {
@@ -809,7 +826,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
   };
   if (!user)
     return (
-      <div className="v2-page">
+      <div className="v2-page rap-community">
         <div className="rap-panel v2-empty">
           <Ic n="users" s={36} c="mx-auto" />
           <h3>Sign in to find your community</h3>
@@ -821,7 +838,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
       </div>
     );
   return (
-    <div className="v2-page">
+    <div className="v2-page rap-community">
       {selected ? (
         !g ? (
           <div className="rap-panel p-10 text-center text-slate-500">
@@ -840,24 +857,38 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               <span role="status">Loading group…</span>
             )}
             <div className="mt-4">
-              <button className="text-link text-sm" onClick={() => setSelected(null)}>
+              <button
+                className="text-link text-sm"
+                onClick={() => {
+                  setSelected(null);
+                  setPost("");
+                  go("groups");
+                }}
+              >
                 ← All groups
               </button>
             </div>
           </div>
         ) : (
           <>
-            <button className="text-link text-sm mb-5" onClick={() => setSelected(null)}>
+            <button
+              className="text-link text-sm mb-5"
+              onClick={() => {
+                setSelected(null);
+                setPost("");
+                go("groups");
+              }}
+            >
               ← All groups
             </button>
             <div className="rap-panel overflow-hidden">
               <div
-                className="rap-netcard-cover rap-group-cover rap-group-hero flex items-center justify-center"
+                className="rap-group-cover rap-group-hero flex items-center justify-center"
                 data-tone={[...String(g.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6}
               >
-                <Ic n="users" s={72} />
+                <CommunityCover banner={g.banner_url} size={72} />
               </div>
-              <div className="p-7 flex justify-between items-center">
+              <div className="p-4 flex flex-wrap gap-3 justify-between items-center">
                 <div>
                   <h1>{g.name}</h1>
                   <p className="mt-2 text-sm text-slate-500">
@@ -883,15 +914,13 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                   </Btn>
                 )}
               </div>
-              <div className="flex px-5 border-t border-slate-200">
+              <div className="flex flex-wrap px-2 border-t border-slate-200">
                 {["Discussion", "Members", "About", ...(canManage ? ["Manage"] : [])].map((t) => (
                   <button
                     key={t}
                     onClick={() => setDetailTab(t)}
-                    className={cx(
-                      "px-5 py-4 text-sm font-semibold border-b-2",
-                      t === detailTab ? "border-brand text-link" : "border-transparent text-slate-500",
-                    )}
+                    aria-pressed={t === detailTab}
+                    className="rap-community-tab"
                   >
                     {t}
                   </button>
@@ -900,82 +929,105 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             </div>
             <div className="mt-6">
               {detailTab === "Discussion" ? (
-                <>
-                  <form
-                    className="rap-panel p-5 flex gap-3"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (post.trim() && g.is_member) {
-                        run(async () => {
-                          await api.post(`/groups/${g.id}/posts`, { content: post.trim() });
-                          setPost("");
-                          posts.reload();
-                        });
-                      }
-                    }}
-                  >
-                    <Av name={me} src={user?.avatar_url} />
-                    <input
-                      aria-label="Group post"
-                      disabled={!g.is_member}
-                      placeholder={g.is_member ? "Start a discussion…" : "Join to participate"}
-                      value={post}
-                      onChange={(e) => setPost(e.target.value)}
-                      className="flex-1 min-w-0 bg-slate-100 rounded-full px-4"
-                    />
-                    <button className="rap-button" disabled={!g.is_member}>
-                      Post
-                    </button>
-                  </form>
-                  {(posts.data?.posts ?? []).map((p: any) => (
-                    <Card key={p.id} c="rap-group-post mt-4">
-                      <div className="flex items-center gap-3">
-                        <Av name={displayName(p.author)} s={40} src={p.author?.avatar_url} />
-                        <span className="min-w-0">
-                          <b className="block">{displayName(p.author)}</b>
-                          <span className="block text-xs text-slate-500">
-                            {timeAgo(p.created_at)} · {g.name}
+                <div className="rap-community-columns">
+                  <div className="min-w-0">
+                    <form
+                      className="rap-panel p-4 flex flex-wrap gap-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (post.trim() && g.is_member) {
+                          run(async () => {
+                            await api.post(`/groups/${g.id}/posts`, { content: post.trim() });
+                            setPost("");
+                            posts.reload();
+                          });
+                        }
+                      }}
+                    >
+                      <Av name={me} src={user?.avatar_url} />
+                      <textarea
+                        rows={2}
+                        aria-label="Group post"
+                        disabled={!g.is_member}
+                        placeholder={g.is_member ? "Start a discussion…" : "Join to participate"}
+                        value={post}
+                        onChange={(e) => setPost(e.target.value)}
+                        className="flex-1 min-w-0 bg-slate-100 rounded-lg px-3 py-2"
+                      />
+                      <button className="rap-button self-end" disabled={!g.is_member || !post.trim()}>
+                        Post
+                      </button>
+                    </form>
+                    {(posts.data?.posts ?? []).map((p: any) => (
+                      <Card key={p.id} c="rap-group-post mt-4">
+                        <div className="flex items-center gap-3">
+                          <Av name={displayName(p.author)} s={40} src={p.author?.avatar_url} />
+                          <span className="min-w-0">
+                            <b className="block">{displayName(p.author)}</b>
+                            <span className="block text-xs text-slate-500">
+                              {timeAgo(p.created_at)} · {g.name}
+                            </span>
                           </span>
-                        </span>
-                        {(p.author_id === user.id || canManage) && (
-                          <button
-                            className="ml-auto text-xs text-slate-500 hover:text-red-600"
-                            onClick={() =>
-                              run(async () => {
-                                await api.delete(`/groups/${g.id}/posts/${p.id}`);
-                                posts.reload();
-                              })
-                            }
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                      <p className="mt-3 whitespace-pre-line">{p.content}</p>
-                    </Card>
-                  ))}
-                  {!(posts.data?.posts ?? []).length && (
-                    <Card c="mt-4 !p-7">
-                      <b>Welcome to {g.name}</b>
-                      <p className="mt-3 text-slate-500">
-                        Introduce yourself, share what you’re building, and ask your community for feedback.
-                      </p>
-                    </Card>
-                  )}
-                </>
+                          {(p.author_id === user.id || canManage) && (
+                            <button
+                              className="ml-auto text-xs text-slate-500 hover:text-red-600"
+                              onClick={() =>
+                                run(async () => {
+                                  await api.delete(`/groups/${g.id}/posts/${p.id}`);
+                                  posts.reload();
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                        <p className="mt-3 whitespace-pre-line">{p.content}</p>
+                      </Card>
+                    ))}
+                    {posts.loading && !posts.data && <LoadingState text="Loading discussion…" c="rap-panel mt-4" />}
+                    {!!posts.error && <ErrorState text="Couldn’t load the discussion." retry={posts.reload} c="mt-4" />}
+                    {!posts.loading && !posts.error && !(posts.data?.posts ?? []).length && (
+                      <Card c="mt-4 !p-7">
+                        <b>Welcome to {g.name}</b>
+                        <p className="mt-3 text-slate-500">
+                          Introduce yourself, share what you’re building, and ask your community for feedback.
+                        </p>
+                      </Card>
+                    )}
+                  </div>
+                  <aside className="rap-panel p-4">
+                    <h2>About this group</h2>
+                    <p className="my-3 line-clamp-4">{g.description || "No description yet."}</p>
+                    <Btn full v="gray" onClick={() => setDetailTab("Members")}>
+                      View members
+                    </Btn>
+                  </aside>
+                </div>
               ) : detailTab === "Members" ? (
-                <div className="v2-list">
+                <div className="rap-panel v2-list">
                   {(members.data ?? []).map((m: any) => (
                     <div className="v2-row" key={m.id}>
-                      <Av name={displayName(m.member)} />
+                      <Av name={displayName(m.member)} src={m.member?.avatar_url} />
                       <div className="v2-row-main">
-                        <b>{displayName(m.member)}</b>
+                        <a className="font-semibold hover:underline" href={`#member/${m.user_id}`}>
+                          {displayName(m.member)}
+                        </a>
                         <p>{m.member?.headline || ""}</p>
                       </div>
                       <Tag>{(m.role || "member").charAt(0).toUpperCase() + (m.role || "member").slice(1)}</Tag>
                     </div>
                   ))}
-                  {!!members.error && <div className="v2-row">Join this group to see its members.</div>}
+                  {members.loading && !members.data && <LoadingState text="Loading members…" />}
+                  {!members.loading && !members.error && !members.data?.length && (
+                    <EmptyState icon="users" title="No members to show" />
+                  )}
+                  {!!members.error &&
+                    (statusOf(members.error) === 403 ? (
+                      <div className="v2-row">Join this group to see its members.</div>
+                    ) : (
+                      <ErrorState text="Couldn’t load members." retry={members.reload} />
+                    ))}
                 </div>
               ) : detailTab === "About" ? (
                 <Card c="!p-7">
@@ -1049,7 +1101,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             </Btn>
           </div>
           <form
-            className="v2-toolbar"
+            className="rap-panel flex flex-wrap items-center gap-2 p-3 mb-4"
             onSubmit={(e) => {
               e.preventDefault();
               setSearch(q.trim());
@@ -1057,6 +1109,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
           >
             <input
               type="search"
+              className="rounded-full bg-slate-100 px-4 py-2 min-w-0 flex-auto"
               aria-label="Search groups"
               placeholder="Search groups"
               value={q}
@@ -1067,7 +1120,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 key={t}
                 type="button"
                 aria-pressed={tab === t}
-                className={cx("rap-pill-tab", tab === t && "is-on")}
+                className="rap-community-tab"
                 onClick={() => setTab(t)}
               >
                 {t}
@@ -1078,20 +1131,22 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             {list.map((g: any) => (
               <div key={g.id} className="rap-panel rap-group-card overflow-hidden">
                 <button
-                  className="rap-netcard-cover rap-group-cover flex w-full items-center justify-center"
+                  className="rap-group-cover flex w-full items-center justify-center"
                   data-tone={[...String(g.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6}
                   aria-label={`Open ${g.name}`}
                   onClick={() => {
                     setSelected(g.id);
+                    go(`group/${g.id}`);
                     setDetailTab("Discussion");
                   }}
                 >
-                  <Ic n="users" s={48} />
+                  <CommunityCover banner={g.banner_url} size={48} />
                 </button>
                 <div className="rap-group-card-body">
                   <button
                     onClick={() => {
                       setSelected(g.id);
+                      go(`group/${g.id}`);
                       setDetailTab("Discussion");
                     }}
                     className="font-semibold text-left text-lg"
@@ -1107,6 +1162,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                     v={g.is_member ? "gray" : "outline"}
                     onClick={() => {
                       setSelected(g.id);
+                      go(`group/${g.id}`);
                       setDetailTab("Discussion");
                     }}
                   >
@@ -1116,10 +1172,8 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </div>
             ))}
           </div>
-          {(discover.loading || joined.loading) && !list.length && (
-            <LoadingState text="Loading groups…" c="rap-panel mt-4" />
-          )}
-          {!(discover.loading || joined.loading) && !list.length && (discover.error || joined.error) ? (
+          {directory.loading && !list.length && <LoadingState text="Loading groups…" c="rap-panel mt-4" />}
+          {!directory.loading && !list.length && directory.error ? (
             <ErrorState
               text="We couldn’t load groups."
               retry={() => {
@@ -1129,7 +1183,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               c="mt-4"
             />
           ) : (
-            !(discover.loading || joined.loading) &&
+            !directory.loading &&
             !list.length && (
               <EmptyState
                 c="rap-panel mt-4"
@@ -1174,6 +1228,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               setName("");
               setDesc("");
               setSelected(r.data.id);
+              go(`group/${r.data.id}`);
             }, "Group created");
           }}
         >
@@ -1551,19 +1606,23 @@ export function Notifications() {
     }
   };
   return (
-    <div className="mx-auto max-w-[860px] space-y-3">
-      <div className="rap-page-head rap-notif-head">
+    <div className="rap-community mx-auto max-w-[840px] space-y-3">
+      <div className="rap-panel p-4 rap-notif-head">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1>Notifications</h1>
           <div className="flex items-center gap-3">
             {rows.some((n: any) => !n.read) && (
-              <button type="button" className="rounded-lg px-3 py-2 text-[15px] font-semibold" onClick={readAll}>
+              <button
+                type="button"
+                className="bg-slate-100 rounded-md px-3 py-2 text-[15px] font-semibold"
+                onClick={readAll}
+              >
                 Mark all as read
               </button>
             )}
             <button
               type="button"
-              className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
+              className="rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-100"
               aria-label="Manage notification settings"
               title="Manage notification settings"
               onClick={() => go("notifysettings")}
@@ -1584,7 +1643,7 @@ export function Notifications() {
               type="button"
               onClick={() => setFilter(x)}
               aria-pressed={filter === x}
-              className={cx("rap-pill-tab", filter === x && "is-on")}
+              className="rap-community-tab"
             >
               {x}
             </button>
@@ -1624,16 +1683,16 @@ export function Notifications() {
                   type="button"
                   onClick={() => open(x)}
                   className={cx(
-                    "rap-notif-row flex w-full items-start gap-3 border-b border-slate-100 px-4 py-4 text-left last:border-0",
+                    "rap-notif-row flex w-full items-center gap-3 px-4 py-3 text-left",
                     !x.read && "rap-notif-unread",
                   )}
                 >
                   {!x.read ? (
-                    <span className="mt-6 h-2 w-2 shrink-0 rounded-full bg-brand">
+                    <span className="order-last h-2 w-2 shrink-0 rounded-full bg-brand">
                       <span className="sr-only">Unread:</span>
                     </span>
                   ) : (
-                    <span className="w-2 shrink-0" />
+                    <span className="order-last w-2 shrink-0" />
                   )}
                   <span className="rap-notif-badge-wrap">
                     <span className="rap-notif-icon" data-tone={navTone(t.icon)} aria-hidden="true">
@@ -1644,9 +1703,9 @@ export function Notifications() {
                     <span className="block text-[15px] leading-snug">
                       <b>{x.title}</b> {x.body}
                     </span>
+                    <span className="block text-xs text-slate-500">{timeAgo(x.created_at)}</span>
                     {t.action && <span className="rap-notif-action">{t.action}</span>}
                   </span>
-                  <span className="shrink-0 text-xs text-slate-500">{timeAgo(x.created_at)}</span>
                 </button>
               );
             })}

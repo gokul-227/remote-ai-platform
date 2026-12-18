@@ -51,7 +51,8 @@ const blank = (): Draft => ({
 const dateLabel = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function Events() {
+export function Events({ id }: { id?: string | null } = {}) {
+  const detail = useApi<Event>(id ? `/events/${encodeURIComponent(id)}` : null);
   const { user } = useAuth();
   const [when, setWhen] = useState("upcoming");
   const [query, setQuery] = useState("");
@@ -65,7 +66,7 @@ export function Events() {
   const [error, setError] = useState("");
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const signIn = () => {
-    rememberReturnTo("events");
+    rememberReturnTo(id ? `events/${encodeURIComponent(id)}` : "events");
     goRoute("register");
   };
   const create = () => {
@@ -120,6 +121,7 @@ export function Events() {
       setOpen(false);
       setNotice(editing ? "Event updated." : "Event created. You are on the guest list.");
       list.reload();
+      if (id) detail.reload();
     } catch (e) {
       setError(extractErrorMessage(e, "Couldn't save the event."));
     } finally {
@@ -134,6 +136,7 @@ export function Events() {
     try {
       await api.put(`/events/${event.id}/rsvp`, { status: event.my_rsvp === status ? "none" : status });
       list.reload();
+      if (id) detail.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't update your RSVP."));
     }
@@ -141,88 +144,117 @@ export function Events() {
   const cancel = async (event: Event) => {
     try {
       await api.patch(`/events/${event.id}`, { is_cancelled: !event.is_cancelled });
-      setWhen("mine");
+      if (!id) setWhen("mine");
       list.reload();
+      if (id) detail.reload();
       setNotice(event.is_cancelled ? "Event restored." : "Event cancelled. Existing RSVPs are retained.");
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't update the event."));
     }
   };
-  const rows = (list.data || []).filter((event) =>
-    `${event.title} ${event.organizer_name} ${event.location || ""}`.toLowerCase().includes(query.toLowerCase()),
-  );
+  const related = (list.data ?? [])
+    .filter(
+      (e) =>
+        e.id !== id &&
+        (e.organizer_id === detail.data?.organizer_id || (e.group_id && e.group_id === detail.data?.group_id)),
+    )
+    .slice(0, 4);
+  const rows = id
+    ? detail.data && !detail.error
+      ? [detail.data]
+      : []
+    : (list.data || []).filter((event) =>
+        `${event.title} ${event.organizer_name} ${event.location || ""}`.toLowerCase().includes(query.toLowerCase()),
+      );
   return (
-    <div className="v2-page">
-      <header className="v2-page-head">
-        <div>
-          <h1>Events</h1>
-          <p>Meet your community, learn together and host your next session.</p>
-        </div>
-        <Btn icon="plus" onClick={create}>
-          {user ? "Create event" : "Sign up to host"}
-        </Btn>
-      </header>
-      {notice && <Notice text={notice} onDismiss={() => setNotice("")} />}
-      <div className="rap-panel mb-4 flex flex-wrap items-center gap-3 p-4">
-        <div className="flex flex-1 flex-wrap gap-2" role="group" aria-label="Event views">
-          {[["upcoming", "Upcoming"], ["past", "Past"], ...(user ? [["mine", "My events"]] : [])].map(
-            ([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={when === value}
-                onClick={() => setWhen(value)}
-                className={
-                  when === value
-                    ? "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white"
-                    : "rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700"
-                }
-              >
-                {label}
+    <div className="v2-page rap-community">
+      {!id ? (
+        <>
+          <header className="v2-page-head">
+            <div>
+              <h1>Events</h1>
+              <p>Meet your community, learn together and host your next session.</p>
+            </div>
+            <Btn icon="plus" onClick={create}>
+              {user ? "Create event" : "Sign up to host"}
+            </Btn>
+          </header>
+
+          <div className="rap-panel mb-4 flex flex-wrap items-center gap-3 p-4">
+            <div className="flex flex-1 flex-wrap gap-2" role="group" aria-label="Event views">
+              {[["upcoming", "Upcoming"], ["past", "Past"], ...(user ? [["mine", "My events"]] : [])].map(
+                ([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={when === value}
+                    onClick={() => setWhen(value)}
+                    className="rap-community-tab"
+                  >
+                    {label}
+                  </button>
+                ),
+              )}
+            </div>
+            <input
+              aria-label="Search events"
+              placeholder="Search events"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="min-w-0 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm"
+            />
+          </div>
+          {!!list.error && (
+            <div role="alert" className="rap-panel p-5">
+              Couldn&apos;t load events.{" "}
+              <button className="font-semibold text-link" onClick={list.reload}>
+                Retry
               </button>
-            ),
+            </div>
           )}
-        </div>
-        <input
-          aria-label="Search events"
-          placeholder="Search events"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="min-w-0 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm"
-        />
-      </div>
-      {!!list.error && (
-        <div role="alert" className="rap-panel p-5">
-          Couldn&apos;t load events.{" "}
-          <button className="font-semibold text-link" onClick={list.reload}>
-            Retry
-          </button>
-        </div>
+          {list.loading && !list.data && (
+            <p role="status" className="rap-panel p-6">
+              Loading events…
+            </p>
+          )}
+          {!list.loading && !list.error && !rows.length && (
+            <section className="rap-panel v2-empty">
+              <Ic n="calendar" s={36} />
+              <h2>
+                {query
+                  ? "No matching events"
+                  : when === "mine"
+                    ? "Your next event starts here"
+                    : "Bring your community together"}
+              </h2>
+              <p>
+                {query
+                  ? "Try another title, host or location."
+                  : "Host a meetup or an online session. Community events will appear here."}
+              </p>
+              <Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <a className="text-link font-semibold inline-flex items-center min-h-11" href="#events">
+            ← All events
+          </a>
+          {detail.loading && !detail.data && (
+            <p className="rap-panel p-4" role="status">
+              Loading event…
+            </p>
+          )}
+          {!!detail.error && (
+            <div role="alert" className="rap-panel p-4">
+              This event could not be loaded. <Btn onClick={detail.reload}>Retry</Btn>
+            </div>
+          )}
+        </>
       )}
-      {list.loading && !list.data && (
-        <p role="status" className="rap-panel p-6">
-          Loading events…
-        </p>
-      )}
-      {!list.loading && !list.error && !rows.length && (
-        <section className="rap-panel v2-empty">
-          <Ic n="calendar" s={36} />
-          <h2>
-            {query
-              ? "No matching events"
-              : when === "mine"
-                ? "Your next event starts here"
-                : "Bring your community together"}
-          </h2>
-          <p>
-            {query
-              ? "Try another title, host or location."
-              : "Host a meetup or an online session. Community events will appear here."}
-          </p>
-          <Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>
-        </section>
-      )}
-      <div className="rap-event-grid">
+      {notice && <Notice text={notice} onDismiss={() => setNotice("")} />}
+      <div className={id ? "rap-community-columns" : "rap-event-grid"}>
         {rows.map((event) => {
           const date = new Date(event.starts_at);
           const owner = user?.id === event.organizer_id;
@@ -236,7 +268,9 @@ export function Events() {
                 className="rap-event-cover"
                 data-tone={[...String(event.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % 4}
                 aria-hidden="true"
-              />
+              >
+                <Ic n="calendar" s={id ? 64 : 44} />
+              </div>
               <div className="flex gap-4 border-b border-slate-200 p-5">
                 <div aria-hidden="true" className="rap-event-date">
                   <span className="text-xs font-bold uppercase">
@@ -250,7 +284,15 @@ export function Events() {
                     {event.is_full && !event.is_cancelled && <Tag v="gray">Full</Tag>}
                     {event.group_id && <Tag v="gray">Community event</Tag>}
                   </div>
-                  <h2 className="text-lg font-bold">{event.title}</h2>
+                  {id ? (
+                    <h1>{event.title}</h1>
+                  ) : (
+                    <h2 className="text-lg font-bold">
+                      <a className="hover:underline" href={`#events/${event.id}`}>
+                        {event.title}
+                      </a>
+                    </h2>
+                  )}
                   <p className="mt-1 text-sm text-slate-500">Hosted by {event.organizer_name}</p>
                 </div>
               </div>
@@ -266,7 +308,11 @@ export function Events() {
                   <Ic n={event.location ? "pin" : "video"} s={16} />
                   <span>{event.location || "Online event"}</span>
                 </p>
-                {event.description && <p className="rap-event-desc">{event.description}</p>}
+                {id && <h2>About this event</h2>}
+                {(event.description || id) && (
+                  <p className="rap-event-desc">{event.description || "No description yet."}</p>
+                )}
+                {id && <h2>Attendees</h2>}
                 <p className="rap-event-meta text-xs text-slate-500">
                   <Ic n="users" s={14} />
                   {event.going} going · {event.interested} interested
@@ -294,7 +340,7 @@ export function Events() {
                 </Btn>
                 <Btn
                   sm
-                  v={event.my_rsvp === "interested" ? "soft" : "ghost"}
+                  v={event.my_rsvp === "interested" ? "soft" : "gray"}
                   disabled={event.is_cancelled}
                   onClick={() => rsvp(event, "interested")}
                 >
@@ -314,6 +360,29 @@ export function Events() {
             </article>
           );
         })}
+        {id && detail.data && !detail.error && (
+          <aside className="rap-panel p-4">
+            <h2>Related events</h2>
+            {list.error ? (
+              <div role="alert">
+                Couldn’t load related events. <Btn onClick={list.reload}>Retry</Btn>
+              </div>
+            ) : list.loading && !list.data ? (
+              <p role="status">Loading events…</p>
+            ) : related.length ? (
+              related.map((event) => (
+                <a className="block py-3 hover:underline" key={event.id} href={`#events/${event.id}`}>
+                  <b>{event.title}</b>
+                  <span className="block text-sm text-slate-500">
+                    {dateLabel(event.starts_at)} · {event.organizer_name}
+                  </span>
+                </a>
+              ))
+            ) : (
+              <p>No related events in the upcoming list.</p>
+            )}
+          </aside>
+        )}
       </div>
       <Modal open={open} title={editing ? "Edit event" : "Create event"} onClose={() => !busy && setOpen(false)}>
         <form onSubmit={save} className="space-y-4">
@@ -389,6 +458,20 @@ export function Events() {
               onChange={(e) => setDraft({ ...draft, capacity: e.target.value })}
             />
           </label>
+          {!editing &&
+            user &&
+            (groups.error ? (
+              <div role="alert">
+                Couldn’t load your groups.{" "}
+                <button type="button" className="text-link" onClick={groups.reload}>
+                  Retry
+                </button>
+              </div>
+            ) : groups.loading ? (
+              <p role="status">Loading groups…</p>
+            ) : !groups.data?.groups?.length ? (
+              <p>You haven’t joined any groups. This event will be public.</p>
+            ) : null)}
           {!editing && !!groups.data?.groups?.length && (
             <label className="v2-field">
               Community
@@ -406,7 +489,7 @@ export function Events() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-full bg-brand px-5 py-3 font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-md bg-brand px-5 py-3 font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Saving…" : editing ? "Save event" : "Create event"}
           </button>

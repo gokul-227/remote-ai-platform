@@ -80,8 +80,7 @@ const PILLARS = [
   },
 ] as const;
 
-const chip =
-  "rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand hover:border-brand";
+const chip = "inline-flex rounded-md bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200";
 
 export default async function Home() {
   await connection();
@@ -101,14 +100,12 @@ export default async function Home() {
           Skip to content
         </a>
         <SiteNav home />
-        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10">
-          <section className="rap-pub-hero grid grid-cols-1 items-center gap-6 lg:gap-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-4 sm:px-5">
+          <section className="rap-home-discovery">
             <div>
-              <h1 className="font-bold" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", lineHeight: 1.15 }}>
-                Find your next remote job.
-              </h1>
+              <h1 className="font-bold">Find your next remote job.</h1>
               <p className="mt-3 max-w-xl text-[17px] leading-6 text-slate-600">
-                Discover opportunities, connect with professionals and bring your work together.
+                Search by role, skill or company.
                 {stats?.total ? ` Explore ${totalLabel(stats)} open remote roles.` : ""}
               </p>
               <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-6 max-w-xl">
@@ -152,12 +149,10 @@ export default async function Home() {
                 </ul>
               )}
             </div>
-            <div className="rap-pub-card p-5 sm:p-6">
-              <h2 className="text-xl font-bold">Make your next move</h2>
-              <p className="mt-3 text-slate-600">
-                Create your free profile to connect, save opportunities and manage your work in one place.
-              </p>
-              <a href="#register" className="rap-pub-cta mt-6 sm:!w-auto">
+            <div className="text-center">
+              <h2 className="text-xl font-bold">Join Remote AI Platform</h2>
+              <p className="mt-3 text-slate-600">Save jobs, connect with professionals and join groups.</p>
+              <a href="#register" className="rap-pub-cta mt-4">
                 Create your free account
               </a>
               <p className="mt-3 text-center text-sm text-slate-600">
@@ -167,7 +162,7 @@ export default async function Home() {
                 </a>{" "}
                 with the same free account.
               </p>
-              <p className="mt-5 text-center text-sm text-slate-600">
+              <p className="mt-3 text-center text-sm text-slate-600">
                 Already a member?{" "}
                 <a href="#login" className="font-semibold text-brand underline">
                   Sign in to your account
@@ -180,19 +175,27 @@ export default async function Home() {
             <h2 id="latest" className="mb-3 text-xl font-bold">
               Latest remote jobs
             </h2>
-            <JobList jobs={latest.jobs.slice(0, 6)} />
+            {latest.unavailable ? (
+              <form method="get" action="/" role="alert">
+                We couldn’t load the latest jobs.{" "}
+                <button className="text-brand underline min-h-11" type="submit">
+                  Try again
+                </button>
+              </form>
+            ) : (
+              <JobList jobs={latest.jobs.slice(0, 6)} />
+            )}
             <Link href="/remote-jobs" className="mt-4 inline-block font-semibold text-brand underline">
               See all {latest.total ? fmt(latest.total) : ""} remote jobs →
             </Link>
           </section>
 
-          <section className="mt-12" aria-labelledby="pillars">
+          <section className="mt-6" aria-labelledby="pillars">
             <h2 id="pillars" className="text-2xl font-bold">
-              Find work, win it and deliver it, in one place
+              What you can do with one account
             </h2>
             <p className="mt-2 max-w-3xl text-slate-600">
-              For professionals in any field looking for remote, hybrid or onsite work, and for the companies and
-              clients who hire them. One account both applies and hires.
+              Apply for remote, hybrid or onsite roles. You can also hire people for your team.
             </p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {PILLARS.map((p) => (
@@ -211,7 +214,7 @@ export default async function Home() {
             </ul>
           </section>
 
-          <section className="rap-pub-band mt-12" aria-labelledby="band">
+          <section className="rap-pub-band mt-6" aria-labelledby="band">
             <div className="rap-pub-band-copy">
               <h2 id="band" className="text-2xl font-bold">
                 Your remote workday, in one account
@@ -226,11 +229,12 @@ export default async function Home() {
             </div>
           </section>
 
-          <details className="mt-12 border-t border-slate-200 pt-6">
+          <details className="mt-6 border-t border-slate-200 pt-6">
             <summary className="cursor-pointer font-semibold text-brand">Explore jobs by role and country</summary>
-            <section className="mt-12">
+            <section className="mt-6">
               <h2 className="text-2xl font-bold">Remote jobs by role</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
+                {!topics.length && <li>No suggestions available right now.</li>}
                 {topics.slice(0, 12).map(({ item: t, total }) => (
                   <li key={t.slug}>
                     <Link href={`/remote-jobs/${t.slug}`} className={chip}>
@@ -244,6 +248,7 @@ export default async function Home() {
             <section className="mt-10">
               <h2 className="text-2xl font-bold">Remote jobs by country</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
+                {!places.length && <li>No suggestions available right now.</li>}
                 {places.slice(0, 10).map(({ item: p, total }) => (
                   <li key={p.slug}>
                     <Link href={`/remote-jobs/in/${p.slug}`} className={chip}>

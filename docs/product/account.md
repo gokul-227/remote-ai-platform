@@ -2,10 +2,22 @@
 
 [Member guide](member-guide.md) › Account
 
+## Finding work before signing in
+
+On the home page, search by role, skill or company. Choose **Create your free account**
+to register or **Sign in** to return. The Remote AI Platform logo takes you back to the home page.
+
 ## Signing in
 
 Sign in with an email code or a connected identity provider (for example Google, GitHub or Microsoft,
 where the deployment enables them). There is no password.
+
+If the app cannot check which sign-in options are available, you can still request an email code.
+
+## Profile setup
+
+Choose **Start with your resume** to upload a PDF or DOCX and review the details,
+or **Build it myself** to fill them in. **Set up later** takes you home.
 
 ## Settings
 
@@ -43,16 +55,16 @@ through the platform.
 
 Default limits (the operator can change them):
 
-| What | Free | With paid options |
-| --- | --- | --- |
-| Job search, profiles, matches, messaging connections, groups and events | Free | |
-| Job applications | 30 per rolling 7 days | Every paid plan removes the limit |
-| Freelance proposals | 20 per month | 80 a month on every paid plan |
-| AI calls | 1 per rolling 7 days | 12 a week on every paid plan |
-| Files in Workspace | 2 GB | Pro and Pro Max 10 GB, Ultra 50 GB |
-| Posting jobs and reviewing applicants | Free until the hiring paywall is switched on | Pro Max (3 active jobs) and Ultra (25) |
-| Messaging someone you are not connected with | Uses a messaging credit | Pro Max includes 10 a month, Ultra 50 |
-| Team seats on a company page | 3 besides the owner | Pro Max adds 2, Ultra 5 |
+| What                                                                    | Free                                         | With paid options                      |
+| ----------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------- |
+| Job search, profiles, matches, messaging connections, groups and events | Free                                         |                                        |
+| Job applications                                                        | 30 per rolling 7 days                        | Every paid plan removes the limit      |
+| Freelance proposals                                                     | 20 per month                                 | 80 a month on every paid plan          |
+| AI calls                                                                | 1 per rolling 7 days                         | 12 a week on every paid plan           |
+| Files in Workspace                                                      | 2 GB                                         | Pro and Pro Max 10 GB, Ultra 50 GB     |
+| Posting jobs and reviewing applicants                                   | Free until the hiring paywall is switched on | Pro Max (3 active jobs) and Ultra (25) |
+| Messaging someone you are not connected with                            | Uses a messaging credit                      | Pro Max includes 10 a month, Ultra 50  |
+| Team seats on a company page                                            | 3 besides the owner                          | Pro Max adds 2, Ultra 5                |
 
 Besides Free there are three paid plans, all monthly, with no trial: **Pro** (EUR 9: unlimited applications,
 more AI calls and proposals, a promoted freelancer profile, profile insights, a Pro badge and the priority

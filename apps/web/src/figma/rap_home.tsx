@@ -1004,7 +1004,7 @@ export function Engineers() {
   );
 }
 
-/** LinkedIn-style company card: logo tile, follower count and a Follow pill. */
+/** Directory entries only show facts returned by the listing APIs. */
 function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
   const [followers, setFollowers] = useState<number | null>(c.followers ?? null);
   return (
@@ -1020,10 +1020,7 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
         <button className="rap-company-name" onClick={() => onOpen(c.id)}>
           {c.n}
         </button>
-        <p>
-          {c.ind}
-          {c.size !== "—" ? ` · ${c.size} employees` : ""}
-        </p>
+        <p>{[c.ind, c.size && `${c.size} employees`].filter(Boolean).join(" · ")}</p>
         <p>{c.loc}</p>
         {c.tag && <p className="line-clamp-1">Focus: {c.tag}</p>}
         <div className="mt-1 flex flex-wrap justify-center gap-1">
@@ -1031,8 +1028,12 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
           {c.verified && <Tag v="gray">Verified</Tag>}
         </div>
         <p className="rap-company-stats">
-          {followers !== null && <>{followersLabel(followers)} · </>}
-          {c.jobs} open role{c.jobs === 1 ? "" : "s"}
+          {[
+            followers !== null && followersLabel(followers),
+            c.jobs > 0 && `${c.jobs} open role${c.jobs === 1 ? "" : "s"}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       <div className="rap-company-actions">
@@ -1063,10 +1064,10 @@ export function Companies() {
   const COS = (cos.data ?? []).map((c: any) => ({
     id: c.id,
     n: c.name,
-    ind: c.industry || "Technology",
-    size: c.company_size || "—",
-    loc: c.location || "Remote",
-    jobs: roles(c.id),
+    ind: c.industry,
+    size: c.company_size,
+    loc: c.location,
+    jobs: jobs.data && !jobs.error ? roles(c.id) : null,
     hiring: c.hiring_status === "actively_hiring" || roles(c.id) > 0,
     tag: (c.tech_stack || []).join(", "),
     verified: c.is_verified,
@@ -1078,16 +1079,16 @@ export function Companies() {
     (c: any) =>
       (!onlyFollowed || !!followed?.has(c.id)) &&
       (!hiring || c.hiring) &&
-      (c.n + c.ind + c.tag).toLowerCase().includes(q.toLowerCase()),
+      [c.n, c.ind, c.loc, c.tag].filter(Boolean).join(" ").toLowerCase().includes(q.toLowerCase()),
   );
   const open = (id: string) => {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
     <Page title="Company pages" sub="Follow companies, see their open roles and updates" w="max-w-none">
-      <Card c="mb-4 rounded-xl" p="p-3">
+      <Card c="company-tools mb-3" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3" style={{ minWidth: 220 }}>
+          <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3">
             <Ic n="search" s={16} c="text-slate-500" />
             <input
               value={q}
@@ -1101,7 +1102,7 @@ export function Companies() {
             aria-pressed={hiring}
             onClick={() => setHiring(!hiring)}
             className={cx(
-              "h-10 rounded-full px-4 text-sm font-semibold",
+              "h-9 rounded-md px-4 text-[15px] font-semibold",
               hiring ? "bg-brand text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
             )}
           >
@@ -1112,7 +1113,7 @@ export function Companies() {
               aria-pressed={onlyFollowed}
               onClick={() => setOnlyFollowed(!onlyFollowed)}
               className={cx(
-                "h-10 rounded-full px-4 text-sm font-semibold",
+                "h-9 rounded-md px-4 text-[15px] font-semibold",
                 onlyFollowed ? "bg-brand text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
               )}
             >
@@ -1120,33 +1121,41 @@ export function Companies() {
             </button>
           )}
           <span className="text-sm text-slate-500">
-            {cos.loading ? "Loading…" : `${list.length} ${list.length === 1 ? "company" : "companies"}`}
+            {cos.error
+              ? ""
+              : cos.loading
+                ? "Loading…"
+                : `${list.length} ${list.length === 1 ? "company" : "companies"}`}
           </span>
         </div>
       </Card>
+      {!!jobs.error && <LoadError what="open roles" error={jobs.error} onRetry={jobs.reload} />}
+      {!!cos.error && <LoadError what="companies" error={cos.error} onRetry={cos.reload} />}
+      {cos.loading && !cos.data && <Loading text="Loading companies…" />}
       <div className="rap-company-grid">
         {list.map((c: any) => (
           <CompanyCard key={c.id} c={c} onOpen={open} />
         ))}
-        {!cos.loading && list.length === 0 && (
+        {!cos.loading && !cos.error && list.length === 0 && (
           <Card c="rap-company-empty col-span-full">
             <div className="v2-empty">
               <Ic n="building" s={36} c="mx-auto text-slate-400" />
-              <h2>{q || hiring ? "Find a team that fits" : "Discover your next team"}</h2>
+              <h2>{q || hiring || onlyFollowed ? "Find a team that fits" : "Discover your next team"}</h2>
               <p className="my-3 text-slate-500">
-                {q || hiring
+                {q || hiring || onlyFollowed
                   ? "No companies match these filters. Try a broader search or include teams that are not currently hiring."
                   : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."}
               </p>
               <Btn
                 onClick={() => {
-                  if (q || hiring) {
+                  if (q || hiring || onlyFollowed) {
                     setQ("");
                     setHiring(false);
+                    setOnlyFollowed(false);
                   } else visit("jobs");
                 }}
               >
-                {q || hiring ? "Clear filters" : "Explore jobs"}
+                {q || hiring || onlyFollowed ? "Clear filters" : "Explore jobs"}
               </Btn>
             </div>
             <div className="border-t border-slate-200 pt-4">

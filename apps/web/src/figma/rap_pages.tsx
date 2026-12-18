@@ -1898,7 +1898,7 @@ export function CoProfile() {
   const [f, setF] = useState({
     name: "",
     industry: "",
-    company_size: "11-50",
+    company_size: "",
     location: "",
     website: "",
     description: "",
@@ -1924,7 +1924,7 @@ export function CoProfile() {
         setF({
           name: d.name || "",
           industry: d.industry || "",
-          company_size: d.company_size || "11-50",
+          company_size: d.company_size || "",
           location: d.location || "",
           website: d.website || "",
           description: d.description || "",
@@ -1948,7 +1948,7 @@ export function CoProfile() {
     const body = {
       name: f.name.trim(),
       industry: f.industry.trim() || null,
-      company_size: f.company_size,
+      company_size: f.company_size || null,
       location: f.location.trim() || null,
       website: f.website.trim() || null,
       description: f.description.trim() || null,
@@ -1989,25 +1989,32 @@ export function CoProfile() {
           }}
         />
       ) : (
-        <Card c="rounded-xl">
-          <div className="mb-4 flex flex-wrap items-center gap-4">
-            {f.logo_url ? (
-              <img src={safeHref(f.logo_url)} alt="" className="h-[72px] w-[72px] rounded-[14px] object-contain" />
-            ) : (
-              <Lg name={f.name || "Company"} s={72} r={14} />
-            )}
-            <Btn v="outline" onClick={() => setLogoEdit(!logoEdit)}>
-              Change logo
-            </Btn>
-            {logoEdit && (
-              <input
-                aria-label="Logo URL"
-                placeholder="https://… logo image URL"
-                value={f.logo_url}
-                onChange={(e) => set("logo_url", e.target.value)}
-                className={cx(inputCls, "max-w-sm")}
-              />
-            )}
+        <Card c="company-editor">
+          <div className="company-preview">
+            <div className="rap-member-cover" />
+            <div className="mb-4 flex flex-wrap items-center gap-4">
+              {safeHref(f.logo_url) ? (
+                <img src={safeHref(f.logo_url)} alt="" className="h-[72px] w-[72px] rounded-[14px] object-contain" />
+              ) : (
+                <Lg name={f.name || "Company"} s={72} r={14} />
+              )}
+              <div className="min-w-0 flex-1">
+                <h2>{f.name.trim() || "Company details"}</h2>
+                <p>{[f.industry, f.location].filter(Boolean).join(" · ")}</p>
+              </div>
+              <Btn v="gray" onClick={() => setLogoEdit(!logoEdit)}>
+                Change logo
+              </Btn>
+              {logoEdit && (
+                <input
+                  aria-label="Logo URL"
+                  placeholder="https://… logo image URL"
+                  value={f.logo_url}
+                  onChange={(e) => set("logo_url", e.target.value)}
+                  className={cx(inputCls, "max-w-sm")}
+                />
+              )}
+            </div>
           </div>
           <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
             <Field label="Organization name">
@@ -2018,6 +2025,7 @@ export function CoProfile() {
             </Field>
             <Field label="Size">
               <select value={f.company_size} onChange={(e) => set("company_size", e.target.value)} className={inputCls}>
+                <option value="">Choose a size</option>
                 {["1-10", "11-50", "51-200", "201-500", "500+"].map((x) => (
                   <option key={x}>{x}</option>
                 ))}
@@ -2053,7 +2061,7 @@ export function CoProfile() {
               {msg.text}
             </p>
           )}
-          <Btn v="primary" c="mt-4" onClick={save}>
+          <Btn v="primary" c="mt-4" disabled={busy} onClick={save}>
             {busy ? "Saving…" : exists ? "Save profile" : "Create company profile"}
           </Btn>
         </Card>
@@ -2280,28 +2288,32 @@ function LegalBlock({ b }: { b: Block }) {
 export function Legal({ kind }: { kind: string }) {
   const [title, sections] = LEGAL[kind] || LEGAL.terms;
   return (
-    <Wrap w="max-w-[860px]">
-      <Card c="rounded-xl">
-        <h1>{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">Last updated {LAST_UPDATED}</p>
-        <nav aria-label="Legal policies" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {LEGAL_PAGES.map((page) => (
-            <a key={page.href} href={page.href} className="text-link underline">
-              {page.title}
-            </a>
-          ))}
-        </nav>
-        {sections.map((s, i) => (
-          <section key={s.h} className="mt-5">
-            <h3>
-              {i + 1}. {s.h}
-            </h3>
-            {s.body.map((b, j) => (
-              <LegalBlock key={j} b={b} />
+    <Wrap w="max-w-[1040px]">
+      <div className="policy-layout">
+        <Card c="policy-title">
+          <h1>{title}</h1>
+          <p className="mt-1 text-sm text-slate-500">Last updated {LAST_UPDATED}</p>
+          <nav aria-label="Legal policies" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {LEGAL_PAGES.map((page) => (
+              <a key={page.href} href={page.href} className="text-link underline">
+                {page.title}
+              </a>
             ))}
-          </section>
-        ))}
-      </Card>
+          </nav>
+        </Card>
+        <Card c="policy-body">
+          {sections.map((s, i) => (
+            <section key={s.h} className="mt-5">
+              <h2>
+                {i + 1}. {s.h}
+              </h2>
+              {s.body.map((b, j) => (
+                <LegalBlock key={j} b={b} />
+              ))}
+            </section>
+          ))}
+        </Card>
+      </div>
     </Wrap>
   );
 }
@@ -2311,15 +2323,23 @@ export const Impressum = () => <Legal kind="impressum" />;
 
 export function NotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-100 p-6 text-center">
+    <div className="people-missing">
       <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-link">
         <Ic n="compass" s={36} />
       </span>
       <h1 className="mt-5">This page is not available</h1>
       <p className="mt-1 max-w-md text-slate-500">The link may be broken or the page may have been removed.</p>
-      <Btn v="primary" c="mt-5" onClick={() => nav("feed")}>
-        Go to feed
-      </Btn>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Btn v="primary" onClick={() => nav("feed")}>
+          Go to feed
+        </Btn>
+        <Btn v="gray" onClick={() => nav("jobs")}>
+          Browse jobs
+        </Btn>
+        <Btn v="soft" onClick={() => nav("help")}>
+          Help centre
+        </Btn>
+      </div>
     </div>
   );
 }

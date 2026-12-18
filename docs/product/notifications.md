@@ -4,8 +4,10 @@
 
 ## How to read notifications
 
-Select the bell in the header. Filter **All** or **Unread**. Opening a notification marks it read;
-**Mark all as read** clears them all.
+Select the bell in the header. Notifications are grouped by date. A blue dot marks unread items.
+Select **All** or **Unread** to filter the list. Open an item to mark it as read and visit its page.
+**Mark all as read** clears the unread indicators. Use the settings button next to the heading
+to change how you receive updates.
 
 ## How to choose what you receive
 

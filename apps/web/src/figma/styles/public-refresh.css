@@ -272,37 +272,15 @@
   margin: 0;
   padding: 8px 0 20px;
 }
-.rap-public main#main .rap-pub-hero:not(.rap-page-hero, .rap-price-hero) {
-  padding: clamp(16px, 4vw, 48px) 0;
-}
 .rap-public .rap-pub-hero h1 {
   color: var(--rap-text);
 }
 .rap-public .rap-pub-hero p,
-.rap-public .rap-page-hero nav,
-.rap-public .rap-pub-stats dt {
+.rap-public .rap-page-hero nav {
   color: var(--rap-text-2);
 }
 .rap-public .rap-page-hero :is(p, nav) a {
   color: var(--rap-primary-text);
-}
-.rap-public .rap-pub-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
-}
-.rap-public .rap-pub-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-.rap-public .rap-pub-stats dt {
-  font-size: 13px;
-}
-.rap-public .rap-pub-stats dd {
-  color: var(--rap-text);
-  font-size: 24px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 .rap-public .rap-pub-search {
   border-color: var(--rap-border);
@@ -411,44 +389,6 @@
 }
 .rap-public .rap-pub-match :is(h2, h3, p, li, b, span) {
   color: inherit;
-}
-.rap-public .rap-notfound {
-  display: grid;
-  justify-items: center;
-  padding: 48px 24px 40px;
-  text-align: center;
-  background: var(--rap-surface);
-}
-.rap-public .rap-notfound-art {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  margin-bottom: 16px;
-  border-radius: 50%;
-  color: var(--rap-text-2);
-  background: var(--rap-surface-2);
-}
-.rap-notfound-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-.rap-notfound-link {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  height: 100%;
-  padding: 16px;
-  color: var(--rap-text);
-}
-.rap-notfound-link b {
-  display: block;
-}
-.rap-notfound-link b + span {
-  color: var(--rap-text-2);
-  font-size: 14px;
 }
 /* Pricing */
 .rap-public .rap-pricing [role="status"] {

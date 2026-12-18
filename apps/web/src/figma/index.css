@@ -2599,31 +2599,6 @@ body[class] {
   border-top: 1px solid var(--rap-border-subtle);
 }
 
-/* Notifications (LinkedIn): unread tint, kind badge on the avatar, inline action pill. */
-.rap-notif-row:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-notif-unread {
-  background: var(--rap-primary-soft);
-}
-.rap-notif-badge-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-.rap-notif-action {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 14px;
-  border: 1px solid var(--rap-primary);
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--rap-primary-text);
-}
-.rap-notif-row:hover .rap-notif-action {
-  background: var(--rap-primary-soft);
-}
-
 /* Channels (Slack): # rows with unread badges; messages with hover actions. */
 .rap-chan-row {
   display: flex;
@@ -2728,107 +2703,6 @@ body[class] {
     box-shadow: none;
     background: transparent;
   }
-}
-
-/* Communities/Groups (Facebook Groups): equal-height cards, 3-4 per row. */
-.rap-group-grid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
-.rap-group-card {
-  display: flex;
-  flex-direction: column;
-}
-.rap-group-card-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 12px 16px 16px;
-}
-.rap-group-card-desc {
-  flex: 1;
-  margin: 8px 0 12px;
-  font-size: 14px;
-  color: var(--rap-text-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Events: date block card grid, RSVP footer pinned to the bottom. */
-.rap-event-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-}
-.rap-event-card {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  display: flex;
-  flex-direction: column;
-}
-.rap-event-cancelled {
-  opacity: 0.75;
-}
-.rap-event-date {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  width: 56px;
-  height: 60px;
-  border-radius: var(--rap-radius-lg);
-  border: 1px solid var(--rap-border);
-  overflow: hidden;
-  background: var(--rap-surface);
-  color: var(--rap-text);
-}
-.rap-event-date span {
-  align-self: stretch;
-  text-align: center;
-  background: var(--rap-danger);
-  color: var(--rap-on-primary);
-  font-size: 11px;
-  line-height: 18px;
-}
-.rap-event-date b {
-  font-size: 22px;
-  line-height: 1.8;
-}
-.rap-event-body {
-  flex: 1;
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 16px 20px;
-}
-.rap-event-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.rap-event-meta svg {
-  flex-shrink: 0;
-  color: var(--rap-text-2);
-}
-.rap-event-desc {
-  font-size: 14px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.rap-event-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--rap-border);
 }
 
 /* Meetings/Calls (Zoom): joinable meetings stand out. */
@@ -3172,61 +3046,6 @@ button.rap-rail-row:hover {
 }
 .rap-person-grid {
   grid-auto-rows: 1fr;
-}
-
-/* Company directory cards. */
-.rap-company-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 16px;
-}
-.rap-company-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  text-align: center;
-}
-.rap-company-logo {
-  align-self: center;
-  margin-top: -36px;
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: var(--rap-radius-sm);
-  border: 4px solid var(--rap-surface);
-  background: var(--rap-surface);
-}
-.rap-company-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.rap-company-info {
-  flex: 1;
-  padding: 8px 16px 0;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-company-name {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--rap-text);
-}
-.rap-company-name:hover {
-  text-decoration: underline;
-}
-.rap-company-stats {
-  margin-top: 8px;
-}
-.rap-company-actions {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px 16px;
 }
 
 /* refine: workspace+account */
@@ -3620,70 +3439,6 @@ button.rap-rail-row:hover {
     top: 88px;
     margin-top: var(--rap-space-4);
   }
-}
-
-/* Auth (LinkedIn/Facebook sign-in card). */
-.rap-auth-card {
-  padding: var(--rap-space-8) var(--rap-space-6);
-  background: var(--rap-surface);
-  border-radius: var(--rap-radius-lg);
-}
-.rap-auth-card h2 {
-  font-size: 28px;
-  font-weight: 700;
-}
-.rap-auth-providers {
-  display: grid;
-  gap: var(--rap-space-2);
-}
-.rap-auth-provider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--rap-space-3);
-  min-height: 48px;
-  border-radius: var(--rap-radius-pill);
-  background: var(--rap-surface);
-  box-shadow: inset 0 0 0 1px var(--rap-border-strong);
-  color: var(--rap-text);
-  font-weight: 600;
-}
-.rap-auth-provider:hover {
-  background: var(--rap-surface-hover);
-  box-shadow: inset 0 0 0 2px var(--rap-text-2);
-}
-.rap-auth-provider:focus-visible,
-.rap-auth-primary:focus-visible {
-  outline: 3px solid var(--rap-focus);
-  outline-offset: 2px;
-}
-.rap-auth-divider {
-  display: flex;
-  align-items: center;
-  gap: var(--rap-space-3);
-  margin-top: var(--rap-space-5);
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-auth-divider span {
-  flex: 1;
-  height: 1px;
-  background: var(--rap-border);
-}
-.rap-auth-error {
-  display: flex;
-  gap: var(--rap-space-2);
-  align-items: flex-start;
-  margin-top: var(--rap-space-4);
-  padding: var(--rap-space-3);
-  border-radius: var(--rap-radius-sm);
-  background: var(--rap-danger-soft);
-  color: var(--rap-danger-text);
-  font-size: 14px;
-}
-.rap-auth-error svg {
-  flex: none;
-  margin-top: 1px;
 }
 
 /* Onboarding step indicator. */
@@ -5167,32 +4922,6 @@ button.rap-rail-row:hover {
   color: var(--rap-text-2);
 }
 
-/* People and company cards: a coloured cover per person (stable from the name), larger avatar ring. */
-.rap-netcard {
-  border-color: transparent;
-  box-shadow: var(--rap-shadow-1);
-  transition:
-    box-shadow 150ms ease,
-    transform 150ms ease;
-}
-.rap-netcard-dismiss {
-  background: color-mix(in srgb, black 35%, transparent);
-  color: var(--rap-on-primary);
-}
-@media (prefers-reduced-motion: reduce) {
-  .rap-netcard {
-    transition: none;
-  }
-}
-
-/* Community cards share the people-card covers; the icon sits white on the colour. */
-/* Notifications header is a hero: the head's own block fills the width, tabs read as white pills. */
-.rap-group-hero {
-  height: 180px;
-}
-
-/* Public landing hero (D-33): full-bleed brand colour behind the headline, search and sign-up card. */
-
 /* v5 pricing (D-33): hero, Free card and colour-headed plan cards. */
 .rap-plan-price {
   margin-top: 6px;
@@ -5216,18 +4945,6 @@ button.rap-rail-row:hover {
   box-shadow: var(--rap-shadow-1);
 }
 
-/* v5 sign-in / join (D-33): full brand gradient, white card, light copy. */
-
-/* v5 public page hero (D-33): any public page header as a full-bleed band. */
-@media (max-width: 1023px) {
-  .rap-auth-page main {
-    gap: 28px;
-    padding-top: 28px;
-  }
-  .rap-auth-features {
-    display: none;
-  }
-}
 .rap-company-page {
   box-shadow: var(--rap-shadow-2);
 }
@@ -5475,11 +5192,6 @@ button.rap-rail-row:hover {
 }
 
 /* Project boards (D-33): coloured project header band and status-coloured columns. */
-
-/* Sign-in / join on the smallest phones: the wordmark scales down instead of widening the page. */
-.rap-auth-page main > * {
-  min-width: 0;
-}
 
 /* =====================================================================
  * v6 (D-35): richer Facebook / Workplace look.

@@ -2,8 +2,8 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Av, Btn, Ic } from "./rap_kit";
-import { displayName, goRoute, useApi } from "./live";
-import { EmptyState, LoadingState } from "./States";
+import { displayName, goRoute, safeHref, useApi } from "./live";
+import { EmptyState, ErrorState, LoadingState } from "./States";
 
 /** A person card on the My Network landing (from suggestions or the public directory). */
 export type NetPerson = {
@@ -38,7 +38,7 @@ type Profile = {
 };
 
 const UNNAMED = displayName("");
-const safePhoto = (u?: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
+const safePhoto = (u?: string | null) => safeHref(u) ?? null;
 
 function fromProfile(p: Profile, mySkills: string[], fallback?: string): NetPerson {
   const mine = new Set(mySkills.map((s) => s.toLowerCase()));
@@ -126,7 +126,11 @@ export function PersonCard({
         <Ic n="x" s={16} />
       </button>
       <button className="rap-netcard-photo" onClick={open} aria-label={`Open ${p.name}'s profile`}>
-        {p.photo ? <img src={p.photo} alt="" width={96} height={96} /> : <Av name={p.name} s={96} />}
+        {safeHref(p.photo) ? (
+          <img src={safeHref(p.photo)} alt="" width={96} height={96} />
+        ) : (
+          <Av name={p.name} s={96} />
+        )}
       </button>
       <div className="rap-netcard-body">
         <button className="rap-netcard-name" onClick={open}>
@@ -206,9 +210,19 @@ export function NetworkPeople({
       onNotice(extractErrorMessage(e, "Couldn't send that request."));
     }
   };
-  const loading = [suggestions, recent].some((q) => q.loading && !q.data);
+  const sources = [suggestions, recent, field, openToWork];
+  const loading = sources.some((q) => q.loading && !q.data);
   const visible = sections.map((s) => ({ ...s, people: s.people.filter((p) => !gone[p.userId]) }));
   if (loading && !visible.some((s) => s.people.length)) return <LoadingState text="Finding people for you…" />;
+  if (sources.some((q) => q.error) && !visible.some((s) => s.people.length))
+    return (
+      <ErrorState
+        title="Couldn’t load suggestions"
+        onRetry={() => {
+          sources.forEach((q) => q.reload());
+        }}
+      />
+    );
   if (!visible.some((s) => s.people.length))
     return (
       <EmptyState
