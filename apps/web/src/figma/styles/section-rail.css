@@ -1,0 +1,94 @@
+/* Section pages (Jobs, Work, Network, Messages, Account) reserve the same right column as Home. */
+@media (min-width: 1201px) {
+  .rap-app .rap-main-railed {
+    padding-right: 320px;
+  }
+}
+@media (min-width: 1440px) {
+  .rap-app .rap-main-railed {
+    padding-right: 360px;
+  }
+}
+.rap-app .rap-main-railed .rap-content {
+  max-width: none;
+}
+.rap-right-section .rap-rail-figure {
+  margin: 2px 0 8px;
+  color: var(--rap-text-2);
+  font-size: 15px;
+}
+.rap-right-section .rap-rail-figure b {
+  color: var(--rap-text);
+  font-size: 22px;
+}
+.rap-rail-meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--rap-surface-3);
+}
+.rap-rail-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rap-primary);
+}
+.rap-right-section .rap-rail-note {
+  margin: 8px 0 4px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.rap-rail-icon {
+  display: inline-grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--rap-text);
+  background: var(--rap-surface-3);
+  place-items: center;
+}
+.rap-rail-icon.done {
+  color: var(--rap-on-primary, #fff);
+  background: var(--rap-primary);
+}
+.rap-rail-count {
+  color: var(--rap-text-2);
+  font-size: 13px;
+}
+
+/* An empty list fills the column down to the bottom of the screen, like an app panel, instead of a short card
+   over bare canvas. Only on section pages at desktop width. */
+@media (min-width: 901px) {
+  .rap-main-railed .rap-card:has(> .v2-empty),
+  .rap-main-railed .rap-myjobs-emptycard {
+    display: flex;
+    flex-direction: column;
+    min-height: max(320px, calc(100dvh - var(--rap-topbar, 56px) - 300px));
+  }
+  .rap-main-railed .rap-card:has(> .v2-empty) > .v2-empty,
+  .rap-main-railed .rap-myjobs-emptycard > .v2-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (min-width: 1201px) {
+  .rap-app .rap-right-section {
+    padding-right: 20px;
+  }
+}
+
+/* On section pages the right column is a stack of white cards. */
+.rap-app .rap-right-section .rap-rail-card {
+  margin: 0 0 12px;
+  padding: 12px 16px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1, 0 1px 2px rgb(0 0 0 / 0.1));
+}

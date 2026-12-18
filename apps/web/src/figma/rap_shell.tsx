@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { displayName, needsName, useApi } from "./live";
 import { applyTheme, markMember, useTheme } from "./theme";
 import { EventsRail, JobsRail, NewsRail, PeopleRail } from "./FeedCards";
+import { SECTION_RAIL_ROUTES, SectionRail } from "./SectionRail";
 import { MemberListNotice } from "./MemberListing";
 import { ProfileRail } from "./ProfileRail";
 import { WorkspaceBar, isWorkspaceRoute } from "./WorkspaceBar";
@@ -502,6 +503,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     go("search");
   };
   const suite = !!user && isWorkspaceRoute(r);
+  // Section pages get a right column like Home (real, section-specific cards) instead of bare canvas.
+  const railed = !!user && !home && !suite && SECTION_RAIL_ROUTES.has(r);
   // The browser tab names the screen, so open tabs and history can be told apart. Visitors
   // keep the page titles written for search engines.
   const screen = user
@@ -770,7 +773,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && r !== "assistant" && <AssistantDock go={go} />}
       {user && <TwoStepPrompt />}
       <main
-        className={cx("rap-main", home && "rap-main-feed")}
+        className={cx("rap-main", home && "rap-main-feed", railed && "rap-main-railed")}
         data-screen={r}
         data-section={r === "notifications" ? "Notifications" : section}
       >
@@ -804,6 +807,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           {children}
         </div>
       </main>
+      {railed && (
+        <aside className="rap-right rap-right-section" aria-label="Related">
+          <SectionRail route={r} />
+        </aside>
+      )}
       {home && (
         <aside className="rap-right" aria-label="For you">
           {user && <PeopleRail />}
