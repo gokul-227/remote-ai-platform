@@ -12,6 +12,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
     status,
@@ -82,15 +83,24 @@ async def get_my_profile(
 
 @router.post("/me", response_model=EngineerProfileResponse, status_code=status.HTTP_201_CREATED)
 async def create_my_profile(
+    request: Request,
     data: EngineerProfileCreate,
     current_user: User = Depends(require_role(UserRole.ENGINEER, UserRole.ADMIN)),
     service: EngineerService = Depends(get_engineer_service),
 ) -> EngineerProfileResponse:
-    """Create or replace profile for current engineer."""
+    """Create or replace a profile. If-None-Match: * requires a new profile."""
     from app.domains.analytics.service import emit_analytics_event
     from app.domains.engineers.models import EngineerProfile
 
+    # Serialize POSTs on the account row, which exists even when the profile does
+    # not. A second setup tab must check its precondition after the first commits.
+    await service.repo.db.scalar(select(User.id).where(User.id == current_user.id).with_for_update())
     existed = await service.repo.db.scalar(select(EngineerProfile.id).where(EngineerProfile.user_id == current_user.id))
+    if existed is not None and request.headers.get("if-none-match", "").strip() == "*":
+        raise HTTPException(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            detail="Your profile already exists. Reload to review it before saving.",
+        )
     profile = await service.create_or_update_profile(current_user.id, data)
     if existed is None:
         await emit_analytics_event(service.repo.db, "profile_completed", current_user.id)

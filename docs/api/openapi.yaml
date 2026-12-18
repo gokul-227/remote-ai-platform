@@ -688,7 +688,7 @@ paths:
       tags:
       - Engineer Profiles
       summary: Create My Profile
-      description: Create or replace profile for current engineer.
+      description: 'Create or replace a profile. If-None-Match: * requires a new profile.'
       operationId: create_my_profile_api_v1_engineers_me_post
       requestBody:
         content:

@@ -36,6 +36,7 @@ it("allows private setup without resume, headline or skills", async () => {
   expect(mocks.api.post).toHaveBeenCalledWith(
     "/engineers/me",
     expect.objectContaining({ is_public: false, is_open_to_work: false }),
+    { headers: { "If-None-Match": "*" } },
   );
 });
 
@@ -55,4 +56,28 @@ it("requires a retry after a load error and updates existing fields without repl
     expect.objectContaining({ is_public: true, skills: ["SQL"] }),
   );
   expect(mocks.api.put.mock.calls[0][1]).not.toHaveProperty("is_open_to_work");
+});
+
+it.each(["manual", "resume"])("stops a stale %s setup before replacing an existing profile", async (mode) => {
+  mocks.api.post.mockRejectedValueOnce({ response: { status: 412 } });
+  render(<Onboarding />);
+  if (mode === "manual") {
+    fireEvent.click(screen.getByText("Build it myself"));
+    fireEvent.click(screen.getByText("Continue"));
+    fireEvent.click(screen.getByText("Save profile"));
+  } else {
+    fireEvent.click(screen.getByText("Start with your resume"));
+    fireEvent.change(screen.getByLabelText("Resume file"), {
+      target: { files: [new File(["resume"], "resume.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(screen.getByText("Import with AI"));
+  }
+  expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was overwritten");
+  expect(mocks.api.post).toHaveBeenCalledTimes(1);
+  expect(mocks.api.post).toHaveBeenCalledWith(
+    "/engineers/me",
+    mode === "manual" ? expect.objectContaining({ skills: [] }) : { is_public: false, is_open_to_work: false },
+    { headers: { "If-None-Match": "*" } },
+  );
+  expect(mocks.api.put).not.toHaveBeenCalled();
 });
