@@ -49,6 +49,35 @@ set_tag() {
 }
 current_tag() { local img; img=$(env_get WEB_IMAGE); [[ "$img" == *:* ]] && echo "${img##*:}" || true; }
 
+# Replace one service without a gap. A spare container of the new image answers under the same
+# network name while compose recreates the real one, then it is removed. Without the spare, every
+# release gave about a minute of 5xx on public pages (B-10).
+wait_http() { # container, url
+  local i
+  for i in $(seq 1 60); do
+    if docker exec "$1" sh -c "curl -fsS --max-time 5 '$2' -o /dev/null 2>/dev/null || wget -q -T 5 -O /dev/null '$2' 2>/dev/null"; then return 0; fi
+    sleep 2
+  done
+  echo "$1 did not become ready" >&2
+  return 1
+}
+remove_spares() {
+  local s
+  for s in api web; do docker rm -f "rap-spare-$s" >/dev/null 2>&1 || true; done
+}
+swap() { # service, readiness url, command...
+  local service=$1 url=$2 spare="rap-spare-$1" id
+  shift 2
+  docker rm -f "$spare" >/dev/null 2>&1 || true
+  compose run -d --no-deps --use-aliases --name "$spare" "$service" "$@" >/dev/null || return $?
+  wait_http "$spare" "$url" || return $?
+  compose up -d --no-deps "$service" || return $?
+  id=$(compose ps -q "$service") || return $?
+  wait_http "$id" "$url" || return $?
+  # SIGTERM first, so requests it is still answering can finish.
+  docker stop -t 30 "$spare" >/dev/null && docker rm "$spare" >/dev/null
+}
+
 health_gate() {
   local sha=$1 live api_sha allow_legacy=${2:-false}
   for _ in $(seq 1 30); do
@@ -80,7 +109,7 @@ roll_out() {
   # Public query caches have an independent eviction policy from the broker.
   compose up -d --no-deps job-cache || return $?
   compose run --rm --no-deps api alembic upgrade head || return $?
-  compose up -d --no-deps --remove-orphans "${APP_SERVICES[@]}" || return $?
+  # Edge before the swap, so its connection retries already cover this release.
   if [ "$(env_get EDGE_ENABLED)" = "true" ]; then
     [ "${SKIP_PULL:-0}" = "1" ] || compose pull caddy || return $?
     compose up -d --no-deps caddy || return $?
@@ -88,6 +117,11 @@ roll_out() {
     # new file first and keeps the running configuration if it is invalid.
     compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || return $?
   fi
+  # API first: the web server renders pages from it. The spare API skips migrations (done above).
+  swap api http://localhost:8000/health/ready \
+    sh -c "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips='*' --no-access-log" || return $?
+  swap web http://127.0.0.1:3000/api/version || return $?
+  compose up -d --no-deps --remove-orphans "${APP_SERVICES[@]}" || return $?
   # TURN relay for calls: only when a shared secret is configured. A relay
   # failure must not fail the app deploy (calls fall back to STUN/Jitsi).
   if [ -n "$(env_get TURN_SECRET)" ]; then
@@ -99,6 +133,7 @@ if [ "${1:-}" = "--rollback" ]; then
   prev=$(cat "$STATE_DIR/previous" 2>/dev/null || true)
   [ -n "$prev" ] || { echo "no previous release recorded" >&2; exit 1; }
   echo "rolling back to $prev"
+  remove_spares
   prepare_rollback
   set_tag "$prev"
   compose up -d --no-deps "${APP_SERVICES[@]}"
@@ -110,6 +145,7 @@ fi
 sha=${1:?usage: deploy.sh <git-sha> | --rollback}
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "expected a full 40-character commit SHA" >&2; exit 2; }
 prev=$(current_tag)
+trap remove_spares EXIT
 cp "$ENV_FILE" "$STATE_DIR/env.before-$sha"
 chmod 600 "$STATE_DIR/env.before-$sha"
 
@@ -122,6 +158,7 @@ if roll_out "$sha" && health_gate "$sha"; then
 fi
 
 echo "deploy of $sha failed" >&2
+remove_spares
 if [ -n "$prev" ] && [ "$prev" != "$sha" ]; then
   echo "rolling back to $prev" >&2
   prepare_rollback

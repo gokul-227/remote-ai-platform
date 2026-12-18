@@ -19,8 +19,10 @@ A manual `workflow_dispatch` builds any branch but deploys only the tip of `prod
 1. Saves current image tags to `/opt/rap/state/previous.env`.
 2. Rewrites `RAP_IMAGE`, `WEB_IMAGE`, `ADMIN_IMAGE` in `/opt/rap/.env` to `<sha>`; `compose pull`.
 3. `compose run --rm --no-deps api alembic upgrade head` (forward only).
-4. `compose up -d --no-deps api worker scheduler web admin` — postgres and redis are never recreated;
-   caddy only when `EDGE_ENABLED=true`.
+4. Reloads Caddy (only when `EDGE_ENABLED=true`), then replaces the API and after it the web server.
+   For each one, a spare container of the new image (`rap-spare-api`, `rap-spare-web`) answers under the
+   same network name while compose recreates the real one. Caddy holds a request for up to 20 s when a
+   connection fails. Worker, scheduler and admin follow. Postgres and Redis are never recreated.
 5. **Health gate** (up to ~150 s): `127.0.0.1:3000/api/version` reports `<sha>`, `/` and `/robots.txt`
    return 200, the admin console answers on `127.0.0.1:3002`, API `/health/ready` returns 200.
 6. Gate failure → automatic [rollback](rollback.md) to the previous tags; the job fails.
