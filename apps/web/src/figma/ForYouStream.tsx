@@ -25,15 +25,36 @@ export type StreamItem =
   | { type: "people"; people: Person[] }
   | { type: "welcome" };
 
-function JobCards({ jobs, title }: { jobs: Job[]; title: string }) {
+// Combine recommendation batches across pages without repeating individual listings.
+function mergeRecommendations(items: StreamItem[]): StreamItem[] {
+  const individual = new Set(items.flatMap((item) => item.type === "job" ? [item.job.id] : []));
+  const jobs = new Map<string, Job>();
+  const result: StreamItem[] = [];
+  let slot = -1;
+  for (const item of items) {
+    if (item.type !== "jobs") {
+      result.push(item);
+      continue;
+    }
+    for (const job of item.jobs) {
+      if (!individual.has(job.id)) jobs.set(job.id, job);
+    }
+    if (jobs.size && slot < 0) slot = result.length;
+  }
+  if (slot >= 0) result.splice(slot, 0, { type: "jobs", jobs: Array.from(jobs.values()) });
+  return result;
+}
+
+function JobCards({ jobs, title, grouped = false }: { jobs: Job[]; title: string; grouped?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <section className="rap-panel p-5" aria-label={title}>
+    <section className="rap-panel p-5" aria-label={title} data-feed-jobs={grouped || undefined}>
       <h3 className="mb-3 text-base font-semibold">
         <Ic n="briefcase" s={14} c="mr-1 inline" />
         {title}
       </h3>
       <ul className="divide-y divide-slate-100">
-        {jobs.map((j) => (
+        {(expanded ? jobs : jobs.slice(0, 3)).map((j) => (
           <li key={j.id} className="flex min-w-0 items-start gap-3 py-3 first:pt-0 last:pb-0">
             <Lg name={j.company_name || "Company"} s={44} r={8} />
             <div className="min-w-0 flex-1">
@@ -55,6 +76,17 @@ function JobCards({ jobs, title }: { jobs: Job[]; title: string }) {
           </li>
         ))}
       </ul>
+      {grouped && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          {jobs.length > 3 && (
+            <button type="button" className="min-h-11 font-semibold text-link" aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Show fewer jobs" : `Show all ${jobs.length} jobs`}
+            </button>
+          )}
+          <a className="inline-flex min-h-11 items-center font-semibold text-link" href="#jobs">Browse jobs</a>
+        </div>
+      )}
     </section>
   );
 }
@@ -142,7 +174,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
 
   return (
     <section aria-label="For you" className="space-y-3">
-      {items.map((it, i) => {
+      {mergeRecommendations(items).map((it, i) => {
         if (it.type === "post")
           return renderPost ? (
             <div key={`p${it.post.id}`}>{renderPost(it.post)}</div>
@@ -164,7 +196,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
         if (it.type === "external")
           return <ExternalArticleCard key={`e${it.external.id}`} item={it.external} onReport={setReport} />;
         if (it.type === "job") return <JobCards key={`j${it.job.id}`} jobs={[it.job]} title="Job" />;
-        if (it.type === "jobs") return <JobCards key={`js${i}`} jobs={it.jobs} title="Jobs for you" />;
+        if (it.type === "jobs") return <JobCards key="recommendations" grouped jobs={it.jobs} title="Jobs for you" />;
         if (it.type === "people")
           return (
             <section key={`pp${i}`} className="rap-panel p-5" aria-label="People you may know">
