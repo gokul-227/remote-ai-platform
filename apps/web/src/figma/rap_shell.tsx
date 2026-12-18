@@ -105,7 +105,6 @@ export const catalog: Record<string, Area> = {
         label: "My job search",
         items: [
           ["applications", "Job tracker", "file"],
-          ["onboarding", "Job preferences", "settings"],
           ["dash", "Career insights", "chart"],
         ],
       },
@@ -186,6 +185,7 @@ export const catalog: Record<string, Area> = {
         label: "Settings",
         items: [
           ["settings", "Account settings", "settings"],
+          ["onboarding", "Profile setup & job preferences", "edit"],
           ["billing", "Billing & plans", "wallet"],
           ["security", "Security & verification", "shield"],
           ["notifysettings", "Notification settings", "bell"],

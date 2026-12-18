@@ -1490,7 +1490,10 @@ export function Onboarding() {
   const [load, setLoad] = useState(knownNoProfile ? "ready" : "loading");
   const [retry, setRetry] = useState(0);
   const [availabilityChanged, setAvailabilityChanged] = useState(false);
-  const steps = ["Start", "Resume", "Profile", "Preferences", "Ready"];
+  const [manual, setManual] = useState(false);
+  const steps = manual ? ["Start", "Profile", "Preferences", "Ready"] : ["Start", "Resume", "Profile", "Preferences", "Ready"];
+  const position = manual && step >= 2 ? step - 1 : step;
+  const progress = Math.round((position / (steps.length - 1)) * 100);
   const update = (k: string, v: string) => setData({ ...data, [k]: v });
   const fill = (p: any) =>
     setData((d: any) => ({
@@ -1610,28 +1613,28 @@ export function Onboarding() {
         <div className="rap-steps">
           <div className="rap-steps-head">
             <span>
-              Step {step + 1} of {steps.length}: <b>{steps[step]}</b>
+              Step {position + 1} of {steps.length}: <b>{steps[position]}</b>
             </span>
-            <span>{Math.round(((step + 1) / steps.length) * 100)}%</span>
+            <span>{progress}%</span>
           </div>
           <div
             className="rap-steps-bar"
             role="progressbar"
             aria-label="Profile setup progress"
-            aria-valuemin={1}
-            aria-valuemax={steps.length}
-            aria-valuenow={step + 1}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
           >
-            <span style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+            <span style={{ width: `${progress}%` }} />
           </div>
           <ol className="rap-steps-list">
             {steps.map((label, i) => (
               <li
                 key={label}
-                aria-current={i === step ? "step" : undefined}
-                className={cx(i < step && "done", i === step && "current")}
+                aria-current={i === position ? "step" : undefined}
+                className={cx(i < position && "done", i === position && "current")}
               >
-                <span className="rap-steps-dot">{i < step ? <Ic n="check" s={14} /> : i + 1}</span>
+                <span className="rap-steps-dot">{i < position ? <Ic n="check" s={14} /> : i + 1}</span>
                 <span>{label}</span>
               </li>
             ))}
@@ -1652,7 +1655,7 @@ export function Onboarding() {
                 <h3 className="mt-3">Start with your resume</h3>
                 <p className="mt-2 text-sm text-slate-500">PDF or DOCX, with a review step.</p>
               </button>
-              <button onClick={() => setStep(2)} className="rounded-xl border border-slate-200 p-6 text-left">
+              <button onClick={() => { setManual(true); setStep(2); }} className="rounded-xl border border-slate-200 p-6 text-left">
                 <Ic n="edit" />
                 <h3 className="mt-3">Build it myself</h3>
                 <p className="mt-2 text-sm text-slate-500">Add your skills and experience.</p>
@@ -1773,7 +1776,12 @@ export function Onboarding() {
               v="gray"
               onClick={() => {
                 setError("");
-                setStep(step - 1);
+                if (manual && step === 2) {
+                  setManual(false);
+                  setStep(0);
+                } else {
+                  setStep(step - 1);
+                }
               }}
             >
               Back
