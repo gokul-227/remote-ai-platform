@@ -24,7 +24,7 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 | Demos | Project demo registry, sandboxed viewer, review notes | Working |
 | AI assistant | Answers about your jobs, tasks, contracts, meetings; drafts text; creates items only after you confirm; metered allowance | Working when a free AI provider is configured |
 | Notifications | In-app, email digests (Brevo), browser push; per-category preferences | Working |
-| Search | One search across jobs, people, organisations, projects, files, documents, filtered by access | Working |
+| Search | One search across jobs, people, organisations, projects, files, documents, filtered by access; before a query it lists the newest jobs and some companies | Working |
 | Support | Tickets with a thread; safety reports prioritised | Working |
 | Privacy | Data export, account deletion with retention rules ([privacy-and-data.md](privacy-and-data.md)) | Working |
 | Paid plans | Pricing page, Stripe Checkout and Customer Portal, Settings > Billing; four plans (Free, Pro, Pro Max, Ultra; monthly only, no trials, D-37), with hiring from Pro Max and Urgent, featuring, talent search and a monthly social boost in Ultra; earlier one-off purchases are honoured but no longer sold; paid placements always labelled ([billing.md](../operations/billing.md)) | Built; off until `BILLING_ENABLED` |
