@@ -107,6 +107,8 @@ function Start({
 }) {
   const { user } = useAuth();
   const [q, setQ] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [sort, setSort] = useState("recent");
   const [who, setWho] = useState<"all" | "mine" | "shared">("all");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [busy, setBusy] = useState(false);
@@ -143,7 +145,13 @@ function Start({
       setMsg(extractErrorMessage(e, failed));
     }
   };
-  const rows = (list.data ?? []).filter((d) => who === "all" || (d.owner_id === user?.id) === (who === "mine"));
+  const rows = (list.data ?? [])
+    .filter((d) => who === "all" || (d.owner_id === user?.id) === (who === "mine"))
+    .sort((a, b) =>
+      sort === "name"
+        ? a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" })
+        : Date.parse(b.updated_at) - Date.parse(a.updated_at),
+    );
   const actions = (d: DocSummary): Action[] => [
     { label: "Open", icon: "external", run: () => openDoc(d.id, d.kind) },
     {
@@ -208,8 +216,18 @@ function Start({
       </header>
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
       <section className="rap-of-new" aria-label="Create new">
-        <h2>Start a new {initial ? KIND_LABEL[initial].toLowerCase() : "file"}</h2>
-        <ul>
+        <div className="rap-of-gallery">
+          <h2>Start a new {initial ? KIND_LABEL[initial].toLowerCase() : "file"}</h2>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="office-templates"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Show fewer" : "All templates"} <Gi n="caret" s={16} />
+          </button>
+        </div>
+        <ul id="office-templates" data-expanded={expanded}>
           {kinds.map((k) => (
             <li key={k}>
               <button
@@ -266,6 +284,13 @@ function Start({
               </button>
             ))}
           </div>
+          <span className="rap-of-sort">
+            <select aria-label="Sort recent files" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="recent">Last modified</option>
+              <option value="name">Name</option>
+            </select>
+            <Gi n="caret" s={14} />
+          </span>
           <div role="group" aria-label="Layout" className="is-view">
             {(["grid", "list"] as const).map((v) => (
               <button

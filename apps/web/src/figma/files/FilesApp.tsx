@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, timeAgo, useApi } from "../live";
-import { Btn, Card, Ic, cx } from "../rap_kit";
+import { Btn, Card, Ic, Modal, cx, useDialogFocus } from "../rap_kit";
 import { Art, Glyph, TagDots } from "./art";
 import { Details, FileTagsEditor, Preview } from "./dialogs";
 import {
@@ -22,7 +22,7 @@ import {
   groupEntries,
   useEntries,
 } from "./model";
-import { type Action, Column, Info, Menu, MoveDialog, NameDialog } from "./parts";
+import { type Action, Column, Info, Menu, MoveDialog, NameDialog, RenameInput } from "./parts";
 
 type Mode = "grid" | "list" | "columns" | "gallery";
 const MODES: [Mode, string, string][] = [
@@ -50,7 +50,12 @@ export function Files() {
     return { all: [{ view: (v && LEGACY_VIEW[v]) || v || "mine", path: [] }], at: 0 };
   });
   const { view, path } = trail.all[trail.at];
-  const [sort, setSort] = useState<Sort>("name");
+  const [order, setOrder] = useState<{ sort: Sort; reversed: boolean } | null>(null);
+  const sort = order?.sort ?? (view === "trash" || (view === "recent" && !path.length) ? "updated" : "name");
+  const reversed = order?.reversed ?? false;
+  const ascending = (sort === "name" || sort === "kind") !== reversed;
+  const [selecting, setSelecting] = useState(false);
+  const [docLook, setDocLook] = useState<Entry | null>(null);
   const [group, setGroup] = useState<GroupBy>("none");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
@@ -71,10 +76,12 @@ export function Files() {
   const [drag, setDrag] = useState<Entry[]>([]);
   const [over, setOver] = useState("");
   const [now] = useState(() => Date.now());
+  const navigation = useRef<HTMLElement>(null);
+  useDialogFocus(navigation, side, () => setSide(false));
   const picker = useRef<HTMLInputElement>(null);
 
   const current = path[path.length - 1] ?? null;
-  const list = useEntries(user, { view, folder: current?.id ?? null, sort, tag });
+  const list = useEntries(user, { view, folder: current?.id ?? null, sort, tag, reversed });
   const tagNames = useApi<string[]>(user ? "/files/tags" : null);
   const tagColours = useApi<Record<string, string>>(user ? "/files/tags/colors" : null);
   const quota = useApi<{ used_bytes: number; limit_bytes: number; max_upload_bytes: number }>(
@@ -130,6 +137,7 @@ export function Files() {
 
   const match = (e: Entry) => !q.trim() || e.name.toLowerCase().includes(q.trim().toLowerCase());
   const rows = list.rows.filter(match);
+  const displayed = mode === "list" || mode === "grid" ? groupEntries(rows, group, now).flatMap((g) => g.rows) : rows;
   const chosen = rows.filter((e) => picked.includes(e.id));
   const one = chosen.length === 1 ? chosen[0] : null;
   const trash = view === "trash";
@@ -276,7 +284,13 @@ export function Files() {
     const stars = items.filter((x) => !x.doc);
     const out: (Action | false | null | undefined)[] = [
       e && { label: "Open", icon: "external", run: () => open(e), key: "Enter" },
-      e?.kind === "file" && { label: "Quick Look", icon: "eye", run: () => setLook(e.node!), key: "Space" },
+      e &&
+        e.kind !== "folder" && {
+          label: "Quick Look",
+          icon: "eye",
+          run: () => (e.doc ? setDocLook(e) : setLook(e.node!)),
+          key: "Space",
+        },
       e && { label: "Get info", icon: "question", run: () => (setPicked([e.id]), setInfo(true)) },
       e && {
         label: "Share",
@@ -289,6 +303,7 @@ export function Files() {
       e &&
         removable(e) && {
           label: "Rename",
+          key: "F2",
           icon: "edit",
           run: () => setDialog({ kind: "rename", rows: [e] }),
         },
@@ -338,18 +353,19 @@ export function Files() {
   };
   const pick = (ev: React.MouseEvent, e: Entry) => {
     // The keyboard (detail 0) and a finger open straight away; a mouse selects first.
-    if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey && (ev.detail === 0 || isTouch()) && !trash) return open(e);
+    if (!selecting && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && (ev.detail === 0 || isTouch()) && !trash)
+      return open(e);
     if (ev.shiftKey && picked.length) {
-      const a = rows.findIndex((r) => r.id === picked[0]);
-      const b = rows.findIndex((r) => r.id === e.id);
+      const a = displayed.findIndex((r) => r.id === picked[0]);
+      const b = displayed.findIndex((r) => r.id === e.id);
       setPicked([
         picked[0],
-        ...rows
+        ...displayed
           .slice(Math.min(a, b), Math.max(a, b) + 1)
           .map((r) => r.id)
           .filter((i) => i !== picked[0]),
       ]);
-    } else if (ev.metaKey || ev.ctrlKey)
+    } else if (selecting || ev.metaKey || ev.ctrlKey)
       setPicked(picked.includes(e.id) ? picked.filter((i) => i !== e.id) : [...picked, e.id]);
     else setPicked([e.id]);
   };
@@ -358,6 +374,8 @@ export function Files() {
     const focusIn = (ev.target as HTMLElement).closest<HTMLElement>("[data-entry]")?.dataset.entry;
     const e = rows.find((r) => r.id === focusIn) ?? one;
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "a") setPicked(rows.map((r) => r.id));
+    else if (ev.key === "F2" && e && !trash && removable(e)) setDialog({ kind: "rename", rows: [e] });
+    else if (ev.key === " " && e?.doc && !trash) setDocLook(e);
     else if (ev.key === " " && e?.kind === "file" && !trash) setLook(e.node!);
     else if (ev.key === " " && e) setPicked([e.id]);
     else if ((ev.key === "Delete" || (ev.key === "Backspace" && ev.metaKey)) && chosen.length && !trash) {
@@ -430,8 +448,8 @@ export function Files() {
     </button>
   );
   const sorter = (k: Sort, label: string) => (
-    <th scope="col" aria-sort={sort === k ? (k === "name" ? "ascending" : "descending") : "none"}>
-      <button type="button" onClick={() => setSort(k)}>
+    <th scope="col" aria-sort={sort === k ? (ascending ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => setOrder({ sort: k, reversed: sort === k && !reversed })}>
         {label}
         {sort === k && <Ic n="down" s={12} />}
       </button>
@@ -490,17 +508,35 @@ export function Files() {
     </div>
   );
 
+  const inline = (e: Entry) =>
+    dialog?.kind === "rename" && dialog.rows[0].id === e.id ? (
+      <RenameInput
+        key={e.id}
+        entry={e}
+        finish={(name) => {
+          setDialog(null);
+          if (name && name !== e.name) void rename(e, name);
+        }}
+      />
+    ) : null;
   const tile = (e: Entry) => (
     <li key={e.id} className={cx(picked.includes(e.id) && "is-on", over === e.id && "is-over")}>
-      <button type="button" {...rowProps(e)}>
-        <Art e={e} />
-        <span className="rap-fl-name">
-          <TagDots tags={e.tags} />
-          {e.name}
-          {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
-        </span>
-        <small>{e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)}</small>
-      </button>
+      {inline(e) ? (
+        <>
+          <Art e={e} />
+          {inline(e)}
+        </>
+      ) : (
+        <button type="button" {...rowProps(e)}>
+          <Art e={e} />
+          <span className="rap-fl-name">
+            <TagDots tags={e.tags} />
+            {e.name}
+            {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
+          </span>
+          <small>{e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)}</small>
+        </button>
+      )}
       {more(e)}
     </li>
   );
@@ -509,17 +545,37 @@ export function Files() {
     <div className={cx("rap-fl", side && "is-browsing")}>
       <h1 className="sr-only">Files</h1>
       {side && <div className="rap-fl-scrim" onClick={() => setSide(false)} />}
-      <nav aria-label="Files navigation" className="rap-fl-side">
-        <p>Favourites</p>
-        {VIEWS.map((v) => navButton(v.key, v.label, v.icon))}
+      <nav ref={navigation} aria-label="Files navigation" className="rap-fl-side">
         <p>Locations</p>
+        {VIEWS.filter((v) => v.key !== "starred").map((v) => navButton(v.key, v.label, v.icon))}
         {navButton("mine", "My files", "folder", (items) => move(items, null, "My files"))}
         {(projects.data ?? []).slice(0, 12).map((p) => navButton(`project:${p.id}`, p.title, "columns"))}
         {activeOrgs.map((o) => navButton(`organisation:${o.organisation.id}`, o.organisation.name, "building"))}
         {navButton("trash", "Trash", "trash", (items) => toTrash(items))}
+        {(projects.loading || orgs.loading) && <p role="status">Loading locations…</p>}
+        {(!!projects.error || !!orgs.error) && (
+          <p role="alert">
+            Some locations couldn’t load.{" "}
+            <button
+              onClick={() => {
+                projects.reload();
+                orgs.reload();
+              }}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        <p>Favourites</p>
+        {VIEWS.filter((v) => v.key === "starred").map((v) => navButton(v.key, v.label, v.icon))}
         <p>Kind</p>
         {TYPE_VIEWS.map((v) => navButton(v.key, v.label, v.icon))}
-        {!!tagNames.data?.length && <p>Tags</p>}
+        <p>Tags</p>
+        {tagNames.loading ? (
+          <p role="status">Loading tags…</p>
+        ) : (
+          !tagNames.error && !tagNames.data?.length && <p>No tags yet</p>
+        )}
         {(tagNames.data ?? []).map((t) => (
           <button
             key={`tag-${t}`}
@@ -527,6 +583,7 @@ export function Files() {
             aria-pressed={tag === t}
             aria-label={`Tag ${t}`}
             onClick={() => {
+              setSide(false);
               setTag(tag === t ? "" : t);
               setPicked([]);
             }}
@@ -582,75 +639,97 @@ export function Files() {
             </button>
           </span>
           <h2>{title}</h2>
-          <div role="radiogroup" aria-label="View" className="rap-fl-modes">
-            {MODES.map(([k, label, icon]) => (
+          <div className="rap-fl-options">
+            <div role="radiogroup" aria-label="View" className="rap-fl-modes">
+              {MODES.map(([k, label, icon]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === k}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => {
+                    setMode(k);
+                    try {
+                      localStorage.setItem("rap-files-view", k);
+                    } catch {}
+                  }}
+                >
+                  <Ic n={icon} s={18} />
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Sort by"
+              value={sort}
+              onChange={(e) => setOrder({ sort: e.target.value as Sort, reversed: false })}
+            >
+              <option value="name">Sort: Name</option>
+              <option value="updated">Sort: Date modified</option>
+              <option value="kind">Sort: Kind</option>
+              <option value="size">Sort: Size</option>
+            </select>
+            <select aria-label="Group by" value={group} onChange={(e) => setGroup(e.target.value as GroupBy)}>
+              <option value="none">No groups</option>
+              <option value="kind">Group: Kind</option>
+              <option value="date">Group: Date</option>
+            </select>
+            <span className="rap-fl-tools">
               <button
-                key={k}
                 type="button"
-                role="radio"
-                aria-checked={mode === k}
-                aria-label={label}
-                title={label}
+                aria-pressed={selecting}
+                title="Select multiple items"
+                aria-label="Select multiple items"
                 onClick={() => {
-                  setMode(k);
-                  try {
-                    localStorage.setItem("rap-files-view", k);
-                  } catch {}
+                  setSelecting(!selecting);
+                  if (selecting) setPicked([]);
                 }}
               >
-                <Ic n={icon} s={18} />
+                <Ic n="check" s={18} />
               </button>
-            ))}
+              <button
+                type="button"
+                aria-label="Share"
+                title="Share"
+                disabled={!one || trash || !canEdit(one.role)}
+                onClick={() => one && (one.doc ? open(one) : setShare(one.node!))}
+              >
+                <Ic n="share" s={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Edit tags"
+                title="Tags"
+                disabled={!one?.node || !one.mine || trash}
+                onClick={() => setTagging(one!.node!)}
+              >
+                <Ic n="tag" s={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Actions"
+                title="Actions"
+                disabled={!chosen.length}
+                onClick={(ev) => popAt(ev, actionsFor(chosen), "Actions")}
+              >
+                <Ic n="more" s={18} />
+              </button>
+              <button type="button" aria-label="Info" title="Info" aria-pressed={info} onClick={() => setInfo(!info)}>
+                <Ic n="question" s={18} />
+              </button>
+            </span>
           </div>
-          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="name">Sort: Name</option>
-            <option value="updated">Sort: Date modified</option>
-            <option value="size">Sort: Size</option>
-          </select>
-          <select aria-label="Group by" value={group} onChange={(e) => setGroup(e.target.value as GroupBy)}>
-            <option value="none">No groups</option>
-            <option value="kind">Group: Kind</option>
-            <option value="date">Group: Date</option>
-          </select>
-          <span className="rap-fl-tools">
-            <button
-              type="button"
-              aria-label="Share"
-              title="Share"
-              disabled={!one || trash || !canEdit(one.role)}
-              onClick={() => one && (one.doc ? open(one) : setShare(one.node!))}
-            >
-              <Ic n="share" s={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Edit tags"
-              title="Tags"
-              disabled={!one?.node || !one.mine || trash}
-              onClick={() => setTagging(one!.node!)}
-            >
-              <Ic n="tag" s={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Actions"
-              title="Actions"
-              disabled={!chosen.length}
-              onClick={(ev) => popAt(ev, actionsFor(chosen), "Actions")}
-            >
-              <Ic n="more" s={18} />
-            </button>
-            <button type="button" aria-label="Info" title="Info" aria-pressed={info} onClick={() => setInfo(!info)}>
-              <Ic n="question" s={18} />
-            </button>
-          </span>
           <label className="rap-fl-search">
             <Ic n="search" s={16} />
             <input
               aria-label="Search this folder"
               placeholder="Search"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setPicked([]);
+                setQ(e.target.value);
+              }}
             />
           </label>
           {!trash && (
@@ -722,13 +801,17 @@ export function Files() {
                         folder={c?.id ?? null}
                         name={c?.name ?? rootName}
                         sort={sort}
+                        reversed={reversed}
+                        inline={inline}
                         tag={tag}
                         active={[path[i]?.id ?? "", ...(i === path.length ? picked : [])]}
                         match={match}
                         onOpen={open}
                         onMenu={rowMenu}
                         onPick={(e) => {
-                          if (e.kind === "folder")
+                          if (selecting && i === path.length)
+                            setPicked(picked.includes(e.id) ? picked.filter((id) => id !== e.id) : [...picked, e.id]);
+                          else if (e.kind === "folder")
                             visit({ view, path: [...path.slice(0, i), { id: e.id, name: e.name }] });
                           else {
                             if (i < path.length) visit({ view, path: path.slice(0, i) });
@@ -737,7 +820,7 @@ export function Files() {
                         }}
                       />
                     ))}
-                    <Info e={one} where={title} actions={one ? infoActions(one) : []} />
+                    <Info e={one} where={title} count={rows.length} actions={one ? infoActions(one) : []} />
                   </div>
                 ) : !rows.length ? (
                   empty
@@ -752,14 +835,20 @@ export function Files() {
                       <Art e={shown} big />
                     </button>
                     <p>
-                      <b>{shown.name}</b>
+                      {inline(shown) ?? <b>{shown.name}</b>}
                       {shown.type}
                       {shown.size !== null && ` · ${fmtSize(shown.size)}`} · {timeAgo(shown.updated)}
                     </p>
                     <ul aria-label={title} className="rap-fl-film">
                       {rows.map((e) => (
                         <li key={e.id} className={cx(shown.id === e.id && "is-on")}>
-                          <button type="button" {...rowProps(e)} onClick={() => setPicked([e.id])}>
+                          <button
+                            type="button"
+                            {...rowProps(e)}
+                            onClick={(ev) =>
+                              selecting || ev.ctrlKey || ev.metaKey || ev.shiftKey ? pick(ev, e) : setPicked([e.id])
+                            }
+                          >
                             <Art e={e} />
                           </button>
                         </li>
@@ -773,7 +862,7 @@ export function Files() {
                         {sorter("name", "Name")}
                         {sorter("updated", trash ? "Deleted" : "Date modified")}
                         {sorter("size", "Size")}
-                        <th scope="col">Kind</th>
+                        {sorter("kind", "Kind")}
                         <th scope="col">
                           <span className="sr-only">Actions</span>
                         </th>
@@ -791,12 +880,14 @@ export function Files() {
                         {g.rows.map((e) => (
                           <tr key={e.id} className={cx(picked.includes(e.id) && "is-on", over === e.id && "is-over")}>
                             <td>
-                              <button type="button" {...rowProps(e)}>
-                                <Glyph e={e} />
-                                <span className="truncate">{e.name}</span>
-                                <TagDots tags={e.tags} />
-                                {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
-                              </button>
+                              {inline(e) ?? (
+                                <button type="button" {...rowProps(e)}>
+                                  <Glyph e={e} />
+                                  <span className="truncate">{e.name}</span>
+                                  <TagDots tags={e.tags} />
+                                  {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
+                                </button>
+                              )}
                             </td>
                             <td>{timeAgo(e.node?.trashed_at ?? e.updated)}</td>
                             <td>{e.size !== null ? fmtSize(e.size) : "—"}</td>
@@ -820,7 +911,9 @@ export function Files() {
               </>
             )}
           </div>
-          {info && mode !== "columns" && <Info e={one} where={title} actions={one ? infoActions(one) : []} />}
+          {info && (mode !== "columns" || trash) && (
+            <Info e={one} where={title} count={rows.length} actions={one ? infoActions(one) : []} />
+          )}
         </div>
 
         <footer className="rap-fl-path">
@@ -881,15 +974,13 @@ export function Files() {
           onSave={(name) => void run(() => api.post("/files/folders", { name, ...destination() }), "Folder created.")}
         />
       )}
-      {dialog?.kind === "rename" && (
-        <NameDialog
-          title="Rename"
-          label="Name"
-          value={dialog.rows[0].name}
-          action="Rename"
-          onClose={() => setDialog(null)}
-          onSave={(name) => void rename(dialog.rows[0], name)}
-        />
+      {docLook && (
+        <Modal open title={docLook.name} onClose={() => setDocLook(null)}>
+          <div className="rap-fl-look">
+            {docLook.doc?.preview ? <Art e={docLook} /> : <p>No preview available.</p>}
+            <Btn onClick={() => open(docLook)}>Open {docLook.type.toLowerCase()}</Btn>
+          </div>
+        </Modal>
       )}
       {dialog?.kind === "move" && (
         <MoveDialog

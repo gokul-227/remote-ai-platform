@@ -266,11 +266,24 @@ type icon, owner, modified, shared indicator, overflow), plus a grid/list toggle
 `--bg-wash` (doc page 816 wide), and a comments side panel. Sheets: formula bar, column/row headers
 `--surface-2`, sheet tabs bottom. Slides: a thumbnail rail of 200 left, stage centre, notes bottom.
 
+As built (2026-12-19): the start page has a templates gallery with real previews ("All templates" shows every
+one) above recent files, which filter by owner and sort by last modified or name. Editors fill the window under
+the 56px top bar; the round grid button in the title bar shows or hides the Workspace app bar. Every editor has
+a Review tab (comments, version history). Docs switch between print and web layout from the status bar. Sheets
+have a Layout tab (fit or reset column width, add rows) and show average, count and sum of the selection.
+Slides keep labelled speaker notes, and zoom changes thumbnail size in the slide sorter. On phones the ribbon
+scrolls sideways and the bottom tab bar steps aside while a file is open.
+
 ### 4.10 Files (our `#files`)
 Pattern (Finder-like, *k*): a sidebar with Favourites / Locations / Tags, a toolbar with back/forward, view
 switch (icons, list, columns, gallery), group-by, share, search. In list view, columns are Name, Date
 modified, Size, Kind, sortable. Selection highlight is `--primary-soft-bg`. A preview panel sits on the right.
 Breadcrumb path bar at the bottom or top. Empty folder: a centred drop-zone with an upload button.
+
+As built (2026-12-19): the sidebar order is Locations, Favourites, Kind, Tags. Every column in list view sorts
+both ways, Kind included. Rename happens in place (F2 or the menu). "Select multiple items" picks several files
+without modifier keys. Quick Look (Space) also previews Docs, Sheets and Slides. With nothing selected, the
+info panel and column view show the open location and its item count. Styles: `styles/files-office-suite.css`.
 
 ### 4.11 GitHub (our `#repos`)
 A repo list (name, visibility pill, language dot, updated) with connect state, then a repo view with tabs

@@ -60,7 +60,7 @@ const bodyOf = (content: any) =>
 export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onProposalChange, openPanel }: DocProps) {
   const [ribbon, setRibbon] = useState("home");
   const [page, setPage] = useState<PageSetup>(() => readPage(doc.content?._page));
-  const [web, setWeb] = useState(false);
+  const [layoutChoice, setWeb] = useState<boolean | null>(null);
   // Phones show the text at screen width; pages come back on wider screens.
   const [narrow, setNarrow] = useState(() => window.matchMedia?.("(max-width: 900px)").matches ?? false);
   useEffect(() => {
@@ -86,7 +86,7 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
   const desk = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const box = pageBox(page);
-  const flow = web || narrow;
+  const flow = layoutChoice ?? narrow;
   useEffect(() => {
     onProposalChange(!!proposal);
     return () => onProposalChange(false);
@@ -256,7 +256,19 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
         onTab={setRibbon}
         page={page}
         setup={setup}
-        view={{ web, setWeb, outline, setOutline, ruler, setRuler, spell, setSpell, setZoom, fit: () => fitWidth() }}
+        view={{
+          web: flow,
+          setWeb,
+          narrow,
+          outline,
+          setOutline,
+          ruler,
+          setRuler,
+          spell,
+          setSpell,
+          setZoom,
+          fit: () => fitWidth(),
+        }}
         find={() => setFinding(!finding)}
         finding={finding}
         addPicture={() => picture.current?.click()}
@@ -424,7 +436,7 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
             }}
             style={
               flow
-                ? undefined
+                ? { zoom: zoom / 100 }
                 : ({
                     width: box.w,
                     minHeight: box.h,
@@ -441,6 +453,7 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
       </div>
       <DocStatus
         editor={editor}
+        toggleLayout={() => setWeb(!flow)}
         pages={flow ? 0 : pages.n}
         pageHeight={box.h * (zoom / 100)}
         desk={desk}
@@ -450,6 +463,7 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
     </div>
   );
   function fitWidth() {
+    if (flow) return setZoom(100);
     const w = desk.current?.clientWidth;
     if (w) setZoom(Math.max(50, Math.min(200, Math.floor(((w - 48) / box.w) * 10) * 10)));
   }
@@ -473,6 +487,7 @@ function Ruler({ w, m, zoom }: { w: number; m: number; zoom: number }) {
 function DocStatus({
   editor,
   pages,
+  toggleLayout,
   pageHeight,
   desk,
   zoom,
@@ -480,6 +495,7 @@ function DocStatus({
 }: {
   editor: Editor;
   pages: number;
+  toggleLayout: () => void;
   pageHeight: number;
   desk: React.RefObject<HTMLDivElement | null>;
   zoom: number;
@@ -520,6 +536,14 @@ function DocStatus({
       </span>
       <span className="is-wide">{n(counts.chars, "character")}</span>
       <i />
+      <button
+        type="button"
+        onClick={toggleLayout}
+        aria-label={pages ? "Switch to web layout" : "Switch to print layout"}
+        title={pages ? "Switch to web layout" : "Switch to print layout"}
+      >
+        <Gi n={pages ? "weblayout" : "page"} s={16} />
+      </button>
       <Zoom value={zoom} onChange={setZoom} />
     </footer>
   );
@@ -681,6 +705,7 @@ function DocRibbon({
   setup: (p: Partial<PageSetup>) => void;
   view: {
     web: boolean;
+    narrow: boolean;
     setWeb: (v: boolean) => void;
     outline: boolean;
     setOutline: (v: boolean) => void;
@@ -1201,7 +1226,8 @@ function DocRibbon({
               text="Headings"
               icon="outline"
               big
-              active={view.outline}
+              active={!view.narrow && view.outline}
+              disabled={view.narrow}
               on={() => view.setOutline(!view.outline)}
             />
             <Tool
@@ -1209,7 +1235,8 @@ function DocRibbon({
               text="Ruler"
               icon="ruler"
               big
-              active={view.ruler}
+              active={!view.web && view.ruler}
+              disabled={view.web}
               on={() => view.setRuler(!view.ruler)}
             />
           </Group>

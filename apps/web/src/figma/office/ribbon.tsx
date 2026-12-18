@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, type Action } from "../files/parts";
-import { cx } from "../rap_kit";
+import { cx, useDialogFocus } from "../rap_kit";
 import { Gi } from "./icons";
 
 export type RibbonTab = { key: string; label: string; body: ReactNode; context?: boolean };
@@ -22,10 +22,11 @@ export function Ribbon({
 }) {
   const [open, setOpen] = useState(true);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const tabsBox = useRef<HTMLDivElement>(null);
   const now = tabs.find((t) => t.key === active) ?? tabs[0];
   return (
     <div className="rap-of-ribbon">
-      <div className="rap-of-tabs" role="group" aria-label="Ribbon tabs">
+      <div ref={tabsBox} className="rap-of-tabs" role="group" aria-label="Ribbon tabs">
         <button
           type="button"
           className="is-file"
@@ -42,6 +43,23 @@ export function Ribbon({
           <button
             key={t.key}
             type="button"
+            data-ribbon-tab
+            onKeyDown={(e) => {
+              const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+              if (!keys.includes(e.key) || !tabsBox.current) return;
+              e.preventDefault();
+              const buttons = Array.from(tabsBox.current.querySelectorAll<HTMLButtonElement>("[data-ribbon-tab]"));
+              const index = buttons.indexOf(e.currentTarget);
+              const next =
+                e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? buttons.length - 1
+                    : (index + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) % buttons.length;
+              buttons[next].focus();
+              onTab(tabs[next].key);
+              setOpen(true);
+            }}
             aria-pressed={now.key === t.key}
             className={cx(t.context && "is-context")}
             onClick={() => {
@@ -69,7 +87,7 @@ export function Ribbon({
         </span>
       </div>
       {open && (
-        <div className="rap-of-tools" role="toolbar" aria-label={`${now.label} tools`}>
+        <div key={now.key} className="rap-of-tools" role="toolbar" aria-label={`${now.label} tools`}>
           {now.body}
         </div>
       )}
@@ -163,28 +181,18 @@ export function Pop({
     const r = box.current.getBoundingClientRect();
     const x = Math.max(8, Math.min(at.x, window.innerWidth - r.width - 8));
     const y = Math.max(8, Math.min(at.y, window.innerHeight - r.height - 8));
-    if (x !== at.x || y !== at.y) setAt({ x, y });
+    if (x !== at.x || y !== at.y) queueMicrotask(() => setAt((current) => (current === at ? { x, y } : current)));
   }, [at]);
   const isOpen = !!at;
+  useDialogFocus(box, isOpen, close);
   useEffect(() => {
     if (!isOpen) return;
     const away = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!box.current?.contains(t) && !btn.current?.contains(t)) setAt(null);
     };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      setAt(null);
-      btn.current?.focus();
-    };
     document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc, true);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc, true);
-    };
+    return () => document.removeEventListener("pointerdown", away);
   }, [isOpen]);
   return (
     <>
@@ -208,7 +216,14 @@ export function Pop({
         <Gi n="caret" s={12} />
       </button>
       {at && (
-        <div ref={box} role="dialog" aria-label={label} className="rap-of-pop" style={{ left: at.x, top: at.y, width }}>
+        <div
+          ref={box}
+          tabIndex={-1}
+          role="dialog"
+          aria-label={label}
+          className="rap-of-pop"
+          style={{ left: at.x, top: at.y, width }}
+        >
           {children(close)}
         </div>
       )}

@@ -51,6 +51,8 @@ export interface RowProps {
   height: number;
   /** Column of the active cell when it is in this row, else -1. */
   active: number;
+  firstSelected: number;
+  lastSelected: number;
   top?: number;
   remote?: Map<string, { color: string; name: string }>;
   /** Column numbers that show a filter button in this row. */
@@ -66,6 +68,8 @@ export const SheetRow = memo(function SheetRow({
   values,
   height,
   active,
+  firstSelected,
+  lastSelected,
   top,
   remote,
   filter,
@@ -102,7 +106,7 @@ export const SheetRow = memo(function SheetRow({
             role="gridcell"
             data-cell={ref}
             aria-label={v ? `${ref} ${v}` : ref}
-            aria-selected={active === c}
+            aria-selected={c >= firstSelected && c <= lastSelected}
             aria-colindex={c + 2}
             tabIndex={active === c ? 0 : -1}
             title={other ? `${other.name} is here` : undefined}
