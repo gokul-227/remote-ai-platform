@@ -97,7 +97,7 @@ describe("#postjob", () => {
     render(<PostJob />);
     fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
     fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Your organisation can't post jobs yet."));
     expect(h.post).toHaveBeenCalledWith("/jobs", expect.objectContaining({ title: "Data engineer" }));
@@ -109,8 +109,19 @@ describe("#postjob", () => {
     render(<PostJob />);
     fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
     fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("We couldn't publish this job."));
   });
+});
+it("previews the published level and includes screening questions in review", () => {
+  h.res["/companies/me"] = { data: { name: "Acme" } };
+  render(<PostJob />);
+  fireEvent.change(screen.getByLabelText("Seniority"), { target: { value: "Principal" } });
+  expect(screen.getByText("Lead")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Screening/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Add a question" }));
+  fireEvent.change(screen.getByLabelText("Screening question 1"), { target: { value: "When can you start?" } });
+  fireEvent.click(screen.getByRole("button", { name: /Review/ }));
+  expect(screen.getByText("When can you start? (required)")).toBeInTheDocument();
 });

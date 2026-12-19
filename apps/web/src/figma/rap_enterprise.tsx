@@ -32,16 +32,86 @@ function Page({
     </div>
   );
 }
-function Metrics({ items }: { items: [string, string][] }) {
+type Entry = {
+  id: string;
+  task_id: string;
+  worker_id: string;
+  project_id: string;
+  duration_minutes: number;
+  status: string;
+  created_at: string;
+  description?: string;
+  void_reason?: string;
+};
+
+/** Minutes as exact decimal hours, so 1h 45m reads 1.75 and not 1.8. */
+const hoursOf = (minutes: number) => Number((minutes / 60).toFixed(2));
+const plural = (n: number, word: string, s = "s") => `${n} ${word}${n === 1 ? "" : s}`;
+
+function duration(minutes: number) {
   return (
-    <div className="v2-metrics">
-      {items.map(([l, v]) => (
-        <div className="v2-metric" key={l}>
-          <span>{l}</span>
-          <strong>{v}</strong>
+    [minutes >= 60 && Math.floor(minutes / 60) + "h", minutes % 60 !== 0 && (minutes % 60) + "m"]
+      .filter(Boolean)
+      .join(" ") || "0m"
+  );
+}
+
+function DiaryWeek({ entries, title, partial }: { entries: Entry[]; title: (id: string) => string; partial: boolean }) {
+  const [offset, setOffset] = useState(0);
+  const today = new Date();
+  // Local calendar arithmetic keeps midnight boundaries stable across clock changes.
+  const monday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - ((today.getDay() + 6) % 7) + offset * 7,
+  );
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    const rows = entries.filter((row) => new Date(row.created_at).toDateString() === date.toDateString());
+    return { date, rows, minutes: rows.reduce((sum, row) => sum + row.duration_minutes, 0) };
+  });
+  const minutes = days.reduce((sum, d) => sum + d.minutes, 0);
+  return (
+    <Card c="diary-week">
+      <div className="diary-controls">
+        <div aria-live="polite">
+          <h2>
+            {new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).formatRange(
+              monday,
+              days[6].date,
+            )}
+          </h2>
+          <strong>{duration(minutes)}</strong> logged {partial && "(partial)"}
         </div>
-      ))}
-    </div>
+        <div className="flex gap-2">
+          <Btn v="gray" aria-label="Previous week" icon="right" c="rotate-180" onClick={() => setOffset(offset - 1)} />
+          <Btn v="soft" disabled={!offset} onClick={() => setOffset(0)}>
+            This week
+          </Btn>
+          <Btn v="gray" aria-label="Next week" icon="right" disabled={!offset} onClick={() => setOffset(offset + 1)} />
+        </div>
+      </div>
+      <div className="diary-grid">
+        {days.map(({ date, rows, minutes }) => (
+          <section
+            key={date.toDateString()}
+            aria-current={date.toDateString() === today.toDateString() ? "date" : undefined}
+          >
+            <h3>
+              {date.toLocaleDateString("en", { weekday: "short" })} {date.getDate()}
+            </h3>
+            <strong>{duration(minutes)}</strong>
+            {rows.map((row) => (
+              <article key={row.id}>
+                <b>{duration(row.duration_minutes)}</b> {title(row.task_id)}
+              </article>
+            ))}
+          </section>
+        ))}
+      </div>
+      {!minutes && !partial && <p>No time logged this week.</p>}
+    </Card>
   );
 }
 function Empty() {
@@ -54,10 +124,15 @@ function Empty() {
   );
 }
 export function WorkLedger() {
-  /* Live: your work-ledger entries across the projects you have tasks in; log time to a task. */ const { user } =
-    useAuth();
-  const tasksQ = useApi<any[]>(user ? "/projects/my-tasks" : null);
-  const [rows, setRows] = useState<any[] | null>(null);
+  const { user } = useAuth();
+  return <MemberDiary key={user?.id} memberId={user?.id} />;
+}
+
+function MemberDiary({ memberId }: { memberId?: string }) {
+  const tasksQ = useApi<{ project_id: string; project_title: string; task: { id: string; title: string } }[]>(
+    memberId ? "/projects/my-tasks" : null,
+  );
+  const [rows, setRows] = useState<Entry[] | null>(null);
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const [task, setTask] = useState("");
@@ -66,35 +141,41 @@ export function WorkLedger() {
   const [err, setErr] = useState("");
   const [partial, setPartial] = useState(false);
   const tasks = tasksQ.data ?? [];
-  const title = (id: string) => tasks.find((t: any) => t.task.id === id)?.task.title || "Task";
+  const title = (id: string) => tasks.find((t) => t.task.id === id)?.task.title || "Task";
   useEffect(() => {
-    const pids = Array.from(new Set(tasks.map((t: any) => t.project_id)));
     if (!tasksQ.data) {
       return;
     }
+    const pids = Array.from(new Set(tasksQ.data.map((t) => t.project_id)));
+    let cancelled = false;
     let failed = false;
     Promise.all(
       pids.map((p) =>
         api
           .get(`/projects/${p}/ledger`)
-          .then((r) => r.data)
+          .then((r): Entry[] => r.data.entries)
           .catch(() => {
             failed = true;
             return [];
           }),
       ),
     ).then((all) => {
+      if (cancelled) return;
       setPartial(failed);
       setRows(
         all
           .flat()
-          .filter((e: any) => e.worker_id === user?.id)
-          .sort((a: any, b: any) => +new Date(b.created_at) - +new Date(a.created_at)),
+          .filter((e) => e.worker_id === memberId)
+          .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)),
       );
     });
-  }, [tasksQ.data, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const live = (rows ?? []).filter((r: any) => r.status !== "VOID");
-  const total = live.reduce((a: number, r: any) => a + r.duration_minutes, 0) / 60;
+    return () => {
+      cancelled = true;
+    };
+  }, [tasksQ.data, tick, memberId]);
+  const live = (rows ?? []).filter((r) => r.status !== "VOID");
+  const total = live.reduce((a, r) => a + r.duration_minutes, 0);
+  const projects = new Set(live.map((r) => r.project_id)).size;
   const submit = async (e: any) => {
     e.preventDefault();
     const h = Number(hours);
@@ -118,9 +199,9 @@ export function WorkLedger() {
   return (
     <Page
       title="Work diary"
-      sub="A transparent record of time and delivery against your assigned tasks."
+      sub="Time logged on your tasks, grouped by the local date you logged it."
       action={
-        <Btn icon="plus" onClick={() => setOpen(true)}>
+        <Btn disabled={!tasks.length} icon="plus" onClick={() => setOpen(true)}>
           Log time
         </Btn>
       }
@@ -134,84 +215,83 @@ export function WorkLedger() {
           onRetry={() => setTick((t) => t + 1)}
         />
       )}
-      <Metrics
-        items={[
-          ["Logged hours", total.toFixed(1)],
-          ["Entries", String(live.length)],
-          ["Projects", String(new Set(live.map((r: any) => r.project_id)).size)],
-        ]}
-      />
-      <div className="v2-table-wrap">
-        <TableScroll label="Work log">
-          <table className="v2-table">
-            <thead>
-              <tr>
-                {["Date", "Task", "Notes", "Hours"].map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(rows ?? []).map((r: any) => (
-                <tr key={r.id} className={r.status === "VOID" ? "opacity-50 line-through" : ""}>
-                  <td>{new Date(r.created_at).toLocaleDateString()}</td>
-                  <td>{title(r.task_id)}</td>
-                  <td>
-                    {r.description}
-                    {r.status === "VOID" && r.void_reason ? ` (voided: ${r.void_reason})` : ""}
-                  </td>
-                  <td>{(r.duration_minutes / 60).toFixed(1)}</td>
-                </tr>
-              ))}
-              {rows === null && !tasksQ.error && (
-                <tr>
-                  <td colSpan={4} role="status" className="text-center text-slate-500">
-                    Loading your work log…
-                  </td>
-                </tr>
-              )}
-              {rows && !rows.length && (
-                <tr>
-                  <td colSpan={4}>
-                    <div className="v2-empty">
-                      <Ic n="clock" s={28} c="mx-auto" />
-                      <h3>No time logged yet</h3>
-                      <p>
-                        {tasks.length
-                          ? "Log time against your assigned tasks to keep a clear record of delivery."
-                          : "Accept a task offer first; you can then log time against it here."}
-                      </p>
-                      {tasks.length ? (
-                        <Btn c="mt-3" icon="plus" onClick={() => setOpen(true)}>
-                          Log time
-                        </Btn>
-                      ) : (
-                        <Btn c="mt-3" onClick={() => go("taskmarket")}>
-                          View offers
-                        </Btn>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
-              {!rows && !tasksQ.error && (
-                <tr>
-                  <td colSpan={4} role="status">
-                    Loading time entries…
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </TableScroll>
-      </div>
+      {!tasksQ.error && rows && (!partial || rows.length > 0) && (
+        <>
+          <DiaryWeek entries={live} title={title} partial={partial} />
+          <Card p={false} c="diary-log">
+            <div className="p-4">
+              <h2>All entries {partial && "(partial)"}</h2>
+              <p>
+                {[
+                  plural(hoursOf(total), "hour"),
+                  plural(live.length, live.length === 1 ? "entry" : "entries", ""),
+                  plural(projects, "project"),
+                ].join(" · ")}
+              </p>
+            </div>
+            <TableScroll label="Work log">
+              <table className="v2-table">
+                <thead>
+                  <tr>
+                    {["Date", "Task", "Notes", "Hours"].map((x) => (
+                      <th key={x}>{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(rows ?? []).map((r) => (
+                    <tr key={r.id} className={r.status === "VOID" ? "opacity-50 line-through" : ""}>
+                      <td>{new Date(r.created_at).toLocaleDateString()}</td>
+                      <td>{title(r.task_id)}</td>
+                      <td>
+                        {r.description}
+                        {r.status === "VOID" && r.void_reason ? ` (voided: ${r.void_reason})` : ""}
+                      </td>
+                      <td>{hoursOf(r.duration_minutes)}</td>
+                    </tr>
+                  ))}
+                  {!partial && !rows.length && (
+                    <tr>
+                      <td colSpan={4}>
+                        <div className="v2-empty">
+                          <Ic n="clock" s={28} c="mx-auto" />
+                          <h3>No time logged yet</h3>
+                          <p>
+                            {tasks.length
+                              ? "Choose an assigned task to log your first entry."
+                              : "Accept a task offer first. Then you can log time here."}
+                          </p>
+                          {tasks.length ? (
+                            <Btn c="mt-3" icon="plus" onClick={() => setOpen(true)}>
+                              Log time
+                            </Btn>
+                          ) : (
+                            <Btn c="mt-3" onClick={() => go("taskmarket")}>
+                              View offers
+                            </Btn>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </TableScroll>
+          </Card>
+        </>
+      )}
+      {!rows && !tasksQ.error && (
+        <Card>
+          <p role="status">Loading your work log…</p>
+        </Card>
+      )}
       <Modal open={open} onClose={() => setOpen(false)} title="Log work">
         <form onSubmit={submit}>
           <label className="v2-field">
             Task
             <select required value={task} onChange={(e) => setTask(e.target.value)}>
               <option value="">Choose a task…</option>
-              {tasks.map((t: any) => (
+              {tasks.map((t) => (
                 <option key={t.task.id} value={t.task.id}>
                   {t.task.title} — {t.project_title}
                 </option>
