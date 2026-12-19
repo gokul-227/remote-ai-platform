@@ -4,6 +4,8 @@ import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { JsonLd, PublicFrame } from "../PublicChrome";
+import { GuideCoverArt } from "@/components/Illustrations";
+import { PublicWithRail } from "../PublicRail";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
 export const revalidate = 3600;
@@ -23,19 +25,23 @@ const trail: [string, string][] = [
 export default function GuidesIndex() {
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       <PublicDiscoveryHero eyebrow="Practical advice for remote work" title="Make your next move with confidence." breadcrumbs={trail} description="Browse clear guides about finding roles, understanding pay and checking location requirements." stats={[{ label: "Published guides", value: GUIDES.length, icon: "file" }, { label: "Topics", value: "Jobs · pay · locations", icon: "layers", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "See companies hiring", href: "/remote-jobs/at" }]} />
-      
-      <ul className="mt-6 space-y-4">
-        {GUIDES.map((g) => (
-          <li key={g.slug} className="rap-guide-card rounded-xl bg-white p-5">
+      <PublicWithRail here="/guides">
+      <ul className="rap-guide-grid">
+        {GUIDES.map((g, i) => (
+          <li key={g.slug} className="rap-guide-card overflow-hidden rounded-xl bg-white">
+            <GuideCoverArt variant={i} />
+            <div className="p-5">
             <Link href={`/guides/${g.slug}`} className="text-lg font-semibold text-brand hover:underline">
               {g.title}
             </Link>
             <p className="mt-1 text-sm text-slate-600">{g.description}</p>
+            </div>
           </li>
         ))}
       </ul>
+      </PublicWithRail>
       <JsonLd data={breadcrumbJsonLd(site, trail)} />
     </PublicFrame>
   );

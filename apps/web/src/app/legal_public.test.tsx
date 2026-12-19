@@ -73,7 +73,8 @@ const PAGES: [string, ComponentType][] = [
 
 describe("public pages", () => {
   it.each(PAGES)("/%s contains no banned personal or infrastructure terms", (_path, Page) => {
-    const html = renderToStaticMarkup(<Page />);
+    // SVG drawing coordinates are not copy: drop them before the phone-number check.
+    const html = renderToStaticMarkup(<Page />).replace(/ (d|viewBox)="[^"]*"/g, "");
     for (const term of BANNED) expect(html, String(term)).not.toMatch(term);
     expect(html).toMatch(/Last updated/);
     const emails = new Set(html.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi));

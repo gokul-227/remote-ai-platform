@@ -3,6 +3,7 @@ import { anchor } from "../PublicLegalPage";
 import { PublicFrame } from "../PublicChrome";
 import { HELP_FAQ, LAST_UPDATED } from "@/figma/legal_content";
 import { Ic } from "@/figma/icons";
+import { PublicWithRail } from "../PublicRail";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
 export const metadata: Metadata = {
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       <PublicDiscoveryHero eyebrow="Answers and support" title="Help Centre" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "help" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
-      
+      <PublicWithRail here="/help">
       <article className="policy-body">
         <nav aria-label="Help topics" className="rap-help-topics">
           <h2 className="font-semibold">Find an answer</h2>
@@ -42,6 +43,7 @@ export default function Page() {
           </section>
         ))}
       </article>
+      </PublicWithRail>
     </PublicFrame>
   );
 }

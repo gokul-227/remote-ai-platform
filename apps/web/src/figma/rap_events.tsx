@@ -172,7 +172,7 @@ export function Events({ id }: { id?: string | null } = {}) {
     <div className="v2-page rap-community">
       {!id ? (
         <>
-          <header className="rap-discovery-hero rap-events-hero">
+          <header className="rap-discovery-hero">
             <div className="rap-discovery-copy">
               <span className="rap-discovery-kicker"><Ic n="calendar" s={15} /> Learn and connect</span>
               <h1>Events</h1>

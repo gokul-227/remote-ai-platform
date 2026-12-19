@@ -19,7 +19,7 @@ export function PublicLegalPage({ title, sections }: { title: string; sections: 
       <PublicDiscoveryHero eyebrow="Clear information about using the platform" title={title} description={`Review ${title.toLowerCase()} and contact our team if you need help. Last updated ${LAST_UPDATED}.`} stats={[{ label: "Sections", value: sections.length, icon: "file" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Help Centre", href: "/help" }, { label: "Remote jobs", href: "/remote-jobs" }]} />
       <div className="rap-legal-layout">
         <aside className="rap-legal-index"><div className="rap-legal-index-title"><span><span className="rap-widget-icon" data-tone="blue">☷</span></span><div><b>On this page</b><small>{sections.length} sections</small></div></div><nav aria-label="On this page">
-          {sections.map(({ h }, index) => <a key={h} href={`#${anchor(h)}`}><span data-tone={index % 4}>{index + 1}</span>{h}</a>)}
+          {sections.map(({ h }, index) => <a key={h} href={`#${anchor(h)}`}><span data-tone={index % 4} aria-hidden="true">{index + 1}</span>{h}</a>)}
         </nav><div className="rap-legal-contact"><b>Need a hand?</b><p>Our team can help clarify a section.</p><PublicContact /></div><div className="rap-legal-related"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></div></aside>
         <article className="policy-body">
         {sections.map((section, index) => (

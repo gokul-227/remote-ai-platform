@@ -1,3 +1,4 @@
+import { PublicWithRail } from "../PublicRail";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
@@ -140,7 +141,8 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
       <div className="rap-page-hero-lift">
         <PublicFilterForm value={filters} />
       </div>
-      <h2 className="mt-7 mb-3 text-xl font-bold">
+      <PublicWithRail here="/remote-jobs">
+      <h2 className="mb-3 text-xl font-bold">
         {result
           ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
           : q
@@ -170,6 +172,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           )}
         </nav>
       )}
+      </PublicWithRail>
       <section className="mt-8" aria-labelledby="hub-roles">
         <h2 id="hub-roles" className="mb-3 text-lg font-bold text-navy">
           Browse by role

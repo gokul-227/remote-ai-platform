@@ -49,7 +49,7 @@ beforeEach(() => {
 describe("Events", () => {
   it("shows real capacity and lets members register interest in a full event", async () => {
     render(<Events />);
-    await screen.findByText("Remote meetup");
+    await screen.findAllByText("Remote meetup");
     expect(screen.getByRole("button", { name: "Going" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Interested" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/events/event/rsvp", { status: "interested" }));

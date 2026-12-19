@@ -1,3 +1,4 @@
+import { PublicWithRail } from "../../PublicRail";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -44,16 +45,21 @@ export default async function EmployersIndex() {
   return (
     <PublicFrame wide>
       <PublicDiscoveryHero eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={`${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.`} stats={[{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
-      <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <PublicWithRail here="/remote-jobs/at">
+      <ul className="rap-employers">
         {employers.map((e) => (
           <li key={e.slug}>
-            <Link href={`/remote-jobs/at/${e.slug}`} className="text-brand hover:underline">
-              {e.name}
-            </Link>{" "}
-            <span className="text-sm text-slate-600">({e.count})</span>
+            <Link href={`/remote-jobs/at/${e.slug}`}>
+              <span aria-hidden="true" data-tone={e.name.charCodeAt(0) % 6}>{e.name.slice(0, 1).toUpperCase()}</span>
+              <span className="min-w-0">
+                <b>{e.name}</b>
+                <small>{e.count.toLocaleString("en-US")} open roles</small>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
+      </PublicWithRail>
       <JsonLd data={breadcrumbJsonLd(SITE_URL || "https://remoteaiplatform.com", trail)} />
     </PublicFrame>
   );

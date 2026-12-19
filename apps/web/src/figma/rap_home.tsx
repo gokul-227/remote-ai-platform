@@ -1091,7 +1091,7 @@ export function Companies() {
   };
   return (
     <Page title="Companies" sub="Follow teams, explore their work and find open roles" w="max-w-none">
-      <header className="rap-discovery-hero rap-company-discovery">
+      <header className="rap-discovery-hero">
         <div className="rap-discovery-copy"><span className="rap-discovery-kicker"><Ic n="building" s={15} /> Teams behind the work</span><h1>Find a company that fits.</h1><p>Explore real company pages, follow teams and see the roles they have shared.</p><div className="rap-discovery-stats"><span><b>{COS.length}</b> companies</span><span><b>{jobs.loading ? "…" : liveRoleCount}</b> open roles</span><span><b>{followed?.size ?? 0}</b> followed</span></div></div>
         <div className="rap-discovery-art" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><linearGradient id="company-art" x1="0" x2="1"><stop stopColor="#f7b928"/><stop offset="1" stopColor="#ff7a00"/></linearGradient></defs><rect x="55" y="22" width="110" height="120" rx="18" fill="white"/><path d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8" stroke="#0866ff" strokeWidth="7" strokeLinecap="round"/><circle cx="42" cy="42" r="17" fill="#31a24c"/><path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round"/><circle cx="178" cy="119" r="20" fill="url(#company-art)"/><path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round"/></svg></div>
       </header>
