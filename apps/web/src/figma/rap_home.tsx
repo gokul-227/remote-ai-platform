@@ -1,3 +1,4 @@
+import { JobHeading, JobBody } from "./JobHeading";
 import { MemberListSetting } from "./MemberListing";
 import { MemberLinks } from "./MemberLinks";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
@@ -100,7 +101,7 @@ function Stat({ l, v, d, i }: { l: string; v: string; d?: string; i: string }) {
     <Card c="rap-kpi rounded-xl">
       <div className="flex items-center justify-between text-slate-500">
         <span className="text-sm">{l}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n={i} s={16} />
         </span>
       </div>
@@ -2056,9 +2057,9 @@ export function CoDash() {
   );
 }
 
-const STAGES = ["Applied", "Screening", "Interview", "Offer", "Hired"];
+const STAGES = ["Applied", "In review", "Shortlisted", "Invited", "Accepted", "Cancelled"];
 export function PostJob() {
-  const steps = ["Basics", "Requirements", "Budget and contract", "Review"];
+  const steps = ["Basics", "Details", "Skills", "Screening", "Review"];
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("Contract");
@@ -2076,6 +2077,26 @@ export function PostJob() {
   const [err, setErr] = useState("");
   const company = useApi<any>("/companies/me");
   const coName = company.data?.name || "Your company";
+  const r = rate ? Number(rate) : undefined;
+  const posting = {
+    title: title.trim(),
+    description: desc.trim(),
+    job_type: ({ Contract: "contract", "Full-time": "full-time", "Fixed price project": "freelance" } as any)[kind],
+    experience_level: ({ Mid: "mid", Senior: "senior", Staff: "lead", Principal: "lead" } as any)[level],
+    skills,
+    remote_preference: tz,
+    salary_min: r,
+    salary_max: r,
+    salary_period: r ? "hour" : undefined,
+    currency: "USD",
+    timeline: hours ? `${hours} hrs/week` : undefined,
+    is_remote: true,
+    location: "Remote",
+    screening_questions: questions
+      .filter((q) => q.question.trim().length >= 3)
+      .map((q, i) => ({ id: `q${i + 1}`, question: q.question.trim(), required: q.required })),
+  };
+  const preview = toFigmaJob({ ...posting, id: "", company_name: coName, company_logo: company.data?.logo_url });
   const publish = async () => {
     if (title.trim().length < 2 || !desc.trim()) {
       setErr("Add a job title and description before publishing.");
@@ -2084,26 +2105,8 @@ export function PostJob() {
     }
     setBusy(true);
     setErr("");
-    const r = rate ? Number(rate) : undefined;
     try {
-      await api.post("/jobs", {
-        title: title.trim(),
-        description: desc.trim(),
-        job_type: ({ Contract: "contract", "Full-time": "full-time", "Fixed price project": "freelance" } as any)[kind],
-        experience_level: ({ Mid: "mid", Senior: "senior", Staff: "lead", Principal: "lead" } as any)[level],
-        skills,
-        remote_preference: tz,
-        salary_min: r,
-        salary_max: r,
-        salary_period: r ? "hour" : undefined,
-        currency: "USD",
-        timeline: hours ? `${hours} hrs/week` : undefined,
-        is_remote: true,
-        location: "Remote",
-        screening_questions: questions
-          .filter((q) => q.question.trim().length >= 3)
-          .map((q, i) => ({ id: `q${i + 1}`, question: q.question.trim(), required: q.required })),
-      });
+      await api.post("/jobs", posting);
       setDone(true);
     } catch (e) {
       setErr(
@@ -2123,14 +2126,16 @@ export function PostJob() {
       sub="Describe the role, set the budget and publish. Applicants are ranked by match score."
       w="max-w-none"
     >
-      <div className="grid gap-4 grid-cols-1 2xl:grid-cols-[220px_minmax(0,1fr)_300px]">
-        <Card c="rounded-xl h-fit flex flex-wrap gap-1 2xl:block" p="p-2">
+      <div className="hiring-guide">
+        <Card c="hiring-steps" p="p-2">
           {steps.map((x, i) => (
             <button
               key={x}
+              aria-current={i === step ? "step" : undefined}
+              disabled={done || busy}
               onClick={() => setStep(i)}
               className={cx(
-                "flex items-center gap-2 2xl:w-full rounded-lg px-3 py-2 text-left text-sm font-semibold",
+                "flex items-center gap-2  rounded-lg px-3 py-2 text-left text-sm font-semibold",
                 i === step ? "bg-brand-soft text-link" : "text-slate-700 hover:bg-slate-100",
               )}
             >
@@ -2150,7 +2155,7 @@ export function PostJob() {
             </button>
           ))}
         </Card>
-        <Card c="rounded-xl" p="p-6">
+        <Card c="rounded-xl" p="p-4">
           {done ? (
             <div className="py-10 text-center">
               <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
@@ -2164,7 +2169,7 @@ export function PostJob() {
                 Want more visibility? Ultra lets you feature it or mark it Urgent (always labelled).{" "}
                 <UpgradeLink text="See Ultra" plan="ultra_monthly" />
               </p>
-              <div className="mt-4 flex justify-center gap-2">
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Btn v="primary" icon="users" onClick={() => visit("candidates")}>
                   View candidates
                 </Btn>
@@ -2176,6 +2181,13 @@ export function PostJob() {
                     setTitle("");
                     setDesc("");
                     setSkills([]);
+                    setSkill("");
+                    setQuestions([]);
+                    setRate("");
+                    setHours("40");
+                    setTz("Europe (CET +/- 3h)");
+                    setLevel("Senior");
+                    setKind("Contract");
                   }}
                 >
                   Post another
@@ -2225,13 +2237,63 @@ export function PostJob() {
                       id="pj-description"
                       value={desc}
                       onChange={(e) => setDesc(e.target.value)}
-                      rows={5}
-                      className={inputCls}
+                      rows={8}
+                      className={cx(inputCls, "h-auto py-2")}
                     />
                   </div>
                 </div>
               )}
               {step === 1 && (
+                <div className="space-y-4">
+                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
+                    <label className="block">
+                      <span className={lbl}>Timezone overlap</span>
+                      <select value={tz} onChange={(e) => setTz(e.target.value)} className={inputCls}>
+                        <option>Europe (CET +/- 3h)</option>
+                        <option>US East (+/- 3h)</option>
+                        <option>Asia Pacific</option>
+                        <option>Any</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
+                    <div>
+                      <label className={lbl} htmlFor="pj-hourly-rate-usd">
+                        Hourly rate (USD)
+                      </label>
+                      <input
+                        id="pj-hourly-rate-usd"
+                        value={rate}
+                        onChange={(e) => setRate(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className={lbl} htmlFor="pj-hours-per-week">
+                        Hours per week
+                      </label>
+                      <input
+                        id="pj-hours-per-week"
+                        value={hours}
+                        onChange={(e) => setHours(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                  {Number(rate) > 0 && Number(hours) > 0 && Number.isFinite(Number(rate) * Number(hours)) && (
+                    <div className="rounded-lg bg-brand-soft p-4 text-sm">
+                      <p className="font-semibold text-link">Estimated monthly spend</p>
+                      <p className="mt-1 text-2xl font-bold">
+                        USD {(Number(rate) * Number(hours) * 4).toLocaleString()}
+                      </p>
+                      <p className="text-slate-600">
+                        {hours} hrs x 4 weeks at USD {rate}/hr + 5% platform fee on release
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+              {step === 2 && (
                 <div className="space-y-4">
                   <div>
                     <label className={lbl}>Required skills</label>
@@ -2268,22 +2330,16 @@ export function PostJob() {
                       </Btn>
                     </div>
                   </div>
-                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-                    <label className="block">
-                      <span className={lbl}>Timezone overlap</span>
-                      <select value={tz} onChange={(e) => setTz(e.target.value)} className={inputCls}>
-                        <option>Europe (CET +/- 3h)</option>
-                        <option>US East (+/- 3h)</option>
-                        <option>Asia Pacific</option>
-                        <option>Any</option>
-                      </select>
-                    </label>
-                  </div>
+                </div>
+              )}
+              {step === 3 && (
+                <div className="space-y-4">
+                  {" "}
                   <div data-testid="screening-questions">
                     <label className={lbl}>Screening questions (optional, up to 5)</label>
                     <div className="space-y-2">
                       {questions.map((q, i) => (
-                        <div key={i} className="flex items-center gap-2">
+                        <div key={i} className="flex flex-wrap items-center gap-2">
                           <input
                             value={q.question}
                             maxLength={300}
@@ -2325,53 +2381,24 @@ export function PostJob() {
                   </div>
                 </div>
               )}
-              {step === 2 && (
-                <div className="space-y-4">
-                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-                    <div>
-                      <label className={lbl} htmlFor="pj-hourly-rate-usd">
-                        Hourly rate (USD)
-                      </label>
-                      <input
-                        id="pj-hourly-rate-usd"
-                        value={rate}
-                        onChange={(e) => setRate(e.target.value)}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={lbl} htmlFor="pj-hours-per-week">
-                        Hours per week
-                      </label>
-                      <input
-                        id="pj-hours-per-week"
-                        value={hours}
-                        onChange={(e) => setHours(e.target.value)}
-                        className={inputCls}
-                      />
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-brand-soft p-4 text-sm">
-                    <p className="font-semibold text-link">Estimated monthly spend</p>
-                    <p className="mt-1 text-2xl font-bold">USD {(Number(rate) * Number(hours) * 4).toLocaleString()}</p>
-                    <p className="text-slate-600">
-                      {hours} hrs x 4 weeks at USD {rate}/hr + 5% platform fee on release
-                    </p>
-                  </div>
-                </div>
-              )}
-              {step === 3 && (
+              {step === 4 && (
                 <div className="space-y-3 text-sm">
                   {[
                     ["Title", title],
                     ["Engagement", kind + " · " + level],
                     ["Skills", skills.join(", ")],
                     ["Timezone", tz],
-                    ["Budget", "USD " + rate + "/hr x " + hours + " hrs/week"],
+                    ["Budget", [preview.pay, posting.timeline].filter(Boolean).join(" · ")],
+                    [
+                      "Screening",
+                      posting.screening_questions
+                        .map((q) => q.question + (q.required ? " (required)" : ""))
+                        .join(" · "),
+                    ],
                   ].map((x) => (
-                    <div key={x[0]} className="flex justify-between border-b border-slate-100 pb-2">
+                    <div key={x[0]} className="flex justify-between gap-3 border-b border-slate-100 pb-2">
                       <span className="text-slate-500">{x[0]}</span>
-                      <span className="font-semibold">{x[1]}</span>
+                      <span className="font-semibold">{x[1] || "—"}</span>
                     </div>
                   ))}
                 </div>
@@ -2382,15 +2409,15 @@ export function PostJob() {
                 </p>
               )}
               <div className="mt-6 flex justify-between border-t border-slate-200 pt-4">
-                <Btn v="gray" onClick={() => setStep(Math.max(0, step - 1))}>
+                <Btn disabled={!step || busy} v="gray" onClick={() => setStep(Math.max(0, step - 1))}>
                   Back
                 </Btn>
-                {step < 3 ? (
+                {step < 4 ? (
                   <Btn v="primary" onClick={() => setStep(step + 1)}>
                     Continue
                   </Btn>
                 ) : (
-                  <Btn v="primary" icon="send" onClick={publish}>
+                  <Btn v="primary" icon="send" disabled={busy} onClick={publish}>
                     {busy ? "Publishing…" : "Publish job"}
                   </Btn>
                 )}
@@ -2398,27 +2425,19 @@ export function PostJob() {
             </>
           )}
         </Card>
-        <div className="space-y-4">
+        <div className="hiring-preview space-y-4">
           <Card c="rounded-xl" p="p-4">
             <p className="mb-2 text-xs font-semibold text-slate-500">Live preview</p>
-            <div className="flex gap-3">
-              <Lg name={company.data?.name ?? ""} s={48} />
-              <div>
-                <p className="font-bold text-link">{title || "Job title"}</p>
-                <p className="text-sm text-slate-600">{coName} · Remote</p>
-                <p className="text-sm text-slate-500">
-                  {kind} · {level}
-                  {rate ? ` · USD ${rate}/hr` : ""}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1">
-              {skills.map((k) => (
-                <Tag key={k} v="gray">
-                  {k}
-                </Tag>
-              ))}
-            </div>
+            {company.loading ? (
+              <Loading text="Loading your company…" />
+            ) : company.error ? (
+              <LoadError what="your company" error={company.error} onRetry={company.reload} />
+            ) : !company.data ? (
+              <OrgSetup what="Job postings" />
+            ) : null}
+            <JobHeading job={{ ...preview.raw, ...posting, title: preview.t || "Job title" }} />
+            <h2 className="mb-2 mt-3 text-xl font-bold">About the job</h2>
+            <JobBody job={preview.raw} />
           </Card>
           <Card c="rounded-xl bg-accent-soft" p="p-4">
             <p className="mb-1 flex items-center gap-2 font-bold text-accent">
@@ -2442,7 +2461,18 @@ export function Candidates() {
   // Live: real applications for this company's jobs; pipeline moves are real status changes.
   const appsQ = useApi<any[]>("/applications/company", { limit: 100 });
   const [err, setErr] = useState("");
-  const stageOf = (st: string) => (st === "REVIEWING" ? 1 : st === "SHORTLISTED" ? 2 : st === "ACCEPTED" ? 4 : 0);
+  const stageOf = (st: string) =>
+    st === "REVIEWING"
+      ? 1
+      : st === "SHORTLISTED"
+        ? 2
+        : st === "ACCEPTED"
+          ? 4
+          : st === "INVITED"
+            ? 3
+            : st === "CANCELLED"
+              ? 5
+              : 0;
   const NEXT: Record<string, string> = {
     SUBMITTED: "REVIEWING",
     APPLIED: "REVIEWING",
@@ -2454,6 +2484,8 @@ export function Candidates() {
     .filter((a: any) => !["REJECTED", "WITHDRAWN"].includes(a.application.status))
     .map((a: any) => ({
       id: a.application.id,
+      application: a.application,
+      questions: a.job.screening_questions ?? [],
       userId: a.candidate.id,
       status: a.application.status,
       job: a.job.title,
@@ -2463,14 +2495,12 @@ export function Candidates() {
       m: a.match,
       sk: a.candidate.skills || [],
       st: stageOf(a.application.status),
-      ex: a.candidate.years_of_experience ? `${a.candidate.years_of_experience} yrs` : "—",
-      loc: a.candidate.location || "Remote",
+      ex: a.candidate.years_of_experience != null ? `${a.candidate.years_of_experience} yrs` : "—",
+      loc: a.candidate.location || "—",
       rate: a.candidate.hourly_rate != null ? `USD ${a.candidate.hourly_rate}/hr` : "—",
-      why:
-        a.match?.reasoning ||
-        a.application.cover_note ||
-        "Match details appear once the candidate's match for this role has been calculated.",
-    }));
+      why: a.match?.reasoning || "Match details appear once the candidate's match for this role has been calculated.",
+    }))
+    .sort((a, b) => (b.sc ?? -1) - (a.sc ?? -1));
   const setStatus = async (id: string, status: string) => {
     setErr("");
     try {
@@ -2491,9 +2521,16 @@ export function Candidates() {
       ["Name", "Role", "Job", "Status", "Match", "Skills", "Location"],
       ...shown.map((c: any) => [c.n, c.r, c.job, c.status, c.sc ?? "", c.sk.join("; "), c.loc]),
     ]);
-  const [sel, setSel] = useState<any>(null);
-  const [saved, setSaved] = useState<number[]>([]);
-  const toggleSaved = (id: number) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const [sel, setSel] = useState<string | null>();
+  const detail = useRef<HTMLDivElement>(null);
+  // Narrow screens stack the details under the list, so bring them into view.
+  const choose = (id: string) => {
+    setSel(id);
+    if (window.matchMedia?.("(max-width: 999px)")?.matches)
+      requestAnimationFrame(() => detail.current?.scrollIntoView?.({ block: "start" }));
+  };
+  const [saved, setSaved] = useState<string[]>([]);
+  const toggleSaved = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const [savedOnly, setSavedOnly] = useState(false);
   const move = (id: string, d: number) => {
     const c = list.find((x: any) => x.id === id);
@@ -2511,11 +2548,24 @@ export function Candidates() {
       (!savedOnly || saved.includes(c.id)) &&
       (c.n + c.r + c.sk.join(" ")).toLowerCase().includes(q.toLowerCase()),
   );
-  const cur = sel ? list.find((c) => c.id === sel) : null;
+  const cur = sel === null ? null : (shown.find((c) => c.id === sel) ?? shown[0]);
+  const attachment = async (id: string, file: string) => {
+    setErr("");
+    try {
+      const { data } = await api.get(
+        "/applications/" + encodeURIComponent(id) + "/attachments/" + encodeURIComponent(file),
+      );
+      const url = safeHref(data.url);
+      if (!url) throw new Error();
+      window.location.assign(url);
+    } catch (e) {
+      setErr(extractErrorMessage(e, "We couldn’t open this attachment."));
+    }
+  };
   return (
     <Page
       title="Applicants"
-      sub="Applicants across all your job postings, ranked by match score"
+      sub="Applications and invitations ranked by match score"
       w="max-w-none"
       act={
         <>
@@ -2528,269 +2578,285 @@ export function Candidates() {
         </>
       }
     >
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
-        <Stat l="Total applicants" v={String(list.length)} i="users" />
-        <Stat
-          l="Avg match score"
-          v={(() => {
-            const s2 = list.filter((c: any) => c.sc != null);
-            return s2.length ? Math.round(s2.reduce((a: number, c: any) => a + c.sc, 0) / s2.length) + "%" : "—";
-          })()}
-          i="target"
-        />
-        <Stat l="Interviews" v={String(list.filter((c: any) => c.st === 2).length)} i="calendar" />
-        <Stat l="Hired" v={String(list.filter((c: any) => c.st === 4).length)} i="check" />
-      </div>
-      <Card c="mt-4 rounded-xl" p="p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3" style={{ minWidth: 220 }}>
-            <Ic n="search" s={16} c="text-slate-500" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search name, role or skill"
-              aria-label="Search candidates"
-              className="w-full bg-transparent text-sm outline-none"
+      {appsQ.data && (
+        <>
+          {appsQ.data.length === 100 && (
+            <p className="mb-2 text-sm">Showing results from the latest 100 applications and invitations.</p>
+          )}
+          <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+            <Stat l="Applications and invites" v={String(list.length)} i="users" />
+            <Stat
+              l="Avg match score"
+              v={(() => {
+                const s2 = list.filter((c: any) => c.sc != null);
+                return s2.length ? Math.round(s2.reduce((a: number, c: any) => a + c.sc, 0) / s2.length) + "%" : "—";
+              })()}
+              i="target"
             />
+            <Stat l="Shortlisted" v={String(list.filter((c: any) => c.st === 2).length)} i="star" />
+            <Stat l="Accepted" v={String(list.filter((c: any) => c.st === 4).length)} i="check" />
           </div>
-          {[
-            ["All", 0],
-            ["90+", 90],
-            ["95+", 95],
-          ].map((x: any) => (
-            <button
-              key={x[0]}
-              onClick={() => setMin(x[1])}
-              className={cx(
-                "h-10 rounded-full px-4 text-sm font-semibold",
-                min === x[1] ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-              )}
-            >
-              Match {x[0]}
-            </button>
-          ))}
-          <button
-            onClick={() => setSavedOnly(!savedOnly)}
-            className={cx(
-              "flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold",
-              savedOnly ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-            )}
-          >
-            <Ic n="bookmark" s={14} />
-            {saved.length > 0 ? `Saved (${saved.length})` : "Saved"}
-          </button>
-          <span className="ml-auto text-sm text-slate-500" aria-live="polite">
-            {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
-          </span>
-        </div>
-      </Card>
+          <Card c="mt-4 rounded-xl" p="p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3"
+                style={{ minWidth: 220 }}
+              >
+                <Ic n="search" s={16} c="text-slate-500" />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search name, role or skill"
+                  aria-label="Search candidates"
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+              </div>
+              {[
+                ["All", 0],
+                ["90+", 90],
+                ["95+", 95],
+              ].map((x: any) => (
+                <button
+                  key={x[0]}
+                  onClick={() => setMin(x[1])}
+                  className={cx(
+                    "h-10 rounded-full px-4 text-sm font-semibold",
+                    min === x[1] ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                  )}
+                >
+                  Match {x[0]}
+                </button>
+              ))}
+              <button
+                onClick={() => setSavedOnly(!savedOnly)}
+                className={cx(
+                  "flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold",
+                  savedOnly ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                )}
+              >
+                <Ic n="bookmark" s={14} />
+                {saved.length > 0 ? `Saved (${saved.length})` : "Saved"}
+              </button>
+              <span className="ml-auto text-sm text-slate-500" aria-live="polite">
+                {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
+              </span>
+            </div>
+          </Card>
+        </>
+      )}
       {err && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {err}
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
-      {!appsQ.loading && !!appsQ.error && !appsQ.data && (
+      {!appsQ.loading && !!appsQ.error && (
         <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />
       )}
       {!appsQ.loading && !appsQ.error && !list.length && (
-        <Empty
-          icon="users"
-          text="No applicants yet"
-          body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
-          action="Find professionals"
-          to="engineers"
-        />
+        <div className="mt-4">
+          <Empty
+            icon="users"
+            text="No applicants yet"
+            body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
+            action="Find professionals"
+            to="engineers"
+          />
+        </div>
       )}
-      {/* The pipeline appears once there is someone in it; the empty state above covers the rest. */}
-      {!!list.length && (
-        <div className={cx("mt-4 grid gap-4", cur ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]" : "")}>
-          {/* Five stages share the width on desktop (the audit found "Hired" cut off at 1440px) and
-            scroll inside this labelled region on narrow screens. */}
-          <div
-            className="grid auto-cols-[minmax(176px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2"
-            tabIndex={0}
-            role="region"
-            aria-label="Candidate pipeline"
-          >
-            {STAGES.map((sg, si) => {
-              const col = shown.filter((c) => c.st === si);
-              return (
-                <div key={sg} className="rounded-xl bg-slate-200/70 p-2">
-                  <div className="mb-2 flex items-center justify-between px-2 pt-1">
-                    <p className="text-sm font-bold">{sg}</p>
-                    <span className="rounded-full bg-surface px-2 text-xs font-bold text-slate-600">{col.length}</span>
+      {!!list.length && !shown.length && (
+        <div className="mt-4">
+          <Empty
+            text="No matching applicants"
+            body="Try another search or clear the filters."
+            action="Clear filters"
+            onAction={() => {
+              setQ("");
+              setMin(0);
+              setSavedOnly(false);
+              setSel(undefined);
+            }}
+          />
+        </div>
+      )}
+      {!!shown.length && (
+        <div className="hiring-split">
+          <Card c="hiring-list" p="p-2">
+            <div role="group" aria-label="Candidate pipeline">
+              {STAGES.map((stage, i) => (
+                <span className="inline-block px-2 py-1 text-xs" key={stage}>
+                  {stage} ({shown.filter((c) => c.st === i).length})
+                </span>
+              ))}
+            </div>
+            {shown.map((c, index) => (
+              <div key={c.id} className="hiring-row" data-current={cur?.id === c.id}>
+                <button
+                  aria-label={[c.n, c.job, STAGES[c.st], c.sc != null ? c.sc + "%" : ""].filter(Boolean).join(", ")}
+                  aria-pressed={cur?.id === c.id}
+                  onClick={() => choose(c.id)}
+                  onKeyDown={(e) => {
+                    if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+                    e.preventDefault();
+                    const next = index + (e.key === "ArrowUp" ? -1 : 1);
+                    if (!shown[next]) return;
+                    setSel(shown[next].id);
+                    e.currentTarget.parentElement?.parentElement
+                      ?.querySelectorAll<HTMLButtonElement>(".hiring-row > button:first-child")
+                      [next]?.focus();
+                  }}
+                >
+                  <Av name={c.n} s={36} />
+                  <span className="min-w-0 flex-1">
+                    <strong>{c.n}</strong>
+                    <span className="block text-sm">{c.r}</span>
+                    <span className="block text-sm">
+                      {c.job} · {STAGES[c.st]}
+                    </span>
+                    {c.sc != null && <span className="font-semibold text-sm text-link">Match {c.sc}%</span>}
+                  </span>
+                </button>
+                <button
+                  aria-label={"Save " + c.n}
+                  aria-pressed={saved.includes(c.id)}
+                  onClick={() => toggleSaved(c.id)}
+                  className={saved.includes(c.id) ? "text-link" : "text-slate-500"}
+                >
+                  <Ic n="bookmark" s={18} />
+                </button>
+              </div>
+            ))}
+          </Card>
+          {cur && (
+            <div ref={detail} className="hiring-detail">
+              <Card c="h-fit rounded-xl" p="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <Av name={cur.n} s={56} />
+                    <div>
+                      <p className="text-lg font-bold">{cur.n}</p>
+                      <p className="text-sm text-slate-500">{cur.r}</p>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    {col.map((c) => (
-                      <div
-                        key={c.id}
-                        onClick={() => setSel(c.id)}
-                        className={cx(
-                          "cursor-pointer rounded-lg bg-surface p-3 shadow-sm hover:shadow-md",
-                          sel === c.id && "ring-2 ring-brand",
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Av name={c.n} s={36} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold">{c.n}</p>
-                            <p className="truncate text-xs text-slate-500">{c.r}</p>
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleSaved(c.id);
-                            }}
-                            className={cx(
-                              "rounded-full p-1",
-                              saved.includes(c.id) ? "text-link" : "text-slate-400 hover:text-slate-600",
-                            )}
-                          >
-                            <Ic n="bookmark" s={15} />
-                          </button>
-                          {c.sc != null && (
-                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-link">
-                              {c.sc}%
-                            </span>
-                          )}
+                  <button
+                    aria-label="Close applicant"
+                    onClick={() => setSel(null)}
+                    className="rounded-full p-1 hover:bg-slate-100"
+                  >
+                    <Ic n="x" s={16} />
+                  </button>
+                </div>
+                <section className="my-4 space-y-2">
+                  <h2 className="text-lg font-bold">Application for {cur.job}</h2>
+                  <p className="whitespace-pre-wrap">{cur.application.cover_note || "No cover note provided."}</p>
+                  {cur.application.answers?.map((a: { question_id: string; answer: string }, i: number) => (
+                    <div key={a.question_id}>
+                      <strong>
+                        {cur.questions.find((q: { id: string }) => q.id === a.question_id)?.question ||
+                          "Question " + (i + 1)}
+                      </strong>
+                      <p className="whitespace-pre-wrap">{a.answer}</p>
+                    </div>
+                  ))}
+                  {cur.application.attachment_ids?.map((file: string, i: number) => (
+                    <Btn key={file} v="gray" onClick={() => attachment(cur.id, file)}>
+                      Attachment {i + 1}
+                    </Btn>
+                  ))}
+                </section>
+                <div className="mt-3 rounded-lg bg-brand-soft p-3">
+                  <p className="text-sm font-bold text-link">
+                    {cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}
+                  </p>
+                  {(cur.m
+                    ? [
+                        ["Skills", Math.round(cur.m.skill_score)],
+                        ["Experience", Math.round(cur.m.experience_score)],
+                        ["Timezone", Math.round(cur.m.timezone_score)],
+                        ["Availability", Math.round(cur.m.availability_score)],
+                      ]
+                    : []
+                  )
+                    .filter((x) => Number.isFinite(x[1]))
+                    .map((x: any) => (
+                      <div key={x[0]} className="mt-2">
+                        <div className="flex justify-between text-xs text-slate-600">
+                          <span>{x[0]}</span>
+                          <span>{x[1]}%</span>
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {c.sk.slice(0, 3).map((k: string) => (
-                            <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                              {k}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                          <span>
-                            {c.loc} - {c.ex}
-                          </span>
-                          <span className="flex gap-1">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                move(c.id, -1);
-                              }}
-                              className="rounded bg-slate-100 px-1.5 hover:bg-slate-200"
-                            >
-                              Back
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                move(c.id, 1);
-                              }}
-                              className="rounded bg-brand px-1.5 text-white hover:bg-brand-hover"
-                            >
-                              Move
-                            </button>
-                          </span>
+                        <div className="h-1.5 rounded-full bg-surface">
+                          <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
                         </div>
                       </div>
                     ))}
-                    {col.length === 0 && (
-                      <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-700">
-                        No candidates
-                      </p>
-                    )}
-                  </div>
                 </div>
-              );
-            })}
-          </div>
-          {cur && (
-            <Card c="h-fit rounded-xl" p="p-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <Av name={cur.n} s={56} />
+                <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+                  <p className="mb-1 flex items-center gap-1 font-bold text-accent">
+                    <Ic n="spark" s={14} />
+                    Why this match
+                  </p>
+                  <p className="text-slate-700">{cur.why}</p>
+                  {!!cur.m?.matching_skills?.length && <p>Matched skills · {cur.m.matching_skills.join(", ")}</p>}
+                  {!!cur.m?.missing_skills?.length && <p>Missing skills · {cur.m.missing_skills.join(", ")}</p>}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {cur.sk.map((k: string) => (
+                    <Tag key={k} v="gray">
+                      {k}
+                    </Tag>
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <p className="text-lg font-bold">{cur.n}</p>
-                    <p className="text-sm text-slate-500">{cur.r}</p>
+                    <p className="text-slate-500">Rate</p>
+                    <p className="font-semibold">{cur.rate}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Location</p>
+                    <p className="font-semibold">{cur.loc}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Experience</p>
+                    <p className="font-semibold">{cur.ex}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Stage</p>
+                    <p className="font-semibold">{STAGES[cur.st]}</p>
                   </div>
                 </div>
-                <button onClick={() => setSel(null)} className="rounded-full p-1 hover:bg-slate-100">
-                  <Ic n="x" s={16} />
-                </button>
-              </div>
-              <div className="mt-3 rounded-lg bg-brand-soft p-3">
-                <p className="text-sm font-bold text-link">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
-                {(cur.m
-                  ? [
-                      ["Skills", Math.round(cur.m.skill_score)],
-                      ["Experience", Math.round(cur.m.experience_score)],
-                      ["Timezone", Math.round(cur.m.timezone_score)],
-                      ["Availability", Math.round(cur.m.availability_score)],
-                    ]
-                  : []
-                ).map((x: any) => (
-                  <div key={x[0]} className="mt-2">
-                    <div className="flex justify-between text-xs text-slate-600">
-                      <span>{x[0]}</span>
-                      <span>{x[1]}%</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-surface">
-                      <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-                <p className="mb-1 flex items-center gap-1 font-bold text-accent">
-                  <Ic n="spark" s={14} />
-                  Why this match
-                </p>
-                <p className="text-slate-700">{cur.why}</p>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {cur.sk.map((k: string) => (
-                  <Tag key={k} v="gray">
-                    {k}
-                  </Tag>
-                ))}
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <p className="text-slate-500">Rate</p>
-                  <p className="font-semibold">{cur.rate}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
+                    Message
+                  </Btn>
+                  <Btn
+                    v="outline"
+                    icon="calendar"
+                    full
+                    onClick={() =>
+                      cur.status === "REVIEWING"
+                        ? setStatus(cur.id, "SHORTLISTED")
+                        : setErr("Move the application to review first.")
+                    }
+                  >
+                    Shortlist
+                  </Btn>
+                  <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id, 1)}>
+                    Advance
+                  </Btn>
+                  <Btn
+                    v="danger"
+                    disabled={!["REVIEWING", "SHORTLISTED", "INVITED"].includes(cur.status)}
+                    full
+                    onClick={() => setStatus(cur.id, "REJECTED")}
+                  >
+                    Reject
+                  </Btn>
+                  <Btn v="gray" full onClick={() => move(cur.id, -1)}>
+                    Back
+                  </Btn>
                 </div>
-                <div>
-                  <p className="text-slate-500">Location</p>
-                  <p className="font-semibold">{cur.loc}</p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Experience</p>
-                  <p className="font-semibold">{cur.ex}</p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Stage</p>
-                  <p className="font-semibold">{STAGES[cur.st]}</p>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
-                  Message
-                </Btn>
-                <Btn
-                  v="outline"
-                  icon="calendar"
-                  full
-                  onClick={() =>
-                    cur.status === "REVIEWING"
-                      ? setStatus(cur.id, "SHORTLISTED")
-                      : setErr("Move the candidate to screening first.")
-                  }
-                >
-                  Interview
-                </Btn>
-                <Btn v="gray" full onClick={() => move(cur.id, 1)}>
-                  Advance
-                </Btn>
-                <Btn v="danger" full onClick={() => setStatus(cur.id, "REJECTED")}>
-                  Reject
-                </Btn>
-              </div>
-            </Card>
+              </Card>
+            </div>
           )}
         </div>
       )}
@@ -2815,10 +2881,15 @@ export function CoJobs() {
     }
   };
   const rows = jobs.data ?? [];
+  const [tab, setTab] = useState("Open");
+  const group = (r: any) => (r.expired_at ? "Closed" : r.is_active ? "Open" : "Paused");
+  const visible = rows.filter((r) => group(r) === tab);
+  const hasCounts = Array.isArray(apps.data) && !apps.error;
+  const applicants = (r: any) => r.applicant_count ?? (hasCounts ? count(r.id) : "—");
   return (
     <Page
       title="Job postings"
-      sub="Your open and paused roles, with applicant and shortlist counts for each"
+      sub="Manage your roles and see how many people applied."
       act={
         <Btn v="primary" icon="plus" onClick={() => visit("postjob")}>
           Post a job
@@ -2830,24 +2901,42 @@ export function CoJobs() {
           {err}
         </p>
       )}
+      {rows.length === 100 && <p className="mb-2 text-sm">Showing the latest 100 postings.</p>}
       {rows.length > 0 && (
         <WorkFigures
           label="Postings at a glance"
           items={[
             { icon: "briefcase", label: "Postings", value: rows.length, tone: 0 },
-            { icon: "check", label: "Active", value: rows.filter((r: any) => r.is_active).length, tone: 1 },
-            { icon: "users", label: "Applicants", value: (apps.data ?? []).length, tone: 4 },
+            { icon: "check", label: "Active", value: rows.filter((r: any) => group(r) === "Open").length, tone: 1 },
+            {
+              icon: "users",
+              label: "Applicants",
+              value: rows.every((r) => typeof r.applicant_count === "number")
+                ? rows.reduce((total, r) => total + r.applicant_count, 0)
+                : hasCounts
+                  ? apps.data!.length
+                  : "—",
+              tone: 4,
+            },
             {
               icon: "star",
               label: "Shortlisted",
-              value: (apps.data ?? []).filter((a: any) => ["SHORTLISTED", "ACCEPTED"].includes(a.application.status))
-                .length,
+              value: !hasCounts
+                ? "—"
+                : (apps.data ?? []).filter((a: any) => ["SHORTLISTED", "ACCEPTED"].includes(a.application.status))
+                    .length,
               tone: 2,
             },
           ]}
         />
       )}
-      <Card p={false} c="rounded-xl">
+      {!jobs.error && !!apps.error && <LoadError what="shortlist counts" onRetry={apps.reload} />}
+      {apps.loading && <Loading text="Loading shortlist counts…" />}
+      {apps.data?.length === 100 && (
+        <p className="mb-2 text-sm">Shortlist counts include accepted applications and use the latest 100 records.</p>
+      )}
+      <Card p={false} c="hiring-postings">
+        <Tabs items={["Open", "Paused", "Closed"]} label="Posting status" v={tab} set={setTab} />
         <TableScroll label="Job postings">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
@@ -2860,17 +2949,17 @@ export function CoJobs() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r: any) => (
+              {visible.map((r: any) => (
                 <tr key={r.id} className="border-t border-slate-100">
                   <td className="px-4 py-3 font-semibold">{r.title}</td>
                   <td className="px-4 py-3">
-                    <Tag t={r.is_active ? "green" : "amber"}>{r.is_active ? "Active" : "Paused"}</Tag>
+                    <Tag t={group(r) === "Open" ? "green" : group(r) === "Paused" ? "amber" : "gray"}>{group(r)}</Tag>
                   </td>
-                  <td className="px-4 py-3">{count(r.id)}</td>
-                  <td className="px-4 py-3">{count(r.id, ["SHORTLISTED", "ACCEPTED"])}</td>
+                  <td className="px-4 py-3">{applicants(r)}</td>
+                  <td className="px-4 py-3">{!hasCounts ? "—" : count(r.id, ["SHORTLISTED", "ACCEPTED"])}</td>
                   <td className="px-4 py-3 text-right">
                     <span className="inline-flex flex-wrap justify-end gap-2">
-                      <Btn v="gray" sm onClick={() => openJob(r.id)}>
+                      <Btn v="gray" sm onClick={() => visit("jobdetail/" + encodeURIComponent(r.id))}>
                         View
                       </Btn>
                       <Btn v="outline" sm onClick={() => toggle(r)}>
@@ -2893,6 +2982,13 @@ export function CoJobs() {
                         </button>
                       </>
                     )}
+                  </td>
+                </tr>
+              )}
+              {!jobs.loading && !jobs.error && !!rows.length && !visible.length && (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center">
+                    No {tab.toLowerCase()} job postings.
                   </td>
                 </tr>
               )}

@@ -162,7 +162,7 @@ features:
   - route: cojobs
     label: Job postings
   - route: postjob
-    label: Post a job
+    label: candidates
   - route: candidates
     label: Applicants
   - route: talent

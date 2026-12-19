@@ -178,7 +178,12 @@ export function Tag({ children, t, v }: { children: ReactNode; t?: string; v?: s
     dark: "bg-[var(--rap-text)] text-[var(--rap-surface)]",
   };
   return (
-    <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", m[tone] ?? m.gray)}>
+    <span
+      className={cx(
+        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold [overflow-wrap:break-word]",
+        m[tone] ?? m.gray,
+      )}
+    >
       {children}
     </span>
   );

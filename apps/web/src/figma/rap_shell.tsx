@@ -504,6 +504,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   };
   const suite = !!user && isWorkspaceRoute(r);
   // Section pages get a right column like Home (real, section-specific cards) instead of bare canvas.
+  const wideWorkspace = ["postjob", "candidates", "worklog"].includes(r);
   const railed = !!user && !home && !suite && SECTION_RAIL_ROUTES.has(r);
   // The browser tab names the screen, so open tabs and history can be told apart. Visitors
   // keep the page titles written for search engines.
@@ -773,7 +774,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       {user && r !== "assistant" && <AssistantDock go={go} />}
       {user && <TwoStepPrompt />}
       <main
-        className={cx("rap-main", home && "rap-main-feed", railed && "rap-main-railed")}
+        className={cx("rap-main", home && "rap-main-feed", railed && !wideWorkspace && "rap-main-railed")}
         data-screen={r}
         data-section={r === "notifications" ? "Notifications" : section}
       >
@@ -805,9 +806,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             ))}
           {home && <MemberListNotice />}
           {children}
+          {railed && wideWorkspace && (
+            <aside className="rap-right-section rap-work-related" aria-label="Related">
+              <SectionRail route={r} />
+            </aside>
+          )}
         </div>
       </main>
-      {railed && (
+      {railed && !wideWorkspace && (
         <aside className="rap-right rap-right-section" aria-label="Related">
           <SectionRail route={r} />
         </aside>

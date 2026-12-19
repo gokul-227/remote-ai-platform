@@ -36,6 +36,8 @@ Select a job to see the full description, skills, experience, time zone and comp
 match** explains your match score from your skills, experience, role, time zone, availability, rate and
 remote preference. Complete your profile to get a score. Imported jobs show their source board.
 
+Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organisation posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
+
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
 In **Recommended jobs**, **Not relevant** hides a match. Staff see only totals per score band (shown,
@@ -79,26 +81,25 @@ what happens after you leave.
 
 You need a company page first ([network](network.md#how-to-set-up-your-company-page)).
 
-1. Open **Jobs › Post a job**.
-2. **Basics**: title, description, engagement (full-time, contract, fixed price project), seniority.
-3. **Requirements**: required skills and time zone overlap.
-4. **Screening questions** (optional): up to 5 questions applicants must answer.
-5. **Budget and contract**, then **Review** with a live preview.
-6. Choose any **promotion options** (paid: featured, urgent, sponsored) and select **Publish job**.
+Open **Jobs › Post a job**. The preview updates as you enter the job. Select a step to go back and change it.
+
+1. In **Basics**, enter the title, engagement, seniority and description.
+2. In **Details**, set the time zone overlap, hourly rate and hours per week.
+3. In **Skills**, add the skills the job requires.
+4. In **Screening**, add up to five questions and choose which ones require an answer.
+5. In **Review**, check the details and select **Publish job**.
 
 ### How to manage postings
 
-**Jobs › Manage postings** lists your jobs with status, applicants and shortlisted counts. **Pause** a
-job to stop new applications; **Reactivate** it later. **Hiring dashboard** links postings, candidates
-and contracts.
+Open **Jobs › Job postings**. **Open** shows active postings, **Paused** shows inactive postings and **Closed** shows expired postings. Check applicant and shortlist counts, open a job with **View**, or use **Pause** and **Reactivate** to change whether a job accepts applications. Reactivating does not clear an expiry.
 
 ### How to review applicants
 
-1. Open **Jobs › Applicants**. Applicants are ranked by explainable match.
-2. Search by name, role or skill; save candidates to a shortlist.
-3. Open a candidate to see the match breakdown, experience, time zone, availability, rate and answers.
-4. Move them through the pipeline: Applied, Screening, Interview, Offer, Hired. Stages only move forward,
-   and a candidate must be screened before later stages.
+1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.
+2. Select a person or focus a name and use the up and down arrow keys. The profile, match details and application update together. On phones, the page moves to the details when you tap a person.
+3. Review the cover note and screening answers when available. Use the status actions to review, shortlist, accept or reject an application.
+
+The hiring screens load up to 100 postings and the latest 100 applications. Shortlist counts use those applications. Applicant counts come from the posting.
 
 ### How to find and invite talent
 

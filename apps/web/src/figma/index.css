@@ -468,29 +468,6 @@ p {
   max-width: 1180px;
   margin: auto;
 }
-.v2-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-bottom: 28px;
-}
-.v2-metric {
-  background: var(--rap-surface);
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
-  padding: 22px 24px;
-}
-.v2-metric span {
-  display: block;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.v2-metric strong {
-  display: block;
-  font-size: 28px;
-  line-height: 1.3;
-  margin-top: 8px;
-}
 .v2-toolbar {
   display: flex;
   gap: 12px;
@@ -512,8 +489,7 @@ p {
   flex: 1;
   max-width: 430px;
 }
-.v2-list,
-.v2-table-wrap {
+.v2-list {
   background: var(--rap-surface);
   border: 1px solid var(--rap-border);
   border-radius: 10px;
@@ -760,13 +736,6 @@ p {
   }
   .rap-menu-grid {
     grid-template-columns: 1fr;
-  }
-  .v2-metrics {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .v2-metric {
-    padding: 16px;
   }
   .v2-toolbar {
     flex-wrap: wrap;
@@ -4100,9 +4069,6 @@ button.rap-rail-row:hover {
 }
 @media (max-width: 639px) {
   /* Member profile on phones: shorter cover, Facebook-size name and headline, 16px gutters. */
-  .rap-li-profile .rap-li-cover {
-    height: 112px;
-  }
   .rap-li-profile > .px-6 {
     padding-inline: 16px;
   }

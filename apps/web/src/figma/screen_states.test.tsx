@@ -360,25 +360,60 @@ describe("#worklog", () => {
     h.get.mockImplementation(async (path: string) => {
       if (path === "/projects/p2/ledger") throw fail();
       return {
-        data: [
-          {
-            id: "l1",
-            project_id: "p1",
-            task_id: "t1",
-            worker_id: "me",
-            duration_minutes: 90,
-            description: "Drafted",
-            status: "ACTIVE",
-            created_at: "2026-12-01T10:00:00Z",
-          },
-        ],
+        data: {
+          entries: [
+            {
+              id: "l1",
+              project_id: "p1",
+              task_id: "t1",
+              worker_id: "me",
+              duration_minutes: 90,
+              description: "Drafted",
+              status: "RECORDED",
+              created_at: "2026-12-01T10:00:00Z",
+            },
+          ],
+        },
       };
     });
     render(<WorkLedger />);
     expect(await screen.findByText("Drafted")).toBeInTheDocument();
-    expect(screen.getByText("Write brief")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Write brief" })).toBeInTheDocument();
     expect(screen.getByText(/totals may be incomplete/)).toBeInTheDocument();
     await act(async () => {});
     await waitFor(() => expect(screen.getAllByText("1.5").length).toBeGreaterThan(0));
+  });
+  it("counts my recorded minutes by local week and keeps voided entries in the list", async () => {
+    h.res["/projects/my-tasks"] = { data: [{ project_id: "p", task: { id: "t", title: "Draft" } }] };
+    const date = new Date();
+    const entry = {
+      task_id: "t",
+      project_id: "p",
+      worker_id: "me",
+      created_at: date.toISOString(),
+      duration_minutes: 75,
+      status: "RECORDED",
+    };
+    date.setDate(date.getDate() - 7);
+    h.get.mockResolvedValue({
+      data: {
+        entries: [
+          { ...entry, id: "a" },
+          { ...entry, id: "b", worker_id: "other", description: "Private" },
+          { ...entry, id: "c", status: "VOID", void_reason: "Duplicate" },
+          { ...entry, id: "d", created_at: date.toISOString(), duration_minutes: 20 },
+        ],
+      },
+    });
+    render(<WorkLedger />);
+    expect(await screen.findByText(/voided: Duplicate/)).toBeInTheDocument();
+    expect(screen.queryByText("Private")).toBeNull();
+    expect(screen.getByRole("article")).toHaveTextContent("1h 15m Draft");
+    expect(screen.getAllByRole("cell", { name: "1.25" })).toHaveLength(2);
+    expect(screen.getByText("1.58 hours · 2 entries · 1 project")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(screen.getByRole("article")).toHaveTextContent("20m Draft");
+    fireEvent.click(screen.getByRole("button", { name: "This week" }));
+    expect(screen.getByRole("article")).toHaveTextContent("1h 15m Draft");
   });
 });
