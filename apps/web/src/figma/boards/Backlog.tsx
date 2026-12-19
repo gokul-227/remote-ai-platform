@@ -3,6 +3,7 @@ import { Btn, Field, Ic, Modal, cx, inputCls } from "../rap_kit";
 import {
   Assignee,
   type Issue,
+  Points,
   PriorityIcon,
   type Sprint,
   StatusSelect,
@@ -187,8 +188,13 @@ export function BacklogView({
                       </span>
                     )}
                     <StatusSelect i={i} onChange={(s) => onStatus(i.id, s)} />
-                    <span className="rap-bd-hours" title="Estimate">
-                      {i.hours ? `${i.hours}h` : "–"}
+                    <span className="rap-pg-estimate">
+                      {i.hours > 0 && (
+                        <span className="rap-bd-hours" title="Estimate">
+                          {i.hours}h
+                        </span>
+                      )}
+                      <Points i={i} />
                     </span>
                     <PriorityIcon priority={i.priority} />
                     <Assignee i={i} />

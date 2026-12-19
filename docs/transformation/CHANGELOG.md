@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-19
 
+- `feat(boards)`: story points on work items, in the backlog, list and sprint velocity; optional limits per board column with a warning when a column is over; project keys and item numbers are stored, so `BAR-8` stays the same when items or the project name change (migration 103, adds columns only); new Members, Activity and Settings tabs; Back closes an open work item.
 - `feat(boards)`: project menu grouped into Planning, Development and Project; project keys made from the project name (`BAR-8`); white columns and cards on the grey page; work items show the reporter and last change from the activity log; on phones the status sits under the title, the timeline opens on today and projects can be switched.
 - `feat(github)`: pull requests have Conversation, Commits and Files changed tabs with reviewers and their decisions; comments left on GitHub show on their lines; a file tree sits beside an open file; the light-theme file viewer is readable again. Approving and requesting changes still happen on GitHub, and the screen says so.
 

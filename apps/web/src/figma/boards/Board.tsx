@@ -4,13 +4,17 @@ import {
   Assignee,
   COLUMNS,
   type Issue,
+  type Limits,
   PRIORITIES,
+  Points,
   PriorityIcon,
   type Sprint,
   TypeIcon,
   isLate,
   priorityLabel,
   shortDate,
+  sumPoints,
+  usesPoints,
 } from "./kit";
 
 export type GroupBy = "none" | "assignee" | "epic" | "priority";
@@ -90,6 +94,7 @@ function IssueCard({
             {i.hours}h
           </span>
         )}
+        <Points i={i} />
         <PriorityIcon priority={i.priority} />
         <Assignee i={i} />
       </footer>
@@ -97,8 +102,28 @@ function IssueCard({
   );
 }
 
+/** Count in a column head. With a limit it reads "4/3" and says when there is too much in progress. */
+function ColumnCount({ shown, total, limit }: { shown: number; total: number; limit?: number }) {
+  if (!limit) return <span>{shown}</span>;
+  const over = total - limit;
+  return (
+    <>
+      <span title={`${total} in this column, limit ${limit}`}>
+        {total}/{limit}
+      </span>
+      {over > 0 && (
+        <em className="rap-pg-over">
+          <Ic n="flag" s={12} /> {over} over limit
+        </em>
+      )}
+    </>
+  );
+}
+
 export function BoardView({
   rows,
+  scope = rows,
+  limits,
   by,
   sprint,
   onOpen,
@@ -107,6 +132,9 @@ export function BoardView({
   onComplete,
 }: {
   rows: Issue[];
+  /** Everything on this board before filters; limits count this, so a filter never hides an overload. */
+  scope?: Issue[];
+  limits?: Limits | null;
   by: GroupBy;
   sprint?: Sprint;
   onOpen: (id: string) => void;
@@ -122,6 +150,8 @@ export function BoardView({
   const [now] = useState(() => Date.now());
   const left = sprint?.ends_on ? Math.ceil((new Date(sprint.ends_on).getTime() - now) / 86_400_000) : null;
   const groups = lanes(rows, by);
+  const held = (column: string) => scope.filter((i) => i.column === column).length;
+  const isOver = (c: (typeof COLUMNS)[number]) => !!limits?.[c[2]] && held(c[0]) > limits[c[2]];
   return (
     <>
       {sprint && (
@@ -134,6 +164,9 @@ export function BoardView({
                   ? `${shortDate(sprint.starts_on)} – ${shortDate(sprint.ends_on)}`
                   : "",
                 left === null ? "" : left < 0 ? "past its end date" : `${left} ${left === 1 ? "day" : "days"} left`,
+                usesPoints(scope)
+                  ? `${sumPoints(scope.filter((i) => i.column === "done"))} of ${sumPoints(scope)} points done`
+                  : "",
                 sprint.goal ?? "",
               ]
                 .filter(Boolean)
@@ -150,8 +183,13 @@ export function BoardView({
       <div className="rap-bd-board" role="group" aria-label="Board">
         <div className="rap-bd-cols rap-bd-heads">
           {COLUMNS.map((c) => (
-            <h2 key={c[0]} data-col={c[0]}>
-              {c[1]} <span>{rows.filter((i) => i.column === c[0]).length}</span>
+            <h2 key={c[0]} data-col={c[0]} className={cx(isOver(c) && "is-over-limit")}>
+              {c[1]}{" "}
+              <ColumnCount
+                shown={rows.filter((i) => i.column === c[0]).length}
+                total={held(c[0])}
+                limit={limits?.[c[2]]}
+              />
               {c[0] === "done" && <Ic n="check" s={14} c="rap-pg-donemark" />}
             </h2>
           ))}
@@ -180,7 +218,7 @@ export function BoardView({
                     <div
                       key={c[0]}
                       data-col={c[0]}
-                      className={cx("rap-bd-col", over === id && "is-over")}
+                      className={cx("rap-bd-col", over === id && "is-over", isOver(c) && "is-over-limit")}
                       onDragOver={(e) => {
                         e.preventDefault();
                         setOver(id);
@@ -195,7 +233,12 @@ export function BoardView({
                       }}
                     >
                       <p className="rap-bd-col-name">
-                        {c[1]} <span>{g.rows.filter((i) => i.column === c[0]).length}</span>
+                        {c[1]}{" "}
+                        <ColumnCount
+                          shown={g.rows.filter((i) => i.column === c[0]).length}
+                          total={held(c[0])}
+                          limit={limits?.[c[2]]}
+                        />
                       </p>
                       {g.rows
                         .filter((i) => i.column === c[0])
