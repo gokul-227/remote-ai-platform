@@ -1,5 +1,7 @@
 "use client";
 
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import { Section, State, useLoad, when, useSort } from "./kit";
 
 interface Inventory {
@@ -41,8 +43,15 @@ export function OperationsInventory() {
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <>
-          <div className="card">
-            <h3>Backup evidence unavailable</h3>
+          <div className="card accent-amber card-accented">
+            <div className="card-head">
+              <div className="card-title-row">
+                <span className="nav-icon small accent-amber" aria-hidden>
+                  <Ic n="shield" s={15} />
+                </span>
+                <h3>Backup evidence unavailable</h3>
+              </div>
+            </div>
             <p>{q.data.backup.reason}</p>
             <p>
               Last evidenced backup: {when(q.data.backup.last_backup_at)}. Last verified restore:{" "}
@@ -59,8 +68,15 @@ export function OperationsInventory() {
               ))}
             </ul>
           </div>
-          <div className="card">
-            <h3>Operational views</h3>
+          <div className="card accent-teal card-accented">
+            <div className="card-head">
+              <div className="card-title-row">
+                <span className="nav-icon small accent-teal" aria-hidden>
+                  <Ic n="layers" s={15} />
+                </span>
+                <h3>Operational views</h3>
+              </div>
+            </div>
             <div className="row">
               {q.data.read_views.map((view) => (
                 <a className="btn" key={view.path} href={`#${view.screen}`}>
@@ -69,7 +85,7 @@ export function OperationsInventory() {
               ))}
             </div>
           </div>
-          <h3>Mounted API domains</h3>
+          <h3 className="section-label">Mounted API domains</h3>
           <div className="card">
             <table aria-label="Mounted API domains">
               <thead>
@@ -82,9 +98,16 @@ export function OperationsInventory() {
               <tbody>
                 {sort.sorted.map((service) => (
                   <tr key={service.id}>
-                    <td>{service.id}</td>
+                    <td>
+                      <div className="person-cell">
+                        <Monogram name={service.id} size={28} />
+                        <strong>{service.id}</strong>
+                      </div>
+                    </td>
                     <td>{service.route_count}</td>
-                    <td>{service.status}</td>
+                    <td>
+                      <span className="pill blue">{service.status}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

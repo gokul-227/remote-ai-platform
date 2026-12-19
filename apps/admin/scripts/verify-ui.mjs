@@ -457,7 +457,7 @@ try {
   });
   await page.goto(url);
   await page.getByRole("heading", { level: 1 }).waitFor();
-  for (const width of [1440, 390, 320]) {
+  for (const width of [1440, 1280, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       await page.evaluate((theme) => {

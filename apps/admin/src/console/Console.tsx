@@ -6,6 +6,7 @@ import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
 import { errText, useCellLabels, useRailCounts } from "./kit";
 import { Ic } from "./icons";
+import { RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
 import { OperationsInventory } from "./inventory";
@@ -277,7 +278,9 @@ export const DESCRIPTIONS: Record<string, string> = {
 };
 
 const ALL = SECTIONS.flatMap((s) =>
-  s.groups.flatMap((g) => g.items.map(([k, l, icon]) => ({ key: k, label: l, icon, section: s.name, group: g.label }))),
+  s.groups.flatMap((g) =>
+    g.items.map(([k, l, icon]) => ({ key: k, label: l, icon, section: s.name, group: g.label, accent: s.accent })),
+  ),
 );
 /** Centred top-bar tabs (desktop) and the phone bottom bar: the busiest areas, one tap away. */
 const TOP_TABS: [key: string, label: string, icon: string][] = [
@@ -332,7 +335,7 @@ export default function Console() {
     try {
       return (
         localStorage.getItem("rap-theme") ||
-        (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        "light"
       );
     } catch {
       return "light";
@@ -576,7 +579,9 @@ export default function Console() {
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => selectHit(x.key)}
                     >
-                      <Ic n={x.icon} s={18} />
+                      <span className={`nav-icon small accent-${x.accent}`} aria-hidden>
+                        <Ic n={x.icon} s={15} />
+                      </span>
                       <b>{x.label}</b>
                       <span>{x.group ? `${x.section} · ${x.group}` : x.section}</span>
                     </button>
@@ -613,6 +618,9 @@ export default function Console() {
           <span className={`env ${envClass}`}>
             {version && !writable ? "READ-ONLY" : (envLabel(CONSOLE_ENV) ?? "").toUpperCase()}
           </span>
+          <button className="round" aria-label="Open audit log" title="Audit log" onClick={() => open("audit")}>
+            <Ic n="list" s={20} />
+          </button>
           <button
             className="round"
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -712,7 +720,7 @@ export default function Console() {
             {shortcuts.map((item) => (
               <button
                 type="button"
-                className="nav-item"
+                className={`nav-item accent-${item.accent}`}
                 key={item.key}
                 title={DESCRIPTIONS[item.key]}
                 onClick={() => selectHit(item.key)}
@@ -733,24 +741,90 @@ export default function Console() {
               Changes are disabled.
             </div>
           )}
-          <div className="page-head">
-            <p className="page-crumb">
-              {section.groups.flatMap((g) => g.items).length > 1
-                ? `${here.section}${here.group && here.group !== here.section ? ` · ${here.group}` : ""}`
-                : section.blurb}
-            </p>
-            <h1 className="page-title">
-              {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
-            </h1>
-            <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
+          <div className={`page-head accent-${section.accent}`}>
+            <span className="page-head-icon" aria-hidden>
+              <Ic n={here.icon} s={24} />
+            </span>
+            <div className="page-head-copy">
+              <p className="page-crumb">
+                {section.groups.flatMap((g) => g.items).length > 1
+                  ? `${here.section}${here.group && here.group !== here.section ? ` · ${here.group}` : ""}`
+                  : section.blurb}
+              </p>
+              <h1 className="page-title">
+                {section.groups.flatMap((g) => g.items).length > 1 ? here.label : here.section}
+              </h1>
+              <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
+            </div>
           </div>
           <div className="page" key={screen} data-screen={screen}>
             {view[screen]}
           </div>
           <footer className="foot">
-            {envLabel(CONSOLE_ENV)} · API {version?.version ?? "?"} ({version?.git_sha?.slice(0, 7) ?? "unknown"})
+            <span>Remote AI Platform · Operations</span>
+            <nav aria-label="Footer links">
+              <a href="#overview">Dashboard</a>
+              <a href="#tickets">Support</a>
+              <a href="#status">System status</a>
+              <a href="#audit">Audit log</a>
+            </nav>
+            <span>{envLabel(CONSOLE_ENV)} · API {version?.version ?? "?"} ({version?.git_sha?.slice(0, 7) ?? "unknown"})</span>
           </footer>
         </main>
+        <aside className="context-rail" aria-label="Operations shortcuts">
+          <section className="card context-card rail-queues">
+            <h2>Live queues</h2>
+            <p className="muted">Items waiting for review</p>
+            {(
+              [
+                ["tickets", "Ticket queue", "inbox", "orange"],
+                ["reports", "Review queue", "flag", "red"],
+                ["verifications", "Verifications", "check", "indigo"],
+              ] as const
+            ).map(([key, label, icon, accent]) => (
+              <a className={`context-link accent-${accent}`} href={`#${key}`} key={key}>
+                <span className="nav-icon"><Ic n={icon} s={16} /></span>
+                <span>{label}</span>
+                {counts[key] != null ? (
+                  <span className={counts[key]! > 0 ? "rail-badge hot" : "rail-badge"}>
+                    {counts[key]!.toLocaleString()}
+                  </span>
+                ) : (
+                  <span className="rail-badge muted">—</span>
+                )}
+              </a>
+            ))}
+          </section>
+          <section className="card context-card">
+            <h2>Quick access</h2>
+            <p className="muted">Common operations screens</p>
+            {shortcuts.map((item) => (
+              <a className={`context-link accent-${item.accent}`} href={`#${item.key}`} key={item.key}>
+                <span className="nav-icon"><Ic n={item.icon} s={16} /></span>
+                <span>{item.label}</span>
+                <Ic n="chevronRight" s={15} />
+              </a>
+            ))}
+          </section>
+          <section className="card context-card rail-promo">
+            <div className="rail-promo-top">
+              <div>
+                <span className="rail-eyebrow">SECURITY</span>
+                <h2>Protected console</h2>
+              </div>
+              <RailShieldArt />
+            </div>
+            <p>Staff access is verified by the API on every protected request. All changes require a recorded reason.</p>
+            <div className="rail-meta">
+              <span className="rail-pill">
+                <Ic n="shield" s={13} /> {version && !writable ? "Read-only" : envLabel(CONSOLE_ENV)}
+              </span>
+              <span className="rail-pill">
+                API {version?.version ?? "?"}
+              </span>
+            </div>
+          </section>
+        </aside>
       </div>
       <nav className="bottom-tabs" aria-label="Quick tabs">
         {TOP_TABS.filter(([k]) => k !== "jobs").map(([k, label, icon]) => (
@@ -795,15 +869,38 @@ function Pending({ text }: { text: string }) {
   );
 }
 
+function AuthShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="auth-shell">
+      <div className="auth-hero">
+        <div className="auth-hero-inner">
+          <span className="welcome-eyebrow">REMOTE AI PLATFORM</span>
+          <h1>Operations Console</h1>
+          <p>Manage users, moderation queues, marketplace imports, billing, support, and live platform health.</p>
+          <SignInArt />
+          <div className="auth-badges">
+            <span><Ic n="shield" s={15} /> Staff accounts only</span>
+            <span><Ic n="lock" s={15} /> API-verified access</span>
+            <span><Ic n="list" s={15} /> Every action audited</span>
+          </div>
+        </div>
+      </div>
+      <div className="auth-panel">{children}</div>
+    </div>
+  );
+}
+
 function Blocked({ text }: { text: string }) {
   return (
-    <div className="card signin-card" role="alert">
-      <h2>Access denied</h2>
-      <p>{text}</p>
-      <button className="btn" onClick={() => void signOut()}>
-        Sign out
-      </button>
-    </div>
+    <AuthShell>
+      <div className="card signin-card" role="alert">
+        <h2>Access denied</h2>
+        <p>{text}</p>
+        <button className="btn" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -826,83 +923,85 @@ function SignIn() {
     if (error) setErr(error);
   };
   return (
-    <form
-      className="card signin-card"
-      aria-busy={busy}
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        setBusy(true);
-        try {
-          await (sent ? verify() : send());
-        } catch {
-          setErr("Sign-in failed. Please try again.");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
-      <h2>Staff sign in</h2>
-      <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
-      <label>
-        Work email
-        <input
-          className="input"
-          type="email"
-          autoComplete="email"
-          required
-          disabled={sent || busy}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {sent && (
+    <AuthShell>
+      <form
+        className="card signin-card"
+        aria-busy={busy}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          try {
+            await (sent ? verify() : send());
+          } catch {
+            setErr("Sign-in failed. Please try again.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
+        <h2>Staff sign in</h2>
+        <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
         <label>
-          Code from the email
+          Work email
           <input
             className="input"
-            inputMode="numeric"
-            autoComplete="one-time-code"
+            type="email"
+            autoComplete="email"
             required
-            disabled={busy}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
+            disabled={sent || busy}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-      )}
-      {err && (
-        <p className="error" role="alert">
-          {err}
-        </p>
-      )}
-      <div>
-        {sent ? (
-          <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
-            {busy ? "Verifying…" : "Verify"}
-          </button>
-        ) : (
-          <button className="btn primary" type="submit" disabled={busy || !email.trim()}>
-            {busy ? "Sending…" : "Send code"}
-          </button>
-        )}
         {sent && (
-          <button
-            className="btn"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setSent(false);
-              setCode("");
-              setErr("");
-            }}
-          >
-            Change email
-          </button>
+          <label>
+            Code from the email
+            <input
+              className="input"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              disabled={busy}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
         )}
-      </div>
-    </form>
+        {err && (
+          <p className="error" role="alert">
+            {err}
+          </p>
+        )}
+        <div>
+          {sent ? (
+            <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
+              {busy ? "Verifying…" : "Verify"}
+            </button>
+          ) : (
+            <button className="btn primary" type="submit" disabled={busy || !email.trim()}>
+              {busy ? "Sending…" : "Send code"}
+            </button>
+          )}
+          {sent && (
+            <button
+              className="btn"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setSent(false);
+                setCode("");
+                setErr("");
+              }}
+            >
+              Change email
+            </button>
+          )}
+        </div>
+      </form>
+    </AuthShell>
   );
 }
 
@@ -924,31 +1023,33 @@ function TwoStepGate({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <div className="card signin-card">
-      <h1>Two-step sign-in</h1>
-      <p className="muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
-      <input
-        aria-label="Code"
-        autoFocus
-        autoComplete="one-time-code"
-        value={code}
-        onChange={(e) => setCode(e.target.value.trim())}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && code.length >= 6 && !busy) void submit();
-        }}
-        className="input"
-      />
-      {err && (
-        <p role="alert" className="error">
-          {err}
-        </p>
-      )}
-      <button className="btn primary" type="button" onClick={() => void submit()} disabled={busy || code.length < 6}>
-        Continue
-      </button>
-      <button className="btn" type="button" onClick={() => void signOut()}>
-        Sign out
-      </button>
-    </div>
+    <AuthShell>
+      <div className="card signin-card">
+        <h2>Two-step sign-in</h2>
+        <p className="muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
+        <input
+          aria-label="Code"
+          autoFocus
+          autoComplete="one-time-code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.trim())}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && code.length >= 6 && !busy) void submit();
+          }}
+          className="input"
+        />
+        {err && (
+          <p role="alert" className="error">
+            {err}
+          </p>
+        )}
+        <button className="btn primary" type="button" onClick={() => void submit()} disabled={busy || code.length < 6}>
+          Continue
+        </button>
+        <button className="btn" type="button" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </div>
+    </AuthShell>
   );
 }

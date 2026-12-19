@@ -1,6 +1,7 @@
 "use client";
 
 import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import { Section, State, StatusDot, human, useLoad, when } from "./kit";
 
 export interface Kpis {
@@ -30,9 +31,23 @@ const delta = (day: number | null, week: number | null) => {
   return ` · ${pct >= 0 ? "+" : ""}${pct}% vs avg`;
 };
 
-/** Horizontal bar chart (HTML, token colours) comparing a few figures on one scale. Text keeps the
-    console's type sizes instead of scaling with the card width as the old SVG did. */
-export function BarChart({ label, rows }: { label: string; rows: { name: string; value: number; tone?: string }[] }) {
+const SERIES_COLORS = [
+  "var(--accent-blue)",
+  "var(--accent-green)",
+  "var(--accent-violet)",
+  "var(--accent-teal)",
+  "var(--accent-orange)",
+  "var(--accent-pink)",
+];
+
+/** Horizontal bar chart (HTML, colourful token palette) comparing figures on one scale. */
+export function BarChart({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: { name: string; value: number; tone?: string; color?: string }[];
+}) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <div
@@ -40,11 +55,17 @@ export function BarChart({ label, rows }: { label: string; rows: { name: string;
       role="img"
       aria-label={`${label}. ${rows.map((r) => `${r.name}: ${r.value.toLocaleString()}`).join("; ")}`}
     >
-      {rows.map((r) => (
+      {rows.map((r, idx) => (
         <div className="bar-row" key={r.name} aria-hidden>
           <span className="bar-name">{r.name}</span>
           <span className="bar-track">
-            <span className={`bar-fill ${r.tone ?? ""}`} style={{ width: `${(r.value / max) * 100}%` }} />
+            <span
+              className={`bar-fill ${r.tone ?? ""}`}
+              style={{
+                width: `${r.value === 0 ? 0 : Math.max(2, (r.value / max) * 100)}%`,
+                ...(r.tone ? {} : { background: r.color ?? SERIES_COLORS[idx % SERIES_COLORS.length] }),
+              }}
+            />
           </span>
           <span className="bar-value">{r.value.toLocaleString()}</span>
         </div>
@@ -53,19 +74,101 @@ export function BarChart({ label, rows }: { label: string; rows: { name: string;
   );
 }
 
+/** Pure-SVG donut chart with exact numeric legend (renders only real slices; never fakes values). */
+export function DonutChart({
+  label,
+  segments,
+  centreLabel,
+  centreValue,
+}: {
+  label: string;
+  segments: { name: string; value: number; color: string; formatted?: string }[];
+  centreLabel?: string;
+  centreValue?: string;
+}) {
+  const active = segments.filter((s) => s.value > 0);
+  const total = active.reduce((sum, s) => sum + s.value, 0);
+  const radius = 44;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div
+      className="donut-wrap"
+      role="img"
+      aria-label={`${label}. ${segments.map((s) => `${s.name}: ${s.formatted ?? s.value.toLocaleString()}`).join("; ")}`}
+    >
+      <div className="donut-svg-wrap" aria-hidden>
+        <svg viewBox="0 0 120 120" className="donut-svg">
+          <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--chip)" strokeWidth="16" />
+          {total > 0 &&
+            active.map((s) => {
+              const frac = s.value / total;
+              const dash = frac * circumference;
+              const el = (
+                <circle
+                  key={s.name}
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth="16"
+                  strokeDasharray={`${dash} ${circumference}`}
+                  strokeDashoffset={-offset}
+                  transform="rotate(-90 60 60)"
+                />
+              );
+              offset += dash;
+              return el;
+            })}
+        </svg>
+        <div className="donut-center">
+          <strong>{centreValue ?? total.toLocaleString()}</strong>
+          {centreLabel && <span>{centreLabel}</span>}
+        </div>
+      </div>
+      <ul className="donut-legend" aria-hidden>
+        {segments.map((s) => {
+          const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
+          return (
+            <li key={s.name}>
+              <span className="donut-dot" style={{ background: s.color }} />
+              <span className="donut-name">{s.name}</span>
+              <span className="donut-val">{s.formatted ?? s.value.toLocaleString()}</span>
+              <span className="donut-pct">{total > 0 ? `${pct}%` : "0%"}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** Dashboard activity chart from the KPI payload. */
 export function ActivityChart({ k }: { k: Kpis }) {
   const rows = [
-    { name: "Sign-ups (24 h)", value: k.signups_24h ?? 0 },
-    { name: "Sign-ups / day (7 d)", value: Math.round((k.signups_7d ?? 0) / 7) },
-    { name: "Posts (24 h)", value: k.posts_24h ?? 0 },
+    { name: "Sign-ups (24 h)", value: k.signups_24h ?? 0, color: "var(--accent-blue)" },
+    { name: "Sign-ups / day (7 d)", value: Math.round((k.signups_7d ?? 0) / 7), color: "var(--accent-indigo)" },
+    { name: "Posts (24 h)", value: k.posts_24h ?? 0, color: "var(--accent-violet)" },
     { name: "Imports OK (24 h)", value: k.imports_ok_24h ?? 0, tone: "ok" },
     { name: "Imports failed (24 h)", value: k.imports_failed_24h ?? 0, tone: "bad" },
   ];
   return <BarChart label="Activity in the last 24 hours" rows={rows} />;
 }
 
-/** One KPI card: a module-coloured marker, the figure and a short context line. */
+/** Tiny real-data proportion bar inside a KPI card when paired figures exist. */
+function MicroBar({ value, total, color }: { value: number; total: number; color?: string }) {
+  if (!total || total <= 0) return null;
+  const pct = Math.max(0, Math.min(100, Math.round((value / total) * 100)));
+  return (
+    <span className="kpi-meter" aria-hidden>
+      <span style={{ width: `${pct}%`, background: color ?? "var(--accent)" }} />
+    </span>
+  );
+}
+
+/** One KPI card: a module-coloured marker, the figure, optional real ratio bar and context line. */
 function Kpi({
   label,
   value,
@@ -73,6 +176,7 @@ function Kpi({
   accent,
   href,
   tone,
+  meter,
 }: {
   label: string;
   value: string;
@@ -80,6 +184,7 @@ function Kpi({
   accent: string;
   href: string;
   tone?: "good" | "bad";
+  meter?: { value: number; total: number; color?: string };
 }) {
   const icons: Record<string, string> = {
     users: "users",
@@ -97,6 +202,7 @@ function Kpi({
         {label}
       </span>
       <strong>{value}</strong>
+      {meter && <MicroBar value={meter.value} total={meter.total} color={meter.color} />}
       <span className={`kpi-hint${tone ? ` ${tone}` : ""}`}>{hint ?? "\u00a0"}</span>
     </a>
   );
@@ -107,18 +213,24 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
   const own = useLoad<Kpis>(given ? null : "/admin/kpis");
   const q = given ?? own;
   const k = q.data;
+  const importTotal = (k?.imports_ok_24h ?? 0) + (k?.imports_failed_24h ?? 0);
   return (
     <>
       <State loading={q.loading && !k} error={q.error} retry={q.reload} />
       {k && (
         <div className="kpi-grid" aria-label="Key figures">
-          <Kpi label="Users" value={n(k.users)} accent="indigo" href="users" />
+          <Kpi label="Users" value={n(k.users)} accent="blue" href="users" />
           <Kpi
             label="Sign-ups (24 h)"
             value={n(k.signups_24h)}
             hint={`${n(k.signups_7d)} in 7 days${delta(k.signups_24h, k.signups_7d)}`}
             accent="indigo"
             href="users"
+            meter={
+              k.signups_24h != null && k.signups_7d != null && k.signups_7d > 0
+                ? { value: k.signups_24h, total: k.signups_7d }
+                : undefined
+            }
           />
           <Kpi label="Live jobs" value={n(k.jobs_live)} accent="teal" href="jobs" />
           <Kpi
@@ -134,11 +246,16 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
                     : "No imports ran"
             }
             tone={k.imports_failed_24h ? "bad" : k.imports_failed_24h === 0 && k.imports_ok_24h ? "good" : undefined}
-            accent="teal"
+            accent={k.imports_failed_24h ? "red" : "green"}
             href="background"
+            meter={
+              importTotal > 0
+                ? { value: k.imports_ok_24h ?? 0, total: importTotal, color: "var(--accent-green)" }
+                : undefined
+            }
           />
           <Kpi label="Revenue (30 days)" value={eur(k.revenue_30d_cents)} accent="green" href="revenue" />
-          <Kpi label="Active subscriptions" value={n(k.subscriptions_active)} accent="green" href="subscriptions" />
+          <Kpi label="Active subscriptions" value={n(k.subscriptions_active)} accent="amber" href="subscriptions" />
           <Kpi label="Posts" value={n(k.posts)} hint={`${n(k.posts_24h)} in 24 h`} accent="violet" href="reports" />
           <Kpi
             label="AI usage (24 h)"
@@ -167,6 +284,7 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
     "/admin/deploy/status",
   );
   const incomplete = q.data && !Array.isArray(q.data.containers);
+  const healthyCount = q.data && !incomplete ? q.data.containers.filter((c) => c.status === "healthy").length : 0;
   const body = (
     <>
       <State
@@ -176,13 +294,22 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
       />
       {q.data && !incomplete && (
         <div className="card">
-          <p>
-            Oracle VM, docker compose ({q.data.environment}):{" "}
-            <span className={`pill ${q.data.healthy ? "green" : "red"}`}>
-              {q.data.healthy ? "All containers healthy" : "Attention needed"}
-            </span>{" "}
-            <span className="muted">checked {when(q.data.checked_at)}</span>
-          </p>
+          <div className={`status-banner ${q.data.healthy ? "good" : "bad"}`}>
+            <span className="banner-icon" aria-hidden>
+              <Ic n={q.data.healthy ? "check" : "alert"} s={18} />
+            </span>
+            <div className="banner-copy">
+              <strong>
+                <span className={`pill ${q.data.healthy ? "green" : "red"}`}>
+                  {q.data.healthy ? "All containers healthy" : "Attention needed"}
+                </span>
+              </strong>
+              <span className="muted">
+                Oracle VM, docker compose ({q.data.environment}) · {healthyCount}/{q.data.containers.length} healthy ·
+                checked {when(q.data.checked_at)}
+              </span>
+            </div>
+          </div>
           <table aria-label="Containers">
             <thead>
               <tr>
@@ -195,7 +322,12 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
             <tbody>
               {q.data.containers.map((c) => (
                 <tr key={c.name}>
-                  <td>{c.name}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={c.name} size={28} />
+                      <strong>{c.name}</strong>
+                    </div>
+                  </td>
                   <td>
                     <StatusDot tone={c.status === "healthy" ? "ok" : c.status === "unknown" ? "off" : "bad"}>
                       {human(c.status)}

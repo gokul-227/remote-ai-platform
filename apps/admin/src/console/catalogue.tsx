@@ -1,5 +1,7 @@
 "use client";
 
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import { Section, State, useLoad, when, At, human, useSort } from "./kit";
 
 /* Service catalogue and backup evidence. Read-only: statuses come from live
@@ -46,17 +48,24 @@ const BACKUP_TEXT: Record<string, string> = {
 const pill = (s: string) => <span className={`pill ${GOOD.has(s) ? "green" : ""}`}>{human(s)}</span>;
 
 export function BackupSummary({ b }: { b: Backup }) {
+  const ok = b.status === "ok";
   return (
-    <div className="card">
-      <p>
-        {pill(b.status)} {BACKUP_TEXT[b.status] ?? b.status}
-      </p>
-      <p className="muted">
-        Last backup: {when(b.last_backup_at)} {b.last_backup_archive && `(${b.last_backup_archive})`}
-        <br />
-        Last verified restore: {when(b.last_restore_verified_at)}{" "}
-        {b.last_restore_target && `into ${b.last_restore_target}`}
-      </p>
+    <div className={`card accent-${ok ? "green" : "amber"} card-accented`}>
+      <div className={`status-banner ${ok ? "good" : "warn"}`}>
+        <span className="banner-icon" aria-hidden>
+          <Ic n={ok ? "check" : "shield"} s={18} />
+        </span>
+        <div className="banner-copy">
+          <strong>
+            {pill(b.status)} {BACKUP_TEXT[b.status] ?? b.status}
+          </strong>
+          <span className="muted">
+            Last backup: {when(b.last_backup_at)} {b.last_backup_archive && `(${b.last_backup_archive})`} · Last
+            verified restore: {when(b.last_restore_verified_at)}{" "}
+            {b.last_restore_target && `into ${b.last_restore_target}`}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -98,9 +107,14 @@ export function ServiceCatalogue() {
                 {sort.sorted.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      {c.name}
-                      <div className="muted">
-                        {c.kind} · {c.owner}
+                      <div className="person-cell">
+                        <Monogram name={c.name} size={30} />
+                        <div>
+                          <strong>{c.name}</strong>
+                          <div className="muted">
+                            {c.kind} · {c.owner}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td>{pill(c.status)}</td>

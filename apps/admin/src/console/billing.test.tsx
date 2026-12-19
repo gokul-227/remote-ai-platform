@@ -46,9 +46,12 @@ afterEach(cleanup);
 describe("staff billing", () => {
   it("shows revenue from recorded events and says when billing is off", async () => {
     render(<BillingRevenue />);
-    expect((await screen.findAllByText("€99")).length).toBe(2);
+    // MRR KPI, subscription invoices KPI, and the revenue-share donut legend.
+    expect((await screen.findAllByText("€99")).length).toBe(3);
     expect(screen.getByText(/BILLING_ENABLED=false/)).toBeTruthy();
-    expect(screen.getByText("€1.50")).toBeTruthy();
+    // Sponsored-job ad spend KPI and the revenue-share donut legend.
+    expect(screen.getAllByText("€1.50").length).toBe(2);
+    expect(screen.getByRole("img", { name: /Revenue share by stream over the last 30 days/ })).toBeTruthy();
   });
 
   it("refunds through the API with an audit reason", async () => {

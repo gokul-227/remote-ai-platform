@@ -30,6 +30,7 @@ import {
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
 import { Ic } from "./icons";
+import { DashboardHeroArt, Monogram } from "./illustrations";
 
 /* ---------------- Overview ---------------- */
 
@@ -81,8 +82,30 @@ export function Overview() {
   );
   return (
     <Section title="Operations overview">
+      <div className="dashboard-welcome">
+        <div className="welcome-copy">
+          <span className="welcome-eyebrow">REMOTE AI PLATFORM</span>
+          <h2>Good to see you</h2>
+          <p>Here is the latest view of your platform operations.</p>
+          <div className="welcome-actions">
+            <a className="welcome-chip" href="#users">
+              <Ic n="users" s={15} /> Users
+            </a>
+            <a className="welcome-chip" href="#tickets">
+              <Ic n="inbox" s={15} /> Support
+            </a>
+            <a className="welcome-chip" href="#reports">
+              <Ic n="shield" s={15} /> Trust &amp; Safety
+            </a>
+            <a className="welcome-chip" href="#status">
+              <Ic n="zap" s={15} /> System status
+            </a>
+          </div>
+        </div>
+        <DashboardHeroArt />
+      </div>
       <KpiCards q={kpis} />
-      <h3>Queues</h3>
+      <h3 className="section-label">Queues</h3>
       <div className="queue-grid">
         {queue("Open support tickets", active.total, "inbox", "tickets", "orange")}
         {queue("Overdue first responses", overdue.total, "clock", "tickets", "amber")}
@@ -98,8 +121,16 @@ export function Overview() {
       <div className="dash-cols">
         <FailingJobs />
         <RecentActivity />
-        <div className="card">
-          <h3>Service health</h3>
+        <div className="card accent-green card-accented">
+          <div className="card-head">
+            <div className="card-title-row">
+              <span className="nav-icon small accent-green" aria-hidden>
+                <Ic n="zap" s={15} />
+              </span>
+              <h3>Service health</h3>
+            </div>
+            <a href="#status">Details</a>
+          </div>
           <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
           {health.data && (
             <>
@@ -119,13 +150,21 @@ export function Overview() {
             </>
           )}
         </div>
-        <div className="card">
-          <h3>Activity (24 h)</h3>
+        <div className="card accent-blue card-accented">
+          <div className="card-head">
+            <div className="card-title-row">
+              <span className="nav-icon small accent-blue" aria-hidden>
+                <Ic n="chart" s={15} />
+              </span>
+              <h3>Activity (24 h)</h3>
+            </div>
+            <a href="#users">Users</a>
+          </div>
           {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
         </div>
       </div>
       <Funnel />
-      <h3>Deploy & containers</h3>
+      <h3 className="section-label">Deploy &amp; containers</h3>
       <DeployStatus compact />
     </Section>
   );
@@ -151,9 +190,14 @@ export function FailingJobs() {
   const error = dead.error || sources.error;
   const ready = !!dead.data && !!sources.data;
   return (
-    <div className="card">
+    <div className="card accent-red card-accented">
       <div className="card-head">
-        <h3>Failing jobs</h3>
+        <div className="card-title-row">
+          <span className="nav-icon small accent-red" aria-hidden>
+            <Ic n="alert" s={15} />
+          </span>
+          <h3>Failing jobs</h3>
+        </div>
         <a href="#background">See all</a>
       </div>
       <State
@@ -166,7 +210,7 @@ export function FailingJobs() {
       />
       {ready && !error && !tasks.length && !failing.length && (
         <div className="inline-empty">
-          <span className="empty-icon" aria-hidden>
+          <span className="empty-icon good" aria-hidden>
             <Ic n="check" s={24} />
           </span>
           <b>No failing jobs</b>
@@ -212,9 +256,14 @@ export function RecentActivity() {
   const q = useLoad<AuditRow[]>("/admin/audit-events?limit=8");
   const rows = Array.isArray(q.data) ? q.data.slice(0, 8) : [];
   return (
-    <div className="card">
+    <div className="card accent-violet card-accented">
       <div className="card-head">
-        <h3>Recent activity</h3>
+        <div className="card-title-row">
+          <span className="nav-icon small accent-violet" aria-hidden>
+            <Ic n="list" s={15} />
+          </span>
+          <h3>Recent activity</h3>
+        </div>
         <a href="#audit">See all</a>
       </div>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
@@ -223,7 +272,7 @@ export function RecentActivity() {
         <ul className="activity-list" aria-label="Recent activity">
           {rows.map((e) => (
             <li key={e.id}>
-              <span className="nav-icon" aria-hidden>
+              <span className={`nav-icon accent-${e.actor_role ? "indigo" : "amber"}`} aria-hidden>
                 <Ic n={e.actor_role ? "user" : "zap"} s={18} />
               </span>
               <div>
@@ -255,24 +304,60 @@ const FUNNEL: [string, string][] = [
 ];
 
 /** Phase 10: funnel event totals over the last 30 days (first-party events, PRODUCT_METRICS.md). */
+const FUNNEL_COLORS = [
+  "var(--accent-blue)",
+  "var(--accent-indigo)",
+  "var(--accent-violet)",
+  "var(--accent-teal)",
+  "var(--accent-green)",
+  "var(--accent-orange)",
+  "var(--accent-pink)",
+  "var(--accent-amber)",
+];
+
 export function Funnel() {
   const q = useLoad<{ rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
   const total = (name: string) =>
     (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
+  const counts = FUNNEL.map(([name]) => total(name));
+  const max = Math.max(1, ...counts);
   return (
-    <div className="card">
-      <h3>Funnel (30 days)</h3>
+    <div className="card accent-teal card-accented">
+      <div className="card-head">
+        <div className="card-title-row">
+          <span className="nav-icon small accent-teal" aria-hidden>
+            <Ic n="chart" s={15} />
+          </span>
+          <h3>Funnel (30 days)</h3>
+        </div>
+      </div>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
           <tbody>
-            {FUNNEL.map(([name, label]) => (
-              <tr key={name}>
-                <td>{label}</td>
-                <td className="num">{total(name).toLocaleString()}</td>
-              </tr>
-            ))}
+            {FUNNEL.map(([name, label], i) => {
+              const v = counts[i];
+              return (
+                <tr key={name}>
+                  <td style={{ whiteSpace: "nowrap" }}>{label}</td>
+                  <td className="funnel-bar-cell" aria-hidden="true">
+                    <span className="bar-track">
+                      <span
+                        className="bar-fill"
+                        style={{
+                          width: `${v === 0 ? 0 : Math.max(2, (v / max) * 100)}%`,
+                          background: FUNNEL_COLORS[i % FUNNEL_COLORS.length],
+                        }}
+                      />
+                    </span>
+                  </td>
+                  <td className="num">
+                    <strong>{v.toLocaleString()}</strong>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -381,12 +466,24 @@ export function Support({
               {sort.sorted.map((t) => (
                 <tr key={t.id} onClick={() => setSel(t.id)} className={sel === t.id ? "row-selected" : "row-click"}>
                   <td>
-                    <button className="linkish" onClick={() => setSel(t.id)}>
-                      {t.subject}
-                    </button>{" "}
-                    <span className="muted">· {t.category.toLowerCase()}</span>
+                    <div className="person-cell">
+                      <span className="nav-icon small accent-orange" aria-hidden>
+                        <Ic n="inbox" s={15} />
+                      </span>
+                      <div>
+                        <button className="linkish" onClick={() => setSel(t.id)}>
+                          {t.subject}
+                        </button>
+                        <div className="muted">{t.category.toLowerCase()}</div>
+                      </div>
+                    </div>
                   </td>
-                  <td>{t.requester_email}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={t.requester_email ?? "?"} size={26} />
+                      <span>{t.requester_email ?? "—"}</span>
+                    </div>
+                  </td>
                   <td>
                     <Badge status={t.severity} />
                   </td>
@@ -874,8 +971,18 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
               {sort.sorted.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    {human(r.target_type)}
-                    <div className="muted mono-id">{r.target_id}</div>
+                    <div className="person-cell">
+                      <span
+                        className={`nav-icon small accent-${r.target_type === "JOB" ? "teal" : r.target_type === "USER" ? "indigo" : "violet"}`}
+                        aria-hidden
+                      >
+                        <Ic n={r.target_type === "JOB" ? "briefcase" : r.target_type === "USER" ? "user" : "chat"} s={15} />
+                      </span>
+                      <div>
+                        <strong>{human(r.target_type)}</strong>
+                        <div className="muted mono-id">{r.target_id}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="cell-text">{r.reason}</td>
                   <td>
@@ -1018,8 +1125,15 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                     <At iso={e.created_at} />
                   </td>
                   <td>
-                    {e.actor_role ? roleWord(e.actor_role) : "System"}
-                    <div className="muted mono-id">{e.actor_id}</div>
+                    <div className="person-cell">
+                      <span className={`nav-icon small accent-${e.actor_role ? "indigo" : "amber"}`} aria-hidden>
+                        <Ic n={e.actor_role ? "user" : "zap"} s={15} />
+                      </span>
+                      <div>
+                        <strong>{e.actor_role ? roleWord(e.actor_role) : "System"}</strong>
+                        <div className="muted mono-id">{e.actor_id}</div>
+                      </div>
+                    </div>
                   </td>
                   <td title={e.action}>{human(e.action)}</td>
                   <td>
@@ -1069,16 +1183,25 @@ export function AiUsage() {
       {d && (
         <>
           <div className="kpi-grid">
-            <div className="card metric kpi">
-              <span>Calls</span>
+            <div className="card metric kpi accent-pink">
+              <span className="kpi-label">
+                <Ic n="spark" s={16} />
+                Calls
+              </span>
               <strong>{d.total_calls.toLocaleString()}</strong>
             </div>
-            <div className="card metric kpi">
-              <span>Tokens</span>
+            <div className="card metric kpi accent-violet">
+              <span className="kpi-label">
+                <Ic n="layers" s={16} />
+                Tokens
+              </span>
               <strong>{d.total_tokens.toLocaleString()}</strong>
             </div>
-            <div className="card metric kpi">
-              <span>List-price equivalent</span>
+            <div className="card metric kpi accent-green">
+              <span className="kpi-label">
+                <Ic n="chart" s={16} />
+                List-price equivalent
+              </span>
               <strong>${d.estimated_cost_usd.toFixed(2)}</strong>
             </div>
           </div>
@@ -1086,24 +1209,33 @@ export function AiUsage() {
             Free-tier providers only; no paid fallback is configured. Per-user monthly allowances and a platform daily
             cap apply.
           </p>
-          {(["model_breakdown", "feature_breakdown"] as const).map((k) => (
-            <div className="card" key={k}>
-              <h3>{k === "model_breakdown" ? "By model" : "By feature"}</h3>
-              {Object.keys(d[k]).length ? (
-                <BarChart
-                  label={k === "model_breakdown" ? "Calls by model" : "Calls by feature"}
-                  rows={Object.entries(d[k])
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([raw, value]) => {
-                      const name = k === "feature_breakdown" ? human(raw) : raw;
-                      return { name: name.length > 22 ? `${name.slice(0, 21)}…` : name, value };
-                    })}
-                />
-              ) : (
-                <p className="muted">No AI calls recorded yet.</p>
-              )}
-            </div>
-          ))}
+          <div className="dash-cols">
+            {(["model_breakdown", "feature_breakdown"] as const).map((k) => (
+              <div className={`card accent-${k === "model_breakdown" ? "pink" : "violet"} card-accented`} key={k}>
+                <div className="card-head">
+                  <div className="card-title-row">
+                    <span className={`nav-icon small accent-${k === "model_breakdown" ? "pink" : "violet"}`} aria-hidden>
+                      <Ic n={k === "model_breakdown" ? "spark" : "layers"} s={15} />
+                    </span>
+                    <h3>{k === "model_breakdown" ? "By model" : "By feature"}</h3>
+                  </div>
+                </div>
+                {Object.keys(d[k]).length ? (
+                  <BarChart
+                    label={k === "model_breakdown" ? "Calls by model" : "Calls by feature"}
+                    rows={Object.entries(d[k])
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([raw, value]) => {
+                        const name = k === "feature_breakdown" ? human(raw) : raw;
+                        return { name: name.length > 22 ? `${name.slice(0, 21)}…` : name, value };
+                      })}
+                  />
+                ) : (
+                  <p className="muted">No AI calls recorded yet.</p>
+                )}
+              </div>
+            ))}
+          </div>
         </>
       )}
       <MatchQuality />
@@ -1123,8 +1255,15 @@ export function MatchQuality() {
     shown: (b) => b.shown,
   });
   return (
-    <div className="card">
-      <h3>Match quality</h3>
+    <div className="card accent-teal card-accented">
+      <div className="card-head">
+        <div className="card-title-row">
+          <span className="nav-icon small accent-teal" aria-hidden>
+            <Ic n="chart" s={15} />
+          </span>
+          <h3>Match quality</h3>
+        </div>
+      </div>
       <p className="muted">
         Percentages use all generated matches in each score band, including matches members may never have seen. Saves
         and applications can come from anywhere on the platform.
@@ -1141,14 +1280,34 @@ export function MatchQuality() {
             </tr>
           </thead>
           <tbody>
-            {sort.sorted.map((b) => (
-              <tr key={b.band}>
-                <td>{b.band}</td>
-                <td>{b.shown.toLocaleString()}</td>
-                <td>{pct(b.positive, b.shown)}</td>
-                <td>{pct(b.dismissed, b.shown)}</td>
-              </tr>
-            ))}
+            {sort.sorted.map((b) => {
+              const posPct = b.shown ? Math.round((b.positive / b.shown) * 100) : 0;
+              const disPct = b.shown ? Math.round((b.dismissed / b.shown) * 100) : 0;
+              return (
+                <tr key={b.band}>
+                  <td>
+                    <span className="pill blue">{b.band}</span>
+                  </td>
+                  <td>{b.shown.toLocaleString()}</td>
+                  <td>
+                    <div className="pct-cell">
+                      <span className="bar-track">
+                        <span className="bar-fill ok" style={{ width: `${posPct}%` }} />
+                      </span>
+                      <span>{pct(b.positive, b.shown)}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="pct-cell">
+                      <span className="bar-track">
+                        <span className="bar-fill bad" style={{ width: `${disPct}%` }} />
+                      </span>
+                      <span>{pct(b.dismissed, b.shown)}</span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -1278,7 +1437,12 @@ export function JobSources() {
                   <td className="time">
                     <At iso={s.created_at} />
                   </td>
-                  <td>{s.source}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={s.source} size={26} />
+                      <strong>{s.source}</strong>
+                    </div>
+                  </td>
                   <td>
                     <Badge status={s.status} />
                   </td>
@@ -1350,10 +1514,19 @@ export function Integrations() {
           <tbody>
             {INTEGRATIONS.map(([name, purpose, owner, runbook]) => (
               <tr key={name}>
-                <td>{name}</td>
+                <td>
+                  <div className="person-cell">
+                    <Monogram name={name} size={30} />
+                    <strong>{name}</strong>
+                  </div>
+                </td>
                 <td>{purpose}</td>
-                <td>{owner}</td>
-                <td className="muted">{runbook}</td>
+                <td>
+                  <span className="pill blue">{owner}</span>
+                </td>
+                <td>
+                  <code className="muted">{runbook}</code>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -1448,10 +1621,17 @@ export function Jobs({ writable }: { writable: boolean }) {
               {sort.sorted.map((j) => (
                 <tr key={j.id}>
                   <td>
-                    {j.title}
-                    <div className="muted">{j.company_name}</div>
+                    <div className="person-cell">
+                      <Monogram name={j.company_name || j.title} size={32} />
+                      <div>
+                        <strong>{j.title}</strong>
+                        <div className="muted">{j.company_name}</div>
+                      </div>
+                    </div>
                   </td>
-                  <td>{j.source ?? "—"}</td>
+                  <td>
+                    {j.source ? <span className="pill blue">{j.source}</span> : "—"}
+                  </td>
                   <td>
                     <span className={`pill ${j.is_active ? "green" : ""}`}>{j.is_active ? "Live" : "Hidden"}</span>
                   </td>
@@ -1579,7 +1759,14 @@ export function Verifications({ writable }: { writable: boolean }) {
             <tbody>
               {sort.sorted.map((v) => (
                 <tr key={v.id}>
-                  <td>{human(v.verification_type)}</td>
+                  <td>
+                    <div className="person-cell">
+                      <span className="nav-icon small accent-indigo" aria-hidden>
+                        <Ic n="shield" s={15} />
+                      </span>
+                      <strong>{human(v.verification_type)}</strong>
+                    </div>
+                  </td>
                   <td className="muted mono-id">{v.user_id}</td>
                   <td>
                     <Badge status={v.status} />
@@ -1679,8 +1866,15 @@ export function Organisations() {
             <tbody>
               {sort.sorted.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td>{c.industry ?? "—"}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={c.name} size={32} />
+                      <strong>{c.name}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    {c.industry ? <span className="pill blue">{c.industry}</span> : "—"}
+                  </td>
                   <td>{c.location ?? "—"}</td>
                 </tr>
               ))}
@@ -1772,11 +1966,19 @@ export function Contracts() {
             <tbody>
               {sort.sorted.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.title}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={c.title} size={28} />
+                      <strong>{c.title}</strong>
+                    </div>
+                  </td>
                   <td>{c.client.name || c.client.email || "—"}</td>
                   <td>{c.worker.name || c.worker.email || "—"}</td>
                   <td className="num">
-                    {c.rate_amount} {c.currency} {c.rate_type === "HOURLY" ? "/ h" : ""}
+                    <strong>
+                      {c.rate_amount} {c.currency}
+                    </strong>{" "}
+                    <span className="muted">{c.rate_type === "HOURLY" ? "/ h" : ""}</span>
                   </td>
                   <td>
                     <Badge status={c.status} />
@@ -1865,7 +2067,12 @@ export function AssistantActivity() {
                   </td>
                   <td>{a.user_email}</td>
                   <td>
-                    <code>{a.tool}</code>
+                    <div className="person-cell">
+                      <span className="nav-icon small accent-pink" aria-hidden>
+                        <Ic n="spark" s={15} />
+                      </span>
+                      <code>{a.tool}</code>
+                    </div>
                   </td>
                   <td>{a.summary}</td>
                   <td>
@@ -1926,7 +2133,15 @@ export function Announcements({ writable }: { writable: boolean }) {
   };
   return (
     <Section title="Announcements">
-      <div className="card">
+      <div className="card accent-teal card-accented">
+        <div className="card-head">
+          <div className="card-title-row">
+            <span className="nav-icon small accent-teal" aria-hidden>
+              <Ic n="bell" s={15} />
+            </span>
+            <h3>Publish announcement</h3>
+          </div>
+        </div>
         <p className="muted" style={{ marginTop: 0 }}>
           Active announcements appear as a banner for every signed-in member.
         </p>
@@ -2041,7 +2256,22 @@ export function SystemStatus() {
       <State loading={health.loading && !health.data} error={health.error} retry={health.reload} />
       {health.data && (
         <div className="card">
-          <Overall h={health.data} />
+          <div
+            className={`status-banner ${
+              overallOf(health.data) === "OPERATIONAL"
+                ? "good"
+                : overallOf(health.data) === "DEGRADED"
+                  ? "warn"
+                  : "bad"
+            }`}
+          >
+            <span className="banner-icon" aria-hidden>
+              <Ic n={overallOf(health.data) === "OPERATIONAL" ? "check" : "alert"} s={18} />
+            </span>
+            <div className="banner-copy">
+              <Overall h={health.data} />
+            </div>
+          </div>
           <table>
             <thead>
               <tr>
@@ -2052,16 +2282,41 @@ export function SystemStatus() {
               </tr>
             </thead>
             <tbody>
-              {sort.sorted.map((x) => (
-                <tr key={x.service}>
-                  <td>{x.service}</td>
-                  <td>
-                    <StatusDot tone={healthTone(x.status)}>{human(x.status)}</StatusDot>
-                  </td>
-                  <td className="num">{x.latency_ms == null ? "—" : `${Math.round(x.latency_ms)} ms`}</td>
-                  <td className="muted">{x.details ?? "—"}</td>
-                </tr>
-              ))}
+              {sort.sorted.map((x) => {
+                const maxLat = Math.max(
+                  100,
+                  ...health.data!.services.map((s) => s.latency_ms ?? 0),
+                );
+                return (
+                  <tr key={x.service}>
+                    <td>
+                      <div className="person-cell">
+                        <Monogram name={x.service} size={28} />
+                        <strong>{x.service}</strong>
+                      </div>
+                    </td>
+                    <td>
+                      <StatusDot tone={healthTone(x.status)}>{human(x.status)}</StatusDot>
+                    </td>
+                    <td className="num">
+                      {x.latency_ms == null ? (
+                        "—"
+                      ) : (
+                        <div className="pct-cell right">
+                          <span className="bar-track">
+                            <span
+                              className={`bar-fill ${x.latency_ms > 500 ? "bad" : x.latency_ms > 200 ? "warn" : "ok"}`}
+                              style={{ width: `${Math.max(4, Math.min(100, (x.latency_ms / maxLat) * 100))}%` }}
+                            />
+                          </span>
+                          <span>{Math.round(x.latency_ms)} ms</span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="muted">{x.details ?? "—"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -2088,12 +2343,29 @@ interface Usage {
   dashboards: Record<string, string>;
 }
 
-function Meter({ label, value, limit, unit = "" }: { label: string; value: number; limit: number; unit?: string }) {
+function Meter({
+  label,
+  value,
+  limit,
+  unit = "",
+  accent = "teal",
+  icon = "chart",
+}: {
+  label: string;
+  value: number;
+  limit: number;
+  unit?: string;
+  accent?: string;
+  icon?: string;
+}) {
   const pct = Math.min(100, Math.round((value / limit) * 100));
   const tone = pct >= 85 ? " bad" : pct >= 60 ? " warn" : "";
   return (
-    <div className="card metric">
-      <span>{label}</span>
+    <div className={`card kpi metric accent-${pct >= 85 ? "red" : pct >= 60 ? "amber" : accent}`}>
+      <span className="kpi-label">
+        <Ic n={icon} s={16} />
+        {label}
+      </span>
       <strong>
         {value.toLocaleString()}
         {unit}{" "}
@@ -2105,7 +2377,7 @@ function Meter({ label, value, limit, unit = "" }: { label: string; value: numbe
       <div className="bar-track">
         <span className={`bar-fill${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <span>{pct}% of the free limit</span>
+      <span className="kpi-hint">{pct}% of the free limit</span>
     </div>
   );
 }
@@ -2130,45 +2402,87 @@ export function UsageLimits() {
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {u && (
         <>
-          <div className="grid">
+          <div className="kpi-grid">
             {u.database_bytes != null && (
               <Meter
                 label="Database size (PostgreSQL on the VM)"
                 value={mb(u.database_bytes)}
                 limit={mb(u.limits.database_bytes)}
                 unit=" MB"
+                accent="teal"
+                icon="layers"
               />
             )}
-            <Meter label="Registered users" value={u.users_total} limit={u.limits.monthly_active_users} />
+            <Meter
+              label="Registered users"
+              value={u.users_total}
+              limit={u.limits.monthly_active_users}
+              accent="blue"
+              icon="users"
+            />
             <Meter
               label="Notification emails today (Brevo)"
               value={u.emails_sent_today}
               limit={u.limits.emails_per_day}
+              accent="indigo"
+              icon="inbox"
             />
             <Meter
               label="Notification emails this month"
               value={u.emails_sent_this_month}
               limit={u.limits.emails_per_month}
+              accent="violet"
+              icon="bell"
             />
           </div>
-          <div className="grid">
-            <div className="card metric">
-              <span>Live jobs</span>
+          <div className="kpi-grid">
+            <div className="card kpi metric accent-teal">
+              <span className="kpi-label">
+                <Ic n="briefcase" s={16} />
+                Live jobs
+              </span>
               <strong>{u.jobs_live.toLocaleString()}</strong>
             </div>
-            <div className="card metric">
-              <span>New users this month</span>
+            <div className="card kpi metric accent-blue">
+              <span className="kpi-label">
+                <Ic n="user" s={16} />
+                New users this month
+              </span>
               <strong>{u.users_new_this_month.toLocaleString()}</strong>
             </div>
-            <div className="card metric">
-              <span>Feed posts</span>
+            <div className="card kpi metric accent-violet">
+              <span className="kpi-label">
+                <Ic n="chat" s={16} />
+                Feed posts
+              </span>
               <strong>{u.posts_total.toLocaleString()}</strong>
             </div>
-            <div className="card metric">
-              <span>AI calls this month</span>
+            <div className="card kpi metric accent-pink">
+              <span className="kpi-label">
+                <Ic n="spark" s={16} />
+                AI calls this month
+              </span>
               <strong>{u.ai_calls_this_month.toLocaleString()}</strong>
             </div>
           </div>
+          {Object.keys(u.jobs_by_source).length > 0 && (
+            <div className="card accent-teal card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-teal" aria-hidden>
+                    <Ic n="chart" s={15} />
+                  </span>
+                  <h3>Live jobs by source</h3>
+                </div>
+              </div>
+              <BarChart
+                label="Live jobs by source"
+                rows={Object.entries(u.jobs_by_source)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([name, value]) => ({ name, value }))}
+              />
+            </div>
+          )}
           <div className="card">
             <h3>Job import by source</h3>
             <table>
@@ -2236,9 +2550,17 @@ interface SearchStatus {
 }
 
 function SearchTable({ title, rows, first }: { title: string; rows: SearchRow[]; first: string }) {
+  const maxImp = Math.max(1, ...rows.map((r) => r.impressions));
   return (
-    <div className="card">
-      <h3>{title}</h3>
+    <div className="card accent-blue card-accented">
+      <div className="card-head">
+        <div className="card-title-row">
+          <span className="nav-icon small accent-blue" aria-hidden>
+            <Ic n="search" s={15} />
+          </span>
+          <h3>{title}</h3>
+        </div>
+      </div>
       {rows.length ? (
         <table>
           <thead>
@@ -2258,8 +2580,23 @@ function SearchTable({ title, rows, first }: { title: string; rows: SearchRow[];
                     {r.position}
                   </span>
                 </td>
-                <td className="num">{r.impressions.toLocaleString()}</td>
-                <td className="num">{r.clicks.toLocaleString()}</td>
+                <td className="num">
+                  <div className="pct-cell right">
+                    <span className="bar-track">
+                      <span
+                        className="bar-fill"
+                        style={{
+                          width: `${Math.max(2, Math.round((r.impressions / maxImp) * 100))}%`,
+                          background: "var(--accent-blue)",
+                        }}
+                      />
+                    </span>
+                    <span>{r.impressions.toLocaleString()}</span>
+                  </div>
+                </td>
+                <td className="num">
+                  <strong>{r.clicks.toLocaleString()}</strong>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -2298,22 +2635,34 @@ export function GoogleSearch() {
       {s?.error && <div className="card error">Search Console didn’t answer: {s.error}</div>}
       {s?.configured && !s.error && (
         <>
-          <div className="grid">
-            <div className="card metric">
-              <span>Searches that showed the site (impressions)</span>
+          <div className="kpi-grid">
+            <div className="card kpi metric accent-blue">
+              <span className="kpi-label">
+                <Ic n="search" s={16} />
+                Searches that showed the site (impressions)
+              </span>
               <strong>{(s.impressions ?? 0).toLocaleString()}</strong>
             </div>
-            <div className="card metric">
-              <span>Clicks from Google</span>
+            <div className="card kpi metric accent-green">
+              <span className="kpi-label">
+                <Ic n="chart" s={16} />
+                Clicks from Google
+              </span>
               <strong>{(s.clicks ?? 0).toLocaleString()}</strong>
             </div>
-            <div className="card metric">
-              <span>Average position</span>
+            <div className="card kpi metric accent-violet">
+              <span className="kpi-label">
+                <Ic n="globe" s={16} />
+                Average position
+              </span>
               <strong>{s.average_position || "—"}</strong>
             </div>
             {(s.sitemaps ?? []).map((m) => (
-              <div className="card metric" key={m.path}>
-                <span>Pages indexed / in sitemap</span>
+              <div className="card kpi metric accent-teal" key={m.path}>
+                <span className="kpi-label">
+                  <Ic n="layers" s={16} />
+                  Pages indexed / in sitemap
+                </span>
                 <strong>
                   {m.indexed.toLocaleString()} / {m.submitted.toLocaleString()}
                 </strong>
