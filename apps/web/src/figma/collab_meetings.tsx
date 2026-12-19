@@ -1164,7 +1164,7 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
             </button>
           )}
         </div>
-        <small>Audio and video go directly between browsers. RAP does not record this call.</small>
+        <small>Audio and video go directly between browsers. Remote AI does not record this call.</small>
       </div>
     </Modal>
   );
