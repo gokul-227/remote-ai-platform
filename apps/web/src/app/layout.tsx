@@ -21,6 +21,7 @@ import "@/figma/styles/work.css";
 import "@/figma/styles/section-rail.css";
 import "@/figma/styles/people-pages.css";
 import "@/figma/styles/files-office-suite.css";
+import "@/figma/styles/projects-github-suite.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

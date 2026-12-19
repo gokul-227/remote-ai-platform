@@ -1,0 +1,384 @@
+/* Projects (planning board) and GitHub / code review: the parts added in the December redesign.
+ * Board, backlog and timeline base styles live in boards.css; repository and review base styles in github.css. */
+
+/* ---------- Projects: project menu ---------- */
+.rap-pg-switch {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.rap-pg-switch small {
+  padding: 0 4px;
+  overflow: hidden;
+  color: var(--rap-text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-pg-menu > p {
+  margin: 12px 12px 4px;
+  color: var(--rap-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rap-pg-menu > p:first-child {
+  margin-top: 4px;
+}
+
+/* ---------- Projects: header ---------- */
+.rap-pg-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rap-pg-crumbs button {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--rap-text-2);
+  text-overflow: ellipsis;
+}
+.rap-pg-crumbs button:hover {
+  color: var(--rap-primary-text);
+  text-decoration: underline;
+}
+.rap-pg-crumbs select {
+  display: none;
+}
+.rap-pg-donemark {
+  margin-left: auto;
+  color: var(--rap-success);
+}
+
+/* ---------- Projects: work item window ---------- */
+.rap-pg-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--rap-text-2);
+  font-size: 14px;
+}
+.rap-pg-path > span:first-child {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-pg-path b {
+  color: var(--rap-text);
+}
+.rap-pg-statusrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rap-pg-statusrow .rap-bd-status.is-full {
+  width: auto;
+  min-width: 140px;
+  padding-right: 32px;
+}
+.rap-bd-issue aside h3 > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: 700;
+}
+.rap-bd-issue aside h3:has(> button[aria-expanded="false"]) {
+  border-bottom: 0;
+}
+.rap-pg-field {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 12px;
+  font-size: 14px;
+}
+.rap-pg-field > span {
+  color: var(--rap-text-2);
+  font-weight: 600;
+}
+.rap-pg-field > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+}
+.rap-pg-muted {
+  color: var(--rap-text-2);
+}
+
+/* ---------- Projects: phones ---------- */
+@media (max-width: 900px) {
+  .rap-bd-issue {
+    min-height: 100%;
+  }
+  .rap-pg-path > span:first-child,
+  .rap-pg-path > span:first-child + span {
+    display: none;
+  }
+  .rap-pg-crumbs button {
+    display: none;
+  }
+  .rap-pg-crumbs select {
+    display: block;
+    min-width: 0;
+    max-width: 260px;
+    height: 32px;
+    color: var(--rap-text);
+    font-size: 14px;
+    font-weight: 600;
+    background-color: transparent;
+    text-overflow: ellipsis;
+  }
+  /* One column: title, then the status, then the rest, as a phone planning app orders it. */
+  .rap-bd-issue-body {
+    grid-auto-rows: max-content;
+  }
+  .rap-bd-issue-body > :is(div, aside) {
+    display: contents;
+  }
+  .rap-bd-issue-body > div > * {
+    order: 2;
+    min-width: 0;
+    margin-block: 0;
+  }
+  .rap-bd-issue-body > div > .rap-bd-issue-title {
+    order: 0;
+  }
+  .rap-bd-issue-body > aside > .rap-pg-statusrow {
+    order: 1;
+  }
+  .rap-bd-issue-body > aside > :not(.rap-pg-statusrow) {
+    order: 3;
+    margin-block: 0;
+  }
+}
+
+/* ---------- GitHub: file tree beside an open file ---------- */
+.rap-gh-blob {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.rap-gh-ftree {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.rap-gh-ftree h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rap-gh-ftree ul {
+  padding: 0;
+  list-style: none;
+}
+.rap-gh-ftree button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--rap-text);
+  font-size: 13.5px;
+  text-align: left;
+}
+.rap-gh-ftree button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-gh-ftree button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-gh-ftree button[aria-current="page"] {
+  color: var(--rap-primary-text);
+  font-weight: 600;
+  background: var(--rap-primary-soft);
+}
+.rap-gh-ftree svg {
+  flex: none;
+  color: var(--rap-text-2);
+}
+.rap-gh-ftree svg.is-dir {
+  color: var(--rap-primary);
+}
+
+/* ---------- GitHub: reviews in a pull request ---------- */
+.rap-gh-event {
+  position: relative;
+  align-items: flex-start;
+  padding-left: 12px;
+}
+.rap-gh-event > div {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.rap-gh-event p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  color: var(--rap-text-2);
+}
+.rap-gh-event p b {
+  color: var(--rap-text);
+}
+.rap-gh-event-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--rap-text-2);
+  background: var(--rap-surface-3);
+}
+.rap-gh-event[data-state="APPROVED"] .rap-gh-event-icon {
+  color: #fff;
+  background: var(--rap-success-fill);
+}
+.rap-gh-event[data-state="CHANGES_REQUESTED"] .rap-gh-event-icon {
+  color: #fff;
+  background: var(--rap-danger-fill);
+}
+.rap-gh-reviewers {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.rap-gh-reviewers li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.rap-gh-reviewers li b {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.rap-gh-reviewers li span {
+  color: var(--rap-text-2);
+  font-size: 12px;
+}
+.rap-gh-reviewers li[data-state="APPROVED"] span {
+  color: var(--rap-success-text);
+  font-weight: 600;
+}
+.rap-gh-reviewers li[data-state="CHANGES_REQUESTED"] span {
+  color: var(--rap-danger-text);
+  font-weight: 600;
+}
+
+/* ---------- GitHub: finish your review ---------- */
+.rap-gh-finish {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.rap-gh-finish h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.rap-gh-finish ul {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.rap-gh-finish li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rap-gh-finish p {
+  color: var(--rap-text-2);
+}
+
+@media (max-width: 900px) {
+  .rap-gh-blob {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rap-gh-ftree {
+    display: none;
+  }
+}
+
+/* ---------- GitHub: one step back on phones ---------- */
+.rap-gh-up {
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+}
+.rap-gh-title > .rap-gh-up {
+  color: var(--rap-text);
+}
+.rap-gh-up svg {
+  transform: rotate(90deg);
+}
+@media (max-width: 900px) {
+  .rap-gh-up {
+    display: grid;
+  }
+}
+
+/* ---------- Code review: start page ---------- */
+.rap-cr-work {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.rap-cr-work > section:last-child {
+  flex: 1;
+}
+.rap-cr-none {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 240px;
+  padding: 24px;
+  color: var(--rap-text-2);
+  text-align: center;
+}
+.rap-cr-none b {
+  color: var(--rap-text);
+  font-size: 17px;
+}

@@ -82,6 +82,20 @@ type Pull = Issue & {
   deletions?: number;
 };
 type Note = { id: number; user: User; body: string; created_at: string };
+type Review = {
+  id: number;
+  user: User | null;
+  body: string;
+  state: "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED" | "PENDING";
+  submitted_at?: string;
+  html_url: string;
+};
+const REVIEW_SAID: Record<string, string> = {
+  APPROVED: "approved these changes",
+  CHANGES_REQUESTED: "requested changes",
+  COMMENTED: "reviewed",
+  DISMISSED: "had a review dismissed",
+};
 
 /** The parts of a #repos address. */
 function readPath() {
@@ -461,10 +475,20 @@ function RepoPage({ owner, repo, view, rest }: { owner: string; repo: string; vi
   if (!r) return <Loading text="Opening the repository…" />;
   const tab = view === "issue" ? "issues" : view === "pull" ? "pulls" : view === "commit" ? "commits" : view;
   const active = ["issues", "pulls", "commits"].includes(tab) ? tab : "";
+  // One step up from any page of the repository, for phones.
+  const up = () => {
+    if (view === "pull" || view === "issue" || view === "commit") go(owner, repo, tab);
+    else if ((view === "blob" || view === "tree") && rest.length > 1) go(owner, repo, "tree", ...rest.slice(0, -1));
+    else if (view) go(owner, repo);
+    else go();
+  };
   return (
     <div className="rap-gh-repo">
       <header className="rap-gh-repohead">
         <div className="rap-gh-title">
+          <button type="button" className="rap-gh-up" aria-label="Back" onClick={up}>
+            <Oi n="down" s={18} />
+          </button>
           <Oi n="repo" s={18} />
           <button type="button" onClick={() => go()}>
             GitHub
@@ -511,7 +535,11 @@ function RepoPage({ owner, repo, view, rest }: { owner: string; repo: string; vi
         ) : view === "issues" ? (
           <ItemList kind="issues" r={r} />
         ) : view === "pull" ? (
-          <PullPage r={r} number={Number(rest[0])} tab={rest[1] === "files" ? "files" : "talk"} />
+          <PullPage
+            r={r}
+            number={Number(rest[0])}
+            tab={rest[1] === "files" ? "files" : rest[1] === "commits" ? "commits" : "talk"}
+          />
         ) : view === "issue" ? (
           <IssuePage r={r} number={Number(rest[0])} />
         ) : view === "commits" ? (
@@ -744,6 +772,50 @@ function About({ r }: { r: Repo }) {
   );
 }
 
+/** The folder around an open file, as GitHub's file tree beside the code. */
+function FileTree({ r, ref_, path }: { r: Repo; ref_: string; path: string }) {
+  const dir = path.split("/").slice(0, -1).join("/");
+  const list = useGh<Entry[] | Blob>(`repos/${r.full_name}/contents/${dir}`, { ref: ref_ });
+  const entries = Array.isArray(list.data)
+    ? [...list.data].sort(
+        (a, b) => (a.type === "dir" ? 0 : 1) - (b.type === "dir" ? 0 : 1) || a.name.localeCompare(b.name),
+      )
+    : [];
+  return (
+    <nav className="rap-gh-ftree" aria-label="Files">
+      <h2>
+        <Oi n="dir" s={14} c="is-dir" /> {dir ? dir.split("/").pop() : r.name}
+      </h2>
+      {list.error && <p className="rap-gh-note">Couldn’t load this folder.</p>}
+      {list.loading && <p className="rap-gh-note">Loading…</p>}
+      <ul>
+        {dir && (
+          <li>
+            <button
+              type="button"
+              onClick={() => go(r.owner.login, r.name, "tree", ref_, ...dir.split("/").slice(0, -1))}
+            >
+              <Oi n="dir" s={14} c="is-dir" /> ..
+            </button>
+          </li>
+        )}
+        {entries.map((e) => (
+          <li key={e.path}>
+            <button
+              type="button"
+              aria-current={e.path === path ? "page" : undefined}
+              onClick={() => go(r.owner.login, r.name, e.type === "dir" ? "tree" : "blob", ref_, ...e.path.split("/"))}
+            >
+              <Oi n={e.type === "dir" ? "dir" : "file"} s={14} c={e.type === "dir" ? "is-dir" : undefined} />
+              <span>{e.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function BlobPage({ r, ref_, path }: { r: Repo; ref_: string; path: string }) {
   const file = useGh<Blob>(`repos/${r.full_name}/contents/${path}`, { ref: ref_ });
   const [raw, setRaw] = useState(false);
@@ -751,52 +823,55 @@ function BlobPage({ r, ref_, path }: { r: Repo; ref_: string; path: string }) {
   const md = /\.(md|markdown)$/i.test(path);
   const lines = text ? text.replace(/\n$/, "").split("\n").length : 0;
   return (
-    <div className="rap-gh-main">
-      <div className="rap-gh-toolbar">
-        <Branches r={r} value={ref_} onPick={(b) => go(r.owner.login, r.name, "blob", b, ...path.split("/"))} />
-        <Crumbs r={r} ref_={ref_} path={path} />
-      </div>
-      <div className="rap-gh-box is-flush">
-        <LastCommit r={r} ref_={ref_} path={path} />
-        <div className="rap-gh-filebar">
-          {md && (
-            <div role="group" aria-label="Show">
-              <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>
-                Preview
-              </button>
-              <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>
-                Code
-              </button>
+    <div className="rap-gh-blob">
+      <FileTree r={r} ref_={ref_} path={path} />
+      <div className="rap-gh-main">
+        <div className="rap-gh-toolbar">
+          <Branches r={r} value={ref_} onPick={(b) => go(r.owner.login, r.name, "blob", b, ...path.split("/"))} />
+          <Crumbs r={r} ref_={ref_} path={path} />
+        </div>
+        <div className="rap-gh-box is-flush">
+          <LastCommit r={r} ref_={ref_} path={path} />
+          <div className="rap-gh-filebar">
+            {md && (
+              <div role="group" aria-label="Show">
+                <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>
+                  Preview
+                </button>
+                <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>
+                  Code
+                </button>
+              </div>
+            )}
+            <span>
+              {text !== undefined && text !== null ? `${lines} lines · ` : ""}
+              {size(file.data?.size)}
+            </span>
+            {file.data && (
+              <a className="rap-gh-btn" href={file.data.html_url} target="_blank" rel="noopener noreferrer">
+                <Oi n="external" s={13} /> Open on GitHub
+              </a>
+            )}
+          </div>
+          {file.error ? (
+            <Failed error={file.error} retry={file.reload} />
+          ) : !file.data ? (
+            <Loading />
+          ) : text === null ? (
+            <p className="rap-gh-note">This is a binary file, so it isn’t shown here.</p>
+          ) : text === undefined ? (
+            <p className="rap-gh-note">This file is too large to show here. Open it on GitHub.</p>
+          ) : md && !raw ? (
+            <div className="rap-gh-readme">
+              <Markdown
+                text={text}
+                base={{ owner: r.owner.login, repo: r.name, ref: ref_, dir: path.split("/").slice(0, -1).join("/") }}
+              />
             </div>
-          )}
-          <span>
-            {text !== undefined && text !== null ? `${lines} lines · ` : ""}
-            {size(file.data?.size)}
-          </span>
-          {file.data && (
-            <a className="rap-gh-btn" href={file.data.html_url} target="_blank" rel="noopener noreferrer">
-              <Oi n="external" s={13} /> Open on GitHub
-            </a>
+          ) : (
+            <CodeView text={text} path={path} />
           )}
         </div>
-        {file.error ? (
-          <Failed error={file.error} retry={file.reload} />
-        ) : !file.data ? (
-          <Loading />
-        ) : text === null ? (
-          <p className="rap-gh-note">This is a binary file, so it isn’t shown here.</p>
-        ) : text === undefined ? (
-          <p className="rap-gh-note">This file is too large to show here. Open it on GitHub.</p>
-        ) : md && !raw ? (
-          <div className="rap-gh-readme">
-            <Markdown
-              text={text}
-              base={{ owner: r.owner.login, repo: r.name, ref: ref_, dir: path.split("/").slice(0, -1).join("/") }}
-            />
-          </div>
-        ) : (
-          <CodeView text={text} path={path} />
-        )}
       </div>
     </div>
   );
@@ -805,12 +880,6 @@ function BlobPage({ r, ref_, path }: { r: Repo; ref_: string; path: string }) {
 function Commits({ r, branch }: { r: Repo; branch: string }) {
   const [page, setPage] = useState(1);
   const list = useGh<Commit[]>(`repos/${r.full_name}/commits`, { sha: branch, per_page: 30, page });
-  const days: [string, Commit[]][] = [];
-  for (const c of list.data ?? []) {
-    const d = new Date(c.commit.author.date).toLocaleDateString(undefined, { dateStyle: "long" });
-    if (days.at(-1)?.[0] === d) days.at(-1)![1].push(c);
-    else days.push([d, [c]]);
-  }
   return (
     <div className="rap-gh-main">
       <div className="rap-gh-toolbar">
@@ -818,33 +887,8 @@ function Commits({ r, branch }: { r: Repo; branch: string }) {
       </div>
       {list.error && <Failed error={list.error} retry={list.reload} />}
       {list.loading && <Loading />}
-      {days.map(([day, cs]) => (
-        <section key={day} className="rap-gh-day">
-          <h2>
-            <Oi n="commit" s={16} /> Commits on {day}
-          </h2>
-          <ul className="rap-gh-box is-flush rap-gh-rows">
-            {cs.map((c) => (
-              <li key={c.sha}>
-                <div>
-                  <button
-                    type="button"
-                    className="rap-gh-msg"
-                    onClick={() => go(r.owner.login, r.name, "commit", c.sha)}
-                  >
-                    {c.commit.message.split("\n")[0]}
-                  </button>
-                  <small>
-                    <Avatar u={c.author} s={16} /> <b>{c.author?.login ?? c.commit.author.name}</b> committed{" "}
-                    {ago(c.commit.author.date)}
-                  </small>
-                </div>
-                <code>{c.sha.slice(0, 7)}</code>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {list.data && !list.data.length && <p className="rap-gh-note">No commits on this branch.</p>}
+      <CommitDays r={r} commits={list.data ?? []} />
       <div className="rap-gh-pager">
         <button type="button" className="rap-gh-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>
           Newer
@@ -859,6 +903,47 @@ function Commits({ r, branch }: { r: Repo; branch: string }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Commits grouped by day, in the order GitHub sends them. */
+function CommitDays({ r, commits }: { r: Repo; commits: Commit[] }) {
+  const days: [string, Commit[]][] = [];
+  for (const c of commits) {
+    const d = new Date(c.commit.author.date).toLocaleDateString(undefined, { dateStyle: "long" });
+    if (days.at(-1)?.[0] === d) days.at(-1)![1].push(c);
+    else days.push([d, [c]]);
+  }
+  return (
+    <>
+      {days.map(([day, cs]) => (
+        <section key={day} className="rap-gh-day">
+          <h2>
+            <Oi n="commit" s={16} /> Commits on {day}
+          </h2>
+          <ul className="rap-gh-box is-flush rap-gh-rows">
+            {cs.map((c) => (
+              <li key={c.sha}>
+                <Avatar u={c.author} s={32} />
+                <div>
+                  <button
+                    type="button"
+                    className="rap-gh-msg"
+                    onClick={() => go(r.owner.login, r.name, "commit", c.sha)}
+                  >
+                    {c.commit.message.split("\n")[0]}
+                  </button>
+                  <small>
+                    <b>{c.author?.login ?? c.commit.author.name}</b> committed {ago(c.commit.author.date)}
+                  </small>
+                </div>
+                <code>{c.sha.slice(0, 7)}</code>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -994,29 +1079,62 @@ function StateIcon({ item }: { item: Issue | Pull }) {
   );
 }
 
-function Thread({ r, item, notes }: { r: Repo; item: Issue; notes: Note[] }) {
+function Thread({ r, item, notes, reviews = [] }: { r: Repo; item: Issue; notes: Note[]; reviews?: Review[] }) {
   const base = { owner: r.owner.login, repo: r.name, ref: r.default_branch, dir: "" };
-  const all: Note[] = [{ id: 0, user: item.user, body: item.body ?? "", created_at: item.created_at }, ...notes];
+  const opening: Note = { id: 0, user: item.user, body: item.body ?? "", created_at: item.created_at };
+  // Comments and submitted reviews in time order after the opening post, as on GitHub.
+  const events: (Note | Review)[] = [...notes, ...reviews.filter((v) => v.state !== "PENDING" && v.submitted_at)].sort(
+    (a, b) => Date.parse(when(a)) - Date.parse(when(b)),
+  );
   return (
     <ol className="rap-gh-thread">
-      {all.map((n) => (
-        <li key={n.id}>
-          <Avatar u={n.user} s={36} />
-          <div className="rap-gh-box is-flush">
-            <header>
-              <b>{n.user.login}</b> commented {ago(n.created_at)}
-            </header>
-            <div className="rap-gh-body">
-              {n.body.trim() ? (
-                <Markdown text={n.body} base={base} />
-              ) : (
-                <p className="rap-gh-note">No description provided.</p>
+      <NoteItem n={opening} base={base} />
+      {events.map((e) =>
+        "state" in e ? (
+          <li key={`r${e.id}`} className="rap-gh-event" data-state={e.state}>
+            <span className="rap-gh-event-icon" aria-hidden>
+              <Oi
+                n={e.state === "APPROVED" ? "closed" : e.state === "CHANGES_REQUESTED" ? "issue" : "comment"}
+                s={14}
+              />
+            </span>
+            <div>
+              <p>
+                <Avatar u={e.user} s={20} /> <b>{e.user?.login ?? "Someone"}</b> {REVIEW_SAID[e.state] ?? "reviewed"}{" "}
+                {ago(e.submitted_at)}
+              </p>
+              {e.body.trim() && (
+                <div className="rap-gh-box rap-gh-body">
+                  <Markdown text={e.body} base={base} />
+                </div>
               )}
             </div>
-          </div>
-        </li>
-      ))}
+          </li>
+        ) : (
+          <NoteItem key={e.id} n={e} base={base} />
+        ),
+      )}
     </ol>
+  );
+}
+const when = (e: Note | Review) => ("state" in e ? (e.submitted_at ?? "") : e.created_at);
+function NoteItem({ n, base }: { n: Note; base: { owner: string; repo: string; ref: string; dir: string } }) {
+  return (
+    <li>
+      <Avatar u={n.user} s={36} />
+      <div className="rap-gh-box is-flush">
+        <header>
+          <b>{n.user.login}</b> commented {ago(n.created_at)}
+        </header>
+        <div className="rap-gh-body">
+          {n.body.trim() ? (
+            <Markdown text={n.body} base={base} />
+          ) : (
+            <p className="rap-gh-note">No description provided.</p>
+          )}
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -1065,14 +1183,26 @@ function IssuePage({ r, number }: { r: Repo; number: number }) {
   );
 }
 
-function PullPage({ r, number, tab }: { r: Repo; number: number; tab: "talk" | "files" }) {
+type PullTab = "talk" | "commits" | "files";
+function PullPage({ r, number, tab }: { r: Repo; number: number; tab: PullTab }) {
   const pr = useGh<Pull>(`repos/${r.full_name}/pulls/${number}`);
   const notes = useGh<Note[]>(pr.data?.comments ? `repos/${r.full_name}/issues/${number}/comments` : null, {
+    per_page: 50,
+  });
+  const reviews = useGh<Review[]>(pr.data && tab === "talk" ? `repos/${r.full_name}/pulls/${number}/reviews` : null, {
     per_page: 50,
   });
   if (pr.error) return <Failed error={pr.error} retry={pr.reload} />;
   if (!pr.data) return <Loading />;
   const p = pr.data;
+  // Each reviewer's latest decision, as GitHub's Reviewers box shows it.
+  const latest = new Map<string, Review>();
+  for (const v of reviews.data ?? []) if (v.user && v.state !== "PENDING") latest.set(v.user.login, v);
+  const tabs: [PullTab, string, string, number | undefined][] = [
+    ["talk", "Conversation", "comment", p.comments],
+    ["commits", "Commits", "commit", p.commits],
+    ["files", "Files changed", "file", p.changed_files],
+  ];
   return (
     <div className="rap-gh-main is-wide">
       <ItemHead
@@ -1085,20 +1215,16 @@ function PullPage({ r, number, tab }: { r: Repo; number: number; tab: "talk" | "
         }
       />
       <nav aria-label="Pull request" className="rap-gh-tabs is-sub">
-        <button
-          type="button"
-          aria-current={tab === "talk" ? "page" : undefined}
-          onClick={() => go(r.owner.login, r.name, "pull", number)}
-        >
-          <Oi n="comment" s={15} /> Conversation <b>{p.comments}</b>
-        </button>
-        <button
-          type="button"
-          aria-current={tab === "files" ? "page" : undefined}
-          onClick={() => go(r.owner.login, r.name, "pull", number, "files")}
-        >
-          <Oi n="file" s={15} /> Files changed <b>{p.changed_files}</b>
-        </button>
+        {tabs.map(([k, label, icon, n]) => (
+          <button
+            key={k}
+            type="button"
+            aria-current={tab === k ? "page" : undefined}
+            onClick={() => go(r.owner.login, r.name, "pull", number, ...(k === "talk" ? [] : [k]))}
+          >
+            <Oi n={icon} s={15} /> {label} <b>{n ?? ""}</b>
+          </button>
+        ))}
         <span className="rap-gh-stat">
           <b className="is-add">+{p.additions}</b> <b className="is-del">−{p.deletions}</b>
         </span>
@@ -1111,11 +1237,46 @@ function PullPage({ r, number, tab }: { r: Repo; number: number; tab: "talk" | "
         </button>
       </nav>
       {tab === "files" ? (
-        <PullFiles owner={r.owner.login} repo={r.name} number={number} title={p.title} body={p.body} />
+        <PullFiles
+          owner={r.owner.login}
+          repo={r.name}
+          number={number}
+          title={p.title}
+          body={p.body}
+          htmlUrl={p.html_url}
+        />
+      ) : tab === "commits" ? (
+        <PullCommits r={r} number={number} />
       ) : (
         <div className="rap-gh-split">
-          <Thread r={r} item={p} notes={notes.data ?? []} />
+          <Thread r={r} item={p} notes={notes.data ?? []} reviews={reviews.data ?? []} />
           <aside className="rap-gh-meta-side">
+            <h2>Reviewers</h2>
+            {reviews.error ? (
+              <p>Couldn’t load reviews.</p>
+            ) : reviews.loading ? (
+              <p>Loading…</p>
+            ) : latest.size ? (
+              <ul className="rap-gh-reviewers">
+                {[...latest.values()].map((v) => (
+                  <li key={v.user!.login} data-state={v.state}>
+                    <Avatar u={v.user} s={20} />
+                    <b>{v.user!.login}</b>
+                    <span>
+                      {v.state === "APPROVED"
+                        ? "Approved"
+                        : v.state === "CHANGES_REQUESTED"
+                          ? "Changes requested"
+                          : v.state === "DISMISSED"
+                            ? "Dismissed"
+                            : "Commented"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No reviews yet</p>
+            )}
             <h2>Labels</h2>
             {p.labels.length ? <Labels labels={p.labels} /> : <p>None yet</p>}
             <a className="rap-gh-btn" href={p.html_url} target="_blank" rel="noopener noreferrer">
@@ -1126,4 +1287,12 @@ function PullPage({ r, number, tab }: { r: Repo; number: number; tab: "talk" | "
       )}
     </div>
   );
+}
+
+function PullCommits({ r, number }: { r: Repo; number: number }) {
+  const list = useGh<Commit[]>(`repos/${r.full_name}/pulls/${number}/commits`, { per_page: 100 });
+  if (list.error) return <Failed error={list.error} retry={list.reload} />;
+  if (!list.data) return <Loading />;
+  if (!list.data.length) return <p className="rap-gh-note">No commits.</p>;
+  return <CommitDays r={r} commits={list.data} />;
 }

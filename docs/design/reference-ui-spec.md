@@ -258,6 +258,11 @@ panel or modal: the left column has title (inline edit), description (rich text)
 (comments/history tabs); the right column has status dropdown (button-style), assignee, reporter, labels,
 sprint, estimate, dates.
 
+As built (December 2026): the views sit in a left project menu on desktop and in a tab strip on phones. Keys
+come from the project name and the order items were created (`BAR-8`); they are not stored. Estimates are in
+hours. Story points and column work limits are not shown because the API has no fields for them. The reporter
+and the last change come from the project activity log.
+
 ### 4.9 Documents, sheets, slides (our `#docs`, `#sheets`, `#slides`)
 Pattern *k*: a file home with "Create new" tiles (Blank doc / sheet / deck) and a recent files table (name with
 type icon, owner, modified, shared indicator, overflow), plus a grid/list toggle. Editor chrome: 48 header
