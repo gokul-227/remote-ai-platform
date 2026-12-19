@@ -26,7 +26,10 @@ export function LaunchPlans({
       <Heading>{account ? "Billing & plans" : compare ? "Compare plans" : "Pricing"}</Heading>
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
       <p role="status">{faq} Nothing can be bought or charged now.</p>
-      <p>These are planned prices and limits. During launch, only existing usage limits apply.</p>
+      <p>
+        These are planned prices and limits. During launch, only existing usage limits apply. Prices are in euros and
+        are the final amount you pay, including any VAT that applies.
+      </p>
       <div className="launch-period" role="group" aria-label="Price period">
         {[false, true].map((value) => (
           <button key={String(value)} type="button" aria-pressed={yearly === value} onClick={() => setYearly(value)}>
