@@ -26,9 +26,12 @@ async function person(browser: Browser, name: string): Promise<{ page: Page; id:
 }
 
 const remoteVideos = (page: Page) =>
-  page.locator(".rap-call-grid > div:not(:first-child) video").evaluateAll((videos) =>
-    videos.filter((v) => (v as HTMLVideoElement).srcObject && (v as HTMLVideoElement).readyState >= 2).length,
-  );
+  page
+    .locator(".rap-call-grid > div:not(:first-child) video")
+    .evaluateAll(
+      (videos) =>
+        videos.filter((v) => (v as HTMLVideoElement).srcObject && (v as HTMLVideoElement).readyState >= 2).length,
+    );
 
 test("three people meet in a call behind a waiting room", async ({ browser }) => {
   const host = await person(browser, "Hana Host");
@@ -37,9 +40,9 @@ test("three people meet in a call behind a waiting room", async ({ browser }) =>
     const sent = await apiAs(guest.page.request, guest.page, "post", "/connections", { receiver_id: host.id });
     expect(sent.status()).toBe(201);
     const id = (await sent.json()).id;
-    expect((await apiAs(host.page.request, host.page, "patch", `/connections/${id}`, { status: "ACCEPTED" })).ok()).toBe(
-      true,
-    );
+    expect(
+      (await apiAs(host.page.request, host.page, "patch", `/connections/${id}`, { status: "ACCEPTED" })).ok(),
+    ).toBe(true);
   }
   const now = Date.now();
   const created = await apiAs(host.page.request, host.page, "post", "/meetings", {
