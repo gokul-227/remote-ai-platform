@@ -98,6 +98,19 @@ test("a member creates a community and a channel and posts in it", async ({ page
   await box.fill("First note from the visibility journey");
   await box.press("Enter");
   await expect(page.getByText("First note from the visibility journey")).toBeVisible();
+
+  // Pin it for the channel and save it for later.
+  const message = page.locator(".rap-slack-msg").filter({ hasText: "First note from the visibility journey" });
+  await message.hover();
+  await message.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("button", { name: "Pin to channel" }).click();
+  await message.hover();
+  await message.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("button", { name: "Save for later" }).click();
+  await page.getByRole("tab", { name: "Pinned" }).click();
+  await expect(page.getByRole("region", { name: "Pinned messages" }).getByText("First note")).toBeVisible();
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Saved messages" }).getByText("First note")).toBeVisible();
 });
 
 test("notification settings are one click from the Account section", async ({ page }) => {
