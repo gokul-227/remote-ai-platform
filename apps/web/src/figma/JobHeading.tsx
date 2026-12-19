@@ -24,7 +24,9 @@ export function JobHeading({
             : job.is_remote
               ? "Remote"
               : "On-site";
-  const terms = [job.timeline, job.remote_preference].filter(Boolean).join(" · ");
+  const terms = [job.timeline, job.remote_preference === "Any" ? "Any time zone" : job.remote_preference]
+    .filter(Boolean)
+    .join(" · ");
   const logo = safeHref(job.company_logo);
   return (
     <div className="rap-post-heading">
