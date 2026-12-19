@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { BarChart } from "./dashboard";
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import {
   At,
   Badge,
@@ -155,19 +158,28 @@ export function Background({ writable }: { writable: boolean }) {
       hint: `${l.fresh} of ${l.count} reporting · last ${l.newest_age_seconds == null ? "—" : `${Math.round(l.newest_age_seconds)} s ago`}`,
     };
   };
-  const health = (label: string, kind: string) => {
+  const health = (label: string, kind: string, icon: string) => {
     const s = live(kind);
+    const accent = s.tone === "ok" ? "green" : s.tone === "warn" ? "amber" : "slate";
     return (
-      <div className="card metric">
-        <span>{label}</span>
+      <div className={`card kpi metric accent-${accent}`}>
+        <span className="kpi-label">
+          <Ic n={icon} s={16} />
+          {label}
+        </span>
         <strong className="metric-status">
           <StatusDot tone={s.tone}>{s.text}</StatusDot>
         </strong>
-        <span>{s.hint}</span>
+        <span className="kpi-hint">{s.hint}</span>
       </div>
     );
   };
   const byStatus = overview.data?.runs_by_status ?? {};
+  const runChartRows = RUN_STATUSES.map((s) => ({
+    name: human(s),
+    value: byStatus[s] ?? 0,
+    tone: s === "SUCCEEDED" ? "ok" : s === "FAILED" || s === "DEAD" ? "bad" : s === "RETRYING" ? "warn" : undefined,
+  }));
 
   return (
     <Section title="Background processing">
@@ -175,27 +187,46 @@ export function Background({ writable }: { writable: boolean }) {
       {overview.data && (
         <>
           {overview.data.dispatch_disabled && (
-            <p role="alert" className="card">
+            <p role="alert" className="card status-banner warn">
               Background dispatch is turned off on this API: runs are recorded but never sent to the broker.{" "}
               <span className="setting-hint">Setting: TASKS_DISPATCH_DISABLED</span>
             </p>
           )}
           <div className="kpi-grid">
-            {health("Workers", "worker")}
-            {health("Scheduler", "scheduler")}
-            <div className="card metric">
-              <span>Dead letters awaiting retry</span>
+            {health("Workers", "worker", "zap")}
+            {health("Scheduler", "scheduler", "clock")}
+            <div className={`card kpi metric accent-${overview.data.dead_letters_open ? "red" : "green"}`}>
+              <span className="kpi-label">
+                <Ic n="alert" s={16} />
+                Dead letters awaiting retry
+              </span>
               <strong className={overview.data.dead_letters_open ? "error" : undefined}>
                 {fmt(overview.data.dead_letters_open)}
               </strong>
-              <span>Tasks that failed every attempt</span>
+              <span className="kpi-hint">Tasks that failed every attempt</span>
             </div>
-            <div className="card metric">
-              <span>Outbox events not yet dispatched</span>
+            <div className={`card kpi metric accent-${overview.data.undispatched_outbox ? "amber" : "teal"}`}>
+              <span className="kpi-label">
+                <Ic n="layers" s={16} />
+                Outbox events not yet dispatched
+              </span>
               <strong>{fmt(overview.data.undispatched_outbox)}</strong>
-              <span>Waiting to be sent to the queue</span>
+              <span className="kpi-hint">Waiting to be sent to the queue</span>
             </div>
           </div>
+          {runChartRows.some((r) => r.value > 0) && (
+            <div className="card accent-teal card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-teal" aria-hidden>
+                    <Ic n="chart" s={15} />
+                  </span>
+                  <h3>Task runs by status</h3>
+                </div>
+              </div>
+              <BarChart label="Task runs by status" rows={runChartRows} />
+            </div>
+          )}
         </>
       )}
       {err && (
@@ -273,7 +304,10 @@ export function Background({ writable }: { writable: boolean }) {
                   {sourceSort.sorted.map((s) => (
                     <tr key={s.name}>
                       <td>
-                        <b>{s.name}</b>
+                        <div className="person-cell">
+                          <Monogram name={s.name} size={28} />
+                          <b>{s.name}</b>
+                        </div>
                       </td>
                       <td>
                         <span className={`pill ${s.enabled ? "green" : ""}`}>{s.enabled ? "On" : "Off"}</span>

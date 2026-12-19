@@ -67,6 +67,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("starts in light theme when there is no saved preference", async () => {
+  render(<Console />);
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
+  expect(localStorage.getItem("rap-theme")).toBe("light");
+});
+
 it.each(routes)("opens #%s and exposes a retryable failure without crashing", async (key, title) => {
   window.location.hash = key;
   render(<Console />);

@@ -106,3 +106,4 @@ postman/
 
 # Generated deployment bundles and fetch caches
 /apps/web/.open-next/
+.design-shots/

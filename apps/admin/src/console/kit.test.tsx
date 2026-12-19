@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Drawer, Pager, RowMenu, State } from "./kit";
+import { Drawer, fmt, Pager, ReasonDialog, RowMenu, State } from "./kit";
 
 vi.mock("@/lib/client", () => ({ api: vi.fn(), ApiError: class extends Error {} }));
 afterEach(cleanup);
@@ -34,6 +34,42 @@ it("shows an empty state with a next step", () => {
   render(<State empty emptyTitle="No tickets" emptyHint="Pick another filter." />);
   expect(screen.getByText("No tickets")).toBeTruthy();
   expect(screen.getByText("Pick another filter.")).toBeTruthy();
+});
+
+it("shows a plain error with a working retry action", () => {
+  const retry = vi.fn();
+  render(<State error="Could not load records." retry={retry} />);
+  expect(screen.getByRole("alert").textContent).toContain("Could not load records.");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(retry).toHaveBeenCalledOnce();
+});
+
+it("uses a dash for unavailable dashboard values", () => {
+  expect(fmt(undefined)).toBe("–");
+  expect(fmt(Number.NaN)).toBe("–");
+});
+
+it("names the confirmation target and closes with Escape", () => {
+  const cancel = vi.fn();
+  const opener = document.createElement("button");
+  document.body.append(opener);
+  opener.focus();
+  const view = render(
+    <ReasonDialog
+      title="Suspend member@example.test?"
+      confirmWord="member@example.test"
+      danger
+      onCancel={cancel}
+      onConfirm={vi.fn(async () => {})}
+    />,
+  );
+  const dialog = screen.getByRole("dialog", { name: "Suspend member@example.test?" });
+  expect(dialog.textContent).toContain("member@example.test");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(cancel).toHaveBeenCalledOnce();
+  view.unmount();
+  expect(document.activeElement).toBe(opener);
+  opener.remove();
 });
 
 it("supports keyboard row actions and restores focus on Escape", () => {
