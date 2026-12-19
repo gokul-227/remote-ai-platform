@@ -82,3 +82,37 @@ async def test_posted_jobs_never_auto_expire(client: AsyncClient):
         await JobRepository(db).expire_unseen_jobs("REMOTEOK")
         await db.commit()
         assert (await db.get(JobPost, job.id)).expired_at is None
+
+
+@pytest.mark.asyncio
+async def test_relisting_an_unchanged_job_keeps_its_lastmod():
+    """updated_at is the sitemap's lastmod: only a content change may move it."""
+    from conftest import TestingSessionLocal
+
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+
+    ext = f"remoteok_lastmod_{uuid.uuid4().hex[:8]}"
+    old = datetime(2026, 1, 1, tzinfo=UTC)
+    async with TestingSessionLocal() as db:
+        job, _ = await JobRepository(db).upsert_external_job(_create(ext))
+        job.updated_at = old
+        await db.commit()
+        job_id = job.id
+
+    async with TestingSessionLocal() as db:
+        await JobRepository(db).upsert_external_job(_create(ext))
+        await db.commit()
+    async with TestingSessionLocal() as db:
+        job = await db.get(JobPost, job_id)
+        assert job.updated_at.replace(tzinfo=UTC) == old
+        assert job.last_seen_at.replace(tzinfo=UTC) > old
+
+    changed = _create(ext)
+    changed.title = "Senior Backend Engineer"
+    async with TestingSessionLocal() as db:
+        await JobRepository(db).upsert_external_job(changed)
+        await db.commit()
+    async with TestingSessionLocal() as db:
+        job = await db.get(JobPost, job_id)
+        assert job.updated_at.replace(tzinfo=UTC) > old

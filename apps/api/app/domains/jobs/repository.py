@@ -164,6 +164,17 @@ class JobRepository:
         existing = await self.get_by_external_id(data.external_id)
         now = datetime.now(UTC)
         if existing:
+            content_changed = existing.expired_at is not None or any(
+                getattr(existing, f) != getattr(data, f)
+                for f in ("title", "description", "location", "is_remote")
+            ) or any(
+                getattr(data, f) and getattr(existing, f) != getattr(data, f)
+                for f in ("external_url", "salary_min", "salary_max")
+            )
+            if not content_changed:
+                # An explicit SQL value keeps the column's onupdate=now() from firing
+                # (set before last_seen_at: any autoflush must carry both).
+                existing.updated_at = JobPost.__table__.c.updated_at  # type: ignore[assignment]
             existing.last_seen_at = now
             existing.expired_at = None  # listed again by its source
             existing.title = data.title
@@ -247,9 +258,11 @@ class JobRepository:
         stale_seen = func.coalesce(
             JobPost.last_seen_at, JobPost.created_at
         ) < ex.last_seen_at - timedelta(hours=settings.JOB_LAST_SEEN_REFRESH_HOURS)
-        changed = or_(
+        # Content (or a re-listing after expiry) is what moves updated_at, the
+        # sitemap's lastmod; a routine last_seen_at refresh must not, or every
+        # job looks changed every day and search engines stop trusting lastmod.
+        content_changed = or_(
             JobPost.expired_at.is_not(None),
-            stale_seen,
             JobPost.title.is_distinct_from(ex.title),
             JobPost.description.is_distinct_from(ex.description),
             JobPost.location.is_distinct_from(ex.location),
@@ -258,6 +271,7 @@ class JobRepository:
             JobPost.salary_min.is_distinct_from(ex.salary_min),
             JobPost.salary_max.is_distinct_from(ex.salary_max),
         )
+        changed = or_(stale_seen, content_changed)
         stmt = insert.on_conflict_do_update(
             index_elements=[JobPost.external_id],
             where=changed,
@@ -278,7 +292,7 @@ class JobRepository:
                 "derived_version": ex.derived_version,
                 "last_seen_at": ex.last_seen_at,
                 "expired_at": None,
-                "updated_at": func.now(),
+                "updated_at": case((content_changed, func.now()), else_=JobPost.updated_at),
             },
         ).returning(JobPost.id, text("(xmax = 0) AS inserted"))
         result = (await self.db.execute(stmt)).all()
