@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Answers and support" title="Help Centre" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "help" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
+      <PublicDiscoveryHero eyebrow="Answers and support" title="Help Centre" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "help" }, { label: "Last updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
       <PublicWithRail here="/help">
       <article className="policy-body">
         <nav aria-label="Help topics" className="rap-help-topics">
