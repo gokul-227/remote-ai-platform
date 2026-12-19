@@ -2003,7 +2003,9 @@ export function CoDash() {
           ]}
         />
       )}
-      <MyAnalyticsCard focus="jobs" />
+      <div className="mb-4">
+        <MyAnalyticsCard focus="jobs" />
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         {[
           ["Job postings", "cojobs", "briefcase", "Manage active and paused roles.", 0],
