@@ -47,8 +47,8 @@ async def test_keyword_landing_window_semantics_and_postgres_plans(monkeypatch, 
                         "source": tag,
                         "company_name": "Window" if i < 1000 else "Outside",
                         "posted_at": now - timedelta(seconds=i),
-                        "salary_min": None if i < 10 else (100 if i < 1000 else 900),
-                        "salary_max": None if i < 10 else (200 if i < 1000 else 1000),
+                        "salary_min": None if i < 10 else (100_000 if i < 1000 else 900_000),
+                        "salary_max": None if i < 10 else (200_000 if i < 1000 else 1_000_000),
                         "currency": "USD",
                         "salary_period": "year",
                         "seniority": "entry",
@@ -71,7 +71,7 @@ async def test_keyword_landing_window_semantics_and_postgres_plans(monkeypatch, 
             assert bounded["top_companies"] == [{"name": "Window", "count": 1000}]
             # Exclude missing salary AFTER selecting the newest 1000 IDs.
             assert bounded["salary"]["count"] == 990
-            assert bounded["salary"]["low"] == bounded["salary"]["high"] == 150
+            assert bounded["salary"]["low"] == bounded["salary"]["high"] == 150_000
             assert bounded["salary_by_seniority"]
             exact = await repo.landing_stats(source=[tag])
             # Without a keyword the count is exact up to JOB_COUNT_CAP, then flagged as capped.

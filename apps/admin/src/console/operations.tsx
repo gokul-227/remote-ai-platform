@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { BarChart } from "./dashboard";
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import { ReasonDialog, Section, State, useLoad, when, At, Badge, human, Chips, useSort } from "./kit";
 
 interface Operations {
@@ -18,12 +21,35 @@ interface Operations {
 
 export function PlatformOperations() {
   const q = useLoad<Operations>("/admin/operations/summary");
-  const metric = (label: string, value: number | undefined) => (
-    <div className="card metric" key={label}>
-      <span>{label}</span>
-      <strong>{value ?? "—"}</strong>
+  const metric = (label: string, value: number | undefined, accent: string, icon: string) => (
+    <div className={`card kpi metric accent-${accent}`} key={label}>
+      <span className="kpi-label">
+        <Ic n={icon} s={16} />
+        {label}
+      </span>
+      <strong>{value != null ? value.toLocaleString() : "—"}</strong>
     </div>
   );
+  const projectRows = q.data
+    ? Object.entries(q.data.projects_by_status).map(([status, count]) => ({
+        name: human(status),
+        value: count,
+      }))
+    : [];
+  const docLabels: Record<string, string> = { DOC: "Documents", SHEET: "Spreadsheets", SLIDES: "Presentations" };
+  const docRows = q.data
+    ? Object.entries(q.data.documents_by_kind).map(([kind, count]) => ({
+        name: docLabels[kind] ?? kind,
+        value: count,
+      }))
+    : [];
+  const quickLinks: [string, string, string, string][] = [
+    ["tickets", "Open support queue", "inbox", "orange"],
+    ["integrations", "Review integrations", "link", "slate"],
+    ["status", "Service health", "zap", "green"],
+    ["sources", "Job source activity", "globe", "teal"],
+    ["audit", "Audit history", "list", "amber"],
+  ];
   return (
     <Section
       title="Platform operations"
@@ -35,64 +61,57 @@ export function PlatformOperations() {
     >
       <p className="muted">Delivery, collaboration and service queues across the platform.</p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
-      <h3>Delivery workload</h3>
-      <div className="grid">
-        {metric("Open work items", q.data?.open_tasks)}
-        {metric("Overdue work items", q.data?.overdue_tasks)}
-        {metric("Upcoming meetings", q.data?.upcoming_meetings)}
+      <h3 className="section-label">Delivery workload</h3>
+      <div className="kpi-grid">
+        {metric("Open work items", q.data?.open_tasks, "violet", "layers")}
+        {metric("Overdue work items", q.data?.overdue_tasks, q.data?.overdue_tasks ? "red" : "green", "clock")}
+        {metric("Upcoming meetings", q.data?.upcoming_meetings, "blue", "users")}
       </div>
       <div className="dash-cols">
-        <div className="card">
-          <h3>Project portfolio</h3>
-          {q.data && Object.entries(q.data.projects_by_status).length === 0 && (
-            <p className="muted">No projects yet.</p>
-          )}
-          {q.data &&
-            Object.entries(q.data.projects_by_status).map(([status, count]) => (
-              <p key={status} className="count-row">
-                <Badge status={status} /> <strong>{count.toLocaleString()}</strong>
-              </p>
-            ))}
-          <a className="btn" href="#portfolio">
-            Manage projects
+        <div className="card accent-violet card-accented">
+          <div className="card-head">
+            <div className="card-title-row">
+              <span className="nav-icon small accent-violet" aria-hidden>
+                <Ic n="briefcase" s={15} />
+              </span>
+              <h3>Project portfolio</h3>
+            </div>
+            <a href="#portfolio">Manage projects</a>
+          </div>
+          {q.data && projectRows.length === 0 && <p className="muted">No projects yet.</p>}
+          {projectRows.length > 0 && <BarChart label="Projects by status" rows={projectRows} />}
+        </div>
+        <div className="card accent-teal card-accented">
+          <div className="card-head">
+            <div className="card-title-row">
+              <span className="nav-icon small accent-teal" aria-hidden>
+                <Ic n="file" s={15} />
+              </span>
+              <h3>Workspace documents</h3>
+            </div>
+          </div>
+          {q.data && docRows.length === 0 && <p className="muted">No documents yet.</p>}
+          {docRows.length > 0 && <BarChart label="Documents by kind" rows={docRows} />}
+        </div>
+      </div>
+      <h3 className="section-label">Service queues</h3>
+      <div className="kpi-grid">
+        {metric("Active support tickets", q.data?.support_active, "orange", "inbox")}
+        {metric("Emails awaiting delivery", q.data?.email_pending, "amber", "bell")}
+        {metric("Email delivery failures", q.data?.email_dead, q.data?.email_dead ? "red" : "green", "alert")}
+      </div>
+      <div className="quick-tile-grid">
+        {quickLinks.map(([href, label, icon, accent]) => (
+          <a className={`card queue accent-${accent}`} key={href} href={`#${href}`}>
+            <span className="nav-icon" aria-hidden>
+              <Ic n={icon} s={18} />
+            </span>
+            <div>
+              <strong>{label}</strong>
+              <span>Open view</span>
+            </div>
           </a>
-        </div>
-        <div className="card">
-          <h3>Workspace documents</h3>
-          {q.data && Object.entries(q.data.documents_by_kind).length === 0 && (
-            <p className="muted">No documents yet.</p>
-          )}
-          {q.data &&
-            Object.entries(q.data.documents_by_kind).map(([kind, count]) => (
-              <p key={kind} className="count-row">
-                {{ DOC: "Documents", SHEET: "Spreadsheets", SLIDES: "Presentations" }[kind] ?? kind}{" "}
-                <strong>{count}</strong>
-              </p>
-            ))}
-        </div>
-      </div>
-      <h3>Service queues</h3>
-      <div className="grid">
-        {metric("Active support tickets", q.data?.support_active)}
-        {metric("Emails awaiting delivery", q.data?.email_pending)}
-        {metric("Email delivery failures", q.data?.email_dead)}
-      </div>
-      <div className="card row">
-        <a className="btn" href="#tickets">
-          Open support queue
-        </a>
-        <a className="btn" href="#integrations">
-          Review integrations
-        </a>
-        <a className="btn" href="#status">
-          Service health
-        </a>
-        <a className="btn" href="#sources">
-          Job source activity
-        </a>
-        <a className="btn" href="#audit">
-          Audit history
-        </a>
+        ))}
       </div>
       {q.data && <p className="muted">Measured {when(q.data.measured_at)}</p>}
     </Section>
@@ -189,8 +208,13 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
               {sort.sorted.map((project) => (
                 <tr key={project.id}>
                   <td>
-                    {project.title}
-                    {project.contract_id && <p className="muted">Linked contract</p>}
+                    <div className="person-cell">
+                      <Monogram name={project.title} size={30} />
+                      <div>
+                        <strong>{project.title}</strong>
+                        {project.contract_id && <p className="muted" style={{ margin: 0 }}>Linked contract</p>}
+                      </div>
+                    </div>
                   </td>
                   <td>{project.organisation}</td>
                   <td>

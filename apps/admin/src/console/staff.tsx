@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 import {
   Drawer,
   ReasonDialog,
@@ -88,10 +90,15 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
                   {sort.sorted.map((s) => (
                     <tr key={s.user_id}>
                       <td>
-                        {s.full_name}
-                        <div className="muted">
-                          {s.email}
-                          {!s.is_active && " · suspended"}
+                        <div className="person-cell">
+                          <Monogram name={s.full_name || s.email} size={34} />
+                          <div>
+                            <strong>{s.full_name}</strong>
+                            <div className="muted">
+                              {s.email}
+                              {!s.is_active && " · suspended"}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -228,7 +235,38 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
         emptyHint="Flags declared by the API appear here with their default and any override."
       />
       {!!q.data?.length && (
-        <FilterBar
+        <>
+          <div className="kpi-grid">
+            <div className="card kpi accent-teal">
+              <span className="kpi-label">
+                <Ic n="flag" s={16} />
+                Total flags
+              </span>
+              <strong>{q.data.length.toLocaleString()}</strong>
+            </div>
+            <div className="card kpi accent-green">
+              <span className="kpi-label">
+                <Ic n="check" s={16} />
+                Enabled
+              </span>
+              <strong>{q.data.filter((x) => x.effective).length.toLocaleString()}</strong>
+            </div>
+            <div className="card kpi accent-slate">
+              <span className="kpi-label">
+                <Ic n="lock" s={16} />
+                Disabled
+              </span>
+              <strong>{q.data.filter((x) => !x.effective).length.toLocaleString()}</strong>
+            </div>
+            <div className="card kpi accent-amber">
+              <span className="kpi-label">
+                <Ic n="zap" s={16} />
+                Overridden
+              </span>
+              <strong>{q.data.filter((x) => x.override !== null).length.toLocaleString()}</strong>
+            </div>
+          </div>
+          <FilterBar
           label="Filter flags"
           value={f.q}
           onChange={f.setQ}
@@ -248,6 +286,7 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
             />
           }
         />
+        </>
       )}
       {!f.filtering && !!q.data?.length && !f.shown.length && (
         <State empty emptyIcon="flag" emptyTitle="No flags in this view" emptyHint="Pick All to see every flag." />

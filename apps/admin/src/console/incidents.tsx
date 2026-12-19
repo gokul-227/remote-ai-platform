@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/client";
+import { Monogram } from "./illustrations";
 import {
   Chips,
   DetailHeader,
@@ -169,7 +170,12 @@ export function Incidents({ writable }: { writable: boolean }) {
                       {i.title}
                     </button>
                   </td>
-                  <td>{i.service}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={i.service} size={28} />
+                      <span>{i.service}</span>
+                    </div>
+                  </td>
                   <td>
                     <Badge status={i.severity} />
                   </td>
@@ -343,7 +349,7 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
         retry={activity.reload}
       />
       {activity.data?.map((a) => (
-        <article className="card" key={a.id}>
+        <article className="card timeline-card" key={a.id}>
           <strong>{human(a.action.replace(/^admin\./, ""))}</strong>
           <div className="muted">
             {when(a.created_at)} · {a.actor_id ?? "Deleted staff"}

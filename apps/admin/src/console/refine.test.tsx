@@ -39,7 +39,7 @@ it("gives every status word one tone", () => {
   const pill = screen.getByText("Waiting on user");
   expect(pill.className).toBe("pill amber");
   expect(fmt(277025)).toBe((277025).toLocaleString());
-  expect(fmt(null)).toBe("—");
+  expect(fmt(null)).toBe("–");
 });
 
 it("does not let a provider disabled by configuration degrade the overall status", () => {

@@ -18,7 +18,9 @@ import {
   Chips,
   useSort,
 } from "./kit";
-import { BarChart } from "./dashboard";
+import { BarChart, DonutChart } from "./dashboard";
+import { Ic } from "./icons";
+import { Monogram } from "./illustrations";
 
 interface Revenue {
   mrr_cents: number;
@@ -102,41 +104,108 @@ export function BillingRevenue() {
           <div className="kpi-grid">
             {(
               [
-                ["MRR", eur(d.mrr_cents)],
+                ["MRR", eur(d.mrr_cents), undefined, "green", "chart"],
                 [
                   "Active subscriptions",
                   d.active_subscriptions.toLocaleString(),
                   `${d.trialing_subscriptions} in trial`,
+                  "blue",
+                  "users",
                 ],
                 [
                   "Churned (30 days)",
                   d.churned_30d.toLocaleString(),
                   `${(d.churn_rate_30d * 100).toFixed(1)}% churn rate`,
+                  d.churned_30d > 0 ? "red" : "teal",
+                  "alert",
                 ],
-                ["One-off revenue (30 days)", eur(d.one_off_revenue_cents_30d)],
-                ["One-off revenue (all time)", eur(d.one_off_revenue_cents_total)],
-                ["Subscription invoices (30 days)", eur(d.subscription_invoices_cents_30d)],
-                ["Sponsored-job ad spend (30 days)", eur(d.ad_spend_cents_30d)],
-              ] as [string, string, string?][]
-            ).map(([label, value, hint]) => (
-              <div className="card kpi" key={label}>
-                <span className="kpi-label">{label}</span>
+                ["One-off revenue (30 days)", eur(d.one_off_revenue_cents_30d), undefined, "indigo", "list"],
+                ["One-off revenue (all time)", eur(d.one_off_revenue_cents_total), undefined, "violet", "layers"],
+                ["Subscription invoices (30 days)", eur(d.subscription_invoices_cents_30d), undefined, "green", "file"],
+                ["Sponsored-job ad spend (30 days)", eur(d.ad_spend_cents_30d), undefined, "amber", "spark"],
+              ] as [string, string, string | undefined, string, string][]
+            ).map(([label, value, hint, accent, icon]) => (
+              <div className={`card kpi accent-${accent}`} key={label}>
+                <span className="kpi-label">
+                  <Ic n={icon} s={16} />
+                  {label}
+                </span>
                 <strong>{value}</strong>
                 <span className="kpi-hint">{hint ?? "\u00a0"}</span>
               </div>
             ))}
           </div>
-          <div className="card">
-            <h3>Revenue mix, last 30 days (EUR)</h3>
-            <BarChart
-              label="Revenue mix in the last 30 days, euros"
-              rows={[
-                { name: "One-off purchases", value: Math.round(d.one_off_revenue_cents_30d / 100) },
-                { name: "Subscription invoices", value: Math.round(d.subscription_invoices_cents_30d / 100) },
-                { name: "Sponsored-job ads", value: Math.round(d.ad_spend_cents_30d / 100) },
-              ]}
-            />
-            <p className="muted">From recorded Stripe webhooks; amounts include VAT.</p>
+          <div className="dash-cols">
+            <div className="card accent-green card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-green" aria-hidden>
+                    <Ic n="chart" s={15} />
+                  </span>
+                  <h3>Revenue mix, last 30 days (EUR)</h3>
+                </div>
+              </div>
+              <BarChart
+                label="Revenue mix in the last 30 days, euros"
+                rows={[
+                  {
+                    name: "One-off purchases",
+                    value: Math.round(d.one_off_revenue_cents_30d / 100),
+                    color: "var(--accent-blue)",
+                  },
+                  {
+                    name: "Subscription invoices",
+                    value: Math.round(d.subscription_invoices_cents_30d / 100),
+                    color: "var(--accent-green)",
+                  },
+                  {
+                    name: "Sponsored-job ads",
+                    value: Math.round(d.ad_spend_cents_30d / 100),
+                    color: "var(--accent-violet)",
+                  },
+                ]}
+              />
+              <p className="muted" style={{ marginTop: 12 }}>
+                From recorded Stripe webhooks; amounts include VAT.
+              </p>
+            </div>
+            <div className="card accent-indigo card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-indigo" aria-hidden>
+                    <Ic n="layers" s={15} />
+                  </span>
+                  <h3>Share by revenue stream</h3>
+                </div>
+              </div>
+              <DonutChart
+                label="Revenue share by stream over the last 30 days"
+                centreLabel="30-day total"
+                centreValue={eur(
+                  d.one_off_revenue_cents_30d + d.subscription_invoices_cents_30d + d.ad_spend_cents_30d,
+                )}
+                segments={[
+                  {
+                    name: "One-off purchases",
+                    value: d.one_off_revenue_cents_30d,
+                    color: "var(--accent-blue)",
+                    formatted: eur(d.one_off_revenue_cents_30d),
+                  },
+                  {
+                    name: "Subscriptions",
+                    value: d.subscription_invoices_cents_30d,
+                    color: "var(--accent-green)",
+                    formatted: eur(d.subscription_invoices_cents_30d),
+                  },
+                  {
+                    name: "Sponsored-job ads",
+                    value: d.ad_spend_cents_30d,
+                    color: "var(--accent-violet)",
+                    formatted: eur(d.ad_spend_cents_30d),
+                  },
+                ]}
+              />
+            </div>
           </div>
         </>
       )}
@@ -210,7 +279,12 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
                   <td className="time">
                     <At iso={p.created_at} />
                   </td>
-                  <td>{human(p.plan_slug)}</td>
+                  <td>
+                    <div className="person-cell">
+                      <Monogram name={human(p.plan_slug)} size={28} />
+                      <span>{human(p.plan_slug)}</span>
+                    </div>
+                  </td>
                   <td>
                     <code>{p.user_id ?? "deleted"}</code>
                   </td>
@@ -470,8 +544,15 @@ export function BillingPrices({ writable }: { writable: boolean }) {
   const [dialog, setDialog] = useState<Action | null>(null);
   return (
     <Section title="Prices">
-      <div className="card" style={{ overflowX: "auto" }}>
-        <h3>Launch plans (read only)</h3>
+      <div className="card accent-green card-accented" style={{ overflowX: "auto" }}>
+        <div className="card-head">
+          <div className="card-title-row">
+            <span className="nav-icon small accent-green" aria-hidden>
+              <Ic n="layers" s={15} />
+            </span>
+            <h3>Launch plans (read only)</h3>
+          </div>
+        </div>
         <p>Paid plans are free during launch. Existing quotas still apply.</p>
         {!plans.length ? (
           <p role="alert">Launch plans are unavailable.</p>

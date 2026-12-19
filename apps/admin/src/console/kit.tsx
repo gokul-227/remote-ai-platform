@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/client";
 import { Ic } from "./icons";
+import { EmptyStateArt } from "./illustrations";
 
 /** Load an admin endpoint; keeps the last good data while reloading. */
 export function useLoad<T>(path: string | null) {
@@ -207,12 +208,10 @@ export function useSort<T>(rows: T[] | undefined, columns: Record<string, (row: 
 export function NoMatches({ onClear }: { onClear: () => void }) {
   return (
     <div className="card module-state empty-state" role="status">
-      <span className="empty-icon" aria-hidden>
-        <Ic n="search" s={24} />
-      </span>
+      <EmptyStateArt variant="search" />
       <h3>No matching rows</h3>
       <p className="muted">Try a shorter search term.</p>
-      <button className="btn" onClick={onClear}>
+      <button className="btn primary" onClick={onClear}>
         Clear search
       </button>
     </div>
@@ -227,6 +226,7 @@ export function State({
   emptyTitle,
   emptyHint,
   emptyIcon,
+  action,
 }: {
   loading?: boolean;
   error?: string;
@@ -236,6 +236,7 @@ export function State({
   emptyTitle?: string;
   emptyHint?: string;
   emptyIcon?: string;
+  action?: ReactNode;
 }) {
   if (error)
     return (
@@ -266,18 +267,21 @@ export function State({
   if (empty)
     return (
       <div className="card module-state empty-state" role="status">
-        <span className="empty-icon" aria-hidden>
-          <Ic n={emptyIcon ?? "inbox"} s={24} />
-        </span>
+        <EmptyStateArt variant={emptyIcon ?? "inbox"} />
         <h3>{emptyTitle ?? "Nothing here yet"}</h3>
         <p className="muted">{emptyHint ?? "New records show up here as soon as they are created."}</p>
+        {action ?? (
+          <a className="btn empty-action" href="#overview">
+            Go to dashboard
+          </a>
+        )}
       </div>
     );
   return null;
 }
 
 /** Whole number with thousands separators ("277,025"); "—" when unknown. */
-export const fmt = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? "—" : v.toLocaleString());
+export const fmt = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? "–" : v.toLocaleString());
 
 /** "5 min ago", "in 3 h", "2 days ago"; `now` is injectable for tests. */
 export function relTime(iso: string, now = Date.now()) {
