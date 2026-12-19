@@ -27,6 +27,8 @@ test("company owners can review team activity after a member has been removed", 
     ).toBeTruthy();
     expect((await apiAs(request, page, "delete", `/organisations/${orgId}/members/${memberId}`)).ok()).toBeTruthy();
     await page.goto("/#coprofile");
+    // The company was created through the API, behind the open app: load it fresh.
+    await page.reload();
     await page.getByRole("button", { name: "View team activity", exact: true }).click();
     const history = page.getByRole("region", { name: "Team activity" });
     await expect(history.getByRole("cell", { name: "Invited", exact: true })).toBeVisible();
