@@ -16,15 +16,18 @@ describe("sitemap HTTP routes", () => {
     const mock = vi
       .fn()
       .mockResolvedValueOnce(json({ jobs: 50001, people: 0, companies: 0, posts: 0 }))
+      .mockResolvedValueOnce(json({ total: 5001, entries: [] }))
       .mockResolvedValueOnce(json([{ id: "job-50000", updated_at: "2026-11-05T00:00:00Z" }]));
     vi.stubGlobal("fetch", mock);
     const response = await index();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/xml");
-    expect(await response.text()).toContain("/sitemaps/job-buckets/255.xml");
+    const xml = await response.text();
+    expect(xml).toContain("/sitemaps/employers/1.xml");
+    expect(xml).toContain("/sitemaps/job-buckets/255.xml");
     const jobs = await shard(new Request("https://s"), context("job-buckets", "255.xml"));
     expect(await jobs.text()).toContain("https://remoteaiplatform.com/jobs/job-50000");
-    expect(String(mock.mock.calls[1][0])).toContain("/jobs/sitemap-bucket?bucket=255");
+    expect(String(mock.mock.calls[2][0])).toContain("/jobs/sitemap-bucket?bucket=255");
   });
   it("never exports test inventory or accepts malformed shard paths", async () => {
     vi.stubEnv("NEXT_PUBLIC_DEPLOY_ENV", "dev");

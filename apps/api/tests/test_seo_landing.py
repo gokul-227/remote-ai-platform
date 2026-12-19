@@ -128,3 +128,74 @@ async def test_location_alias_validation_and_wildcards(client: AsyncClient):
     listed = await client.get("/api/v1/jobs", params={"location": "%USA_|"})
     assert listed.status_code == 200
     assert [j["location"] for j in listed.json()] == ["USA"]
+
+
+def test_snapshot_percentiles_and_threshold():
+    from app.domains.jobs.seo_snapshot import salary_groups
+    from app.worker.celery_app import celery_app
+
+    rows = [(n, n + 2, "usd", "year", "senior", "A") for n in range(1, 21)]
+    assert not salary_groups(rows[:-1])
+    groups = salary_groups(
+        rows
+        + [(10, None, "USD", "hour", "mid", "B")] * 20
+        + [(100, None, "EUR", "year", "mid", "C")] * 19
+    )
+    assert len(groups) == 2
+    hourly, yearly = groups
+    assert hourly["period"] == "hour"
+    assert hourly["median"] == 10
+    assert [yearly[k] for k in ("p25", "median", "p75")] == [6.75, 11.5, 16.25]
+    assert yearly["levels"][0]["median"] == 11.5
+    assert yearly["employers"] == [{"name": "A", "count": 20, "median": 11.5}]
+    assert celery_app.conf.beat_schedule["landing-snapshot"] == {
+        "task": "jobs.refresh_landing_snapshot",
+        "schedule": 21600,
+    }
+
+
+@pytest.mark.asyncio
+async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from conftest import TestingSessionLocal
+
+    from app.core.cache import RedisCache
+    from app.domains.jobs.models import JobEmployerStat
+    from app.domains.jobs.seo_snapshot import refresh
+
+    await _job(title="Backend Python", location="Germany", is_remote=True)
+    await _job(title="Backend Python", location="Germany", is_remote=True, is_active=False)
+    pay = {"title": "Frontend", "salary_min": 30, "salary_period": "month", "is_remote": True}
+    for _ in range(20):
+        await _job(**pay)
+    await _job(**pay, posted_at=datetime.now(UTC) - timedelta(days=91))
+    await _job(**pay, expired_at=datetime.now(UTC))
+    await _job(**pay, workplace_type="onsite")
+    write = AsyncMock()
+    read = AsyncMock(return_value=None)
+    monkeypatch.setattr(RedisCache, "set_json", write)
+    monkeypatch.setattr(RedisCache, "get_json", read)
+    url = "/api/v1/jobs/landing-snapshot"
+    assert (await client.get(url)).status_code == 503
+    write.assert_not_called()
+    async with TestingSessionLocal() as db:
+        await refresh(db)
+        db.add_all(
+            [
+                JobEmployerStat(slug=k, name=k, job_count=n)
+                for k, n in [("z", 3), ("a", 4), ("b", 2)]
+            ]
+        )
+        await db.commit()
+    key, read.return_value = write.call_args.args
+    snapshot = (await client.get(url)).json()
+    assert snapshot["salaries"]["frontend"][0]["count"] == 20
+    assert len(snapshot["jobs"]["frontend"]) == 3
+    assert snapshot["jobs"]["frontend"][0]["title"] == "Frontend"
+    counts = snapshot["counts"]
+    read.assert_called_with(key)
+    assert counts["/remote-jobs/backend/in/germany"] == counts["/remote-jobs/backend/python"] == 1
+    page = (await client.get("/api/v1/jobs/employer-sitemap?skip=1&limit=1")).json()
+    assert page["total"] == 2
+    assert page["entries"][0]["slug"] == "z"
