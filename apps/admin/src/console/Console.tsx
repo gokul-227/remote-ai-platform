@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
-import { errText } from "./kit";
+import { errText, useCellLabels, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
@@ -279,6 +279,14 @@ export const DESCRIPTIONS: Record<string, string> = {
 const ALL = SECTIONS.flatMap((s) =>
   s.groups.flatMap((g) => g.items.map(([k, l, icon]) => ({ key: k, label: l, icon, section: s.name, group: g.label }))),
 );
+/** Centred top-bar tabs (desktop) and the phone bottom bar: the busiest areas, one tap away. */
+const TOP_TABS: [key: string, label: string, icon: string][] = [
+  ["overview", "Dashboard", "home"],
+  ["users", "Users", "users"],
+  ["reports", "Trust & Safety", "shield"],
+  ["jobs", "Marketplace", "briefcase"],
+  ["tickets", "Support", "inbox"],
+];
 const shortcuts = ["users", "mytickets", "reports", "status", "audit"].map((key) =>
   ALL.find((item) => item.key === key)!,
 );
@@ -299,6 +307,8 @@ export default function Console() {
   const [sideOpen, setSideOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  useCellLabels(mainRef);
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (
@@ -402,6 +412,7 @@ export default function Console() {
       .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
       .catch(() => setMfaNeeded(false));
   }, [me]);
+  const counts = useRailCounts(me?.role === "ADMIN" && !mfaNeeded, screen);
   useEffect(() => {
     const label = ALL.find((x) => x.key === screen)?.label;
     if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
@@ -476,6 +487,12 @@ export default function Console() {
     document.getElementById("console-main")?.focus();
   };
   const first = (sec: (typeof SECTIONS)[number]) => sec.groups[0].items[0][0];
+  // A closed section shows what waits inside it; "My assigned tickets" is already part of the queue.
+  const sectionCount = (sec: (typeof SECTIONS)[number]) =>
+    sec.groups
+      .flatMap((g) => g.items)
+      .filter(([k]) => k !== "mytickets")
+      .reduce((n, [k]) => n + (counts[k] ?? 0), 0);
   const initial = (me.full_name || me.email).trim().charAt(0).toUpperCase();
   return (
     <div className="app">
@@ -573,6 +590,25 @@ export default function Console() {
             )}
           </div>
         </div>
+        <nav className="top-tabs" aria-label="Main areas">
+          {TOP_TABS.map(([k, label, icon]) => {
+            const on = ALL.find((x) => x.key === k)?.section === here.section;
+            return (
+              <button
+                key={k}
+                type="button"
+                className="top-tab"
+                aria-label={label}
+                title={label}
+                aria-current={on ? "true" : undefined}
+                onClick={() => open(k)}
+              >
+                <Ic n={icon} s={24} />
+                {!!counts[k] && <span className="top-tab-count">{counts[k]! > 99 ? "99+" : counts[k]}</span>}
+              </button>
+            );
+          })}
+        </nav>
         <div className="top-right">
           <span className={`env ${envClass}`}>
             {version && !writable ? "READ-ONLY" : (envLabel(CONSOLE_ENV) ?? "").toUpperCase()}
@@ -631,6 +667,11 @@ export default function Console() {
                       <Ic n={sec.icon} s={18} />
                     </span>
                     <span className="nav-label">{sec.name}</span>
+                    {(!current || collapsed) && sectionCount(sec) > 0 && (
+                      <span className="nav-count" aria-label={`${sectionCount(sec)} waiting`}>
+                        {sectionCount(sec).toLocaleString()}
+                      </span>
+                    )}
                     {multi && <Ic n="chevronRight" s={15} />}
                   </button>
                   {current &&
@@ -649,7 +690,15 @@ export default function Console() {
                               open(k);
                             }}
                           >
-                            <Ic n={icon} s={16} /> {label}
+                            <span className="nav-icon small" aria-hidden>
+                              <Ic n={icon} s={16} />
+                            </span>
+                            <span className="nav-label">{label}</span>
+                            {!!counts[k] && (
+                              <span className="nav-count" aria-label={`${counts[k]} waiting`}>
+                                {counts[k]!.toLocaleString()}
+                              </span>
+                            )}
                           </button>
                         ))}
                       </div>
@@ -671,12 +720,13 @@ export default function Console() {
                 <span className="nav-icon">
                   <Ic n={item.icon} s={18} />
                 </span>
-                {item.label}
+                <span className="nav-label">{item.label}</span>
+                {!!counts[item.key] && <span className="nav-count">{counts[item.key]!.toLocaleString()}</span>}
               </button>
             ))}
           </nav>
         </aside>
-        <main className="main" id="console-main" tabIndex={-1}>
+        <main className="main" id="console-main" tabIndex={-1} ref={mainRef}>
           {version && !writable && (
             <div className="envbar mismatch">
               Environment mismatch: this {envLabel(CONSOLE_ENV)} console is pointed at a {version.environment} API.
@@ -702,6 +752,36 @@ export default function Console() {
           </footer>
         </main>
       </div>
+      <nav className="bottom-tabs" aria-label="Quick tabs">
+        {TOP_TABS.filter(([k]) => k !== "jobs").map(([k, label, icon]) => (
+          <button
+            key={k}
+            type="button"
+            aria-current={ALL.find((x) => x.key === k)?.section === here.section ? "true" : undefined}
+            onClick={() => {
+              setSideOpen(false);
+              open(k);
+            }}
+          >
+            <span className="bottom-icon">
+              <Ic n={icon} s={22} />
+              {!!counts[k] && <span className="top-tab-count">{counts[k]! > 99 ? "99+" : counts[k]}</span>}
+            </span>
+            {label === "Trust & Safety" ? "Safety" : label}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-expanded={sideOpen}
+          aria-controls="console-side-nav"
+          onClick={() => setSideOpen(!sideOpen)}
+        >
+          <span className="bottom-icon">
+            <Ic n="grid" s={22} />
+          </span>
+          All screens
+        </button>
+      </nav>
     </div>
   );
 }

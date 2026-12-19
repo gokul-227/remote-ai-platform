@@ -11,8 +11,8 @@ beforeEach(() => {
   api.mockReset();
 });
 const now = "2026-11-24T12:00:00Z";
-async function confirm(reason = "Reviewed by staff") {
-  const dialog = screen.getByRole("dialog");
+async function confirm(reason = "Reviewed by staff", title?: string) {
+  const dialog = screen.getByRole("dialog", title ? { name: title } : undefined);
   fireEvent.change(within(dialog).getAllByRole("textbox")[0], { target: { value: reason } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
 }
@@ -135,7 +135,7 @@ it("opens support from a keyboard-accessible button and versions status changes"
   render(<Support writable meId="staff" />);
   fireEvent.click(await screen.findByRole("button", { name: "Need help" }));
   fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
-  await confirm();
+  await confirm(undefined, "Update ticket");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/admin/support/tickets/t", {
       method: "PATCH",

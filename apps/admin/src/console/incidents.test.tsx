@@ -44,8 +44,10 @@ describe("staff incidents", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Imports delayed" }));
     await screen.findByText("Queue backed up");
     await screen.findByText("Monitoring alert");
-    fireEvent.click(screen.getByRole("button", { name: "ACKNOWLEDGED" }));
-    const dialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Incident" })).getByRole("button", { name: "Acknowledged" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Set status to Acknowledged" });
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "On call investigating" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
     await waitFor(() =>
@@ -61,12 +63,18 @@ describe("staff incidents", () => {
     expect((screen.getByRole("button", { name: "New incident" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(await screen.findByRole("button", { name: "Imports delayed" }));
     await screen.findByText("Queue backed up");
-    expect((screen.getByRole("button", { name: "ACKNOWLEDGED" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (
+        within(screen.getByRole("dialog", { name: "Incident" })).getByRole("button", {
+          name: "Acknowledged",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
     expect((screen.getByRole("button", { name: "Save assignment and severity" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
     expect((screen.getByRole("button", { name: "Add note" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "RESOLVED" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Status" })).getByRole("button", { name: "Resolved" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/admin/incidents?limit=25&offset=0&status=RESOLVED"));
   });
 
@@ -78,7 +86,7 @@ describe("staff incidents", () => {
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Heartbeat stale" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(api.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("dialog", { name: "Create incident" });
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Monitoring alert" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
     await waitFor(() =>

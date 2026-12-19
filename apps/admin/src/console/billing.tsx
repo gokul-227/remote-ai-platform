@@ -2,7 +2,21 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, RowMenu, Section, State, human, useLoad, useFilter, FilterBar, NoMatches, Badge } from "./kit";
+import {
+  ReasonDialog,
+  RowMenu,
+  Section,
+  State,
+  human,
+  useLoad,
+  useFilter,
+  FilterBar,
+  NoMatches,
+  Badge,
+  At,
+  Chips,
+  useSort,
+} from "./kit";
 import { BarChart } from "./dashboard";
 
 interface Revenue {
@@ -77,9 +91,9 @@ export function BillingRevenue() {
     <Section title="Revenue">
       <State loading={r.loading && !d} error={r.error} retry={r.reload} />
       {d && (
-        <div className="card">
+        <>
           {!d.billing_enabled && (
-            <p className="muted">
+            <p className="card notice">
               Billing is turned off, so nothing can be charged.{" "}
               <span className="setting-hint">Setting: BILLING_ENABLED=false</span>
             </p>
@@ -111,17 +125,19 @@ export function BillingRevenue() {
               </div>
             ))}
           </div>
-          <h3>Revenue mix, last 30 days (EUR)</h3>
-          <BarChart
-            label="Revenue mix in the last 30 days, euros"
-            rows={[
-              { name: "One-off purchases", value: Math.round(d.one_off_revenue_cents_30d / 100) },
-              { name: "Subscription invoices", value: Math.round(d.subscription_invoices_cents_30d / 100) },
-              { name: "Sponsored-job ads", value: Math.round(d.ad_spend_cents_30d / 100) },
-            ]}
-          />
-          <p className="muted">From recorded Stripe webhooks; amounts include VAT.</p>
-        </div>
+          <div className="card">
+            <h3>Revenue mix, last 30 days (EUR)</h3>
+            <BarChart
+              label="Revenue mix in the last 30 days, euros"
+              rows={[
+                { name: "One-off purchases", value: Math.round(d.one_off_revenue_cents_30d / 100) },
+                { name: "Subscription invoices", value: Math.round(d.subscription_invoices_cents_30d / 100) },
+                { name: "Sponsored-job ads", value: Math.round(d.ad_spend_cents_30d / 100) },
+              ]}
+            />
+            <p className="muted">From recorded Stripe webhooks; amounts include VAT.</p>
+          </div>
+        </>
       )}
     </Section>
   );
@@ -132,21 +148,38 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
   const [dialog, setDialog] = useState<Action | null>(null);
   const list = useLoad<Purchase[]>(`/admin/billing/purchases?limit=100${status ? `&status=${status}` : ""}`);
   const f = useFilter(list.data, (p) => `${p.plan_slug} ${p.user_id ?? ""} ${p.status} ${p.fulfilment_status}`);
+  const sort = useSort(f.shown, {
+    when: (p) => p.created_at,
+    product: (p) => p.plan_slug,
+    member: (p) => p.user_id,
+    status: (p) => p.status,
+    amount: (p) => p.amount_total,
+    fulfilment: (p) => p.fulfilment_status,
+  });
   return (
     <Section title="Purchases">
-      <div className="toolbar">
-        <label>
-          Status{" "}
-          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All</option>
-            {["pending", "paid", "partially_refunded", "refunded", "expired"].map((s) => (
-              <option key={s} value={s}>
-                {human(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <FilterBar
+        label="Filter purchases"
+        value={f.q}
+        onChange={f.setQ}
+        shown={f.shown.length}
+        total={list.data?.length ?? 0}
+        noInput={!list.data || list.data.length <= 10}
+        lead={
+          <Chips
+            label="Purchase status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              ["", "All"],
+              ...["pending", "paid", "partially_refunded", "refunded", "expired"].map((s): [string, string] => [
+                s,
+                human(s),
+              ]),
+            ]}
+          />
+        }
+      />
       <State
         loading={list.loading && !list.data}
         error={list.error}
@@ -155,47 +188,40 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
         emptyHint="One-off payments and refunds appear here. Pick All to see every status."
         retry={list.reload}
       />
-      {list.data && list.data.length > 10 && (
-        <FilterBar
-          label="Filter purchases"
-          value={f.q}
-          onChange={f.setQ}
-          shown={f.shown.length}
-          total={list.data.length}
-        />
-      )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Product</th>
-                <th>Member</th>
-                <th>Status</th>
-                <th className="num">Amount</th>
-                <th>Fulfilment</th>
+                {sort.th("when", "When")}
+                {sort.th("product", "Product")}
+                {sort.th("member", "Member")}
+                {sort.th("status", "Status")}
+                {sort.th("amount", "Amount", "num")}
+                {sort.th("fulfilment", "Fulfilment")}
                 <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((p) => (
+              {sort.sorted.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.created_at.slice(0, 10)}</td>
-                  <td>{p.plan_slug}</td>
+                  <td className="time">
+                    <At iso={p.created_at} />
+                  </td>
+                  <td>{human(p.plan_slug)}</td>
                   <td>
                     <code>{p.user_id ?? "deleted"}</code>
                   </td>
                   <td>
-                    <span className={`pill ${PURCHASE_TONE[p.status] ?? ""}`}>{p.status.replace(/_/g, " ")}</span>
+                    <span className={`pill ${PURCHASE_TONE[p.status] ?? ""}`}>{human(p.status)}</span>
                   </td>
                   <td className="num">
                     {eur(p.amount_total)}
                     {p.amount_refunded ? ` (refunded ${eur(p.amount_refunded)})` : ""}
                   </td>
                   <td>
-                    {p.fulfilment_status}
+                    {human(p.fulfilment_status)}{" "}
                     {p.fulfilment_status === "queued" && (
                       <button
                         className="btn"
@@ -266,6 +292,11 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
 export function BillingSubscriptions() {
   const list = useLoad<Sub[]>("/admin/billing/subscriptions?limit=100");
   const f = useFilter(list.data, (s) => `${s.user_id} ${s.status} ${s.stripe_subscription_id}`);
+  const sort = useSort(f.shown, {
+    member: (s) => s.user_id,
+    status: (s) => s.status,
+    end: (s) => s.current_period_end,
+  });
   return (
     <Section title="Subscriptions">
       <State
@@ -291,14 +322,14 @@ export function BillingSubscriptions() {
           <table>
             <thead>
               <tr>
-                <th>Member</th>
-                <th>Status</th>
-                <th>Period end</th>
+                {sort.th("member", "Member")}
+                {sort.th("status", "Status")}
+                {sort.th("end", "Period end")}
                 <th>Stripe</th>
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((s) => (
+              {sort.sorted.map((s) => (
                 <tr key={s.id}>
                   <td>
                     <code>{s.user_id}</code>
@@ -327,6 +358,13 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
   const list = useLoad<Ent[]>(
     `/admin/billing/entitlements?limit=200${user ? `&user_id=${encodeURIComponent(user)}` : ""}`,
   );
+  const sort = useSort(list.data, {
+    member: (e) => e.user_id,
+    key: (e) => e.key,
+    qty: (e) => e.quantity,
+    source: (e) => e.source,
+    expires: (e) => e.expires_at,
+  });
   return (
     <Section title="Entitlements">
       <div className="toolbar">
@@ -354,24 +392,24 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Member</th>
-                <th>Key</th>
-                <th className="num">Qty</th>
-                <th>Source</th>
-                <th>Expires</th>
+                {sort.th("member", "Member")}
+                {sort.th("key", "Key")}
+                {sort.th("qty", "Qty", "num")}
+                {sort.th("source", "Source")}
+                {sort.th("expires", "Expires")}
                 <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((e) => (
+              {sort.sorted.map((e) => (
                 <tr key={e.id}>
                   <td>
                     <code>{e.user_id}</code>
                   </td>
                   <td>{e.key}</td>
                   <td className="num">{e.quantity}</td>
-                  <td>{e.source}</td>
-                  <td>{e.revoked_at ? "revoked" : (e.expires_at?.slice(0, 10) ?? "—")}</td>
+                  <td>{human(e.source)}</td>
+                  <td>{e.revoked_at ? "Revoked" : (e.expires_at?.slice(0, 10) ?? "—")}</td>
                   <td className="actions">
                     <RowMenu label={`Actions for ${e.key}`}>
                       {!e.revoked_at && (
@@ -421,6 +459,12 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
 /** Price editing: a new price creates a new Stripe Price; existing subscribers keep theirs. */
 export function BillingPrices({ writable }: { writable: boolean }) {
   const list = useLoad<Plan[]>("/admin/billing/plans");
+  const sort = useSort(list.data, {
+    name: (p) => p.name,
+    interval: (p) => p.billing_interval,
+    price: (p) => p.price_cents,
+    available: (p) => p.is_active,
+  });
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [dialog, setDialog] = useState<Action | null>(null);
   return (
@@ -439,15 +483,15 @@ export function BillingPrices({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Interval</th>
-                <th className="num">Price (EUR, incl. VAT)</th>
-                <th>Available</th>
+                {sort.th("name", "Product")}
+                {sort.th("interval", "Interval")}
+                {sort.th("price", "Price (EUR, incl. VAT)", "num")}
+                {sort.th("available", "Available")}
                 <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((p) => (
+              {sort.sorted.map((p) => (
                 <tr key={p.slug}>
                   <td>{p.name}</td>
                   <td>{human(p.billing_interval)}</td>
@@ -463,7 +507,7 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                     />
                   </td>
                   <td>
-                    <span className={`pill ${p.is_active ? "green" : ""}`}>{p.is_active ? "yes" : "no"}</span>
+                    <span className={`pill ${p.is_active ? "green" : ""}`}>{p.is_active ? "Yes" : "No"}</span>
                   </td>
                   <td className="actions">
                     <div className="row">

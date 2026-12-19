@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import {
   Drawer,
@@ -14,6 +14,8 @@ import {
   when,
   useFilter,
   FilterBar,
+  useSort,
+  Chips,
   NoMatches,
 } from "./kit";
 
@@ -43,6 +45,10 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
   const perms = useLoad<Perms>("/admin/me/permissions");
   const isSuper = !!perms.data?.roles.includes("super_admin");
   const list = useLoad<StaffRow[]>(isSuper ? "/admin/staff-roles" : null);
+  const sort = useSort(list.data, {
+    name: (s) => s.full_name || s.email,
+    roles: (s) => s.roles.join(" "),
+  });
   const [editing, setEditing] = useState<StaffRow | null>(null);
   const [draft, setDraft] = useState<string[]>([]);
   const [confirm, setConfirm] = useState(false);
@@ -73,13 +79,13 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
               <table>
                 <thead>
                   <tr>
-                    <th>Staff member</th>
-                    <th>Roles</th>
+                    {sort.th("name", "Staff member")}
+                    {sort.th("roles", "Roles")}
                     <th className="actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {list.data.map((s) => (
+                  {sort.sorted.map((s) => (
                     <tr key={s.user_id}>
                       <td>
                         {s.full_name}
@@ -90,7 +96,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
                       </td>
                       <td>
                         {s.roles.map((r) => (
-                          <span key={r} className="pill" title={ROLE_INFO[r]} style={{ marginRight: 4 }}>
+                          <span key={r} className="pill blue role-pill" title={ROLE_INFO[r]}>
                             {human(r)}
                           </span>
                         ))}
@@ -125,21 +131,24 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
       )}
       {editing && !confirm && (
         <Drawer title={`Roles for ${editing.email}`} onClose={() => setEditing(null)}>
-          <div className="card">
-            <h3>Roles for {editing.full_name}</h3>
+          <div className="role-list">
+            <p className="muted">Choose what {editing.full_name || editing.email} can do in this console.</p>
             {Object.entries(ROLE_INFO).map(([role, info]) => (
-              <label key={role} className="row" style={{ marginBottom: 6 }}>
+              <label key={role} className="role-option">
                 <input
                   type="checkbox"
                   checked={draft.includes(role)}
                   disabled={editing.user_id === meId && role === "super_admin"}
                   onChange={(e) => setDraft((d) => (e.target.checked ? [...d, role] : d.filter((x) => x !== role)))}
                 />
-                <b>{role.replace("_", " ")}</b> <span className="muted">— {info}</span>
+                <span>
+                  <b>{human(role)}</b>
+                  <span className="muted">{info}</span>
+                </span>
               </label>
             ))}
             {err && <p role="alert">{err}</p>}
-            <div className="row">
+            <div className="row dialog-actions">
               <button className="btn" onClick={() => setEditing(null)}>
                 Cancel
               </button>
@@ -183,7 +192,21 @@ type Flag = {
 
 export function FeatureFlags({ writable }: { writable: boolean }) {
   const q = useLoad<Flag[]>("/admin/feature-flags/state");
-  const f = useFilter(q.data, (x) => `${x.name} ${x.reason ?? ""}`);
+  const [show, setShow] = useState<"all" | "on" | "off" | "changed">("all");
+  const inView = useMemo(
+    () =>
+      q.data?.filter((x) =>
+        show === "all" ? true : show === "changed" ? x.override !== null : x.effective === (show === "on"),
+      ),
+    [q.data, show],
+  );
+  const f = useFilter(inView, (x) => `${x.name} ${x.reason ?? ""}`);
+  const sort = useSort(f.shown, {
+    name: (x) => x.name,
+    effective: (x) => x.effective,
+    default: (x) => x.env_default,
+    override: (x) => x.override,
+  });
   const perms = useLoad<Perms>("/admin/me/permissions");
   const canChange = writable && !!perms.data?.roles.some((r) => r === "super_admin" || r === "ops_admin");
   const [pending, setPending] = useState<{ flag: Flag; value: boolean | null } | null>(null);
@@ -205,7 +228,29 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
         emptyHint="Flags declared by the API appear here with their default and any override."
       />
       {!!q.data?.length && (
-        <FilterBar label="Filter flags" value={f.q} onChange={f.setQ} shown={f.shown.length} total={q.data.length} />
+        <FilterBar
+          label="Filter flags"
+          value={f.q}
+          onChange={f.setQ}
+          shown={f.shown.length}
+          total={inView?.length ?? 0}
+          lead={
+            <Chips
+              label="Show flags"
+              value={show}
+              onChange={setShow}
+              options={[
+                ["all", "All", q.data.length],
+                ["on", "On", q.data.filter((x) => x.effective).length],
+                ["off", "Off", q.data.filter((x) => !x.effective).length],
+                ["changed", "Overridden", q.data.filter((x) => x.override !== null).length],
+              ]}
+            />
+          }
+        />
+      )}
+      {!f.filtering && !!q.data?.length && !f.shown.length && (
+        <State empty emptyIcon="flag" emptyTitle="No flags in this view" emptyHint="Pick All to see every flag." />
       )}
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
@@ -213,25 +258,25 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
           <table>
             <thead>
               <tr>
-                <th>Flag</th>
-                <th>Effective</th>
-                <th>Default</th>
-                <th>Override</th>
+                {sort.th("name", "Flag")}
+                {sort.th("effective", "Effective")}
+                {sort.th("default", "Default")}
+                {sort.th("override", "Override")}
                 <th className="actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {f.shown.map((f) => (
+              {sort.sorted.map((f) => (
                 <tr key={f.name}>
                   <td>
                     <code>{f.name}</code>
                   </td>
                   <td>
-                    <span className={`pill ${f.effective ? "green" : ""}`}>{f.effective ? "on" : "off"}</span>
+                    <span className={`pill ${f.effective ? "green" : ""}`}>{f.effective ? "On" : "Off"}</span>
                   </td>
-                  <td className="muted">{f.env_default ? "on" : "off"}</td>
+                  <td className="muted">{f.env_default ? "On" : "Off"}</td>
                   <td className="muted">
-                    {f.override === null ? "—" : f.override ? "on" : "off"}
+                    {f.override === null ? "—" : f.override ? "On" : "Off"}
                     {f.reason && (
                       <div>
                         “{f.reason}” · {when(f.updated_at)}
