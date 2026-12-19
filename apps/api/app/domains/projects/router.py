@@ -1,10 +1,10 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +36,14 @@ from app.domains.projects.models import (
     TaskWatcher,
     WorkLedgerEntry,
     WorkSubmission,
+)
+from app.domains.projects.numbering import (
+    KEY_PATTERN,
+    ensure_key,
+    ensure_numbers,
+    free_key,
+    lock_keys,
+    next_number,
 )
 from app.domains.projects.schemas import (
     AIReportOut,
@@ -89,6 +97,34 @@ class ProjectStatusUpdate(BaseModel):
     status: str
 
 
+Limit = Annotated[int, Field(ge=1, le=100)]
+
+
+class WipLimits(BaseModel):
+    """Most items wanted in each board column, or null for no limit. Blocked items count as To do."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    TODO: Limit | None = None
+    IN_PROGRESS: Limit | None = None
+    REVIEW: Limit | None = None
+    COMPLETED: Limit | None = None
+
+
+class ProjectSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # 2 to 10 capital letters and digits, starting with a letter.
+    key: str = Field(default="", pattern=KEY_PATTERN)
+    # Only the columns sent change; null removes every limit.
+    wip_limits: WipLimits | None = None
+
+    @field_validator("key", mode="before")
+    @classmethod
+    def _capitals(cls, value: Any) -> Any:
+        return value.strip().upper() if isinstance(value, str) else value
+
+
 class MilestoneCreate(BaseModel):
     project_id: uuid.UUID
     title: str = Field(min_length=1, max_length=255)
@@ -136,6 +172,7 @@ class TaskCreate(BaseModel):
     labels: list[str] = Field(default_factory=list)
     deadline: datetime | None = None
     estimated_hours: float | None = Field(default=None, ge=0)
+    story_points: int | None = Field(default=None, ge=0, le=100)
     # Create straight into an open sprint or board column.
     sprint_id: uuid.UUID | None = None
     status: Literal["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW"] = "TODO"
@@ -155,6 +192,7 @@ class TaskUpdate(BaseModel):
     labels: list[str] | None = None
     deadline: datetime | None = None
     estimated_hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    story_points: int | None = Field(default=None, ge=0, le=100)
     # A sprint of the same project, or null to move the item to the backlog.
     sprint_id: uuid.UUID | None = None
     # The epic (a name shared by its items), or null for none.
@@ -319,6 +357,7 @@ async def create_project(
     project = Project(
         company_id=company_id,
         title=data.title,
+        key=await free_key(db, company_id, data.title),
         description=data.description,
         technologies=data.technologies,
         timeline=data.timeline,
@@ -490,12 +529,14 @@ async def project_detail(
     db: AsyncSession = Depends(get_db),
 ):
     project = await require_project_access(project_id, current_user, db)
+    await ensure_key(db, project)
+    await ensure_numbers(db, project.id)
     tasks = (
         (
             await db.execute(
                 select(ProjectTask)
                 .where(ProjectTask.project_id == project.id)
-                .order_by(ProjectTask.created_at.asc())
+                .order_by(ProjectTask.created_at, ProjectTask.number, ProjectTask.id)
             )
         )
         .scalars()
@@ -587,6 +628,37 @@ async def update_project_status(
     await record_activity(
         db, project.id, current_user.id, "PROJECT_STATUS_UPDATED", {"status": data.status}
     )
+    return project
+
+
+@router.patch("/{project_id}/settings", response_model=ProjectOut)
+async def update_project_settings(
+    project_id: uuid.UUID,
+    data: ProjectSettingsUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change the project key or the board's column limits. Open to anyone who can edit the project."""
+    from app.domains.projects.planning import lock_project
+
+    project = await require_project_access(project_id, current_user, db)
+    changed: dict[str, Any] = {}
+    if data.key and data.key != project.key:
+        if data.key in await lock_keys(db, project.company_id):
+            raise HTTPException(409, f"Another project in this organisation already uses the key {data.key}")
+        project.key = changed["key"] = data.key
+        await db.flush()
+    if "wip_limits" in data.model_fields_set:
+        await lock_project(db, project.id)
+        await db.refresh(project, ["wip_limits"])
+        sent = data.wip_limits.model_dump(exclude_unset=True) if data.wip_limits else None
+        limits = {} if sent is None else {**(project.wip_limits or {}), **sent}
+        limits = {column: limit for column, limit in limits.items() if limit is not None}
+        if limits != (project.wip_limits or {}):
+            project.wip_limits = limits or None
+            changed["wip_limits"] = limits
+    if changed:
+        await record_activity(db, project.id, current_user.id, "PROJECT_SETTINGS_UPDATED", changed)
     return project
 
 
@@ -744,7 +816,7 @@ async def create_task(
             raise HTTPException(status_code=422, detail="Assignee must be a member of this project")
     if data.sprint_id is not None:
         await _open_sprint(db, data.sprint_id, project)
-    task = ProjectTask(**data.model_dump())
+    task = ProjectTask(**data.model_dump(), number=await next_number(db, project.id))
     db.add(task)
     await db.flush()
     await _watch(db, task.id, current_user.id)
@@ -769,6 +841,7 @@ async def list_project_tasks(
     db: AsyncSession = Depends(get_db),
 ):
     await require_project_access(project_id, current_user, db)
+    await ensure_numbers(db, project_id)
     query = select(ProjectTask).where(ProjectTask.project_id == project_id)
     if status_filter:
         query = query.where(ProjectTask.status == status_filter)
@@ -797,7 +870,7 @@ async def list_project_tasks(
         query = query.where(
             or_(func.lower(ProjectTask.title).like(pattern), func.lower(ProjectTask.description).like(pattern))
         )
-    rows = list((await db.execute(query.order_by(ProjectTask.created_at.asc(), ProjectTask.id))).scalars().all())
+    rows = list((await db.execute(query.order_by(ProjectTask.created_at, ProjectTask.number, ProjectTask.id))).scalars().all())
     # Labels are a JSON list; filter in Python so SQLite and PostgreSQL agree.
     if label:
         wanted = label.strip().lower()
@@ -1899,7 +1972,8 @@ async def approve_project_plan(
                     position=item.get("position", 0),
                 )
             )
-        for item in plan.get("tasks", []):
+        first = await next_number(db, project.id)
+        for number, item in enumerate(plan.get("tasks", []), first):
             db.add(
                 ProjectTask(
                     project_id=project.id,
@@ -1909,6 +1983,7 @@ async def approve_project_plan(
                     required_skills=item.get("required_skills", []),
                     priority=item.get("priority", "MEDIUM"),
                     estimated_hours=item.get("estimated_hours"),
+                    number=number,
                 )
             )
     project.status = "ACTIVE"

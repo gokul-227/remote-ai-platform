@@ -48,7 +48,7 @@ import { ProjectWorkspace } from "./ProjectWorkspace";
 
 describe("project workspace overview", () => {
   it("counts lower-case statuses and shows progress and key figures", () => {
-    render(<ProjectWorkspace projectId="p" />);
+    render(<ProjectWorkspace projectId="p" items={[]} onOpen={() => {}} onChanged={() => {}} />);
     expect(screen.getByText("25% done")).toBeInTheDocument();
     const todo = screen.getByText("To do").closest("li")!;
     expect(within(todo).getByText("2")).toBeInTheDocument();

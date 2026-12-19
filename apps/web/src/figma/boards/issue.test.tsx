@@ -8,7 +8,7 @@ vi.mock("../live", () => ({ useApi: () => ({ data: undefined, loading: false, re
 it("makes a short key from the project name", () => {
   expect(projectKey("Booking app relaunch")).toBe("BAR");
   expect(projectKey("Payments")).toBe("PAY");
-  expect(projectKey("")).toBe("T");
+  expect(projectKey("")).toBe("PRJ");
 });
 
 const detail: Detail = {

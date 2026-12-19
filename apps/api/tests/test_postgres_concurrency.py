@@ -414,3 +414,83 @@ async def test_concurrent_document_restores_create_distinct_revisions(sessions):
         assert saved.version == 4
         assert saved.title == "Original"
         assert versions == [1, 2, 3, 4]
+
+
+async def _project(sessions, title="Night shift"):
+    from app.domains.auth.models import User
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.projects.router import ProjectCreate, create_project
+
+    users, _, _ = await _seed(sessions, 1)
+    async with sessions() as db:
+        company = CompanyProfile(user_id=users[0].id, name=f"Org {uuid.uuid4().hex[:6]}")
+        db.add(company)
+        await db.commit()
+        owner = await db.get(User, users[0].id)
+    data = ProjectCreate(title=title, description="d")
+    return owner, data, await _request(sessions, create_project, data, owner)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_creates_never_share_an_item_number(sessions):
+    from app.domains.marketplace.models import ProjectTask
+    from app.domains.projects.router import TaskCreate, create_task, project_detail
+
+    owner, _, project = await _project(sessions)
+    # Rows the previous release inserted while the new one was starting.
+    async with sessions() as db:
+        db.add_all(ProjectTask(project_id=project.id, title=f"old {i}") for i in range(5))
+        await db.commit()
+    results = await asyncio.gather(
+        *[
+            _request(sessions, create_task, TaskCreate(project_id=project.id, title=f"new {i}"), owner)
+            for i in range(8)
+        ],
+        *[_request(sessions, project_detail, project.id, owner) for _ in range(3)],
+        return_exceptions=True,
+    )
+    assert not [r for r in results if isinstance(r, Exception)]
+    async with sessions() as db:
+        rows = (
+            await db.execute(
+                select(ProjectTask.title, ProjectTask.number)
+                .where(ProjectTask.project_id == project.id)
+                .order_by(ProjectTask.number)
+            )
+        ).all()
+    assert [number for _, number in rows] == list(range(1, 14))
+    assert {title.split()[0] for title, number in rows if number <= 5} == {"old"}
+
+
+@pytest.mark.asyncio
+async def test_concurrent_projects_never_share_a_key(sessions):
+    from app.domains.projects.router import (
+        ProjectSettingsUpdate,
+        create_project,
+        update_project_settings,
+    )
+
+    owner, data, first = await _project(sessions)
+    made = await asyncio.gather(*[_request(sessions, create_project, data, owner) for _ in range(5)])
+    assert sorted([first.key, *(p.key for p in made)]) == ["NS", "NS2", "NS3", "NS4", "NS5", "NS6"]
+    # Two people pick the same new key at once: one gets it, the other is told.
+    results = await asyncio.gather(
+        *[_request(sessions, update_project_settings, p.id, ProjectSettingsUpdate(key="SAME"), owner) for p in made[:2]]
+    )
+    assert [r.status_code for r in results if isinstance(r, HTTPException)] == [409]
+
+
+@pytest.mark.asyncio
+async def test_concurrent_limit_edits_keep_both_columns(sessions):
+    from app.domains.projects.models import Project
+    from app.domains.projects.router import ProjectSettingsUpdate, update_project_settings
+
+    owner, _, project = await _project(sessions)
+    await asyncio.gather(
+        *[
+            _request(sessions, update_project_settings, project.id, ProjectSettingsUpdate(wip_limits=limits), owner)
+            for limits in ({"TODO": 4}, {"REVIEW": 2})
+        ]
+    )
+    async with sessions() as db:
+        assert (await db.get(Project, project.id)).wip_limits == {"TODO": 4, "REVIEW": 2}

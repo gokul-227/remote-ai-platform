@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,6 +39,7 @@ class JobSkill(Base):
 
 class ProjectTask(Base):
     __tablename__ = "project_tasks"
+    __table_args__ = (Index("uq_project_tasks_project_number", "project_id", "number", unique=True),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -70,6 +71,9 @@ class ProjectTask(Base):
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     estimated_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
+    story_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The 12 in "WEB-12"; given out by projects/numbering.py and never changed.
+    number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
