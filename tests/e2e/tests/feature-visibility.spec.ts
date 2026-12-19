@@ -82,10 +82,12 @@ test("a member creates a community and a channel and posts in it", async ({ page
   await member(page);
   await page.goto("/#groups");
   await page.getByRole("button", { name: "Create group" }).first().click();
-  await page.getByLabel("Group name").fill("Remote QA guild");
+  const guild = unique("Remote QA guild").split("@")[0];
+  await page.getByLabel("Group name").fill(guild);
   await page.getByLabel("Description").fill("People who test remote products.");
   await page.getByRole("button", { name: "Create group" }).last().click();
-  await expect(page.getByText("Remote QA guild").first()).toBeVisible();
+  await expect(page).toHaveURL(/#group\//);
+  await expect(page.getByRole("heading", { level: 1, name: guild })).toBeVisible();
 
   await page.goto("/#channels");
   await page.getByRole("button", { name: "New channel" }).click();

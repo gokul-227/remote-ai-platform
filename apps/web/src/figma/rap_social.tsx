@@ -1218,6 +1218,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            const startedAt = window.location.hash;
             run(async () => {
               const r = await api.post("/groups", {
                 name: name.trim(),
@@ -1227,6 +1228,8 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               setCreate(false);
               setName("");
               setDesc("");
+              // Someone who has already moved to another page stays there.
+              if (window.location.hash !== startedAt) return;
               setSelected(r.data.id);
               go(`group/${r.data.id}`);
             }, "Group created");

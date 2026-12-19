@@ -124,7 +124,7 @@ test("project demo preview uses the original HTTPS origin without a backend prox
   await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-forms allow-popups");
   await expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
   await expect(page.getByRole("link", { name: "Open in new tab", exact: true })).toHaveAttribute("href", previewUrl);
-  await expect(page.getByText(/preview respects the site’s security settings/)).toBeVisible();
+  await expect(page.getByText(/If the preview is blank or blocked/)).toBeVisible();
   expect(proxyRequests).toEqual([]);
 });
 
