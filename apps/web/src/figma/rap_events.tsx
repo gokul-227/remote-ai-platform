@@ -254,7 +254,7 @@ export function Events({ id }: { id?: string | null } = {}) {
         </>
       )}
       {notice && <Notice text={notice} onDismiss={() => setNotice("")} />}
-      <div className={id ? "rap-community-columns" : "rap-event-grid"}>
+      <div className={id ? "rap-community-columns rap-event-detail" : "rap-event-grid"}>
         {rows.map((event) => {
           const date = new Date(event.starts_at);
           const owner = user?.id === event.organizer_id;

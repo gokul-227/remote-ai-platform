@@ -957,6 +957,8 @@
 }
 .company-preview .mb-4 > :first-child {
   box-shadow: 0 0 0 4px var(--rap-surface);
+}
+.company-preview .mb-4 > img:first-child {
   background-color: var(--rap-surface);
 }
 .company-preview h2,
@@ -1086,4 +1088,8 @@
   .rap-main[data-screen="company"] main .flex.items-center.gap-3.border-t {
     flex-wrap: wrap;
   }
+}
+/* The section rail already fills the right side of an event, so the event keeps the full column. */
+.rap-community-columns.rap-event-detail {
+  grid-template-columns: minmax(0, 1fr);
 }
