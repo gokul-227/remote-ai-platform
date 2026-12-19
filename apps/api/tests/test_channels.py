@@ -78,6 +78,9 @@ async def test_project_channel_follows_project_access(client: AsyncClient):
     assert (await client.get(f"/api/v1/channels/{cid}/messages", headers=outsider)).status_code == 404
     assert cid not in [c["id"] for c in (await client.get("/api/v1/channels", headers=outsider)).json()]
     assert (await client.post(f"/api/v1/channels/{cid}/mute", json={"muted": True}, headers=co)).json()["muted"] is True
+    people = (await client.get(f"/api/v1/channels/{cid}/members", headers=co)).json()
+    assert [p["role"] for p in people] == ["OWNER"]
+    assert (await client.get(f"/api/v1/channels/{cid}/members", headers=outsider)).status_code == 404
 
 
 @pytest.mark.asyncio
@@ -170,3 +173,68 @@ async def test_channel_list_reports_last_activity(client: AsyncClient):
     rows = {c["id"]: c for c in (await client.get("/api/v1/channels", headers=ah)).json()}
     assert rows[quiet["id"]]["last_activity_at"] is not None
     assert rows[busy["id"]]["last_activity_at"] >= rows[quiet["id"]]["last_activity_at"]
+
+
+@pytest.mark.asyncio
+async def test_pins_are_shared_and_saves_are_private(client: AsyncClient, db: AsyncSession):
+    a, ah = await _user(client)
+    b, bh = await _user(client)
+    _, outsider = await _user(client)
+    await _connect(db, a, b)
+    cid = (await client.post("/api/v1/channels", json={"kind": "GROUP", "name": "ops", "member_ids": [str(b)]}, headers=ah)).json()["id"]
+    base = f"/api/v1/channels/{cid}"
+    first = (await client.post(f"{base}/messages", json={"body": "first"}, headers=ah)).json()["id"]
+    second = (await client.post(f"{base}/messages", json={"body": "second"}, headers=ah)).json()["id"]
+
+    for mid in (first, second, second):  # pinning twice is the same as once
+        pinned = await client.put(f"{base}/messages/{mid}/pin", headers=bh)
+        assert pinned.status_code == 200
+        assert pinned.json()["pinned"] is True
+    assert {m["body"] for m in (await client.get(f"{base}/pins", headers=ah)).json()} == {"first", "second"}
+
+    assert (await client.put(f"{base}/messages/{first}/save", headers=bh)).json()["saved"] is True
+    saved = (await client.get("/api/v1/channels/saved", headers=bh)).json()
+    assert [(s["channel_name"], s["message"]["body"]) for s in saved] == [("ops", "first")]
+    assert (await client.get("/api/v1/channels/saved", headers=ah)).json() == []
+    seen_by_a = {m["id"]: m for m in (await client.get(f"{base}/messages", headers=ah)).json()}
+    assert seen_by_a[first]["pinned"] is True
+    assert seen_by_a[first]["saved"] is False
+
+    # Outsiders can do none of it.
+    for method, path in (("PUT", f"messages/{first}/pin"), ("DELETE", f"messages/{first}/pin"), ("GET", "pins"),
+                         ("PUT", f"messages/{first}/save"), ("GET", "members")):
+        assert (await client.request(method, f"{base}/{path}", headers=outsider)).status_code == 404, path
+    # A message id from another channel does not work either.
+    other = (await client.post("/api/v1/channels", json={"kind": "GROUP", "name": "else"}, headers=outsider)).json()["id"]
+    assert (await client.put(f"/api/v1/channels/{other}/messages/{first}/pin", headers=outsider)).status_code == 404
+
+    # Deleting a message removes its pin and everyone's saved copy.
+    await client.delete(f"{base}/messages/{first}", headers=ah)
+    assert [m["body"] for m in (await client.get(f"{base}/pins", headers=ah)).json()] == ["second"]
+    assert (await client.get("/api/v1/channels/saved", headers=bh)).json() == []
+    assert (await client.put(f"{base}/messages/{first}/pin", headers=ah)).status_code == 409
+    assert (await client.delete(f"{base}/messages/{second}/pin", headers=ah)).json()["pinned"] is False
+
+    # Saved messages disappear with access to the channel.
+    await client.put(f"{base}/messages/{second}/save", headers=bh)
+    await client.delete(f"{base}/members/{b}", headers=ah)
+    assert (await client.get("/api/v1/channels/saved", headers=bh)).json() == []
+
+
+@pytest.mark.asyncio
+async def test_member_list_shows_who_can_read_the_channel(client: AsyncClient, db: AsyncSession):
+    a, ah = await _user(client)
+    b, bh = await _user(client)
+    c, _ = await _user(client)
+    await _connect(db, a, b)
+    await _connect(db, a, c)
+    cid = (await client.post(
+        "/api/v1/channels", json={"kind": "GROUP", "name": "team", "member_ids": [str(b), str(c)]}, headers=ah
+    )).json()["id"]
+    people = (await client.get(f"/api/v1/channels/{cid}/members", headers=bh)).json()
+    assert people[0]["user_id"] == str(a)
+    assert people[0]["role"] == "OWNER"
+    assert {p["user_id"] for p in people} == {str(a), str(b), str(c)}
+    assert all("email" not in p for p in people)
+    await client.delete(f"/api/v1/channels/{cid}/members/{c}", headers=ah)
+    assert len((await client.get(f"/api/v1/channels/{cid}/members", headers=bh)).json()) == 2

@@ -4899,7 +4899,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SavedOut'
+                $ref: '#/components/schemas/app__domains__saved_jobs__router__SavedOut'
         '422':
           description: Validation Error
           content:
@@ -11489,6 +11489,269 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/messages/{message_id}/pin:
+    put:
+      tags:
+      - Channels
+      summary: Pin Message
+      description: Pin a message for everyone in the channel. Any member can pin.
+      operationId: pin_message_api_v1_channels__channel_id__messages__message_id__pin_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Message Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Channels
+      summary: Unpin Message
+      operationId: unpin_message_api_v1_channels__channel_id__messages__message_id__pin_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Message Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/pins:
+    get:
+      tags:
+      - Channels
+      summary: Pinned Messages
+      description: Pinned messages, most recently pinned first.
+      operationId: pinned_messages_api_v1_channels__channel_id__pins_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+                title: Response Pinned Messages Api V1 Channels  Channel Id  Pins Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/messages/{message_id}/save:
+    put:
+      tags:
+      - Channels
+      summary: Save Message
+      description: Save a message for later. Only the member who saved it can see that.
+      operationId: save_message_api_v1_channels__channel_id__messages__message_id__save_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Message Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Channels
+      summary: Unsave Message
+      operationId: unsave_message_api_v1_channels__channel_id__messages__message_id__save_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Message Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/saved:
+    get:
+      tags:
+      - Channels
+      summary: Saved Messages
+      description: The member's saved messages, newest first, only from channels they can still open.
+      operationId: saved_messages_api_v1_channels_saved_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/app__domains__channels__router__SavedOut'
+                type: array
+                title: Response Saved Messages Api V1 Channels Saved Get
+      security:
+      - HTTPBearer: []
+  /api/v1/channels/{channel_id}/members:
+    get:
+      tags:
+      - Channels
+      summary: Channel Members
+      description: 'Everyone who can read the channel: the group''s active members, or the project''s people.'
+      operationId: channel_members_api_v1_channels__channel_id__members_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelPersonOut'
+                title: Response Channel Members Api V1 Channels  Channel Id  Members Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Channels
+      summary: Add Member
+      operationId: add_member_api_v1_channels__channel_id__members_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelMembershipOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/channels/{channel_id}/read:
     post:
       tags:
@@ -11582,41 +11845,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChannelOut'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/channels/{channel_id}/members:
-    post:
-      tags:
-      - Channels
-      summary: Add Member
-      operationId: add_member_api_v1_channels__channel_id__members_post
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: channel_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Channel Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MemberIn'
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ChannelMembershipOut'
         '422':
           description: Validation Error
           content:
@@ -19465,6 +19693,35 @@ components:
       - notify_level
       - unread
       title: ChannelOut
+    ChannelPersonOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+          title: Role
+      type: object
+      required:
+      - user_id
+      - name
+      - avatar_url
+      - role
+      title: ChannelPersonOut
     ChatIn:
       properties:
         message:
@@ -29071,20 +29328,6 @@ components:
       - result
       - created_at
       title: RunOut
-    SavedOut:
-      properties:
-        job_id:
-          type: string
-          format: uuid
-          title: Job Id
-        saved:
-          type: boolean
-          title: Saved
-      type: object
-      required:
-      - job_id
-      - saved
-      title: SavedOut
     SavedSearchIn:
       properties:
         name:
@@ -31989,6 +32232,14 @@ components:
           type: boolean
           title: Deleted
           default: false
+        pinned:
+          type: boolean
+          title: Pinned
+          default: false
+        saved:
+          type: boolean
+          title: Saved
+          default: false
         created_at:
           type: string
           format: date-time
@@ -32004,6 +32255,28 @@ components:
       - mentions
       - created_at
       title: MessageOut
+    app__domains__channels__router__SavedOut:
+      properties:
+        channel_id:
+          type: string
+          format: uuid
+          title: Channel Id
+        channel_name:
+          type: string
+          title: Channel Name
+        saved_at:
+          type: string
+          format: date-time
+          title: Saved At
+        message:
+          $ref: '#/components/schemas/app__domains__channels__router__MessageOut'
+      type: object
+      required:
+      - channel_id
+      - channel_name
+      - saved_at
+      - message
+      title: SavedOut
     app__domains__companies__members_router__InviteIn:
       properties:
         email:
@@ -32362,6 +32635,20 @@ components:
       required:
       - content
       title: CommentCreate
+    app__domains__saved_jobs__router__SavedOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        saved:
+          type: boolean
+          title: Saved
+      type: object
+      required:
+      - job_id
+      - saved
+      title: SavedOut
     app__domains__social__schemas__CommentCreate:
       properties:
         content:

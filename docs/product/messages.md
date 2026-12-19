@@ -29,10 +29,15 @@ Add a name and an optional topic.
   arrow to return to it.
 - Messages are grouped by day and sender. Point at a message (or select **More** on a phone) to react, reply
   in a thread, edit or delete it. A thread opens beside the channel.
-- The tabs show **Messages**, **Threads**, **Mentions**, **Files** and **Canvas**. Mentions and Files list what
+- The tabs show **Messages**, **Threads**, **Mentions**, **Pinned**, **Files** and **Canvas**. Mentions and Files list what
   is in the messages loaded so far; use **Load earlier messages** to go further back.
 - Attach files from Files, format text and mention recent authors from the message box.
 - Select the search icon to search the channel's history.
+- Select the people button to see who is in the channel: a group's members, or everyone on the project.
+- **Pin to channel** (in a message's More actions) pins it for everyone; the **Pinned** tab lists the
+  pinned messages, up to 100 per channel. Any member can pin or unpin.
+- **Save for later** keeps a message in **Saved** at the top of the list. Only you see what you saved,
+  and a saved message disappears if it is deleted or you leave the channel.
 - Select the bell to **Mute**, or choose to be notified about all new posts, just mentions or nothing.
 - **Canvas**: link a document to the channel. The owner manages it; opening it needs both channel and
   document access.

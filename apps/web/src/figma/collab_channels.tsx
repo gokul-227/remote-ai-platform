@@ -1,6 +1,7 @@
 import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
 import { ChannelSearch } from "./ChannelSearch";
+import { ChannelPeople, ChannelPins, SavedMessages } from "./ChannelExtras";
 import { Composer, MessageText } from "./Composer";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Ic, Av, Btn, Modal, Field, inputCls, cx } from "./rap_kit";
@@ -45,6 +46,8 @@ interface ChannelMsg {
   my_reactions: string[];
   edited: boolean;
   deleted: boolean;
+  pinned?: boolean;
+  saved?: boolean;
   created_at: string;
 }
 
@@ -59,11 +62,12 @@ type Conversation = {
   other_participant: { display_name: string; avatar_url?: string } | null;
 };
 type DirectMessage = { id: string; sender_id: string; content: string; created_at: string; attachments?: Attachment[] };
-type Section = "Messages" | "Threads" | "Mentions" | "Files" | "Canvas";
+type Section = "Messages" | "Threads" | "Mentions" | "Pinned" | "Files" | "Canvas";
 const TABS: { key: Section; icon: string }[] = [
   { key: "Messages", icon: "chat" },
   { key: "Threads", icon: "comment" },
   { key: "Mentions", icon: "bell" },
+  { key: "Pinned", icon: "pin" },
   { key: "Files", icon: "paperclip" },
   { key: "Canvas", icon: "file" },
 ];
@@ -252,6 +256,7 @@ export function Channels() {
   const list = useApi<ChannelRow[]>(user ? "/channels" : null);
   const conversations = useApi<Conversation[]>(user ? "/conversations" : null);
   const [dm, setDm] = useState<string | null>(null);
+  const [savedView, setSavedView] = useState(false);
   const [section, setSection] = useState<Section>("Messages");
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -279,15 +284,17 @@ export function Channels() {
   const open = (id: string | null) => {
     setSel(id);
     setDm(null);
+    setSavedView(false);
     setSection("Messages");
   };
   const shortcut = (item: Section) => {
     if (!current) open(latestChannel(rows)?.id ?? null);
+    setSavedView(false);
     setSection(item);
   };
   return (
     <>
-      <div className="rap-channel-layout" data-open={!!current || !!direct}>
+      <div className="rap-channel-layout" data-open={savedView || !!current || !!direct}>
         <nav aria-label="Channels" className="rap-channel-list">
           <header className="rap-chan-head">
             <h1>Channels</h1>
@@ -316,7 +323,7 @@ export function Channels() {
                 key={item}
                 className="rap-chan-row"
                 disabled={!rows.length}
-                aria-pressed={!!current && section === item}
+                aria-pressed={!savedView && !!current && section === item}
                 title={current ? `${item} in #${current.name}` : undefined}
                 onClick={() => shortcut(item)}
               >
@@ -326,6 +333,19 @@ export function Channels() {
                 <span className="min-w-0 flex-1 truncate">{item}</span>
               </button>
             ))}
+            <button
+              className="rap-chan-row"
+              aria-pressed={savedView}
+              onClick={() => {
+                setSavedView(true);
+                setDm(null);
+              }}
+            >
+              <span className="rap-chan-hash" aria-hidden="true">
+                <Ic n="bookmark" s={16} />
+              </span>
+              <span className="min-w-0 flex-1 truncate">Saved</span>
+            </button>
           </div>
           <h2 className="rap-chan-section">
             <button
@@ -396,6 +416,7 @@ export function Channels() {
                     onClick={() => {
                       setDm(c.id);
                       setSel(null);
+                      setSavedView(false);
                     }}
                     className={cx("rap-chan-row", c.unread_count > 0 && "rap-chan-unread")}
                     aria-pressed={dm === c.id}
@@ -416,7 +437,15 @@ export function Channels() {
             </div>
           )}
         </nav>
-        {direct ? (
+        {savedView ? (
+          <SavedMessages
+            onBack={() => setSavedView(false)}
+            onOpen={(id) => open(id)}
+            onRemove={async (channelId, messageId) => {
+              await api.delete(`/channels/${channelId}/messages/${messageId}/save`);
+            }}
+          />
+        ) : direct ? (
           <DirectChat key={direct.id} conversation={direct} onBack={() => open(null)} onRead={conversations.reload} />
         ) : current ? (
           <ChannelView
@@ -617,7 +646,7 @@ function ChannelFeed({
   };
   const recent = Array.from(authors).slice(-4);
   const hasOlder = messages.length > 0 && (viewingHistory ? history.more : (q.data?.length ?? 0) === 50);
-  const showList = section !== "Canvas" && section !== "Threads";
+  const showList = section !== "Canvas" && section !== "Threads" && section !== "Pinned";
   return (
     <section className={cx("rap-chat-pane", thread && "rap-chat-thread")} aria-label={thread ? "Thread" : channel.name}>
       {thread ? (
@@ -654,6 +683,7 @@ function ChannelFeed({
                 ))}
               </div>
             )}
+            <ChannelPeople channelId={channel.id} />
             <button
               className="rap-chat-icon"
               aria-label="Search this channel"
@@ -711,6 +741,16 @@ function ChannelFeed({
       {section === "Canvas" && !thread ? (
         <div className="rap-chat-scroll rap-chat-padded">
           <ChannelCanvas key={channel.id} channel={channel} />
+        </div>
+      ) : section === "Pinned" && !thread ? (
+        <div className="rap-chat-scroll rap-chat-padded">
+          <ChannelPins
+            channelId={channel.id}
+            onUnpin={async (id) => {
+              await api.delete(`/channels/${channel.id}/messages/${id}/pin`);
+              q.reload();
+            }}
+          />
         </div>
       ) : section === "Threads" && !thread ? (
         <div className="rap-chat-scroll rap-chat-padded">
@@ -789,6 +829,11 @@ function ChannelFeed({
                       <li className="rap-slack-msg" data-grouped={grouped || undefined} data-menu={open || undefined}>
                         <MessageHead grouped={grouped} name={name} at={m.created_at} />
                         <div className="rap-slack-body">
+                          {m.pinned && !m.deleted && (
+                            <p className="rap-slack-pinned">
+                              <Ic n="pin" s={12} /> Pinned
+                            </p>
+                          )}
                           {m.deleted ? (
                             <p className="rap-slack-deleted">This message was deleted.</p>
                           ) : editing === m.id ? (
@@ -891,6 +936,28 @@ function ChannelFeed({
                         {open === "more" && (
                           <div className="rap-chat-more" role="group" aria-label="Message options">
                             <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString()}</time>
+                            <button
+                              onClick={() =>
+                                msgAction(() =>
+                                  m.pinned
+                                    ? api.delete(`/channels/${channel.id}/messages/${m.id}/pin`)
+                                    : api.put(`/channels/${channel.id}/messages/${m.id}/pin`),
+                                )
+                              }
+                            >
+                              <Ic n="pin" s={16} /> {m.pinned ? "Unpin from channel" : "Pin to channel"}
+                            </button>
+                            <button
+                              onClick={() =>
+                                msgAction(() =>
+                                  m.saved
+                                    ? api.delete(`/channels/${channel.id}/messages/${m.id}/save`)
+                                    : api.put(`/channels/${channel.id}/messages/${m.id}/save`),
+                                )
+                              }
+                            >
+                              <Ic n="bookmark" s={16} /> {m.saved ? "Remove from saved" : "Save for later"}
+                            </button>
                             {canEdit && (
                               <button
                                 onClick={() => {
@@ -910,7 +977,7 @@ function ChannelFeed({
                                 <Ic n="trash" s={16} /> Delete message
                               </button>
                             )}
-                            {!canEdit && !canDelete && <span>Only the author can change this message.</span>}
+                            {!canEdit && !canDelete && <span>Only the author can edit or delete this message.</span>}
                           </div>
                         )}
                       </li>
