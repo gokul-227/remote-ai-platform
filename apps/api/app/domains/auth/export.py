@@ -97,6 +97,8 @@ SOURCES: tuple[Source, ...] = (
     Source("channels", ("owner_id",)),
     Source("channel_members", ("user_id",)),
     Source("channel_message_reactions", ("user_id",)),
+    Source("channel_pins", ("pinned_by_id",)),
+    Source("channel_saved_messages", ("user_id",)),
     Source("channel_messages", ("author_id",), drop=frozenset({"client_token"})),
     Source("skill_endorsements", ("endorser_id", "endorsee_id")),
     Source("documents", ("owner_id",)),

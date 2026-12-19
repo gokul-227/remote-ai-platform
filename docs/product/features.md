@@ -15,7 +15,7 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 | Freelancing | Contracts with milestones (Offered → Signed → Active → Completed/Terminated), deliverables per milestone (commit SHA, document, demo link), accept or request changes | Working; no money moves through the platform |
 | Network | Connections, member and organisation directories, contacts import with signed invites | Working |
 | Feed and groups | Posts, reactions, comments, shares; groups with roles, moderation and private requests | Working |
-| Messaging | Direct messages; project and group channels with threads, mentions, unread counts, mute, file attachments | Working (polling) |
+| Messaging | Direct messages; project and group channels with threads, mentions, unread counts, mute, file attachments, member list, pinned and saved messages | Working (polling) |
 | Events | Host public or community events, RSVP, enforce capacity, edit and cancel | Working |
 | Meetings | Schedule with connections, bounded daily/weekly recurrence, passcode and waiting room, channel audio huddles; attach accessible audio/video files to a recording library | Working; uses Jitsi or an external meeting link, no automatic recording |
 | Projects | Boards, sprints, work items (task/bug/story/epic), labels, watchers, dependencies, activity; sub-items, releases and observed sprint burndown; project workspace tabs | Working |

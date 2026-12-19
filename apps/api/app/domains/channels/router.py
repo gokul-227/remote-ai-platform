@@ -25,20 +25,25 @@ from app.domains.channels.models import (
     ChannelMember,
     ChannelMessage,
     ChannelMessageReaction,
+    ChannelPin,
+    ChannelSavedMessage,
 )
 from app.domains.channels.schemas import ChannelMembershipOut, ChannelOut
+from app.domains.companies.models import CompanyProfile
 from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
 from app.domains.files.schemas import DownloadLink
 from app.domains.meetings.router import may_invite
 from app.domains.meetings.schemas import MeetingResponse
-from app.domains.projects.models import Project
+from app.domains.projects.models import Project, ProjectMember
 from app.domains.projects.router import can_access
 from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/channels", tags=["Channels"])
 
 MAX_GROUP_MEMBERS = 50
+MAX_PINS = 100
+MAX_SAVED = 500
 
 
 class ChannelCreate(BaseModel):
@@ -98,7 +103,23 @@ class MessageOut(BaseModel):
     my_reactions: list[str] = Field(default_factory=list)
     edited: bool = False
     deleted: bool = False
+    pinned: bool = False
+    saved: bool = False
     created_at: datetime
+
+
+class SavedOut(BaseModel):
+    channel_id: uuid.UUID
+    channel_name: str
+    saved_at: datetime
+    message: MessageOut
+
+
+class ChannelPersonOut(BaseModel):
+    user_id: uuid.UUID
+    name: str | None
+    avatar_url: str | None
+    role: Literal["OWNER", "MEMBER"]
 
 
 class SearchOut(BaseModel):
@@ -248,6 +269,14 @@ async def _messages_out(
             select(ChannelMessage.parent_id, func.count()).where(ChannelMessage.parent_id.in_(ids)).group_by(ChannelMessage.parent_id)
         )).all()
     ) if ids else {}
+    pinned: set[uuid.UUID] = set()
+    saved: set[uuid.UUID] = set()
+    if ids:
+        pinned = set((await db.scalars(select(ChannelPin.message_id).where(ChannelPin.message_id.in_(ids)))).all())
+        if viewer is not None:
+            saved = set((await db.scalars(select(ChannelSavedMessage.message_id).where(
+                ChannelSavedMessage.message_id.in_(ids), ChannelSavedMessage.user_id == viewer
+            ))).all())
     authors = {u.id: u.full_name for u in (await db.execute(
         select(User).where(User.id.in_({m.author_id for m in rows if m.author_id}))
     )).scalars()} if rows else {}
@@ -274,6 +303,8 @@ async def _messages_out(
             my_reactions=mine.get(m.id, []),
             edited=m.edited_at is not None,
             deleted=m.deleted_at is not None,
+            pinned=m.id in pinned,
+            saved=m.id in saved,
             created_at=m.created_at,
         )
         for m in rows
@@ -499,6 +530,8 @@ async def delete_message(
         msg.deleted_at = _now()
         msg.body = ""
         msg.mentions = []
+        await db.execute(delete(ChannelPin).where(ChannelPin.message_id == msg.id))
+        await db.execute(delete(ChannelSavedMessage).where(ChannelSavedMessage.message_id == msg.id))
         await db.flush()
     return (await _messages_out(db, [msg], current_user.id))[0]
 
@@ -537,6 +570,147 @@ async def remove_reaction(
         )
     )
     return (await _messages_out(db, [msg], current_user.id))[0]
+
+
+async def _live_message(db: AsyncSession, ch: Channel, message_id: uuid.UUID) -> ChannelMessage:
+    msg = await _message_in(db, ch, message_id)
+    if msg.deleted_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This message was deleted")
+    return msg
+
+
+@router.put("/{channel_id}/messages/{message_id}/pin", response_model=MessageOut)
+async def pin_message(
+    channel_id: uuid.UUID, message_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> MessageOut:
+    """Pin a message for everyone in the channel. Any member can pin."""
+    ch = await _channel(db, channel_id, current_user)
+    msg = await _live_message(db, ch, message_id)
+    if await db.get(ChannelPin, msg.id) is None:
+        count = await db.scalar(select(func.count()).select_from(ChannelPin).where(ChannelPin.channel_id == ch.id))
+        if (count or 0) >= MAX_PINS:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"A channel can have up to {MAX_PINS} pinned messages")
+        try:
+            async with db.begin_nested():
+                db.add(ChannelPin(message_id=msg.id, channel_id=ch.id, pinned_by_id=current_user.id))
+        except IntegrityError:
+            pass  # someone else pinned it at the same moment
+    return (await _messages_out(db, [msg], current_user.id))[0]
+
+
+@router.delete("/{channel_id}/messages/{message_id}/pin", response_model=MessageOut)
+async def unpin_message(
+    channel_id: uuid.UUID, message_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> MessageOut:
+    ch = await _channel(db, channel_id, current_user)
+    msg = await _message_in(db, ch, message_id)
+    await db.execute(delete(ChannelPin).where(ChannelPin.message_id == msg.id))
+    return (await _messages_out(db, [msg], current_user.id))[0]
+
+
+@router.get("/{channel_id}/pins", response_model=list[MessageOut])
+async def pinned_messages(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[MessageOut]:
+    """Pinned messages, most recently pinned first."""
+    ch = await _channel(db, channel_id, current_user)
+    rows = (await db.scalars(
+        select(ChannelMessage).join(ChannelPin, ChannelPin.message_id == ChannelMessage.id)
+        .where(ChannelPin.channel_id == ch.id)
+        .order_by(ChannelPin.created_at.desc(), ChannelMessage.id.desc()).limit(MAX_PINS)
+    )).all()
+    return await _messages_out(db, list(rows), current_user.id)
+
+
+@router.put("/{channel_id}/messages/{message_id}/save", response_model=MessageOut)
+async def save_message(
+    channel_id: uuid.UUID, message_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> MessageOut:
+    """Save a message for later. Only the member who saved it can see that."""
+    ch = await _channel(db, channel_id, current_user)
+    msg = await _live_message(db, ch, message_id)
+    if await db.get(ChannelSavedMessage, (current_user.id, msg.id)) is None:
+        count = await db.scalar(
+            select(func.count()).select_from(ChannelSavedMessage).where(ChannelSavedMessage.user_id == current_user.id)
+        )
+        if (count or 0) >= MAX_SAVED:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"You can save up to {MAX_SAVED} messages")
+        try:
+            async with db.begin_nested():
+                db.add(ChannelSavedMessage(user_id=current_user.id, message_id=msg.id))
+        except IntegrityError:
+            pass  # saved from another tab at the same moment
+    return (await _messages_out(db, [msg], current_user.id))[0]
+
+
+@router.delete("/{channel_id}/messages/{message_id}/save", response_model=MessageOut)
+async def unsave_message(
+    channel_id: uuid.UUID, message_id: uuid.UUID,
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> MessageOut:
+    ch = await _channel(db, channel_id, current_user)
+    msg = await _message_in(db, ch, message_id)
+    await db.execute(delete(ChannelSavedMessage).where(
+        ChannelSavedMessage.user_id == current_user.id, ChannelSavedMessage.message_id == msg.id
+    ))
+    return (await _messages_out(db, [msg], current_user.id))[0]
+
+
+@router.get("/saved", response_model=list[SavedOut])
+async def saved_messages(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[SavedOut]:
+    """The member's saved messages, newest first, only from channels they can still open."""
+    rows = (await db.execute(
+        select(ChannelSavedMessage.created_at, ChannelMessage, Channel)
+        .join(ChannelMessage, ChannelMessage.id == ChannelSavedMessage.message_id)
+        .join(Channel, Channel.id == ChannelMessage.channel_id)
+        .where(ChannelSavedMessage.user_id == current_user.id, Channel.archived.is_(False))
+        .order_by(ChannelSavedMessage.created_at.desc(), ChannelMessage.id.desc()).limit(MAX_SAVED)
+    )).tuples().all()
+    allowed = {ch.id: ch for _, _, ch in rows}
+    for ch in list(allowed.values()):
+        if not await _has_access(db, ch, current_user):
+            del allowed[ch.id]
+    visible = [(at, msg, ch) for at, msg, ch in rows if ch.id in allowed]
+    messages = await _messages_out(db, [msg for _, msg, _ in visible], current_user.id)
+    return [
+        SavedOut(channel_id=ch.id, channel_name=ch.name, saved_at=at, message=out)
+        for (at, _, ch), out in zip(visible, messages, strict=True)
+    ]
+
+
+@router.get("/{channel_id}/members", response_model=list[ChannelPersonOut])
+async def channel_members(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[ChannelPersonOut]:
+    """Everyone who can read the channel: the group's active members, or the project's people."""
+    ch = await _channel(db, channel_id, current_user)
+    ids = {ch.owner_id}
+    if ch.kind == "PROJECT":
+        project = await db.get(Project, ch.project_id)
+        ids = set((await db.scalars(select(ProjectMember.user_id).where(ProjectMember.project_id == ch.project_id))).all())
+        owner = await db.scalar(select(CompanyProfile.user_id).where(CompanyProfile.id == project.company_id)) if project else None
+        if owner:
+            ids.add(owner)
+    else:
+        owner = ch.owner_id
+        ids |= set((await db.scalars(
+            select(ChannelMember.user_id).where(ChannelMember.channel_id == ch.id, ChannelMember.active.is_(True))
+        )).all())
+    people = (await db.scalars(
+        select(User).where(User.id.in_(ids), User.is_active.is_(True)).order_by(func.lower(User.full_name), User.id)
+    )).all()
+    out = [
+        ChannelPersonOut(
+            user_id=u.id, name=u.full_name, avatar_url=u.avatar_url, role="OWNER" if u.id == owner else "MEMBER"
+        )
+        for u in people
+    ]
+    return sorted(out, key=lambda p: p.role != "OWNER")
 
 
 @router.post("/{channel_id}/read", response_model=ChannelOut)

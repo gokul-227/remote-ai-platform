@@ -505,6 +505,7 @@ time.rap-slack-gutter {
   font-size: 15px;
 }
 .rap-slack-meta time,
+.rap-slack-meta span,
 .rap-slack-edited {
   color: var(--rap-text-2);
   font-size: 12px;
@@ -1916,4 +1917,76 @@ time.rap-slack-gutter {
   .rap-top-sites {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* ---- Channel members, pinned and saved messages ----------------------------------------------- */
+.rap-chat-count {
+  width: auto;
+  min-width: 36px;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 18px;
+  grid-auto-flow: column;
+}
+.rap-chat-count b {
+  font-size: 13px;
+}
+.rap-chat-people {
+  max-height: min(60dvh, 420px);
+  overflow-y: auto;
+}
+.rap-chat-people h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.rap-chat-people ul {
+  display: grid;
+  gap: 4px;
+}
+.rap-chat-people li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.rap-chat-people li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-chat-people small {
+  color: var(--rap-text-2);
+  font-size: 12px;
+}
+.rap-pin-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--rap-surface-2);
+}
+.rap-pin-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: var(--rap-primary-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rap-pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.rap-slack-pinned {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--rap-text-2);
+  font-size: 12px;
+  font-weight: 600;
 }
