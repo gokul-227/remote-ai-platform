@@ -1064,7 +1064,7 @@
 .rap-discovery-widget > div { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .rap-discovery-widget b { overflow: hidden; color: var(--rap-text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .rap-discovery-widget small { color: var(--rap-text-2); font-size: 12px; line-height: 1.4; }
-.rap-discovery-widget > a, .rap-discovery-widget > button { color: #0866ff; font-size: 13px; font-weight: 750; }
+.rap-discovery-widget > a, .rap-discovery-widget > button { color: var(--rap-primary-text); font-size: 13px; font-weight: 750; }
 .rap-widget-icon { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 12px; color: #fff; background: #0866ff; }
 .rap-widget-icon[data-tone="green"] { background: #168739; }
 .rap-widget-icon[data-tone="purple"] { background: #7045c2; }

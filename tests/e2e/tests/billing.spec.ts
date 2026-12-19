@@ -11,7 +11,7 @@ test("pricing is public HTML with free launch plans while billing is off", async
   for (const plan of ["Free", "Plus", "Pro", "Max", "Ultra", "Business"]) {
     await expect(page.getByRole("heading", { name: plan, exact: true })).toBeVisible();
   }
-  await expect(page.getByText("Free during launch")).toHaveCount(5);
+  await expect(page.getByText("Free during launch", { exact: true })).toHaveCount(5);
   await expect(page.getByText("€2.99/mo")).toBeVisible();
   await expect(page.getByRole("link", { name: /^(Buy|Choose|Subscribe)/ })).toHaveCount(0);
   await expect(page.getByText(/final amount you pay/)).toBeVisible();
