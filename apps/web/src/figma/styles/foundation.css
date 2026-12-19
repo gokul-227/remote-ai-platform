@@ -18,14 +18,44 @@
   text-align: center;
 }
 .rap-st-icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 80px;
   height: 80px;
   margin-bottom: 8px;
   border-radius: 9999px;
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
+  border: 5px solid color-mix(in srgb, var(--rap-primary) 16%, var(--rap-surface));
+  background: linear-gradient(145deg, #0866ff, #8b5cf6 55%, #00a3a3);
+  color: #fff;
+  box-shadow: 0 8px 18px rgb(52 70 168 / .2);
+  animation: rap-state-float 4s ease-in-out infinite;
+}
+.rap-st-icon::before,
+.rap-st-icon::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f7b928;
+  right: -9px;
+  top: 3px;
+}
+.rap-st-icon::after {
+  width: 6px;
+  height: 6px;
+  right: auto;
+  left: -7px;
+  top: auto;
+  bottom: 8px;
+  background: #f02849;
+}
+.rap-st-icon > svg { position: relative; z-index: 1; }
+@keyframes rap-state-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rap-st-icon { animation: none; }
 }
 .rap-st-icon-error {
   width: 44px;

@@ -1,5 +1,6 @@
 import { JobSource } from "@/components/JobSource";
 import { TrackedLink } from "@/components/TrackedLink";
+import { Ic } from "@/figma/icons";
 import Link from "next/link";
 import { API_URL, type PublicJob } from "@/lib/site";
 
@@ -22,16 +23,31 @@ export function JobList({ jobs }: { jobs: PublicJob[] }) {
             <Link href={`/jobs/${j.id}`} className="rap-pub-job-title">
               {j.title}
             </Link>
-            <p className="text-sm text-slate-600">
-              {j.company_name} · {j.location || (j.is_remote ? "Remote" : "On-site")}
-              {j.posted_at
-                ? ` · ${new Date(j.posted_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`
-                : ""}
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              <JobSource source={j.source} />
-            </p>
+            <p className="rap-pub-job-company text-sm text-slate-600">{j.company_name}</p>
+            <div className="rap-pub-job-meta">
+              <span className="rap-pub-meta-chip" data-tone={j.is_remote ? "green" : "blue"}>
+                <Ic n={j.is_remote ? "globe" : "pin"} s={13} />
+                {j.location || (j.is_remote ? "Remote" : "On-site")}
+              </span>
+              {j.posted_at ? (
+                <span className="rap-pub-meta-chip" data-tone="purple">
+                  <Ic n="clock" s={13} />
+                  {new Date(j.posted_at).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                </span>
+              ) : null}
+              <span className="rap-pub-meta-chip" data-tone="neutral">
+                <JobSource source={j.source} />
+              </span>
+            </div>
           </div>
+          <Link href={`/jobs/${j.id}`} className="rap-pub-job-action" aria-label={`View ${j.title}`}>
+            View <Ic n="right" s={14} />
+          </Link>
         </li>
       ))}
     </ul>

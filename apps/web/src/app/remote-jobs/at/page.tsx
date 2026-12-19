@@ -6,7 +6,8 @@ import { breadcrumbJsonLd } from "@/lib/brand";
 import { MIN_INDEXABLE_JOBS, fetchEmployers } from "@/lib/landing";
 import { buildDescription, buildTitle, monthYear, shortMonthYear } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
-import { Breadcrumbs, JsonLd, PublicFrame } from "../../PublicChrome";
+import { JsonLd, PublicFrame } from "../../PublicChrome";
+import { PublicDiscoveryHero } from "../../PublicDiscoveryHero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const employers = await fetchEmployers(MIN_INDEXABLE_JOBS, 500);
@@ -42,12 +43,7 @@ export default async function EmployersIndex() {
   ];
   return (
     <PublicFrame wide>
-      <Breadcrumbs trail={trail} />
-      <h1 className="mt-3 text-3xl font-bold text-navy">Companies hiring remotely</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">
-        {employers.length.toLocaleString("en-US")} employers with at least {MIN_INDEXABLE_JOBS} open remote roles, most
-        openings first.
-      </p>
+      <PublicDiscoveryHero eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={`${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.`} stats={[{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
       <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {employers.map((e) => (
           <li key={e.slug}>

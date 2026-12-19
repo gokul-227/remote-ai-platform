@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Brand";
+import { Ic } from "@/figma/icons";
 import { OPERATOR } from "@/figma/legal_content";
 import type { ReactNode } from "react";
 import { PubAuth } from "./PubAuth";
@@ -24,13 +25,13 @@ export function BrandLockup({ size = 36, variant = "compact" }: { size?: number;
 }
 
 /** The site's main sections: one consistent list in the header of every public page (sitelinks). */
-export const MAIN_SECTIONS: [string, string][] = [
-  ["Remote jobs", "/remote-jobs"],
-  ["Work from home", "/work-from-home-jobs"],
-  ["By country", "/remote-jobs/in"],
-  ["Companies", "/remote-jobs/at"],
-  ["People", "/people"],
-  ["Guides", "/guides"],
+export const MAIN_SECTIONS: [string, string, string][] = [
+  ["Remote jobs", "/remote-jobs", "briefcase"],
+  ["Work from home", "/work-from-home-jobs", "home"],
+  ["By country", "/remote-jobs/in", "globe"],
+  ["Companies", "/remote-jobs/at", "building"],
+  ["People", "/people", "users"],
+  ["Guides", "/guides", "file"],
 ];
 
 /** Header for public, crawlable pages: brand, the main sections, sign-in. */
@@ -42,10 +43,13 @@ export function SiteNav({ home = false }: { home?: boolean }) {
         className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3"
       >
         <BrandLockup size={32} />
-        <ul className="rap-pub-sections order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm font-semibold sm:order-none sm:w-auto">
-          {MAIN_SECTIONS.map(([label, href]) => (
+        <ul className="rap-pub-sections order-3 flex w-full flex-wrap gap-x-4 gap-y-1 text-sm font-semibold sm:order-none sm:w-auto">
+          {MAIN_SECTIONS.map(([label, href, icon], index) => (
             <li key={href}>
               <Link href={href} className={`text-navy hover:text-brand hover:underline ${focus}`}>
+                <span className="rap-pub-nav-icon" data-tone={index} aria-hidden="true">
+                  <Ic n={icon} s={16} />
+                </span>
                 {label}
               </Link>
             </li>
@@ -66,9 +70,11 @@ export function PublicFooter() {
   return (
     <footer className="rap-pub-footer">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <BrandLockup size={48} variant="primary" />
-          <p className="sr-only">Connect. Find work. Get work done.</p>
+        <div className="rap-pub-footer-brand">
+          <span className="rap-pub-footer-logo">
+            <BrandLockup size={42} variant="primary" />
+          </span>
+          <p className="mt-3 text-sm text-white/80">Connect. Find work. Get work done.</p>
         </div>
         <nav aria-label="Find work">
           <h2 className="mb-3 text-sm font-semibold text-navy">Find work</h2>

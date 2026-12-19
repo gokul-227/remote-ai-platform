@@ -11,6 +11,7 @@ import { useApi, timeAgo, displayName, goRoute } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Page, Empty, Failed } from "./collab_shared";
 import { CallRoom, type Meeting } from "./collab_meetings";
+import { PageInsights } from "./PageInsights";
 
 /* ---------------- Channels (Slack-style workspace with Facebook visuals) ---------------- */
 
@@ -294,6 +295,14 @@ export function Channels() {
   };
   return (
     <>
+      <PageInsights title="Team conversations" note="Keep channels and direct messages moving across your workspace." stats={[
+        { label: "Channels", value: rows.length, icon: "hash", tone: "blue" },
+        { label: "Direct chats", value: conversations.data?.length ?? 0, icon: "message", tone: "green" },
+        { label: "Current view", value: savedView ? "Saved" : section, icon: "bookmark", tone: "purple" },
+      ]} links={[
+        { label: "Plan a meeting", detail: "Bring the team together", icon: "calendar", route: "meetings", tone: "blue" },
+        { label: "Shared files", detail: "Find team resources", icon: "file", route: "files", tone: "orange" },
+      ]} />
       <div className="rap-channel-layout" data-open={savedView || !!current || !!direct}>
         <nav aria-label="Channels" className="rap-channel-list">
           <header className="rap-chan-head">

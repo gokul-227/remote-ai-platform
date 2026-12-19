@@ -19,7 +19,6 @@ import {
   countLabel,
   fetchLandingJobs,
   fetchLandingStats,
-  landingIntro,
   landingTotal,
   lastPage,
   newLabel,
@@ -27,7 +26,8 @@ import {
   parsePage,
   type LandingFilter,
 } from "@/lib/landing";
-import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
+import { JsonLd, PublicFrame } from "../PublicChrome";
+import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
 import { LandingInsights } from "./LandingInsights";
 import { FaqSection } from "../Faq";
@@ -88,7 +88,6 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   const last = lastPage(total);
   if (page > last) notFound();
   const viewStats = page === 1 ? enrichStats(stats, jobs) : stats;
-  const intro = page === 1 ? landingIntro(spec.subject, viewStats) : [];
   const thin = total < MIN_INDEXABLE_JOBS;
   const parentHub: [string, string] =
     spec.trail.length >= 2 ? spec.trail[spec.trail.length - 2] : ["Remote jobs", "/remote-jobs"];
@@ -96,30 +95,8 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
-      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
-        <Breadcrumbs trail={spec.trail} />
-        <h1 className="mt-3 break-words text-3xl font-bold sm:text-4xl">
-          {spec.heading}
-          {page > 1 ? ` – page ${page}` : ""}
-        </h1>
-        {intro.map((p) => (
-          <p key={p} className="mt-2 max-w-3xl">
-            {p}
-          </p>
-        ))}
-        <p className="mt-2 max-w-3xl">
-          {countLabel(total, capped)} open roles, newest first.{" "}
-          {spec.note ?? "Every listing links to the employer or original job board."}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3 text-sm">
-          <Link href="/remote-jobs" className="rap-hero-btn">
-            Search and filter all jobs
-          </Link>
-          <a href="#open-roles" className="rap-hero-btn rap-hero-btn-ghost">
-            Jump to open roles
-          </a>
-        </div>
-      </header>
+      <PublicDiscoveryHero eyebrow="Live remote job listings" title={spec.heading} breadcrumbs={spec.trail} description={`${countLabel(total, capped)} open roles, newest first. ${spec.note ?? "Every listing links to the employer or original job board."}`} stats={[{ label: "Open roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Page", value: `${page} of ${last}`, icon: "layers", tone: "green" }, { label: "Updated", value: viewStats?.latest_posted_at ? new Date(viewStats.latest_posted_at).toLocaleDateString("en", { month: "short", day: "numeric" }) : "Current", icon: "clock", tone: "purple" }]} links={[{ label: "Browse all roles", href: "/remote-jobs" }, { label: "Explore companies", href: "/remote-jobs/at" }]} />
+      
       <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
         <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
           Open roles

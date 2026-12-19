@@ -3,6 +3,8 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Btn, Ic, Modal, Notice, Tag } from "./rap_kit";
 import { goRoute, rememberReturnTo, safeHref, useApi } from "./live";
+import { PageInsights } from "./PageInsights";
+import { FriendlyEmpty } from "./FriendlyEmpty";
 
 type Event = {
   id: string;
@@ -170,14 +172,20 @@ export function Events({ id }: { id?: string | null } = {}) {
     <div className="v2-page rap-community">
       {!id ? (
         <>
-          <header className="v2-page-head">
-            <div>
+          <header className="rap-discovery-hero rap-events-hero">
+            <div className="rap-discovery-copy">
+              <span className="rap-discovery-kicker"><Ic n="calendar" s={15} /> Learn and connect</span>
               <h1>Events</h1>
               <p>Meet your community, learn together and host your next session.</p>
+              <div className="rap-discovery-stats">
+                <span><b>{rows.length}</b> {when === "past" ? "past events" : "upcoming events"}</span>
+                <span><b>{rows.reduce((n, event) => n + (event.going || 0), 0)}</b> attendee RSVPs</span>
+              </div>
             </div>
-            <Btn icon="plus" onClick={create}>
-              {user ? "Create event" : "Sign up to host"}
-            </Btn>
+            <div className="rap-discovery-art" aria-hidden="true">
+              <svg viewBox="0 0 220 160" role="img"><defs><linearGradient id="event-globe" x1="0" x2="1"><stop stopColor="#00a3a3"/><stop offset="1" stopColor="#31a24c"/></linearGradient></defs><circle cx="116" cy="78" r="58" fill="url(#event-globe)"/><path d="M61 79h110M116 21c-22 19-30 75 0 114m0-114c22 19 30 75 0 114M71 48c26 15 64 15 90 0m-90 60c26-15 64-15 90 0" fill="none" stroke="white" strokeWidth="3" opacity=".8"/><rect x="18" y="96" width="42" height="42" rx="13" fill="#f02849"/><path d="M18 108h42" stroke="white" strokeWidth="4"/><circle cx="39" cy="122" r="8" fill="white"/><circle cx="178" cy="28" r="12" fill="#f7b928"/><circle cx="186" cy="130" r="8" fill="#8b5cf6"/></svg>
+            </div>
+            <Btn icon="plus" onClick={create}>{user ? "Create event" : "Sign up to host"}</Btn>
           </header>
 
           <div className="rap-panel mb-4 flex flex-wrap items-center gap-3 p-4">
@@ -204,6 +212,19 @@ export function Events({ id }: { id?: string | null } = {}) {
               className="min-w-0 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm"
             />
           </div>
+          <section className="rap-discovery-tools" aria-label="Event highlights">
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="blue"><Ic n="calendar" s={18} /></span><div><b>{rows.length ? rows[0].title : "Make a plan together"}</b><small>{rows.length ? `${dateLabel(rows[0].starts_at)} · ${rows[0].location || "Online event"}` : "Create an event for your group or community."}</small></div>{rows[0] && <a href={`#events/${rows[0].id}`}>View</a>}</div>
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="green"><Ic n="users" s={18} /></span><div><b>{rows.reduce((n, event) => n + (event.going || 0), 0)} people attending</b><small>Based on the RSVP totals shown on these events.</small></div></div>
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="purple"><Ic n="video" s={18} /></span><div><b>{rows.filter((event) => !event.location && event.online_url).length} online sessions</b><small>Join from wherever you work.</small></div></div>
+          </section>
+          <PageInsights title="Event guide" note="Use real event details to plan your next connection." art="events" stats={[
+            { label: "Events shown", value: rows.length, icon: "calendar", tone: "blue" },
+            { label: "Going", value: rows.reduce((n, event) => n + (event.going || 0), 0), icon: "users", tone: "green" },
+            { label: "Online", value: rows.filter((event) => !event.location && !!event.online_url).length, icon: "video", tone: "purple" },
+          ]} links={[
+            { label: "Browse groups", detail: "Find a community to join", icon: "users", route: "groups", tone: "green" },
+            { label: "Create an event", detail: "Host a session for others", icon: "plus", route: "events", tone: "orange" },
+          ]} />
           {!!list.error && (
             <div role="alert" className="rap-panel p-5">
               Couldn&apos;t load events.{" "}
@@ -218,22 +239,7 @@ export function Events({ id }: { id?: string | null } = {}) {
             </p>
           )}
           {!list.loading && !list.error && !rows.length && (
-            <section className="rap-panel v2-empty">
-              <Ic n="calendar" s={36} />
-              <h2>
-                {query
-                  ? "No matching events"
-                  : when === "mine"
-                    ? "Your next event starts here"
-                    : "Bring your community together"}
-              </h2>
-              <p>
-                {query
-                  ? "Try another title, host or location."
-                  : "Host a meetup or an online session. Community events will appear here."}
-              </p>
-              <Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>
-            </section>
+            <FriendlyEmpty tone="green" icon="calendar" title={query ? "No matching events" : when === "mine" ? "Your next event starts here" : "Bring your community together"} body={query ? "Try another title, host or location." : "Host a meetup or an online session. Community events will appear here."} action={<Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>} />
           )}
         </>
       ) : (

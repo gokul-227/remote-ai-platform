@@ -96,6 +96,13 @@
   background: var(--rap-surface);
   box-shadow: var(--rap-shadow-1, 0 1px 2px rgb(0 0 0 / 0.1));
 }
+.rap-app .rap-right-section .rap-rail-card:nth-child(4n + 1) { border-left: 3px solid #0866ff; }
+.rap-app .rap-right-section .rap-rail-card:nth-child(4n + 2) { border-left: 3px solid #31a24c; }
+.rap-app .rap-right-section .rap-rail-card:nth-child(4n + 3) { border-left: 3px solid #8b5cf6; }
+.rap-app .rap-right-section .rap-rail-card:nth-child(4n) { border-left: 3px solid #ff7a00; }
+.rap-app .rap-right-section .rap-rail-card a,
+.rap-app .rap-right-section .rap-rail-card button { transition: background-color 160ms ease, color 160ms ease; }
+.rap-app .rap-right-section .rap-rail-card :focus-visible { outline: 2px solid #0866ff; outline-offset: 2px; }
 
 /* A self-framed empty state (States.tsx) that fills its column on section pages. */
 .rap-st-fill {

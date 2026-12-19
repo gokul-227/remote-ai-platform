@@ -12,6 +12,7 @@ import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
 import { CompanyPosts } from "./CompanyPosts";
+import { PageInsights } from "./PageInsights";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { EmptyState, ErrorState, LoadingState } from "./NetworkStates";
@@ -1095,6 +1096,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             <div>
               <h1>Groups</h1>
               <p>Meet people who care about the work you do.</p>
+              <div className="rap-discovery-stats"><span><b>{(discover.data?.groups ?? []).length}</b> groups to explore</span><span><b>{(joined.data?.groups ?? []).length}</b> joined</span></div>
             </div>
             <Btn icon="plus" onClick={() => setCreate(true)}>
               Create group
@@ -1127,6 +1129,19 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </button>
             ))}
           </form>
+          <section className="rap-discovery-tools" aria-label="Group discovery tips">
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="blue"><Ic n="search" s={18} /></span><div><b>Find your community</b><small>Search by name, then switch between groups you can explore and groups you joined.</small></div></div>
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="green"><Ic n="users" s={18} /></span><div><b>{(joined.data?.groups ?? []).length} groups joined</b><small>Open a group to continue its discussions and meet its members.</small></div></div>
+            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="orange"><Ic n="plus" s={18} /></span><div><b>Have a topic in mind?</b><small>Create a group and bring people together around shared work.</small></div><button onClick={() => setCreate(true)}>Create</button></div>
+          </section>
+          <PageInsights title="Your communities" note="Keep up with the conversations that matter to your work." stats={[
+            { label: "In this view", value: list.length, icon: "globe", tone: "blue" },
+            { label: "Joined", value: (joined.data?.groups ?? []).length, icon: "users", tone: "green" },
+            { label: "Discoverable", value: (discover.data?.groups ?? []).length, icon: "search", tone: "purple" },
+          ]} links={[
+            { label: "Meet people", detail: "Find professionals in your field", icon: "users", route: "network", tone: "blue" },
+            { label: "Explore events", detail: "Learn and connect together", icon: "calendar", route: "events", tone: "orange" },
+          ]} />
           <div className="rap-group-grid">
             {list.map((g: any) => (
               <div key={g.id} className="rap-panel rap-group-card overflow-hidden">
@@ -1274,6 +1289,7 @@ export function Messenger() {
       (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()) &&
       (only === "all" || c.unread_count > 0),
   );
+  const unreadConversations = (convs.data ?? []).filter((c: any) => (c.unread_count ?? 0) > 0).length;
   // Phones show the list first and one chat at a time; wide screens show both, with the latest chat open.
   const wide = useWide();
   const cur = (convs.data ?? []).find((c: any) => c.id === who) || (wide ? list[0] : undefined);
@@ -1351,7 +1367,17 @@ export function Messenger() {
     }
   };
   return (
-    <div className="rap-panel rap-msgr rap-fill-pane">
+    <div className="rap-messages-page">
+      <header className="rap-messages-heading"><div><span className="rap-discovery-kicker"><Ic n="message" s={15} /> Stay in touch</span><h1>Messages</h1><p>Keep conversations and shared work moving.</p></div><div className="rap-messages-summary"><span><b>{(convs.data ?? []).length}</b><small>Conversations</small></span><span><b>{unreadConversations}</b><small>Unread</small></span></div></header>
+      <PageInsights title="Your conversations" note="Use your network to keep work moving." stats={[
+        { label: "Conversations", value: (convs.data ?? []).length, icon: "message", tone: "blue" },
+        { label: "Unread chats", value: unreadConversations, icon: "bell", tone: "orange" },
+        { label: "Shown now", value: list.length, icon: "users", tone: "green" },
+      ]} links={[
+        { label: "Find people", detail: "Start a conversation", icon: "users", route: "network", tone: "blue" },
+        { label: "Your workspace", detail: "Open shared tools", icon: "board", route: "workspace", tone: "purple" },
+      ]} />
+      <div className="rap-panel rap-msgr rap-fill-pane">
       {listHidden && <h1 className="sr-only">Chats</h1>}
       <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
         <div className="rap-msgr-head">
@@ -1575,6 +1601,7 @@ export function Messenger() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
@@ -1585,6 +1612,7 @@ export function Notifications() {
   const [readAllError, setReadAllError] = useState(false);
   const rows = (q.data ?? []).map((n: any) => ({ ...n, read: n.is_read || read[n.id] }));
   const visible = rows.filter((x: any) => filter === "All" || !x.read);
+  const unreadCount = rows.filter((x: any) => !x.read).length;
   const groups: [string, any[]][] = [];
   for (const x of visible) {
     const g = notificationGroup(x.created_at);
@@ -1612,7 +1640,7 @@ export function Notifications() {
     <div className="rap-community mx-auto max-w-[840px] space-y-3">
       <div className="rap-panel p-4 rap-notif-head">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1>Notifications</h1>
+          <div><h1>Notifications</h1><p className="mt-1 text-sm text-slate-500">Keep up with activity across your network and work.</p></div>
           <div className="flex items-center gap-3">
             {rows.some((n: any) => !n.read) && (
               <button
@@ -1652,7 +1680,20 @@ export function Notifications() {
             </button>
           ))}
         </div>
+        <div className="rap-notification-summary" aria-label="Notification summary">
+          <div><span className="rap-widget-icon" data-tone="blue"><Ic n="bell" s={17} /></span><b>{rows.length}</b><small>Total updates</small></div>
+          <div><span className="rap-widget-icon" data-tone="orange"><Ic n="spark" s={17} /></span><b>{unreadCount}</b><small>Unread</small></div>
+          <div><span className="rap-widget-icon" data-tone="green"><Ic n="check" s={17} /></span><b>{rows.length - unreadCount}</b><small>Read</small></div>
+        </div>
       </div>
+      <PageInsights title="Stay in the loop" note="Choose an update to continue to the related part of your account." stats={[
+        { label: "Unread updates", value: unreadCount, icon: "bell", tone: "orange" },
+        { label: "Connections", value: "View", icon: "users", tone: "blue" },
+        { label: "Preferences", value: "Manage", icon: "settings", tone: "purple" },
+      ]} links={[
+        { label: "Network activity", detail: "Review connection requests", icon: "users", route: "network", tone: "blue" },
+        { label: "Notification settings", detail: "Choose your updates", icon: "settings", route: "notifysettings", tone: "purple" },
+      ]} />
       <div className="rap-panel overflow-hidden">
         {q.loading && !q.data && (
           <ul className="rap-skel-list" aria-busy="true" aria-label="Loading notifications">

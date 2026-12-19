@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ErrorState, LoadingState } from "./rap_workkit";
 import { ProjectWorkspace } from "./ProjectWorkspace";
+import { PageInsights } from "./PageInsights";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, isMember } from "./live";
@@ -401,7 +402,16 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const listed = projects.find((p) => p.id === pid);
   const pkey = d?.project?.key || listed?.key || projectKey(d?.project?.title ?? listed?.title);
   return (
-    <div className={cx("rap-bd", !side && "is-wide")}>
+    <div className={cx("rap-project-page", !side && "is-wide")}>
+      <PageInsights title={listed?.title || d?.project?.title || "Project workspace"} note="Project activity and tasks update from your shared workspace." stats={[
+        { label: "Tasks", value: all.length, icon: "check", tone: "blue" },
+        { label: "Sprints", value: sprints.length, icon: "zap", tone: "purple" },
+        { label: "People", value: faces.length, icon: "users", tone: "green" },
+      ]} links={[
+        { label: "Open project files", detail: "Find shared team resources", icon: "file", route: "files", tone: "blue" },
+        { label: "Plan a meeting", detail: "Bring the team together", icon: "video", route: "meetings", tone: "orange" },
+      ]} />
+      <div className={cx("rap-bd", !side && "is-wide")}>
       {side && (
         <aside className="rap-bd-side" aria-label="Project">
           <div className="rap-bd-project">
@@ -903,6 +913,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </Modal>
       {projectDialog}
       <Notice text={notice} onDismiss={() => setNotice("")} />
+      </div>
     </div>
   );
 }

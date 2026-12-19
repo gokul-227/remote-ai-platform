@@ -22,7 +22,8 @@ import {
   totalLabel,
   type LandingStats,
 } from "@/lib/landing";
-import { Breadcrumbs, JsonLd, PublicFrame } from "../../PublicChrome";
+import { JsonLd, PublicFrame } from "../../PublicChrome";
+import { PublicDiscoveryHero } from "../../PublicDiscoveryHero";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -257,13 +258,8 @@ export default async function GuidePage({ params }: Props) {
   const body = await BODIES[guide.slug]();
   return (
     <PublicFrame>
-      <header className="rap-pub-hero rap-page-hero">
-        <Breadcrumbs trail={trail} />
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{guide.title}</h1>
-        <p className="mt-2 text-sm">
-          By the Remote AI Platform team · updated {guide.updated} · figures from live listings, refreshed hourly
-        </p>
-      </header>
+      <PublicDiscoveryHero eyebrow="Remote work field guide" title={guide.title} breadcrumbs={trail} description={guide.description} stats={[{ label: "Published guides", value: GUIDES.length, icon: "file" }, { label: "Last updated", value: new Date(guide.updated).toLocaleDateString("en", { month: "short", year: "numeric" }), icon: "clock", tone: "purple" }]} links={[{ label: "Browse current jobs", href: "/remote-jobs" }, { label: "More practical guides", href: "/guides" }]} />
+      
       <article className="rap-page-hero-lift rounded-xl bg-white p-6 sm:p-8">{body}</article>
       <nav aria-label="More guides" className="mt-8">
         <h2 className="mb-2 text-lg font-bold">More guides</h2>

@@ -12,6 +12,8 @@ import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { MyAnalyticsCard, useTrackView } from "./Analytics";
 import { NetworkPeople } from "./NetworkPeople";
+import { PageInsights } from "./PageInsights";
+import { FriendlyEmpty } from "./FriendlyEmpty";
 import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
 import {
@@ -412,15 +414,7 @@ export function Jobs() {
           )}
           <PaidPlacements />
           {!jobsQ.loading && !jobsQ.error && list.length === 0 && !hidden.length && (
-            <div className="rap-jobs-empty">
-              <Ic n="search" s={32} />
-              <p>No jobs match your filters.</p>
-              {Object.keys(apiParams).length > 0 && (
-                <button className="rap-link-btn" onClick={() => setFilters({})}>
-                  Clear all filters
-                </button>
-              )}
-            </div>
+            <FriendlyEmpty title="No jobs match your filters" body="Try changing your search or clear the filters to see more roles." icon="search" action={Object.keys(apiParams).length > 0 ? <button className="rap-link-btn" onClick={() => setFilters({})}>Clear all filters</button> : undefined} />
           )}
           <div role="list" aria-label="Available jobs">
             {list.map((j) => (
@@ -1060,6 +1054,18 @@ export function Profile() {
   };
   return (
     <div className="rap-li-profile">
+      <header className="rap-discovery-hero rap-profile-discovery">
+        <div className="rap-discovery-copy"><span className="rap-discovery-kicker"><Ic n="user" s={15} /> Your professional presence</span><h1>{p.full_name || user?.full_name || "Your profile"}</h1><p>{p.headline || p.primary_role || "Add a clear headline to help people understand your work."}</p><div className="rap-discovery-stats"><span><b>{(p.skills || []).length}</b> listed skills</span><span><b>{(conns.data || []).length}</b> connections</span><span><b>{(reviews.data || []).length}</b> recommendations</span></div></div>
+        <div className="rap-discovery-art" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><linearGradient id="profile-art" x1="0" x2="1"><stop stopColor="#e4405f"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs><circle cx="110" cy="69" r="47" fill="url(#profile-art)"/><circle cx="110" cy="55" r="17" fill="white"/><path d="M76 104c4-22 18-33 34-33s30 11 34 33" fill="white"/><path d="M40 132h140" stroke="#fff" strokeWidth="9" strokeLinecap="round" opacity=".8"/><circle cx="45" cy="42" r="10" fill="#f7b928"/><circle cx="175" cy="43" r="12" fill="#00a3a3"/><circle cx="180" cy="120" r="8" fill="#31a24c"/></svg></div>
+      </header>
+      <PageInsights title="Profile progress" note="A complete profile helps people understand your experience." art="profile" stats={[
+        { label: "Skills listed", value: (p.skills || []).length, icon: "spark", tone: "purple" },
+        { label: "Connections", value: (conns.data || []).length, icon: "users", tone: "blue" },
+        { label: "Recommendations", value: (reviews.data || []).length, icon: "star", tone: "orange" },
+      ]} links={[
+        { label: "Explore jobs", detail: "Find roles that fit your skills", icon: "briefcase", route: "jobs", tone: "blue" },
+        { label: "Grow your network", detail: "Connect with professionals", icon: "users", route: "network", tone: "green" },
+      ]} />
       <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
@@ -1471,6 +1477,7 @@ function NetworkContent({ view }: { view: NetworkView }) {
   const pendingOut = new Set(
     all.filter((c: any) => c.status === "PENDING" && c.sender_id === user?.id).map((c: any) => c.receiver_id),
   );
+  const suggestionsQuery = useApi<any[]>(user ? "/engineers" : null, { limit: 12 });
   // Anyone you're connected to, or who invited you, is not a suggestion.
   const connectedIds = new Set<string>(
     all
@@ -1495,6 +1502,14 @@ function NetworkContent({ view }: { view: NetworkView }) {
   };
   return (
     <div className="rap-network">
+      <PageInsights title="Network overview" note="Manage connections and stay open to new introductions." stats={[
+        { label: "Connections", value: accepted.length, icon: "users", tone: "blue" },
+        { label: "Invitations", value: inv.length, icon: "userplus", tone: "orange" },
+        { label: "People to explore", value: suggestionsQuery.data?.length ?? 0, icon: "spark", tone: "purple" },
+      ]} links={[
+        { label: "Browse members", detail: "Search professionals by skill", icon: "search", route: "engineers", tone: "blue" },
+        { label: "Explore groups", detail: "Meet people around shared work", icon: "globe", route: "groups", tone: "green" },
+      ]} />
       {/* One navigation per page (D-30): the section rail lists these screens, so the page no longer
           repeats them in a "Manage my network" panel. */}
       <div>
@@ -1541,15 +1556,7 @@ function NetworkContent({ view }: { view: NetworkView }) {
               ))}
               {!inv.length && (
                 <div className="border-t border-slate-100 p-4">
-                  <div className="v2-empty">
-                    <Ic n="users" s={36} c="mx-auto text-slate-400" />
-                    <h2>You&apos;re all caught up</h2>
-                    <p className="my-3 text-sm text-slate-500">
-                      New connection invitations will appear here. Meet professionals who share your interests and grow
-                      your network at your own pace.
-                    </p>
-                    <Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>
-                  </div>
+                  <FriendlyEmpty tone="purple" icon="users" title="You’re all caught up" body="New connection invitations will appear here. Meet professionals who share your interests and grow your network at your own pace." action={<Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>} />
                   <div className="border-t border-slate-100 pt-4">
                     <h3 className="font-semibold">Make a meaningful introduction</h3>
                     <p className="mt-1 text-sm text-slate-500">

@@ -46,6 +46,18 @@
 .rap-company-stats {
   margin-top: 8px;
 }
+.rap-company-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+.rap-company-meta svg {
+  flex: none;
+  margin-top: 2px;
+  color: #0866ff;
+}
+.rap-company-stats svg { color: #8b5cf6; }
 .rap-company-actions {
   display: flex;
   flex-wrap: wrap;
@@ -150,6 +162,30 @@
 }
 .rap-netcard-cover {
   height: 72px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 75% 25%, rgb(255 255 255 / .42) 0 12px, transparent 13px),
+    radial-gradient(circle at 20% 110%, rgb(255 255 255 / .28) 0 42px, transparent 43px),
+    linear-gradient(120deg, #0866ff, #8b5cf6 62%, #e4405f);
+}
+.rap-netcard-cover::after {
+  content: "";
+  position: absolute;
+  inset: -50% -10%;
+  background: repeating-linear-gradient(135deg, transparent 0 17px, rgb(255 255 255 / .10) 18px 20px);
+  transform: rotate(-8deg);
+}
+.rap-netcard:nth-child(4n + 2) .rap-netcard-cover { background: radial-gradient(circle at 78% 20%, rgb(255 255 255 / .4) 0 14px, transparent 15px), linear-gradient(120deg, #00a3a3, #31a24c); }
+.rap-netcard:nth-child(4n + 3) .rap-netcard-cover { background: radial-gradient(circle at 22% 30%, rgb(255 255 255 / .4) 0 15px, transparent 16px), linear-gradient(120deg, #ff7a00, #f7b928); }
+.rap-netcard:nth-child(4n) .rap-netcard-cover { background: radial-gradient(circle at 76% 75%, rgb(255 255 255 / .4) 0 22px, transparent 23px), linear-gradient(120deg, #f02849, #8b5cf6); }
+.rap-member-cover,
+.rap-main[data-screen="profile"] .rap-li-cover,
+.rap-main[data-screen="company"] main > .rap-card:first-child > .h-40 {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgb(255 255 255 / .24) 0 8%, transparent 8.5%),
+    radial-gradient(ellipse at 14% 110%, rgb(255 255 255 / .18) 0 26%, transparent 26.5%),
+    linear-gradient(115deg, #0866ff, #6754d8 55%, #00a3a3) !important;
 }
 .rap-member-cover,
 .rap-main[data-screen="profile"] .rap-li-cover,
@@ -174,6 +210,15 @@
 }
 .rap-main:is([data-screen="company"], [data-screen="profile"]) main > .rap-card:first-child > .px-6 {
   position: relative;
+}
+/* Keep member and company covers colourful after the shared profile surface rules. */
+.rap-member-cover,
+.rap-main[data-screen="profile"] .rap-li-cover,
+.rap-main[data-screen="company"] main > .rap-card:first-child > .h-40 {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgb(255 255 255 / .3) 0 8%, transparent 8.5%),
+    radial-gradient(ellipse at 14% 110%, rgb(255 255 255 / .22) 0 26%, transparent 26.5%),
+    linear-gradient(115deg, #0866ff, #6754d8 55%, #00a3a3) !important;
 }
 .rap-member-who {
   display: flex;
@@ -761,6 +806,13 @@
 .rap-event-cover[data-tone="3"] {
   --tile: var(--rap-chart-6);
 }
+.rap-event-cover[data-tone="0"] { color: #fff; background: linear-gradient(120deg, #0866ff, #8b5cf6); }
+.rap-event-cover[data-tone="1"] { color: #fff; background: linear-gradient(120deg, #00a3a3, #31a24c); }
+.rap-event-cover[data-tone="2"] { color: #fff; background: linear-gradient(120deg, #ff7a00, #f7b928); }
+.rap-event-cover[data-tone="3"] { color: #fff; background: linear-gradient(120deg, #f02849, #8b5cf6); }
+.rap-event-cover svg { filter: drop-shadow(0 3px 8px rgb(0 0 0 / .18)); }
+.rap-event-card .rap-event-foot { gap: 8px; padding: 12px 16px; }
+.rap-event-card .rap-event-foot > button { min-height: 40px; }
 .rap-event-card .rap-event-date {
   margin-top: -40px;
   box-shadow: var(--rap-shadow-2);

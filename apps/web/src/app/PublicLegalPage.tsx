@@ -1,6 +1,8 @@
 import { PublicContact } from "./PublicContact";
 import { PublicFrame } from "./PublicChrome";
 import { LAST_UPDATED, isFact, type Section } from "@/figma/legal_content";
+import { PublicDiscoveryHero } from "./PublicDiscoveryHero";
+import Link from "next/link";
 
 /** In-page anchor for a section heading ("Paid services" -> "paid-services"). */
 export const anchor = (heading: string) =>
@@ -14,28 +16,14 @@ export const anchor = (heading: string) =>
 export function PublicLegalPage({ title, sections }: { title: string; sections: Section[] }) {
   return (
     <PublicFrame>
-      <header className="policy-title">
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
-        <p className="mt-2 text-sm">
-          Contact: <PublicContact />
-        </p>
-      </header>
-      <article className="policy-body">
-        {sections.length > 2 && (
-          <details className="rap-public-contents">
-            <summary>On this page</summary>
-            <nav aria-label="On this page">
-              {sections.map(({ h }) => (
-                <a key={h} href={`#${anchor(h)}`}>
-                  {h}
-                </a>
-              ))}
-            </nav>
-          </details>
-        )}
-        {sections.map((section) => (
-          <section key={section.h} id={anchor(section.h)} className="mt-6">
+      <PublicDiscoveryHero eyebrow="Clear information about using the platform" title={title} description={`Review ${title.toLowerCase()} and contact our team if you need help. Last updated ${LAST_UPDATED}.`} stats={[{ label: "Sections", value: sections.length, icon: "file" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Help Centre", href: "/help" }, { label: "Remote jobs", href: "/remote-jobs" }]} />
+      <div className="rap-legal-layout">
+        <aside className="rap-legal-index"><div className="rap-legal-index-title"><span><span className="rap-widget-icon" data-tone="blue">☷</span></span><div><b>On this page</b><small>{sections.length} sections</small></div></div><nav aria-label="On this page">
+          {sections.map(({ h }, index) => <a key={h} href={`#${anchor(h)}`}><span data-tone={index % 4}>{index + 1}</span>{h}</a>)}
+        </nav><div className="rap-legal-contact"><b>Need a hand?</b><p>Our team can help clarify a section.</p><PublicContact /></div><div className="rap-legal-related"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></div></aside>
+        <article className="policy-body">
+        {sections.map((section, index) => (
+          <section key={section.h} id={anchor(section.h)} className={`rap-legal-section mt-6 tone-${index % 4}`}>
             <h2 className="text-[17px] font-semibold">{section.h}</h2>
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-700">
               {section.body.map((block, index) =>
@@ -58,6 +46,7 @@ export function PublicLegalPage({ title, sections }: { title: string; sections: 
           </section>
         ))}
       </article>
+      </div>
     </PublicFrame>
   );
 }

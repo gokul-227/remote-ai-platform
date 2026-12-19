@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Tag, cx, PageHeader } from "./rap_kit";
 import { catalog } from "./rap_shell";
+import { PageInsights } from "./PageInsights";
 
 /**
  * Home after sign-in: what needs attention (jobs for you, messages, network,
@@ -238,6 +239,14 @@ export function Home() {
             </>
           }
         />
+        <PageInsights title="Your work at a glance" note="These totals come from your account and current activity." stats={[
+          { label: "Connections", value: accepted, icon: "users", tone: "blue" },
+          { label: "Unread messages", value: unread, icon: "message", tone: "purple" },
+          { label: "Saved jobs", value: (saved.data ?? []).length, icon: "bookmark", tone: "green" },
+        ]} links={[
+          { label: "Browse opportunities", detail: "Find your next role", icon: "briefcase", route: "jobs", tone: "blue" },
+          { label: "Open your workspace", detail: "Continue team projects", icon: "board", route: "projects", tone: "purple" },
+        ]} />
 
         {showChecklist && (
           <Card c="mb-4">

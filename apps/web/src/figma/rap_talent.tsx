@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Av, Btn, Card, Tag, Notice, PageHeader, inputCls } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { PageInsights } from "./PageInsights";
 import { goRoute, useApi, uniqueSkills, displayName, safeHref } from "./live";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { EmptyState } from "./States";
@@ -89,6 +90,14 @@ export function TalentMatching() {
           )
         }
       />
+      <PageInsights title="Talent matching" note="Candidates and roles shown here come from your live postings." stats={[
+        { label: "Your postings", value: postings.data?.length ?? 0, icon: "briefcase", tone: "blue" },
+        { label: "Matches shown", value: rows.length, icon: "users", tone: "green" },
+        { label: "Selected role", value: selected ? "Ready" : "None", icon: "target", tone: "purple" },
+      ]} links={[
+        { label: "Create a posting", detail: "Match professionals to a role", icon: "plus", route: "postjob", tone: "blue" },
+        { label: "Messages", detail: "Continue candidate conversations", icon: "message", route: "messenger", tone: "green" },
+      ]} />
       {postings.loading && !postings.data ? (
         <p role="status" className="text-slate-500">
           Loading your postings…

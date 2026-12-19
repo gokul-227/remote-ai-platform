@@ -603,7 +603,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         <nav className="rap-primary" aria-label="Main navigation">
           {tabs
             .filter((t) => !isTool(t[3]))
-            .map(([p, l, i, area]) => (
+            .map(([p, l, i, area], index) => (
               <button
                 key={p}
                 title={l}
@@ -614,7 +614,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   go(p);
                 }}
               >
-                <span className="rap-tab-icon">
+                <span className="rap-tab-icon" data-tone={index}>
                   <NavIc n={i} s={26} on={isActive(p, area)} />
                   {badge(tabBadge(area))}
                 </span>

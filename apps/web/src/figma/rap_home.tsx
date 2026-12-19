@@ -18,6 +18,8 @@ import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
+import { PageInsights } from "./PageInsights";
+import { FriendlyEmpty } from "./FriendlyEmpty";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 const openJob = (id: string) => {
   localStorage.setItem("rap-selected-job", id);
@@ -1021,14 +1023,15 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
         <button className="rap-company-name" onClick={() => onOpen(c.id)}>
           {c.n}
         </button>
-        <p>{[c.ind, c.size && `${c.size} employees`].filter(Boolean).join(" · ")}</p>
-        <p>{c.loc}</p>
-        {c.tag && <p className="line-clamp-1">Focus: {c.tag}</p>}
+        {(c.ind || c.size) && <p className="rap-company-meta"><Ic n="building" s={14} />{[c.ind, c.size && `${c.size} employees`].filter(Boolean).join(" · ")}</p>}
+        {c.loc && <p className="rap-company-meta"><Ic n="pin" s={14} />{c.loc}</p>}
+        {c.tag && <p className="rap-company-meta line-clamp-1"><Ic n="spark" s={14} />Focus: {c.tag}</p>}
         <div className="mt-1 flex flex-wrap justify-center gap-1">
           {c.hiring && <Tag v="blue">Hiring</Tag>}
           {c.verified && <Tag v="gray">Verified</Tag>}
         </div>
-        <p className="rap-company-stats">
+        <p className="rap-company-stats rap-company-meta">
+          <Ic n="users" s={14} />
           {[
             followers !== null && followersLabel(followers),
             c.jobs > 0 && `${c.jobs} open role${c.jobs === 1 ? "" : "s"}`,
@@ -1082,11 +1085,24 @@ export function Companies() {
       (!hiring || c.hiring) &&
       [c.n, c.ind, c.loc, c.tag].filter(Boolean).join(" ").toLowerCase().includes(q.toLowerCase()),
   );
+  const liveRoleCount = COS.reduce((n: number, company: any) => n + (company.jobs ?? 0), 0);
   const open = (id: string) => {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
-    <Page title="Company pages" sub="Follow companies, see their open roles and updates" w="max-w-none">
+    <Page title="Companies" sub="Follow teams, explore their work and find open roles" w="max-w-none">
+      <header className="rap-discovery-hero rap-company-discovery">
+        <div className="rap-discovery-copy"><span className="rap-discovery-kicker"><Ic n="building" s={15} /> Teams behind the work</span><h1>Find a company that fits.</h1><p>Explore real company pages, follow teams and see the roles they have shared.</p><div className="rap-discovery-stats"><span><b>{COS.length}</b> companies</span><span><b>{jobs.loading ? "…" : liveRoleCount}</b> open roles</span><span><b>{followed?.size ?? 0}</b> followed</span></div></div>
+        <div className="rap-discovery-art" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><linearGradient id="company-art" x1="0" x2="1"><stop stopColor="#f7b928"/><stop offset="1" stopColor="#ff7a00"/></linearGradient></defs><rect x="55" y="22" width="110" height="120" rx="18" fill="white"/><path d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8" stroke="#0866ff" strokeWidth="7" strokeLinecap="round"/><circle cx="42" cy="42" r="17" fill="#31a24c"/><path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round"/><circle cx="178" cy="119" r="20" fill="url(#company-art)"/><path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round"/></svg></div>
+      </header>
+      <PageInsights title="Company directory" note="Use company pages to compare teams and their current openings." art="companies" stats={[
+        { label: "Companies", value: COS.length, icon: "building", tone: "blue" },
+        { label: "Hiring", value: COS.filter((company: any) => company.hiring).length, icon: "briefcase", tone: "green" },
+        { label: "Followed", value: followed?.size ?? 0, icon: "bookmark", tone: "purple" },
+      ]} links={[
+        { label: "Browse remote jobs", detail: "Explore current opportunities", icon: "briefcase", route: "jobs", tone: "blue" },
+        { label: "Meet professionals", detail: "Grow your network", icon: "users", route: "network", tone: "green" },
+      ]} />
       <Card c="company-tools mb-3" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3">
@@ -1139,15 +1155,7 @@ export function Companies() {
         ))}
         {!cos.loading && !cos.error && list.length === 0 && (
           <Card c="rap-company-empty col-span-full">
-            <div className="v2-empty">
-              <Ic n="building" s={36} c="mx-auto text-slate-400" />
-              <h2>{q || hiring || onlyFollowed ? "Find a team that fits" : "Discover your next team"}</h2>
-              <p className="my-3 text-slate-500">
-                {q || hiring || onlyFollowed
-                  ? "No companies match these filters. Try a broader search or include teams that are not currently hiring."
-                  : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."}
-              </p>
-              <Btn
+            <FriendlyEmpty tone="orange" icon="building" title={q || hiring || onlyFollowed ? "Find a team that fits" : "Discover your next team"} body={q || hiring || onlyFollowed ? "No companies match these filters. Try a broader search or include teams that are not currently hiring." : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."} action={<Btn
                 onClick={() => {
                   if (q || hiring || onlyFollowed) {
                     setQ("");
@@ -1157,8 +1165,7 @@ export function Companies() {
                 }}
               >
                 {q || hiring || onlyFollowed ? "Clear filters" : "Explore jobs"}
-              </Btn>
-            </div>
+              </Btn>} />
             <div className="border-t border-slate-200 pt-4">
               <h3 className="font-semibold">Look beyond the job title</h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -1301,6 +1308,14 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title={SETTINGS_TITLES[tab][0]} sub={SETTINGS_TITLES[tab][1]} w="max-w-[880px]">
+      <PageInsights title="Account and privacy" note="Review your account details and how your profile appears." art="profile" stats={[
+        { label: "Signed in", value: user ? "Yes" : "No", icon: "user", tone: "blue" },
+        { label: "Professional profile", value: noProfile ? "Not created" : eng ? "Available" : "Optional", icon: "briefcase", tone: "green" },
+        { label: "Settings area", value: tab, icon: "settings", tone: "purple" },
+      ]} links={[
+        { label: "Edit profile", detail: "Update your professional details", icon: "user", route: "profile", tone: "blue" },
+        { label: "Notification choices", detail: "Choose which updates you receive", icon: "bell", route: "notifysettings", tone: "orange" },
+      ]} />
       {/* One navigation per page (D-30): the Account rail opens each settings screen, so the page shows
           only the panel for its route instead of repeating the categories. */}
       <div className="rap-fb-settings">

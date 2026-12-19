@@ -25,6 +25,7 @@ import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
 import { PublicFilterForm, fetchFilteredJobs, filterHref } from "./PublicFilters";
 import { activeCount, parseFilters } from "@/lib/jobFilters";
+import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
 // Dynamic because it reads searchParams. Not force-dynamic: that would turn off
 // the fetch cache (every request would hit the API for every aggregate).
@@ -135,14 +136,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
 
   return (
     <PublicFrame wide>
-      <header className="rap-pub-hero rap-page-hero">
-        <Breadcrumbs trail={trail} />
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Remote jobs and freelance work</h1>
-        <p className="mt-2 max-w-3xl">
-          Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free
-          profile to get jobs matched to your skills.
-        </p>
-      </header>
+      <PublicDiscoveryHero eyebrow="Real roles, refreshed regularly" title="Remote jobs and freelance work" description="Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free profile to get jobs matched to your skills." breadcrumbs={trail} stats={[{ label: "Remote roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Categories", value: roleTopics.length, icon: "layers", tone: "green" }, { label: "Hiring companies", value: indexableEmployers.length, icon: "building", tone: "purple" }]} links={[{ label: "Browse companies", href: "/remote-jobs/at" }, { label: "Explore locations", href: "/remote-jobs/in" }]} />
       <div className="rap-page-hero-lift">
         <PublicFilterForm value={filters} />
       </div>
