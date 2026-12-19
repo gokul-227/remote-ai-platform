@@ -84,10 +84,11 @@ export async function fetchTopicJobs(topic: Topic, limit = 50): Promise<{ jobs: 
 
 /** Topics a job belongs to, for links from the job page to its landing pages. */
 export function topicsForJob(job: PublicJob): Topic[] {
-  const text = `${job.title} ${(job.skills ?? []).join(" ")}`.toLowerCase();
+  const title = job.title.toLowerCase();
+  const text = `${title} ${(job.skills ?? []).join(" ")}`.toLowerCase();
   const type = (job.job_type || "").toLowerCase();
   return TOPICS.filter((t) =>
-    t.jobType ? type === t.jobType : new RegExp(`\\b${t.query!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text),
+    t.jobType ? type === t.jobType : new RegExp(`\\b${t.query!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t.slug === "devops" ? title : text),
   ).slice(0, 6);
 }
 

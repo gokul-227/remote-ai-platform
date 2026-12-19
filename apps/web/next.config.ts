@@ -75,6 +75,12 @@ const nextConfig: NextConfig = {
   // Trace from the monorepo root so hoisted workspace dependencies are copied.
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/login", destination: "/#login", permanent: false },
+      { source: "/signup", destination: "/#register", permanent: false },
+    ];
+  },
   // The edge proxy (Caddy) compresses with zstd/gzip; compressing again in
   // Node would only spend server CPU.
   compress: false,

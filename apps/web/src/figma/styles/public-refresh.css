@@ -496,3 +496,11 @@
     min-height: 44px;
   }
 }
+
+/* Keep the remote job form compact on phones; desktop filter controls stay visible. */
+.rap-job-filter-disclosure:not([open]) .rap-job-filter-controls { display: none; }
+.rap-job-filter-disclosure summary { cursor: pointer; }
+@media (min-width: 640px) {
+  .rap-job-filter-disclosure .rap-job-filter-controls { display: grid !important; }
+  .rap-job-filter-disclosure summary { display: none; }
+}

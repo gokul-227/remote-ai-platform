@@ -74,12 +74,15 @@ export function jobHighlights(job: PublicJob): [string, string][] {
   if (job.location) out.push(["Location", job.location]);
   const countries = inferCountries(job.location);
   if (job.is_remote && countries.length) out.push(["Hiring in", countries.join(", ") + " (as named in the listing)"]);
-  if (job.region) out.push(["Region", cap(job.region)]);
+  if (job.region) out.push(["Region", job.region.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase())]);
   if (job.tz_min != null && job.tz_max != null)
     out.push(["Time zones", job.tz_min === job.tz_max ? utc(job.tz_min) : `${utc(job.tz_min)} to ${utc(job.tz_max)}`]);
   const type = (job.job_type || "").toLowerCase();
   if (type && type !== "unspecified") out.push(["Employment type", cap(type)]);
-  if (job.seniority) out.push(["Seniority", cap(job.seniority)]);
+  if (job.seniority) {
+    const seniority = job.seniority.toLowerCase().replace(/[_ ]+/g, "-");
+    out.push(["Seniority", seniority === "mid-senior" ? "Mid-senior" : cap(seniority)]);
+  }
   else if (job.experience_level) out.push(["Experience", cap(job.experience_level)]);
   if (job.visa_sponsorship != null) out.push(["Visa sponsorship", job.visa_sponsorship ? "Offered" : "Not offered"]);
   if (job.skills?.length) out.push(["Skills", job.skills.slice(0, 12).join(", ")]);

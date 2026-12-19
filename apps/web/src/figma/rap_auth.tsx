@@ -375,7 +375,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                 </form>
                 {join && (
                   <p className="mt-3 text-center text-xs text-slate-500">
-                    When you join, signed-in members can see your name and photo. You can change this in Settings.
+                    Your profile is public by default. You can hide it in Settings &gt; Privacy.
                   </p>
                 )}
                 {!recovery && (

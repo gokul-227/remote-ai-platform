@@ -55,7 +55,7 @@ export async function salaryMetadata(role?: string): Promise<Metadata> {
   };
 }
 
-const amount = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+const amount = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 0 });
 function Figures({ group }: { group: Distribution }) {
   return (
     <dl className="grid gap-2 sm:grid-cols-3 tabular-nums">

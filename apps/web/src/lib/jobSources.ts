@@ -15,6 +15,7 @@ const names: Record<string, string> = {
   HACKERNEWS: "Hacker News",
   THEMUSE: "The Muse",
   USAJOBS: "USAJOBS",
+  WEWORKREMOTELY: "We Work Remotely",
 };
 /** Unlisted source codes read as words ("REMOTE_RSS" -> "Remote RSS"), never as a raw enum. */
 const humanise = (code: string) =>

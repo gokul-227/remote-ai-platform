@@ -98,6 +98,10 @@ export function PublicFilterForm({ value }: { value: Filters }) {
             className="h-11 min-w-0 w-full rounded-md border border-slate-300 px-3 text-sm"
           />
         </label>
+        <Select name="region" label="Location" options={REGIONS} value={value.region?.[0]} any="Anywhere" />
+        <details className="rap-job-filter-disclosure col-span-full">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold text-brand sm:hidden">Filters</summary>
+          <div className="rap-job-filter-controls grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select
           name="workplace"
           label="Workplace"
@@ -105,7 +109,6 @@ export function PublicFilterForm({ value }: { value: Filters }) {
           value={value.workplace?.[0]}
           any="Any workplace"
         />
-        <Select name="region" label="Location" options={REGIONS} value={value.region?.[0]} any="Anywhere" />
         <Select name="posted_within" label="Date posted" options={POSTED} value={value.posted_within} any="Any time" />
         <Select name="seniority" label="Experience" options={SENIORITY} value={value.seniority?.[0]} any="Any level" />
         <Select name="job_type" label="Job type" options={JOB_TYPES} value={value.job_type?.[0]} any="Any type" />
@@ -116,6 +119,8 @@ export function PublicFilterForm({ value }: { value: Filters }) {
           value={value.sort}
           any="Most recent"
         />
+          </div>
+        </details>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">

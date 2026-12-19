@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import RedisCache
+from app.domains.jobs.derive import MAX_YEARLY_SALARY, MIN_YEARLY_SALARY
 from app.domains.jobs.models import JobPost as Job
 from app.domains.jobs.repository import JobRepository
 
@@ -50,6 +51,8 @@ def salary_groups(rows: Iterable[Any]) -> list[dict[str, Any]]:
             or not all(math.isfinite(x) and x > 0 for x in bounds)
             or bounds[0] > bounds[-1]
         ):
+            continue
+        if unit == "year" and any(x < MIN_YEARLY_SALARY or x > MAX_YEARLY_SALARY for x in bounds):
             continue
         groups[code, unit].append(
             (median(bounds), (level or "").strip().lower(), (company or "").strip())

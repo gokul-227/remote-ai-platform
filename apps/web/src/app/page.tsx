@@ -16,12 +16,12 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await fetchLandingStats({});
-  const n = stats?.total ? `${totalLabel(stats)} ` : "";
+  const n = stats?.total && !stats.total_capped ? `${fmt(stats.total)} ` : "";
   const title = `Remote Jobs: ${n}work from home jobs and remote work | Remote AI Platform`;
   const description =
     `Find remote jobs and work from home jobs from employers and job boards` +
-    (stats?.total ? `: ${totalLabel(stats)} open now` : "") +
-    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week` : "") +
+    (stats?.total && !stats.total_capped ? `: ${fmt(stats.total)} open now` : "") +
+    (stats?.new_last_7_days && !stats.new_last_7_days_capped ? `, ${fmt(stats.new_last_7_days)} new this week` : "") +
     ". Browse by role, country and company. Free to join.";
   return {
     title: { absolute: title },
@@ -106,7 +106,7 @@ export default async function Home() {
               <h1 className="font-bold">Find your next remote job.</h1>
               <p className="mt-3 max-w-xl text-[17px] leading-6 text-slate-600">
                 Search by role, skill or company.
-                {stats?.total ? ` Explore ${totalLabel(stats)} open remote roles.` : ""}
+                {stats?.total && !stats.total_capped ? ` Explore ${fmt(stats.total)} open remote roles.` : ""}
               </p>
               <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-6 max-w-xl">
                 <label htmlFor="home-q" className="sr-only">
@@ -121,13 +121,13 @@ export default async function Home() {
                 />
                 <button type="submit">Search</button>
               </form>
-              {stats?.total ? (
+              {stats?.total && !stats.total_capped ? (
                 <dl className="rap-pub-stats mt-6" aria-label="Live numbers">
                   <div>
                     <dt>Open remote roles</dt>
                     <dd>{totalLabel(stats)}</dd>
                   </div>
-                  {stats.new_last_7_days ? (
+                  {stats.new_last_7_days && !stats.new_last_7_days_capped ? (
                     <div>
                       <dt>New this week</dt>
                       <dd>{newLabel(stats)}</dd>
@@ -186,7 +186,7 @@ export default async function Home() {
               <JobList jobs={latest.jobs.slice(0, 6)} />
             )}
             <Link href="/remote-jobs" className="mt-4 inline-block font-semibold text-brand underline">
-              See all {latest.total ? fmt(latest.total) : ""} remote jobs →
+              See all{latest.total != null && !latest.capped ? ` ${fmt(latest.total)}` : ""} remote jobs →
             </Link>
           </section>
 
