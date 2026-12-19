@@ -12,8 +12,8 @@
   --surface-2: var(--rap-surface-2);
   --chip: var(--rap-surface-3);
   --line: var(--rap-border);
-  --text: var(--rap-text);
-  --muted: var(--rap-text-2);
+  --text: #080809;
+  --muted: #65686c;
   --brand: var(--rap-primary);
   --brand-soft: var(--rap-primary-soft);
   --brand-soft-text: var(--rap-primary-text);
@@ -21,7 +21,7 @@
   --danger: var(--rap-danger);
   --warn: var(--rap-warning-text);
   --ok: var(--rap-success);
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365676b' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --accent-blue: var(--rap-chart-1);
   --accent-indigo: var(--rap-chart-1);
@@ -36,6 +36,15 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  /* Dark theme: near-black canvas, raised grey cards, same layout. */
+  --bg: #1c1c1d;
+  --panel: #252728;
+  --surface-2: #333334;
+  --chip: #3b3d3e;
+  --line: #3e4042;
+  --text: #e2e5e9;
+  --muted: #a8abaf;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --hover: rgb(255 255 255 / 0.1);
   --danger: var(--rap-danger-text);
   --ok: var(--rap-success-text);
@@ -182,9 +191,9 @@ code {
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   height: 56px;
   padding: 0 16px;
@@ -259,7 +268,52 @@ code {
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+/* Centred icon tabs, a 3px blue bar under the area in use. */
+.top-tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+}
+.top-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(72px, 7vw, 112px);
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--muted);
+}
+.top-tab:hover {
+  background: var(--hover);
+}
+.top-tab[aria-current="true"] {
+  border-bottom-color: var(--brand);
+  color: var(--brand);
+}
+.top-tab-count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rap-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+.bottom-tabs {
+  display: none;
 }
 .round,
 .side-toggle {
@@ -486,7 +540,7 @@ code {
   background: var(--surface-2);
 }
 .nav-group {
-  padding: 0 0 4px 48px;
+  padding: 0 0 4px 20px;
 }
 .nav-group h2 {
   margin: 8px 8px 4px;
@@ -497,10 +551,10 @@ code {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 36px;
-  padding: 6px 8px;
+  min-height: 40px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -508,15 +562,42 @@ code {
 }
 .nav-item svg {
   flex: none;
-  color: var(--muted);
+}
+.nav-icon.small {
+  width: 28px;
+  height: 28px;
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+}
+.nav-count {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--rap-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav-head > .nav-count {
+  margin-left: auto;
+}
+.nav-head > .nav-count + svg {
+  margin-left: 0;
 }
 .nav-item[aria-current="page"] {
   background: var(--brand-soft);
   color: var(--brand-soft-text);
   font-weight: 600;
 }
-.nav-item[aria-current="page"] svg {
-  color: inherit;
+.nav-item[aria-current="page"] .nav-icon {
+  background: var(--brand);
+  color: var(--rap-on-primary);
 }
 .staff-shortcuts {
   margin-top: 8px;
@@ -537,6 +618,8 @@ code {
 
 /* ---- Page ------------------------------------------------------------------------- */
 .main {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
   max-width: 1400px;
@@ -547,7 +630,29 @@ code {
   outline: none;
 }
 .page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+.page > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.page > section > * {
+  flex: none;
+  min-width: 0;
+}
+.page > section > h3 {
+  margin-top: 4px;
+}
+/* Short screens: the list, its empty state or the closing card fills the rest of the page. */
+.page > section > :is(.card:last-child, .empty-state, .card:has(> table)) {
+  flex: 1 0 auto;
+}
+.page > section > .empty-state {
+  justify-content: center;
 }
 .page-head {
   margin-bottom: 16px;
@@ -628,7 +733,7 @@ code {
   margin-bottom: 16px;
 }
 .grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 .kpi-grid,
 .queue-grid {
@@ -747,6 +852,88 @@ a:is(.kpi, .queue):hover {
 .bar-fill.bad {
   background: var(--danger);
 }
+.bar-fill.warn {
+  background: var(--rap-warning);
+}
+.metric .bar-track {
+  margin: 8px 0 6px;
+}
+.metric .metric-status {
+  font-size: 20px;
+}
+/* A card's title with its link, and lists of people, jobs or events under it. */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.card-head h3 {
+  margin: 0;
+}
+.card-head a {
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.card-head a:hover {
+  background: var(--hover);
+}
+.activity-list {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.activity-list li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.activity-list li:hover {
+  background: var(--rap-surface-hover);
+}
+.activity-list b,
+.activity-list .clip {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-list .clip {
+  font-weight: 400;
+}
+.activity-list .muted {
+  font-size: 13px;
+}
+.nav-icon.bad {
+  background: var(--rap-danger-soft);
+  color: var(--rap-danger-text);
+}
+.inline-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  text-align: center;
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.notice {
+  color: var(--muted);
+}
 .bar-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -767,7 +954,7 @@ table {
   overscroll-behavior-x: contain;
 }
 .card:has(> table) > :not(table),
-.card:has(> table) > h3:first-child {
+.card:has(> table) > :is(h3, p):first-child {
   margin: 16px;
 }
 th,
@@ -792,6 +979,35 @@ th {
 }
 tr:last-child td {
   border-bottom: 0;
+}
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.sort-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.sort-btn svg {
+  opacity: 0.55;
+}
+.sort-btn.active {
+  color: var(--brand-soft-text);
+}
+.sort-btn.active svg {
+  opacity: 1;
+}
+th.num .sort-btn {
+  flex-direction: row-reverse;
 }
 tbody tr:is(:hover, :focus-within) td {
   background: var(--rap-surface-hover);
@@ -869,6 +1085,38 @@ td.actions .row {
 }
 .audit-payload pre {
   margin: 8px 0 0;
+}
+
+/* Long text in a cell wraps at a readable width; ids are small and break anywhere. */
+.cell-text {
+  max-width: 420px;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mono-id {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.args {
+  display: inline-block;
+  min-width: 220px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.row-click {
+  cursor: pointer;
+}
+tr.row-selected td {
+  background: var(--brand-soft);
+}
+.role-pill {
+  margin: 2px 4px 2px 0;
 }
 
 /* ---- Controls --------------------------------------------------------------------------- */
@@ -1023,6 +1271,43 @@ select:not([multiple]) {
 }
 .toolbar label > input.input {
   flex: 1;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--chip);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip:hover {
+  background: var(--rap-surface-pressed);
+}
+.chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+.chip-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="true"] .chip-count {
+  color: inherit;
+}
+.toolbar .chips + .input,
+.toolbar .chips + label {
+  margin-left: auto;
 }
 .toolbar-count {
   margin-left: auto;
@@ -1307,12 +1592,49 @@ dl.facts dd {
   background: var(--panel);
   box-shadow: var(--rap-shadow-3);
 }
-.dialog h3 {
+.dialog-head {
+  position: relative;
   margin: 0 -16px 16px;
-  padding: 0 16px 16px;
+  padding: 0 56px 16px;
   border-bottom: 1px solid var(--line);
+}
+.dialog .dialog-head h3 {
+  margin: 0;
   font-size: 20px;
+  padding: 6px 0;
   line-height: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.round-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--muted);
+}
+.round-close:hover {
+  background: var(--rap-surface-pressed);
+}
+.dialog-head .round-close {
+  position: absolute;
+  top: 0;
+  right: 16px;
+}
+.dialog textarea.input {
+  width: 100%;
+  min-height: 72px;
+}
+.confirm-field {
+  margin-top: 12px;
+}
+.confirm-field .input {
+  width: 100%;
 }
 .dialog-actions {
   justify-content: flex-end;
@@ -1320,6 +1642,50 @@ dl.facts dd {
 }
 .dialog-actions .btn {
   min-width: 96px;
+}
+.dialog-value {
+  margin-bottom: 12px;
+}
+/* Forms and settings inside a detail panel. */
+.panel-form {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+:is(.panel-form, .incident-panel) label {
+  display: grid;
+  gap: 4px;
+}
+.panel-form .btn {
+  justify-self: start;
+}
+.incident-panel textarea {
+  margin-bottom: 8px;
+}
+.role-option {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.role-option:hover {
+  background: var(--hover);
+}
+.role-option input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.role-option b,
+.role-option .muted {
+  display: block;
+}
+.role-option .muted {
+  font-size: 13px;
+  font-weight: 400;
 }
 .ticket-actions {
   margin-bottom: 16px;
@@ -1340,6 +1706,9 @@ dl.facts dd {
   background: var(--surface-2);
   list-style: none;
 }
+.thread pre {
+  font: inherit;
+}
 .thread li.staff,
 .thread li.internal {
   margin-left: auto;
@@ -1352,9 +1721,14 @@ dl.facts dd {
 }
 
 /* ---- Sign in --------------------------------------------------------------------------------------- */
-.signin-card {
+.card.signin-card {
+  width: calc(100% - 32px);
   max-width: 396px;
-  margin: 72px auto;
+  margin: max(16px, 14vh) auto 16px;
+  padding: 24px 16px;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.1),
+    0 8px 16px rgb(0 0 0 / 0.1);
 }
 .signin-logo {
   display: block;
@@ -1396,6 +1770,14 @@ dl.facts dd {
 @media (max-width: 1280px) {
   .shell {
     grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+@media (max-width: 1100px) {
+  .top-tabs {
+    display: none;
+  }
+  .top {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 1000px) {
@@ -1486,12 +1868,203 @@ dl.facts dd {
     font-size: 20px;
     line-height: 24px;
   }
-  .card:has(> table) table {
-    min-width: 600px;
+  /* Tables become stacked cards: one card-row per record, each value under its column name. */
+  .card:has(> table) {
+    max-height: none;
+    overflow: visible;
   }
-  th,
-  td {
+  .card:has(> table) :is(table, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  /* The header row becomes a strip of sort buttons. */
+  .card:has(> table) thead,
+  .card:has(> table) th:not(:has(.sort-btn)) {
+    display: none;
+  }
+  .card:has(> table) thead:has(.sort-btn) {
+    display: block;
+  }
+  .card:has(> table) thead tr {
+    display: flex;
+    gap: 8px;
     padding: 8px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .card:has(> table) thead th {
+    position: static;
+    flex: none;
+    height: auto;
+    padding: 0;
+    box-shadow: none;
+  }
+  .card:has(> table) .sort-btn {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 18px;
+    background: var(--chip);
+    color: var(--text);
+  }
+  .card:has(> table) .sort-btn.active {
+    background: var(--brand-soft);
+    color: var(--brand-soft-text);
+  }
+  .card:has(> table) tr {
+    position: relative;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .card:has(> table) tr:last-child {
+    border-bottom: 0;
+  }
+  .card:has(> table) td {
+    display: grid;
+    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    justify-items: start;
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .card:has(> table) td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .card:has(> table) td:not([data-label]),
+  .card:has(> table) td[data-label=""] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card:has(> table) td:not([data-label])::before,
+  .card:has(> table) td[data-label=""]::before {
+    display: none;
+  }
+  /* The first cell is the card's title; the actions button sits in its top-right corner. */
+  .card:has(> table) td > * {
+    grid-column: 2;
+  }
+  .card:has(> table) :is(td:first-child, td[data-label=""]) > * {
+    grid-column: auto;
+  }
+  .card:has(> table) td:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 48px;
+    font-weight: 600;
+  }
+  .card:has(> table) td:first-child::before {
+    display: none;
+  }
+  .card:has(> table) td:first-child .muted {
+    font-weight: 400;
+  }
+  .chips {
+    flex-wrap: nowrap;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .card:has(> table) td.actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+  .card:has(> table) td.actions::before {
+    display: none;
+  }
+  /* Actions written out as buttons go under the values instead of the corner. */
+  .card:has(> table) td.actions:has(> .row) {
+    position: static;
+    padding-top: 8px;
+  }
+  .card:has(> table) td.num {
+    white-space: normal;
+  }
+  .card:has(> table) th.num .sort-btn {
+    flex-direction: row;
+  }
+  /* Plain label and figure lists have no header row: keep each pair on one line. */
+  .card > table:not(:has(thead)) tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card:has(> table) tbody tr:is(:hover, :focus-within) td {
+    background: none;
+  }
+  /* Phones: dialogs and detail panels rise from the bottom as sheets. */
+  .dialog {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .dialog > div {
+    max-width: none;
+    max-height: 92dvh;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  .drawer {
+    align-items: flex-end;
+  }
+  .drawer > aside {
+    width: 100%;
+    height: auto;
+    max-height: 92dvh;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  /* Phones: a fixed bottom tab bar; the page keeps room so nothing hides behind it. */
+  .bottom-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 31;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--panel);
+    box-shadow: 0 -1px 2px rgb(0 0 0 / 0.1);
+  }
+  .bottom-tabs button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 4px 2px;
+    border: 0;
+    border-top: 3px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .bottom-tabs button:is([aria-current="true"], [aria-expanded="true"]) {
+    border-top-color: var(--brand);
+    color: var(--brand);
+  }
+  .bottom-icon {
+    position: relative;
+    display: grid;
+  }
+  .bottom-icon .top-tab-count {
+    top: -6px;
+    left: 14px;
+  }
+  .main {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .side {
+    bottom: calc(59px + env(safe-area-inset-bottom));
   }
   .status-list li {
     grid-template-columns: minmax(0, 1fr);
@@ -1506,10 +2079,6 @@ dl.facts dd {
   .dialog-actions .btn {
     flex: 1;
     white-space: normal;
-  }
-  .signin-card {
-    margin: 16px;
-    padding: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

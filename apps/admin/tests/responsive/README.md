@@ -11,6 +11,9 @@ WorkOS email-code authentication and API responses, and aborts unexpected
 external requests. It needs the repository dependencies and Playwright Chromium.
 It does not need a database, credentials, or a running API.
 
+On 2026-12-19 the journey was brought up to date: it opens the screen list with the menu button, opens the
+flag's action menu, and mocks the two-step status and the rail's count endpoints.
+
 The 820×1180 Chromium journey checks both sign-in steps, populated Staff & roles
 and Feature flags tables, account control bounds, navigation reachability and a
 flag confirmation dialog (cancelled without writing).

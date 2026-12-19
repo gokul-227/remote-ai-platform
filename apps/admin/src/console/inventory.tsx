@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, State, useLoad, when } from "./kit";
+import { Section, State, useLoad, when, useSort } from "./kit";
 
 interface Inventory {
   measured_at: string;
@@ -20,6 +20,11 @@ interface Inventory {
 
 export function OperationsInventory() {
   const q = useLoad<Inventory>("/admin/operations/inventory");
+  const sort = useSort(q.data?.services, {
+    id: (s) => s.id,
+    routes: (s) => s.route_count,
+    status: (s) => s.status,
+  });
   return (
     <Section
       title="Operations inventory"
@@ -36,49 +41,55 @@ export function OperationsInventory() {
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <>
-          <h3>Backup evidence unavailable</h3>
-          <p>{q.data.backup.reason}</p>
-          <p>
-            Last evidenced backup: {when(q.data.backup.last_backup_at)}. Last verified restore:{" "}
-            {when(q.data.backup.last_restore_verified_at)}.
-          </p>
-          <p>
-            Runbook: <code>{q.data.backup.runbook}</code>
-          </p>
-          <p>Backup scope: {q.data.backup.includes.join("; ")}.</p>
-          <p>Excluded: {q.data.backup.excludes.join("; ")}.</p>
-          <ul>
-            {q.data.backup.required_evidence.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <h3>Operational views</h3>
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            {q.data.read_views.map((view) => (
-              <a className="btn" key={view.path} href={`#${view.screen}`}>
-                {view.name}
-              </a>
-            ))}
+          <div className="card">
+            <h3>Backup evidence unavailable</h3>
+            <p>{q.data.backup.reason}</p>
+            <p>
+              Last evidenced backup: {when(q.data.backup.last_backup_at)}. Last verified restore:{" "}
+              {when(q.data.backup.last_restore_verified_at)}.
+            </p>
+            <p>
+              Runbook: <code>{q.data.backup.runbook}</code>
+            </p>
+            <p>Backup scope: {q.data.backup.includes.join("; ")}.</p>
+            <p>Excluded: {q.data.backup.excludes.join("; ")}.</p>
+            <ul>
+              {q.data.backup.required_evidence.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="card">
+            <h3>Operational views</h3>
+            <div className="row">
+              {q.data.read_views.map((view) => (
+                <a className="btn" key={view.path} href={`#${view.screen}`}>
+                  {view.name}
+                </a>
+              ))}
+            </div>
           </div>
           <h3>Mounted API domains</h3>
-          <table aria-label="Mounted API domains">
-            <thead>
-              <tr>
-                <th>Domain</th>
-                <th>Routes</th>
-                <th>Evidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.services.map((service) => (
-                <tr key={service.id}>
-                  <td>{service.id}</td>
-                  <td>{service.route_count}</td>
-                  <td>{service.status}</td>
+          <div className="card">
+            <table aria-label="Mounted API domains">
+              <thead>
+                <tr>
+                  {sort.th("id", "Domain")}
+                  {sort.th("routes", "Routes")}
+                  {sort.th("status", "Evidence")}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {sort.sorted.map((service) => (
+                  <tr key={service.id}>
+                    <td>{service.id}</td>
+                    <td>{service.route_count}</td>
+                    <td>{service.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="muted">Observed {when(q.data.measured_at)}</p>
         </>
       )}

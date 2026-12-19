@@ -72,7 +72,7 @@ const CASES: Case[] = [
   {
     name: "#sources",
     el: () => <JobSources />,
-    empty: { routes: { "/admin/sync-logs": [] }, text: "No job sources configured" },
+    empty: { routes: { "/admin/sync-logs": [] }, text: "No import runs recorded yet" },
     full: {
       routes: {
         "/admin/sync-logs": [

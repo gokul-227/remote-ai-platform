@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ReasonDialog, Section, State, useLoad, when, At, Badge, human } from "./kit";
+import { ReasonDialog, Section, State, useLoad, when, At, Badge, human, Chips, useSort } from "./kit";
 
 interface Operations {
   measured_at: string;
@@ -41,31 +41,31 @@ export function PlatformOperations() {
         {metric("Overdue work items", q.data?.overdue_tasks)}
         {metric("Upcoming meetings", q.data?.upcoming_meetings)}
       </div>
-      <div className="row" style={{ gap: 24, flexWrap: "wrap", alignItems: "stretch", marginTop: 16 }}>
-        <div className="card" style={{ flex: 1, minWidth: 220 }}>
+      <div className="dash-cols">
+        <div className="card">
           <h3>Project portfolio</h3>
           {q.data && Object.entries(q.data.projects_by_status).length === 0 && (
             <p className="muted">No projects yet.</p>
           )}
           {q.data &&
             Object.entries(q.data.projects_by_status).map(([status, count]) => (
-              <p key={status}>
-                <Badge status={status} /> {count}
+              <p key={status} className="count-row">
+                <Badge status={status} /> <strong>{count.toLocaleString()}</strong>
               </p>
             ))}
           <a className="btn" href="#portfolio">
             Manage projects
           </a>
         </div>
-        <div className="card" style={{ flex: 1, minWidth: 220 }}>
+        <div className="card">
           <h3>Workspace documents</h3>
           {q.data && Object.entries(q.data.documents_by_kind).length === 0 && (
             <p className="muted">No documents yet.</p>
           )}
           {q.data &&
             Object.entries(q.data.documents_by_kind).map(([kind, count]) => (
-              <p key={kind}>
-                {{ DOC: "Documents", SHEET: "Spreadsheets", SLIDES: "Presentations" }[kind] ?? kind}:{" "}
+              <p key={kind} className="count-row">
+                {{ DOC: "Documents", SHEET: "Spreadsheets", SLIDES: "Presentations" }[kind] ?? kind}{" "}
                 <strong>{count}</strong>
               </p>
             ))}
@@ -77,7 +77,7 @@ export function PlatformOperations() {
         {metric("Emails awaiting delivery", q.data?.email_pending)}
         {metric("Email delivery failures", q.data?.email_dead)}
       </div>
-      <div className="row" style={{ gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+      <div className="card row">
         <a className="btn" href="#tickets">
           Open support queue
         </a>
@@ -119,6 +119,13 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
   const params = new URLSearchParams({ query, skip: String(skip), limit: "30" });
   if (status) params.set("project_status", status);
   const q = useLoad<Project[]>(`/admin/operations/projects?${params}`);
+  const sort = useSort(q.data, {
+    project: (p) => p.title,
+    organisation: (p) => p.organisation,
+    status: (p) => STATUSES.indexOf(p.status),
+    items: (p) => p.task_count,
+    created: (p) => p.created_at,
+  });
   return (
     <Section
       title="Project portfolio"
@@ -139,6 +146,15 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
           setSkip(0);
         }}
       >
+        <Chips
+          label="Project status filter"
+          value={status}
+          onChange={(v) => {
+            setStatus(v);
+            setSkip(0);
+          }}
+          options={[["", "All"], ...STATUSES.map((v): [string, string] => [v, human(v)])]}
+        />
         <input
           className="input"
           aria-label="Search projects"
@@ -146,22 +162,6 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <select
-          className="input"
-          aria-label="Project status filter"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setSkip(0);
-          }}
-        >
-          <option value="">All statuses</option>
-          {STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {human(value)}
-            </option>
-          ))}
-        </select>
         <button className="btn">Search</button>
       </form>
       <State
@@ -170,23 +170,23 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
         empty={q.data?.length === 0}
         retry={q.reload}
         emptyTitle="No projects in this view"
-        emptyHint="Member projects appear here. Pick All statuses to widen the list."
+        emptyHint="Member projects appear here. Pick All to widen the list."
       />
       {!!q.data?.length && (
         <div className="card">
           <table aria-label="Project portfolio">
             <thead>
               <tr>
-                <th>Project</th>
-                <th>Organisation</th>
-                <th>Status</th>
-                <th className="num">Work items</th>
-                <th>Created</th>
+                {sort.th("project", "Project")}
+                {sort.th("organisation", "Organisation")}
+                {sort.th("status", "Status")}
+                {sort.th("items", "Work items", "num")}
+                {sort.th("created", "Created")}
                 <th>Manage</th>
               </tr>
             </thead>
             <tbody>
-              {q.data.map((project) => (
+              {sort.sorted.map((project) => (
                 <tr key={project.id}>
                   <td>
                     {project.title}
@@ -238,7 +238,7 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
       </div>
       {change && (
         <ReasonDialog
-          title={`Change ${change.project.title} to ${change.status}`}
+          title={`Change ${change.project.title} to ${human(change.status)}`}
           confirmWord={change.status === "CANCELLED" ? change.project.title : undefined}
           danger={change.status === "CANCELLED"}
           onCancel={() => setChange(null)}
