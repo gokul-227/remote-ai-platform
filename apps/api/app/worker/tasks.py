@@ -698,3 +698,14 @@ async def retry_referral_credits_async() -> dict[str, Any]:
 def retry_referral_credits() -> dict[str, Any]:
     """Retry failed referral credits (exponential backoff, capped at a day)."""
     return runtime.run(retry_referral_credits_async())
+
+
+@shared_task(name="jobs.refresh_landing_snapshot")
+def refresh_landing_snapshot() -> None:
+    async def go() -> None:
+        from app.domains.jobs.seo_snapshot import refresh
+
+        async with runtime.session_factory()() as db:
+            await refresh(db)
+
+    runtime.run(go())

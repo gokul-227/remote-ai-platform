@@ -56,7 +56,7 @@
 
 .rap-auth-page,
 .rap-public-home,
-.rap-public:has(.policy-body, .rap-notfound),
+.rap-public:has(.policy-body, .rap-notfound, .salaryPage),
 .rap-main:is(
   [data-screen="profile"],
   [data-screen="member"],

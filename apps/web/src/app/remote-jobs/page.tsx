@@ -125,6 +125,9 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           ))}
         </div>
       </section>
+      <Link href="/remote-salaries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+        Compare remote salaries by role
+      </Link>
       <JoinCta />
       <p className="mb-4">
         <Link href="/remote-jobs/at" className="font-semibold text-brand underline">

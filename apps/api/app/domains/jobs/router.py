@@ -6,7 +6,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import RedisCache
@@ -29,7 +29,7 @@ from app.domains.jobs.derive import (
     SENIORITY_LEVELS,
     WORKPLACE_TYPES,
 )
-from app.domains.jobs.models import JobPost
+from app.domains.jobs.models import JobEmployerStat, JobPost
 from app.domains.jobs.repository import POSTED_WITHIN_ALIASES, JobRepository, job_cursor
 from app.domains.jobs.schemas import (
     JobAvailability,
@@ -297,6 +297,34 @@ async def job_facets(
 # are shared through Redis so crawls can't exhaust the database pool.
 SEO_CACHE_TTL = 1800
 _seo_cache = RedisCache("seo")
+
+
+@router.get("/landing-snapshot")
+async def landing_snapshot() -> dict[str, Any]:
+    from app.domains.jobs.seo_snapshot import CACHE_KEY
+
+    snapshot = await _seo_cache.get_json(CACHE_KEY)
+    if snapshot is None:
+        raise HTTPException(503, "Search data is temporarily unavailable")
+    return dict(snapshot)
+
+
+@router.get("/employer-sitemap")
+async def employer_sitemap(
+    min_jobs: int = Query(3, ge=1),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(5000, ge=0, le=5000),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Slug-ordered sitemap pages. Use limit zero for the index."""
+    model = JobEmployerStat
+    eligible = model.job_count >= min_jobs
+    total = await db.scalar(select(func.count()).select_from(model).where(eligible))
+    entries = []
+    if limit:
+        stmt = select(model.slug, model.latest_posted_at).where(eligible).order_by(model.slug)
+        entries = [dict(row) for row in (await db.execute(stmt.offset(skip).limit(limit))).mappings()]
+    return {"total": total, "entries": entries}
 
 
 @router.get("/sitemap-entries", response_model=list[JobSitemapEntry])

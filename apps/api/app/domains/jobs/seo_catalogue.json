@@ -1,0 +1,192 @@
+{
+  "topics": {
+    "python": {
+      "query": "python"
+    },
+    "javascript": {
+      "query": "javascript"
+    },
+    "typescript": {
+      "query": "typescript"
+    },
+    "react": {
+      "query": "react"
+    },
+    "node": {
+      "query": "node"
+    },
+    "java": {
+      "query": "java"
+    },
+    "golang": {
+      "query": "golang"
+    },
+    "rust": {
+      "query": "rust"
+    },
+    "frontend": {
+      "query": "frontend"
+    },
+    "backend": {
+      "query": "backend"
+    },
+    "full-stack": {
+      "query": "full stack"
+    },
+    "mobile": {
+      "query": "mobile"
+    },
+    "ios": {
+      "query": "ios"
+    },
+    "android": {
+      "query": "android"
+    },
+    "devops": {
+      "query": "devops"
+    },
+    "site-reliability": {
+      "query": "reliability"
+    },
+    "cloud": {
+      "query": "cloud"
+    },
+    "security": {
+      "query": "security"
+    },
+    "qa": {
+      "query": "qa"
+    },
+    "data-engineer": {
+      "query": "data engineer"
+    },
+    "data-science": {
+      "query": "data scientist"
+    },
+    "data-analyst": {
+      "query": "analyst"
+    },
+    "machine-learning": {
+      "query": "machine learning"
+    },
+    "ai": {
+      "query": "ai"
+    },
+    "product-manager": {
+      "query": "product manager"
+    },
+    "designer": {
+      "query": "designer"
+    },
+    "ux": {
+      "query": "ux"
+    },
+    "marketing": {
+      "query": "marketing"
+    },
+    "sales": {
+      "query": "sales"
+    },
+    "customer-support": {
+      "query": "support"
+    },
+    "customer-success": {
+      "query": "customer success"
+    },
+    "finance": {
+      "query": "finance"
+    },
+    "hr": {
+      "query": "recruit"
+    },
+    "operations": {
+      "query": "operations"
+    },
+    "writing": {
+      "query": "content"
+    },
+    "project-manager": {
+      "query": "project manager"
+    },
+    "freelance": {
+      "job_type": "freelance"
+    },
+    "contract": {
+      "job_type": "contract"
+    },
+    "part-time": {
+      "job_type": "part-time"
+    },
+    "internship": {
+      "job_type": "internship"
+    }
+  },
+  "places": {
+    "usa": "usa|united states|u.s.",
+    "canada": "canada",
+    "uk": "united kingdom|, uk|england|scotland",
+    "europe": "europe",
+    "germany": "germany|deutschland",
+    "netherlands": "netherlands",
+    "france": "france",
+    "spain": "spain",
+    "india": "india",
+    "australia": "australia",
+    "latin-america": "latam|latin america",
+    "poland": "poland",
+    "portugal": "portugal",
+    "ireland": "ireland",
+    "italy": "italy",
+    "sweden": "sweden",
+    "switzerland": "switzerland",
+    "brazil": "brazil",
+    "mexico": "mexico",
+    "argentina": "argentina",
+    "colombia": "colombia",
+    "philippines": "philippines",
+    "singapore": "singapore",
+    "japan": "japan",
+    "south-africa": "south africa",
+    "new-zealand": "new zealand",
+    "belgium": "belgium",
+    "austria": "austria",
+    "denmark": "denmark",
+    "finland": "finland",
+    "norway": "norway",
+    "romania": "romania",
+    "czech-republic": "czech",
+    "hungary": "hungary",
+    "bulgaria": "bulgaria",
+    "greece": "greece",
+    "israel": "israel",
+    "united-arab-emirates": "united arab emirates|uae|dubai",
+    "south-korea": "south korea",
+    "malaysia": "malaysia",
+    "nigeria": "nigeria",
+    "kenya": "kenya",
+    "worldwide": "worldwide|anywhere"
+  },
+  "roles": [
+    "frontend",
+    "backend",
+    "full-stack",
+    "mobile",
+    "devops",
+    "cloud",
+    "security",
+    "qa",
+    "data-engineer",
+    "data-science",
+    "machine-learning"
+  ],
+  "skills": [
+    "python",
+    "javascript",
+    "typescript",
+    "react",
+    "node",
+    "java",
+    "golang",
+    "rust"
+  ]
+}

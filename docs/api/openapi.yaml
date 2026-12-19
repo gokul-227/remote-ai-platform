@@ -2719,6 +2719,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/landing-snapshot:
+    get:
+      tags:
+      - Job Posts
+      summary: Landing Snapshot
+      operationId: landing_snapshot_api_v1_jobs_landing_snapshot_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Landing Snapshot Api V1 Jobs Landing Snapshot Get
+  /api/v1/jobs/employer-sitemap:
+    get:
+      tags:
+      - Job Posts
+      summary: Employer Sitemap
+      description: Slug-ordered sitemap pages. Use limit zero for the index.
+      operationId: employer_sitemap_api_v1_jobs_employer_sitemap_get
+      parameters:
+      - name: min_jobs
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 3
+          title: Min Jobs
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 5000
+          minimum: 0
+          default: 5000
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Employer Sitemap Api V1 Jobs Employer Sitemap Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/jobs/sitemap-entries:
     get:
       tags:

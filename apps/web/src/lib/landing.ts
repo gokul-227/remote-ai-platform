@@ -170,7 +170,7 @@ export async function landingTotal(
   const stats = await fetchLandingStats(filter);
   if (stats) return { total: stats.total, capped: !!stats.total_capped, stats };
   const list = await fetchLandingJobs(filter);
-  return { total: list.total || list.jobs.length || null, capped: !!list.capped, stats: null };
+  return { total: list.unavailable ? null : list.total || list.jobs.length, capped: !!list.capped, stats: null };
 }
 
 /** A factual sentence about new listings over the last four weeks, or null. */

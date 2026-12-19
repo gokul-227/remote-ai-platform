@@ -1,7 +1,9 @@
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL, SITE_URL } from "./site";
+import { published, snapshot } from "./landingSnapshot";
+import { ROLES } from "./landing";
 import { GUIDES } from "./guides";
-import { MIN_INDEXABLE_JOBS, fetchEmployers, fetchLandingStats, landingCandidates } from "./landing";
+import { MIN_INDEXABLE_JOBS, landingCandidates } from "./landing";
 
 export const SITEMAP_PAGE_SIZE = 5000;
 export const SITEMAP_KINDS = ["jobs", "people", "companies", "posts"] as const;
@@ -62,15 +64,15 @@ export async function sitemapEntries(kind: SitemapKind, skip: number, signal?: A
   return entries;
 }
 
-export function sitemapIndex(counts: Record<SitemapKind, number>): string {
+export function sitemapIndex(counts: Record<SitemapKind, number>, employers = 0): string {
   const urls = [`${SITE_URL}/sitemaps/static/0.xml`, `${SITE_URL}/sitemaps/landing/0.xml`];
   // Separate namespace prevents previously cached offset shards mixing with
   // the new immutable ranges. Every UUID belongs to exactly one of 256 shards.
   if (counts.jobs > 0)
     for (let bucket = 0; bucket < 256; bucket++) urls.push(`${SITE_URL}/sitemaps/job-buckets/${bucket}.xml`);
-  for (const kind of SITEMAP_KINDS) {
+  for (const kind of [...SITEMAP_KINDS, "employers"] as const) {
     if (kind === "jobs") continue;
-    const pages = Math.ceil(counts[kind] / SITEMAP_PAGE_SIZE);
+    const pages = Math.ceil((kind === "employers" ? employers : counts[kind]) / SITEMAP_PAGE_SIZE);
     if (pages > 50000 - urls.length) throw new Error("Sitemap index capacity exceeded");
     for (let page = 0; page < pages; page++) urls.push(`${SITE_URL}/sitemaps/${kind}/${page}.xml`);
   }
@@ -125,25 +127,26 @@ export function resourceSitemap(kind: SitemapKind, entries: Entry[]): string {
   );
 }
 
-/** Run `fn` over `items` with at most `limit` in flight; items not started before
- * `deadline` (ms since epoch) are skipped and stay undefined. */
-async function pooled<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-  deadline = Infinity,
-): Promise<(R | undefined)[]> {
-  const out: (R | undefined)[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length && Date.now() < deadline) {
-        const i = next++;
-        out[i] = await fn(items[i]);
-      }
-    }),
+export async function employerPage(skip: number, limit = SITEMAP_PAGE_SIZE) {
+  const response = await read(`/jobs/employer-sitemap?min_jobs=${MIN_INDEXABLE_JOBS}&skip=${skip}&limit=${limit}`);
+  if (!response.ok) throw new Error("Employer sitemap unavailable");
+  const data: { total: number; entries: { slug: string; latest_posted_at?: string }[] } = await response.json();
+  if (
+    !Number.isSafeInteger(data.total) ||
+    data.total < 0 ||
+    !Array.isArray(data.entries) ||
+    data.entries.length > limit
+  )
+    throw new Error("Invalid employer page");
+  return data;
+}
+export async function employerSitemap(skip: number) {
+  return urlSet(
+    (await employerPage(skip)).entries.map((e) => ({
+      url: `${SITE_URL}/remote-jobs/at/${encodeURIComponent(e.slug)}`,
+      changed: e.latest_posted_at,
+    })),
   );
-  return out;
 }
 
 /** How long the landing sitemap may spend on stats before answering. */
@@ -152,30 +155,19 @@ export const LANDING_SITEMAP_BUDGET_MS = 8_000;
 /** /remote-jobs/<topic> and /remote-jobs/in/<place>: the hubs every combination hangs off. */
 export const isLandingHub = (path: string) => /^\/remote-jobs\/(in\/)?[a-z0-9-]+$/.test(path);
 
-/**
- * Landing pages worth crawling. Employer pages come straight from the employer
- * list (already >= MIN_INDEXABLE_JOBS each). Category and place hubs are always
- * listed unless their count is known to be thin; combinations are listed only
- * when their count is known to be big enough. Stats lookups share a time
- * budget so the sitemap always answers quickly (it used to time out).
- */
+/** Keep unknown hubs discoverable, but only publish confirmed combinations and salary groups. */
 export async function landingSitemap(budgetMs = LANDING_SITEMAP_BUDGET_MS): Promise<string> {
-  // Start the deadline before any network work. Abort in-flight requests too;
-  // merely stopping the queue lets the last batch run past the response budget.
-  const deadline = Date.now() + Math.max(1, budgetMs);
-  const signal = AbortSignal.timeout(Math.max(1, budgetMs));
-  const candidates = landingCandidates([]);
-  const [employers, stats] = await Promise.all([
-    fetchEmployers(MIN_INDEXABLE_JOBS, 2000, signal),
-    pooled(candidates, 8, (c) => fetchLandingStats(c.filter, signal), deadline),
-  ]);
-  const keep = candidates.filter((c, i) => {
-    const s = stats[i];
-    return s ? s.total >= MIN_INDEXABLE_JOBS : isLandingHub(c.path);
-  });
-  const urls: { url: string; changed?: string }[] = keep.map((c) => ({ url: `${SITE_URL}${c.path}` }));
-  for (const e of employers)
-    urls.push({ url: `${SITE_URL}/remote-jobs/at/${e.slug}`, changed: e.latest_posted_at ?? undefined });
+  const data = await snapshot(AbortSignal.timeout(Math.max(1, budgetMs)));
+  const urls = landingCandidates([])
+    .filter(({ path }) => {
+      const count = data?.counts[path];
+      return count === undefined ? isLandingHub(path) : count >= MIN_INDEXABLE_JOBS;
+    })
+    .map(({ path }) => ({ url: SITE_URL + path }));
+  const roles = ROLES.filter((role) => published(data, role).length);
+  if (roles.length)
+    for (const suffix of ["", ...roles.map((role) => "/" + role)])
+      urls.push({ url: SITE_URL + "/remote-salaries" + suffix });
   return urlSet(urls);
 }
 
