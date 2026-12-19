@@ -71,7 +71,9 @@ test("a member is guided to an organisation page, then creates a project board",
   await expect(page.getByText("Company profile saved.")).toBeVisible();
   await page.goto("/#projects");
   await create();
-  await expect(page.getByText("Projects / Visibility launch")).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("button", { name: "Visibility launch" }),
+  ).toBeVisible();
   await page.goto("/#home");
   await expect(page.getByRole("button", { name: "Open boards" })).toBeVisible();
 });

@@ -60,26 +60,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--rap-border);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 6px;
   color: var(--rap-text);
-  background: var(--rap-surface-2);
-  font-size: 13px;
+  background: var(--rap-surface-3);
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
 }
 .rap-gh-btn:hover {
-  background: var(--rap-surface-hover);
+  background: var(--rap-surface-pressed);
 }
 .rap-gh-btn:disabled {
   opacity: 0.55;
   cursor: default;
 }
 .rap-gh-btn.is-primary {
-  border-color: transparent;
   color: #fff;
   background: var(--rap-primary);
 }
@@ -87,15 +86,14 @@
   background: var(--rap-primary-hover);
 }
 .rap-gh-btn.is-ai {
-  border-color: transparent;
-  color: #fff;
-  background: linear-gradient(90deg, #7448d8, #0866ff);
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
 }
 .rap-gh-box {
   padding: 16px;
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
 }
 .rap-gh-box.is-flush {
   padding: 0;
@@ -222,7 +220,7 @@
 .rap-gh-card-head i,
 .rap-gh-title > i {
   padding: 0 7px;
-  border: 1px solid var(--rap-border);
+  background: var(--rap-surface-3);
   border-radius: 99px;
   color: var(--rap-text-2);
   font-size: 12px;
@@ -278,8 +276,8 @@
   width: 100%;
   height: 100%;
   padding: 16px;
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  border-radius: 8px;
   color: var(--rap-text);
   background: var(--rap-surface);
   text-align: left;
@@ -374,17 +372,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--rap-border);
-  border-radius: 8px;
-  background: var(--rap-surface-2);
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
   font-weight: 600;
 }
 .rap-gh-counts > span b {
   padding: 0 6px;
   border-radius: 99px;
-  background: var(--rap-surface-3);
+  background: var(--rap-surface);
 }
 .rap-gh-tabs {
   display: flex;
@@ -393,21 +390,24 @@
   margin: 0 auto;
   overflow-x: auto;
 }
-.rap-gh-tabs > button {
+.rap-gh-tabs > button:not(.rap-gh-btn) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--rap-text);
+  min-height: 48px;
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--rap-text-2);
+  font-weight: 600;
   white-space: nowrap;
 }
-.rap-gh-tabs > button:hover {
-  border-bottom-color: var(--rap-border-strong);
+.rap-gh-tabs > button:not(.rap-gh-btn):hover {
+  background: var(--rap-surface-hover);
 }
 .rap-gh-tabs > button[aria-current="page"] {
-  border-bottom-color: #fd8c73;
-  font-weight: 700;
+  border-bottom-color: var(--rap-primary);
+  color: var(--rap-primary-text);
 }
 .rap-gh-tabs > button b {
   padding: 0 6px;
@@ -494,7 +494,7 @@
   min-height: 52px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--rap-border);
-  background: var(--rap-surface-2);
+  background: var(--rap-surface-subtle);
   font-size: 13px;
 }
 .rap-gh-last > code,
@@ -698,6 +698,8 @@
   margin: 0;
   padding: 8px 16px 8px 8px;
   overflow: visible;
+  color: var(--rap-text);
+  background: transparent;
   tab-size: 4;
 }
 .rap-gh-code pre code {
@@ -930,7 +932,7 @@
   gap: 16px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--rap-border);
-  background: var(--rap-surface-2);
+  background: var(--rap-surface-subtle);
 }
 .rap-gh-listhead button {
   display: inline-flex;
@@ -1048,7 +1050,7 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--rap-border);
   color: var(--rap-text-2);
-  background: var(--rap-surface-2);
+  background: var(--rap-surface-subtle);
 }
 .rap-gh-thread header b {
   color: var(--rap-text);
@@ -1093,8 +1095,8 @@
   max-height: calc(100dvh - 140px);
   overflow: auto;
   padding: 10px;
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  border-radius: 8px;
   background: var(--rap-surface);
 }
 .rap-gh-files > aside > p {
@@ -1155,8 +1157,8 @@
 }
 .rap-gh-file {
   overflow: hidden;
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  border-radius: 8px;
   background: var(--rap-surface);
   scroll-margin-top: 60px;
 }
@@ -1166,7 +1168,7 @@
   gap: 10px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--rap-border);
-  background: var(--rap-surface-2);
+  background: var(--rap-surface-subtle);
 }
 .rap-gh-file > header svg.is-shut {
   transform: rotate(-90deg);
@@ -1318,7 +1320,7 @@
   font-size: 14px;
 }
 .rap-gh-ai {
-  border-left: 4px solid #7448d8;
+  border-left: 4px solid var(--rap-primary);
 }
 .rap-gh-ai[data-sev="high"] {
   border-left-color: var(--gh-del-text);
@@ -1327,7 +1329,7 @@
   border-left-color: #bf8700;
 }
 .rap-gh-ai > svg {
-  color: #7448d8;
+  color: var(--rap-primary);
 }
 .rap-gh-ai b {
   font-size: 12.5px;
@@ -1358,13 +1360,13 @@
   gap: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--rap-border);
-  background: color-mix(in srgb, #7448d8 8%, var(--rap-surface));
+  background: color-mix(in srgb, var(--rap-primary) 8%, var(--rap-surface));
   line-height: 1.5;
 }
 .rap-gh-aisum > svg {
   flex: none;
   margin-top: 3px;
-  color: #7448d8;
+  color: var(--rap-primary);
 }
 .rap-gh-aisum ul {
   margin-top: 6px;
@@ -1388,7 +1390,7 @@
   height: 42px;
   border-radius: 12px;
   color: #fff;
-  background: linear-gradient(135deg, #7448d8, #0866ff);
+  background: var(--rap-primary);
   place-items: center;
 }
 .rap-cr-head h1 {
@@ -1402,7 +1404,7 @@
   gap: 4px;
   margin-left: auto;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--rap-surface-3);
 }
 .rap-cr-modes button {
@@ -1421,16 +1423,15 @@
 }
 .rap-cr-pick {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
   max-width: 1280px;
+  min-height: calc(100dvh - var(--rap-topbar, 56px) - 143px);
   margin: 0 auto;
   padding: 24px;
 }
 .rap-cr-start {
-  grid-column: 1 / -1;
-  padding: 28px;
-  background: linear-gradient(135deg, color-mix(in srgb, #7448d8 10%, var(--rap-surface)), var(--rap-surface) 60%);
+  padding: 24px;
 }
 .rap-cr-start h2 {
   font-size: 20px;
@@ -1440,16 +1441,16 @@
   align-items: center;
   gap: 10px;
   margin-top: 16px;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--rap-border);
-  border-radius: 12px;
-  background: var(--rap-surface);
+  padding: 4px 4px 4px 14px;
+  border-radius: 22px;
+  background: var(--rap-surface-2);
 }
 .rap-cr-start input {
   flex: 1;
   height: 40px;
   border: 0;
   font-size: 15px;
+  background: transparent;
 }
 .rap-cr-start input:focus {
   outline: none;
@@ -1457,26 +1458,26 @@
 .rap-cr-listhead {
   padding: 12px 16px;
   border-bottom: 1px solid var(--rap-border);
-  background: var(--rap-surface-2);
+  background: var(--rap-surface-subtle);
 }
 .rap-gh-box .rap-cr-listhead {
   margin: 0;
 }
 .rap-cr-how {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   gap: 16px;
 }
 .rap-cr-how > div {
   display: grid;
   gap: 6px;
   padding: 18px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--rap-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
 }
 .rap-cr-how svg {
-  color: #7448d8;
+  color: var(--rap-primary);
 }
 .rap-cr-how p {
   color: var(--rap-text-2);
@@ -1516,8 +1517,8 @@
   flex-direction: column;
   min-height: calc(100dvh - var(--rap-topbar, 56px) - 57px - 140px);
   overflow: hidden;
-  border: 1px solid var(--rap-border);
-  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  border-radius: 8px;
   background: var(--rap-surface);
 }
 .rap-cr-tools {
@@ -1596,7 +1597,7 @@
   font-size: 17px;
 }
 .rap-cr-empty > svg {
-  color: #7448d8;
+  color: var(--rap-primary);
 }
 .rap-cr-spin {
   width: 36px;
@@ -1652,7 +1653,7 @@
   align-items: start;
   padding: 10px 12px;
   border: 1px solid var(--rap-border);
-  border-left: 4px solid #7448d8;
+  border-left: 4px solid var(--rap-primary);
   border-radius: 8px;
 }
 .rap-cr-findings li[data-sev="high"] {
@@ -1702,9 +1703,11 @@
   .rap-gh-split,
   .rap-gh-files,
   .rap-cr-pick,
-  .rap-cr-paste,
-  .rap-cr-how {
+  .rap-cr-paste {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .rap-cr-pick {
+    min-height: 0;
   }
   .rap-gh-home,
   .rap-gh-page,
@@ -1760,9 +1763,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.rap-cr-pick > section.is-flush {
-  grid-column: 1 / -1;
 }
 .rap-gh-lncol {
   width: 52px;

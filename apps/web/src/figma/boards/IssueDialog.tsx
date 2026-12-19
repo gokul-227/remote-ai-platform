@@ -93,6 +93,13 @@ export function IssueDialog({
       ? []
       : history.map((a) => ({ id: a.id, at: a.created_at, who: a.actor_id, text: "", note: told(a) }))),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  // Who created the item and when it last changed both come from the project's activity log.
+  const created = history.find((a) => a.action === "TASK_CREATED");
+  const changed = [...history, ...activity.filter((a) => a.action === "TASK_COMMENTED" && a.payload?.task_id === i.id)]
+    .map((a) => a.created_at)
+    .sort()
+    .at(-1);
+  const [details, setDetails] = useState(true);
   const before = rows.filter((r) => i.blockedBy.includes(r.id));
   const after = rows.filter((r) => r.blockedBy.includes(i.id));
   const link = (r: Issue) => (
@@ -123,10 +130,14 @@ export function IssueDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <header>
-          {i.epic && <span className="rap-bd-epic">{i.epic}</span>}
-          {i.epic && <span>/</span>}
-          <TypeIcon type={i.type} />
-          <b>{i.key}</b>
+          <nav aria-label="Work item path" className="rap-pg-path">
+            {detail.project?.title && <span>{detail.project.title}</span>}
+            {detail.project?.title && <span aria-hidden="true">/</span>}
+            {i.epic && <span className="rap-bd-epic">{i.epic}</span>}
+            {i.epic && <span aria-hidden="true">/</span>}
+            <TypeIcon type={i.type} />
+            <b>{i.key}</b>
+          </nav>
           <span className="ml-auto flex gap-1">
             <button
               type="button"
@@ -278,135 +289,168 @@ export function IssueDialog({
             </ul>
           </div>
           <aside>
-            <StatusSelect i={i} full onChange={(status) => onPatch({ status })} />
+            <div className="rap-pg-statusrow">
+              <StatusSelect i={i} full onChange={(status) => onPatch({ status })} />
+            </div>
             <section>
-              <h3>Details</h3>
-              <label>
-                <span>Assignee</span>
-                {canAssign ? (
-                  <select
-                    aria-label="Assignee"
-                    value={i.assigneeId ?? ""}
-                    onChange={(e) => onPatch({ assigned_user_id: e.target.value || null })}
-                  >
-                    <option value="">Unassigned</option>
-                    {[...new Set([...(detail.member_ids ?? []), ...(i.assigneeId ? [i.assigneeId] : [])])].map((m) => (
-                      <option key={m} value={m}>
-                        {name(m)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <b>{i.assignee}</b>
-                )}
-              </label>
-              <label>
-                <span>
-                  Priority <PriorityIcon priority={i.priority} />
-                </span>
-                <select
-                  aria-label="Priority"
-                  value={i.priority}
-                  onChange={(e) => onPatch({ priority: e.target.value })}
-                >
-                  {PRIORITIES.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Type</span>
-                <select
-                  aria-label="Work item type"
-                  value={i.type}
-                  onChange={(e) => onPatch({ item_type: e.target.value })}
-                >
-                  {TYPES.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Sprint</span>
-                <select
-                  aria-label="Sprint"
-                  value={i.sprintId ?? ""}
-                  onChange={(e) => onPatch({ sprint_id: e.target.value || null }, "Sprint updated")}
-                >
-                  <option value="">Backlog</option>
-                  {sprints
-                    .filter((s) => s.status !== "COMPLETED" || s.id === i.sprintId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                <span>Epic</span>
-                <input
-                  key={`e${i.id}${i.version}`}
-                  aria-label="Epic"
-                  list="rap-bd-epic-names"
-                  placeholder="None"
-                  defaultValue={i.epic}
-                  onBlur={blurText("milestone", i.epic, "Epic saved")}
-                />
-              </label>
-              <label>
-                <span>Labels</span>
-                <input
-                  key={`l${i.id}${i.version}`}
-                  aria-label="Labels, comma separated"
-                  placeholder="None"
-                  defaultValue={i.labels.join(", ")}
-                  onBlur={(e) => {
-                    const next = e.target.value
-                      .split(",")
-                      .map((l) => l.trim())
-                      .filter(Boolean);
-                    if (next.join() !== i.labels.join()) onPatch({ labels: next }, "Labels saved");
-                  }}
-                />
-              </label>
-              <label>
-                <span>Due date</span>
-                <input
-                  type="date"
-                  key={`d${i.id}${i.version}`}
-                  aria-label="Due date"
-                  defaultValue={i.due?.slice(0, 10) ?? ""}
-                  onBlur={(e) => {
-                    if (e.target.value !== (i.due?.slice(0, 10) ?? ""))
-                      onPatch({ deadline: e.target.value ? `${e.target.value}T12:00:00Z` : null }, "Due date saved");
-                  }}
-                />
-              </label>
-              <label>
-                <span>Estimate (hours)</span>
-                <input
-                  key={`h${i.id}${i.version}`}
-                  aria-label="Estimate hours"
-                  type="number"
-                  min="0"
-                  step="0.25"
-                  placeholder="None"
-                  defaultValue={i.hours || ""}
-                  onBlur={(e) => {
-                    const value = e.target.value === "" ? null : Number(e.target.value);
-                    if (value !== (i.hours || null) && (value === null || (Number.isFinite(value) && value >= 0)))
-                      onPatch({ estimated_hours: value }, "Estimate updated");
-                  }}
-                />
-              </label>
+              <h3>
+                <button type="button" aria-expanded={details} onClick={() => setDetails(!details)}>
+                  Details
+                  <Ic n="down" s={16} c={details ? "" : "-rotate-90"} />
+                </button>
+              </h3>
+              {details && (
+                <>
+                  <label>
+                    <span>Assignee</span>
+                    {canAssign ? (
+                      <select
+                        aria-label="Assignee"
+                        value={i.assigneeId ?? ""}
+                        onChange={(e) => onPatch({ assigned_user_id: e.target.value || null })}
+                      >
+                        <option value="">Unassigned</option>
+                        {[...new Set([...(detail.member_ids ?? []), ...(i.assigneeId ? [i.assigneeId] : [])])].map(
+                          (m) => (
+                            <option key={m} value={m}>
+                              {name(m)}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    ) : (
+                      <b>{i.assignee}</b>
+                    )}
+                  </label>
+                  <div className="rap-pg-field">
+                    <span>Reporter</span>
+                    {created?.actor_id ? (
+                      <b>
+                        <Av name={name(created.actor_id)} s={24} src={people[created.actor_id]?.avatar_url} />
+                        {name(created.actor_id)}
+                      </b>
+                    ) : (
+                      <b className="rap-pg-muted">Not recorded</b>
+                    )}
+                  </div>
+                  <label>
+                    <span>
+                      Priority <PriorityIcon priority={i.priority} />
+                    </span>
+                    <select
+                      aria-label="Priority"
+                      value={i.priority}
+                      onChange={(e) => onPatch({ priority: e.target.value })}
+                    >
+                      {PRIORITIES.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Type</span>
+                    <select
+                      aria-label="Work item type"
+                      value={i.type}
+                      onChange={(e) => onPatch({ item_type: e.target.value })}
+                    >
+                      {TYPES.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Sprint</span>
+                    <select
+                      aria-label="Sprint"
+                      value={i.sprintId ?? ""}
+                      onChange={(e) => onPatch({ sprint_id: e.target.value || null }, "Sprint updated")}
+                    >
+                      <option value="">Backlog</option>
+                      {sprints
+                        .filter((s) => s.status !== "COMPLETED" || s.id === i.sprintId)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Epic</span>
+                    <input
+                      key={`e${i.id}${i.version}`}
+                      aria-label="Epic"
+                      list="rap-bd-epic-names"
+                      placeholder="None"
+                      defaultValue={i.epic}
+                      onBlur={blurText("milestone", i.epic, "Epic saved")}
+                    />
+                  </label>
+                  <label>
+                    <span>Labels</span>
+                    <input
+                      key={`l${i.id}${i.version}`}
+                      aria-label="Labels, comma separated"
+                      placeholder="None"
+                      defaultValue={i.labels.join(", ")}
+                      onBlur={(e) => {
+                        const next = e.target.value
+                          .split(",")
+                          .map((l) => l.trim())
+                          .filter(Boolean);
+                        if (next.join() !== i.labels.join()) onPatch({ labels: next }, "Labels saved");
+                      }}
+                    />
+                  </label>
+                  <label>
+                    <span>Due date</span>
+                    <input
+                      type="date"
+                      key={`d${i.id}${i.version}`}
+                      aria-label="Due date"
+                      defaultValue={i.due?.slice(0, 10) ?? ""}
+                      onBlur={(e) => {
+                        if (e.target.value !== (i.due?.slice(0, 10) ?? ""))
+                          onPatch(
+                            { deadline: e.target.value ? `${e.target.value}T12:00:00Z` : null },
+                            "Due date saved",
+                          );
+                      }}
+                    />
+                  </label>
+                  <label>
+                    <span>Estimate (hours)</span>
+                    <input
+                      key={`h${i.id}${i.version}`}
+                      aria-label="Estimate hours"
+                      type="number"
+                      min="0"
+                      step="0.25"
+                      placeholder="None"
+                      defaultValue={i.hours || ""}
+                      onBlur={(e) => {
+                        const value = e.target.value === "" ? null : Number(e.target.value);
+                        if (value !== (i.hours || null) && (value === null || (Number.isFinite(value) && value >= 0)))
+                          onPatch({ estimated_hours: value }, "Estimate updated");
+                      }}
+                    />
+                  </label>
+                </>
+              )}
             </section>
             <p className="rap-bd-dates">
               Created {new Date(i.created).toLocaleString()}
+              {changed && (
+                <>
+                  <br />
+                  Updated {new Date(changed).toLocaleString()}
+                </>
+              )}
               {i.completed && (
                 <>
                   <br />
