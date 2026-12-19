@@ -41,6 +41,7 @@ celery_app.conf.update(
     task_soft_time_limit=1800,
     task_time_limit=2100,
     beat_schedule={
+        "landing-snapshot": {"task": "jobs.refresh_landing_snapshot", "schedule": 21600.0},
         "tick-schedule": {"task": "tasks.tick_schedule", "schedule": 60.0},
         "dispatch-outbox": {"task": "tasks.dispatch_outbox", "schedule": 10.0},
         "requeue-stale": {"task": "tasks.requeue_stale", "schedule": 300.0},

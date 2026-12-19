@@ -57,16 +57,12 @@ describe("location landing pages", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (url.includes("/employers")) return new Response("[]");
-        const thin = url.includes("location=usa") ? 1 : 0;
-        return new Response(
-          JSON.stringify({
-            total:
-              url.includes("location=") && !url.includes("query=") && !url.includes("job_type=") ? (thin ? 2 : 9) : 0,
-            new_last_7_days: 0,
-            top_companies: [],
-          }),
-        );
+        expect(url).toContain("/landing-snapshot");
+        return Response.json({
+          updated: "2026-01-02",
+          salaries: {},
+          counts: Object.fromEntries(PLACES.map((p) => ["/remote-jobs/in/" + p.slug, p.slug === "usa" ? 2 : 9])),
+        });
       }),
     );
     const xml = await landingSitemap();

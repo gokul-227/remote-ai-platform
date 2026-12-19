@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { snapshot } from "@/lib/landingSnapshot";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
@@ -67,9 +68,10 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   if (!spec) notFound();
   const page = parsePage((await searchParams).page);
   if (!page) notFound();
-  const [{ jobs, total, capped }, stats] = await Promise.all([
+  const [{ jobs, total, capped }, stats, inventory] = await Promise.all([
     fetchLandingJobs(spec.filter, page),
     fetchLandingStats(spec.filter),
+    spec.filter.employer ? null : snapshot(),
   ]);
   const last = lastPage(total);
   if (page > last) notFound();
@@ -146,15 +148,13 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
           <section key={r.title} className="mt-6">
             <h2 className="mb-3 text-lg font-bold">{r.title}</h2>
             <div className="flex flex-wrap gap-2">
-              {r.links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="rap-topic-chip rounded-full px-4 py-1.5 text-sm"
-                >
-                  {l.label}
-                </Link>
-              ))}
+              {[...r.links]
+                .sort((a, b) => (inventory?.counts[b.href] ?? 0) - (inventory?.counts[a.href] ?? 0))
+                .map((l) => (
+                  <Link key={l.href} href={l.href} className="rap-topic-chip rounded-full px-4 py-1.5 text-sm">
+                    {l.label}
+                  </Link>
+                ))}
             </div>
           </section>
         ))}

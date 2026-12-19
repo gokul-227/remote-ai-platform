@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isLandingHub, landingSitemap, staticSitemap } from "./sitemaps";
+import { employerSitemap, sitemapIndex, isLandingHub, landingSitemap, staticSitemap } from "./sitemaps";
 import { landingTotal, trendSentence } from "./landing";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -12,10 +12,18 @@ describe("landing sitemap", () => {
       "fetch",
       vi.fn(async (url: string) => {
         const u = String(url);
-        if (u.includes("/jobs/employers")) return json([{ slug: "acme", name: "Acme", count: 9 }]);
-        if (u.includes("query=python") && u.includes("location=germany")) return json({ total: 12, top_companies: [] });
-        if (u.includes("query=rust") && !u.includes("location")) return json({ total: 1, top_companies: [] });
-        return json({}, 503); // unknown
+        if (u.includes("employer-sitemap"))
+          return json({ total: 1, entries: [{ slug: "acme", latest_posted_at: "2026-01-02" }] });
+        return json({
+          updated: "2026-01-02",
+          salaries: { backend: [{ count: 20 }], frontend: [{ count: 19 }] },
+          counts: {
+            "/remote-jobs/python/in/germany": 12,
+            "/remote-jobs/rust": 1,
+            "/remote-jobs/backend/python": 3,
+            "/remote-jobs/backend/java": 2,
+          },
+        });
       }),
     );
     const xml = await landingSitemap();
@@ -24,7 +32,15 @@ describe("landing sitemap", () => {
     expect(xml).toContain("/remote-jobs/python/in/germany</loc>"); // known 12
     expect(xml).not.toContain("/remote-jobs/rust</loc>"); // known thin
     expect(xml).not.toContain("/remote-jobs/java/in/germany</loc>"); // unknown combination
-    expect(xml).toContain("/remote-jobs/at/acme</loc>");
+    expect(xml).toContain("/remote-jobs/backend/python<");
+    expect(xml).not.toContain("/remote-jobs/backend/java<");
+    expect(xml).toContain("/remote-salaries/backend<");
+    expect(xml).not.toContain("/remote-salaries/frontend<");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const index = sitemapIndex({ jobs: 0, people: 0, companies: 0, posts: 0 }, 10001);
+    expect(index).toContain("/sitemaps/employers/2.xml");
+    expect(index).not.toContain("/sitemaps/employers/3.xml");
+    expect(await employerSitemap(0)).toContain("/remote-jobs/at/acme</loc><lastmod>2026-01-02");
   });
 
   it("answers within its budget even when every lookup hangs", async () => {
@@ -42,7 +58,7 @@ describe("landing sitemap", () => {
     expect(xml).toContain("/remote-jobs/python</loc>");
   });
 
-  it("aborts a hung employer request and every in-flight stats request at one deadline", async () => {
+  it("aborts the hung snapshot request at one deadline", async () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
       "fetch",
@@ -57,7 +73,7 @@ describe("landing sitemap", () => {
     const started = Date.now();
     const xml = await landingSitemap(25);
     expect(Date.now() - started).toBeLessThan(500);
-    expect(signals).toHaveLength(9); // one employer + eight pooled stats
+    expect(signals).toHaveLength(1);
     expect(new Set(signals).size).toBe(1);
     expect(signals.every((s) => s.aborted)).toBe(true);
     expect(xml).toContain("/remote-jobs/python</loc>");
@@ -76,6 +92,15 @@ describe("landing sitemap", () => {
 });
 
 describe("landing totals", () => {
+  it("keeps a confirmed empty combination thin when stats fail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("landing-stats") ? json({}, 503) : json([], 200, { "x-total-count": "0" }),
+      ),
+    );
+    expect((await landingTotal({ query: "backend python" })).total).toBe(0);
+  });
   it("falls back to the job list, and reports unknown instead of zero", async () => {
     vi.stubGlobal(
       "fetch",

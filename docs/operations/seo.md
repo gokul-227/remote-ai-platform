@@ -19,6 +19,7 @@ promises a ranking.
 | Remote work hubs | `/remote-work`, `/work-from-home-jobs` | Latest jobs, live role/place links, guides and visible FAQs |
 | Role × location | `/remote-jobs/<topic>/in/<place>` | every topic × place |
 | Role × skill | `/remote-jobs/<role>/<skill>` | 11 roles × 8 skills (`lib/landing.ts` `ROLES`, `SKILLS`) |
+| Salaries | `/remote-salaries`, `/remote-salaries/<role>` | Pay by role, currency, period and experience, with employer medians and recent jobs |
 | Companies hiring | `/remote-jobs/at` | employers with ≥ 3 live remote jobs |
 | Employer | `/remote-jobs/at/<employer-slug>` | one employer's live remote jobs |
 | Job | `/jobs/<id>` | JobPosting JSON-LD, breadcrumbs, more jobs at the employer, related jobs, category/place links |
@@ -76,18 +77,44 @@ JobPosting is emitted only for sources that allow Google for Jobs (`lib/jobSourc
 - `www.` → apex and `http` → `https`: 301 at Cloudflare. Hash URLs (`/#jobdetail/<id>`) are app
   routes; crawlers never see them, since every public link is a real path.
 
+### Landing and salary snapshot
+
+Celery Beat schedules `jobs.refresh_landing_snapshot` every six hours. The worker groups remote
+jobs by location per topic and applies the same location aliases as the pages. Role and skill
+queries use the combined search terms. Counts are uncapped. Related links show the largest
+categories first. Keep `apps/api/app/domains/jobs/seo_catalogue.json` in sync with the web
+catalogue. The salary page tests compare all filters, roles and skills.
+
+`GET /api/v1/jobs/landing-snapshot` reads one Redis value in the SEO namespace with a 24-hour
+expiry. No request rebuilds it. Before the first successful refresh or on a cache miss the API
+returns 503. The landing sitemap keeps the main hubs and omits unconfirmed combinations and
+salary URLs. Salary pages show an unavailable message and request noindex. Check Beat, the jobs
+worker queue, Redis and the response date if data goes missing. The existing Redis helper only
+caches in staging and production. Web reads revalidate every 15 minutes.
+
+Salary samples come from live remote listings posted in the previous 90 days at refresh time.
+Each job contributes its midpoint or sole published amount. Invalid bounds and unsupported units
+are excluded. Hour, month and year stay separate within each currency. Quartiles use inclusive
+linear interpolation. Each group, experience level and employer needs 20 samples. The top five
+eligible employers rank by median within their group. A role needs one qualifying group to be
+indexed. The directory needs one qualifying role. Role pages include Occupation salary distributions
+and breadcrumbs. Recent jobs can close between refreshes.
+
 ### Sitemaps and robots
 
 - `robots.txt`: allow all in production only, with `Sitemap: https://remoteaiplatform.com/sitemap.xml`.
 - `sitemap.xml` is an index: `sitemaps/static/0.xml` (home, index, legal, trust, companies hiring,
-  guides, `/sitemap`), `sitemaps/landing/0.xml` (employer pages from the employer list with `lastmod` =
-  newest posting; category and place hubs unless known thin; combinations only when known to have ≥ 3
-  roles; stats lookups share a 40 s budget so the file always answers — it used to time out),
-  Shards (`sitemaps/<kind>/<n>.xml`) are ISR (`revalidate = 900`): generated on first request, then
-  served from the web server's cache in milliseconds and regenerated in the background; a failed
-  regeneration keeps the last good copy (the first-ever failure answers 500). `/remote-jobs` lists every
-  page of the full job list, so any live job is at most three clicks from the home page.
-  and `sitemaps/{jobs,people,companies,posts}/<n>.xml` in 5,000-URL chunks. The jobs sitemap covers every
+  guides, `/sitemap`) and `sitemaps/landing/0.xml` (category and place hubs unless known thin,
+  combinations with at least three jobs, and salary pages with publishable data).
+- `sitemaps/employers/<n>.xml` starts at zero. Each file holds up to 5,000 employers with at
+  least three jobs, ordered by slug. The latest posting supplies `lastmod`. The index reads the
+  count from `GET /api/v1/jobs/employer-sitemap?limit=0`. Shards use the same endpoint with
+  `skip` and `limit`. Both read `job_employer_stats`, refreshed by `jobs.refresh_catalogue_stats`.
+  Monitor refresh age and ensure the existing `JOB_EMPLOYER_STATS_MAX` covers eligible employers.
+- Shards use ISR with 900 seconds between regenerations. A thrown error during regeneration
+  preserves the previous copy. The first generation can fail if the API is unavailable.
+- People, companies and posts use chunks of 5,000. Jobs use 256 UUID buckets.
+  The jobs sitemap covers every
   live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
 
 ### Indexing notifications (`apps/api/app/services/search/indexing.py`)
@@ -171,7 +198,7 @@ landing pages waited up to 45 s for `landing-stats`.
 8. **URL Inspection** on one new job page: "URL is on Google" or "Discovered", with JobPosting detected.
 9. **Landing pages are indexable**: `curl -s https://remoteaiplatform.com/remote-jobs/python | grep -o
    '<meta name="robots"[^>]*>'` prints nothing, and the title has a real count. Fetch
-   `sitemaps/landing/0.xml` and confirm it answers within a minute with hundreds of `<loc>` entries.
+   `sitemaps/landing/0.xml` and compare eligible paths with the snapshot. Check the first and last employer shards.
 10. **Speed**: a repeated landing-page request answers in well under a second (`curl -s -o /dev/null -w
     '%{time_total}'`); HTML stays `cf-cache-status: DYNAMIC` by design.
 

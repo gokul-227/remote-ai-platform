@@ -454,3 +454,45 @@
   flex-direction: row;
   text-align: left;
 }
+
+.salaryPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  padding-bottom: 80px;
+}
+.salaryPage nav[aria-label="Breadcrumb"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.salaryCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  background: var(--rap-surface);
+  border-radius: var(--pub-radius);
+  box-shadow: var(--rap-shadow-card);
+  padding: 16px;
+}
+.salaryCard a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 600;
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+  border-radius: 6px;
+  padding-inline: 12px;
+}
+.salaryCard a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .salaryCard a {
+    min-height: 44px;
+  }
+}
