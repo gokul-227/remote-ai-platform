@@ -96,3 +96,18 @@ it("offers only open jobs for a profile invitation", async () => {
   fireEvent.click(open);
   expect(api.post).toHaveBeenCalledWith("/applications/jobs/job/invite/profile");
 });
+
+it("gives the hiring company its management actions instead of Easy Apply", async () => {
+  localStorage.setItem("rap-selected-job", "role");
+  responses({
+    "/jobs/role": { id: "role", title: "Data lead", company_id: "co", source: "DIRECT", remote_preference: "Any" },
+    "/companies/co": { id: "co", name: "Studio" },
+    "/companies/me": { id: "co", name: "Studio" },
+  });
+  render(<JobDetail />);
+  fireEvent.click(await screen.findByRole("button", { name: "View applicants" }));
+  expect(location.hash).toBe("#candidates");
+  expect(screen.queryByText("Easy Apply")).toBeNull();
+  expect(screen.queryByText("How you match")).toBeNull();
+  expect(screen.getByText("Any time zone")).toBeVisible();
+});

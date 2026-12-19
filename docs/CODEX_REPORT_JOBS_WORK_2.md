@@ -4,7 +4,7 @@ All changes are local. No route, dependency, API, database, schema, permission, 
 
 ## Page status
 
-Done means implemented and covered by local unit checks. Browser acceptance remains open across all six pages.
+Done means implemented and covered by local unit checks. The browser pass is described under Bugs and follow-ups.
 
 | Page | Status | Changes and limits |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ Hiring passed 21 tests. Detail checks passed 13 existing and two new tests befor
 - The diary expected a bare array but the API sends an object containing entries. Fixed the read, removed duplicate loading rows, isolated data by account and ignored outdated responses. Updated the existing fixture to the API envelope and checked the task in its table cell because it also appears in the week. Added coverage for week navigation, voided entries and other workers.
 - Updated existing publish tests from three to four Continue clicks for five steps. New cases cover the preview, screening, posting tabs and counts, applicant keyboard selection, job matching, required answers, professional history, reviews, offer eligibility and invitations. No tests removed or skipped.
 - Company postings and applications retain their existing 100-row request limits. Shortlist counts and offer eligibility can miss older applications. Pagination would improve coverage. No schema change needed for the delivered screens.
-- No live API, server, production build, browser or end-to-end checks. Still verify 1440, 1280, 768, 390 and 360 widths, dark theme, overflow, phone navigation and assistant clearance, dialog focus, keyboard scrolling, touch sizing and contrast. Pixel-level preview parity and WCAG conformance are unverified.
+- Browser pass on 2026-12-19 against a local API with fictional data: all six screens at 1440, 1280, 390 and 360 pixels in both themes, with an automated accessibility scan. It fixed a one-line description field, Easy Apply on your own posting, rounded hours in the diary, the Closed tag colour, spacing and bare areas. End-to-end tests and a production build were not run.

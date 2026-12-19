@@ -132,7 +132,7 @@ export function EngineerDetail() {
   if (!id || q.error)
     return (
       <Wrap>
-        <Card c="rounded-xl p-10 text-center">
+        <Card c="rap-detail-missing">
           <h2>Profile not found</h2>
           <p className="mt-2 text-slate-500">This profile isn’t available.</p>
           <Btn
@@ -372,7 +372,7 @@ export function EngineerDetail() {
         <Tabs items={["About", "Experience", "Projects", "Reviews"]} v={t} set={setT} c="px-4" />
       </Card>
       <div className="mt-4 rap-detail-columns">
-        <Card c="rounded-xl">
+        <Card c="rap-detail-main">
           {t === "About" && (
             <>
               <h3>About</h3>
@@ -540,6 +540,7 @@ export function JobDetail() {
   const savedQ = useApi<any[]>(eng ? "/saved-jobs" : null, { limit: 100 });
   const appsQ = useApi<any[]>(eng ? "/applications/me" : null, { limit: 100 });
   const co = useApi<any>(jq.data?.company_id ? `/companies/${jq.data.company_id}` : null);
+  const mine = useApi<any>(eng && jq.data?.company_id ? "/companies/me" : null);
   const [apply, setApply] = useState(false);
   const [tab, setTab] = useState("Overview");
   const [cover, setCover] = useState("");
@@ -563,7 +564,7 @@ export function JobDetail() {
   if (gone || (jq.error && !j))
     return (
       <Wrap>
-        <Card c="rounded-xl p-10 text-center">
+        <Card c="rap-detail-missing">
           <h1 className="text-2xl font-bold">{gone ? "This job isn’t available" : "We couldn’t load this job"}</h1>
           <p className="mt-2 text-slate-500">
             {gone ? "It may have been filled or removed." : "Check your connection and try again."}
@@ -588,6 +589,8 @@ export function JobDetail() {
       </Wrap>
     );
   const fj = toFigmaJob(j);
+  // People who run the hiring company manage the posting here instead of applying to it.
+  const owner = !!j.company_id && mine.data?.id === j.company_id;
   const saved = (savedQ.data ?? []).some((s: any) => s.id === j.id);
   const applied = (appsQ.data ?? []).some((a: any) => a.job.id === j.id && a.application.status !== "WITHDRAWN");
   const m = mq.data;
@@ -649,9 +652,18 @@ export function JobDetail() {
           <Card p={false}>
             <div className="p-4">
               <JobHeading job={j} />
-              {m && <Tag v="blue">{Math.round(m.overall_score)}% match</Tag>}
+              {m && !owner && <Tag v="blue">{Math.round(m.overall_score)}% match</Tag>}
               <div className="rap-job-buttons">
-                {applied ? (
+                {owner ? (
+                  <>
+                    <Btn v="primary" icon="users" onClick={() => nav("candidates")}>
+                      View applicants
+                    </Btn>
+                    <Btn v="gray" onClick={() => nav("cojobs")}>
+                      Manage posting
+                    </Btn>
+                  </>
+                ) : applied ? (
                   <Btn v="gray" icon="check">
                     Applied
                   </Btn>
@@ -662,7 +674,7 @@ export function JobDetail() {
                     </Btn>
                   )
                 )}
-                {eng && (
+                {eng && !owner && (
                   <Btn
                     v={saved ? "gray" : "outline"}
                     icon="bookmark"
@@ -748,7 +760,7 @@ export function JobDetail() {
           </Card>
         </div>
         <div className="space-y-4">
-          {eng && (
+          {eng && !owner && (
             <Card c="rounded-xl" p="p-5">
               <h3 className="mb-3 font-bold">How you match</h3>
               {mq.error && statusOf(mq.error) !== 404 ? (

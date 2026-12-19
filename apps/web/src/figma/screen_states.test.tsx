@@ -409,6 +409,8 @@ describe("#worklog", () => {
     expect(await screen.findByText(/voided: Duplicate/)).toBeInTheDocument();
     expect(screen.queryByText("Private")).toBeNull();
     expect(screen.getByRole("article")).toHaveTextContent("1h 15m Draft");
+    expect(screen.getAllByRole("cell", { name: "1.25" })).toHaveLength(2);
+    expect(screen.getByText("1.58 hours · 2 entries · 1 project")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     expect(screen.getByRole("article")).toHaveTextContent("20m Draft");
     fireEvent.click(screen.getByRole("button", { name: "This week" }));

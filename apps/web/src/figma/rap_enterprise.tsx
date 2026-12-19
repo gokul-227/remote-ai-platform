@@ -44,6 +44,10 @@ type Entry = {
   void_reason?: string;
 };
 
+/** Minutes as exact decimal hours, so 1h 45m reads 1.75 and not 1.8. */
+const hoursOf = (minutes: number) => Number((minutes / 60).toFixed(2));
+const plural = (n: number, word: string, s = "s") => `${n} ${word}${n === 1 ? "" : s}`;
+
 function duration(minutes: number) {
   return (
     [minutes >= 60 && Math.floor(minutes / 60) + "h", minutes % 60 !== 0 && (minutes % 60) + "m"]
@@ -170,7 +174,8 @@ function MemberDiary({ memberId }: { memberId?: string }) {
     };
   }, [tasksQ.data, tick, memberId]);
   const live = (rows ?? []).filter((r) => r.status !== "VOID");
-  const total = live.reduce((a, r) => a + r.duration_minutes, 0) / 60;
+  const total = live.reduce((a, r) => a + r.duration_minutes, 0);
+  const projects = new Set(live.map((r) => r.project_id)).size;
   const submit = async (e: any) => {
     e.preventDefault();
     const h = Number(hours);
@@ -217,8 +222,11 @@ function MemberDiary({ memberId }: { memberId?: string }) {
             <div className="p-4">
               <h2>All entries {partial && "(partial)"}</h2>
               <p>
-                {total.toFixed(1)} hours · {live.length} entries · {new Set(live.map((r) => r.project_id)).size}{" "}
-                projects
+                {[
+                  plural(hoursOf(total), "hour"),
+                  plural(live.length, live.length === 1 ? "entry" : "entries", ""),
+                  plural(projects, "project"),
+                ].join(" · ")}
               </p>
             </div>
             <TableScroll label="Work log">
@@ -239,7 +247,7 @@ function MemberDiary({ memberId }: { memberId?: string }) {
                         {r.description}
                         {r.status === "VOID" && r.void_reason ? ` (voided: ${r.void_reason})` : ""}
                       </td>
-                      <td>{(r.duration_minutes / 60).toFixed(1)}</td>
+                      <td>{hoursOf(r.duration_minutes)}</td>
                     </tr>
                   ))}
                   {!partial && !rows.length && (

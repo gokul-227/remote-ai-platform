@@ -101,7 +101,7 @@ function Stat({ l, v, d, i }: { l: string; v: string; d?: string; i: string }) {
     <Card c="rap-kpi rounded-xl">
       <div className="flex items-center justify-between text-slate-500">
         <span className="text-sm">{l}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-link">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
           <Ic n={i} s={16} />
         </span>
       </div>
@@ -2228,8 +2228,8 @@ export function PostJob() {
                       id="pj-description"
                       value={desc}
                       onChange={(e) => setDesc(e.target.value)}
-                      rows={5}
-                      className={inputCls}
+                      rows={8}
+                      className={cx(inputCls, "h-auto py-2")}
                     />
                   </div>
                 </div>
@@ -2513,6 +2513,13 @@ export function Candidates() {
       ...shown.map((c: any) => [c.n, c.r, c.job, c.status, c.sc ?? "", c.sk.join("; "), c.loc]),
     ]);
   const [sel, setSel] = useState<string | null>();
+  const detail = useRef<HTMLDivElement>(null);
+  // Narrow screens stack the details under the list, so bring them into view.
+  const choose = (id: string) => {
+    setSel(id);
+    if (window.matchMedia?.("(max-width: 999px)")?.matches)
+      requestAnimationFrame(() => detail.current?.scrollIntoView?.({ block: "start" }));
+  };
   const [saved, setSaved] = useState<string[]>([]);
   const toggleSaved = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const [savedOnly, setSavedOnly] = useState(false);
@@ -2577,7 +2584,7 @@ export function Candidates() {
               })()}
               i="target"
             />
-            <Stat l="Shortlisted" v={String(list.filter((c: any) => c.st === 2).length)} i="calendar" />
+            <Stat l="Shortlisted" v={String(list.filter((c: any) => c.st === 2).length)} i="star" />
             <Stat l="Accepted" v={String(list.filter((c: any) => c.st === 4).length)} i="check" />
           </div>
           <Card c="mt-4 rounded-xl" p="p-3">
@@ -2638,26 +2645,30 @@ export function Candidates() {
         <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />
       )}
       {!appsQ.loading && !appsQ.error && !list.length && (
-        <Empty
-          icon="users"
-          text="No applicants yet"
-          body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
-          action="Find professionals"
-          to="engineers"
-        />
+        <div className="mt-4">
+          <Empty
+            icon="users"
+            text="No applicants yet"
+            body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
+            action="Find professionals"
+            to="engineers"
+          />
+        </div>
       )}
       {!!list.length && !shown.length && (
-        <Empty
-          text="No matching applicants"
-          body="Try another search or clear the filters."
-          action="Clear filters"
-          onAction={() => {
-            setQ("");
-            setMin(0);
-            setSavedOnly(false);
-            setSel(undefined);
-          }}
-        />
+        <div className="mt-4">
+          <Empty
+            text="No matching applicants"
+            body="Try another search or clear the filters."
+            action="Clear filters"
+            onAction={() => {
+              setQ("");
+              setMin(0);
+              setSavedOnly(false);
+              setSel(undefined);
+            }}
+          />
+        </div>
       )}
       {!!shown.length && (
         <div className="hiring-split">
@@ -2674,7 +2685,7 @@ export function Candidates() {
                 <button
                   aria-label={[c.n, c.job, STAGES[c.st], c.sc != null ? c.sc + "%" : ""].filter(Boolean).join(", ")}
                   aria-pressed={cur?.id === c.id}
-                  onClick={() => setSel(c.id)}
+                  onClick={() => choose(c.id)}
                   onKeyDown={(e) => {
                     if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
                     e.preventDefault();
@@ -2708,131 +2719,135 @@ export function Candidates() {
             ))}
           </Card>
           {cur && (
-            <Card c="h-fit rounded-xl" p="p-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <Av name={cur.n} s={56} />
-                  <div>
-                    <p className="text-lg font-bold">{cur.n}</p>
-                    <p className="text-sm text-slate-500">{cur.r}</p>
+            <div ref={detail} className="hiring-detail">
+              <Card c="h-fit rounded-xl" p="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <Av name={cur.n} s={56} />
+                    <div>
+                      <p className="text-lg font-bold">{cur.n}</p>
+                      <p className="text-sm text-slate-500">{cur.r}</p>
+                    </div>
                   </div>
+                  <button
+                    aria-label="Close applicant"
+                    onClick={() => setSel(null)}
+                    className="rounded-full p-1 hover:bg-slate-100"
+                  >
+                    <Ic n="x" s={16} />
+                  </button>
                 </div>
-                <button
-                  aria-label="Close applicant"
-                  onClick={() => setSel(null)}
-                  className="rounded-full p-1 hover:bg-slate-100"
-                >
-                  <Ic n="x" s={16} />
-                </button>
-              </div>
-              <section className="my-4 space-y-2">
-                <h2 className="text-lg font-bold">Application for {cur.job}</h2>
-                <p className="whitespace-pre-wrap">{cur.application.cover_note || "No cover note provided."}</p>
-                {cur.application.answers?.map((a: { question_id: string; answer: string }, i: number) => (
-                  <div key={a.question_id}>
-                    <strong>
-                      {cur.questions.find((q: { id: string }) => q.id === a.question_id)?.question ||
-                        "Question " + (i + 1)}
-                    </strong>
-                    <p className="whitespace-pre-wrap">{a.answer}</p>
-                  </div>
-                ))}
-                {cur.application.attachment_ids?.map((file: string, i: number) => (
-                  <Btn key={file} v="gray" onClick={() => attachment(cur.id, file)}>
-                    Attachment {i + 1}
-                  </Btn>
-                ))}
-              </section>
-              <div className="mt-3 rounded-lg bg-brand-soft p-3">
-                <p className="text-sm font-bold text-link">{cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}</p>
-                {(cur.m
-                  ? [
-                      ["Skills", Math.round(cur.m.skill_score)],
-                      ["Experience", Math.round(cur.m.experience_score)],
-                      ["Timezone", Math.round(cur.m.timezone_score)],
-                      ["Availability", Math.round(cur.m.availability_score)],
-                    ]
-                  : []
-                )
-                  .filter((x) => Number.isFinite(x[1]))
-                  .map((x: any) => (
-                    <div key={x[0]} className="mt-2">
-                      <div className="flex justify-between text-xs text-slate-600">
-                        <span>{x[0]}</span>
-                        <span>{x[1]}%</span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-surface">
-                        <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
-                      </div>
+                <section className="my-4 space-y-2">
+                  <h2 className="text-lg font-bold">Application for {cur.job}</h2>
+                  <p className="whitespace-pre-wrap">{cur.application.cover_note || "No cover note provided."}</p>
+                  {cur.application.answers?.map((a: { question_id: string; answer: string }, i: number) => (
+                    <div key={a.question_id}>
+                      <strong>
+                        {cur.questions.find((q: { id: string }) => q.id === a.question_id)?.question ||
+                          "Question " + (i + 1)}
+                      </strong>
+                      <p className="whitespace-pre-wrap">{a.answer}</p>
                     </div>
                   ))}
-              </div>
-              <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-                <p className="mb-1 flex items-center gap-1 font-bold text-accent">
-                  <Ic n="spark" s={14} />
-                  Why this match
-                </p>
-                <p className="text-slate-700">{cur.why}</p>
-                {!!cur.m?.matching_skills?.length && <p>Matched skills · {cur.m.matching_skills.join(", ")}</p>}
-                {!!cur.m?.missing_skills?.length && <p>Missing skills · {cur.m.missing_skills.join(", ")}</p>}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {cur.sk.map((k: string) => (
-                  <Tag key={k} v="gray">
-                    {k}
-                  </Tag>
-                ))}
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <p className="text-slate-500">Rate</p>
-                  <p className="font-semibold">{cur.rate}</p>
+                  {cur.application.attachment_ids?.map((file: string, i: number) => (
+                    <Btn key={file} v="gray" onClick={() => attachment(cur.id, file)}>
+                      Attachment {i + 1}
+                    </Btn>
+                  ))}
+                </section>
+                <div className="mt-3 rounded-lg bg-brand-soft p-3">
+                  <p className="text-sm font-bold text-link">
+                    {cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}
+                  </p>
+                  {(cur.m
+                    ? [
+                        ["Skills", Math.round(cur.m.skill_score)],
+                        ["Experience", Math.round(cur.m.experience_score)],
+                        ["Timezone", Math.round(cur.m.timezone_score)],
+                        ["Availability", Math.round(cur.m.availability_score)],
+                      ]
+                    : []
+                  )
+                    .filter((x) => Number.isFinite(x[1]))
+                    .map((x: any) => (
+                      <div key={x[0]} className="mt-2">
+                        <div className="flex justify-between text-xs text-slate-600">
+                          <span>{x[0]}</span>
+                          <span>{x[1]}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-surface">
+                          <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
+                        </div>
+                      </div>
+                    ))}
                 </div>
-                <div>
-                  <p className="text-slate-500">Location</p>
-                  <p className="font-semibold">{cur.loc}</p>
+                <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+                  <p className="mb-1 flex items-center gap-1 font-bold text-accent">
+                    <Ic n="spark" s={14} />
+                    Why this match
+                  </p>
+                  <p className="text-slate-700">{cur.why}</p>
+                  {!!cur.m?.matching_skills?.length && <p>Matched skills · {cur.m.matching_skills.join(", ")}</p>}
+                  {!!cur.m?.missing_skills?.length && <p>Missing skills · {cur.m.missing_skills.join(", ")}</p>}
                 </div>
-                <div>
-                  <p className="text-slate-500">Experience</p>
-                  <p className="font-semibold">{cur.ex}</p>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {cur.sk.map((k: string) => (
+                    <Tag key={k} v="gray">
+                      {k}
+                    </Tag>
+                  ))}
                 </div>
-                <div>
-                  <p className="text-slate-500">Stage</p>
-                  <p className="font-semibold">{STAGES[cur.st]}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <p className="text-slate-500">Rate</p>
+                    <p className="font-semibold">{cur.rate}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Location</p>
+                    <p className="font-semibold">{cur.loc}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Experience</p>
+                    <p className="font-semibold">{cur.ex}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Stage</p>
+                    <p className="font-semibold">{STAGES[cur.st]}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
-                  Message
-                </Btn>
-                <Btn
-                  v="outline"
-                  icon="calendar"
-                  full
-                  onClick={() =>
-                    cur.status === "REVIEWING"
-                      ? setStatus(cur.id, "SHORTLISTED")
-                      : setErr("Move the application to review first.")
-                  }
-                >
-                  Shortlist
-                </Btn>
-                <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id, 1)}>
-                  Advance
-                </Btn>
-                <Btn
-                  v="danger"
-                  disabled={!["REVIEWING", "SHORTLISTED", "INVITED"].includes(cur.status)}
-                  full
-                  onClick={() => setStatus(cur.id, "REJECTED")}
-                >
-                  Reject
-                </Btn>
-                <Btn v="gray" full onClick={() => move(cur.id, -1)}>
-                  Back
-                </Btn>
-              </div>
-            </Card>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
+                    Message
+                  </Btn>
+                  <Btn
+                    v="outline"
+                    icon="calendar"
+                    full
+                    onClick={() =>
+                      cur.status === "REVIEWING"
+                        ? setStatus(cur.id, "SHORTLISTED")
+                        : setErr("Move the application to review first.")
+                    }
+                  >
+                    Shortlist
+                  </Btn>
+                  <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id, 1)}>
+                    Advance
+                  </Btn>
+                  <Btn
+                    v="danger"
+                    disabled={!["REVIEWING", "SHORTLISTED", "INVITED"].includes(cur.status)}
+                    full
+                    onClick={() => setStatus(cur.id, "REJECTED")}
+                  >
+                    Reject
+                  </Btn>
+                  <Btn v="gray" full onClick={() => move(cur.id, -1)}>
+                    Back
+                  </Btn>
+                </div>
+              </Card>
+            </div>
           )}
         </div>
       )}
@@ -2929,7 +2944,7 @@ export function CoJobs() {
                 <tr key={r.id} className="border-t border-slate-100">
                   <td className="px-4 py-3 font-semibold">{r.title}</td>
                   <td className="px-4 py-3">
-                    <Tag t={r.is_active ? "green" : "amber"}>{group(r)}</Tag>
+                    <Tag t={group(r) === "Open" ? "green" : group(r) === "Paused" ? "amber" : "gray"}>{group(r)}</Tag>
                   </td>
                   <td className="px-4 py-3">{applicants(r)}</td>
                   <td className="px-4 py-3">{!hasCounts ? "—" : count(r.id, ["SHORTLISTED", "ACCEPTED"])}</td>

@@ -196,8 +196,11 @@
   place-items: center;
   min-width: 44px;
 }
-.hiring-postings td {
+.hiring-postings td:first-child {
   overflow-wrap: anywhere;
+}
+.hiring-postings td:nth-child(2) {
+  white-space: nowrap;
 }
 @media (min-width: 1000px) {
   .hiring-split {
@@ -273,7 +276,42 @@
     padding-block: 8px;
   }
 }
+.rap-main .hiring-split,
+.rap-main .hiring-postings {
+  margin-top: 16px;
+}
+@media (min-width: 768px) {
+  .hiring-postings {
+    min-height: calc(100dvh - var(--rap-topbar) - 230px);
+  }
+}
+@media (min-width: 1000px) {
+  .hiring-guide > :nth-child(2) {
+    height: 100%;
+  }
+  .hiring-split {
+    min-height: calc(100dvh - var(--rap-topbar) - 270px);
+  }
+}
 /* Job and freelancer details */
+.rap-detail-missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: calc(100dvh - var(--rap-topbar) - 48px);
+  padding: 24px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .rap-detail-missing {
+    min-height: 60dvh;
+  }
+}
+@media (min-width: 901px) {
+  .rap-detail-main {
+    min-height: calc(100dvh - var(--rap-topbar) - 340px);
+  }
+}
 .rap-post-heading,
 .rap-detail-page {
   overflow-wrap: anywhere;
@@ -355,7 +393,6 @@
   }
   .rap-app:has(.rap-mobile) .rap-job-buttons {
     bottom: 62px;
-    padding-right: 64px;
   }
   .rap-detail-page:has(.rap-job-buttons) {
     padding-bottom: 112px;
@@ -373,5 +410,10 @@
   }
   html:has(.rap-job-buttons) {
     scroll-padding-bottom: 180px;
+  }
+}
+@media (max-width: 999px) {
+  .hiring-detail {
+    scroll-margin-top: calc(var(--rap-topbar) + 12px);
   }
 }

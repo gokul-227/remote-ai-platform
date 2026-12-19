@@ -36,7 +36,7 @@ Select a job to see the full description, skills, experience, time zone and comp
 match** explains your match score from your skills, experience, role, time zone, availability, rate and
 remote preference. Complete your profile to get a score. Imported jobs show their source board.
 
-Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation.
+Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organisation posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
 
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
@@ -96,7 +96,7 @@ Open **Jobs › Job postings**. **Open** shows active postings, **Paused** shows
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.
-2. Select a person or focus a name and use the up and down arrow keys. The profile, match details and application update together. On phones, look below the list.
+2. Select a person or focus a name and use the up and down arrow keys. The profile, match details and application update together. On phones, the page moves to the details when you tap a person.
 3. Review the cover note and screening answers when available. Use the status actions to review, shortlist, accept or reject an application.
 
 The hiring screens load up to 100 postings and the latest 100 applications. Shortlist counts use those applications. Applicant counts come from the posting.
