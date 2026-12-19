@@ -24,6 +24,18 @@ def _inline_parsing(monkeypatch):
     monkeypatch.setattr(settings, "RESUME_PARSE_IN_WORKER", False)
 
 
+@pytest.fixture(autouse=True)
+def _in_memory_storage(monkeypatch):
+    """Keep uploads off the network: whatever listens on localhost:9000 must not decide
+    these results. The e2e suite covers the real object store."""
+    from app.core.storage import StorageService
+
+    async def upload(self, bucket_name, object_name, data, content_type="application/pdf"):
+        return f"http://storage.test/{bucket_name}/{object_name}"
+
+    monkeypatch.setattr(StorageService, "upload_file", upload)
+
+
 def _build_docx_bytes(text: str) -> bytes:
     document = Document()
     document.add_paragraph(text)
