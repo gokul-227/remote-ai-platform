@@ -789,6 +789,13 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
     let live = true;
     let cursor = 0;
     let timer: number | undefined;
+    // A network route can arrive before the offer or answer it belongs to. Keep it until then; dropping it
+    // sometimes left two people in the same call without sound or picture.
+    const early: Record<string, RTCIceCandidateInit[]> = {};
+    const describe = async (pc: RTCPeerConnection, from: string, description: RTCSessionDescriptionInit) => {
+      await pc.setRemoteDescription(description);
+      for (const candidate of early[from]?.splice(0) ?? []) await pc.addIceCandidate(candidate).catch(() => undefined);
+    };
     const handle = async (s: Signal) => {
       names.current[s.from_user_id] = s.from_name || "Participant";
       if (s.kind === "JOIN") {
@@ -802,15 +809,18 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
         const polite = me > s.from_user_id;
         if (collision && !polite) return;
         if (collision) await pc.setLocalDescription({ type: "rollback" });
-        await pc.setRemoteDescription(s.payload);
+        await describe(pc, s.from_user_id, s.payload);
         await pc.setLocalDescription(await pc.createAnswer());
         await send("ANSWER", s.from_user_id, pc.localDescription);
       } else if (s.kind === "ANSWER") {
         const pc = peers.current[s.from_user_id];
-        if (pc && pc.signalingState === "have-local-offer") await pc.setRemoteDescription(s.payload);
+        if (pc && pc.signalingState === "have-local-offer") await describe(pc, s.from_user_id, s.payload);
       } else if (s.kind === "ICE") {
-        await peers.current[s.from_user_id]?.addIceCandidate(s.payload).catch(() => undefined);
+        const pc = peers.current[s.from_user_id];
+        if (pc?.remoteDescription) await pc.addIceCandidate(s.payload).catch(() => undefined);
+        else (early[s.from_user_id] ??= []).push(s.payload);
       } else if (s.kind === "LEAVE") {
+        delete early[s.from_user_id];
         peers.current[s.from_user_id]?.close();
         delete peers.current[s.from_user_id];
         setRemotes((r) => {
