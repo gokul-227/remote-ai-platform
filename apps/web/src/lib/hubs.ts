@@ -67,12 +67,22 @@ const fmt = (n: number) => n.toLocaleString("en-US");
  */
 export function landingFaq(subject: string, stats: LandingStats | null): Faq[] {
   if (!stats || stats.total < MIN_INDEXABLE_JOBS) return [];
+  const latest =
+    stats.latest_posted_at && Number.isFinite(new Date(stats.latest_posted_at).getTime())
+      ? new Date(stats.latest_posted_at).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : null;
   const out: Faq[] = [
     {
       q: `How many ${subject} are open right now?`,
       a:
         `${totalLabel(stats)} open listings at the last update` +
-        (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days.` : ".") +
+        (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days` : "") +
+        (latest ? ` (newest posted ${latest}).` : ".") +
         " Listings are refreshed from employers and job boards every few hours.",
     },
   ];
@@ -82,15 +92,40 @@ export function landingFaq(subject: string, stats: LandingStats | null): Faq[] {
       q: `Which companies are hiring for ${subject}?`,
       a: `The employers with the most open listings are ${top.map((c) => `${c.name} (${c.count})`).join(", ")}.`,
     });
+  const locs = (stats.top_locations ?? []).slice(0, 5);
+  const tzs = (stats.top_timezones ?? []).slice(0, 4);
+  if (locs.length >= 2 || tzs.length >= 1) {
+    const parts: string[] = [];
+    if (locs.length >= 2)
+      parts.push(`The most common listed locations are ${locs.map((l) => `${l.name} (${l.count})`).join(", ")}.`);
+    if (tzs.length >= 1)
+      parts.push(`Stated time-zone bands include ${tzs.map((t) => `${t.name} (${t.count})`).join(", ")}.`);
+    out.push({
+      q: `Where are ${subject} located?`,
+      a: parts.join(" "),
+    });
+  }
   const s = stats.salary;
-  if (s && s.count >= MIN_INDEXABLE_JOBS)
+  const hasCoverage = (stats.salary_sample_size ?? 0) > 0 && (stats.salary_listed_count ?? 0) > 0;
+  if (s && s.count >= MIN_INDEXABLE_JOBS) {
+    const pctText = hasCoverage
+      ? (() => {
+          const sample = stats.salary_sample_size!;
+          const listed = Math.min(stats.salary_listed_count!, sample);
+          const pct = Math.round((listed / sample) * 100);
+          return !!stats.total_capped || sample < stats.total
+            ? `${pct}% of the ${fmt(sample)} newest listings list pay. `
+            : `${pct}% of open listings list pay. `;
+        })()
+      : "";
     out.push({
       q: `How much do ${subject} pay?`,
       a:
-        `${fmt(s.count)} listings publish pay in ${s.currency}. The middle 80% of them pay ` +
+        `${pctText}${fmt(s.count)} listings publish pay in ${s.currency}. The middle 80% of them pay ` +
         `${money(s.low, s.currency)} to ${money(s.high, s.currency)} ${perPeriod(s.period)}, ` +
         `with a median of ${money(s.median, s.currency)}. Many employers don't publish pay.`,
     });
+  }
   const skills = (stats.top_skills ?? []).slice(0, 6);
   if (skills.length >= 3)
     out.push({

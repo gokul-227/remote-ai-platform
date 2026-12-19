@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
+import { buildDescription, buildTitle, enrichStats, monthYear, salaryCoverage, shortMonthYear } from "@/lib/seoContent";
 import { GUIDES } from "@/lib/guides";
 import {
   countLabel,
@@ -21,16 +22,12 @@ import { FaqSection } from "./Faq";
 
 /** The broad hubs: same live inventory (every remote listing), different angle. */
 export type HubKind = "remote-work" | "work-from-home" | "countries";
-const HUBS: Record<
-  HubKind,
-  { path: string; heading: string; subject: string; title: (n: string) => string; lead: string; crumb: string }
-> = {
+const HUBS: Record<HubKind, { path: string; heading: string; subject: string; lead: string; crumb: string }> = {
   "remote-work": {
     path: "/remote-work",
     heading: "Remote work",
     crumb: "Remote work",
     subject: "remote jobs",
-    title: (n) => `Remote Work: ${n}remote jobs by role and country | Remote AI Platform`,
     lead: "Remote roles from employers and job boards, organised by the kind of work and where you can do it from.",
   },
   "work-from-home": {
@@ -38,7 +35,6 @@ const HUBS: Record<
     heading: "Work from home jobs",
     crumb: "Work from home jobs",
     subject: "work-from-home jobs",
-    title: (n) => `Work From Home Jobs: ${n}remote jobs you can do from home | Remote AI Platform`,
     lead: "Jobs you can do from home: every listing here is marked remote by its employer or job board.",
   },
   countries: {
@@ -46,23 +42,30 @@ const HUBS: Record<
     heading: "Remote jobs by country",
     crumb: "By country",
     subject: "remote jobs",
-    title: (n) => `Remote Jobs by Country: ${n}remote jobs worldwide | Remote AI Platform`,
     lead: "Remote roles grouped by the country or region their listing names, usually a residency or time-zone rule.",
   },
 };
 
-const chip =
-  "rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium";
+const chip = "rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium";
 
 export async function hubMetadata(kind: HubKind): Promise<Metadata> {
   const hub = HUBS[kind];
   const stats = await fetchLandingStats({});
-  const n = stats?.total ? `${totalLabel(stats)} ` : "";
-  const title = hub.title(n);
-  const description =
-    `${hub.lead} ` +
-    (stats?.total ? `${totalLabel(stats)} open now` : "Updated every few hours") +
-    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week.` : ".");
+  const shortMonth = shortMonthYear(stats?.latest_posted_at);
+  const longMonth = monthYear(stats?.latest_posted_at);
+  const title = buildTitle({
+    heading: hub.heading,
+    count: stats?.total,
+    capped: stats?.total_capped,
+    month: shortMonth,
+  });
+  const cov = salaryCoverage(stats);
+  const description = buildDescription([
+    hub.lead,
+    stats?.total ? `${totalLabel(stats)} open now (${longMonth})` : `Updated every few hours (${longMonth})`,
+    stats?.new_last_7_days ? `${newLabel(stats)} new this week` : null,
+    cov ? `${cov.pct}% list pay` : null,
+  ]);
   return {
     title,
     description,
@@ -81,6 +84,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
     livePlaces(),
     liveTopics(),
   ]);
+  const viewStats = enrichStats(stats, latest.jobs);
   const trail: [string, string][] =
     kind === "countries"
       ? [
@@ -96,7 +100,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
   const regions = places.filter((p) => p.item.kind !== "country");
   const count = (n: number, capped?: boolean) => (n ? ` (${countLabel(n, capped)})` : "");
   const faqs: Faq[] = [
-    ...landingFaq(hub.subject, stats).filter((f) => f !== APPLY_FAQ),
+    ...landingFaq(hub.subject, viewStats).filter((f) => f !== APPLY_FAQ),
     ...(countries.some((c) => c.total > 0)
       ? [
           {
@@ -129,7 +133,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         <Breadcrumbs trail={trail} />
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{hub.heading}</h1>
         <p className="mt-2 max-w-3xl">{hub.lead}</p>
-        {landingIntro(hub.subject, stats).map((p) => (
+        {landingIntro(hub.subject, viewStats).map((p) => (
           <p key={p} className="mt-2 max-w-3xl">
             {p}
           </p>

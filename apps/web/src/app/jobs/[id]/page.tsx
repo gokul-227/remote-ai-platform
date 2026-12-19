@@ -7,6 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RichText } from "@/figma/richtext";
 import { SITE_URL, fetchPublicJob, jobHighlights, jobPostingJsonLd, summary } from "@/lib/site";
+import { DESCRIPTION_MAX, TITLE_MAX, buildTitle } from "@/lib/seoContent";
 import { permitsGoogleJobs, jobSourceName } from "@/lib/jobSources";
 import { PLACES, placeMatches, topicsForJob } from "@/lib/seo";
 import { fetchLandingJobs, topicFilter, topicHeading } from "@/lib/landing";
@@ -33,9 +34,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Location in the title keeps reposted roles (same title, same employer) distinct.
   const where = job.location || (job.is_remote ? "Remote" : "");
   const base = `${job.title} at ${job.company_name}`;
-  const title = `${where && base.length + where.length < 75 ? `${base} (${where})` : base} | Remote AI Platform`;
+  const heading = where && base.length + where.length + 3 <= TITLE_MAX ? `${base} (${where})` : base;
+  const title = buildTitle({ heading, max: TITLE_MAX });
   const lead = `${base}${where ? `, ${where}` : ""}. `;
-  const description = summary(lead + (job.description || ""));
+  const description = summary(lead + (job.description || ""), DESCRIPTION_MAX);
   return {
     title,
     description,
@@ -105,7 +107,14 @@ export default async function JobPage({ params }: Props) {
             </p>
             {job.expired_at && (
               <p role="status" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                This job is no longer available: its source stopped listing it or it was posted more than 6 months ago.
+                This job is no longer available: its source stopped listing it or it was posted more than 6 months ago.{" "}
+                <Link
+                  href={topics[0] ? `/remote-jobs/${topics[0].slug}` : "/remote-jobs"}
+                  className="font-semibold underline"
+                >
+                  Browse similar live {topics[0] ? `${topics[0].name} ` : "remote "}jobs
+                </Link>
+                .
               </p>
             )}
             <p className="mt-4 text-sm text-slate-600">Source: {jobSourceName(job.source)}</p>

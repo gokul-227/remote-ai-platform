@@ -2,9 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
-import { PAGE_SIZE, countLabel, fetchLandingJobs, lastPage, pageHref, parsePage } from "@/lib/landing";
-import { PLACES, TOPICS, topicForSearch } from "@/lib/seo";
-import { PublicFrame } from "../PublicChrome";
+import {
+  MIN_INDEXABLE_JOBS,
+  PAGE_SIZE,
+  ROLES,
+  SKILLS,
+  countLabel,
+  fetchEmployers,
+  fetchLandingJobs,
+  fetchLandingStats,
+  lastPage,
+  pageHref,
+  parsePage,
+  topicHeading,
+} from "@/lib/landing";
+import { snapshot, published } from "@/lib/landingSnapshot";
+import { PLACES, TOPICS, topicBySlug, topicForSearch } from "@/lib/seo";
+import { buildDescription, buildTitle, isIndexableInSnapshot, monthYear, shortMonthYear } from "@/lib/seoContent";
+import { socialMetadata } from "@/lib/share";
+import { breadcrumbJsonLd } from "@/lib/brand";
+import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
 import { PublicFilterForm, fetchFilteredJobs, filterHref } from "./PublicFilters";
 import { activeCount, parseFilters } from "@/lib/jobFilters";
@@ -18,16 +35,33 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const sp = await searchParams;
   const q = searchTerm(sp.q);
   const page = parsePage(sp.page);
+  const stats = q ? null : await fetchLandingStats({});
+  const shortMonth = shortMonthYear(stats?.latest_posted_at);
+  const longMonth = monthYear(stats?.latest_posted_at);
+  const path = q ? "/remote-jobs" : pageHref("/remote-jobs", page ?? 1);
+  const title = q
+    ? buildTitle({ heading: `Remote jobs matching “${q}”`, month: shortMonth })
+    : buildTitle({
+        heading: "Remote jobs and freelance work",
+        count: stats?.total,
+        capped: stats?.total_capped,
+        month: shortMonth,
+        page,
+      });
+  const description = buildDescription([
+    stats?.total
+      ? `${countLabel(stats.total, stats.total_capped)} open remote jobs and freelance roles (${longMonth})`
+      : `Explore remote jobs and freelance work (${longMonth})`,
+    "Browse by role, skill, location and company",
+  ]);
   return {
-    title: q
-      ? `Remote jobs matching “${q}” | Remote AI Platform`
-      : `Remote jobs and freelance work${page && page > 1 ? ` – page ${page}` : ""} | Remote AI Platform`,
-    description:
-      "Explore remote jobs and freelance work from employers and job boards. Browse by role, skill, location and company.",
-    alternates: { canonical: q ? "/remote-jobs" : pageHref("/remote-jobs", page ?? 1) },
+    title,
+    description,
+    alternates: { canonical: path },
     // Search results are for people; the category pages are what should rank.
     // Filtered result pages likewise (endless URL combinations).
     robots: q || !page || activeCount(parseFilters(sp)) > 0 ? { index: false, follow: true } : undefined,
+    ...socialMetadata({ title, description, path }),
   };
 }
 
@@ -42,20 +76,67 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
   const topic = q && Object.keys(sp).every((k) => k === "q") ? topicForSearch(q) : null;
   if (topic) permanentRedirect(`/remote-jobs/${topic.slug}`);
   const filtered = activeCount({ ...filters, query: undefined }) > 0 || !!filters.sort;
-  const result = filtered ? await fetchFilteredJobs(filters, PAGE_SIZE, (page - 1) * PAGE_SIZE) : null;
-  const { jobs: latest, total, capped } = result ?? (await fetchLandingJobs(q ? { query: q } : {}, page));
+  const [listResult, inventory, employers] = await Promise.all([
+    filtered
+      ? fetchFilteredJobs(filters, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+      : fetchLandingJobs(q ? { query: q } : {}, page),
+    snapshot(),
+    fetchEmployers(MIN_INDEXABLE_JOBS, 500),
+  ]);
+  const result = filtered ? listResult : null;
+  const { jobs: latest, total, capped } = listResult;
   const last = lastPage(total);
   const href = (n: number) => filterHref(filters, n);
-  const groups = [...new Set(TOPICS.map((t) => t.group))];
+  const site = SITE_URL || "https://remoteaiplatform.com";
+  const trail: [string, string][] = [
+    ["Remote AI Platform", "/"],
+    ["Remote jobs", "/remote-jobs"],
+  ];
+
+  // Link every indexable landing page grouped so nothing is orphaned.
+  const skillSet = new Set(SKILLS);
+  const withCount = (path: string) => {
+    const n = inventory?.counts[path];
+    return n && n >= MIN_INDEXABLE_JOBS ? ` (${countLabel(n)})` : "";
+  };
+  const byCount = (a: string, b: string) => (inventory?.counts[b] ?? 0) - (inventory?.counts[a] ?? 0);
+  const roleTopics = TOPICS.filter(
+    (t) => !t.jobType && !skillSet.has(t.slug) && isIndexableInSnapshot(`/remote-jobs/${t.slug}`, inventory, true),
+  ).sort((a, b) => byCount(`/remote-jobs/${a.slug}`, `/remote-jobs/${b.slug}`));
+  const skillTopics = TOPICS.filter(
+    (t) => skillSet.has(t.slug) && isIndexableInSnapshot(`/remote-jobs/${t.slug}`, inventory, true),
+  ).sort((a, b) => byCount(`/remote-jobs/${a.slug}`, `/remote-jobs/${b.slug}`));
+  const wayTopics = TOPICS.filter(
+    (t) => !!t.jobType && isIndexableInSnapshot(`/remote-jobs/${t.slug}`, inventory, true),
+  ).sort((a, b) => byCount(`/remote-jobs/${a.slug}`, `/remote-jobs/${b.slug}`));
+  const indexablePlaces = PLACES.filter((p) =>
+    isIndexableInSnapshot(`/remote-jobs/in/${p.slug}`, inventory, true),
+  ).sort((a, b) => byCount(`/remote-jobs/in/${a.slug}`, `/remote-jobs/in/${b.slug}`));
+  const roleSkillLinks = ROLES.flatMap((r) =>
+    SKILLS.map((s) => ({
+      href: `/remote-jobs/${r}/${s}`,
+      label: `${topicBySlug(r)!.name} ${topicBySlug(s)!.name}`,
+      count: inventory?.counts[`/remote-jobs/${r}/${s}`] ?? 0,
+    })),
+  )
+    .filter((l) => isIndexableInSnapshot(l.href, inventory, false))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const topicPlaceLinks = TOPICS.flatMap((t) =>
+    PLACES.map((p) => ({
+      href: `/remote-jobs/${t.slug}/in/${p.slug}`,
+      label: `${t.name} in ${p.name}`,
+      count: inventory?.counts[`/remote-jobs/${t.slug}/in/${p.slug}`] ?? 0,
+    })),
+  )
+    .filter((l) => isIndexableInSnapshot(l.href, inventory, false))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const salaryRoles = ROLES.filter((role) => published(inventory, role).length > 0);
+  const indexableEmployers = employers.filter((e) => e.count >= MIN_INDEXABLE_JOBS);
+
   return (
     <PublicFrame wide>
       <header className="rap-pub-hero rap-page-hero">
-        <nav aria-label="Breadcrumb" className="text-sm">
-          <Link href="/" className="hover:underline">
-            Remote AI Platform
-          </Link>{" "}
-          › Remote jobs
-        </nav>
+        <Breadcrumbs trail={trail} />
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Remote jobs and freelance work</h1>
         <p className="mt-2 max-w-3xl">
           Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free
@@ -95,45 +176,159 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           )}
         </nav>
       )}
-      {groups.map((g) => (
-        <section key={g} className="mt-8">
-          <h2 className="mb-3 text-lg font-bold">{g}</h2>
+      <section className="mt-8" aria-labelledby="hub-roles">
+        <h2 id="hub-roles" className="mb-3 text-lg font-bold text-navy">
+          Browse by role
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {roleTopics.map((t) => (
+            <Link
+              key={t.slug}
+              href={`/remote-jobs/${t.slug}`}
+              className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
+            >
+              {topicHeading(t)}
+              {withCount(`/remote-jobs/${t.slug}`)}
+            </Link>
+          ))}
+        </div>
+      </section>
+      <section className="mt-8" aria-labelledby="hub-skills">
+        <h2 id="hub-skills" className="mb-3 text-lg font-bold text-navy">
+          Browse by skill
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {skillTopics.map((t) => (
+            <Link
+              key={t.slug}
+              href={`/remote-jobs/${t.slug}`}
+              className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
+            >
+              {topicHeading(t)}
+              {withCount(`/remote-jobs/${t.slug}`)}
+            </Link>
+          ))}
+        </div>
+      </section>
+      {wayTopics.length > 0 && (
+        <section className="mt-8" aria-labelledby="hub-ways">
+          <h2 id="hub-ways" className="mb-3 text-lg font-bold text-navy">
+            Ways of working
+          </h2>
           <div className="flex flex-wrap gap-2">
-            {TOPICS.filter((t) => t.group === g).map((t) => (
+            {wayTopics.map((t) => (
               <Link
                 key={t.slug}
                 href={`/remote-jobs/${t.slug}`}
                 className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
               >
-                Remote {t.name} jobs
+                {topicHeading(t)}
+                {withCount(`/remote-jobs/${t.slug}`)}
               </Link>
             ))}
           </div>
         </section>
-      ))}
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-bold">By location</h2>
+      )}
+      <section className="mt-8" aria-labelledby="hub-locations">
+        <h2 id="hub-locations" className="mb-3 text-lg font-bold text-navy">
+          Browse by location
+        </h2>
         <div className="flex flex-wrap gap-2">
-          {PLACES.map((p) => (
+          {indexablePlaces.map((p) => (
             <Link
               key={p.slug}
               href={`/remote-jobs/in/${p.slug}`}
               className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
             >
               Remote jobs in {p.name}
+              {withCount(`/remote-jobs/in/${p.slug}`)}
             </Link>
           ))}
         </div>
+        <p className="mt-3 text-sm">
+          <Link href="/remote-jobs/in" className="font-semibold text-brand underline">
+            All countries and regions
+          </Link>
+        </p>
       </section>
-      <Link href="/remote-salaries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
-        Compare remote salaries by role
-      </Link>
-      <JoinCta />
-      <p className="mb-4">
-        <Link href="/remote-jobs/at" className="font-semibold text-brand underline">
-          Companies hiring remotely
+      {indexableEmployers.length > 0 && (
+        <section className="mt-8" aria-labelledby="hub-companies">
+          <h2 id="hub-companies" className="mb-3 text-lg font-bold text-navy">
+            Companies hiring remotely
+          </h2>
+          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {indexableEmployers.map((e) => (
+              <li key={e.slug}>
+                <Link href={`/remote-jobs/at/${e.slug}`} className="text-brand hover:underline">
+                  {e.name}
+                </Link>{" "}
+                <span className="text-slate-600">({countLabel(e.count)})</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm">
+            <Link href="/remote-jobs/at" className="font-semibold text-brand underline">
+              All companies hiring remotely
+            </Link>
+          </p>
+        </section>
+      )}
+      {roleSkillLinks.length > 0 && (
+        <section className="mt-8" aria-labelledby="hub-role-skills">
+          <h2 id="hub-role-skills" className="mb-3 text-lg font-bold text-navy">
+            Roles by skill
+          </h2>
+          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {roleSkillLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-brand hover:underline">
+                  {l.label}
+                </Link>{" "}
+                <span className="text-slate-600">({countLabel(l.count)})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {topicPlaceLinks.length > 0 && (
+        <section className="mt-8" aria-labelledby="hub-role-locations">
+          <h2 id="hub-role-locations" className="mb-3 text-lg font-bold text-navy">
+            Roles by location
+          </h2>
+          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {topicPlaceLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-brand hover:underline">
+                  {l.label}
+                </Link>{" "}
+                <span className="text-slate-600">({countLabel(l.count)})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="mt-8" aria-labelledby="hub-salaries">
+        <h2 id="hub-salaries" className="mb-3 text-lg font-bold text-navy">
+          Remote salaries
+        </h2>
+        {salaryRoles.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {salaryRoles.map((role) => (
+              <Link
+                key={role}
+                href={`/remote-salaries/${role}`}
+                className="rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium"
+              >
+                {topicBySlug(role)!.name} salaries
+              </Link>
+            ))}
+          </div>
+        )}
+        <Link href="/remote-salaries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+          Compare remote salaries by role
         </Link>
-      </p>
+      </section>
+      <JoinCta />
       {!result && !q && last > 1 && (
         // Every page of the full list, one click away: any live job is at most
         // three clicks from the home page (home → here → page N → job).
@@ -156,19 +351,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           </ol>
         </nav>
       )}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Remote AI Platform", item: `${SITE_URL}/` },
-              { "@type": "ListItem", position: 2, name: "Remote jobs", item: `${SITE_URL}/remote-jobs` },
-            ],
-          }).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={breadcrumbJsonLd(site, trail)} />
     </PublicFrame>
   );
 }

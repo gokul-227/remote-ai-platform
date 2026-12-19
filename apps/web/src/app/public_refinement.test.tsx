@@ -31,7 +31,8 @@ vi.mock("./remote-jobs/JobList", async (original) => ({
   FeaturedJobs: () => null,
 }));
 import { LandingPage } from "./remote-jobs/Landing";
-import { topicSpec } from "./remote-jobs/specs";
+import { topicPlaceSpec, topicSpec } from "./remote-jobs/specs";
+import { PublicFooter } from "./PublicChrome";
 vi.mock("@/figma/ShareButtons", () => ({ ShareButtons: () => <span>Share</span> }));
 import Company, { generateMetadata as companyMetadata } from "./companies/[id]/page";
 import Person, { generateMetadata as personMetadata } from "./people/[id]/page";
@@ -158,6 +159,24 @@ describe("public content and discovery", () => {
     expect(html).toContain('id="open-roles"');
     expect(html).toContain('"@type":"ItemList"');
     expect(html).toContain('"position":51');
+  });
+
+  it("links thin landing pages back up to the parent hub", async () => {
+    data.landingJobs.mockResolvedValue({
+      jobs: [{ id: "job", title: "Python Dev", company_name: "Acme", is_remote: true }],
+      total: 2,
+    });
+    const html = renderToStaticMarkup(
+      await LandingPage({ spec: topicPlaceSpec("python", "germany"), searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toContain("Fewer than 3");
+    expect(html).toContain('href="/remote-jobs/python"');
+    expect(html).toContain('href="/remote-jobs"');
+  });
+
+  it("links the salary hub from the footer", () => {
+    const html = renderToStaticMarkup(<PublicFooter />);
+    expect(html).toContain('href="/remote-salaries"');
   });
 
   it("preserves canonical public detail URLs", async () => {

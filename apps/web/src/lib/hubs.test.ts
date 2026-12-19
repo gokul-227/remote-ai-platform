@@ -29,10 +29,18 @@ describe("hub FAQ", () => {
     expect(faqs[1].a).toBe("The employers with the most open listings are Acme (9), Globex (4).");
   });
 
-  it("adds pay and skills only with enough data", () => {
+  it("adds pay, location, time zone and skills only with enough data", () => {
     const faqs = landingFaq(
       "remote jobs",
       stats({
+        latest_posted_at: "2026-12-18T00:00:00Z",
+        top_locations: [
+          { name: "Germany", count: 20 },
+          { name: "Canada", count: 15 },
+        ],
+        top_timezones: [{ name: "UTC+1 to UTC+2", count: 10 }],
+        salary_listed_count: 12,
+        salary_sample_size: 60,
         salary: { currency: "USD", period: "year", count: 12, low: 80000, median: 120000, high: 180000 },
         top_skills: [
           { name: "Python", count: 40 },
@@ -41,8 +49,13 @@ describe("hub FAQ", () => {
         ],
       }),
     );
+    expect(faqs[0].a).toContain("newest posted Dec 18, 2026");
+    expect(faqs.find((f) => f.q.startsWith("Where are"))?.a).toContain("Germany (20), Canada (15)");
+    expect(faqs.find((f) => f.q.startsWith("Where are"))?.a).toContain("UTC+1 to UTC+2 (10)");
+    expect(faqs.find((f) => f.q.startsWith("How much"))?.a).toContain("20% of the 60 newest listings list pay");
     expect(faqs.find((f) => f.q.startsWith("How much"))?.a).toContain("$80,000 to $180,000 a year");
     expect(faqs.find((f) => f.q.startsWith("Which skills"))?.a).toContain("Python (40)");
+    expect(validate(faqJsonLd(faqs)!)).toEqual([]);
     const thinPay = landingFaq(
       "remote jobs",
       stats({ salary: { currency: "USD", period: "year", count: 2, low: 1, median: 2, high: 3 } }),

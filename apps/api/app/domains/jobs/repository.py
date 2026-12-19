@@ -1121,6 +1121,9 @@ class JobRepository:
                         JobPost.seniority,
                         JobPost.posted_at,
                         JobPost.skills,
+                        JobPost.location,
+                        JobPost.tz_min,
+                        JobPost.tz_max,
                     ),
                     **filters,
                 )
@@ -1159,14 +1162,28 @@ class JobRepository:
                 .limit(2000)
             )
         ).all()
-        # Keyword skills/trend use the same selected IDs as company/pay stats.
-        # Without a keyword, retain the existing newest-2000 sample.
-        recent_stmt = select(rows.skills, rows.posted_at)
+        # Keyword skills/trend/locations/timezones/pay-coverage share the same
+        # single newest-2000 query so no extra scan of job_posts is added.
+        recent_stmt = select(
+            rows.skills,
+            rows.posted_at,
+            rows.location,
+            rows.tz_min,
+            rows.tz_max,
+            rows.salary_min,
+            rows.salary_max,
+            rows.currency,
+            rows.salary_period,
+        )
         if keyword_rows is None:
             recent_stmt = self._filtered(recent_stmt, **filters)
         recent_rows: Sequence[Any] = (
             await self.db.execute(recent_stmt.order_by(rows.posted_at.desc()).limit(2000))
         ).all()
+        posted_dates = [r[1] for r in recent_rows if r[1] is not None]
+        listed_pay, sample_size = salary_coverage(
+            [(r[5], r[6], r[7], r[8]) for r in recent_rows]
+        )
         return {
             "total": total,
             "total_capped": self.is_capped(total, **filters),
@@ -1177,6 +1194,11 @@ class JobRepository:
             "salary_by_seniority": salary_by_seniority(salary_rows),
             "top_skills": top_skills([r[0] for r in recent_rows]),
             "weekly_new": weekly_counts([r[1] for r in recent_rows]),
+            "latest_posted_at": max(posted_dates) if posted_dates else None,
+            "top_locations": top_locations([r[2] for r in recent_rows]),
+            "top_timezones": top_timezones([(r[3], r[4]) for r in recent_rows]),
+            "salary_listed_count": listed_pay,
+            "salary_sample_size": sample_size,
         }
 
     async def employers(
@@ -1450,6 +1472,53 @@ def top_skills(skill_lists: Sequence[Any], limit: int = 10) -> list[dict[str, An
             counts[s] = counts.get(s, 0) + 1
     ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))[:limit]
     return [{"name": k, "count": v} for k, v in ranked if v >= 2]
+
+
+def top_locations(locations: Sequence[Any], limit: int = 5) -> list[dict[str, Any]]:
+    """Most frequent non-empty free-text locations (whitespace-collapsed)."""
+    counts: dict[str, int] = {}
+    display: dict[str, str] = {}
+    for raw in locations:
+        if not raw:
+            continue
+        label = " ".join(str(raw).split()).strip()
+        if not label:
+            continue
+        key = label.lower()
+        display.setdefault(key, label)
+        counts[key] = counts.get(key, 0) + 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+    return [{"name": display[k], "count": v} for k, v in ranked if v >= 2]
+
+
+def _fmt_utc(offset: int) -> str:
+    if offset == 0:
+        return "UTC"
+    return f"UTC+{offset}" if offset > 0 else f"UTC−{abs(offset)}"
+
+
+def top_timezones(pairs: Sequence[tuple[int | None, int | None]], limit: int = 5) -> list[dict[str, Any]]:
+    """Most frequent UTC offset bands stated on listings."""
+    counts: dict[str, int] = {}
+    for lo, hi in pairs:
+        if lo is None or hi is None:
+            continue
+        label = _fmt_utc(lo) if lo == hi else f"{_fmt_utc(lo)} to {_fmt_utc(hi)}"
+        counts[label] = counts.get(label, 0) + 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+    return [{"name": k, "count": v} for k, v in ranked if v >= 2]
+
+
+def salary_coverage(rows: Sequence[Any]) -> tuple[int, int]:
+    """Count rows with a positive pay bound, currency and period out of all rows."""
+    listed = 0
+    for lo, hi, currency, period in rows:
+        if not currency or not period:
+            continue
+        has_positive = any(v is not None and float(v) > 0 for v in (lo, hi))
+        if has_positive:
+            listed += 1
+    return listed, len(rows)
 
 
 def weekly_counts(dates: Sequence[Any], weeks: int = 4) -> list[int]:

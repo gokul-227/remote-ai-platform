@@ -6,6 +6,15 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
 import {
+  buildDescription,
+  buildTitle,
+  enrichStats,
+  filterRelatedGroups,
+  monthYear,
+  salaryCoverage,
+  shortMonthYear,
+} from "@/lib/seoContent";
+import {
   MIN_INDEXABLE_JOBS,
   countLabel,
   fetchLandingJobs,
@@ -42,15 +51,18 @@ export async function landingMetadata(spec: LandingSpec | null, searchParams: Se
   if (!spec) return { title: "Not found | Remote AI Platform", robots: { index: false } };
   const page = parsePage((await searchParams).page);
   const { total, capped, stats } = await landingTotal(spec.filter);
-  const suffix = page && page > 1 ? ` – page ${page}` : "";
-  const count = total ? ` (${countLabel(total, capped)})` : "";
-  const title = `${spec.heading}${count}${suffix} | Remote AI Platform`;
+  const shortMonth = shortMonthYear(stats?.latest_posted_at);
+  const longMonth = monthYear(stats?.latest_posted_at);
+  const title = buildTitle({ heading: spec.heading, count: total, capped, month: shortMonth, page });
   const top = stats?.top_companies.slice(0, 2).map((c) => c.name) ?? [];
-  const description =
-    (total ? `${countLabel(total, capped)} open ${spec.subject}` : `Open ${spec.subject}`) +
-    (stats?.new_last_7_days ? `, ${newLabel(stats)} new this week` : "") +
-    (top.length ? `, at employers like ${top.join(" and ")}` : "") +
-    ". Each listing links to the employer or original job board.";
+  const cov = salaryCoverage(stats);
+  const description = buildDescription([
+    total ? `${countLabel(total, capped)} open ${spec.subject} (${longMonth})` : `Open ${spec.subject} (${longMonth})`,
+    stats?.new_last_7_days ? `${newLabel(stats)} new this week` : null,
+    cov ? `${cov.pct}% list pay` : null,
+    top.length ? `Employers include ${top.join(" and ")}` : null,
+    "Links directly to the employer or original job board",
+  ]);
   const path = pageHref(spec.path, page ?? 1);
   // Unknown totals (API slow or down) keep the page indexable: only a known
   // small count makes it thin.
@@ -75,7 +87,12 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   ]);
   const last = lastPage(total);
   if (page > last) notFound();
-  const intro = page === 1 ? landingIntro(spec.subject, stats) : [];
+  const viewStats = page === 1 ? enrichStats(stats, jobs) : stats;
+  const intro = page === 1 ? landingIntro(spec.subject, viewStats) : [];
+  const thin = total < MIN_INDEXABLE_JOBS;
+  const parentHub: [string, string] =
+    spec.trail.length >= 2 ? spec.trail[spec.trail.length - 2] : ["Remote jobs", "/remote-jobs"];
+  const related = filterRelatedGroups(spec.related, inventory);
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
@@ -107,6 +124,19 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
         <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
           Open roles
         </h2>
+        {thin && (
+          <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            Fewer than {MIN_INDEXABLE_JOBS} {spec.subject} are open right now. Browse more listings in{" "}
+            <Link href={parentHub[1]} className="font-semibold text-brand underline">
+              {parentHub[0]}
+            </Link>{" "}
+            or{" "}
+            <Link href="/remote-jobs" className="font-semibold text-brand underline">
+              all remote jobs
+            </Link>
+            .
+          </p>
+        )}
         <FeaturedJobs />
         <JobList jobs={jobs} />
       </section>
@@ -139,25 +169,28 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
           )}
         </nav>
       )}
-      {page === 1 && <LandingInsights subject={spec.subject} stats={stats} />}
-      {page === 1 && <FaqSection faqs={landingFaq(spec.subject, stats)} />}
+      {page === 1 && <LandingInsights subject={spec.subject} stats={viewStats} />}
+      {page === 1 && <FaqSection faqs={landingFaq(spec.subject, viewStats)} />}
       <JoinCta />
-      {spec.related
-        ?.filter((r) => r.links.length)
-        .map((r) => (
-          <section key={r.title} className="mt-6">
-            <h2 className="mb-3 text-lg font-bold">{r.title}</h2>
-            <div className="flex flex-wrap gap-2">
-              {[...r.links]
-                .sort((a, b) => (inventory?.counts[b.href] ?? 0) - (inventory?.counts[a.href] ?? 0))
-                .map((l) => (
+      {related.length > 0 && (
+        <section aria-labelledby="related-searches" className="mt-8">
+          <h2 id="related-searches" className="text-xl font-bold text-navy">
+            Related searches
+          </h2>
+          {related.map((r) => (
+            <div key={r.title} className="mt-5">
+              <h3 className="mb-3 text-base font-semibold text-slate-800">{r.title}</h3>
+              <div className="flex flex-wrap gap-2">
+                {r.links.map((l) => (
                   <Link key={l.href} href={l.href} className="rap-topic-chip rounded-full px-4 py-1.5 text-sm">
                     {l.label}
                   </Link>
                 ))}
+              </div>
             </div>
-          </section>
-        ))}
+          ))}
+        </section>
+      )}
       <JsonLd
         data={[
           breadcrumbJsonLd(site, spec.trail),

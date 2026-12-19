@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MIN_INDEXABLE_JOBS, money, perPeriod, trendSentence, type LandingStats } from "@/lib/landing";
-import { TOPICS } from "@/lib/seo";
+import { formatPostingDate, salaryCoverage } from "@/lib/seoContent";
+import { PLACES, TOPICS, placeMatches } from "@/lib/seo";
 
 const employerSlug = (name: string) =>
   name
@@ -22,7 +23,21 @@ export function LandingInsights({ subject, stats }: { subject: string; stats: La
   const skills = stats.top_skills ?? [];
   const trend = trendSentence(stats.weekly_new);
   const companies = stats.top_companies ?? [];
-  if (!bands.length && !skills.length && !trend && companies.length < 2) return null;
+  const locations = stats.top_locations ?? [];
+  const timezones = stats.top_timezones ?? [];
+  const latest = formatPostingDate(stats.latest_posted_at);
+  const coverage = salaryCoverage(stats);
+  if (
+    !bands.length &&
+    !skills.length &&
+    !trend &&
+    companies.length < 2 &&
+    !locations.length &&
+    !timezones.length &&
+    !latest &&
+    !coverage
+  )
+    return null;
   return (
     <section aria-labelledby="at-a-glance" className="mt-8 rounded-xl border border-slate-200 bg-white p-6">
       <h2 id="at-a-glance" className="text-xl font-bold text-navy">
@@ -33,6 +48,71 @@ export function LandingInsights({ subject, stats }: { subject: string; stats: La
           ? "Calculated from the newest live listings on this page; refreshed every few hours."
           : `Calculated from the ${stats.total.toLocaleString("en-US")} live listings on this page; refreshed every few hours.`}
       </p>
+      {(latest || coverage) && (
+        <dl className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-3 tabular-nums">
+          <div>
+            <dt className="text-slate-600">Open listings</dt>
+            <dd className="text-base font-bold text-navy">
+              {stats.total.toLocaleString("en-US")}
+              {stats.total_capped ? "+" : ""}
+            </dd>
+          </div>
+          {latest && (
+            <div>
+              <dt className="text-slate-600">Newest listing</dt>
+              <dd className="text-base font-bold text-navy">
+                <time dateTime={stats.latest_posted_at!}>{latest}</time>
+              </dd>
+            </div>
+          )}
+          {coverage && (
+            <div>
+              <dt className="text-slate-600">With pay listed</dt>
+              <dd className="text-base font-bold text-navy">
+                {coverage.pct}%{" "}
+                <span className="font-normal text-slate-600">
+                  ({coverage.listed.toLocaleString("en-US")} of {coverage.sample.toLocaleString("en-US")}
+                  {coverage.isSample ? " newest" : ""})
+                </span>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {locations.length > 0 && (
+        <div className="mt-5">
+          <h3 className="font-semibold">Top locations</h3>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {locations.map((loc) => {
+              const place = PLACES.find((p) => placeMatches(p, loc.name));
+              return (
+                <li key={loc.name} className="rounded-full border border-slate-200 px-3 py-1">
+                  {place ? (
+                    <Link href={`/remote-jobs/in/${place.slug}`} className="text-brand underline">
+                      {loc.name}
+                    </Link>
+                  ) : (
+                    loc.name
+                  )}{" "}
+                  <span className="text-slate-600">({loc.count})</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {timezones.length > 0 && (
+        <div className="mt-5">
+          <h3 className="font-semibold">Common time zones</h3>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {timezones.map((tz) => (
+              <li key={tz.name} className="rounded-full border border-slate-200 px-3 py-1">
+                {tz.name} <span className="text-slate-600">({tz.count})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {bands.length > 0 && (
         <div className="mt-5">
           <h3 className="font-semibold">Published pay by seniority</h3>
