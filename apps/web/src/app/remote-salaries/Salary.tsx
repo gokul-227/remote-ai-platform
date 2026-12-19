@@ -6,6 +6,7 @@ import { breadcrumbJsonLd } from "@/lib/brand";
 import { ROLES } from "@/lib/landing";
 import { published, snapshot, type Distribution, type PayGroup } from "@/lib/landingSnapshot";
 import { topicBySlug } from "@/lib/seo";
+import { buildDescription, buildTitle, monthYear, shortMonthYear } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
@@ -21,14 +22,30 @@ function roleTopic(role: string) {
 export async function salaryMetadata(role?: string): Promise<Metadata> {
   const topic = role ? roleTopic(role) : null;
   const path = topic ? `${root}/${topic.slug}` : root;
-  const title = topic
-    ? `Remote ${topic.name} salaries | Remote AI Platform`
-    : "Remote salaries by role | Remote AI Platform";
-  const description = topic
-    ? `Compare pay for remote ${topic.name} jobs by currency, pay period and experience. See median salaries and employers hiring now.`
-    : "Explore pay ranges from remote jobs posted in the last 90 days. Choose a role to compare salaries and find open jobs.";
   const data = await read();
+  const groups = role ? published(data, role) : [];
   const enough = (role ? [role] : ROLES).some((r) => published(data, r).length);
+  const sampleCount = topic
+    ? groups.reduce((sum, g) => sum + g.count, 0)
+    : ROLES.reduce((sum, r) => sum + (published(data, r)[0]?.count ?? 0), 0);
+  const shortMonth = shortMonthYear(data?.updated);
+  const longMonth = monthYear(data?.updated);
+  const title = buildTitle({
+    heading: topic ? `Remote ${topic.name} salaries` : "Remote salaries by role",
+    count: enough && sampleCount > 0 ? sampleCount : null,
+    month: shortMonth,
+  });
+  const description = topic
+    ? buildDescription([
+        groups.length
+          ? `Median and quartile pay from ${sampleCount.toLocaleString("en-US")} remote ${topic.name} jobs (${longMonth})`
+          : `Compare pay for remote ${topic.name} jobs by currency, period and experience (${longMonth})`,
+        "Built strictly from published salaries",
+      ])
+    : buildDescription([
+        `Pay ranges from live remote jobs posted in the last 90 days (${longMonth})`,
+        "Compare median salaries across roles and open listings",
+      ]);
   return {
     title,
     description,

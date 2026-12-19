@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TOPICS } from "@/lib/seo";
 import { livePlaces } from "@/lib/hubs";
-import { ROLES, SKILLS, fetchEmployers, topicHeading } from "@/lib/landing";
-import { topicBySlug } from "@/lib/seo";
+import { MIN_INDEXABLE_JOBS, ROLES, SKILLS, fetchEmployers, topicHeading } from "@/lib/landing";
+import { published, snapshot } from "@/lib/landingSnapshot";
+import { isIndexableInSnapshot } from "@/lib/seoContent";
+import { PLACES, topicBySlug } from "@/lib/seo";
 import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
@@ -43,9 +45,20 @@ function Group({ title, links }: { title: string; links: [string, string][] }) {
 /** Human-readable site map: one crawlable page that links every hub (hub-and-spoke). */
 export default async function SiteMapPage() {
   await connection();
-  const [employers, places] = await Promise.all([fetchEmployers(3, 500), livePlaces()]);
+  const [employers, places, inventory] = await Promise.all([
+    fetchEmployers(MIN_INDEXABLE_JOBS, 500),
+    livePlaces(),
+    snapshot(),
+  ]);
   const site = SITE_URL || "https://remoteaiplatform.com";
   const groups = [...new Set(TOPICS.map((t) => t.group))];
+  const salaryRoles = ROLES.filter((r) => published(inventory, r).length > 0);
+  const roleSkillLinks = ROLES.flatMap((r) =>
+    SKILLS.map((s): [string, string] => [
+      `/remote-jobs/${r}/${s}`,
+      `${topicBySlug(r)!.name} ${topicBySlug(s)!.name} jobs`,
+    ]),
+  ).filter(([href]) => isIndexableInSnapshot(href, inventory, false));
   return (
     <PublicFrame wide>
       <Breadcrumbs trail={trail} />
@@ -61,37 +74,37 @@ export default async function SiteMapPage() {
           ["/remote-work", "Remote work"],
           ["/remote-jobs/in", "Remote jobs by country"],
           ["/remote-jobs/at", "Companies hiring remotely"],
+          ["/remote-salaries", "Remote salaries"],
           ["/guides", "Guides"],
           ...GUIDES.map((g): [string, string] => [`/guides/${g.slug}`, g.title]),
         ]}
       />
-      {groups.map((g) => (
+      {salaryRoles.length > 0 && (
         <Group
-          key={g}
-          title={`Categories: ${g}`}
-          links={TOPICS.filter((t) => t.group === g).map((t) => [`/remote-jobs/${t.slug}`, topicHeading(t)])}
+          title="Remote salaries by role"
+          links={salaryRoles.map((r): [string, string] => [
+            `/remote-salaries/${r}`,
+            `${topicBySlug(r)!.name} salaries`,
+          ])}
         />
-      ))}
+      )}
+      {groups.map((g) => {
+        const links = TOPICS.filter(
+          (t) => t.group === g && isIndexableInSnapshot(`/remote-jobs/${t.slug}`, inventory, true),
+        ).map((t): [string, string] => [`/remote-jobs/${t.slug}`, topicHeading(t)]);
+        return links.length ? <Group key={g} title={`Categories: ${g}`} links={links} /> : null;
+      })}
       <Group
         title="Countries and regions"
         links={places.map(({ item: p }) => [`/remote-jobs/in/${p.slug}`, `Remote jobs in ${p.name}`])}
       />
-      <Group
-        title="Roles by skill"
-        links={ROLES.flatMap((r) =>
-          SKILLS.map((s): [string, string] => [
-            `/remote-jobs/${r}/${s}`,
-            `${topicBySlug(r)!.name} ${topicBySlug(s)!.name} jobs`,
-          ]),
-        )}
-      />
-      {places.slice(0, 12).map(({ item: p }) => (
-        <Group
-          key={p.slug}
-          title={`Categories in ${p.name}`}
-          links={TOPICS.map((t) => [`/remote-jobs/${t.slug}/in/${p.slug}`, `${topicHeading(t)} in ${p.name}`])}
-        />
-      ))}
+      {roleSkillLinks.length > 0 && <Group title="Roles by skill" links={roleSkillLinks} />}
+      {PLACES.map((p) => {
+        const links = TOPICS.filter((t) =>
+          isIndexableInSnapshot(`/remote-jobs/${t.slug}/in/${p.slug}`, inventory, false),
+        ).map((t): [string, string] => [`/remote-jobs/${t.slug}/in/${p.slug}`, `${topicHeading(t)} in ${p.name}`]);
+        return links.length ? <Group key={p.slug} title={`Categories in ${p.name}`} links={links} /> : null;
+      })}
       {employers.length > 0 && (
         <Group
           title="Employers"

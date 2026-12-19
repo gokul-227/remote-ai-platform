@@ -20,10 +20,18 @@ import { NextRequest } from "next/server";
 const stats = {
   total: 120,
   new_last_7_days: 14,
+  latest_posted_at: "2026-12-18T00:00:00Z",
   top_companies: [
     { name: "Acme", count: 9 },
     { name: "Beta", count: 4 },
   ],
+  top_locations: [
+    { name: "Germany", count: 12 },
+    { name: "United States", count: 10 },
+  ],
+  top_timezones: [{ name: "UTC+1 to UTC+2", count: 6 }],
+  salary_listed_count: 30,
+  salary_sample_size: 120,
   salary: { currency: "USD", period: "year", count: 20, low: 90000, median: 130000, high: 180000 },
 };
 
@@ -34,14 +42,23 @@ describe("landing intro", () => {
     const text = landingIntro("remote Python roles", stats).join(" ");
     expect(text).toContain("120 open remote Python roles");
     expect(text).toContain("14 of them posted in the last 7 days");
+    expect(text).toContain("newest posted Dec 18, 2026");
     expect(text).toContain("Acme (9), Beta (4)");
+    expect(text).toContain("Germany (12), United States (10)");
+    expect(text).toContain("UTC+1 to UTC+2 (6)");
+    expect(text).toContain("25% of open listings (30 of 120) publish pay");
     expect(text).toContain("$90,000 to $180,000 a year");
     expect(text).not.toMatch(/guarantee|top 10|#1/i);
   });
   it("says nothing for empty pages and skips pay with too few samples", () => {
     expect(landingIntro("x", null)).toEqual([]);
     expect(landingIntro("x", { ...stats, total: 0 })).toEqual([]);
-    const few = landingIntro("x", { ...stats, salary: { ...stats.salary, count: 1 } }).join(" ");
+    const few = landingIntro("x", {
+      ...stats,
+      salary_listed_count: 0,
+      salary_sample_size: 0,
+      salary: { ...stats.salary, count: 1 },
+    }).join(" ");
     expect(few).not.toContain("publish pay");
   });
 });
@@ -103,8 +120,16 @@ describe("landing metadata", () => {
     stub(120);
     const md = await landingMetadata(topicSpec("python"), Promise.resolve({ page: "2" }));
     expect(md.alternates?.canonical).toBe("/remote-jobs/python?page=2");
-    expect(md.title).toBe("Remote Python jobs (120) – page 2 | Remote AI Platform");
+    expect(md.title).toContain("Remote Python jobs (120)");
+    expect(md.title).toContain("Dec 2026");
+    expect(String(md.title)).toMatch(/page 2|p\.2/);
+    expect(String(md.title).length).toBeLessThanOrEqual(65);
     expect(md.description).toContain("14 new this week");
+    expect(md.description).toContain("25% list pay");
+    expect(md.description).toContain("December 2026");
+    expect(String(md.description).length).toBeLessThanOrEqual(158);
+    expect(md.openGraph?.title).toBe(md.title);
+    expect(md.twitter?.title).toBe(md.title);
     expect(md.robots).toBeUndefined();
   });
   it("noindexes thin and out-of-range pages", async () => {

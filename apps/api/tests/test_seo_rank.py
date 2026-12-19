@@ -9,7 +9,14 @@ import pytest
 
 import app.services.search.indexing as ix
 from app.core.config import settings
-from app.domains.jobs.repository import salary_by_seniority, top_skills, weekly_counts
+from app.domains.jobs.repository import (
+    salary_by_seniority,
+    salary_coverage,
+    top_locations,
+    top_skills,
+    top_timezones,
+    weekly_counts,
+)
 from app.worker import ops
 
 
@@ -40,6 +47,26 @@ def test_top_skills_counts_each_job_once_and_drops_singletons():
     assert all(s["name"] != "Rust" for s in out)
 
 
+def test_top_locations_timezones_and_salary_coverage():
+    assert top_locations(["Germany", " germany ", "USA", "", None, "USA"]) == [
+        {"name": "Germany", "count": 2},
+        {"name": "USA", "count": 2},
+    ]
+    assert top_timezones([(1, 2), (1, 2), (-5, -5), (None, 1), (-5, -5)]) == [
+        {"name": "UTC+1 to UTC+2", "count": 2},
+        {"name": "UTC−5", "count": 2},
+    ]
+    assert salary_coverage(
+        [
+            (100, 120, "USD", "year"),
+            (0, None, "USD", "year"),
+            (50, None, "", "year"),
+            (50, None, "EUR", None),
+            (None, 80, "EUR", "month"),
+        ]
+    ) == (2, 5)
+
+
 def test_weekly_counts_oldest_first():
     now = datetime.now(UTC)
     dates = [now, now - timedelta(days=1), now - timedelta(days=8), now - timedelta(days=40), None]
@@ -57,6 +84,11 @@ async def test_landing_stats_endpoint_returns_new_fields(client):
     assert body["salary_by_seniority"] == []
     assert body["top_skills"] == []
     assert body["weekly_new"] == [0, 0, 0, 0]
+    assert body["latest_posted_at"] is None
+    assert body["top_locations"] == []
+    assert body["top_timezones"] == []
+    assert body["salary_listed_count"] == 0
+    assert body["salary_sample_size"] == 0
 
 
 @pytest.mark.asyncio

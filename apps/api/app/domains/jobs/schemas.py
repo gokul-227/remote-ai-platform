@@ -257,6 +257,11 @@ class LandingSkill(BaseModel):
     count: int
 
 
+class LandingFacet(BaseModel):
+    name: str
+    count: int
+
+
 class JobLandingStats(BaseModel):
     """Aggregates behind a public landing page's intro text (all from real rows)."""
 
@@ -273,6 +278,14 @@ class JobLandingStats(BaseModel):
     top_skills: list[LandingSkill] = []
     # Matching jobs posted in each of the last four weeks, oldest first.
     weekly_new: list[int] = []
+    # Newest posting date in the matching set (from the newest-2000 sample).
+    latest_posted_at: datetime | None = None
+    # Most frequent non-empty locations and UTC time-zone bands in the sample.
+    top_locations: list[LandingFacet] = []
+    top_timezones: list[LandingFacet] = []
+    # Jobs with positive pay + currency + period inside the inspected sample.
+    salary_listed_count: int = 0
+    salary_sample_size: int = 0
 
 
 class JobLandingCount(BaseModel):

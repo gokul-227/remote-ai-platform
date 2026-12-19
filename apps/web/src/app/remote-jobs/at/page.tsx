@@ -4,13 +4,32 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { MIN_INDEXABLE_JOBS, fetchEmployers } from "@/lib/landing";
+import { buildDescription, buildTitle, monthYear, shortMonthYear } from "@/lib/seoContent";
+import { socialMetadata } from "@/lib/share";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../../PublicChrome";
 
-export const metadata: Metadata = {
-  title: "Companies hiring remotely | Remote AI Platform",
-  description: "Employers with open remote roles right now, by number of openings. Each links to their current jobs.",
-  alternates: { canonical: "/remote-jobs/at" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const employers = await fetchEmployers(MIN_INDEXABLE_JOBS, 500);
+  const shortMonth = shortMonthYear();
+  const longMonth = monthYear();
+  const title = buildTitle({
+    heading: "Companies hiring remotely",
+    count: employers.length || null,
+    month: shortMonth,
+  });
+  const description = buildDescription([
+    employers.length
+      ? `${employers.length.toLocaleString("en-US")} employers with ${MIN_INDEXABLE_JOBS}+ open remote roles (${longMonth})`
+      : `Employers with open remote roles right now (${longMonth})`,
+    "Sorted by number of openings, each linking to current jobs",
+  ]);
+  return {
+    title,
+    description,
+    alternates: { canonical: "/remote-jobs/at" },
+    ...socialMetadata({ title, description, path: "/remote-jobs/at" }),
+  };
+}
 
 export default async function EmployersIndex() {
   // Per request, with the fetch cache (force-dynamic would bypass it).

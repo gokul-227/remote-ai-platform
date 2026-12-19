@@ -63,6 +63,10 @@ it("renders server figures and matching JSON-LD", async () => {
   expect(objects).toContainEqual(expect.objectContaining({ "@type": "BreadcrumbList" }));
   const meta = await salaryMetadata("backend");
   expect(meta.alternates?.canonical).toBe("/remote-salaries/backend");
+  expect(meta.title).toContain("(20)");
+  expect(meta.title).toContain("Dec 2026");
+  expect(String(meta.title).length).toBeLessThanOrEqual(65);
+  expect(String(meta.description).length).toBeLessThanOrEqual(158);
   expect(meta.openGraph?.title).toBe(meta.title);
   expect(meta.robots).toBeUndefined();
 });

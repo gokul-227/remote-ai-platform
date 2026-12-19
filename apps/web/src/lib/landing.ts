@@ -26,6 +26,14 @@ export type LandingStats = {
   top_skills?: { name: string; count: number }[];
   /** Matching jobs posted in each of the last four weeks, oldest first. */
   weekly_new?: number[];
+  /** Newest posting date in the matching set (ISO timestamp). */
+  latest_posted_at?: string | null;
+  /** Most frequent non-empty locations and UTC time-zone bands in the sample. */
+  top_locations?: { name: string; count: number }[];
+  top_timezones?: { name: string; count: number }[];
+  /** Jobs with positive pay + currency + period inside the inspected sample. */
+  salary_listed_count?: number;
+  salary_sample_size?: number;
 };
 export type SalaryBand = {
   currency: string;
@@ -186,15 +194,50 @@ export function trendSentence(weekly?: number[]): string | null {
 /** Intro paragraphs built only from real aggregates; empty when there are none. */
 export function landingIntro(subject: string, stats: LandingStats | null): string[] {
   if (!stats || !stats.total) return [];
+  const latest =
+    stats.latest_posted_at && Number.isFinite(new Date(stats.latest_posted_at).getTime())
+      ? new Date(stats.latest_posted_at).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : null;
   const out = [
     `There ${stats.total === 1 ? "is" : "are"} ${totalLabel(stats)} open ${subject} right now` +
-      (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days.` : "."),
+      (stats.new_last_7_days ? `, ${newLabel(stats)} of them posted in the last 7 days` : "") +
+      (latest ? ` (newest posted ${latest}).` : "."),
   ];
   const top = stats.top_companies.slice(0, 3);
   if (top.length > 1)
     out.push(`Employers with the most openings: ${top.map((c) => `${c.name} (${c.count})`).join(", ")}.`);
+  const locs = (stats.top_locations ?? []).slice(0, 3);
+  const tzs = (stats.top_timezones ?? []).slice(0, 2);
+  if (locs.length || tzs.length) {
+    const bits: string[] = [];
+    if (locs.length) bits.push(`Common locations: ${locs.map((l) => `${l.name} (${l.count})`).join(", ")}`);
+    if (tzs.length) bits.push(`time zones: ${tzs.map((t) => `${t.name} (${t.count})`).join(", ")}`);
+    out.push(`${bits.join("; ")}.`);
+  }
   const s = stats.salary;
-  if (s && s.count >= MIN_INDEXABLE_JOBS) {
+  const hasCoverage = (stats.salary_sample_size ?? 0) > 0 && (stats.salary_listed_count ?? 0) > 0;
+  if (hasCoverage) {
+    const sample = stats.salary_sample_size!;
+    const listed = Math.min(stats.salary_listed_count!, sample);
+    const pct = Math.round((listed / sample) * 100);
+    const isSample = !!stats.total_capped || sample < stats.total;
+    const scope = isSample
+      ? `${pct}% of the ${sample.toLocaleString("en-US")} newest listings (${listed.toLocaleString("en-US")})`
+      : `${pct}% of open listings (${listed.toLocaleString("en-US")} of ${sample.toLocaleString("en-US")})`;
+    if (s && s.count >= MIN_INDEXABLE_JOBS) {
+      const per = perPeriod(s.period);
+      out.push(
+        `${scope} publish pay. Among ${s.count} listings in ${s.currency}: typically ${money(s.low, s.currency)} to ${money(s.high, s.currency)} ${per}, with a median of ${money(s.median, s.currency)}. Many employers don't publish pay, so treat this as a guide.`,
+      );
+    } else {
+      out.push(`${scope} publish pay.`);
+    }
+  } else if (s && s.count >= MIN_INDEXABLE_JOBS) {
     const per = perPeriod(s.period);
     out.push(
       `${s.count} of these listings publish pay in ${s.currency}: typically ${money(s.low, s.currency)} to ${money(s.high, s.currency)} ${per}, with a median of ${money(s.median, s.currency)}. Many employers don't publish pay, so treat this as a guide.`,
