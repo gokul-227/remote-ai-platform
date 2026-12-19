@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-19
 
+- `perf(jobs)`: employer job lists and counts use the employer index again (one employer's count went from about 1 s to 20 ms on production data), and a public page's job lists give up after 8 seconds instead of holding the page; slow first loads were the likely cause of the 5xx errors Google reported on job pages.
 - `feat(channels)`: "Ada is typing…" in channels: a member's browser reports typing at most every 3 seconds, the hint expires after 6 seconds or when the message is sent, and it lives in Redis only (nothing stored).
 - `feat(seo)` adds numbered employer sitemaps, cached combination counts, related hubs ranked by openings and remote salary pages with 90-day pay distributions and sample thresholds.
 - `fix(seo)`: a job's `updated_at` (its sitemap `lastmod`) now moves only when its content changes or it is listed again after expiring; the routine "still listed" refresh no longer marks every job as changed each day, which wasted Google's crawl budget.

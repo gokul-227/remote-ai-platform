@@ -68,6 +68,8 @@ export async function fetchLandingJobs(
     const res = await fetch(`${API_URL}/api/v1/jobs?${p}`, {
       headers: internalPublicReadHeaders(),
       next: { revalidate: 1800 },
+      // A slow list must not hold the whole page past a crawler's patience.
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { jobs: [], total: 0, unavailable: true };
     const jobs: PublicJob[] = await res.json();
