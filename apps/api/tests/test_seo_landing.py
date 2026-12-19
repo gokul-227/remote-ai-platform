@@ -31,19 +31,27 @@ async def _job(**kw) -> uuid.UUID:
 def test_employer_slug_and_salary_summary():
     assert employer_slug("Acme, Inc.") == "acme-inc"
     assert salary_summary([]) is None
-    rows = [(100, 200, "usd", "year"), (50, None, "USD", "year"), (10, 20, "EUR", "hour")]
+    rows = [(50_000, 100_000, "usd", "year"), (1_500, None, "USD", "year"), (10, 20, "EUR", "hour")]
     s = salary_summary(rows)
     assert s is not None
     assert s["currency"] == "USD"
     assert s["period"] == "year"
-    assert s["count"] == 2
-    assert s["low"] == 50
-    assert s["high"] == 150
+    assert s["count"] == 1
+    assert s["low"] == 75_000
+    assert s["high"] == 75_000
+
+
+def test_employer_name_cleanup_aliases_and_registration_prefix():
+    from app.domains.jobs.repository import _employer_display
+
+    assert _employer_display("200510503Z Thermo Fisher Scientific Pte. Ltd.") == "Thermo Fisher Scientific Pte. Ltd."
+    assert _employer_display("Veeva") == "Veeva Systems"
+    assert _employer_display("Grafanalabs") == "Grafana Labs"
 
 
 @pytest.mark.asyncio
 async def test_landing_stats_and_employers(client: AsyncClient):
-    await _job(salary_min=100, salary_max=200, currency="USD", salary_period="year")
+    await _job(salary_min=50_000, salary_max=80_000, currency="USD", salary_period="year")
     await _job(company_name="Beta Co")
     await _job(company_name="Acme", expired_at=datetime.now(UTC))
     r = await client.get("/api/v1/jobs/landing-stats?query=Python")
@@ -60,6 +68,15 @@ async def test_landing_stats_and_employers(client: AsyncClient):
     assert (await client.get("/api/v1/jobs/employers/nobody-here")).status_code == 404
     listed = await client.get("/api/v1/jobs?employer=beta co")
     assert {j["company_name"] for j in listed.json()} == {"Beta Co"}
+
+
+@pytest.mark.asyncio
+async def test_devops_category_requires_title_match(client: AsyncClient):
+    await _job(title="Partner Event Manager", company_name="CrowdStrike", description="Supports DevOps events")
+    await _job(title="DevOps Engineer", company_name="Example", description="Builds infrastructure")
+    response = await client.get("/api/v1/jobs", params={"query": "devops"})
+    assert response.status_code == 200
+    assert [job["title"] for job in response.json()] == ["DevOps Engineer"]
 
 
 @pytest.mark.asyncio
@@ -134,20 +151,20 @@ def test_snapshot_percentiles_and_threshold():
     from app.domains.jobs.seo_snapshot import salary_groups
     from app.worker.celery_app import celery_app
 
-    rows = [(n, n + 2, "usd", "year", "senior", "A") for n in range(1, 21)]
+    rows = [(10_000 + n, 10_002 + n, "usd", "year", "senior", "A") for n in range(1, 21)]
     assert not salary_groups(rows[:-1])
     groups = salary_groups(
         rows
         + [(10, None, "USD", "hour", "mid", "B")] * 20
-        + [(100, None, "EUR", "year", "mid", "C")] * 19
+        + [(25_000, None, "EUR", "year", "mid", "C")] * 19
     )
     assert len(groups) == 2
     hourly, yearly = groups
     assert hourly["period"] == "hour"
     assert hourly["median"] == 10
-    assert [yearly[k] for k in ("p25", "median", "p75")] == [6.75, 11.5, 16.25]
-    assert yearly["levels"][0]["median"] == 11.5
-    assert yearly["employers"] == [{"name": "A", "count": 20, "median": 11.5}]
+    assert [yearly[k] for k in ("p25", "median", "p75")] == [10_006.75, 10_011.5, 10_016.25]
+    assert yearly["levels"][0]["median"] == 10_011.5
+    assert yearly["employers"] == [{"name": "A", "count": 20, "median": 10_011.5}]
     assert celery_app.conf.beat_schedule["landing-snapshot"] == {
         "task": "jobs.refresh_landing_snapshot",
         "schedule": 21600,

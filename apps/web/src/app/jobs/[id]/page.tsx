@@ -12,6 +12,7 @@ import { permitsGoogleJobs, jobSourceName } from "@/lib/jobSources";
 import { PLACES, placeMatches, topicsForJob } from "@/lib/seo";
 import { fetchLandingJobs, topicFilter, topicHeading } from "@/lib/landing";
 import { JobList } from "../../remote-jobs/JobList";
+import { JobSource } from "@/components/JobSource";
 
 const employerSlug = (name: string) =>
   name
@@ -117,7 +118,7 @@ export default async function JobPage({ params }: Props) {
                 .
               </p>
             )}
-            <p className="mt-4 text-sm text-slate-600">Source: {jobSourceName(job.source)}</p>
+            <p className="mt-4 text-sm text-slate-600"><JobSource source={job.source} url={job.external_url} /></p>
             <p className="mt-6">
               <JobApplyLink id={job.id} />
             </p>

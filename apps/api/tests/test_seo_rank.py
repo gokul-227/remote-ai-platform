@@ -22,21 +22,22 @@ from app.worker import ops
 
 def test_salary_by_seniority_uses_main_currency_and_needs_three_each():
     rows = [
-        (100, 120, "USD", "year", "senior"),
-        (110, 130, "USD", "year", "senior"),
-        (120, 140, "usd", "year", "senior"),
-        (60, 70, "USD", "year", "junior"),
-        (65, 75, "USD", "year", "junior"),
-        (70, 80, "USD", "year", "junior"),
-        (90, 90, "USD", "year", "mid"),  # only one: left out
-        (50, 60, "EUR", "year", "senior"),  # other currency: left out
-        (40, 50, "USD", "year", None),
+        (100_000, 120_000, "USD", "year", "senior"),
+        (110_000, 130_000, "USD", "year", "senior"),
+        (120_000, 140_000, "usd", "year", "senior"),
+        (60_000, 70_000, "USD", "year", "junior"),
+        (65_000, 75_000, "USD", "year", "junior"),
+        (70_000, 80_000, "USD", "year", "junior"),
+        (90_000, 90_000, "USD", "year", "mid"),  # only one: left out
+        (50_000, 60_000, "EUR", "year", "senior"),  # other currency: left out
+        (40_000, 50_000, "USD", "year", None),
+        (20, 30, "USD", "year", "junior"),  # hourly pay mislabelled as yearly: left out
     ]
     out = salary_by_seniority(rows)
     assert [r["seniority"] for r in out] == ["junior", "senior"]
     assert out[1]["currency"] == "USD"
     assert out[1]["count"] == 3
-    assert out[1]["median"] == 120
+    assert out[1]["median"] == 120_000
     assert salary_by_seniority([]) == []
 
 

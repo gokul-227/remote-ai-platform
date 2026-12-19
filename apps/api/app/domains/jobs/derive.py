@@ -604,6 +604,10 @@ def benefits(description: str) -> list[str]:
 
 # Full-time equivalents used to annualise pay (the posting's currency is kept).
 _YEARLY_FACTOR = {"year": 1, "month": 12, "week": 52, "day": 260, "hour": 2080}
+# Salary summaries leave out yearly figures outside this range (hourly or monthly pay
+# mislabelled as yearly). Real yearly pay in lower-income countries can be a few thousand.
+MIN_YEARLY_SALARY = 5_000
+MAX_YEARLY_SALARY = 1_000_000
 
 
 def yearly(amount: float | None, period: str | None) -> float | None:

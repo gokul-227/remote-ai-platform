@@ -30,7 +30,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.domains.applications.models import JobApplication
-from app.domains.jobs.derive import DERIVE_VERSION, STATED_FIELDS
+from app.domains.jobs.derive import (
+    DERIVE_VERSION,
+    MAX_YEARLY_SALARY,
+    MIN_YEARLY_SALARY,
+    STATED_FIELDS,
+)
 from app.domains.jobs.models import JobCatalogueStat, JobEmployerStat, JobPost
 from app.domains.jobs.schemas import JobPostCreate, JobPostUpdate
 from app.domains.jobs.source_policy import SEARCH_SYNDICATION_BLOCKED_SOURCES
@@ -764,6 +769,10 @@ class JobRepository:
             )
 
         if query := f.get("query"):
+            # Category landing pages should be classified from the role title;
+            # description mentions alone (for example an event role supporting
+            # a DevOps product) do not make a job an engineering role.
+            title_category = query.strip().lower() == "devops"
             if self._pg():
                 # Same expression as the partial GIN index ix_job_posts_live_fts
                 # (migration 070). websearch syntax: "exact phrase", -exclude, OR.
@@ -774,7 +783,11 @@ class JobRepository:
                 # thousands of rows: 6-14 s measured, versus 8-300 ms this way.
                 matches = self._keyword_matches(query)
                 stmt = stmt.where(JobPost.id.in_(select(matches.c.id)))
+                if title_category:
+                    stmt = stmt.where(_devops_title())
             else:
+                if title_category:
+                    stmt = stmt.where(_devops_title())
                 for term in keyword_terms(query):
                     keyword = f"%{term}%"
                     stmt = stmt.where(
@@ -1244,12 +1257,22 @@ class JobRepository:
         ).all()
         out: list[dict[str, Any]] = []
         seen: set[str] = set()
-        for name, n, latest in rows:
-            slug = employer_slug(name or "")
-            if not slug or slug in seen:  # two spellings of one name: keep the bigger
-                continue
-            seen.add(slug)
-            out.append({"slug": slug, "name": name, "count": int(n), "latest_posted_at": latest})
+        grouped: dict[str, list[Any]] = {}
+        for raw, n, latest in rows:
+            name = _employer_display(raw or "")
+            key = _EMPLOYER_ALIASES.get(name.lower().replace(" ", ""), name.lower())
+            current = grouped.setdefault(key, [name, 0, latest])
+            previous = current[1]
+            current[1] += int(n)
+            if int(n) > previous:
+                current[0] = name
+            if latest and (not current[2] or latest > current[2]):
+                current[2] = latest
+        for name, n, latest in sorted(grouped.values(), key=lambda item: (-item[1], item[0].lower())):
+            slug = employer_slug(name)
+            if slug and slug not in seen:
+                seen.add(slug)
+                out.append({"slug": slug, "name": name, "count": n, "latest_posted_at": latest})
         return out
 
     async def employer_by_slug(self, slug: str) -> dict[str, Any] | None:
@@ -1409,13 +1432,42 @@ def employer_slug(name: str) -> str:
     return slug[:80].strip("-")
 
 
+_DEVOPS_TITLE_TERMS = (
+    "devops", "dev ops", "devsecops", "sre", "site reliability", "platform engineer",
+    "infrastructure", "cloud engineer", "cloud architect", "kubernetes", "release engineer",
+    "build engineer", "systems engineer", "mlops",
+)
+
+
+def _devops_title():
+    """Titles that make a job a DevOps role; description mentions alone do not."""
+    return or_(*(JobPost.title.ilike(f"%{t}%") for t in _DEVOPS_TITLE_TERMS))
+
+
+_EMPLOYER_ALIASES = {"veeva": "veeva systems", "grafanalabs": "grafana labs"}
+_REGISTRATION_PREFIX = re.compile(r"^[A-Z0-9]{8,}\s+")
+
+
+def _employer_display(name: str) -> str:
+    value = _REGISTRATION_PREFIX.sub("", name).strip()
+    canonical = {"veeva": "Veeva Systems", "veevasystems": "Veeva Systems", "grafanalabs": "Grafana Labs"}
+    return canonical.get(value.lower().replace(" ", ""), value)
+
+
 def salary_summary(rows: Sequence[Any]) -> dict[str, Any] | None:
     """Pay range in the most common (currency, period) among rows of
     (salary_min, salary_max, currency, period). Each job contributes its
     midpoint; nothing is converted between currencies or periods."""
     groups: dict[tuple[str, str], list[float]] = {}
     for lo, hi, currency, period in rows:
-        values = [float(v) for v in (lo, hi) if v is not None and float(v) > 0]
+        yearly = str(period).lower() in {"year", "yearly", "annual", "annually"}
+        values = [
+            float(v)
+            for v in (lo, hi)
+            if v is not None
+            and float(v) > 0
+            and (not yearly or MIN_YEARLY_SALARY <= float(v) <= MAX_YEARLY_SALARY)
+        ]
         if not values:
             continue
         key = (str(currency).upper(), str(period).lower())
