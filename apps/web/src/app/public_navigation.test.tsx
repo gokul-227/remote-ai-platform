@@ -20,9 +20,7 @@ it("links legal topics to their headings", () => {
       sections={["Account settings", "Access", "Reports"].map((h) => ({ h, body: ["Details"] }))}
     />,
   );
-  const details = screen.getByText("On this page").parentElement as HTMLDetailsElement;
-  details.open = true;
-  const href = within(details).getByRole("link", { name: "Account settings" }).getAttribute("href");
+  const href = within(screen.getByRole("navigation", { name: "On this page" })).getByRole("link", { name: "Account settings" }).getAttribute("href");
   expect(href).toBe("#account-settings");
   expect(document.querySelector(href!)).toHaveTextContent("Account settings");
 });
