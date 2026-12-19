@@ -116,3 +116,31 @@ async def test_relisting_an_unchanged_job_keeps_its_lastmod():
     async with TestingSessionLocal() as db:
         job = await db.get(JobPost, job_id)
         assert job.updated_at.replace(tzinfo=UTC) > old
+
+
+def test_employer_search_lets_the_employer_index_drive_the_plan():
+    """Employer + remote: the workplace filter must not offer its own index
+    (the planner picked it and counted an employer's jobs in ~1 s at 830K rows)."""
+    from types import SimpleNamespace
+
+    from sqlalchemy import func, select
+    from sqlalchemy.dialects import postgresql
+
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+    from app.domains.jobs.schemas import JobSearchQuery
+
+    dialect = postgresql.dialect()
+    fake_db = SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=dialect))
+    repo = JobRepository(fake_db)  # type: ignore[arg-type]
+
+    def sql(**query: object) -> str:
+        f = JobSearchQuery(**query).filters()  # type: ignore[arg-type]
+        stmt = repo._filtered(select(func.count()).select_from(JobPost), **f)
+        return str(stmt.compile(dialect=dialect))
+
+    with_employer = sql(employer="Canonical", is_remote=True)
+    assert "lower(job_posts.company_name) = " in with_employer
+    assert "END) || '') = " in with_employer
+    # Without an employer the workplace index stays usable.
+    assert "|| ''" not in sql(is_remote=True)

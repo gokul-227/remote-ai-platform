@@ -604,6 +604,15 @@ class JobRepository:
         def nx(expr: Any) -> Any:
             return expr.op("||")(literal_column("''")) if keyword_first else expr
 
+        # An employer is a few hundred live rows: its (lower(company_name), posted_at)
+        # index must drive the plan. The planner misjudges employer + remote together
+        # and walks the workplace index instead (786 ms -> 20 ms measured for one
+        # employer's count at 830K live jobs), so the workplace filter skips its index.
+        employer_first = bool(f.get("employer")) and self._pg()
+
+        def wx(expr: Any) -> Any:
+            return expr.op("||")(literal_column("''")) if keyword_first or employer_first else expr
+
         if employer := f.get("employer"):
             # Exact (case-insensitive) employer name, for /remote-jobs/at/<employer>.
             stmt = stmt.where(nx(func.lower(JobPost.company_name)) == employer.strip().lower())
@@ -627,10 +636,10 @@ class JobRepository:
         # leaves it out exactly like the workplace filter.
         workplace = _as_list(want("workplace"))
         if workplace:
-            stmt = stmt.where(nx(WORKPLACE_EXPR).in_(workplace))
+            stmt = stmt.where(wx(WORKPLACE_EXPR).in_(workplace))
         elif f.get("is_remote") is not None and skip_facet != "workplace":
             stmt = stmt.where(
-                nx(WORKPLACE_EXPR) == "remote"
+                wx(WORKPLACE_EXPR) == "remote"
                 if f["is_remote"]
                 else or_(WORKPLACE_EXPR.is_(None), WORKPLACE_EXPR != "remote")
             )
