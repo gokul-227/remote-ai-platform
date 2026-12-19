@@ -163,7 +163,7 @@ export function TypingNow({ channelId }: { channelId: string }) {
       if (document.visibilityState !== "visible") return;
       api
         .get<{ typing: Typer[] }>(`/channels/${channelId}/typing`)
-        .then((r) => live && setPeople(r.data.typing))
+        .then((r) => live && setPeople(Array.isArray(r?.data?.typing) ? r.data.typing : []))
         .catch(() => live && setPeople([]));
     };
     tick();
