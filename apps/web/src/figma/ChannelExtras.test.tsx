@@ -53,3 +53,24 @@ describe("channel extras", () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith("c1", "m2"));
   });
 });
+
+describe("typingLine", () => {
+  it("names one or two people and summarises more", async () => {
+    const { typingLine } = await import("./ChannelExtras");
+    expect(typingLine([])).toBe("");
+    expect(typingLine([{ user_id: "1", name: "Ada" }])).toBe("Ada is typing…");
+    expect(
+      typingLine([
+        { user_id: "1", name: "Ada" },
+        { user_id: "2", name: "Lin" },
+      ]),
+    ).toBe("Ada and Lin are typing…");
+    expect(
+      typingLine([
+        { user_id: "1", name: "Ada" },
+        { user_id: "2", name: "Lin" },
+        { user_id: "3", name: "Sam" },
+      ]),
+    ).toBe("Several people are typing…");
+  });
+});

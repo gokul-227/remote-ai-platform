@@ -29,6 +29,7 @@ from app.domains.channels.models import (
     ChannelSavedMessage,
 )
 from app.domains.channels.schemas import ChannelMembershipOut, ChannelOut
+from app.domains.channels.typing import clear_typing, mark_typing, who_is_typing
 from app.domains.companies.models import CompanyProfile
 from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
@@ -471,6 +472,7 @@ async def post_message(
         if existing.channel_id != ch.id:
             raise HTTPException(status.HTTP_409_CONFLICT, "This retry token was already used in another channel") from None
         return (await _messages_out(db, [existing], current_user.id))[0]
+    await clear_typing(ch.id, current_user.id)
     # Sending marks the channel read for the sender.
     (await _member_row(db, ch, current_user.id)).last_read_at = msg.created_at
     await db.flush()
@@ -719,6 +721,42 @@ async def mark_read(channel_id: uuid.UUID, current_user: User = Depends(get_curr
     (await _member_row(db, ch, current_user.id)).last_read_at = _now()
     await db.flush()
     return await _out(db, ch, current_user)
+
+
+class TypingPersonOut(BaseModel):
+    user_id: uuid.UUID
+    name: str | None
+
+
+class TypingOut(BaseModel):
+    typing: list[TypingPersonOut]
+
+
+@router.post("/{channel_id}/typing", status_code=status.HTTP_204_NO_CONTENT)
+async def report_typing(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    """The member is typing: shown to others in the channel for a few seconds."""
+    ch = await _channel(db, channel_id, current_user)
+    await mark_typing(ch.id, current_user.id, current_user.full_name)
+
+
+@router.delete("/{channel_id}/typing", status_code=status.HTTP_204_NO_CONTENT)
+async def stop_typing(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    ch = await _channel(db, channel_id, current_user)
+    await clear_typing(ch.id, current_user.id)
+
+
+@router.get("/{channel_id}/typing", response_model=TypingOut)
+async def typing_now(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> TypingOut:
+    """Other members typing in the last few seconds (never the caller)."""
+    ch = await _channel(db, channel_id, current_user)
+    people = await who_is_typing(ch.id, exclude=current_user.id)
+    return TypingOut(typing=[TypingPersonOut.model_validate(p) for p in people])
 
 
 @router.post("/{channel_id}/mute", response_model=ChannelOut)
