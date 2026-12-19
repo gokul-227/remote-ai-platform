@@ -44,6 +44,24 @@ one stylesheet per area (`home-account`, `jobs`, `jobs-linkedin`, `network-messa
 | Data | `Bar`, `Spark`, `Bars`, `Stars` | Chart colours come from `--rap-chart-*` tokens. |
 | Icons | `Ic` | One icon set; size by the `s` prop. |
 
+### Staff console (`apps/admin/src/console/kit.tsx`)
+
+The console has its own small kit on the same tokens; `apps/admin/src/app/globals.css` is its only
+stylesheet and sets the canvas, card and text colours for both themes.
+
+| Need | Use |
+|---|---|
+| Choose a view of a list | `Chips` (inside `FilterBar` `lead`), not a select |
+| Sort rows already loaded | `useSort` and its `th()` (aria-sort; blanks last; server-paged lists sort the page shown) |
+| Row actions | `RowMenu` |
+| Detail or form beside a list | `Drawer` (bottom sheet on phones) |
+| Sensitive change | `ReasonDialog`; `confirmWord` for destructive ones, `field` to edit one value |
+| Loading, empty, error | `State`, `NoMatches` |
+| Waiting-work counts | `useRailCounts` (only figures the API returns) |
+
+Below 640px, tables show as stacked cards: `useCellLabels` copies each column name onto its cells, so a
+table needs a header row and its first column should name the record.
+
 ## 4. Patterns
 
 - **Navigation:** seven sections in `rap_shell.tsx` (Home, Network, Messages, Jobs, Work,
@@ -77,5 +95,4 @@ page-level overflow.
 |---|---|
 | Area stylesheets still carry one-off values that should be tokens | Replace as each page is redesigned |
 | Large screen modules (eight over 1,700 lines) mix layout and logic | Split per screen during redesign (A-09) |
-| Staff console uses the shared tokens but its own component set | Align during Phase 8 |
 | No visual-regression baseline | Screenshot crawl per redesigned route (Phase 9 visual QA) |

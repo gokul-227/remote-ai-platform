@@ -73,6 +73,7 @@ const health = {
 };
 const fixtures = {
   "/auth/me": user,
+  "/auth/mfa/status": { enabled: false, session_verified: false },
   "/admin/kpis": kpis,
   "/admin/stats": { total_matches: 25 },
   "/admin/health/details": health,
@@ -195,6 +196,8 @@ const fixtures = {
     model_breakdown: { "test-model": 4 },
     feature_breakdown: { assistant: 4 },
   },
+  "/analytics/events/summary": { rows: [{ event_name: "search_performed", day: now.slice(0, 10), count: 3 }] },
+  "/admin/matching/quality": [{ band: "80-100", shown: 10, positive: 3, dismissed: 1 }],
   "/admin/search-status": { configured: false },
   "/admin/usage": {
     limits: { database_bytes: 1e9, monthly_active_users: 50000, emails_per_day: 300, emails_per_month: 9000 },
@@ -465,7 +468,7 @@ try {
           location.hash = route;
         }, route);
         await page.locator(`.page[data-screen="${route}"] > section`).waitFor();
-        await page.waitForFunction(() => !document.querySelector('.page [role="status"]'));
+        await page.waitForFunction(() => !document.querySelector('.page [role="status"][aria-busy="true"]'));
         await page.locator(".page > section").waitFor();
         const result = await page.evaluate(() => ({
           overflow:
