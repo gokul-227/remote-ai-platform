@@ -18,8 +18,8 @@ assume a generic setup.
 
 | Repo | Contains |
 |---|---|
-| [`gokul-227/remote-ai-platform`](https://github.com/gokul-227/remote-ai-platform) | **All source code.** FastAPI backend, Next.js frontend, CI/CD workflows, infra-as-code. Nothing else — no business docs, no credential locations. |
-| [`gokul-227/remote-ai-platform-internal`](https://github.com/gokul-227/remote-ai-platform-internal) | **This repo.** Everything else: how it's built, deployed, operated, and used — for humans and for you. No pull-request process here; changes commit directly to `main`. |
+| [`<owner>/remote-ai-platform`](https://github.com/<owner>/remote-ai-platform) | **All source code.** FastAPI backend, Next.js frontend, CI/CD workflows, infra-as-code. Nothing else — no business docs, no credential locations. |
+| [`<owner>/remote-ai-platform-internal`](https://github.com/<owner>/remote-ai-platform-internal) | **This repo.** Everything else: how it's built, deployed, operated, and used — for humans and for you. No pull-request process here; changes commit directly to `main`. |
 
 Clone or read both. The source repo alone does not tell you where anything is
 deployed, what's live, or how to get the credentials you'll need — this repo is

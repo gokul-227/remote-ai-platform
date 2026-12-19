@@ -81,6 +81,6 @@ posts embed people · project detail embeds comments + people · `GET /trust/ver
 could be pushed directly during the migration. Restore with:
 
 ```
-gh api -X POST repos/gokul-227/remote-ai-platform/branches/prod/protection/enforce_admins
-gh api -X POST repos/gokul-227/remote-ai-platform/branches/dev/protection/enforce_admins
+gh api -X POST repos/<owner>/remote-ai-platform/branches/prod/protection/enforce_admins
+gh api -X POST repos/<owner>/remote-ai-platform/branches/dev/protection/enforce_admins
 ```

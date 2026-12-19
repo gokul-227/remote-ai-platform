@@ -1,6 +1,6 @@
 # Incident runbook
 
-Owner and on-call: gokul-227 (solo). Alerts arrive as GitHub e-mails from **Production canary** (every 30 min) and
+Owner and on-call: <owner> (solo). Alerts arrive as GitHub e-mails from **Production canary** (every 30 min) and
 failed deploy runs; Sentry (if alert rules are set in its dashboard).
 
 ## Severity

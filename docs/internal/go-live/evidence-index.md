@@ -59,7 +59,7 @@ Noise, not failure: LiteLLM prints `ValueError: I/O operation on closed file` fr
 | CodeQL trigger | `push: [main, dev]` — the default branch is `prod`, there is no `main`. `prod` has not been analysed on push since 2026-09-05; the one open alert (`py/stack-trace-exposure`, `core/health.py`) is from `d54b1da` and points at code that now uses `_public_error`. **New: OPS-05.** |
 | Repo secrets (names + last update only) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (09-06), `CLOUDFLARE_ZONE_ID`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SUPABASE_{URL,PUBLISHABLE_KEY}[_DEV]`, `PROD_ADMIN_EMAIL`, `PROD_ADMIN_PASSWORD`, `RENDER_DEPLOY_HOOK_{DEV,PROD}` (09-06), `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`. **None updated after 2026-09-06 → no rotation evidence for SEC-01.** `SUPABASE_SERVICE_ROLE_KEY` is not referenced by any workflow — candidate for removal (owner). |
 | Dependabot / secret-scanning alerts | 0 open / 0 open |
-| Collaborators | 1 (`gokul-227`, admin) |
+| Collaborators | 1 (`<owner>`, admin) |
 | Action pinning | all actions SHA-pinned except `actions/upload-artifact@v4` in `ci.yml` (Phase 09) |
 
 ### REL-01 — dev backend deploy failure (run 36284002499): root cause
@@ -138,11 +138,11 @@ State: **W** working (covered by CI tests, and live where noted) · **P** partia
 
 | Needed | Why | Owner |
 |---|---|---|
-| Render dev service logs + plan/hours usage | REL-01 root cause, COST-02 | gokul-227 |
-| Supabase dashboard: storage bucket policies, RLS / Data API exposure, backups | DATA-03, OPS-01 | gokul-227 |
-| Cloudflare: WAF/bot rules, Email Routing state | OPS-02 | gokul-227 |
-| Evidence of key rotation (dates per identifier) | SEC-01 | gokul-227 |
-| Decision: restore `enforce_admins` now (recommended) | SEC-02 | gokul-227 |
+| Render dev service logs + plan/hours usage | REL-01 root cause, COST-02 | <owner> |
+| Supabase dashboard: storage bucket policies, RLS / Data API exposure, backups | DATA-03, OPS-01 | <owner> |
+| Cloudflare: WAF/bot rules, Email Routing state | OPS-02 | <owner> |
+| Evidence of key rotation (dates per identifier) | SEC-01 | <owner> |
+| Decision: restore `enforce_admins` now (recommended) | SEC-02 | <owner> |
 
 ### Security notes for this phase
 
@@ -610,7 +610,7 @@ history, so no rotation is triggered by this exposure; copies made while public 
   ci-service admin suspended (verified read-only: `is_active=false`). New Supabase management token in Infisical works.
 - GitHub: Vercel environments `Preview`/`Production` deleted; ~300 vercel[bot] deployment records being deleted;
   homepage → remoteaiplatform.com, description, topics, auto-delete merged branches (protected dev/prod immune),
-  rebase-merge off, Dependabot security updates on. PRs: #61 licence (proprietary, Gokul) + SECURITY/CODEOWNERS/
+  rebase-merge off, Dependabot security updates on. PRs: #61 licence (proprietary, owner) + SECURITY/CODEOWNERS/
   CONTRIBUTING/templates/dependabot/release automation/deploy environments `production` + `dev`; #62 litellm 1.88.6
   (supersedes #60); #63 Worker static-assets cache (PERF-02); #64 backup-safety tests now run in CI (16 were always
   skipped: ops/ outside the test image); #65 Firefox E2E flake root cause (re-navigation to identical /#login);

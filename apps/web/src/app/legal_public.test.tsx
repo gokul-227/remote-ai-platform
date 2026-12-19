@@ -46,9 +46,8 @@ const BANNED: RegExp[] = [
   /\bgroq\b/i,
   /caddy/i,
   /docker/i,
-  /gokul/i,
-  /schoneweide/i,
-  /berlin/i,
+  /(stra(ss|\u{df})e|\bstr\.\s)/iu, // street names (no postal address on legal pages)
+  /\b\d{5}\s+[A-Z\u{c0}-\u{17f}][a-z\u{c0}-\u{17f}]+/u, // postcode + town
   /@gmail\.com/i,
   /remote-ai-platform/i,
   /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,

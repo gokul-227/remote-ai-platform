@@ -1,6 +1,6 @@
 # Owner infrastructure guide — step by step (14 November 2026)
 
-Who this is for: you, the owner. Every account below is created by you; I never create accounts or read secret values. You put each credential into **Infisical** (project `237deba5…`, https://app.infisical.com), and the existing Secret Sync carries it to Render and GitHub. Never paste a key into chat.
+Who this is for: you, the owner. Every account below is created by you; I never create accounts or read secret values. You put each credential into **Infisical** (the RAP project, https://app.infisical.com), and the existing Secret Sync carries it to Render and GitHub. Never paste a key into chat.
 
 Do the steps **in this order**. Each one ends with "tell Claude", which is when I verify it.
 
@@ -119,7 +119,7 @@ You chose to include push in this release.
 
 1. https://console.firebase.google.com → **Add project** `remote-ai-platform`. Turn **off** Google Analytics. The plan stays **Spark (free)**; never click Upgrade.
 2. **Project settings (gear) → General → Your apps → Web (`</>`)**: register an app called `web`. Do **not** set up Firebase Hosting. Firebase shows a `firebaseConfig` object; copy only these four values: `apiKey`, `projectId`, `messagingSenderId`, `appId`.
-3. In GitHub → repository **gokul-227/remote-ai-platform → Settings → Secrets and variables → Actions → Variables**, add variable `FIREBASE_WEB_CONFIG` with this one-line JSON (your values):
+3. In GitHub → repository **<owner>/remote-ai-platform → Settings → Secrets and variables → Actions → Variables**, add variable `FIREBASE_WEB_CONFIG` with this one-line JSON (your values):
    `{"apiKey":"…","projectId":"…","messagingSenderId":"…","appId":"…"}`
    These four values are public by design (they ship in the browser), so a variable is correct, not a secret. For dev use the same project and add `FIREBASE_WEB_CONFIG_DEV` with the same value.
 4. **Project settings → Cloud Messaging → Web configuration → Web Push certificates → Generate key pair**. Copy the key (starts with `B…`).

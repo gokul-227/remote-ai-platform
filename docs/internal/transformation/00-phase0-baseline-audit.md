@@ -8,8 +8,8 @@ version of the same document. Nothing in this phase modified production, pushed,
 
 | # | Item | Finding |
 |---|---|---|
-| 1 | Product repository | `~/Developer/GitHub/remote-ai-platform`, `origin` = github.com/gokul-227/remote-ai-platform (public, proprietary LICENSE). |
-| 2 | Internal repository | `~/Developer/GitHub/remote-ai-platform-internal`, `origin` = github.com/gokul-227/remote-ai-platform-internal (private). |
+| 1 | Product repository | `~/Developer/GitHub/remote-ai-platform`, `origin` = github.com/<owner>/remote-ai-platform (public, proprietary LICENSE). |
+| 2 | Internal repository | `~/Developer/GitHub/remote-ai-platform-internal`, `origin` = github.com/<owner>/remote-ai-platform-internal (private). |
 | 3 | Branches and SHAs | Product: local `feat/launch-discovery-hardening` now at `70fd91e` (8 commits on top of `1df5b24`). `origin/dev` = `1df5b24`. `origin/prod` = `276e669` (8 "ci: restore / refresh build cache" commits over `1df5b24`, **zero file changes**, so prod content == dev content == the base of the feature branch). Internal: `main` = `685e5dd` with uncommitted 5 Nov docs. REA clone: `0beedcd`. |
 | 4 | Unrelated worktree changes | Product: none after this phase (197 uncommitted files from the 5 Nov session were verified and committed in eight area-scoped commits, listed below). Internal: 5 Nov go-live docs are still uncommitted and are preserved. |
 | 5 | Frontend architecture | npm workspaces + Turborepo. `apps/web`: Next.js 16.4.5 / React 19.3, hash-routed client product UI in `src/figma` (`App.tsx` routes, `rap_shell.tsx` catalog: My network, Discover, Communicate, Meet, Find jobs, My job search, Hiring, Find work, Engagements, Earnings, Plan & track, Documents, Development, Settings, Support), plus SSR public pages under `src/app` (jobs, people, companies, legal, sitemaps). Deployed as a Cloudflare Worker through OpenNext. `apps/admin`: static Next.js export staff console (Users, Organisations, Jobs, Freelancing, Delivery, Tickets, Moderation, Enforcement, Trust, Usage, Health, Audit, Settings). |

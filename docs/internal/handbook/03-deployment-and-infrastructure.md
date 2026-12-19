@@ -143,7 +143,7 @@ identifiers referenced elsewhere in this handbook, kept in one place:
 
 | Account | Owner / ID |
 |---|---|
-| GitHub | `gokul-227` (personal account) |
+| GitHub | `<owner>` (personal account) |
 | Render | workspace `tea-d35655r3fgac73b6i2j0` |
 | Cloudflare | account `CLOUDFLARE_ACCOUNT_ID` |
 | Supabase | organization `hgelrtnobjyxojqksltf` ("Remote-AI-Platform") |

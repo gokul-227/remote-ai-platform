@@ -8,7 +8,7 @@ from app.services.email.outbox import render_email
 
 CONTACT = "contact@remoteaiplatform.com"
 BANNED = re.compile(
-    r"supabase|brevo|resend|workos|oracle|cloudflare|infisical|@gmail\.com|gokul", re.I
+    r"supabase|brevo|resend|workos|oracle|cloudflare|infisical|@gmail\.com|@(?:googlemail|yahoo|outlook|hotmail|icloud)\.", re.I
 )
 
 

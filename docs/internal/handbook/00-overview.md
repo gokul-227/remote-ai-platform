@@ -58,6 +58,6 @@ how the system is built, how it is deployed, and how to operate it.
 ## A note on accuracy
 
 Every claim in this handbook was checked directly against the `prod` branch of the
-public repository (`github.com/gokul-227/remote-ai-platform`) as it existed on
+public repository (`github.com/<owner>/remote-ai-platform`) as it existed on
 2026-09-06. Where something could not be verified confidently from source, that is
 stated explicitly in the relevant document rather than guessed at.

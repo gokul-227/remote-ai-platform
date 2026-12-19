@@ -77,7 +77,7 @@ below record what was wrong before.
 ## Audit 2026-09-27 (`Remote-AI-Platfrom-Go-Live.md`) — status tracker
 
 IDs follow the audit. Evidence per phase: `evidence-index.md`. Status as of **2026-09-28**, production at `2ad2dcb`
-(app code identical to `7dd0d0f`, deployed and verified live 2026-09-27). Owner = `gokul-227`.
+(app code identical to `7dd0d0f`, deployed and verified live 2026-09-27). Owner = `<owner>`.
 
 | ID | Pri | Status | Where |
 |---|---|---|---|
