@@ -1132,9 +1132,9 @@
 }
 .rap-app .rap-main :is(.rap-tabs, .rap-work-tabs, .rap-ws-tabs) [aria-selected="true"],
 .rap-app .rap-main :is(.rap-tabs, .rap-work-tabs, .rap-ws-tabs) [aria-current="page"] {
-  color: #0866ff;
-  background: linear-gradient(180deg, #fff, #f3f7ff);
-  box-shadow: inset 0 -3px #0866ff;
+  color: var(--rap-primary-text);
+  background: var(--rap-primary-soft);
+  box-shadow: inset 0 -3px var(--rap-primary);
 }
 .rap-app .rap-main[data-screen="groups"] :is(.rap-netgrid, .rap-group-grid),
 .rap-app .rap-main[data-screen="events"] :is(.rap-netgrid, .rap-event-grid),
@@ -1152,7 +1152,8 @@
 /* Home left card: coloured cover and icon tiles, like the other section rails. */
 .rap-prail .rap-prail-cover { background-color: #5b45e8; background-size: cover; background-position: center; }
 .rap-prail .rap-prail-cover:not([style]) { background-image: radial-gradient(circle at 88% 20%, rgb(255 255 255 / .28) 0 26px, transparent 27px), linear-gradient(120deg, #0866ff, #6548c7 60%, #00a3a3); }
-.rap-prail .rap-prail-links svg { width: 32px; height: 32px; padding: 7px; border-radius: 50%; color: #fff; background: #0866ff; }
+.rap-prail .rap-prail-links button svg,
+.rap-prail .rap-prail-links button[aria-current] svg { width: 32px; height: 32px; padding: 7px; border-radius: 50%; color: #fff; background: #0866ff; }
 .rap-prail .rap-prail-links button:nth-child(2) svg { background: #7c3aed; }
 .rap-prail .rap-prail-links button:nth-child(3) svg { background: #168739; }
 .rap-prail .rap-prail-links button:nth-child(4) svg { background: #c2570c; }
