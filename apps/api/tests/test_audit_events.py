@@ -9,7 +9,7 @@ from app.core.audit import sanitize_payload
 
 def test_sanitize_payload_redaction():
     raw_payload = {
-        "email": "engineer@workmesh.ai",
+        "email": "engineer@example.com",
         "password": "superSecretPassword123!",
         "access_token": "eyJhbGciOi...",
         "client_secret": "sensitiveSecretValue",
@@ -21,7 +21,7 @@ def test_sanitize_payload_redaction():
     }
     sanitized = sanitize_payload(raw_payload)
 
-    assert sanitized["email"] == "engineer@workmesh.ai"
+    assert sanitized["email"] == "engineer@example.com"
     assert sanitized["password"] == "[REDACTED]"
     assert sanitized["access_token"] == "[REDACTED]"
     assert sanitized["client_secret"] == "[REDACTED]"

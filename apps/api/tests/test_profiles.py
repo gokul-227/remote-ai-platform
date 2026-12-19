@@ -182,8 +182,8 @@ async def test_company_profile_onboarding_flow(client: AsyncClient):
 
     # Create company profile
     company_data = {
-        "name": "WorkMesh Technologies GmbH",
-        "website": "https://workmesh.ai",
+        "name": "Example Technologies GmbH",
+        "website": "https://example.com",
         "industry": "Software & AI",
         "company_size": "11-50",
         "location": "Munich, Germany",
@@ -194,7 +194,7 @@ async def test_company_profile_onboarding_flow(client: AsyncClient):
     res = await client.post("/api/v1/companies/me", json=company_data, headers=headers)
     assert res.status_code == 201
     company = res.json()
-    assert company["name"] == "WorkMesh Technologies GmbH"
+    assert company["name"] == "Example Technologies GmbH"
     assert "FastAPI" in company["tech_stack"]
     assert company["is_verified"] is False
 

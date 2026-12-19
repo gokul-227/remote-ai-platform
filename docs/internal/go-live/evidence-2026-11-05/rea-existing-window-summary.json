@@ -122,7 +122,7 @@
     "retainedPersonalContent": false
   },
   {
-    "origin": "https://owner.atlassian.net",
+    "origin": "https://<owner-site>.atlassian.net",
     "pathCategory": "welcome",
     "isError": true,
     "observedInterfaceLabels": [],

@@ -42,10 +42,10 @@ browser journey is made from fetching scripts.
 
 The GitHub runs API reports:
 
-- [Latest production deploy](https://github.com/gokul-227/remote-ai-platform/actions/runs/40252514754): success, 26 October; its tested SHA matches both live services.
-- [Production canary](https://github.com/gokul-227/remote-ai-platform/actions/runs/42080357106): success, 5 November.
-- [Scheduled source sync](https://github.com/gokul-227/remote-ai-platform/actions/runs/42074245032): success, 5 November.
-- [Dev database keep-awake](https://github.com/gokul-227/remote-ai-platform/actions/runs/42034131903): failed; the readiness curl hit its 90-second timeout (exit 28). Development readiness succeeded during this later sample; this proves recovery at the sample, not that the prior failure was harmless.
+- [Latest production deploy](https://github.com/<owner>/remote-ai-platform/actions/runs/40252514754): success, 26 October; its tested SHA matches both live services.
+- [Production canary](https://github.com/<owner>/remote-ai-platform/actions/runs/42080357106): success, 5 November.
+- [Scheduled source sync](https://github.com/<owner>/remote-ai-platform/actions/runs/42074245032): success, 5 November.
+- [Dev database keep-awake](https://github.com/<owner>/remote-ai-platform/actions/runs/42034131903): failed; the readiness curl hit its 90-second timeout (exit 28). Development readiness succeeded during this later sample; this proves recovery at the sample, not that the prior failure was harmless.
 
 Production /health/ingestion reported recent successful fetches for 13 sources,
 with USAJOBS and ADZUNA most recently DISABLED. This is the deployed old source

@@ -116,7 +116,7 @@ async def test_complete_work_lifecycle(client: AsyncClient, test_user: User, aut
         f"/api/v1/projects/tasks/{task_id}/submissions",
         json={
             "summary": "Completed health check endpoints and token-version session revocation.",
-            "artifact_urls": ["https://github.com/gokul-227/remote-ai-platform/pull/1"],
+            "artifact_urls": ["https://github.com/example-org/example-repo/pull/1"],
         },
         headers=worker_headers,
     )

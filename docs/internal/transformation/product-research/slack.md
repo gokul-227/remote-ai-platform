@@ -1,6 +1,6 @@
 # Slack — communication and collaboration (research package, 14 Nov 2026)
 
-Evidence labels: **[Observed-web]** signed-in Slack web client tab snapshot; **[Observed-native]** REA `observe_native_ui` on the running macOS Slack app (evidence `ev_b0de381c…`, window "general (Channel) - Gokul - Slack", 12 accessibility nodes, Electron shell exposes little structure); **[Documented]** Slack Help; **[Inferred]**.
+Evidence labels: **[Observed-web]** signed-in Slack web client tab snapshot; **[Observed-native]** REA `observe_native_ui` on the running macOS Slack app (evidence `ev_b0de381c…`, window "general (Channel) - <workspace> - Slack", 12 accessibility nodes, Electron shell exposes little structure); **[Documented]** Slack Help; **[Inferred]**.
 
 ## Product overview
 Workspace-scoped messaging with channels, DMs, threads, huddles, canvases, lists and files.

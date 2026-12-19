@@ -12,7 +12,7 @@ Product branch `feat/launch-discovery-hardening`, based on clean `prod` at1df5b2
 
 REA6.8.0 is installed under `~/.local/share/rea-tool`, with isolated Node22.23.4 under `~/.local/share/rea-runtime`. Claude Code and Codex registrations/scoped doctors pass. The active Codex REA MCP now reports aligned6.8.0 and229 tools.
 
-Existing Chrome DevTools endpoint is read locally from `~/Library/Application Support/Google/Chrome/DevToolsActivePort`; do not publish that browser capability URL. Read-only REA observations verified signed-in Facebook, LinkedIn, Upwork, Jira (`gokul-r.atlassian.net`) and GitHub. Only redacted navigation evidence should be retained. No script/source-map/cookie/storage extraction. See reference research reports.
+Existing Chrome DevTools endpoint is read locally from `~/Library/Application Support/Google/Chrome/DevToolsActivePort`; do not publish that browser capability URL. Read-only REA observations verified signed-in Facebook, LinkedIn, Upwork, Jira (`<owner-site>.atlassian.net`) and GitHub. Only redacted navigation evidence should be retained. No script/source-map/cookie/storage extraction. See reference research reports.
 
 Native app window inventory is now available through an owned Swift metadata helper executed by REA `capture_process_scenario`. All six apps have open windows: Slack, Zoom, Brave, Word, Excel and PowerPoint. No proprietary decompilation is authorised by the implementation doc. Header identity was opened for Word only to bind native UI observation.
 

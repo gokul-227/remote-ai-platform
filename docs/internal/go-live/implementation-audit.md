@@ -11,7 +11,7 @@ Code and live behaviour were treated as the source of truth; README content was 
 | Backend health | `remote-ai-platform-api.onrender.com/health/ready` | `HEALTHY`, env `production`, DB 1.6 s latency, Redis 0.6 s |
 | Backend version | same | reports **`0.1.0`**, but `main` bumped to `0.1.1` in `d59094f` → latest backend build is **not** live, or the version string is stale. The open branch (`6e7afac`, verify against `git_sha`) addresses the verification side of this. |
 | Jobs API (anonymous) | `/api/v1/jobs?limit=1` | returns real aggregated jobs |
-| Frontend (workers.dev) | `remote-ai-platform.owner.workers.dev` | 200 |
+| Frontend (workers.dev) | `remote-ai-platform.<account>.workers.dev` | 200 |
 | Custom domain | `remoteaiplatform.com` | 200 |
 
 DB/Redis latencies of 0.6–1.6 s on a readiness probe are high; worth tracking in Phase 5

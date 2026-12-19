@@ -137,10 +137,10 @@ Product branch `feat/web-on-vm` (from `integrate/all`). What it adds:
 
 | Piece | Where | Image (GHCR, multi-arch arm64+amd64) |
 |---|---|---|
-| Next.js standalone server (`output: "standalone"`, `node apps/web/server.js`, :3000) | `apps/web/Dockerfile` | `ghcr.io/gokul-227/remote-ai-platform-web:<sha>` / `:prod` |
-| Staff console static export on a tiny Caddy (:8080) | `apps/admin/Dockerfile`, `apps/admin/docker/Caddyfile` | `ghcr.io/gokul-227/remote-ai-platform-admin:<sha>` / `:prod` |
-| API (unchanged Dockerfile, now also arm64) | `apps/api/Dockerfile` | `ghcr.io/gokul-227/remote-ai-platform-api:<sha>` / `:prod` |
-| Edge Caddy + `caddy-dns/cloudflare` + `caddy-ratelimit` | `infra/docker/caddy/Dockerfile` | `ghcr.io/gokul-227/remote-ai-platform-caddy:latest` |
+| Next.js standalone server (`output: "standalone"`, `node apps/web/server.js`, :3000) | `apps/web/Dockerfile` | `ghcr.io/<owner>/remote-ai-platform-web:<sha>` / `:prod` |
+| Staff console static export on a tiny Caddy (:8080) | `apps/admin/Dockerfile`, `apps/admin/docker/Caddyfile` | `ghcr.io/<owner>/remote-ai-platform-admin:<sha>` / `:prod` |
+| API (unchanged Dockerfile, now also arm64) | `apps/api/Dockerfile` | `ghcr.io/<owner>/remote-ai-platform-api:<sha>` / `:prod` |
+| Edge Caddy + `caddy-dns/cloudflare` + `caddy-ratelimit` | `infra/docker/caddy/Dockerfile` | `ghcr.io/<owner>/remote-ai-platform-caddy:latest` |
 | Hostnames, TLS, compression, rate limit | `infra/docker/Caddyfile` | |
 | Services `web` (127.0.0.1:3000), `admin` (127.0.0.1:3002), custom `caddy` | `infra/docker/docker-compose.prod.yml` | |
 | Pull, migrate, up, health gate, rollback | `infra/docker/deploy.sh` | |

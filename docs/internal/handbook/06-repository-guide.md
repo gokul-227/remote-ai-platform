@@ -2,7 +2,7 @@
 
 There are two repositories. This is what belongs in each, and why.
 
-## Public repo — `gokul-227/remote-ai-platform`
+## Public repo — `<owner>/remote-ai-platform`
 
 Everything that makes the product actually run: the FastAPI backend
 (`apps/api`), the Next.js frontend (`apps/web`), CI/CD workflow definitions
