@@ -197,6 +197,11 @@ select:focus-visible {
   outline: 3px solid var(--rap-focus);
   outline-offset: 3px;
 }
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--rap-focus);
+  outline-offset: 3px;
+}
 /* In the base layer so a component's own text-* utility wins (Facebook scale: 24 / 20 / 17). */
 @layer base {
   h1 {
