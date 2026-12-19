@@ -646,6 +646,17 @@ time.rap-slack-gutter {
   padding: 4px 16px 16px;
   container-type: inline-size;
 }
+/* Reserved line so "Alex is typing…" never shifts the composer. */
+.rap-chat-typing {
+  flex: none;
+  min-height: 18px;
+  margin: 0;
+  padding: 2px 20px 0;
+  color: var(--rap-text-2);
+  font-size: 12px;
+  line-height: 16px;
+  font-style: italic;
+}
 /* Narrow composers (threads, phones) keep the icons and drop the words. */
 @container (max-width: 560px) {
   .rap-chat-compose .rap-attach-label {

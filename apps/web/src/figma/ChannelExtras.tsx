@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import api from "@/lib/api";
 import { Av, Ic } from "./rap_kit";
 import { useApi, timeAgo, displayName } from "./live";
 import { LoadingState } from "./NetworkStates";
@@ -124,5 +126,56 @@ export function SavedMessages({
         </div>
       </div>
     </section>
+  );
+}
+
+type Typer = { user_id: string; name: string | null };
+const TYPING_EVERY_MS = 3000;
+
+/** Tell the channel this member is typing, at most once every few seconds. */
+export function useTypingReporter(channelId: string) {
+  const last = useRef(0);
+  return useCallback(
+    (text: string) => {
+      const now = Date.now();
+      if (!text.trim() || now - last.current < TYPING_EVERY_MS) return;
+      last.current = now;
+      api.post(`/channels/${channelId}/typing`).catch(() => undefined); // a hint only
+    },
+    [channelId],
+  );
+}
+
+export function typingLine(people: Typer[]): string {
+  const names = people.map((p) => displayName(p.name ?? ""));
+  if (names.length === 0) return "";
+  if (names.length === 1) return `${names[0]} is typing…`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
+  return "Several people are typing…";
+}
+
+/** "Alex is typing…" under the messages, refreshed while the tab is visible. */
+export function TypingNow({ channelId }: { channelId: string }) {
+  const [people, setPeople] = useState<Typer[]>([]);
+  useEffect(() => {
+    let live = true;
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      api
+        .get<{ typing: Typer[] }>(`/channels/${channelId}/typing`)
+        .then((r) => live && setPeople(r.data.typing))
+        .catch(() => live && setPeople([]));
+    };
+    tick();
+    const t = window.setInterval(tick, TYPING_EVERY_MS);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
+  }, [channelId]);
+  return (
+    <p className="rap-chat-typing" aria-live="polite">
+      {typingLine(people)}
+    </p>
   );
 }

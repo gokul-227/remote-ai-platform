@@ -11781,6 +11781,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}/typing:
+    post:
+      tags:
+      - Channels
+      summary: Report Typing
+      description: 'The member is typing: shown to others in the channel for a few seconds.'
+      operationId: report_typing_api_v1_channels__channel_id__typing_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Channels
+      summary: Stop Typing
+      operationId: stop_typing_api_v1_channels__channel_id__typing_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Channels
+      summary: Typing Now
+      description: Other members typing in the last few seconds (never the caller).
+      operationId: typing_now_api_v1_channels__channel_id__typing_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypingOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/channels/{channel_id}/mute:
     post:
       tags:
@@ -31390,6 +31469,33 @@ components:
       - verified_skills_count
       - updated_at
       title: TrustScoreResponse
+    TypingOut:
+      properties:
+        typing:
+          items:
+            $ref: '#/components/schemas/TypingPersonOut'
+          type: array
+          title: Typing
+      type: object
+      required:
+      - typing
+      title: TypingOut
+    TypingPersonOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+      type: object
+      required:
+      - user_id
+      - name
+      title: TypingPersonOut
     UnreadCountOut:
       properties:
         count:

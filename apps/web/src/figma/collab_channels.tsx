@@ -1,7 +1,7 @@
 import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
 import { ChannelSearch } from "./ChannelSearch";
-import { ChannelPeople, ChannelPins, SavedMessages } from "./ChannelExtras";
+import { ChannelPeople, ChannelPins, SavedMessages, TypingNow, useTypingReporter } from "./ChannelExtras";
 import { Composer, MessageText } from "./Composer";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Ic, Av, Btn, Modal, Field, inputCls, cx } from "./rap_kit";
@@ -537,6 +537,7 @@ function ChannelFeed({
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const sendToken = useRef<string | null>(null);
+  const reportTyping = useTypingReporter(channel.id);
   const q = useApi<ChannelMsg[]>(`/channels/${channel.id}/messages`, thread ? { thread: thread.id } : undefined);
   const scope = thread?.id ?? "channel";
   useEffect(() => {
@@ -986,6 +987,7 @@ function ChannelFeed({
                 })}
             </ol>
           </div>
+          <TypingNow channelId={channel.id} />
           <footer className="rap-chat-compose">
             <Composer
               label="Message"
@@ -1031,6 +1033,7 @@ function ChannelFeed({
               sending={sending}
               onChange={(v) => {
                 setBody(v.slice(0, 10000));
+                reportTyping(v);
                 setMentions(
                   Object.fromEntries(
                     Object.entries(mentions).filter(([, name]) => v.slice(0, 10000).includes("@" + name)),

@@ -38,6 +38,8 @@ Add a name and an optional topic.
   pinned messages, up to 100 per channel. Any member can pin or unpin.
 - **Save for later** keeps a message in **Saved** at the top of the list. Only you see what you saved,
   and a saved message disappears if it is deleted or you leave the channel.
+- While someone writes, the others see **"Ada is typing…"** under the messages. The hint lasts a few
+  seconds, ends when the message is sent and is never stored.
 - Select the bell to **Mute**, or choose to be notified about all new posts, just mentions or nothing.
 - **Canvas**: link a document to the channel. The owner manages it; opening it needs both channel and
   document access.

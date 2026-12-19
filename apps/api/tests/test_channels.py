@@ -238,3 +238,40 @@ async def test_member_list_shows_who_can_read_the_channel(client: AsyncClient, d
     assert all("email" not in p for p in people)
     await client.delete(f"/api/v1/channels/{cid}/members/{c}", headers=ah)
     assert len((await client.get(f"/api/v1/channels/{cid}/members", headers=bh)).json()) == 2
+
+
+@pytest.mark.asyncio
+async def test_typing_is_shown_to_other_members_briefly(client: AsyncClient, db: AsyncSession, monkeypatch):
+    from app.domains.channels import typing as typing_mod
+
+    a, ah = await _user(client)
+    b, bh = await _user(client)
+    _, outsider = await _user(client)
+    await _connect(db, a, b)
+    cid = (await client.post("/api/v1/channels", json={"kind": "GROUP", "name": "typing", "member_ids": [str(b)]}, headers=ah)).json()["id"]
+    base = f"/api/v1/channels/{cid}"
+
+    assert (await client.post(f"{base}/typing", headers=ah)).status_code == 204
+    seen = (await client.get(f"{base}/typing", headers=bh)).json()["typing"]
+    assert [p["user_id"] for p in seen] == [str(a)]
+    # Never yourself.
+    assert (await client.get(f"{base}/typing", headers=ah)).json()["typing"] == []
+    # Outsiders can neither report nor see typing.
+    assert (await client.post(f"{base}/typing", headers=outsider)).status_code == 404
+    assert (await client.get(f"{base}/typing", headers=outsider)).status_code == 404
+
+    # Sending the message clears it.
+    await client.post(f"{base}/messages", json={"body": "done"}, headers=ah)
+    assert (await client.get(f"{base}/typing", headers=bh)).json()["typing"] == []
+
+    # Marks expire on their own.
+    await client.post(f"{base}/typing", headers=ah)
+    real = typing_mod.time.time
+    with monkeypatch.context() as m:
+        m.setattr(typing_mod.time, "time", lambda: real() + typing_mod.TYPING_TTL + 1)
+        assert (await client.get(f"{base}/typing", headers=bh)).json()["typing"] == []
+
+    # Stopping clears it too.
+    await client.post(f"{base}/typing", headers=bh)
+    assert (await client.delete(f"{base}/typing", headers=bh)).status_code == 204
+    assert (await client.get(f"{base}/typing", headers=ah)).json()["typing"] == []
