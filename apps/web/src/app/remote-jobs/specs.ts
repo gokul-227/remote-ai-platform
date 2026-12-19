@@ -33,6 +33,8 @@ export function topicSpec(slug: string): LandingSpec | null {
       title: "By skill",
       links: SKILLS.map((s) => ({ href: `${path}/${s}`, label: `${t.name} ${topicBySlug(s)!.name} jobs` })),
     });
+  if (ROLES.includes(t.slug))
+    related.push({ title: "Pay", links: [{ href: "/remote-salaries/" + slug, label: t.name + " salaries" }] });
   if (SKILLS.includes(t.slug))
     related.push({
       title: "By role",
@@ -65,7 +67,7 @@ export function placeSpec(slug: string): LandingSpec | null {
     related: [
       {
         title: "Popular categories here",
-        links: TOPICS.slice(0, 24).map((t) => ({
+        links: TOPICS.map((t) => ({
           href: `/remote-jobs/${t.slug}/in/${p.slug}`,
           label: `${topicHeading(t)} in ${p.name}`,
         })),

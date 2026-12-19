@@ -6,6 +6,8 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 
 | Area | What members can do | Status |
 | --- | --- | --- |
+| Remote salaries | Compare posted pay by role, currency, pay period and experience at `/remote-salaries`. See employer medians and open jobs. Figures use at least 20 salaries from live jobs posted in the last 90 days. | Implemented |
+| Public job discovery | Follow links from role and place pages to matching skills, locations and salaries. Sitemaps cover qualifying combinations and employers in slug order. | Implemented |
 | Home overview | After sign-in: getting-started checklist, jobs for you, messages, network, projects, files, meetings, the assistant and a directory of every area | Working |
 | Sign-in | Passwordless email code, or Google / GitHub / Microsoft, via WorkOS (Supabase Auth during transition) | Working |
 | Profile | Manual builder or AI import from a PDF/DOCX resume; completeness score and checklist | Working |

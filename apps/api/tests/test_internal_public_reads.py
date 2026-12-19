@@ -20,6 +20,7 @@ def request(path=JOB, method="GET", token=TOKEN):
 def test_exact_public_get_scope(monkeypatch):
     monkeypatch.setenv("INTERNAL_PUBLIC_READ_TOKEN", TOKEN)
     for path in [JOB, JOB + "/availability", "/api/v1/jobs", "/api/v1/jobs/landing-stats",
+                 "/api/v1/jobs/landing-snapshot", "/api/v1/jobs/employer-sitemap",
                  "/api/v1/jobs/employers/acme", "/api/v1/public/sitemap-counts",
                  "/api/v1/public/sitemap-entries", "/api/v1/engineers/" + JOB.rsplit("/", 1)[1]]:
         assert trusted_public_read(request(path)), path
