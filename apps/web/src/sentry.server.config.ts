@@ -15,7 +15,7 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NEXT_PUBLIC_APP_ENV || process.env.NODE_ENV,
-    tracesSampleRate: 0.1,
+    tracesSampleRate: 0.02,
     // Never attach PII (request bodies, cookies, IPs) to events.
     sendDefaultPii: false,
   });

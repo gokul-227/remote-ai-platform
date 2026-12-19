@@ -13,7 +13,7 @@ if (dsn) {
       dsn,
       environment: process.env.NEXT_PUBLIC_DEPLOY_ENV || "unknown",
       release: process.env.NEXT_PUBLIC_BUILD_SHA,
-      tracesSampleRate: 0.1,
+      tracesSampleRate: 0.01, // Traces fill the free quota fast; keep it for errors, which are always sent.
       // Never attach PII (IP address, cookies) to events.
       sendDefaultPii: false,
       // Scripts that browser extensions and automation tools inject. They are not ours, and one
