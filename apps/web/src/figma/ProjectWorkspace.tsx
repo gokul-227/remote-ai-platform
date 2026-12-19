@@ -1,30 +1,22 @@
-import { statusLabel } from "./boards/kit";
+import { AboutProject, ActivityPanel, MembersPanel, type People, type Settings, SettingsPanel } from "./ProjectPanels";
+import { type Issue, statusLabel } from "./boards/kit";
 import { ProjectDemos } from "./ProjectDemos";
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi } from "./live";
 import { ChannelView, Deliverables } from "./rap_collab";
-import { Av, Btn, Card, Ic, Tabs, Tag } from "./rap_kit";
+import { Btn, Card, Ic, Tabs, Tag } from "./rap_kit";
 
 const WORKSPACE_TABS = ["Overview", "Members", "Resources", "Demos", "Activity", "Settings"];
 const WORK_STATES = ["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW", "COMPLETED"];
-const PROJECT_STATUSES = ["CREATED", "PLANNING", "ACTIVE", "REVIEW", "COMPLETED", "CANCELLED"];
 type Detail = {
-  project: { id: string; title: string; description: string; status: string; created_at: string; company_id: string };
+  project: Settings & { id: string; description: string; created_at: string; company_id: string };
   milestones: { id: string; title: string; status: string; due_date?: string | null }[];
   tasks: { id: string; status: string; assignee_id?: string | null }[];
   member_ids: string[];
-  people: Record<string, { full_name?: string; headline?: string | null }>;
+  people: People;
 };
-type Activity = {
-  id: string;
-  actor_id: string | null;
-  action: string;
-  payload: Record<string, unknown>;
-  created_at: string;
-};
-
 type Workspace = {
   contracts: {
     id: string;
@@ -40,7 +32,17 @@ type Workspace = {
   limits: Record<string, number>;
 };
 
-export function ProjectWorkspace({ projectId }: { projectId: string }) {
+export function ProjectWorkspace({
+  projectId,
+  items,
+  onOpen,
+  onChanged,
+}: {
+  projectId: string;
+  items: Issue[];
+  onOpen: (id: string) => void;
+  onChanged: () => void;
+}) {
   const { user } = useAuth();
   const q = useApi<Workspace>(`/projects/${projectId}/workspace`);
   const detail = useApi<Detail>(`/projects/${projectId}`);
@@ -48,22 +50,6 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
     const t = new URLSearchParams(window.location.hash.split("?")[1] || "").get("tab");
     return t && WORKSPACE_TABS.includes(t) ? t : "Overview";
   });
-  const activity = useApi<Activity[]>(tab === "Activity" ? `/projects/${projectId}/activity` : null, { limit: 50 });
-  const [statusBusy, setStatusBusy] = useState(false);
-  const [statusMsg, setStatusMsg] = useState("");
-  const changeStatus = async (status: string) => {
-    setStatusBusy(true);
-    setStatusMsg("");
-    try {
-      await api.patch(`/projects/${projectId}/status`, { status });
-      detail.reload();
-      setStatusMsg(`Project marked ${status.toLowerCase()}.`);
-    } catch (error) {
-      setStatusMsg(extractErrorMessage(error, "Could not change the project status."));
-    } finally {
-      setStatusBusy(false);
-    }
-  };
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [channelId, setChannelId] = useState<string | null>(null);
@@ -126,7 +112,6 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
     return { ...acc, [k]: (acc[k] ?? 0) + 1 };
   }, {});
   const total = (dd?.tasks ?? []).length;
-  const who = (id?: string | null) => (id && dd?.people[id]?.full_name) || "Someone";
   return (
     <div className="mt-6 space-y-5">
       <Tabs items={WORKSPACE_TABS} v={tab} set={setTab} />
@@ -202,78 +187,36 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
         </div>
       )}
       {tab === "Demos" && <ProjectDemos projectId={projectId} />}
-      {tab === "Members" && dd && (
-        <Card>
-          <h2 className="font-semibold">Members</h2>
-          <p className="text-sm text-slate-500">
-            People with access to this project. Membership is managed from the board’s Create menu and task assignment
-            offers.
-          </p>
-          <ul className="mt-3 divide-y divide-slate-100">
-            {dd.member_ids.map((id) => (
-              <li key={id} className="flex items-center gap-3 py-2">
-                <Av name={who(id)} s={32} />
-                <span>
-                  <b>{who(id)}</b>
-                  {dd.people[id]?.headline && (
-                    <span className="ml-2 text-sm text-slate-500">{dd.people[id].headline}</span>
-                  )}
-                </span>
-                {id === user?.id && <Tag>you</Tag>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {tab === "Activity" && (
-        <Card>
-          <h2 className="font-semibold">Activity</h2>
-          {activity.loading && !activity.data && <p className="text-sm text-slate-500">Loading…</p>}
-          {activity.data?.length === 0 && <p className="text-sm text-slate-500">Nothing recorded yet.</p>}
-          <ul className="mt-2 divide-y divide-slate-100 text-sm">
-            {(activity.data ?? []).map((a) => (
-              <li key={a.id} className="py-2">
-                <span className="text-slate-500">{new Date(a.created_at).toLocaleString()}</span> ·{" "}
-                <b>{who(a.actor_id)}</b> · {a.action.replace(/_/g, " ").toLowerCase()}
-                {"status" in a.payload && (
-                  <>
-                    {" "}
-                    → <Tag>{String(a.payload.status)}</Tag>
-                  </>
-                )}
-                {"title" in a.payload && <> · {String(a.payload.title)}</>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {tab === "Settings" && dd && (
-        <Card>
-          <h2 className="font-semibold">Project settings</h2>
-          <label className="mt-3 block text-sm font-semibold text-slate-700">
-            Status
-            <select
-              className="mt-1 block rounded border border-slate-300 px-2 py-1 font-normal"
-              value={dd.project.status}
-              disabled={statusBusy}
-              onChange={(e) => changeStatus(e.target.value)}
-            >
-              {PROJECT_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s.toLowerCase()}
-                </option>
-              ))}
-            </select>
-          </label>
-          {statusMsg && (
-            <p role="status" className="mt-2 text-sm">
-              {statusMsg}
-            </p>
-          )}
-          <p className="mt-3 text-xs text-slate-500">
-            Status changes are recorded in Activity. Cancelling a project does not end its contracts.
-          </p>
-        </Card>
+      {["Members", "Activity", "Settings"].includes(tab) && dd && (
+        <div className="rap-pg-split">
+          <div>
+            {tab === "Members" && <MembersPanel ids={dd.member_ids} people={dd.people} items={items} />}
+            {tab === "Activity" && (
+              <ActivityPanel projectId={projectId} people={dd.people} items={items} onOpen={onOpen} />
+            )}
+            {tab === "Settings" && (
+              <SettingsPanel
+                projectId={projectId}
+                project={dd.project}
+                example={items[0]?.key.split("-")[1] ?? "1"}
+                onSaved={() => {
+                  detail.reload();
+                  onChanged();
+                }}
+              />
+            )}
+          </div>
+          <AboutProject
+            project={dd.project}
+            figures={[
+              ["board", "Work items", total],
+              ["users", "Members", dd.member_ids.length],
+              ["file", "Documents", data.documents.length],
+              ["chat", "Discussions", data.channels.length],
+              ["calendar", "Meetings", data.meetings.length],
+            ]}
+          />
+        </div>
       )}
       {tab === "Resources" && (
         <>

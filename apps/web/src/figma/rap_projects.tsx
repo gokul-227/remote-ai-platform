@@ -8,6 +8,7 @@ import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } fr
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
 import { IssueDialog } from "./boards/IssueDialog";
+import { useBackToClose } from "./boards/useBackToClose";
 import { CalendarView, ListView, SummaryView, TimelineView } from "./boards/Views";
 import {
   type Activity,
@@ -45,12 +46,13 @@ const EMPTY = {
   sprint: "",
   due: "",
   hours: "",
+  points: "",
 };
 
 export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const { user } = useAuth();
   const company = isMember(user);
-  const list = useApi<{ id: string; title: string; status?: string }[]>(user ? "/projects" : null);
+  const list = useApi<{ id: string; title: string; status?: string; key?: string | null }[]>(user ? "/projects" : null);
   const projects = list.data ?? [];
   const [pidSel, setPid] = useState<string | null>(() => {
     const id = window.location.hash.split("/")[1]?.split("?")[0];
@@ -105,6 +107,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const boardScope = f.sprint || (active && all.some((i) => i.sprintId === active.id) ? active.id : "all");
   const onBoard = boardScope === "all" ? shown : shown.filter((i) => i.sprintId === boardScope);
   const open = all.find((i) => i.id === openId) || null;
+  useBackToClose(!!open, () => setOpenId(null));
   const people = d?.people ?? {};
   const name = (id?: string | null) => (id && people[id]?.full_name) || "Member";
   const faces = [...new Set(all.map((i) => i.assigneeId).filter((x): x is string => !!x))];
@@ -160,6 +163,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       sprint_id: nt.sprint || undefined,
       deadline: nt.due ? `${nt.due}T12:00:00Z` : undefined,
       estimated_hours: nt.hours ? Number(nt.hours) : undefined,
+      story_points: nt.points ? Number(nt.points) : undefined,
     });
     if (!done) return;
     setNt(EMPTY);
@@ -394,7 +398,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       ))}
     </select>
   );
-  const pkey = projectKey(d?.project?.title ?? projects.find((p) => p.id === pid)?.title);
+  const listed = projects.find((p) => p.id === pid);
+  const pkey = d?.project?.key || listed?.key || projectKey(d?.project?.title ?? listed?.title);
   return (
     <div className={cx("rap-bd", !side && "is-wide")}>
       {side && (
@@ -595,10 +600,23 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         <div className="rap-bd-body">
           {dq.loading && !d && <LoadingState label="Loading board…" />}
           {!!dq.error && !d && <ErrorState title="We couldn't load this project." onRetry={dq.reload} />}
-          {page === "workspace" && pid && <ProjectWorkspace key={pid} projectId={pid} />}
+          {page === "workspace" && pid && (
+            <ProjectWorkspace
+              key={pid}
+              projectId={pid}
+              items={all}
+              onOpen={setOpenId}
+              onChanged={() => {
+                reload();
+                list.reload();
+              }}
+            />
+          )}
           {page === "board" && d && (
             <BoardView
               rows={onBoard}
+              scope={boardScope === "all" ? all : all.filter((i) => i.sprintId === boardScope)}
+              limits={d.project?.wip_limits}
               by={group}
               sprint={sprints.find((s) => s.id === boardScope)}
               onOpen={setOpenId}
@@ -827,6 +845,18 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                 type="date"
                 value={nt.due}
                 onChange={(e) => setNt({ ...nt, due: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Story points">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="100"
+                step="1"
+                value={nt.points}
+                onChange={(e) => setNt({ ...nt, points: e.target.value })}
                 className={inputCls}
               />
             </Field>

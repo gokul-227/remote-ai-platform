@@ -19,8 +19,10 @@ class ProjectOut(OrmOut):
     company_id: uuid.UUID | None = None
     contract_id: uuid.UUID | None = None
     title: str | None = None
+    key: str | None = None
     description: str | None = None
     status: str | None = None
+    wip_limits: dict[str, int] | None = None
     technologies: Any | None = None
     timeline: str | None = None
     budget: float | None = None
@@ -170,6 +172,8 @@ class ProjectTaskOut(OrmOut):
     version: int | None = None
     deadline: datetime | None = None
     estimated_hours: float | None = None
+    story_points: int | None = None
+    number: int | None = None
     completed_at: datetime | None = None
     created_at: datetime | None = None
 
