@@ -1991,6 +1991,13 @@ dl.facts dd {
   .card:has(> table) th.num .sort-btn {
     flex-direction: row;
   }
+  /* Plain label and figure lists have no header row: keep each pair on one line. */
+  .card > table:not(:has(thead)) tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
   .card:has(> table) tbody tr:is(:hover, :focus-within) td {
     background: none;
   }
