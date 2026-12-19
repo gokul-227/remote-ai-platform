@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 URL = os.environ.get("TEST_POSTGRES_URL")
@@ -68,6 +68,24 @@ async def test_bulk_upsert_inserts_skips_unchanged_and_updates_changed(sessions)
             ids, updated = await JobRepository(db).bulk_upsert_external_jobs(batch()[:500])
             await db.commit()
         assert (ids, updated) == ([], 0)
+        # A stale last_seen_at is refreshed, but updated_at (the sitemap lastmod) is not.
+        async with sessions() as db:
+            await db.execute(
+                update(JobPost)
+                .where(JobPost.external_id == f"pgbulk_{tag}_1")
+                .values(last_seen_at=datetime.now(UTC) - timedelta(days=30), updated_at=before)
+            )
+            await db.commit()
+        async with sessions() as db:
+            ids, updated = await JobRepository(db).bulk_upsert_external_jobs(batch()[:500])
+            await db.commit()
+        assert (ids, updated) == ([], 1)
+        async with sessions() as db:
+            seen = (
+                await db.execute(select(JobPost).where(JobPost.external_id == f"pgbulk_{tag}_1"))
+            ).scalar_one()
+            assert seen.updated_at == before
+            assert seen.last_seen_at > before
         # One changed title: exactly one row updated; posted_at is kept.
         async with sessions() as db:
             ids, updated = await JobRepository(db).bulk_upsert_external_jobs(batch(" v2")[:500])
@@ -78,7 +96,7 @@ async def test_bulk_upsert_inserts_skips_unchanged_and_updates_changed(sessions)
                 await db.execute(select(JobPost).where(JobPost.external_id == f"pgbulk_{tag}_0"))
             ).scalar_one()
             assert row.title.endswith("v2")
-            assert row.updated_at >= before
+            assert row.updated_at > before
             assert abs((row.posted_at - posted).total_seconds()) < 1
             # Full-text search finds it through the description prefix.
             found = await JobRepository(db).search(query=f"zebracorn{tag}", is_remote=None, limit=5)

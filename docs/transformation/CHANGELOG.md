@@ -4,6 +4,7 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-19
 
+- `fix(seo)`: a job's `updated_at` (its sitemap `lastmod`) now moves only when its content changes or it is listed again after expiring; the routine "still listed" refresh no longer marks every job as changed each day, which wasted Google's crawl budget.
 - `feat(channels)`: member list in the channel header, pinned messages (Pinned tab, shared with the channel) and saved messages (private, in Saved); migration `104_channel_pins_saved` adds two tables.
 - `feat(admin)`: every admin console screen redesigned: top bar with search and section tabs, grouped side menu with waiting counts, filter chips, sortable tables that become cards on phones, side panels for tickets and incidents, and background jobs split into sources, dead letters and recent runs.
 - `feat(people)`: profile, network, companies, groups, events, notifications, settings and the signed-out pages redesigned; a single event now uses the full column.

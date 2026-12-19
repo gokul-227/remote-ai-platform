@@ -88,7 +88,7 @@ JobPosting is emitted only for sources that allow Google for Jobs (`lib/jobSourc
   regeneration keeps the last good copy (the first-ever failure answers 500). `/remote-jobs` lists every
   page of the full job list, so any live job is at most three clicks from the home page.
   and `sitemaps/{jobs,people,companies,posts}/<n>.xml` in 5,000-URL chunks. The jobs sitemap covers every
-  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod`.
+  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
 
 ### Indexing notifications (`apps/api/app/services/search/indexing.py`)
 
