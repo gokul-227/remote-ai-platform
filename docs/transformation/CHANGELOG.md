@@ -4,6 +4,9 @@ Newest first. One line per committed batch on `transformation/end-to-end`.
 
 ## 2026-12-19
 
+- `feat(admin)`: every admin console screen redesigned: top bar with search and section tabs, grouped side menu with waiting counts, filter chips, sortable tables that become cards on phones, side panels for tickets and incidents, and background jobs split into sources, dead letters and recent runs.
+- `feat(people)`: profile, network, companies, groups, events, notifications, settings and the signed-out pages redesigned; a single event now uses the full column.
+- `feat(collab)`: channels, direct messages, meetings, calls and the browser redesigned; calls now connect reliably when network details arrive early.
 - `feat(files)`: sortable Kind column and reverse sorting, rename in place, select mode, Quick Look for Docs, Sheets and Slides, location summary in the info panel, and loading and error states in the sidebar.
 - `feat(office)`: expandable templates gallery, sorting of recent files, full-height editors, Review tab in Sheets and Slides, Layout tab in Sheets, layout switch in the Docs status bar, and keyboard movement between ribbon tabs.
 - `feat(boards)`: project menu grouped into Planning, Development and Project; project keys made from the project name (`BAR-8`); white columns and cards on the grey page; work items show the reporter and last change from the activity log; on phones the status sits under the title, the timeline opens on today and projects can be switched.
