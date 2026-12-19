@@ -23,6 +23,12 @@ for (const width of [820]) {
         "/api/v1/auth/workos/magic-auth/send": {},
         "/api/v1/auth/workos/magic-auth/verify": { access_token: "fixture", refresh_token: null },
         "/api/v1/auth/me": { id: "self", email: "staff@example.test", full_name: "Test Staff", role: "ADMIN" },
+        "/api/v1/auth/mfa/status": { enabled: false, session_verified: false },
+        // Waiting-work counts in the rail.
+        "/api/v1/admin/support/tickets": [],
+        "/api/v1/moderation/reports": [],
+        "/api/v1/trust/verifications": [],
+        "/api/v1/admin/background/overview": { dead_letters_open: 0 },
         "/api/v1/admin/me/permissions": { roles: ["super_admin"], implicit_super_admin: false },
         "/api/v1/admin/staff-roles": [
           {
@@ -72,13 +78,15 @@ for (const width of [820]) {
     await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     const nav = page.getByRole("navigation", { name: "Main navigation", exact: true });
-    // Both ends of the tab strip remain reachable via its local scroll area.
-    await nav.getByTitle("Compliance & Audit", { exact: true }).scrollIntoViewIfNeeded();
-    await nav.getByTitle("Platform Configuration", { exact: true }).click();
+    // Below 1000px the rail is a sheet behind the menu button; both ends stay reachable.
+    await page.getByRole("button", { name: "Show screens", exact: true }).click();
+    await nav.getByRole("button", { name: "Compliance & Audit", exact: true }).scrollIntoViewIfNeeded();
+    await nav.getByRole("button", { name: "Platform Configuration", exact: true }).click();
     await page.getByRole("button", { name: "Feature flags", exact: true }).click();
     await expect(page.getByRole("cell", { name: "realtime_websockets", exact: true })).toBeVisible();
     await fits(page);
-    // Wide tables keep their own scrolling; action buttons remain usable.
+    // Wide tables keep their own scrolling; row actions remain usable.
+    await page.getByRole("button", { name: "Actions for realtime_websockets", exact: true }).click();
     await page.getByRole("button", { name: "Turn off", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await fits(page);

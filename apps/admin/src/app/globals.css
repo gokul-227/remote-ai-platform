@@ -1777,8 +1777,7 @@ dl.facts dd {
     display: none;
   }
   .top {
-    display: flex;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 1000px) {
