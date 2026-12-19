@@ -37,8 +37,13 @@ Open **Account › Account settings**. Use **Search settings** to find a setting
 
 ## Billing and plans
 
-Open **Account › Billing & plans** (or the public pricing page). Paid features are only offered when the
-operator has turned billing on; otherwise the pages say "coming soon".
+Open **Account › Billing & plans** or **Plans and pricing**. See [launch pricing](pricing.md)
+for monthly and yearly prices and the planned limits. Paid plans are free during launch.
+Existing quotas still apply.
+
+### Existing billing controls
+
+The following controls apply only when billing is enabled.
 
 - **Your plans** shows active subscriptions. Manage or cancel them in the payment provider's customer
   portal linked from here.
@@ -51,9 +56,9 @@ operator has turned billing on; otherwise the pages say "coming soon".
 Prices are set by staff and shown at checkout. Contract amounts between members are never charged
 through the platform.
 
-### Plans and limits
+### Legacy payment products
 
-Default limits (the operator can change them):
+These defaults describe the existing payment products. The launch comparison uses the [new catalogue](pricing.md).
 
 | What                                                                    | Free                                         | With paid options                      |
 | ----------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------- |
@@ -66,13 +71,7 @@ Default limits (the operator can change them):
 | Messaging someone you are not connected with                            | Uses a messaging credit                      | Pro Max includes 10 a month, Ultra 50  |
 | Team seats on a company page                                            | 3 besides the owner                          | Pro Max adds 2, Ultra 5                |
 
-Besides Free there are three paid plans, all monthly, with no trial: **Pro** (EUR 9: unlimited applications,
-more AI calls and proposals, a promoted freelancer profile, profile insights, a Pro badge and the priority
-applicant flag), **Pro Max** (EUR 29: Pro plus hiring, with an applicant pipeline and AI match scores, a
-branded company page, seats and messages) and **Ultra** (EUR 99: Pro Max plus more active jobs, Featured and
-Urgent badges, talent search, more seats and messages, a monthly social and newsletter boost and priority
-support). Earlier plans (Plus, Freelancer, Hire, Hire Pro) keep working until cancelled, and packs, credits
-and boosts bought before 12 December 2026 keep working until they expire; none of these are sold any more.
+Existing subscriptions and previously bought packs, credits and boosts keep their original terms.
 
 ## Security and verification
 

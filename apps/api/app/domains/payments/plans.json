@@ -1,0 +1,104 @@
+[
+  {
+    "name": "Free",
+    "monthly_cents": 0,
+    "limits": {
+      "ai_tokens_daily": 20000,
+      "saved_searches": 10,
+      "job_alerts": 5,
+      "applications_daily": 20,
+      "resume_rewrites_monthly": 5,
+      "profile_boosts_monthly": 0,
+      "storage_gb": 2,
+      "meeting_minutes": 60,
+      "meeting_participants": 10,
+      "documents": 100,
+      "team_seats": 1
+    }
+  },
+  {
+    "name": "Plus",
+    "monthly_cents": 299,
+    "limits": {
+      "ai_tokens_daily": 50000,
+      "saved_searches": 25,
+      "job_alerts": 10,
+      "applications_daily": 40,
+      "resume_rewrites_monthly": 15,
+      "profile_boosts_monthly": 1,
+      "storage_gb": 5,
+      "meeting_minutes": 90,
+      "meeting_participants": 20,
+      "documents": 250,
+      "team_seats": 1
+    }
+  },
+  {
+    "name": "Pro",
+    "monthly_cents": 699,
+    "limits": {
+      "ai_tokens_daily": 100000,
+      "saved_searches": 50,
+      "job_alerts": 25,
+      "applications_daily": 60,
+      "resume_rewrites_monthly": 30,
+      "profile_boosts_monthly": 3,
+      "storage_gb": 10,
+      "meeting_minutes": 120,
+      "meeting_participants": 50,
+      "documents": 500,
+      "team_seats": 1
+    }
+  },
+  {
+    "name": "Max",
+    "monthly_cents": 1299,
+    "limits": {
+      "ai_tokens_daily": 200000,
+      "saved_searches": 100,
+      "job_alerts": 50,
+      "applications_daily": 100,
+      "resume_rewrites_monthly": 60,
+      "profile_boosts_monthly": 5,
+      "storage_gb": 25,
+      "meeting_minutes": 180,
+      "meeting_participants": 100,
+      "documents": 1000,
+      "team_seats": 2
+    }
+  },
+  {
+    "name": "Ultra",
+    "monthly_cents": 1999,
+    "limits": {
+      "ai_tokens_daily": 400000,
+      "saved_searches": 200,
+      "job_alerts": 100,
+      "applications_daily": 150,
+      "resume_rewrites_monthly": 100,
+      "profile_boosts_monthly": 10,
+      "storage_gb": 50,
+      "meeting_minutes": 240,
+      "meeting_participants": 200,
+      "documents": 2500,
+      "team_seats": 5
+    }
+  },
+  {
+    "name": "Business",
+    "monthly_cents": null,
+    "limits": {
+      "ai_tokens_daily": 800000,
+      "saved_searches": 500,
+      "job_alerts": 200,
+      "applications_daily": 250,
+      "resume_rewrites_monthly": 200,
+      "profile_boosts_monthly": 20,
+      "storage_gb": 200,
+      "meeting_minutes": 480,
+      "meeting_participants": 500,
+      "documents": 10000,
+      "team_seats": 25
+    }
+  }
+]

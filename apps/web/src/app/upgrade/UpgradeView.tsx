@@ -1,3 +1,4 @@
+import { LaunchPlans } from "../pricing/LaunchPlans";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -60,6 +61,7 @@ function Cta({ item, name, enabled }: { item?: CatalogItem; name: string; enable
 
 /** Free and the three paid plans, priced from the live catalogue. */
 export function UpgradeView({ catalog }: { catalog: Catalog }) {
+  if (!catalog.enabled) return <LaunchPlans offline={!catalog.items.length} compare />;
   const cols = PLANS.map((p) => ({ ...p, m: find(catalog, p.monthly) }));
   return (
     <article className="rap-pricing">

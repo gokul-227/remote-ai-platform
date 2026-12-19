@@ -1,5 +1,6 @@
 "use client";
 
+import { plans, features, labels, price, contact } from "../../../../shared/plans";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import {
@@ -469,6 +470,47 @@ export function BillingPrices({ writable }: { writable: boolean }) {
   const [dialog, setDialog] = useState<Action | null>(null);
   return (
     <Section title="Prices">
+      <div className="card" style={{ overflowX: "auto" }}>
+        <h3>Launch plans (read only)</h3>
+        <p>Paid plans are free during launch. Existing quotas still apply.</p>
+        {!plans.length ? (
+          <p role="alert">Launch plans are unavailable.</p>
+        ) : (
+          <table aria-label="Launch plans">
+            <thead>
+              <tr>
+                <th>Plan</th>
+                {plans.map((p) => (
+                  <th key={p.name} scope="col">
+                    {p.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[false, true].map((yearly) => (
+                <tr key={String(yearly)}>
+                  <th scope="row">{yearly ? "Yearly" : "Monthly"}</th>
+                  {plans.map((p) => (
+                    <td key={p.name}>
+                      {p.monthly_cents === null ? <a href={contact}>Contact us</a> : price(p, yearly)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              {features.map((key) => (
+                <tr key={key}>
+                  <th scope="row">{labels[key]}</th>
+                  {plans.map((p) => (
+                    <td key={p.name}>{p.limits[key]}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <h3>Payment products</h3>
       <State
         loading={list.loading && !list.data}
         error={list.error}

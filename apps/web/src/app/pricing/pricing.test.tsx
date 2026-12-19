@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { formatPrice, priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
+import Page from "./page";
 import { PricingView } from "./PricingView";
 
 const base: Omit<CatalogItem, "slug" | "name" | "price_cents" | "billing_interval" | "mode" | "audience"> = {
@@ -27,11 +28,24 @@ const items: CatalogItem[] = [
 const catalog = (enabled: boolean): Catalog => ({ enabled, currency: "eur", prices_include_vat: true, items });
 
 describe("pricing page", () => {
-  it("says coming soon and offers nothing to buy while billing is off", () => {
+  it("shows launch prices and offers nothing to buy while billing is off", () => {
     render(<PricingView catalog={catalog(false)} />);
-    expect(screen.getByRole("status")).toHaveTextContent("coming soon");
+    expect(screen.getByRole("status")).toHaveTextContent("Paid plans are free while we launch");
     expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
-    expect(within(screen.getByTestId("plan-pro_max_monthly")).getByText("Coming soon")).toBeInTheDocument();
+    expect(screen.getAllByText("Free during launch")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute(
+      "href",
+      "mailto:contact@remoteaiplatform.com",
+    );
+    const cards = within(screen.getByRole("list", { name: "Plans" }));
+    for (const amount of ["€0", "€2.99/mo", "€6.99/mo", "€12.99/mo", "€19.99/mo"])
+      expect(cards.getByText(amount)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
+    for (const amount of ["€0", "€29.90/yr", "€69.90/yr", "€129.90/yr", "€199.90/yr"])
+      expect(cards.getByText(amount)).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/1.*1.*1.*2.*5.*25/);
+    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+    expect(cards.getByText("€6.99/mo")).toBeInTheDocument();
   });
 
   it("shows Free and the three paid plans, cheapest first, linked to checkout when billing is on", () => {
@@ -65,7 +79,9 @@ describe("pricing page", () => {
 
   it("handles an unreachable catalogue", () => {
     render(<PricingView catalog={{ enabled: false, currency: "eur", prices_include_vat: true, items: [] }} />);
-    expect(screen.getByText(/Prices are not available right now/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Live billing details are unavailable");
+    expect(screen.getByText("€2.99/mo")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
   });
 
   it("renders server allowances instead of fixed free limits", () => {
@@ -87,6 +103,32 @@ describe("pricing page", () => {
     expect(screen.getByText(/2 AI calls a week.*Pro: 6 a week/)).toBeInTheDocument();
     expect(screen.getByText(/7 proposals a month/)).toBeInTheDocument();
     expect(screen.getByText(/2 GB of files/)).toBeInTheDocument();
+  });
+
+  it("publishes euro offers without inventing a Business price", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    try {
+      const page = await Page();
+      const script = page.props.children[0];
+      expect(script.props.type).toBe("application/ld+json");
+      const data = JSON.parse(script.props.dangerouslySetInnerHTML.__html);
+      expect(data["@type"]).toBe("Product");
+      expect(data.offers).toHaveLength(9);
+      expect(data.offers.map((offer: { price: string }) => offer.price)).toEqual([
+        "0.00",
+        "2.99",
+        "29.90",
+        "6.99",
+        "69.90",
+        "12.99",
+        "129.90",
+        "19.99",
+        "199.90",
+      ]);
+      for (const offer of data.offers) expect(offer.priceCurrency).toBe("EUR");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("formats euro prices", () => {

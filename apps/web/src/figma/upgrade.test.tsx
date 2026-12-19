@@ -112,11 +112,11 @@ describe("upgrade sheet", () => {
     expect(screen.getByRole("button", { name: "Get Ultra" })).toBeInTheDocument();
   });
 
-  it("says coming soon and offers no checkout while billing is off", async () => {
+  it("shows launch access and offers no checkout while billing is off", async () => {
     mocks.catalogOn = false;
     render(<UpgradeSheet />);
     fire("HIRE_REQUIRED");
-    expect(await screen.findByText(/Coming soon/)).toBeInTheDocument();
+    expect(await screen.findByText(/Free during launch/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Get / })).toBeNull();
     mocks.catalogOn = true;
   });

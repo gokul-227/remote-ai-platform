@@ -81,7 +81,11 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
     }
   };
   return (
-    <Modal open onClose={onClose} title={HEADINGS[detail.reason]}>
+    <Modal
+      open
+      onClose={onClose}
+      title={offer && cat.data?.enabled === false ? "Plans during launch" : HEADINGS[detail.reason]}
+    >
       <div data-testid="upgrade-sheet" className="space-y-3 text-sm">
         {detail.message && <p className="text-slate-700">{detail.message}</p>}
         {!offer ? (
@@ -90,6 +94,8 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
           </p>
         ) : cat.loading ? (
           <p className="text-slate-500">Loading prices…</p>
+        ) : !cat.data?.enabled ? (
+          <p>Free during launch. Existing usage limits still apply.</p>
         ) : plan ? (
           <div className="rounded-lg border border-slate-200 p-4">
             <p className="font-semibold">{plan.name}</p>
@@ -97,11 +103,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
               {priceLabel(plan)}
             </p>
             {plan.description && <p className="mt-2 text-slate-700">{plan.description}</p>}
-            <p className="mt-2 text-xs text-slate-500">
-              {cat.data?.enabled
-                ? "Monthly; renews until you cancel in Settings > Billing."
-                : "Coming soon: paid plans can't be bought yet."}
-            </p>
+            <p className="mt-2 text-xs text-slate-500">Monthly. Renews until you cancel in Settings &gt; Billing.</p>
           </div>
         ) : (
           <p className="text-slate-600">{offer.label} isn&apos;t available to buy right now.</p>

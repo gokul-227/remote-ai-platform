@@ -4892,3 +4892,144 @@ button.rap-rail-row:hover {
   color: var(--rap-muted);
   cursor: default;
 }
+
+.rap-public:has(.launch-plans),
+.launch-plans {
+  background: var(--rap-pricing-bg);
+}
+.launch-plans {
+  color: var(--rap-pricing-text);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  min-width: 0;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.launch-plans > p:not([role]) {
+  color: var(--rap-pricing-secondary);
+}
+.launch-plans > :first-child {
+  font-size: 24px;
+  font-weight: 700;
+}
+.launch-plans :is(h2, h3) {
+  font-size: 19px;
+  font-weight: 700;
+}
+.launch-plans p {
+  margin-top: 4px;
+}
+.launch-plans a {
+  color: var(--rap-pricing-link);
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.launch-period,
+.launch-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.launch-period {
+  margin: 16px 0;
+}
+.launch-period button,
+.launch-plans a.launch-action {
+  background: var(--rap-surface-3);
+  color: var(--rap-pricing-text);
+  height: 36px;
+  border-radius: 6px;
+  padding: 0 16px;
+  font: 600 15px system-ui;
+  text-decoration: none;
+}
+.launch-period button[aria-pressed="true"],
+.launch-plans a.launch-action {
+  background: var(--rap-blue);
+  color: var(--rap-white);
+}
+.launch-plans a.launch-action {
+  margin-top: 16px;
+}
+.launch-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+}
+.launch-grid li,
+.launch-panel {
+  background: var(--rap-pricing-card);
+  border-radius: 8px;
+  box-shadow: var(--rap-shadow-card);
+  padding: 16px;
+  min-width: 0;
+}
+.launch-grid strong {
+  display: block;
+  font-size: 22px;
+  margin: 6px 0;
+}
+.launch-name {
+  justify-content: space-between;
+}
+.launch-name span {
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--rap-pricing-blue-soft);
+  color: var(--rap-pricing-link);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.launch-panel {
+  margin-top: 16px;
+}
+.launch-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.launch-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.launch-scroll :is(th, td) {
+  text-align: right;
+  padding: 10px;
+  border-bottom: 1px solid var(--rap-border);
+  min-width: 90px;
+}
+.launch-scroll th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--rap-pricing-card);
+  min-width: 135px;
+}
+.launch-scroll tbody th {
+  font-weight: 400;
+}
+.launch-plans summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 11px 0;
+}
+.launch-plans :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--rap-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .rap-pub-main > .launch-plans {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 768px) {
+  .launch-period button,
+  .launch-plans a.launch-action,
+  .launch-grid a {
+    min-height: 44px;
+  }
+}

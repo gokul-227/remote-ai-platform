@@ -76,3 +76,5 @@ export async function fetchCatalog(): Promise<Catalog> {
     return EMPTY_CATALOG;
   }
 }
+
+export { amount, plans, features, labels, price, contact } from "../../../../shared/plans";

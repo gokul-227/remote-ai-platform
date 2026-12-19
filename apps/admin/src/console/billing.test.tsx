@@ -68,6 +68,9 @@ describe("staff billing", () => {
 
   it("edits a price in euros", async () => {
     render(<BillingPrices writable />);
+    const catalogue = within(screen.getByRole("table", { name: "Launch plans" }));
+    expect(catalogue.getByText("€199.90/yr")).toBeTruthy();
+    expect(catalogue.queryByRole("textbox")).toBeNull();
     const input = await screen.findByLabelText("Price for Hire");
     fireEvent.change(input, { target: { value: "89" } });
     fireEvent.click(screen.getByRole("button", { name: "Save price" }));

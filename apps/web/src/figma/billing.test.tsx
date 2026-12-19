@@ -101,17 +101,17 @@ beforeEach(() => {
 });
 
 describe("billing gate", () => {
-  it("shows coming soon and no buy buttons while billing is off", async () => {
+  it("shows launch plans and no buy buttons while billing is off", async () => {
     mocks.enabled = false;
     render(<BillingPanel />);
-    expect(await screen.findByText(/Paid plans are coming soon/)).toBeInTheDocument();
+    expect(await screen.findByText(/Paid plans are free/)).toBeInTheDocument();
     const cards = screen.getAllByRole("listitem").map((li) => li.textContent);
-    expect(cards[0]).toMatch(/Current planFree€0/);
-    expect(cards[1]).toMatch(/^Pro€9/);
-    expect(cards[2]).toMatch(/^Pro Max€29/);
-    const soon = screen.getAllByRole("button", { name: "Coming soon" });
-    expect(soon).toHaveLength(2);
-    soon.forEach((b) => expect(b).toBeDisabled());
+    expect(cards).toHaveLength(6);
+    expect(cards[0]).toMatch(/Free€0/);
+    expect(cards[1]).toMatch(/^PlusFree during launch€2.99/);
+    expect(cards[2]).toMatch(/^Current planProFree during launch€6.99/);
+    expect(screen.getAllByText("Free during launch")).toHaveLength(5);
+    expect(screen.queryByText(/Opening checkout/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
     expect(mocks.post).not.toHaveBeenCalled();
   });
@@ -164,7 +164,7 @@ describe("billing gate", () => {
     mocks.enabled = false;
     setPendingCheckout(plan);
     render(<BillingPanel />);
-    await screen.findByText(/Paid plans are coming soon/);
+    await screen.findByText(/Paid plans are free/);
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
@@ -200,11 +200,11 @@ describe("billing gate", () => {
 });
 
 describe("upgrade links", () => {
-  it("read coming soon while billing is off and link to the plan when it is on", async () => {
+  it("show launch status while billing is off and link to the plan when it is on", async () => {
     resetBillingOn();
     mocks.enabled = false;
     const off = render(<UpgradeLink text="Upgrade to Pro" plan="pro_monthly" />);
-    expect(await off.findByTestId("upgrade-soon")).toHaveTextContent("Upgrade to Pro (coming soon)");
+    expect(await off.findByTestId("upgrade-soon")).toHaveTextContent("Free during launch");
     expect(off.queryByRole("link")).toBeNull();
     off.unmount();
     resetBillingOn();

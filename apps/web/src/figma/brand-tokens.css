@@ -85,6 +85,12 @@
   --rap-primary-hover: #0759d6;
   --rap-primary-pressed: #064bb5;
   --rap-primary-2: #5b9dff;
+  --rap-pricing-text: #080809;
+  --rap-pricing-secondary: #65686c;
+  --rap-pricing-blue-soft: #ebf5ff;
+  --rap-pricing-link: var(--rap-primary-pressed);
+  --rap-pricing-bg: var(--rap-bg);
+  --rap-pricing-card: var(--rap-surface);
   --rap-primary-text: #1464d8;
   --rap-primary-soft: #e7f3ff;
   --rap-primary-border: #bfd4ff;
@@ -145,6 +151,12 @@
   --rap-primary-hover: #2f7cf5;
   --rap-primary-pressed: #1a63d8;
   --rap-primary-2: #5aa7ff;
+  --rap-pricing-text: var(--rap-text);
+  --rap-pricing-secondary: var(--rap-text-2);
+  --rap-pricing-blue-soft: var(--rap-primary-soft);
+  --rap-pricing-link: var(--rap-primary-text);
+  --rap-pricing-bg: #1c1c1d;
+  --rap-pricing-card: #252728;
   --rap-primary-text: #65b0ff;
   --rap-primary-soft: #263951;
   --rap-primary-border: #2d4a73;

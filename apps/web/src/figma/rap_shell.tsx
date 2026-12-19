@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { AssistantDock } from "./rap_collab";
 import { TwoStepPrompt } from "./TwoStep";
@@ -979,6 +980,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   ["help", "Help center", "question"],
                 ])}
                 <div className="rap-divider" />
+                <Link className="rap-nav" href="/pricing">
+                  <span className="rap-nav-icon">
+                    <Ic n="wallet" s={22} />
+                  </span>
+                  <span>Plans and pricing</span>
+                </Link>
                 <p className="rap-side-label">Appearance</p>
                 <div className="rap-theme" role="radiogroup" aria-label="Appearance">
                   {(

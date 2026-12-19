@@ -1,5 +1,6 @@
 "use client";
 
+import { LaunchPlans } from "@/app/pricing/LaunchPlans";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -133,13 +134,13 @@ export function resetBillingOn(): void {
   billingAsk = undefined;
 }
 
-/** A link to choose a plan; while billing is off it reads "coming soon" and goes nowhere. */
+/** A link to choose a plan; while billing is off it shows the launch status and goes nowhere. */
 export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?: string }) {
   const on = useBillingOn(!!plan);
   if (plan && on !== true)
     return (
       <span className="rap-upgrade-soon" aria-disabled="true" data-testid="upgrade-soon">
-        {text} (coming soon)
+        Free during launch
       </span>
     );
   return (
@@ -344,19 +345,13 @@ function BillingPanelState() {
     }
   };
   const buy = (item: CatalogItem) => run(item.slug, () => startCheckout(item.slug));
-  if (!enabled)
+  if (!enabled) {
+    const active = me.data?.subscriptions.find((s) => !["canceled", "incomplete_expired"].includes(s.status));
+    const current = active?.plan_name ?? (me.data ? "Free" : undefined);
     return (
-      <Card>
-        <h2>Billing &amp; plans</h2>
-        <p className="mt-3 text-sm text-slate-600" role="status">
-          Paid plans are coming soon. Nothing can be bought or charged yet.
-        </p>
-        <PlanCards items={paidPlans(cat.data?.items || [])} current={() => false} />
-        <p className="mt-3">
-          <UpgradeLink text="Compare Free, Pro, Pro Max and Ultra" />
-        </p>
-      </Card>
+      <LaunchPlans account offline={!!cat.error || !!me.error} current={current === "Pro Max" ? "Max" : current} />
     );
+  }
   const data = me.data;
   const plans = paidPlans(items);
   const isCurrent = (slug: string) =>

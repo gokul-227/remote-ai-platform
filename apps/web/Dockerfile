@@ -27,6 +27,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
 COPY apps/web ./apps/web
+COPY apps/api/app/domains/payments/plans.json ./apps/api/app/domains/payments/plans.json
+COPY shared/plans.ts ./shared/plans.ts
 WORKDIR /app/apps/web
 
 ARG NEXT_PUBLIC_API_URL

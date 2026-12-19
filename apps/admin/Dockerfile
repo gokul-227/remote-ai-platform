@@ -9,6 +9,8 @@ COPY apps/admin/package.json ./apps/admin/package.json
 COPY tests/e2e/package.json ./tests/e2e/package.json
 RUN npm install -g npm@12.1.0 && npm ci --workspace admin --include-workspace-root --no-audit --no-fund
 COPY apps/admin ./apps/admin
+COPY apps/api/app/domains/payments/plans.json ./apps/api/app/domains/payments/plans.json
+COPY shared/plans.ts ./shared/plans.ts
 WORKDIR /app/apps/admin
 ARG NEXT_PUBLIC_DEPLOY_ENV
 ARG NEXT_PUBLIC_API_URL
