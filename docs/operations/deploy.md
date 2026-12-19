@@ -27,14 +27,19 @@ A manual `workflow_dispatch` builds any branch but deploys only the tip of `prod
    return 200, the admin console answers on `127.0.0.1:3002`, API `/health/ready` returns 200.
 6. Gate failure → automatic [rollback](rollback.md) to the previous tags; the job fails.
 
+
+Set RAP_REGISTRY to the approved image prefix in the private deployment environment and on the manual build host. It must match the prefix produced by CI. Verify this before deploying or rolling back.
+
 ## GitHub settings used
 
-Secret `VM_SSH_KEY`; variables `VM_HOST`, `VM_SSH_KNOWN_HOSTS`, optional `VM_SSH_USER`, `VM_EDGE_LIVE`
+Require production environment approval and independently verify the host key before configuring VM_SSH_KNOWN_HOSTS. Deployment fails closed without it.
+
+Secret `VM_SSH_KEY`; variables `VM_HOST`, `VM_SSH_KNOWN_HOSTS`, required `VM_SSH_USER`, `VM_EDGE_LIVE`
 (enables the through-Cloudflare smoke test), `SLACK_CHANNEL_DEPLOYS`; secret `SLACK_BOT_TOKEN`.
 
 ## Changing configuration without a release
 
-1. Change the value in Infisical (prod `/render-api` or `/vm`).
+1. Change the value in Infisical (prod `INFISICAL_APP_PATH` or `INFISICAL_VM_PATH`).
 2. From a workstation logged in to Infisical: `ops/vm/render-env.sh` (re-renders `/opt/rap/.env`,
    keeps the VM's own `POSTGRES_PASSWORD` and image tags; values are never printed).
 3. On the VM: `cd /opt/rap/repo/infra/docker && docker compose --env-file /opt/rap/.env -f docker-compose.prod.yml up -d --no-deps api worker scheduler`.

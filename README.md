@@ -115,6 +115,7 @@ duplicates or pin `POSTMAN_COLLECTION_ID`. *Failed to generate/convert the OpenA
 
 ## Local development
 
+
 Prerequisites: Node 22+, Python 3.11, Docker. Local sign-in uses the mock auth server (see E2E below) or your own Supabase/WorkOS test project.
 
 ```bash
@@ -142,7 +143,7 @@ cd apps/web && npm run lint && npx tsc --noEmit && npm test
 End-to-end journeys run against an isolated stack and a mock Supabase Auth (no real accounts or email):
 
 ```bash
-python3 tests/e2e/mock-supabase/server.py &        # needs pyjwt[crypto]; ISSUER=http://host.docker.internal:9999/auth/v1
+ISSUER=http://host.docker.internal:9999/auth/v1 python3 tests/e2e/mock-supabase/server.py &
 docker compose -p rap-e2e -f infra/docker/docker-compose.yml -f tests/e2e/docker-compose.e2e.yml \
   up -d --build postgres redis minio minio-init api web
 cd tests/e2e && npx playwright test                # web :13000, API :18000

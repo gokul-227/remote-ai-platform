@@ -56,7 +56,7 @@ INITIAL_DAYS = 7
 
 def _client(**kw: Any) -> httpx.AsyncClient:
     headers = {"User-Agent": robots.user_agent(), **kw.pop("headers", {})}
-    return httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, headers=headers, **kw)
+    return httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, event_hooks={"response": [robots.check_redirect]}, headers=headers, **kw)
 
 
 class _Incremental(_Board):

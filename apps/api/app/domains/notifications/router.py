@@ -163,9 +163,12 @@ async def push_subscribe(
     from datetime import UTC, datetime
 
     from app.domains.notifications.models import PushSubscription
+    from app.domains.notifications.push import trusted_push_endpoint
 
     if body.endpoint is None or body.keys is None:
         raise HTTPException(status_code=422, detail="endpoint and keys are required")
+    if not trusted_push_endpoint(body.endpoint):
+        raise HTTPException(status_code=422, detail="Unsupported push provider")
     existing = await db.scalar(
         select(PushSubscription).where(PushSubscription.token == body.endpoint)
     )

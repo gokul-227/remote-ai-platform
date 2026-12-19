@@ -17,12 +17,14 @@ if [[ -n "$port" ]] && { [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 1
   echo "PG_TEST_PORT must be between 1 and 65535" >&2
   exit 2
 fi
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+export POSTGRES_PASSWORD
 id=$(docker run -d --memory 1g --tmpfs /var/lib/postgresql/data \
-  -e POSTGRES_PASSWORD=pw -p "127.0.0.1:$port:5432" postgres:17-alpine)
+  -e POSTGRES_PASSWORD -p "127.0.0.1:$port:5432" postgres:17-alpine)
 trap 'docker rm -f "$id" >/dev/null 2>&1 || true' EXIT
 addr=$(docker port "$id" 5432/tcp)
 [[ "$addr" =~ ^127\.0\.0\.1:[0-9]+$ ]] || exit 2
-URL="postgresql+asyncpg://postgres:pw@$addr/rap"
+URL="postgresql+asyncpg://postgres:$POSTGRES_PASSWORD@$addr/rap"
 for _ in $(seq 1 30); do
   docker exec "$id" pg_isready -h 127.0.0.1 -U postgres -q 2>/dev/null && break
   sleep 1

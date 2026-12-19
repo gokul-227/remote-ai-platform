@@ -15,9 +15,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Verify this PR's source is dev
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if [ "${{ github.head_ref }}" != "dev" ]; then
-            echo "::error::PRs into 'prod' must come from 'dev', not '${{ github.head_ref }}'. Merge into dev first, then open a dev -> prod PR."
+          if [ "$GITHUB_HEAD_REF" != "dev" ] || [ "$SOURCE_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::PRs into 'prod' must come from this repository’s 'dev' branch. Merge into dev first, then open a dev -> prod PR."
             exit 1
           fi
           echo "OK: prod is receiving from dev."

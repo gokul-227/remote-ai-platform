@@ -110,19 +110,19 @@ GlitchTip keeps running for two weeks as a fallback, then is removed from `docke
 
 | App | SDK | DSN source |
 |---|---|---|
-| API + worker | `sentry_sdk` (`app/main.py` `init_sentry`; no PII, no local variables) | `SENTRY_DSN` in Infisical `prod:/vm` → `/opt/rap/.env` via `ops/vm/render-env.sh` |
-| Web | `@sentry/nextjs` (client, server, edge, `app/global-error.tsx`) | `SENTRY_DSN_WEB` in Infisical `prod:/automation`, baked in at build by `ops/deploy/manual-deploy.sh`; CSP `connect-src` follows the DSN host |
-| Staff console | `@sentry/browser` (`apps/admin/src/app/ErrorReporting.tsx`; query strings stripped) | `SENTRY_DSN_ADMIN` in Infisical `prod:/automation`, build arg |
+| API + worker | `sentry_sdk` (`app/main.py` `init_sentry`; no PII, no local variables) | `SENTRY_DSN` in Infisical `INFISICAL_VM_PATH` → `/opt/rap/.env` via `ops/vm/render-env.sh` |
+| Web | `@sentry/nextjs` (client, server, edge, `app/global-error.tsx`) | `SENTRY_DSN_WEB` in Infisical `INFISICAL_AUTOMATION_PATH`, baked in at build by `ops/deploy/manual-deploy.sh`; CSP `connect-src` follows the DSN host |
+| Staff console | `@sentry/browser` (`apps/admin/src/app/ErrorReporting.tsx`; query strings stripped) | `SENTRY_DSN_ADMIN` in Infisical `INFISICAL_AUTOMATION_PATH`, build arg |
 
 Every SDK is a no-op without a DSN. Releases are tagged with the git SHA.
 
 ### Owner setup (one time)
 1. Create a sentry.io account (Developer plan; no card), organisation, and three projects: `api` (Python/FastAPI),
    `web` (Next.js), `admin` (Browser JavaScript). Pick the EU data region.
-2. Put the three DSNs into Infisical: `prod:/vm` `SENTRY_DSN` (api), `prod:/automation` `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN`.
+2. Put the three DSNs into Infisical: `INFISICAL_VM_PATH` `SENTRY_DSN` (api), `INFISICAL_AUTOMATION_PATH` `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN`.
 3. Use a Sentry **internal integration** with webhooks targeting
    `https://api.remoteaiplatform.com/api/v1/ops/sentry-webhook`. Store its signing secret as
-   `SENTRY_WEBHOOK_SECRET` in Infisical `prod:/vm`; never put it in the URL or browser bundle.
+   `SENTRY_WEBHOOK_SECRET` in Infisical `INFISICAL_VM_PATH`; never put it in the URL or browser bundle.
    Subscribe to issue-created/regression events and event alerts available on the current plan.
    The API verifies `Sentry-Hook-Signature`, then sends a compact summary to `#alerts-errors`.
    The official Sentry Slack integration requires a paid Team plan (observed in the dashboard

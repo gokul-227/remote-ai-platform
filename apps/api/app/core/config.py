@@ -76,7 +76,7 @@ class Settings(BaseSettings):
         return origins
 
     # ── Database ───────────────────────────────────────────────────────────────
-    DATABASE_URL: str = "postgresql+asyncpg://remote_ai_platform:remote_ai_platform_dev_password@localhost:5432/remote_ai_platform"
+    DATABASE_URL: str = "postgresql+asyncpg://remote_ai_platform:replace_with_database_password@localhost:5432/remote_ai_platform"
     # Keep connections open between requests (production uses Supabase's
     # session-mode pooler, where that is safe). False = a new connection per
     # request (the old behaviour): the rollback switch.
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     MINIO_ENDPOINT: str = "localhost:9000"
     MINIO_PUBLIC_ENDPOINT: str = "http://localhost:9000"
     MINIO_ACCESS_KEY: str = "minioadmin"
-    MINIO_SECRET_KEY: str = "minioadmin_dev_password"
+    MINIO_SECRET_KEY: str = "replace_with_minio_secret_key"
     MINIO_BUCKET_RESUMES: str = "remote-ai-platform-resumes"
     MINIO_BUCKET_ASSETS: str = "remote-ai-platform-assets"
     MINIO_BUCKET_DELIVERABLES: str = "remote-ai-platform-deliverables"
@@ -135,6 +135,7 @@ class Settings(BaseSettings):
     # point (given to browsers); private key: base64url raw 32-byte scalar or PEM.
     WEB_PUSH_VAPID_PUBLIC_KEY: str = ""
     WEB_PUSH_VAPID_PRIVATE_KEY: str = ""
+    WEB_PUSH_EXTRA_HOSTS: str = ""  # comma-separated, trusted provider DNS names only
     WEB_PUSH_SUBJECT: str = "mailto:contact@remoteaiplatform.com"
     # Shared with ops/backup scripts so they can report run evidence (never a user credential).
     BACKUP_REPORT_TOKEN: str = ""
@@ -606,7 +607,7 @@ class Settings(BaseSettings):
     # Members get time-limited credentials (TURN REST API: HMAC-SHA1 of
     # "expiry:user"); the shared secret never leaves the server. Empty = STUN only.
     TURN_SECRET: str = ""
-    TURN_HOST: str = ""  # e.g. turn.remoteaiplatform.com
+    TURN_HOST: str = ""  # e.g. relay.example.invalid
     TURN_TTL_SECONDS: int = 3600
 
     # Member analytics: salt for hashing anonymous viewers (never stored raw).
@@ -660,7 +661,7 @@ class Settings(BaseSettings):
     COST_DISK_PATH: str = "/"
     COST_EMAIL_DAILY_LIMIT: int = 100  # Resend free: 100/day, 3000/month
     COST_EMAIL_MONTHLY_LIMIT: int = 3000
-    OCI_S3_ENDPOINT: str = ""  # set in Infisical prod /vm
+    OCI_S3_ENDPOINT: str = ""  # set in Infisical INFISICAL_VM_PATH
     OCI_S3_REGION: str = "eu-frankfurt-1"
     OCI_S3_ACCESS_KEY_ID: str = ""
     OCI_S3_SECRET_ACCESS_KEY: str = ""
@@ -685,7 +686,7 @@ class Settings(BaseSettings):
 
     @property
     def is_development(self) -> bool:
-        return self.APP_ENV == "development"
+        return self.APP_ENV == "development" and not self.is_production
 
     @property
     def is_production(self) -> bool:
@@ -697,16 +698,14 @@ class Settings(BaseSettings):
         # depended on APP_ENV alone.
         import os
 
-        return self.APP_ENV == "production" or os.environ.get("RENDER") == "true"
+        return self.APP_ENV.strip().lower() in {"production", "prod"} or os.environ.get("RENDER") == "true"
 
     def validate_production_settings(self) -> None:
         """Fail fast instead of booting with known development credentials."""
         if not self.is_production:
             return
         errors = []
-        if self.DATABASE_URL.startswith(
-            "postgresql+asyncpg://remote_ai_platform:remote_ai_platform_dev_password@localhost"
-        ):
+        if "remote_ai_platform_dev_password" in self.DATABASE_URL or "replace_with_database_password" in self.DATABASE_URL:
             errors.append("DATABASE_URL is still the local development default")
         elif "localhost" in self.DATABASE_URL or "127.0.0.1" in self.DATABASE_URL:
             # Broader than the exact-default check above: catches any
@@ -717,6 +716,13 @@ class Settings(BaseSettings):
             errors.append(
                 "DEBUG must not be enabled in production (it exposes verbose tracebacks/internals to clients)"
             )
+        for name, endpoint in (
+            ("SUPABASE_URL", self.SUPABASE_URL if self.AUTH_ACCEPT_SUPABASE else None),
+            ("WORKOS_API_URL", self.WORKOS_API_URL if self.workos_enabled else None),
+            ("WORKOS_AUTHORIZE_URL", self.WORKOS_AUTHORIZE_URL if self.workos_enabled else None),
+        ):
+            if endpoint and not endpoint.startswith("https://"):
+                errors.append(f"{name} must use HTTPS in production")
         if not self.SUPABASE_URL and self.AUTH_ACCEPT_SUPABASE:
             errors.append("SUPABASE_URL must be configured while Supabase sign-in is accepted")
         if not self.AUTH_ACCEPT_SUPABASE and not self.workos_enabled:
@@ -736,7 +742,7 @@ class Settings(BaseSettings):
                     errors.append(f"{name} must be configured when STORAGE_PROVIDER=r2")
             if self.R2_ENDPOINT and not self.R2_ENDPOINT.startswith("https://"):
                 errors.append("R2_ENDPOINT must be an https:// URL")
-        if uses_minio and self.MINIO_SECRET_KEY in {"minioadmin", "minioadmin_dev_password", ""}:
+        if uses_minio and self.MINIO_SECRET_KEY in {"minioadmin", "minioadmin_dev_password", "replace_with_minio_secret_key", ""}:
             errors.append("MINIO_SECRET_KEY must be configured")
         # MINIO_ENDPOINT/MINIO_PUBLIC_ENDPOINT double as the real object-storage
         # endpoint in production (Supabase Storage's S3-compatible endpoint --

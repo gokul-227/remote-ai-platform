@@ -9,7 +9,7 @@ Dry run by default: prints what would be copied and changes nothing.
 Env (never committed; export from Infisical for the target environment):
   SRC_ENDPOINT, SRC_ACCESS_KEY, SRC_SECRET_KEY         old provider (e.g. Supabase Storage S3)
   DST_ENDPOINT, DST_ACCESS_KEY, DST_SECRET_KEY         new provider (Cloudflare R2)
-  BUCKETS   comma list of "old=new" pairs, e.g. "resumes=rap-prod-resumes,assets=rap-prod-assets"
+  BUCKETS   comma list of "old=new" pairs, e.g. "resumes=example-resumes,assets=example-assets"
 
 Verification compares size and SHA-256 of the bytes (ETags differ between
 providers and for multipart uploads). Objects already present with the same

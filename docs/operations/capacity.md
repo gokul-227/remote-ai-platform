@@ -132,7 +132,7 @@ started from this checkout's `apps/api` with the existing Python environment at
 `~/Developer/GitHub/remote-ai-platform/apps/api/.venv/bin/python`:
 
 ```sh
-DATABASE_URL=postgresql+asyncpg://rap:rap@127.0.0.1:55439/rap \
+DATABASE_URL=postgresql+asyncpg://rap:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@127.0.0.1:55439/rap \
 APP_ENV=development DEBUG=false REDIS_URL=redis://127.0.0.1:6399/0 \
 JOB_CACHE_REDIS_ENABLED=false SENTRY_DSN= RATE_LIMIT_MAX_REQUESTS=1000 \
 DATABASE_POOL_SIZE=2 DATABASE_MAX_OVERFLOW=0 \

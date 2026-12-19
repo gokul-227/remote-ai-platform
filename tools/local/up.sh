@@ -19,7 +19,9 @@ start() { # name port command...
   echo $! >"$LOGS/$name.pid"
 }
 
-# 1. Data services.
+# 1. Data services. Reuse the same local-only values across restarts.
+: "${POSTGRES_PASSWORD:?export a local database password}" "${MINIO_SECRET_KEY:?export a local storage key}"
+export POSTGRES_PASSWORD MINIO_SECRET_KEY
 docker compose -p rap-local -f infra/docker/docker-compose.yml up -d postgres redis minio minio-init
 for _ in $(seq 1 60); do docker compose -p rap-local -f infra/docker/docker-compose.yml exec -T postgres \
   pg_isready -U remote_ai_platform >/dev/null 2>&1 && break; sleep 2; done
@@ -28,9 +30,9 @@ for _ in $(seq 1 60); do docker compose -p rap-local -f infra/docker/docker-comp
 ISSUER=http://localhost:9999/auth/v1 PORT=9999 start mock-auth 9999 "$PY" tests/e2e/mock-supabase/server.py
 
 # 3. API (migrations first).
-export DATABASE_URL=postgresql+asyncpg://remote_ai_platform:remote_ai_platform_dev_password@localhost:5432/remote_ai_platform
+export DATABASE_URL=postgresql+asyncpg://remote_ai_platform:$POSTGRES_PASSWORD@localhost:5432/remote_ai_platform
 export REDIS_URL=redis://localhost:6379/0 MINIO_ENDPOINT=localhost:9000 MINIO_PUBLIC_ENDPOINT=http://localhost:9000
-export MINIO_ACCESS_KEY=minioadmin MINIO_SECRET_KEY=minioadmin_dev_password MINIO_SECURE=false
+export MINIO_ACCESS_KEY=minioadmin MINIO_SECURE=false
 export APP_ENV=development SUPABASE_URL=http://localhost:9999 ADMIN_EMAILS=admin@example.com
 export CORS_ORIGINS=http://localhost:13000,http://localhost:13001 RATE_LIMIT_MAX_REQUESTS=1000000 AI_PROVIDER=auto
 (cd apps/api && .venv/bin/alembic upgrade head >"$LOGS/migrate.log" 2>&1)
@@ -39,8 +41,8 @@ export CORS_ORIGINS=http://localhost:13000,http://localhost:13001 RATE_LIMIT_MAX
 # 4. Product and staff console (dev servers).
 export NEXT_PUBLIC_API_URL=http://localhost:18000 NEXT_PUBLIC_SUPABASE_URL=http://localhost:9999
 export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-publishable-key
-(cd apps/web && NEXT_TURBOPACK=0 start web 13000 npx next dev --port 13000)
-(cd apps/admin && NEXT_PUBLIC_DEPLOY_ENV=development start admin 13001 npx next dev --port 13001)
+(cd apps/web && NEXT_TURBOPACK=0 start web 13000 npx next dev --hostname localhost --port 13000)
+(cd apps/admin && NEXT_PUBLIC_DEPLOY_ENV=development start admin 13001 npx next dev --hostname localhost --port 13001)
 
 echo "Waiting for the API…"
 for _ in $(seq 1 90); do curl -sf http://localhost:18000/health/ready >/dev/null && break; sleep 2; done

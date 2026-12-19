@@ -5,13 +5,13 @@ Read this first in any new session. Owner decisions: memory `transformation-prog
 ```text
 STATE (15 Nov 2026, evening): PRODUCTION RUNS ON THE ORACLE VM
 release: cc2c847 (+ a019cca backup-report fix) on branch integrate/all; pushed to dev and prod
-VM: VM_HOST_REDACTED (opc, ~/.ssh/oci_rap), compose project rap-prod: caddy, web, admin, api, worker,
+VM: VM_HOST_REDACTED (VM_USER, $VM_SSH_KEY_FILE), compose project rap-prod: caddy, web, admin, api, worker,
     scheduler, postgres 17, redis; ops project rap-ops: GlitchTip, Uptime Kuma, Slack relay
-Env: /opt/rap/.env rendered by ops/vm/render-env.sh from Infisical prod /render-api + /vm
-Data: Supabase -> VM verified (96 tables, 53,282 rows; 5 files to OCI rap-prod-resumes)
+Env: /opt/rap/.env rendered by ops/vm/render-env.sh from Infisical INFISICAL_APP_PATH + INFISICAL_VM_PATH
+Data: Supabase -> VM verified (96 tables, 53,282 rows; 5 files to OCI example-resumes)
 DNS: Cloudflare A records (proxied) -> VM; SSL Full (strict); Render custom domain removed
 Fallback: Render service suspended (resume + point api back) until ~22 Nov; workers detached, not deleted
-Backups: rap-backup.timer 02:39 UTC -> OCI rap-prod-backups, reports to API (#backups)
+Backups: rap-backup.timer 02:39 UTC -> OCI example-backups, reports to API (#backups)
 
 OPEN:
 - WorkOS production needs owner's card -> then import 40 real accounts (runbook 05-*), set
@@ -66,7 +66,7 @@ in rollback, starts isolated job-cache. Nine deployment regression tests passed.
 Fresh backup initially failed: backup.env targeted old Supabase while primary runtime uses Oracle
 via STORAGE_PROVIDER=r2. Corrected backup source from live primary settings securely, preserving
 root-only /opt/rap/backup.env.before-storage-fix. Backup succeeded22:18UTC:98MB,99 tables,5 objects,
-offsite upload to rap-prod-backups and evidence report201. No secrets printed.
+offsite upload to example-backups and evidence report201. No secrets printed.
 
 Commit b262715 urgently saves capacity-tool fixes and admin tablet regression tests. Final agent
 validation reports pending at save time. Run/inspect those tests before treating them as accepted.

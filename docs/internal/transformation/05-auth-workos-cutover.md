@@ -37,7 +37,7 @@ The Web and Admin settings are build-time (Docker build arg / static export), so
 
 ## 3. What the owner must do in the WorkOS dashboard
 
-1. **Production environment.** Activate the production environment (it needs billing details; AuthKit is free up to 1M MAU). Copy the production **Client ID** and **API key** into Infisical `prod:/render-api` as `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`. The key in `prod:/automation` is a **staging** key (`sk_test_`).
+1. **Production environment.** Activate the production environment (it needs billing details; AuthKit is free up to 1M MAU). Copy the production **Client ID** and **API key** into Infisical `INFISICAL_APP_PATH` as `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`. The key in `INFISICAL_AUTOMATION_PATH` is a **staging** key (`sk_test_`).
 2. **Authentication methods, in staging and in production.** Turn on **Magic Auth** (email code). It is **currently disabled in staging**: a test call returned `authentication_method_not_allowed`. Turn on Google OAuth, GitHub OAuth and Microsoft OAuth. Passwords can stay off.
 3. **OAuth credentials.** For each provider, choose "use your own credentials" and paste the client ID and secret. The existing client IDs are in Infisical prod as `GOOGLE_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_ID` and `MICROSOFT_OAUTH_CLIENT_ID`, with their secrets alongside. Each provider then shows a WorkOS redirect URI. Add that URI in the provider's console:
    - **Google** (Cloud console → Credentials → OAuth client): add it as an extra authorized redirect URI. Keep the Supabase one until the rollback window ends.

@@ -24,3 +24,9 @@ tell you what we will do about them within 10 working days.
 
 Only the version currently running at https://remoteaiplatform.com is
 supported. Fixes ship through the normal dev → prod release process.
+
+## What belongs in this repository
+
+Publish application code, public product URLs, configuration names, synthetic fixtures and generic deployment examples. Treat everything under docs, including internal notes and evidence exports, as public.
+
+Keep credentials, personal data, deployment identifiers, storage locations, secret-store paths, host access details, firewall rules and recovery procedures in approved private storage. See the private ops notes for environment-specific instructions. Review generated artifacts and CI logs before sharing them. If a credential was published, revoke or rotate it immediately and review history, releases, logs and caches for copies.

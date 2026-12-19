@@ -35,7 +35,7 @@ Free-tier limits were read from each provider's pricing page on 14 Nov 2026. Che
    - Eviction: **on** (allkeys-lru)
    - TLS: **on** (default)
 3. Open the database. Under **Connect**, choose the **redis-cli / TCP** tab and copy the URL that starts with `rediss://default:…@…upstash.io:6379`.
-4. In Infisical: environment **prod**, folder **/render-api** → **Add secret**: key `REDIS_URL`, value = the copied URL. Save.
+4. In Infisical: environment **prod**, folder **INFISICAL_APP_PATH** → **Add secret**: key `REDIS_URL`, value = the copied URL. Save.
 5. Repeat for development: create `rap-dev` the same way; put its URL into Infisical **dev**, root folder, as `REDIS_URL`.
 6. In Upstash, open **Usage** and note the monthly command count; the free plan stops at 500,000 commands rather than billing you (no card on file).
 7. **Tell Claude:** "Upstash done." I then check that `https://api.remoteaiplatform.com/health/ready` shows Redis HEALTHY after Render picks up the new value.
@@ -46,23 +46,19 @@ Free-tier limits were read from each provider's pricing page on 14 Nov 2026. Che
 2. Country: Germany. **Home region: Germany Central (Frankfurt)**. The home region cannot be changed later, and Always Free compute only exists there.
 3. Enter the card when asked. Oracle places a small temporary authorisation for identity; the account stays **Always Free** unless you click **Upgrade to Pay As You Go**. Do not upgrade.
 4. After the account is active (can take up to a day), open **Billing → Budgets → Create Budget**: amount **1 EUR**, alert at **1%**, to your email.
-5. Create an SSH key on this Mac: `ssh-keygen -t ed25519 -f ~/.ssh/rap_oci -C rap-oci` (press Enter for no passphrase or set one).
+5. Create an SSH key on this Mac: `ssh-keygen -t ed25519 -f $VM_SSH_KEY_FILE -C rap-oci` (press Enter for no passphrase or set one).
 6. **Compute → Instances → Create instance**:
    - Name: `rap-backend`
    - Image: **Canonical Ubuntu 24.04** (aarch64)
    - Shape: **Ampere → VM.Standard.A1.Flex**, **2 OCPU, 12 GB memory** (the full Always Free allowance)
    - Networking: create new VCN, public subnet, **assign a public IPv4 address**
-   - SSH keys: **Paste public key** → contents of `~/.ssh/rap_oci.pub`
+   - SSH keys: **Paste public key** → contents of `$VM_SSH_KEY_FILE.pub`
    - Boot volume: 100 GB
    - If you see **"Out of capacity"**, retry later or pick another availability domain in the same region.
-7. **Networking → Virtual Cloud Networks → your VCN → Security Lists → Default** → **Add Ingress Rules**:
-   - TCP 80 from `0.0.0.0/0`
-   - TCP 443 from `0.0.0.0/0`
-   - Keep TCP 22, but change its source to your own IP address only.
-   - Do **not** open 6379 (Redis) or 8000 (API).
+7. Apply the reviewed ingress and origin rules from the private ops notes. Keep management access restricted.
 8. Copy the instance's **public IP**.
-9. In Cloudflare DNS (https://dash.cloudflare.com → remoteaiplatform.com → DNS): add **A** record `api-oci` → the public IP, **Proxied** on.
-10. **Tell Claude:** "OCI VM ready, IP is in Cloudflare as api-oci." Send nothing else. I will ask you to run one command that adds my access, or you can run the setup steps from `04-infrastructure-runbooks.md` R3 yourself.
+9. In Cloudflare DNS (https://dash.cloudflare.com → remoteaiplatform.com → DNS): add **A** record `example-origin` → the public IP, **Proxied** on.
+10. **Tell Claude:** "OCI VM ready, IP is in Cloudflare as example-origin." Send nothing else. I will ask you to run one command that adds my access, or you can run the setup steps from `04-infrastructure-runbooks.md` R3 yourself.
 
 Note: Oracle reclaims Always Free instances that sit idle for 7 days (CPU, network and memory all below 20%). The worker importing jobs every few hours keeps it active. The VM is a single machine with no failover; Render stays as the fallback until the release.
 
@@ -71,20 +67,20 @@ Note: Oracle reclaims Always Free instances that sit idle for 7 days (CPU, netwo
 1. https://dash.cloudflare.com → your account → **R2 Object Storage**.
 2. Click **Purchase R2 / Add payment method** and add the card. Then **Billing → Notifications → Create**: usage alert for R2 at **5 GB stored** and **500,000 Class A operations**.
 3. Create these **private** buckets (location hint **Western Europe (WEUR)**, storage class **Standard**, public access **Disabled**). R2 bucket names are unique per account, so each environment gets its own:
-   - Production: `rap-prod-resumes`, `rap-prod-assets`, `rap-prod-deliverables`, `rap-prod-files`
-   - Development: `rap-dev-resumes`, `rap-dev-assets`, `rap-dev-deliverables`, `rap-dev-files`
+   - Production: `example-resumes`, `example-assets`, `example-deliverables`, `example-files`
+   - Development: `example-dev-resumes`, `example-dev-assets`, `example-dev-deliverables`, `example-dev-files`
 4. **R2 → Manage API tokens → Create API token**: permission **Object Read & Write**, limited to the eight buckets above. Copy the **Access Key ID**, **Secret Access Key**, and the **S3 endpoint** `https://<account-id>.r2.cloudflarestorage.com`.
 5. For each `*-files` bucket: **Settings → CORS policy**:
    ```json
    [{"AllowedOrigins":["https://remoteaiplatform.com","https://www.remoteaiplatform.com"],"AllowedMethods":["GET"],"AllowedHeaders":["*"],"MaxAgeSeconds":3600}]
    ```
    (use `https://dev.remoteaiplatform.com` for the dev bucket).
-6. In Infisical **prod → /render-api** add (names must match exactly):
+6. In Infisical **prod → INFISICAL_APP_PATH** add (names must match exactly):
    - `R2_ENDPOINT` = the S3 endpoint
    - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
-   - `R2_BUCKET_RESUMES=rap-prod-resumes`, `R2_BUCKET_ASSETS=rap-prod-assets`, `R2_BUCKET_DELIVERABLES=rap-prod-deliverables`, `R2_BUCKET_FILES=rap-prod-files`
+   - `R2_BUCKET_RESUMES=example-resumes`, `R2_BUCKET_ASSETS=example-assets`, `R2_BUCKET_DELIVERABLES=example-deliverables`, `R2_BUCKET_FILES=example-files`
    - Do **not** change `STORAGE_PROVIDER` yourself. I switch it during the release: first with the old storage kept as a fallback, then copy and verify every existing file with `ops/storage/migrate_objects.py`, then turn the fallback off.
-7. Same in Infisical **dev** with the `rap-dev-*` names.
+7. Same in Infisical **dev** with the `example-dev-*` names.
 8. **Tell Claude:** "R2 done." See the storage decision below before the release.
 
 ## 5. Neon development database (10 minutes)
@@ -125,7 +121,7 @@ You chose to include push in this release.
 4. **Project settings → Cloud Messaging → Web configuration → Web Push certificates → Generate key pair**. Copy the key (starts with `B…`).
 5. **Project settings → Service accounts → Firebase Admin SDK → Generate new private key** (downloads a JSON file).
 6. On this Mac: `base64 -i ~/Downloads/<that-file>.json | pbcopy`
-7. In Infisical **prod → /render-api** add: `FCM_PROJECT_ID` = your project id, `FCM_CREDENTIALS_B64` = paste, `FCM_VAPID_KEY` = the `B…` key. Repeat in **dev**.
+7. In Infisical **prod → INFISICAL_APP_PATH** add: `FCM_PROJECT_ID` = your project id, `FCM_CREDENTIALS_B64` = paste, `FCM_VAPID_KEY` = the `B…` key. Repeat in **dev**.
 8. Delete the downloaded JSON file and empty the Trash.
 9. **Tell Claude:** "Firebase done." I then test a real notification on dev in your browser.
 
@@ -134,7 +130,7 @@ You chose to include push in this release.
 This lets the backup scripts show their results in the staff console. It is not a provider account.
 
 1. On this Mac run: `openssl rand -hex 32 | pbcopy`
-2. In Infisical **prod → /render-api** add `BACKUP_REPORT_TOKEN` and paste. Repeat in **dev** with a *new* value (run step 1 again).
+2. In Infisical **prod → INFISICAL_APP_PATH** add `BACKUP_REPORT_TOKEN` and paste. Repeat in **dev** with a *new* value (run step 1 again).
 3. On the backup host (the Oracle VM), the same value goes in the backup job's environment with `BACKUP_REPORT_URL=https://api.remoteaiplatform.com`. I set this up during the cut-over.
 4. **Tell Claude:** "Backup token done."
 
@@ -145,7 +141,7 @@ This lets the backup scripts show their results in the staff console. It is not 
 1. Build and test on dev with the real providers (Neon, R2 dev, Upstash dev, WorkOS staging).
 2. Deploy the backend, worker and scheduler to the Oracle VM against the **dev** database first.
 3. Take and **restore-test** a production backup into an isolated database.
-4. Release to production once: migrations, API on the VM behind `api-oci`, worker and scheduler on the production database, GitHub job import switched off, then move `api.remoteaiplatform.com` to the VM.
+4. Release to production once: migrations, API on the VM behind `example-origin`, worker and scheduler on the production database, GitHub job import switched off, then move `api.remoteaiplatform.com` to the VM.
 5. Watch errors, queue age, storage and costs; keep Render as fallback for a week.
 6. Restore branch protection on `prod` and `dev`.
 

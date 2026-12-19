@@ -33,6 +33,28 @@ def clear_cache() -> None:
     _cache.clear()
 
 
+async def check_redirect(response: httpx.Response) -> None:
+    """Refuse redirects that downgrade to http or point at private or internal hosts.
+
+    httpx already drops Authorization headers on cross-origin redirects; ordinary
+    moves (http->https, www, a new public host) stay allowed so feeds keep working.
+    """
+    if not response.has_redirect_location:
+        return
+    import ipaddress
+
+    source = response.request.url
+    target = source.join(response.headers["location"])
+    host = (target.host or "").lower()
+    private = host in {"localhost"} or host.endswith((".localhost", ".local", ".internal"))
+    try:
+        private = private or not ipaddress.ip_address(host).is_global
+    except ValueError:
+        pass
+    if target.scheme not in {"http", "https"} or (source.scheme == "https" and target.scheme == "http") or private:
+        raise httpx.RequestError("Unsafe job feed redirect", request=response.request)
+
+
 async def allowed(client: httpx.AsyncClient, url: str) -> bool:
     """May our crawler fetch `url`? Always True when JOB_SOURCE_RESPECT_ROBOTS is off."""
     if not settings.JOB_SOURCE_RESPECT_ROBOTS:

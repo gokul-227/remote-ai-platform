@@ -32,7 +32,7 @@ cd apps/api
 .venv/bin/celery -A app.worker.celery_app beat
 ```
 
-Production (single Docker VM): `infra/docker/docker-compose.prod.yml` + `infra/docker/Caddyfile`; env from Infisical `prod:/render-api` written to `/opt/rap/.env` (names in `infra/docker/.env.prod.example`). Image from GHCR (`.github/workflows/publish-api-image.yml`, tags = commit SHA and branch). Redis is on the internal network only; Caddy publishes 80/443 with its own TLS behind Cloudflare.
+Production (single Docker VM): `infra/docker/docker-compose.prod.yml` + `infra/docker/Caddyfile`; env from Infisical `INFISICAL_APP_PATH` written to `/opt/rap/.env` (names in `infra/docker/.env.prod.example`). Image from GHCR (`.github/workflows/publish-api-image.yml`, tags = commit SHA and branch). Redis is on the internal network only; Caddy publishes 80/443 with its own TLS behind Cloudflare.
 
 Settings: `TASKS_ALWAYS_EAGER` (run inline, no broker), `TASKS_DISPATCH_DISABLED` (record runs, never contact the broker; the console shows a banner), `WORKER_HEARTBEAT_STALE_SECONDS`, `TASK_RUN_RETENTION_DAYS`.
 

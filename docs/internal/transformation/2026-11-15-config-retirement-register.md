@@ -8,7 +8,7 @@ This register authorizes no deletion and contains no credential values.
 | MINIO_* names | Logical bucket mapping and optional legacy fallback | Do not delete by name: R2/OCI adapter maps logical MINIO bucket names to actual Oracle buckets |
 | R2_* names | Current Oracle S3-compatible primary storage | Keep; names describe adapter settings rather than actual provider identity |
 | SENTRY_* names | May configure compatible GlitchTip endpoint | Inspect destination before retiring; rename alone does not prove unused |
-| /render-api Infisical path | VM render-env.sh still reads it | Migrate keys and update renderer before deleting path |
+| INFISICAL_APP_PATH Infisical path | VM render-env.sh still reads it | Migrate keys and update renderer before deleting path |
 | Render/hosted Redis/Cloudflare Workers fallback | Time-bound old deployment recovery | End fallback window, verify VM backups/restore, DNS, auth and rollback first |
 | JOB_SYNC_GITHUB_ENABLED | Transitional GitHub import execution | Keep disabled while VM scheduler owns imports; preserve rollback procedure |
 | JOOBLE_API_KEY | Live source integration | Keep; verify source run outcome without exhausting daily request budget |
