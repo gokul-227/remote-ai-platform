@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PageInsights } from "../PageInsights";
 import { DocArt } from "../files/art";
 import type { DocSummary } from "../files/model";
 import { Menu, NameDialog, type Action } from "../files/parts";
@@ -184,14 +183,6 @@ function Start({
   const kind1 = kinds[0];
   return (
     <div className="rap-of-start">
-      <PageInsights title={initial ? `${APP_NAME[initial]} workspace` : "Your office workspace"} note="Find recent documents and create the right file for your work." stats={[
-        { label: "Documents", value: rows.length, icon: "file", tone: "blue" },
-        { label: "Mine", value: rows.filter((d) => d.owner_id === user?.id).length, icon: "user", tone: "green" },
-        { label: "Shared", value: rows.filter((d) => d.owner_id !== user?.id).length, icon: "users", tone: "purple" },
-      ]} links={[
-        { label: "Open shared files", detail: "Browse project resources", icon: "folder", route: "files", tone: "blue" },
-        { label: "Work together", detail: "Open team channels", icon: "message", route: "channels", tone: "green" },
-      ]} />
       <header>
         {initial && <KindIcon kind={initial} s={24} />}
         <div>

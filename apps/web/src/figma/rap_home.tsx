@@ -18,7 +18,6 @@ import { useAuth } from "@/lib/auth";
 import { useTheme, type ThemeChoice } from "./theme";
 import { downloadCsv } from "@/lib/csv";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
-import { PageInsights } from "./PageInsights";
 import { FriendlyEmpty } from "./FriendlyEmpty";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 const openJob = (id: string) => {
@@ -1095,14 +1094,6 @@ export function Companies() {
         <div className="rap-discovery-copy"><span className="rap-discovery-kicker"><Ic n="building" s={15} /> Teams behind the work</span><h1>Find a company that fits.</h1><p>Explore real company pages, follow teams and see the roles they have shared.</p><div className="rap-discovery-stats"><span><b>{COS.length}</b> companies</span><span><b>{jobs.loading ? "…" : liveRoleCount}</b> open roles</span><span><b>{followed?.size ?? 0}</b> followed</span></div></div>
         <div className="rap-discovery-art" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><linearGradient id="company-art" x1="0" x2="1"><stop stopColor="#f7b928"/><stop offset="1" stopColor="#ff7a00"/></linearGradient></defs><rect x="55" y="22" width="110" height="120" rx="18" fill="white"/><path d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8" stroke="#0866ff" strokeWidth="7" strokeLinecap="round"/><circle cx="42" cy="42" r="17" fill="#31a24c"/><path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round"/><circle cx="178" cy="119" r="20" fill="url(#company-art)"/><path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round"/></svg></div>
       </header>
-      <PageInsights title="Company directory" note="Use company pages to compare teams and their current openings." art="companies" stats={[
-        { label: "Companies", value: COS.length, icon: "building", tone: "blue" },
-        { label: "Hiring", value: COS.filter((company: any) => company.hiring).length, icon: "briefcase", tone: "green" },
-        { label: "Followed", value: followed?.size ?? 0, icon: "bookmark", tone: "purple" },
-      ]} links={[
-        { label: "Browse remote jobs", detail: "Explore current opportunities", icon: "briefcase", route: "jobs", tone: "blue" },
-        { label: "Meet professionals", detail: "Grow your network", icon: "users", route: "network", tone: "green" },
-      ]} />
       <Card c="company-tools mb-3" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3">
@@ -1308,14 +1299,6 @@ export function Settings({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page title={SETTINGS_TITLES[tab][0]} sub={SETTINGS_TITLES[tab][1]} w="max-w-[880px]">
-      <PageInsights title="Account and privacy" note="Review your account details and how your profile appears." art="profile" stats={[
-        { label: "Signed in", value: user ? "Yes" : "No", icon: "user", tone: "blue" },
-        { label: "Professional profile", value: noProfile ? "Not created" : eng ? "Available" : "Optional", icon: "briefcase", tone: "green" },
-        { label: "Settings area", value: tab, icon: "settings", tone: "purple" },
-      ]} links={[
-        { label: "Edit profile", detail: "Update your professional details", icon: "user", route: "profile", tone: "blue" },
-        { label: "Notification choices", detail: "Choose which updates you receive", icon: "bell", route: "notifysettings", tone: "orange" },
-      ]} />
       {/* One navigation per page (D-30): the Account rail opens each settings screen, so the page shows
           only the panel for its route instead of repeating the categories. */}
       <div className="rap-fb-settings">

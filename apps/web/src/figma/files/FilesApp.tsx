@@ -23,7 +23,6 @@ import {
   useEntries,
 } from "./model";
 import { type Action, Column, Info, Menu, MoveDialog, NameDialog, RenameInput } from "./parts";
-import { PageInsights } from "../PageInsights";
 
 type Mode = "grid" | "list" | "columns" | "gallery";
 const MODES: [Mode, string, string][] = [
@@ -544,14 +543,6 @@ export function Files() {
 
   return (
     <>
-      <PageInsights title="Shared files" note="Your team resources, recent documents and saved tags." stats={[
-        { label: "Items here", value: rows.length, icon: "folder", tone: "blue" },
-        { label: "Projects", value: projects.data?.length ?? 0, icon: "columns", tone: "green" },
-        { label: "Tags", value: tagNames.data?.length ?? 0, icon: "tag", tone: "purple" },
-      ]} links={[
-        { label: "Open projects", detail: "Browse team work", icon: "columns", route: "projects", tone: "blue" },
-        { label: "Open documents", detail: "Write and review together", icon: "file", route: "docs", tone: "green" },
-      ]} />
     <div className={cx("rap-fl", side && "is-browsing")}>
       <h1 className="sr-only">Files</h1>
       {side && <div className="rap-fl-scrim" onClick={() => setSide(false)} />}

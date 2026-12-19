@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/auth";
 import { useApi, statusOf, displayName } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Empty, Failed, fmt, human, openExternal } from "./collab_shared";
-import { PageInsights } from "./PageInsights";
 
 /* ---------------- Meetings ---------------- */
 
@@ -97,14 +96,6 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const rows = meetingRows(q.data ?? [], calls, past, joining);
   return (
     <section className="rap-mtg-home" data-calls={calls}>
-      <PageInsights title={calls ? "Call overview" : "Meeting overview"} note="Your agenda is built from meetings in your workspace." art="events" stats={[
-        { label: "In this view", value: rows.length, icon: "calendar", tone: "blue" },
-        { label: "Total meetings", value: (q.data ?? []).length, icon: "clock", tone: "green" },
-        { label: "Scheduled or past", value: past ? "Past" : "Upcoming", icon: "play", tone: "purple" },
-      ]} links={[
-        { label: "Open channels", detail: "Coordinate with your team", icon: "message", route: "channels", tone: "blue" },
-        { label: "Shared files", detail: "Review meeting materials", icon: "file", route: "files", tone: "green" },
-      ]} />
       <aside className="rap-mtg-launch" aria-label={calls ? "Start a call" : "Start a meeting"}>
         <div className="rap-mtg-now">
           <h1>{calls ? "Calls" : "Meetings"}</h1>

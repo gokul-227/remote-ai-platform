@@ -3,7 +3,6 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Btn, Ic, Modal, Notice, Tag } from "./rap_kit";
 import { goRoute, rememberReturnTo, safeHref, useApi } from "./live";
-import { PageInsights } from "./PageInsights";
 import { FriendlyEmpty } from "./FriendlyEmpty";
 
 type Event = {
@@ -217,14 +216,6 @@ export function Events({ id }: { id?: string | null } = {}) {
             <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="green"><Ic n="users" s={18} /></span><div><b>{rows.reduce((n, event) => n + (event.going || 0), 0)} people attending</b><small>Based on the RSVP totals shown on these events.</small></div></div>
             <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="purple"><Ic n="video" s={18} /></span><div><b>{rows.filter((event) => !event.location && event.online_url).length} online sessions</b><small>Join from wherever you work.</small></div></div>
           </section>
-          <PageInsights title="Event guide" note="Use real event details to plan your next connection." art="events" stats={[
-            { label: "Events shown", value: rows.length, icon: "calendar", tone: "blue" },
-            { label: "Going", value: rows.reduce((n, event) => n + (event.going || 0), 0), icon: "users", tone: "green" },
-            { label: "Online", value: rows.filter((event) => !event.location && !!event.online_url).length, icon: "video", tone: "purple" },
-          ]} links={[
-            { label: "Browse groups", detail: "Find a community to join", icon: "users", route: "groups", tone: "green" },
-            { label: "Create an event", detail: "Host a session for others", icon: "plus", route: "events", tone: "orange" },
-          ]} />
           {!!list.error && (
             <div role="alert" className="rap-panel p-5">
               Couldn&apos;t load events.{" "}
