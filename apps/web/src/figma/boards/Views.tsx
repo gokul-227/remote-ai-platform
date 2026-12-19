@@ -15,18 +15,22 @@ import {
   TypeIcon,
   isLate,
   shortDate,
+  activityText,
   sumHours,
+  sumPoints,
+  usesPoints,
 } from "./kit";
 
-type Sort = "key" | "title" | "status" | "assignee" | "priority" | "due" | "hours";
+type Sort = "key" | "title" | "status" | "assignee" | "priority" | "due" | "points" | "hours";
 const rank = (i: Issue) => PRIORITIES.findIndex((p) => p[0] === i.priority);
 const by: Record<Sort, (a: Issue, b: Issue) => number> = {
-  key: (a, b) => Number(a.key.slice(2)) - Number(b.key.slice(2)),
+  key: (a, b) => Number(a.key.split("-")[1]) - Number(b.key.split("-")[1]),
   title: (a, b) => a.title.localeCompare(b.title),
   status: (a, b) => COLUMNS.findIndex((c) => c[0] === a.column) - COLUMNS.findIndex((c) => c[0] === b.column),
   assignee: (a, b) => a.assignee.localeCompare(b.assignee),
   priority: (a, b) => rank(a) - rank(b),
   due: (a, b) => (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity) || 0,
+  points: (a, b) => (a.points ?? -1) - (b.points ?? -1),
   hours: (a, b) => a.hours - b.hours,
 };
 
@@ -69,6 +73,7 @@ export function ListView({
               <th>Sprint</th>
               <th>Epic</th>
               {head("due", "Due date")}
+              {head("points", "Points")}
               {head("hours", "Estimate")}
             </tr>
           </thead>
@@ -112,12 +117,13 @@ export function ListView({
                 <td className="whitespace-nowrap">{sprints.find((s) => s.id === i.sprintId)?.name ?? "Backlog"}</td>
                 <td>{i.epic && <span className="rap-bd-epic">{i.epic}</span>}</td>
                 <td className={cx("whitespace-nowrap", isLate(i) && "rap-bd-due is-late")}>{shortDate(i.due)}</td>
+                <td className="tabular-nums">{i.points}</td>
                 <td className="tabular-nums">{i.hours ? `${i.hours}h` : ""}</td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={10} className="rap-bd-none">
+                <td colSpan={11} className="rap-bd-none">
                   No work items match these filters.
                 </td>
               </tr>
@@ -188,15 +194,6 @@ function Donut({ parts, total }: { parts: { name: string; value: number; tone: s
   );
 }
 
-const ACTION: Record<string, string> = {
-  TASK_CREATED: "created",
-  TASK_UPDATED: "updated",
-  TASK_COMMENTED: "commented on",
-  TASK_DEPENDENCY_ADDED: "linked a work item to",
-  SPRINT_CREATED: "created the sprint",
-  SPRINT_STARTED: "started a sprint",
-  SPRINT_COMPLETED: "completed a sprint",
-};
 const since = (iso: string) => {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
   return min < 60 ? `${min}m ago` : min < 1440 ? `${Math.floor(min / 60)}h ago` : shortDate(iso);
@@ -228,9 +225,11 @@ export function SummaryView({
     .map((n) => ({ name: n, rows: rows.filter((i) => i.assignee === n && i.column !== "done") }))
     .sort((a, b) => b.rows.length - a.rows.length);
   const openWork = rows.filter((i) => i.column !== "done").length;
+  const points = usesPoints(rows);
+  const size = points ? sumPoints : sumHours;
   const velocity = sprints.slice(-8).map((s) => {
     const its = rows.filter((i) => i.sprintId === s.id);
-    return { id: s.id, name: s.name, done: sumHours(its.filter((i) => i.column === "done")), all: sumHours(its) };
+    return { id: s.id, name: s.name, done: size(its.filter((i) => i.column === "done")), all: size(its) };
   });
   const top = Math.max(1, ...velocity.map((v) => v.all));
   const bars = (list: { name: string; value: number; tone?: string; icon?: React.ReactNode }[]) => {
@@ -302,7 +301,7 @@ export function SummaryView({
               <li key={a.id}>
                 <Av name={who} s={32} src={a.actor_id ? detail.people?.[a.actor_id]?.avatar_url : null} />
                 <p>
-                  <b>{who}</b> {ACTION[a.action] ?? a.action.toLowerCase().replace(/_/g, " ")}{" "}
+                  <b>{who}</b> {activityText(a.action)}{" "}
                   {item && (
                     <button type="button" onClick={() => onOpen(item.id)}>
                       {item.key} {item.title}
@@ -371,13 +370,14 @@ export function SummaryView({
       </section>
       <section className="rap-bd-wide">
         <h2>Sprint velocity</h2>
-        <p>Estimated hours completed in each sprint.</p>
+        <p>{points ? "Story points" : "Estimated hours"} completed in each sprint.</p>
         {velocity.length ? (
           <ul className="rap-bd-velocity" aria-label="Sprint velocity">
             {velocity.map((v) => (
               <li key={v.id}>
                 <span>
-                  {v.done}/{v.all}h
+                  {v.done}/{v.all}
+                  {points ? " pts" : "h"}
                 </span>
                 <i>
                   <i style={{ height: `${(v.all / top) * 100}%` }} />

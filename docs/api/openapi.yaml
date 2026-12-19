@@ -5549,6 +5549,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/settings:
+    patch:
+      tags:
+      - Projects
+      summary: Update Project Settings
+      description: Change the project key or the board's column limits. Open to anyone who can edit the project.
+      operationId: update_project_settings_api_v1_projects__project_id__settings_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectSettingsUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/milestones:
     post:
       tags:
@@ -27651,6 +27687,11 @@ components:
           - type: string
           - type: 'null'
           title: Title
+        key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Key
         description:
           anyOf:
           - type: string
@@ -27661,6 +27702,13 @@ components:
           - type: string
           - type: 'null'
           title: Status
+        wip_limits:
+          anyOf:
+          - additionalProperties:
+              type: integer
+            type: object
+          - type: 'null'
+          title: Wip Limits
         technologies:
           anyOf:
           - {}
@@ -27857,6 +27905,20 @@ components:
       - comment
       - created_at
       title: ProjectReviewResponse
+    ProjectSettingsUpdate:
+      properties:
+        key:
+          type: string
+          pattern: ^[A-Z][A-Z0-9]{1,9}$
+          title: Key
+          default: ''
+        wip_limits:
+          anyOf:
+          - $ref: '#/components/schemas/WipLimits'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      title: ProjectSettingsUpdate
     ProjectStatusUpdate:
       properties:
         status:
@@ -27948,6 +28010,16 @@ components:
           - type: number
           - type: 'null'
           title: Estimated Hours
+        story_points:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Story Points
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Number
         completed_at:
           anyOf:
           - type: string
@@ -30517,6 +30589,13 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Estimated Hours
+        story_points:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Story Points
         sprint_id:
           anyOf:
           - type: string
@@ -30709,6 +30788,13 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Estimated Hours
+        story_points:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Story Points
         sprint_id:
           anyOf:
           - type: string
@@ -31455,6 +31541,40 @@ components:
       - last_30_days
       - last_90_days
       title: Windowed
+    WipLimits:
+      properties:
+        TODO:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 1.0
+          - type: 'null'
+          title: Todo
+        IN_PROGRESS:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 1.0
+          - type: 'null'
+          title: In Progress
+        REVIEW:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 1.0
+          - type: 'null'
+          title: Review
+        COMPLETED:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 1.0
+          - type: 'null'
+          title: Completed
+      additionalProperties: false
+      type: object
+      title: WipLimits
+      description: Most items wanted in each board column, or null for no limit. Blocked items count as To do.
     WorkLedgerEntryCreate:
       properties:
         duration_minutes:

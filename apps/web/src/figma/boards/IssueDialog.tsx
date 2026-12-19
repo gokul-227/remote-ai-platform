@@ -20,6 +20,7 @@ const FIELD: Record<string, string> = {
   assigned_user_id: "the assignee",
   sprint_id: "the sprint",
   estimated_hours: "the estimate",
+  story_points: "the story points",
   deadline: "the due date",
   item_type: "the type",
   labels: "the labels",
@@ -420,6 +421,27 @@ export function IssueDialog({
                             { deadline: e.target.value ? `${e.target.value}T12:00:00Z` : null },
                             "Due date saved",
                           );
+                      }}
+                    />
+                  </label>
+                  <label>
+                    <span>Story points</span>
+                    <input
+                      key={`p${i.id}${i.version}`}
+                      aria-label="Story points"
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      max="100"
+                      step="1"
+                      placeholder="None"
+                      defaultValue={i.points ?? ""}
+                      onBlur={(e) => {
+                        const value = e.target.value === "" ? null : Number(e.target.value);
+                        if (value === i.points) return;
+                        // Half points or more than 100 are not saved; put back what is stored.
+                        if (e.target.validity.valid) onPatch({ story_points: value }, "Story points saved");
+                        else e.target.value = i.points === null ? "" : String(i.points);
                       }}
                     />
                   </label>

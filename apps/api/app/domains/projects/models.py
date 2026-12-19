@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -23,6 +24,7 @@ from app.core.database import Base
 
 class Project(Base):
     __tablename__ = "projects"
+    __table_args__ = (Index("uq_projects_company_key", "company_id", "key", unique=True),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     company_id: Mapped[uuid.UUID] = mapped_column(
@@ -38,8 +40,15 @@ class Project(Base):
         index=True,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Short name in front of item numbers ("WEB-12"). Stored, so renaming the project keeps it.
+    # NULL only until numbering.py fills in a row the previous release inserted.
+    key: Mapped[str | None] = mapped_column(String(10), nullable=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="CREATED", nullable=False)
+    # Most items wanted in a board column, by status: {"IN_PROGRESS": 3}. A warning, never a block.
+    wip_limits: Mapped[dict[str, int] | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
+    )
     technologies: Mapped[list[str]] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), default=list, nullable=False
     )
