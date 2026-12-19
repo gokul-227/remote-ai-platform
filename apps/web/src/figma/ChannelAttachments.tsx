@@ -29,7 +29,8 @@ export function AttachmentPicker({
         onClick={() => setOpen(!open)}
       >
         <Ic n="file" s={16} />
-        Attach from Files ({selected.length}/10)
+        <span className="rap-attach-label">Attach from Files</span>
+        <span>{selected.length}/10</span>
       </button>
       {open && (
         <div
