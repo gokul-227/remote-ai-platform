@@ -125,8 +125,10 @@ async def test_rows_from_the_previous_release_are_numbered_late(client: AsyncCli
     detail = (await client.get(f"{API}/{project['id']}", headers=headers)).json()
     assert detail["project"]["key"] == "BAR"
     assert [t["number"] for t in detail["tasks"]] == [1, 2, 3, 4]
-    # Filling in a number is not an edit.
-    assert detail["tasks"][2]["version"] == 1
+    # Filling in a number is not an edit: only the item moved into the sprint has a new version.
+    versions = {t["id"]: t["version"] for t in detail["tasks"]}
+    assert versions.pop(ids[1]) == 2
+    assert set(versions.values()) == {1}
     assert len((await db.scalars(select(SprintSnapshot))).all()) == snapshots
 
 
