@@ -66,3 +66,44 @@ it("toggles vertical tabs and remembers the choice; opens downloads", async () =
   const panel = await screen.findByRole("complementary", { name: "Downloads" });
   expect(await within(panel).findByText("No downloads yet.")).toBeTruthy();
 });
+
+it("uses the reading list folder and never embeds a rejected address", async () => {
+  get.mockImplementation((path: string) =>
+    Promise.resolve({
+      data:
+        path === "/browser/bookmarks"
+          ? [{ ...bookmarks[0], folder: "Reading list", url: "http://docs.example.com/" }]
+          : history,
+    }),
+  );
+  render(<Browser />);
+  const reading = screen.getByRole("region", { name: "Reading list" });
+  fireEvent.click(await within(reading).findByText("Docs"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Only public websites");
+  expect(screen.queryByTitle("Web page")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(await within(screen.getByRole("region", { name: "Recent history" })).findByText("News"));
+  expect(screen.getByTitle("Web page")).toHaveAttribute("referrerpolicy", "no-referrer");
+  expect(screen.getByTitle("Web page")).toHaveAttribute("sandbox", "allow-scripts allow-forms allow-popups");
+  fireEvent.click(screen.getByRole("button", { name: "Read later" }));
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith("/browser/bookmarks", {
+      url: history[0].url,
+      title: "news.example.com",
+      folder: "Reading list",
+    }),
+  );
+});
+
+it("keeps the previous page reachable after Home and shows failed saves", async () => {
+  render(<Browser />);
+  fireEvent.click(await within(screen.getByRole("region", { name: "Recent history" })).findByText("News"));
+  post.mockRejectedValueOnce(new Error());
+  fireEvent.click(screen.getByText("Read later"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t update");
+  expect(screen.queryByText("In reading list")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Home"));
+  expect(screen.queryByTitle("Web page")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Back"));
+  expect(screen.getByTitle("Web page")).toHaveAttribute("src", history[0].url);
+});

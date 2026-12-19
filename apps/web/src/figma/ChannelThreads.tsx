@@ -18,7 +18,7 @@ export function ChannelThreads({ channelId, onOpen }: { channelId: string; onOpe
   const [page, setPage] = useState(1);
   const list = useApi<ThreadRoot[]>(`/channels/${channelId}/threads`, { page, limit: 20 });
   return (
-    <section aria-label="Channel threads" className="grid gap-2">
+    <section aria-label="Channel threads" className="rap-thread-list">
       <h3>Threads</h3>
       {list.loading && <p>Loading threads…</p>}
       {!!list.error && (
@@ -31,13 +31,15 @@ export function ChannelThreads({ channelId, onOpen }: { channelId: string; onOpe
       )}
       {!list.error &&
         list.data?.map((m) => (
-          <button className="rounded border p-3 text-left" key={m.id} onClick={() => onOpen(m)}>
+          <button className="rap-thread-row" key={m.id} onClick={() => onOpen(m)}>
             <b>{m.author_name || "Former member"}</b> · {timeAgo(m.created_at)}
             <p>{m.deleted ? "This message was deleted." : m.body}</p>
-            <span>{m.reply_count} replies</span>
+            <span>
+              {m.reply_count} {m.reply_count === 1 ? "reply" : "replies"}
+            </span>
           </button>
         ))}
-      <div className="flex gap-3">
+      <div className="rap-thread-pages">
         <button disabled={page === 1} onClick={() => setPage(page - 1)}>
           Previous
         </button>

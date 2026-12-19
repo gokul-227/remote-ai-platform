@@ -317,7 +317,6 @@
     .rap-card,
     .rap-panel,
     .rap-search-group,
-    .rap-channel-layout,
     .rap-chat-intro,
     .rap-kpi,
     .v2-metric,
@@ -545,15 +544,6 @@
 .rap-app .rap-chat-chips button {
   min-height: 40px;
 }
-.rap-app .rap-channel-list {
-  background: var(--rap-surface);
-  border-inline-end: var(--edge);
-}
-.rap-app .rap-channel-list button[aria-current="page"] {
-  color: var(--rap-primary-text);
-  background: var(--rap-primary-soft);
-}
-
 /* ---- Job detail, people and group covers: flat, no photo download ------------------ */
 .rap-app .rap-job-detail-cover {
   display: none;
@@ -885,7 +875,7 @@
 :root[data-theme="dark"] .rap-app .rap-av {
   background: color-mix(in srgb, var(--av) 55%, black);
 }
-:root[data-theme="dark"] .rap-app :is(.rap-notif-icon, .rap-chan-hash[data-tone]) {
+:root[data-theme="dark"] .rap-app .rap-notif-icon {
   background: color-mix(in srgb, var(--tile) 55%, black);
 }
 :root[data-theme="dark"] .rap-app .rap-search-kinds button svg {
@@ -1015,17 +1005,6 @@
   }
 }
 @media (max-width: 560px) {
-  /* Browser: the address takes its own row; the tools sit under it. */
-  .rap-app .rap-browser-main > form {
-    flex-wrap: wrap;
-  }
-  .rap-app .rap-browser-address {
-    order: -1;
-    flex: 1 0 100%;
-  }
-  .rap-app .rap-browser-main > form > button[type="submit"] {
-    margin-left: auto;
-  }
   /* A search box in a toolbar gets a full row; the tabs follow. */
   .rap-app .v2-toolbar > input[type="search"] {
     flex: 1 0 100%;

@@ -1467,271 +1467,6 @@ html {
   box-shadow: var(--rap-shadow-1);
 }
 
-/* Browser: tab strip, top sites (Brave-style). */
-.rap-browser-tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  padding: 6px 6px 0;
-  background: var(--rap-surface-2);
-  overflow-x: auto;
-}
-.rap-browser-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 200px;
-  min-width: 120px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px 8px 0 0;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-browser-tab:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-browser-tab.active {
-  background: var(--rap-surface-subtle);
-  color: var(--rap-text);
-}
-.rap-browser-new {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-}
-.rap-browser-new:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-top-sites {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-.rap-top-site {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px;
-  border-radius: var(--rap-radius-lg);
-  min-width: 0;
-}
-.rap-top-site:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-top-site > span {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--rap-radius-lg);
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
-  font-size: 24px;
-  font-weight: 700;
-}
-.rap-top-site small {
-  max-width: 100%;
-  color: var(--rap-text-2);
-}
-
-/* Browser library: vertical tabs, bookmarks bar, side panels (Brave-style). */
-.rap-browser-main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.rap-browser-vtabs {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 220px;
-  flex-shrink: 0;
-  padding: 8px 6px;
-  background: var(--rap-surface-2);
-  border-right: 1px solid var(--rap-border);
-  overflow-y: auto;
-}
-.rap-browser-vtabs .rap-browser-tab {
-  width: 100%;
-  min-width: 0;
-  border-radius: var(--rap-radius-control);
-}
-.rap-browser-vtabs .rap-browser-new {
-  width: 100%;
-  border-radius: var(--rap-radius-control);
-}
-.rap-browser-bookmarks {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--rap-border);
-  background: var(--rap-surface);
-  overflow-x: auto;
-}
-.rap-browser-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 180px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--rap-radius-pill);
-  font-size: 12px;
-  color: var(--rap-text-2);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.rap-browser-chip:hover {
-  background: var(--rap-surface-hover);
-  color: var(--rap-text);
-}
-.rap-browser-folder {
-  position: relative;
-}
-.rap-browser-folder > summary {
-  list-style: none;
-}
-.rap-browser-folder > summary::-webkit-details-marker {
-  display: none;
-}
-.rap-browser-menu {
-  position: absolute;
-  z-index: 20;
-  top: 32px;
-  left: 0;
-  min-width: 220px;
-  padding: 4px;
-  border-radius: var(--rap-radius-control);
-  background: var(--rap-surface);
-  box-shadow: var(--rap-shadow-menu);
-}
-.rap-browser-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border-radius: var(--rap-radius-sm);
-  font-size: 13px;
-  text-align: left;
-}
-.rap-browser-menu-item:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-browser-fav {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--rap-radius-sm);
-  background: var(--rap-primary-soft);
-  color: var(--rap-primary-text);
-  font-size: 11px;
-  font-weight: 700;
-}
-.rap-browser-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: var(--rap-text-2);
-}
-.rap-browser-icon:hover {
-  background: var(--rap-surface-hover);
-  color: var(--rap-text);
-}
-.rap-browser-content {
-  display: flex;
-  min-height: 0;
-}
-.rap-browser-panel {
-  display: flex;
-  flex-direction: column;
-  width: 320px;
-  flex-shrink: 0;
-  max-height: 70vh;
-  border-left: 1px solid var(--rap-border);
-  background: var(--rap-surface);
-  overflow-y: auto;
-}
-.rap-browser-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--rap-border-subtle);
-}
-.rap-browser-confirm {
-  margin: 8px 12px 0;
-  padding: 10px;
-  border: 1px solid var(--rap-danger-border);
-  border-radius: var(--rap-radius-control);
-  background: var(--rap-danger-soft);
-  color: var(--rap-danger-text);
-}
-.rap-browser-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.rap-browser-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: var(--rap-radius-control);
-}
-.rap-browser-row:hover {
-  background: var(--rap-surface-hover);
-}
-@media (max-width: 768px) {
-  .rap-browser-vtabs {
-    width: 100%;
-    max-height: 160px;
-    border-right: 0;
-  }
-  .rap-browser-content {
-    flex-direction: column;
-  }
-  .rap-browser-panel {
-    width: 100%;
-    border-left: 0;
-    border-top: 1px solid var(--rap-border);
-  }
-}
-
-/* Meetings agenda: time column (Zoom-style). */
-.rap-meeting-time {
-  display: flex;
-  flex-direction: column;
-  width: 76px;
-  flex-shrink: 0;
-  font-size: 13px;
-  color: var(--rap-text-2);
-}
-.rap-meeting-time b {
-  font-size: 15px;
-  color: var(--rap-text);
-}
-@media (max-width: 560px) {
-  .rap-meeting-time {
-    flex-direction: row;
-    gap: 6px;
-    width: 100%;
-  }
-}
-
 /* Contracts: vertical milestone stepper (Upwork-style). */
 .rap-stepper {
   position: relative;
@@ -1837,24 +1572,6 @@ html {
 .rap-composer:focus-within {
   border-color: var(--rap-primary);
   box-shadow: 0 0 0 1px var(--rap-primary);
-}
-
-.rap-channel-tabs {
-  display: flex;
-  gap: 16px;
-  border-bottom: 1px solid var(--rap-border);
-}
-.rap-channel-tabs button {
-  padding: 6px 2px;
-  margin-bottom: -1px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--rap-text-2);
-  border-bottom: 3px solid transparent;
-}
-.rap-channel-tabs button[aria-pressed="true"] {
-  color: var(--rap-primary-text);
-  border-color: var(--rap-primary);
 }
 
 /* ── Feed reading cards, profile card and workspace rail (styles were missing) ── */
@@ -1967,12 +1684,6 @@ html {
     animation: none;
   }
 }
-.rap-browser {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
 /* ══ Visual layer v3 (2026-11-23): decisive Facebook/LinkedIn look. Last in file so it wins. ══ */
 /* Cards: borderless, soft shadow, 8px radius (Facebook card). */
 .rap-panel,
@@ -2273,26 +1984,6 @@ body[class] {
   margin: 14px 0 4px;
 }
 
-/* Channel directory and conversation workspace. */
-.rap-channel-layout {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-.rap-channel-list {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 8px;
-  background: var(--rap-surface);
-  border-radius: 8px;
-  border: 1px solid var(--rap-border);
-}
-.rap-channel-list > button {
-  min-height: 48px;
-  border-radius: 8px;
-}
 .rap-channel-guide {
   padding: 16px;
   border-top: 1px solid var(--rap-border);
@@ -2304,12 +1995,6 @@ body[class] {
   font-weight: 600;
   margin-bottom: 4px;
 }
-@media (max-width: 760px) {
-  .rap-channel-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Dense planning workspace; the board owns horizontal scrolling. */
 
 /* Office home: creation gallery, compact recent-file table. */
@@ -2355,12 +2040,6 @@ body[class] {
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-}
-.rap-agenda-row {
-  padding: 16px;
-}
-.rap-channel-list > button[aria-pressed="true"] {
-  box-shadow: inset 3px 0 var(--rap-primary);
 }
 @media (max-width: 760px) {
   .rap-support-layout {
@@ -2624,112 +2303,6 @@ body[class] {
   background: var(--rap-primary-soft);
 }
 
-/* Channels (Slack): # rows with unread badges; messages with hover actions. */
-.rap-chan-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: var(--rap-radius-sm);
-  padding: 6px 10px;
-  text-align: left;
-  font-size: 15px;
-  color: var(--rap-text-2);
-}
-.rap-chan-row:hover {
-  background: var(--rap-surface-hover);
-}
-.rap-chan-row[aria-pressed="true"] {
-  background: var(--rap-primary);
-  color: var(--rap-on-primary);
-}
-.rap-chan-row[aria-pressed="true"] .rap-chan-hash {
-  color: inherit;
-}
-.rap-chan-hash {
-  width: 16px;
-  text-align: center;
-  font-weight: 600;
-  color: var(--rap-text-3);
-}
-.rap-chan-unread {
-  font-weight: 700;
-  color: var(--rap-text);
-}
-.rap-chan-muted {
-  opacity: 0.7;
-}
-.rap-chan-badge {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--rap-danger);
-  color: var(--rap-on-primary);
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-.rap-slack-list {
-  display: grid;
-  max-height: 50vh;
-  overflow-y: auto;
-  padding-top: 12px;
-}
-.rap-slack-msg {
-  position: relative;
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--rap-radius-sm);
-  font-size: 15px;
-}
-.rap-slack-msg:hover,
-.rap-slack-msg:focus-within {
-  background: var(--rap-surface-hover);
-}
-.rap-slack-meta {
-  font-size: 12px;
-  color: var(--rap-text-2);
-}
-.rap-slack-meta b {
-  font-size: 15px;
-  color: var(--rap-text);
-}
-.rap-slack-reactions {
-  margin-top: 4px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.rap-msg-actions {
-  position: absolute;
-  top: -10px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 6px;
-  border: 1px solid var(--rap-border);
-  border-radius: var(--rap-radius-sm);
-  background: var(--rap-surface);
-  box-shadow: var(--rap-shadow-1);
-  opacity: 0;
-}
-.rap-slack-msg:hover .rap-msg-actions,
-.rap-slack-msg:focus-within .rap-msg-actions {
-  opacity: 1;
-}
-@media (hover: none) {
-  .rap-msg-actions {
-    position: static;
-    opacity: 1;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-  }
-}
-
 /* Communities/Groups (Facebook Groups): equal-height cards, 3-4 per row. */
 .rap-group-grid {
   display: grid;
@@ -2829,13 +2402,6 @@ body[class] {
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--rap-border);
-}
-
-/* Meetings/Calls (Zoom): joinable meetings stand out. */
-.rap-agenda-live {
-  box-shadow:
-    inset 4px 0 0 var(--rap-success),
-    var(--rap-shadow-1);
 }
 
 @media (max-width: 767px) {
@@ -4684,31 +4250,6 @@ button.rap-rail-row:hover {
   height: calc(100dvh - 56px - 40px);
   min-height: 480px;
 }
-.rap-channel-layout.rap-fill-pane {
-  align-items: stretch;
-}
-.rap-channel-layout.rap-fill-pane > .rap-channel-list {
-  overflow-y: auto;
-}
-.rap-channel-layout.rap-fill-pane > :not(.rap-channel-list) {
-  min-height: 0;
-  overflow: auto;
-}
-/* Channel search uses the same pill search as the Chats list. */
-.rap-chan-search {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--rap-surface-2);
-  color: var(--rap-text);
-  font-size: 15px;
-}
-.rap-chan-search:focus-visible {
-  outline: 2px solid var(--rap-blue);
-  outline-offset: 1px;
-}
 /* Quick-create tiles stretch across the row instead of leaving empty columns. */
 .rap-ws-create {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -4743,10 +4284,6 @@ button.rap-rail-row:hover {
 .rap-dock-panel .rap-chat-chips {
   flex-direction: column;
   align-items: flex-start;
-}
-/* In-app browser fills the remaining viewport height. */
-.v2-page > .rap-browser {
-  min-height: calc(100dvh - var(--rap-topbar) - 170px);
 }
 /* Office start: the Create new strip hugs its tiles instead of spanning an empty row. */
 
