@@ -49,7 +49,7 @@ export function useBookmarks(enabled: boolean) {
     else await api.post("/browser/bookmarks", { url, title });
     q.reload();
   };
-  return { list, find, toggle, reload: q.reload, error: q.error };
+  return { list, find, toggle, reload: q.reload, loading: q.loading, error: q.error };
 }
 
 /** Bookmarks bar: loose bookmarks as chips, folders as menus. */
@@ -67,25 +67,35 @@ export function BookmarksBar({
     bookmarks.forEach((b) => b.folder && m.set(b.folder, [...(m.get(b.folder) ?? []), b]));
     return [...m.entries()];
   }, [bookmarks]);
+  const [folder, setFolder] = useState<string | null>(null);
   const loose = bookmarks.filter((b) => !b.folder);
   return (
     <nav aria-label="Bookmarks bar" className="rap-browser-bookmarks">
       {!bookmarks.length && <span className="text-xs text-slate-500">Star a page to add it to your bookmarks.</span>}
       {folders.map(([name, items]) => (
-        <details key={name} className="rap-browser-folder">
-          <summary className="rap-browser-chip">
-            <Ic n="file" s={14} />
+        <div key={name} className="rap-browser-folder">
+          <button className="rap-browser-chip" onClick={() => setFolder(name)}>
+            <Ic n="folder" s={16} />
             <span className="truncate">{name}</span>
-          </summary>
-          <div className="rap-browser-menu">
-            {items.map((b) => (
-              <button key={b.id} className="rap-browser-menu-item" onClick={() => open(b.url)}>
-                <Favicon url={b.url} />
-                <span className="truncate">{b.title}</span>
-              </button>
-            ))}
-          </div>
-        </details>
+          </button>
+          {folder === name && (
+            <Modal open onClose={() => setFolder(null)} title={name}>
+              {items.map((b) => (
+                <button
+                  key={b.id}
+                  className="rap-browser-menu-item"
+                  onClick={() => {
+                    setFolder(null);
+                    open(b.url);
+                  }}
+                >
+                  <Favicon url={b.url} />
+                  <span className="truncate">{b.title}</span>
+                </button>
+              ))}
+            </Modal>
+          )}
+        </div>
       ))}
       {loose.map((b) => (
         <button key={b.id} className="rap-browser-chip" title={b.url} onClick={() => open(b.url)}>
@@ -155,7 +165,12 @@ function BookmarkRow({ b, onChange, open }: { b: Bookmark; onChange: () => void;
       </li>
     );
   return (
-    <li className="rap-browser-row">
+    <li className="rap-browser-row flex-wrap">
+      {err && (
+        <p role="alert" className="w-full">
+          {err}
+        </p>
+      )}
       <Favicon url={b.url} />
       <button className="min-w-0 flex-1 text-left" onClick={() => open(b.url)}>
         <b className="block truncate text-sm">{b.title}</b>
@@ -168,8 +183,13 @@ function BookmarkRow({ b, onChange, open }: { b: Bookmark; onChange: () => void;
         aria-label={`Delete ${b.title}`}
         className="rap-browser-icon"
         onClick={async () => {
-          await api.delete(`/browser/bookmarks/${b.id}`).catch(() => undefined);
-          onChange();
+          setErr("");
+          try {
+            await api.delete(`/browser/bookmarks/${b.id}`);
+            onChange();
+          } catch (e) {
+            setErr(extractErrorMessage(e, "Couldn’t remove the bookmark."));
+          }
         }}
       >
         <Ic n="trash" s={16} />
@@ -181,11 +201,15 @@ function BookmarkRow({ b, onChange, open }: { b: Bookmark; onChange: () => void;
 /** Bookmark manager: add, edit, move between folders and delete. */
 export function BookmarkManager({
   bookmarks,
+  loading,
+  failed,
   onClose,
   onChange,
   open,
 }: {
   bookmarks: Bookmark[];
+  loading?: boolean;
+  failed?: boolean;
   onClose: () => void;
   onChange: () => void;
   open: (url: string) => void;
@@ -250,7 +274,17 @@ export function BookmarkManager({
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
-      {!shown.length && <p className="mt-4 text-sm text-slate-500">No bookmarks yet.</p>}
+      {failed ? (
+        <p role="alert">
+          Couldn’t load bookmarks. <button onClick={onChange}>Retry</button>
+        </p>
+      ) : loading ? (
+        <p role="status">Loading…</p>
+      ) : (
+        !shown.length && (
+          <p className="mt-4 text-sm text-slate-500">{filter ? "No matching bookmarks." : "No bookmarks yet."}</p>
+        )
+      )}
       {[...groups.entries()].map(([folder, items]) => (
         <section key={folder || "-"} className="mt-4">
           <h3 className="mb-1 text-sm font-semibold">{folder || "Bookmarks bar"}</h3>
@@ -292,10 +326,12 @@ export function HistoryPanel({
   onClose,
   open,
   tick,
+  onChange,
 }: {
   onClose: () => void;
   open: (u: string) => void;
   tick: number;
+  onChange?: () => void;
 }) {
   const [q, setQ] = useState("");
   const params = useMemo(() => ({ q: q.trim() || undefined, limit: 200, tick }), [q, tick]);
@@ -307,7 +343,8 @@ export function HistoryPanel({
     try {
       await api.delete("/browser/history");
       setConfirm(false);
-      h.reload();
+      if (onChange) onChange();
+      else h.reload();
     } catch (e) {
       setErr(extractErrorMessage(e, "Couldn’t clear your history."));
     }
@@ -321,7 +358,8 @@ export function HistoryPanel({
       </PanelHead>
       <p className="px-3 text-xs text-slate-500">Only you can see your history.</p>
       {confirm && (
-        <div role="alertdialog" aria-label="Clear history" className="rap-browser-confirm">
+        <Modal open onClose={() => setConfirm(false)} title="Clear history">
+          {err && <p role="alert">{err}</p>}
           <p className="text-sm">Delete every page in your browsing history? This can’t be undone.</p>
           <div className="mt-2 flex gap-2">
             <Btn sm v="danger" onClick={clear}>
@@ -331,7 +369,7 @@ export function HistoryPanel({
               Cancel
             </Btn>
           </div>
-        </div>
+        </Modal>
       )}
       <div className="p-3">
         <input
@@ -342,7 +380,7 @@ export function HistoryPanel({
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      {err && (
+      {err && !confirm && (
         <p role="alert" className="px-3 text-sm text-red-700">
           {err}
         </p>
@@ -368,8 +406,14 @@ export function HistoryPanel({
                 aria-label={`Remove ${v.title || hostOf(v.url)} from history`}
                 className="rap-browser-icon"
                 onClick={async () => {
-                  await api.delete(`/browser/history/${v.id}`).catch(() => undefined);
-                  h.reload();
+                  setErr("");
+                  try {
+                    await api.delete(`/browser/history/${v.id}`);
+                    if (onChange) onChange();
+                    else h.reload();
+                  } catch (e) {
+                    setErr(extractErrorMessage(e, "Couldn’t remove the history entry."));
+                  }
                 }}
               >
                 <Ic n="x" s={14} />
@@ -454,8 +498,13 @@ export function DownloadsPanel({ onClose, source }: { onClose: () => void; sourc
                 aria-label={`Remove ${x.name} from downloads`}
                 className="rap-browser-icon"
                 onClick={async () => {
-                  await api.delete(`/browser/downloads/${x.id}`).catch(() => undefined);
-                  d.reload();
+                  setErr("");
+                  try {
+                    await api.delete(`/browser/downloads/${x.id}`);
+                    d.reload();
+                  } catch (e) {
+                    setErr(extractErrorMessage(e, "Couldn’t remove the download."));
+                  }
                 }}
               >
                 <Ic n="x" s={14} />

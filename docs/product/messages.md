@@ -24,9 +24,16 @@ Add a name and an optional topic.
 
 ### Using a channel
 
-- Post messages, reply in threads, react, edit or delete your messages, and attach files.
-- Search the channel's history.
-- **Mute**, or choose to be notified about all new posts, just mentions or nothing.
+- The list on the left has **Threads** and **Mentions** for the open channel, your channels, and your direct
+  messages. Bold names with a number have unread messages. On a phone the list opens first; use the back
+  arrow to return to it.
+- Messages are grouped by day and sender. Point at a message (or select **More** on a phone) to react, reply
+  in a thread, edit or delete it. A thread opens beside the channel.
+- The tabs show **Messages**, **Threads**, **Mentions**, **Files** and **Canvas**. Mentions and Files list what
+  is in the messages loaded so far; use **Load earlier messages** to go further back.
+- Attach files from Files, format text and mention recent authors from the message box.
+- Select the search icon to search the channel's history.
+- Select the bell to **Mute**, or choose to be notified about all new posts, just mentions or nothing.
 - **Canvas**: link a document to the channel. The owner manages it; opening it needs both channel and
   document access.
 - **Huddle**: start or join an audio-first call for the channel. It needs a browser with microphone and
@@ -52,9 +59,12 @@ Private community events follow community access rules.
 
 ## Meetings
 
+The Meetings page has four buttons: **New meeting** starts one now, **Join** lists meetings you can enter
+now, **Schedule** plans one, and **Recordings** opens the library. Your agenda is below them.
+
 ### How to schedule a meeting
 
-1. Open **Messages › Meetings › Schedule meeting**.
+1. Open **Messages › Meetings** and select **Schedule**.
 2. Pick an optional template, a title, start time (your local time), length and people to invite (your
    connections or contract partners), and an optional agenda.
 3. Optionally repeat it daily or weekly (2 to 12 occurrences), set a passcode (at least 6 characters)
@@ -71,5 +81,10 @@ record meetings itself.
 
 ## Calls
 
-**Messages › Calls** starts an audio or video call with a connection now, or rejoins a recent one. In a
-call you can mute, stop video and share your screen.
+**Messages › Calls** starts an audio or video call with a connection now. **Recent** lists calls that have
+started, newest first; a call that is still open can be rejoined. Planned calls are under **Upcoming**.
+
+In a call, choose **Gallery** (everyone the same size) or **Speaker** (one person large). The bar at the bottom
+has mute, video, share screen, participants, chat, reactions and **Leave call**. The host can admit people
+from **Participants**. Chat and reactions go directly to the people connected at that moment; they are not
+saved and clear when you leave. If your networks cannot connect, use **Backup room**.

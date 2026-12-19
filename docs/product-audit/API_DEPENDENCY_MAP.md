@@ -13,7 +13,10 @@ Derived from `useApi`/fetch paths in each `apps/web/src/figma/rap_*.tsx` module.
 | `rap_work.tsx` | work, talent, contracts, earnings, copayments, taskmarket | marketplace/contracts, deliverables, payments, billing |
 | `rap_enterprise.tsx` | worklog, help | projects (work items), support |
 | `rap_projects.tsx` | projects, backlog, timeline, project | projects |
-| `rap_collab.tsx` | meetings, calls, support, channels, assistant, browser, repos | meetings, support, channels, assistant, browser, github |
+| `rap_collab.tsx` | support, assistant, repos (re-exports the three below) | support, assistant, github |
+| `collab_channels.tsx` | channels | channels, network (direct messages), meetings (huddle) |
+| `collab_meetings.tsx` | meetings, calls | meetings |
+| `collab_browser.tsx` | browser | browser |
 | `rap_office.tsx` | docs, sheets, slides | documents |
 | `rap_files.tsx` | files, sharedfile | files |
 | `rap_talent.tsx` | ride | matching, engineers |

@@ -155,12 +155,13 @@ repositories updated this year, and the ones you opened recently.
 ## Web browser
 
 **Workspace › Browser** opens public HTTPS pages in a sandboxed frame with tabs (optionally vertical). A new tab shows
-the time, one box to search or enter an address, your recent sites and bookmarks, and the protections in force. Words
+the time, one box to search or enter an address, top sites, your reading list, recent history and the protections in force. Words
 that are not an address search the web in a new browser tab, because search pages refuse to be shown inside another site.
 
 - Only public HTTPS sites; local and private addresses and addresses with credentials are refused.
   Pages have no access to your account or cookies and no referrer is sent. Sites that block embedding,
   or need sign-in, must be opened in a new tab.
 - **Bookmarks**: star a page; manage bookmarks by name, address and folder; show the bookmarks bar.
+- **Read later**: saves the open page in a bookmark folder named Reading list, shown on every new tab.
 - **History**: only you can see it. Search, remove entries or clear it all.
 - **Downloads**: save a file into Files; the list keeps the page it came from.
