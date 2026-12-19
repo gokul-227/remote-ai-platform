@@ -65,7 +65,7 @@ def providers(monkeypatch):
     new, old = FakeS3("r2"), FakeS3("supabase")
     monkeypatch.setattr(settings, "STORAGE_PROVIDER", "r2")
     monkeypatch.setattr(settings, "STORAGE_LEGACY_FALLBACK", True)
-    monkeypatch.setattr(settings, "STORAGE_LEGACY_BUCKETS", '{"rap-prod-resumes": "resumes"}')
+    monkeypatch.setattr(settings, "STORAGE_LEGACY_BUCKETS", '{"example-resumes": "resumes"}')
     monkeypatch.setattr(storage, "get_s3_client", lambda: new)
     monkeypatch.setattr(storage, "get_legacy_client", lambda: old)
     return new, old
@@ -74,11 +74,11 @@ def providers(monkeypatch):
 def test_links_fall_back_to_the_legacy_bucket_until_copied(providers):
     new, old = providers
     old.objects[("resumes", "u1/cv.pdf")] = (b"%PDF-old", "application/pdf")
-    url = storage.generate_presigned_url("rap-prod-resumes", "u1/cv.pdf", expires_hours=0.1)
+    url = storage.generate_presigned_url("example-resumes", "u1/cv.pdf", expires_hours=0.1)
     assert url == "https://supabase/resumes/u1/cv.pdf?e=360"
-    new.objects[("rap-prod-resumes", "u1/cv.pdf")] = (b"%PDF-old", "application/pdf")
-    url = storage.generate_presigned_url("rap-prod-resumes", "u1/cv.pdf", expires_hours=0.1)
-    assert url == "https://r2/rap-prod-resumes/u1/cv.pdf?e=360"
+    new.objects[("example-resumes", "u1/cv.pdf")] = (b"%PDF-old", "application/pdf")
+    url = storage.generate_presigned_url("example-resumes", "u1/cv.pdf", expires_hours=0.1)
+    assert url == "https://r2/example-resumes/u1/cv.pdf?e=360"
 
 
 @pytest.mark.asyncio
@@ -86,21 +86,21 @@ async def test_reads_fall_back_and_deletes_remove_both_copies(providers):
     new, old = providers
     old.objects[("resumes", "k")] = (b"legacy bytes", "text/plain")
     svc = storage.StorageService()
-    assert await svc.read_file("rap-prod-resumes", "k", 100) == b"legacy bytes"
-    new.objects[("rap-prod-resumes", "k")] = (b"new bytes", "text/plain")
-    assert await svc.read_file("rap-prod-resumes", "k", 100) == b"new bytes"
-    assert await svc.delete_file("rap-prod-resumes", "k") is True
-    assert ("rap-prod-resumes", "k") in new.deleted
+    assert await svc.read_file("example-resumes", "k", 100) == b"legacy bytes"
+    new.objects[("example-resumes", "k")] = (b"new bytes", "text/plain")
+    assert await svc.read_file("example-resumes", "k", 100) == b"new bytes"
+    assert await svc.delete_file("example-resumes", "k") is True
+    assert ("example-resumes", "k") in new.deleted
     assert ("resumes", "k") in old.deleted  # erasure leaves no copy behind
-    assert await svc.read_file("rap-prod-resumes", "k", 100) is None
+    assert await svc.read_file("example-resumes", "k", 100) is None
 
 
 @pytest.mark.asyncio
 async def test_uploads_only_go_to_the_primary_provider(providers):
     new, old = providers
     svc = storage.StorageService()
-    await svc.upload_file("rap-prod-resumes", "k2", b"data", content_type="text/plain")
-    assert ("rap-prod-resumes", "k2") in new.objects
+    await svc.upload_file("example-resumes", "k2", b"data", content_type="text/plain")
+    assert ("example-resumes", "k2") in new.objects
     assert old.objects == {}
 
 
@@ -157,17 +157,17 @@ def test_copy_tool_dry_run_apply_verify_and_idempotence():
     src, dst = FakeS3("src"), FakeS3("dst")
     for i in range(5):
         src.objects[("resumes", f"u{i}.pdf")] = (f"pdf {i}".encode(), "application/pdf")
-    dst.objects[("rap-prod-resumes", "u0.pdf")] = (b"pdf 0", "application/pdf")  # already copied
-    dst.objects[("rap-prod-resumes", "u1.pdf")] = (b"stale", "application/pdf")  # wrong content
-    buckets = tool.pairs("resumes=rap-prod-resumes")
+    dst.objects[("example-resumes", "u0.pdf")] = (b"pdf 0", "application/pdf")  # already copied
+    dst.objects[("example-resumes", "u1.pdf")] = (b"stale", "application/pdf")  # wrong content
+    buckets = tool.pairs("resumes=example-resumes")
 
     dry = tool.run(src, dst, buckets, "dry-run")
     assert (dry.checked, dry.copied, dry.skipped) == (5, 4, 1)
-    assert dst.objects[("rap-prod-resumes", "u1.pdf")][0] == b"stale"  # dry run changed nothing
+    assert dst.objects[("example-resumes", "u1.pdf")][0] == b"stale"  # dry run changed nothing
 
     applied = tool.run(src, dst, buckets, "apply")
     assert (applied.copied, applied.skipped, applied.errors, applied.mismatched) == (4, 1, [], [])
-    assert dst.objects[("rap-prod-resumes", "u1.pdf")] == (b"pdf 1", "application/pdf")
+    assert dst.objects[("example-resumes", "u1.pdf")] == (b"pdf 1", "application/pdf")
 
     verified = tool.run(src, dst, buckets, "verify")
     assert (verified.skipped, verified.mismatched) == (5, [])
@@ -183,20 +183,20 @@ async def test_r2_bucket_names_are_resolved_per_purpose(monkeypatch):
     monkeypatch.setattr(settings, "STORAGE_LEGACY_FALLBACK", True)
     monkeypatch.setattr(settings, "STORAGE_LEGACY_BUCKETS", "")
     monkeypatch.setattr(settings, "MINIO_BUCKET_RESUMES", "resumes")
-    monkeypatch.setattr(settings, "R2_BUCKET_RESUMES", "rap-prod-resumes")
+    monkeypatch.setattr(settings, "R2_BUCKET_RESUMES", "example-resumes")
     monkeypatch.setattr(storage, "get_s3_client", lambda: new)
     monkeypatch.setattr(storage, "get_legacy_client", lambda: old)
-    assert storage.primary_bucket("resumes") == "rap-prod-resumes"
+    assert storage.primary_bucket("resumes") == "example-resumes"
     assert storage.legacy_bucket("resumes") == "resumes"
     svc = storage.StorageService()
     await svc.upload_file("resumes", "u/cv.pdf", b"%PDF-1", content_type="application/pdf")
-    assert ("rap-prod-resumes", "u/cv.pdf") in new.objects
+    assert ("example-resumes", "u/cv.pdf") in new.objects
     old.objects[("resumes", "u/old.pdf")] = (b"%PDF-old", "application/pdf")
     assert storage.generate_presigned_url("resumes", "u/old.pdf").startswith(
         "https://supabase/resumes/"
     )
     assert storage.generate_presigned_url("resumes", "u/cv.pdf").startswith(
-        "https://r2/rap-prod-resumes/"
+        "https://r2/example-resumes/"
     )
     assert await svc.delete_file("resumes", "u/old.pdf") is True
     assert ("resumes", "u/old.pdf") in old.deleted

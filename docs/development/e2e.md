@@ -3,6 +3,7 @@
 Playwright journeys in `tests/e2e` run against an isolated compose stack (project `rap-e2e`, web
 `:13000`, API `:18000`) with mock identity providers. No real accounts, email or provider calls.
 
+
 ```bash
 # Supabase-compatible mock (legacy path)
 ISSUER=http://host.docker.internal:9999/auth/v1 python3 tests/e2e/mock-supabase/server.py &

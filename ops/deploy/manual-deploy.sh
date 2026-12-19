@@ -12,19 +12,19 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 : "${VM_HOST:?set VM_HOST}"; : "${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"
-KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"; TARGET="${VM_USER:-opc}@$VM_HOST"
-REGISTRY=${RAP_REGISTRY:-ghcr.io/gokul-227/remote-ai-platform}
+KEY="${VM_SSH_KEY_FILE:?set VM_SSH_KEY_FILE}"; TARGET="${VM_USER:?set VM_USER}@$VM_HOST"
+REGISTRY=${RAP_REGISTRY:?set RAP_REGISTRY to the production image prefix}
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "working tree has uncommitted changes" >&2; exit 1; }
 SHA=$(git rev-parse HEAD)
 [ "${ALLOW_UNPUSHED:-0}" = "1" ] || [ "$(git rev-parse origin/prod)" = "$SHA" ] \
-  || { echo "HEAD $SHA is not origin/prod; push first (or ALLOW_UNPUSHED=1)" >&2; exit 1; }
+  || { echo "HEAD $SHA is not origin/prod; push first" >&2; exit 1; }
 # Actions is disabled (D-03), so the local release gate is the only test barrier.
 [ "${SKIP_RELEASE_GATE:-0}" = "1" ] || [ -f ".release-gate/$SHA.pass" ] \
-  || { echo "no passing release gate for $SHA: run ops/deploy/release-gate.sh (or SKIP_RELEASE_GATE=1)" >&2; exit 1; }
+  || { echo "no passing release gate for $SHA: run ops/deploy/release-gate.sh" >&2; exit 1; }
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 var() { gh variable get "$1" 2>/dev/null || true; }
 AUTH_PROVIDER=$(var AUTH_PROVIDER); SITE=$(var PROD_FRONTEND_URL); API=$(var PROD_API_BASE_URL)
-secret() { infisical secrets get "$1" --projectId "$INFISICAL_PROJECT_ID" --env prod --path /automation --plain --silent 2>/dev/null || true; }
+secret() { infisical secrets get "$1" --projectId "$INFISICAL_PROJECT_ID" --env prod --path "${INFISICAL_AUTOMATION_PATH:?}" --plain --silent 2>/dev/null || true; }
 # sentry.io first (decision 2026-12-06); GlitchTip stays the fallback during the switch-over.
 DSN="${WEB_SENTRY_DSN:-$(secret SENTRY_DSN_WEB)}"
 ADMIN_DSN="${ADMIN_SENTRY_DSN:-$(secret SENTRY_DSN_ADMIN)}"

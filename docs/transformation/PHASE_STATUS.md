@@ -33,7 +33,7 @@ already in DECISIONS.md (D-01…D-33), and do not redo completed phases.
 
 **Release handoff.** 2026-12-13: D-31 lifted for non-billing work (D-34). `ed406af3` (UI redesign,
 worker résumé parsing, migration 099) is live after a passing gate, a pre-deploy backup and the health gate.
-Production billing is off (`BILLING_ENABLED=false` in Infisical `prod:/vm`) and the hiring paywall
+Production billing is off (`BILLING_ENABLED=false` in Infisical `INFISICAL_VM_PATH`) and the hiring paywall
 defaults off. Billing go-live still needs the owner's review.
 The gate passed on `ae914a4`, and again on `adf8a668` (2026-12-13: the UI redesign branch,
 every step including the full browser suite: 100 passed). Later commits need their own gate run. Active nonbilling work is on `transformation/platform-quality`.
@@ -72,7 +72,7 @@ polish (boards with tasks, sheet/slide editors, meeting room, contract detail) a
 2. Docker Desktop on the owner's Mac is capped (6 CPU / 8 GB / 64 GB disk, no auto-start). Its
    CLI is `/usr/local/bin/docker` (not on the default PATH). Tear down stacks after use:
    `docker compose -p rap-e2e down -v`.
-3. Deploy prerequisites: `gh variable get VM_HOST` (run inside the repo), key `~/.ssh/oci_rap`,
+3. Deploy prerequisites: `gh variable get VM_HOST` (run inside the repo), key `$VM_SSH_KEY_FILE`,
    Infisical project id from the filenames in `~/.infisical/secrets-backup/` (the saved CLI
    profile works). Never print secret values.
 4. Claude Code sessions here restart often. Run long operations (deploys) detached:

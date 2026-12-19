@@ -9,14 +9,14 @@ archives somewhere else again.
 # Backup (DATABASE URL in libpq form: postgresql://..., not postgresql+asyncpg://)
 PG_IMAGE=postgres:17-alpine \            # client = source server's major version
 SOURCE_DATABASE_URL=... S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... \
-S3_BUCKETS=remote-ai-platform-resumes,remote-ai-platform-assets \
+S3_BUCKETS=example-resumes,example-assets \
 BACKUP_PASSPHRASE=... OUT_DIR=./backups PYTHON=apps/api/.venv/bin/python \
   ops/backup/backup.sh
 
 # Restore into a SEPARATE, EMPTY database + empty buckets. First a dry run: checks the
 # archive, refuses a target that is the source (by server identity) or is not empty,
 # and prints the target identity. Nothing is written.
-PG_IMAGE=postgres:17-alpine BACKUP_FILE=./backups/remote-ai-platform-<time>.tar.enc \
+PG_IMAGE=postgres:17-alpine BACKUP_FILE=./backups/example-<time>.tar.enc \
 BACKUP_PASSPHRASE=... TARGET_DATABASE_URL=... SOURCE_DATABASE_URL=... S3_ENDPOINT=... \
 S3_ACCESS_KEY=... S3_SECRET_KEY=... S3_BUCKETS=... PYTHON=apps/api/.venv/bin/python \
 DRY_RUN=1 ops/backup/restore.sh
@@ -72,11 +72,11 @@ covers resumes, assets, files and deliverables.
 
 `ops/backup/vm/` holds the VM setup: `rap-backup.sh` (runs `backup.sh` against the local PostgreSQL
 container over the `rap-prod_internal` network with `PG_IMAGE=postgres:17 PG_DOCKER_NETWORK=rap-prod_internal`,
-then `offsite.py` copies the archive to the private Oracle Object Storage bucket `rap-prod-backups` and keeps
+then `offsite.py` copies the archive to the private Oracle Object Storage bucket `example-backups` and keeps
 the newest 14), `rap-backup.service` / `rap-backup.timer` (02:30 UTC) and `backup.env.example` (names of
 `/opt/rap/backup.env`, root-only). With `PG_IMAGE`, every client call is `docker run -i`, which reads
 stdin: never call `pg` inside a `while read` loop without `</dev/null`.
 
 Restore drill (2026-11-15, VM): the first nightly archive (85 MB, 93 tables, 5 objects) fetched from
-`rap-prod-backups` and restored into a scratch database in 19 s: checksums, row counts (93 tables), objects and
+`example-backups` and restored into a scratch database in 19 s: checksums, row counts (93 tables), objects and
 references all ok. It found that `restore.sh` created only the first extension under `PG_IMAGE` (fixed).

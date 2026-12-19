@@ -274,3 +274,26 @@ def test_pem_private_key_and_payload_limit(monkeypatch):
     assert push_mod.vapid_header("https://push.example.com/x").startswith("vapid t=")
     with pytest.raises(ValueError, match="too large"):
         push_mod.encrypt(b"x" * 5000, UA_PUB, AUTH)
+
+
+@pytest.mark.parametrize("endpoint", [
+    "https://localhost/push",
+    "https://fcm.googleapis.com.other.invalid/send",
+    "https://other.invalid@fcm.googleapis.com/send",
+    "https://fcm.googleapis.com:8443/send",
+    "http://web.push.apple.com/send",
+])
+def test_untrusted_push_destinations(endpoint):
+    assert not push_mod.trusted_push_endpoint(endpoint)
+
+
+@pytest.mark.asyncio
+async def test_existing_untrusted_subscription_never_sends(fcm):
+    u = await _user("push-blocked@example.invalid")
+    async with TestingSessionLocal() as db:
+        db.add(_sub(u.id, "https://untrusted.invalid/notification"))
+        await db.commit()
+        transport = httpx.MockTransport(lambda request: pytest.fail("unexpected push request"))
+        async with httpx.AsyncClient(transport=transport) as http:
+            result = await push_mod.send_push(db, u.id, "t", "b", "#x", http=http)
+        assert result["revoked"] == 1

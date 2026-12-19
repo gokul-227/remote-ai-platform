@@ -75,6 +75,26 @@ def generate_vapid_keys() -> tuple[str, str]:
     return b64u(public), b64u(key.private_numbers().private_value.to_bytes(32, "big"))
 
 
+def trusted_push_endpoint(endpoint: str) -> bool:
+    """Only send encrypted notifications to approved browser push services."""
+    try:
+        target = httpx.URL(endpoint)
+    except httpx.InvalidURL:
+        return False
+    if (
+        target.scheme != "https"
+        or not target.host
+        or target.port is not None
+        or target.userinfo
+        or target.fragment
+        or "\\" in endpoint
+    ):
+        return False
+    hosts = {"fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"}
+    hosts.update(host.strip().lower() for host in settings.WEB_PUSH_EXTRA_HOSTS.split(","))
+    return target.host in hosts or target.host.endswith((".notify.windows.com", ".push.apple.com"))
+
+
 def vapid_header(endpoint: str, now: int | None = None) -> str:
     parts = urlsplit(endpoint)
     claims = {
@@ -191,10 +211,10 @@ async def send_push(
     sent = revoked = 0
     failure: httpx.Response | None = None
     owns_client = http is None
-    client = http or httpx.AsyncClient()
+    client = http or httpx.AsyncClient(trust_env=False)
     try:
         for sub in subs:
-            if not (sub.p256dh and sub.auth_secret and sub.token.startswith("https://")):
+            if not (sub.p256dh and sub.auth_secret and trusted_push_endpoint(sub.token)):
                 sub.revoked_at = datetime.now(UTC)  # legacy FCM registration token
                 revoked += 1
                 continue
@@ -209,6 +229,7 @@ async def send_push(
                     "Urgency": "normal",
                 },
                 timeout=10,
+                follow_redirects=False,
             )
             if res.status_code in (200, 201, 202):
                 sent += 1

@@ -347,7 +347,7 @@ async def run_discovery(db: AsyncSession) -> dict[str, Any]:
     new = await record_candidates(db, found, "scan:jobs")
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(30.0),
-        follow_redirects=True,
+        follow_redirects=True, event_hooks={"response": [robots.check_redirect]},
         headers={"User-Agent": robots.user_agent()},
     ) as client:
         seeds = await fetch_seed_lists(client)

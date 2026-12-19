@@ -69,8 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          token: ${{ secrets.DOCS_SYNC_TOKEN || github.token }}
-          persist-credentials: ${{ github.event_name == 'pull_request' }}
+          persist-credentials: false
           fetch-depth: 0 # merge base for the PR comment's before/after
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -124,6 +123,7 @@ jobs:
         if: steps.drift.outputs.changed == 'true' && env.AUTO_COMMIT == 'true'
         env:
           BRANCH: ${{ github.head_ref }}
+          PUSH_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN || github.token }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -136,7 +136,7 @@ jobs:
           git add docs/api
           git commit -m "docs: sync generated OpenAPI document"
           git fetch origin "$BRANCH" && git rebase FETCH_HEAD   # the architecture sync may have pushed first
-          git push origin "HEAD:refs/heads/$BRANCH"
+          GH_TOKEN="$PUSH_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
           if [ "$USER_TOKEN" != "true" ]; then
             # A GITHUB_TOKEN push starts no workflows: run the required checks
             # (and both sync checks) for the new head explicitly.
@@ -178,6 +178,7 @@ jobs:
   publish:
     name: Update the Postman cloud collection
     needs: openapi
+    environment: production
     if: github.ref == 'refs/heads/prod' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15

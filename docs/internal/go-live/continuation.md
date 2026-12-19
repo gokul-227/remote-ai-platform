@@ -7,7 +7,7 @@ Last updated 2026-09-28 (second session: plan `Remote-AI-Platform-GO-Live.md`). 
   deploy green; web and API report the SHA; dev API healthy after the Supabase restore.
 - Local checks at release: API 434 passed (85.7 % coverage), web 51 unit, 35 E2E, cf:build, gitleaks clean.
 - Migrations 037–040 applied in production.
-- Secrets: Infisical (US) project `INFISICAL_PROJECT_ID`; `prod:/render-api` syncs to Render (Secret Sync).
+- Secrets: Infisical (US) project `INFISICAL_PROJECT_ID`; `INFISICAL_APP_PATH` syncs to Render (Secret Sync).
 - Owner decision 2026-09-27: **not launching yet; stay 100 % free**; product quality is the next focus.
 
 ## Next

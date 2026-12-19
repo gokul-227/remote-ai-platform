@@ -166,7 +166,7 @@ class _Board(BaseAggregator):
         self._rotation = None
         async with httpx.AsyncClient(
             timeout=TIMEOUT,
-            follow_redirects=True,
+            follow_redirects=True, event_hooks={"response": [robots.check_redirect]},
             headers={"User-Agent": robots.user_agent()},
         ) as client:
 

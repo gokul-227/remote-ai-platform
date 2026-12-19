@@ -27,7 +27,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: deploy-vm-production
@@ -73,6 +72,9 @@ jobs:
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
 
   build:
+    permissions:
+      contents: read
+      packages: write
     needs: meta
     timeout-minutes: 40
     strategy:
@@ -84,9 +86,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.meta.outputs.sha }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -101,7 +104,7 @@ jobs:
           esac
           echo "arch=${{ matrix.platform }}" | sed 's|linux/||' >> "$GITHUB_OUTPUT"
       - id: push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6
         with:
           context: ${{ steps.ctx.outputs.context }}
           file: ${{ steps.ctx.outputs.file }}
@@ -128,13 +131,16 @@ jobs:
         run: |
           mkdir -p digests
           echo "${{ steps.push.outputs.digest }}" > "digests/${{ matrix.image }}-${{ steps.ctx.outputs.arch }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: digest-${{ matrix.image }}-${{ steps.ctx.outputs.arch }}
           path: digests/*
           retention-days: 1
 
   manifest:
+    permissions:
+      contents: read
+      packages: write
     needs: [meta, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -142,13 +148,13 @@ jobs:
       matrix:
         image: [web, admin, api, caddy]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: digest-${{ matrix.image }}-*
           merge-multiple: true
           path: digests
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -159,12 +165,12 @@ jobs:
           SHA: ${{ needs.meta.outputs.sha }}
           BRANCH: ${{ needs.meta.outputs.branch }}
         run: |
-          refs=""
-          for f in digests/*; do refs="$refs $IMAGE@$(cat "$f")"; done
-          extra=""
+          refs=()
+          for f in digests/*; do refs+=("$IMAGE@$(cat "$f")"); done
+          extra=()
           # caddy has no per-commit behaviour; keep a stable tag for compose.
-          [ "${{ matrix.image }}" = "caddy" ] && extra="-t $IMAGE:latest"
-          docker buildx imagetools create -t "$IMAGE:$SHA" -t "$IMAGE:$BRANCH" $extra $refs
+          [ "${{ matrix.image }}" = "caddy" ] && extra=(-t "$IMAGE:latest")
+          docker buildx imagetools create -t "$IMAGE:$SHA" -t "$IMAGE:$BRANCH" "${extra[@]}" "${refs[@]}"
           docker buildx imagetools inspect "$IMAGE:$SHA"
 
   deploy:
@@ -181,27 +187,33 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.meta.outputs.sha }}
       - name: Configure SSH
         env:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
           VM_HOST: ${{ vars.VM_HOST }}
+          VM_USER: ${{ vars.VM_SSH_USER }}
           KNOWN_HOSTS: ${{ vars.VM_SSH_KNOWN_HOSTS }}
         run: |
           [ -n "$VM_SSH_KEY" ] && [ -n "$VM_HOST" ] || { echo "::error::VM_SSH_KEY secret and VM_HOST variable are required"; exit 1; }
+          : "${KNOWN_HOSTS:?Set verified VM_SSH_KNOWN_HOSTS}" "${VM_USER:?Set VM_SSH_USER}"
+          echo "::add-mask::$VM_HOST"
+          echo "::add-mask::$VM_USER"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm && chmod 600 ~/.ssh/vm
-          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else ssh-keyscan -T 15 "$VM_HOST" > ~/.ssh/known_hosts; fi
-          printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/vm\n  ServerAliveInterval 30\n' \
-            "$VM_HOST" "${{ vars.VM_SSH_USER || 'opc' }}" > ~/.ssh/config
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vm\n  StrictHostKeyChecking yes\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/vm\n  ServerAliveInterval 30\n' \
+            "$VM_HOST" "$VM_USER" > ~/.ssh/config
       - name: Ship the compose files
         run: |
           ssh vm 'mkdir -p /opt/rap/repo/infra/docker/postgres'
           scp infra/docker/docker-compose.prod.yml infra/docker/Caddyfile infra/docker/deploy.sh vm:/opt/rap/repo/infra/docker/
           scp infra/docker/postgres/postgresql.conf infra/docker/postgres/01-extensions.sql vm:/opt/rap/repo/infra/docker/postgres/
       - name: Log the VM in to GHCR (read-only, this job's token)
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | ssh vm 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null && echo logged in'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | ssh vm 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null && echo logged in'
       - name: Deploy, health-gate, roll back on failure
         run: ssh vm "bash /opt/rap/repo/infra/docker/deploy.sh ${{ needs.meta.outputs.sha }}"
       - name: Log out of GHCR
@@ -213,7 +225,7 @@ jobs:
           expected="${{ needs.meta.outputs.sha }}"
           # The web container may still be warming up behind Cloudflare: retry for ~90 s.
           live=""
-          for attempt in $(seq 1 18); do
+          for _ in $(seq 1 18); do
             live=$(curl -sf -A "rap-deploy-smoke/1.0" --max-time 15 "${{ vars.PROD_FRONTEND_URL }}/api/version" \
               | python3 -c "import json,sys; print(json.load(sys.stdin).get('git_sha',''))" 2>/dev/null || true)
             [ "$live" = "$expected" ] && break

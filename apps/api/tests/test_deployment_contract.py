@@ -110,3 +110,37 @@ def test_migration_revision_ids_fit_alembic_version_column():
         if len(rev) > 32
     ]
     assert too_long == []
+
+
+def test_production_alias_rejects_mock_identity_and_example_password(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "APP_ENV", " Prod ")
+    monkeypatch.setattr(settings, "AUTH_ACCEPT_SUPABASE", True)
+    monkeypatch.setattr(settings, "SUPABASE_URL", "http://mock.invalid")
+    monkeypatch.setattr(settings, "DATABASE_URL", "postgresql://example:replace_with_database_password@db.invalid/db")
+    with pytest.raises(RuntimeError, match="DATABASE_URL.*SUPABASE_URL"):
+        settings.validate_production_settings()
+
+
+@pytest.mark.asyncio
+async def test_job_redirect_stays_on_provider_origin():
+    import httpx
+
+    from app.domains.jobs.aggregators.robots import check_redirect
+
+    seen = []
+
+    def respond(request):
+        seen.append(request.url.host)
+        location = {"/": "https://www.feed.invalid/next", "/next": "http://169.254.169.254/latest"}[request.url.path]
+        return httpx.Response(302, headers={"Location": location})
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(respond),
+        follow_redirects=True,
+        event_hooks={"response": [check_redirect]},
+    ) as client:
+        with pytest.raises(httpx.RequestError, match="Unsafe"):
+            await client.get("https://feed.invalid/")
+    assert seen == ["feed.invalid", "www.feed.invalid"]

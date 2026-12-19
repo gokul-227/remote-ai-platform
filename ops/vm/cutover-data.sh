@@ -5,16 +5,16 @@
 # Read-only on Supabase. Secrets are passed over SSH stdin, never on a command line or in output.
 set -euo pipefail
 P="${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"
-T="opc@${VM_HOST:?set VM_HOST}"; K="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"
+T="${VM_USER:?set VM_USER}@${VM_HOST:?set VM_HOST}"; K="${VM_SSH_KEY_FILE:?set VM_SSH_KEY_FILE}"
 get(){ infisical secrets get "$1" --projectId "$P" --env prod --path "$2" --plain --silent; }
 vm(){ ssh -i "$K" -o BatchMode=yes "$T" "$@"; }
 C="docker compose -p rap-prod -f /opt/rap/repo/infra/docker/docker-compose.prod.yml --env-file /opt/rap/.env"
 
 case "${1:-}" in
 db)
-  SRC="$(get DATABASE_URL /render-api | sed 's/+asyncpg//')"
+  SRC="$(get DATABASE_URL "${INFISICAL_APP_PATH:?}" | sed 's/+asyncpg//')"
   echo "1/5 dump production (pg_dump 17, public schema)"
-  printf '%s' "$SRC" | vm 'read -r SRC; sudo mkdir -p /var/backups/rap && sudo chown opc /var/backups/rap;
+  printf '%s' "$SRC" | vm 'read -r SRC; sudo mkdir -p /var/backups/rap && sudo chown "$(id -un)" /var/backups/rap;
     docker run --rm -e SRC="$SRC" -v /var/backups/rap:/out postgres:17 \
       sh -c "pg_dump --format=custom --no-owner --no-privileges --schema=public --file=/out/cutover.dump \"\$SRC\"" && ls -la /var/backups/rap/cutover.dump | awk "{print \$5\" bytes\"}"'
   echo "2/5 stop app containers, recreate an empty PostgreSQL 17 volume"
@@ -29,11 +29,11 @@ db)
   vm 'docker exec rap-prod-postgres-1 psql -U rap -d remote_ai_platform -Atc "select count(*) from users; select count(*) from job_posts; select version_num from alembic_version"'
   ;;
 files)
-  SRC_EP="$(get MINIO_ENDPOINT /render-api)"; case "$SRC_EP" in http*) ;; *) SRC_EP="https://$SRC_EP";; esac; R="$(get MINIO_BUCKET_RESUMES /render-api)"; A="$(get MINIO_BUCKET_ASSETS /render-api)"
-  printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$(get MINIO_ACCESS_KEY /render-api)" "$(get MINIO_SECRET_KEY /render-api)" "$(get R2_ACCESS_KEY_ID /vm)" "$(get R2_SECRET_ACCESS_KEY /vm)" "$SRC_EP" "$(get R2_ENDPOINT /vm)" |
+  SRC_EP="$(get MINIO_ENDPOINT "${INFISICAL_APP_PATH:?}")"; case "$SRC_EP" in http*) ;; *) SRC_EP="https://$SRC_EP";; esac; R="$(get MINIO_BUCKET_RESUMES "${INFISICAL_APP_PATH:?}")"; A="$(get MINIO_BUCKET_ASSETS "${INFISICAL_APP_PATH:?}")"
+  printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$(get MINIO_ACCESS_KEY "${INFISICAL_APP_PATH:?}")" "$(get MINIO_SECRET_KEY "${INFISICAL_APP_PATH:?}")" "$(get R2_ACCESS_KEY_ID "${INFISICAL_VM_PATH:?}")" "$(get R2_SECRET_ACCESS_KEY "${INFISICAL_VM_PATH:?}")" "$SRC_EP" "$(get R2_ENDPOINT "${INFISICAL_VM_PATH:?}")" |
   vm "read -r SA; read -r SS; read -r DA; read -r DS; read -r SE; read -r DE;
     docker run --rm -i -e SRC_ENDPOINT=\"\$SE\" -e SRC_ACCESS_KEY=\"\$SA\" -e SRC_SECRET_KEY=\"\$SS\" -e DST_ENDPOINT=\"\$DE\" -e DST_ACCESS_KEY=\"\$DA\" -e DST_SECRET_KEY=\"\$DS\" -e SRC_REGION=eu-west-1 -e DST_REGION=eu-frankfurt-1 \
-      -e BUCKETS='$R=rap-prod-resumes,$A=rap-prod-assets' \
+      -e BUCKETS='$R=${R2_BUCKET_RESUMES:?},$A=${R2_BUCKET_ASSETS:?}' \
       -v /opt/rap/repo/ops/storage:/tool:ro python:3.12-slim sh -c 'pip -q install boto3 >/dev/null 2>&1 && python /tool/migrate_objects.py --apply && python /tool/migrate_objects.py --verify'"
   ;;
 *) echo "usage: $0 db|files" >&2; exit 2;;

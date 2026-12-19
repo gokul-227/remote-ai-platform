@@ -3,4 +3,4 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 for p in tools/local/.logs/*.pid; do [ -f "$p" ] && pkill -P "$(cat "$p")" 2>/dev/null; kill "$(cat "$p")" 2>/dev/null; rm -f "$p"; done
-docker compose -p rap-local -f infra/docker/docker-compose.yml down -v
+POSTGRES_PASSWORD=unused-for-down MINIO_SECRET_KEY=unused-for-down docker compose -p rap-local -f infra/docker/docker-compose.yml down -v

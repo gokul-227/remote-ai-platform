@@ -5,7 +5,7 @@ Things only the owner can do, or has chosen to do later. Last updated 2026-09-28
 ## Done 2026-09-27
 - [x] Supabase prod auth settings (earlier).
 - [x] contact@remoteaiplatform.com forwarding works (Cloudflare Email Routing).
-- [x] Infisical is the single secret store; Render production API fed by Infisical Secret Sync (`prod:/render-api`).
+- [x] Infisical is the single secret store; Render production API fed by Infisical Secret Sync (`INFISICAL_APP_PATH`).
 - [x] `JOB_SYNC_TOKEN` in Infisical, Render and GitHub; `PROD_ADMIN_EMAIL/PASSWORD` and unused
       `SUPABASE_SERVICE_ROLE_KEY` removed from GitHub secrets.
 - [x] Dev Supabase project restored; dev API healthy.

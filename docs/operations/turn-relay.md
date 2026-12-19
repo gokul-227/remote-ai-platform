@@ -20,19 +20,16 @@ NAT or a corporate firewall; a TURN relay carries the media instead. Media stays
 - Quotas: 6 sessions per user, 200 total, 1 Mbit/s per session; 128 MB memory limit.
 - Ports: 3478/udp+tcp and 49160–49200/udp only.
 
-## Configuration (Infisical `prod:/vm`)
+## Configuration (Infisical `INFISICAL_VM_PATH`)
 | Key | Meaning |
 |---|---|
 | `TURN_SECRET` | Shared secret (random, 64 chars). Rotate: set a new value, run `ops/vm/render-env.sh`, redeploy. |
 | `TURN_HOST` | Public host or IP members connect to. |
 | `TURN_EXTERNAL_IP` | `public/private` address pair (the VM sits behind Oracle's 1:1 NAT). |
 
-## Network (one time)
-1. VM firewall (done 2026-12-07): `firewall-cmd --permanent --add-port=3478/udp --add-port=3478/tcp --add-port=49160-49200/udp`.
-2. **Oracle Cloud security list** (done 2026-12-12; allocation verified from outside over UDP and TCP): Networking → Virtual cloud networks → the VM's VCN →
-   Security lists → Default → Add ingress rules, source `0.0.0.0/0`:
-   UDP destination port `3478`; TCP destination port `3478`; UDP destination ports `49160-49200`.
-   Ingress rules are free; egress stays within the Always Free 10 TB/month.
+## Network
+
+Apply the approved relay ingress rules from the private ops notes at both the cloud and host firewalls. Keep management ports private and verify authenticated allocation over UDP and TCP.
 
 ## Check
 `turnutils_uclient` is in the coturn image. From the VM:

@@ -469,7 +469,7 @@ Documents only: `launch-gates.md` (gate matrix + verdict), `operations-cadence.m
   200; unknown path 404; sitemap/robots OK; migrations 037–040 applied (the new API only starts after them).
 - Dev deploy failed after 20 min (bounded, previously 4 h 50 min) because the dev Supabase project was paused; owner
   restored it, dev API redeployed → healthy (`7dd0d0f`, environment staging).
-- Secrets: Infisical (US) made the single source. `prod:/render-api` folder + Secret Sync to Render (initial import,
+- Secrets: Infisical (US) made the single source. `INFISICAL_APP_PATH` folder + Secret Sync to Render (initial import,
   destination values kept; 38 keys). `SUPABASE_SERVICE_ROLE_KEY` now references `SUPABASE_SECRET_KEY` (admin API 200;
   the old root value returned 401). `JOB_SYNC_TOKEN` generated in Infisical, set in Render (sync) and GitHub (owner);
   sync endpoint 404 → 403; scheduled sync ran via token (97 jobs). `PROD_ADMIN_*` and unused
@@ -579,7 +579,7 @@ history, so no rotation is triggered by this exposure; copies made while public 
 
 ### 2026-10-02 evening — owner granted access; email sender, backups, Vercel, sign-in
 - **MAIL-01 sender:** Resend domain `remoteaiplatform.com` already verified (owner screenshot). Set
-  `EMAIL_FROM_ADDRESS=notifications@remoteaiplatform.com` in Infisical `prod:/render-api` (synced to Render prod —
+  `EMAIL_FROM_ADDRESS=notifications@remoteaiplatform.com` in Infisical `INFISICAL_APP_PATH` (synced to Render prod —
   confirmed by Render API env names) and `dev` root; dev Render service is NOT Infisical-synced, so set there via
   Render API. Both services redeployed at `7937e65` (Render API, deploys live).
 - **OPS-01 closed:** passphrase generated straight into Infisical `prod:BACKUP_PASSPHRASE` (never printed); 5 secrets
@@ -626,11 +626,11 @@ history, so no rotation is triggered by this exposure; copies made while public 
   0.15–0.34 s; sitemap-entries 1.3 s → 0.26 s. Website rebuilt against the new API (CSP connect-src verified), SSR
   job page 200 in 0.41 s, 404 for missing, sitemap 3 630, CORS ok. Old Oregon prod (`srv-d9uea4nlk1mc73elkm10`) and old
   dev (`srv-dadgbpad0e5s73du4th0`) to delete after PR #57/#66 reach prod and hook secrets are removed.
-- **Owner action:** repoint the Infisical `prod:/render-api` → Render secret sync to the new service.
+- **Owner action:** repoint the Infisical `INFISICAL_APP_PATH` → Render secret sync to the new service.
 
 ### 2026-10-03 early — release 684309f, cut-over complete, CodeRabbit
 - Infisical sync incident: owner's first EU sync targeted the *dev* service with "import", overwriting
-  `prod:/render-api` with dev values (APP_ENV=staging, dev DB). Production services were untouched (live API stayed
+  `INFISICAL_APP_PATH` with dev values (APP_ENV=staging, dev DB). Production services were untouched (live API stayed
   production). Owner deleted the sync; Claude restored all 39 values from the live prod service (hash-verified 39/39);
   owner recreated the sync → `remote-ai-platform-api-eu` with overwrite; re-verified 39/39, dev separate.
   Note: folder references (${prod.X}) are now literals — rotate keys in this folder too.

@@ -16,7 +16,7 @@ policies, provider settings. Recreate those from configuration.
 
 - `systemd` timer `rap-backup.timer` (02:30 UTC, persistent) runs `ops/backup/vm/rap-backup.sh`.
 - It dumps the local PostgreSQL 17 container over the internal compose network, then
-  `ops/backup/vm/offsite.py` uploads to the private OCI bucket `rap-prod-backups` (prefix `db/`) and keeps
+  `ops/backup/vm/offsite.py` uploads to the private OCI bucket `ARCHIVE_BUCKET` (prefix `ARCHIVE_PREFIX`) and keeps
   the newest 14 (pruned by the script; OCI's S3 API has no lifecycle rules). The newest 3 stay locally in
   `/var/backups/rap`.
 - Settings in `/opt/rap/backup.env` (root, 600); names in `ops/backup/vm/backup.env.example`.

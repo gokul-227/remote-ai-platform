@@ -4,16 +4,13 @@
 on a command line. This page lists setting **names** only. Full list with defaults:
 `apps/api/app/core/config.py`; VM compose names: `infra/docker/.env.prod.example`.
 
-## Infisical layout (environment `prod`)
+## Private configuration
 
-| Folder | Used by | Contents |
-| --- | --- | --- |
-| `/render-api` | API, worker, scheduler (historic name, kept) | Application settings |
-| `/vm` | API, worker, scheduler on the VM | VM overrides: OCI storage, Brevo, Slack, push, WorkOS |
-| `/automation` | Ops stack, scripts | Slack bot and channels, GlitchTip, Uptime Kuma, uptime hook |
-| `/` | Operators | Provider API tokens (e.g. `CLOUDFLARE_API_TOKEN`) |
+Get the folder variables from the private ops notes. Set INFISICAL_APP_PATH,
+INFISICAL_VM_PATH and INFISICAL_AUTOMATION_PATH to the approved absolute paths.
+Set VM_USER, VM_HOST and VM_SSH_KEY_FILE locally. Verify the SSH host key independently.
 
-`ops/vm/render-env.sh` merges `/render-api` then `/vm` (later wins), drops `DATABASE_URL`, `REDIS_URL`,
+`ops/vm/render-env.sh` merges `INFISICAL_APP_PATH` then `INFISICAL_VM_PATH` (later wins), drops `DATABASE_URL`, `REDIS_URL`,
 `CELERY_*` (compose owns them), keeps `POSTGRES_PASSWORD` and image tags from the VM, and installs
 `/opt/rap/.env` (mode 600). Values are never printed. The ops stack reads `/opt/rap/ops/ops.env`; backups
 read `/opt/rap/backup.env` (root only).
@@ -49,3 +46,9 @@ Secrets: `VM_SSH_KEY`, `SLACK_BOT_TOKEN`. Variables: `VM_HOST`, `VM_SSH_KNOWN_HO
 
 Rotate at the provider, update Infisical, run `render-env.sh`, recreate the services, revoke the old
 value. Any value ever pasted into a chat, issue or log counts as leaked.
+
+## Browser push and job imports
+
+Browser subscriptions are checked at registration and delivery. Review any additional push provider before adding its exact DNS name to WEB_PUSH_EXTRA_HOSTS. Never add user-controlled domains. Check provider coverage before rollout because the worker revokes unsupported subscriptions.
+
+Job board, seed and government feed redirects must stay on the original origin. Configure a reviewed canonical URL when a provider moves.

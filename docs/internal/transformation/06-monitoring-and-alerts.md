@@ -18,7 +18,7 @@ account, and GitHub Actions. Code: `apps/api/app/services/slack.py`, `apps/api/a
 | #security (`SLACK_CHANNEL_SECURITY`) | role/staff/flag changes, auth-failure bursts, identity conflicts, sign-up spikes |
 | #costs (`SLACK_CHANNEL_COSTS`) | free-tier usage at 70 % / 90 % |
 
-Channel ids and the bot token live in Infisical prod `/automation`. Messages from non-production
+Channel ids and the bot token live in Infisical prod `INFISICAL_AUTOMATION_PATH`. Messages from non-production
 environments are prefixed `[<APP_ENV>]`.
 
 ## Alert catalogue
@@ -66,10 +66,10 @@ environments are prefixed `[<APP_ENV>]`.
 
 ## Access
 
-* `ssh -i ~/.ssh/oci_rap -L 8001:127.0.0.1:8001 -L 3001:127.0.0.1:3001 opc@VM_HOST_REDACTED`
+* `ssh -i $VM_SSH_KEY_FILE -L 8001:127.0.0.1:8001 -L 3001:127.0.0.1:3001 $VM_USER@VM_HOST_REDACTED`
   -> GlitchTip `http://localhost:8001`, Uptime Kuma `http://localhost:3001`; user
   `<owner-email>`, passwords `GLITCHTIP_ADMIN_PASSWORD` / `UPTIME_KUMA_ADMIN_PASSWORD`.
-* Infisical prod `/automation`: `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_*`, `UPTIME_HOOK_TOKEN`,
+* Infisical prod `INFISICAL_AUTOMATION_PATH`: `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_*`, `UPTIME_HOOK_TOKEN`,
   `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `GLITCHTIP_SECRET_KEY`,
   `GLITCHTIP_DB_PASSWORD`, `GLITCHTIP_ADMIN_PASSWORD`, `UPTIME_KUMA_ADMIN_PASSWORD`, `GLITCHTIP_DSN`,
   `GLITCHTIP_DSN_WEB`, `GLITCHTIP_DSN_ADMIN`. GitHub: secret `SLACK_BOT_TOKEN`, variable `SLACK_CHANNEL_DEPLOYS`.
