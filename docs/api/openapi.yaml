@@ -24610,6 +24610,32 @@ components:
           type: array
           title: Weekly New
           default: []
+        latest_posted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Latest Posted At
+        top_locations:
+          items:
+            $ref: '#/components/schemas/LandingFacet'
+          type: array
+          title: Top Locations
+          default: []
+        top_timezones:
+          items:
+            $ref: '#/components/schemas/LandingFacet'
+          type: array
+          title: Top Timezones
+          default: []
+        salary_listed_count:
+          type: integer
+          title: Salary Listed Count
+          default: 0
+        salary_sample_size:
+          type: integer
+          title: Salary Sample Size
+          default: 0
       type: object
       required:
       - total
@@ -25485,6 +25511,19 @@ components:
       - name
       - count
       title: LandingCompany
+    LandingFacet:
+      properties:
+        name:
+          type: string
+          title: Name
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - name
+      - count
+      title: LandingFacet
     LandingSalary:
       properties:
         currency:
