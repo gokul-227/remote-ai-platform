@@ -6,6 +6,7 @@ import heapq
 import re
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -29,6 +30,17 @@ logger = get_logger("matching.service")
 # protects the worker; reaching it is logged rather than silently truncating.
 CANDIDATE_PAGE_SIZE = 500
 CANDIDATE_POOL_CEILING = 20000
+# Stored matches older than this were scored by earlier rules and are re-scored on read.
+SCORING_REVISED_AT = datetime(2026, 12, 20, tzinfo=UTC)
+
+
+def _utc(value: datetime | None) -> datetime:
+    """SQLite returns naive datetimes; stored times are UTC. A missing time counts as oldest."""
+    if value is None:
+        return datetime.min.replace(tzinfo=UTC)
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 # Jobs a professional's recommendations are scored against when refreshed.
 RECOMMENDATION_JOB_POOL = 100
 # Highest score a job may get without any evidence of fit (no shared skill, unrelated title).
@@ -174,9 +186,11 @@ class MatchingService:
         listed = [s for s in (job.skills or []) if s and s.strip()]
         matching_skills = [s for s in listed if _canon(s) in eng_skills]
         missing_skills = [s for s in listed if _canon(s) not in eng_skills]
+        inferred_skills = False
         if job_skills:
             skill_score = min(100.0, (len(matching_skills) / max(len(job_skills), 1)) * 100.0)
         elif eng_skills:
+            inferred_skills = True
             # The job lists no skills: count the member's skills its title and text mention.
             matching_skills = [s for s in eng_skill_list if _mentions_skill(job_text, s)]
             skill_score = min(100.0, len(matching_skills) / min(len(eng_skills), 4) * 100.0)
@@ -276,7 +290,15 @@ class MatchingService:
         remote_mismatch = remote_only and not job.is_remote
         if remote_mismatch:
             overall_score = round(max(0.0, overall_score - REMOTE_MISMATCH_PENALTY), 1)
-        if not matching_skills and role_score <= 45.0 and (eng_skills or role_words):
+        # One skill mentioned somewhere in a long description of an unrelated role ("AWS" in a
+        # product owner posting) is incidental, not evidence of fit (live review 2026-12-20).
+        incidental = (
+            inferred_skills
+            and len(matching_skills) < 2
+            and role_score <= 15.0
+            and not any(_mentions_skill(job_title, s) for s in matching_skills)
+        )
+        if (not matching_skills or incidental) and role_score <= 45.0 and (eng_skills or role_words):
             # No evidence the job fits this member: never recommend it. Within that band, order
             # by how much of the member's vocabulary the job mentions, so non-matches don't tie.
             terms = (role_words - GENERIC_TITLE_WORDS) | {
@@ -365,6 +387,8 @@ class MatchingService:
         if not engineer:
             raise NotFoundError("Create your professional profile to get job recommendations")
 
+        if not skip:
+            await self._rescore_stale(engineer)
         existing = await self.match_repo.list_recommendations_for_engineer(
             engineer.id, skip=skip, limit=limit, job_types=job_types
         )
@@ -402,6 +426,36 @@ class MatchingService:
             )
 
         return existing
+
+    async def _rescore_stale(self, engineer: EngineerProfile) -> int:
+        """Re-score stored matches computed before the current scoring rules or before the
+        member's last profile change, so recommendations never show outdated percentages.
+        Bounded per request; the oldest are refreshed first."""
+        fresh_after = max(SCORING_REVISED_AT, _utc(engineer.updated_at))
+        rows = (
+            await self.db.execute(
+                select(JobMatch.job_id, JobMatch.updated_at)
+                .join(JobPost, JobPost.id == JobMatch.job_id)
+                .where(
+                    JobMatch.engineer_id == engineer.id,
+                    JobMatch.status != "dismissed",
+                    JobPost.is_active.is_(True),
+                    JobPost.is_deleted.is_(False),
+                    JobPost.expired_at.is_(None),
+                )
+            )
+        ).all()
+        stale = sorted(
+            (row for row in rows if _utc(row.updated_at) < fresh_after),
+            key=lambda row: (_utc(row.updated_at), row.job_id),
+        )[:RECOMMENDATION_JOB_POOL]
+        if not stale:
+            return 0
+        jobs = (await self.db.scalars(select(JobPost).where(JobPost.id.in_([r.job_id for r in stale])))).all()
+        for job in sorted(jobs, key=lambda row: row.id):
+            await self.calculate_match(engineer, job)
+        await self.db.commit()
+        return len(jobs)
 
     async def get_or_compute_match_for_job(self, user_id: uuid.UUID, job_id: uuid.UUID) -> JobMatch:
         """Fetch this engineer's existing match against one specific job, computing it on

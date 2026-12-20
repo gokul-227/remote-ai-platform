@@ -159,3 +159,59 @@ def test_cross_domain_rank_and_threshold(role, skills, target, description, dist
     negative = score(pro, _job(distractor))
     assert positive >= MIN_RECOMMENDATION_SCORE
     assert negative < MIN_RECOMMENDATION_SCORE
+
+
+def test_one_incidental_skill_in_an_unrelated_posting_is_not_a_recommendation():
+    # Live review 2026-12-20: "AWS" in a product owner posting scored 74-94% for an AWS data engineer.
+    pro = _pro(skills=["AWS"], primary_role=None, headline="AWS Data Engineer")
+    owner = _job("Product Owner (SME – Software Product Management Lead)",
+                 "Lead product strategy. Experience with cloud platforms such as AWS is a plus.")
+    assert score(pro, owner) <= NO_EVIDENCE_CAP
+    # The same single skill still counts when the title fits or names it.
+    assert score(pro, _job("Senior Data Engineer", "Pipelines on AWS.")) >= 80
+    assert score(pro, _job("AWS Specialist", "Run AWS accounts.")) >= 50
+
+
+def test_several_skills_in_the_text_still_count_without_a_title_match():
+    pro = _pro()
+    job = _job("Analytics Platform Specialist", "Python, Spark and SQL on AWS with Airflow.")
+    assert score(pro, job) >= 50
+
+
+@pytest.mark.asyncio
+async def test_recommendations_rescore_matches_older_than_the_rules_or_the_profile():
+    from datetime import UTC, datetime, timedelta
+
+    from conftest import TestingSessionLocal
+
+    from app.domains.auth.models import User, UserRole
+    from app.domains.engineers.models import EngineerProfile
+    from app.domains.jobs.models import JobPost
+    from app.domains.matching.models import JobMatch
+
+    async with TestingSessionLocal() as db:
+        user = User(id=uuid.uuid4(), auth_subject=str(uuid.uuid4()), email=f"s{uuid.uuid4().hex[:6]}@example.com",
+                    full_name="Pro", role=UserRole.ENGINEER, is_active=True)
+        db.add(user)
+        await db.flush()
+        pro = EngineerProfile(user_id=user.id, headline="AWS Data Engineer", skills=["AWS"])
+        job = JobPost(title="Product Owner", slug=f"po-{uuid.uuid4().hex[:6]}", company_name="X", skills=[],
+                      description="Product strategy. AWS is a plus.", source="greenhouse")
+        db.add_all([pro, job])
+        await db.flush()
+        db.add(JobMatch(engineer_id=pro.id, job_id=job.id, overall_score=94, skill_score=100, experience_score=100,
+                        role_score=60, reasoning="old", matching_skills=["AWS"], missing_skills=[],
+                        updated_at=datetime(2026, 12, 12, tzinfo=UTC)))
+        await db.commit()
+        user_id = user.id
+
+    async with TestingSessionLocal() as db:
+        recs = await MatchingService(db).get_recommendations_for_engineer(user_id)
+        assert all(r.job.title != "Product Owner" for r in recs)
+        stored = (await db.scalars(select(JobMatch).where(JobMatch.engineer_id == pro.id))).one()
+        assert stored.overall_score <= NO_EVIDENCE_CAP
+        # A fresh match is not re-scored again on the next read.
+        before = stored.updated_at
+        await MatchingService(db).get_recommendations_for_engineer(user_id)
+        await db.refresh(stored)
+        assert stored.updated_at == before or abs(stored.updated_at - before) < timedelta(seconds=1)
