@@ -50,6 +50,16 @@ const EMPTY = {
   points: "",
 };
 
+/** The views a new project gets, shown on the empty Boards page so the first visit is not blank. */
+const PROJECT_VIEWS: { icon: string; title: string; text: string; tone: string }[] = [
+  { icon: "columns", title: "Board", text: "Drag tasks across To do, In progress, Review and Done.", tone: "blue" },
+  { icon: "list", title: "Backlog", text: "Rank everything not yet planned in one list.", tone: "purple" },
+  { icon: "zap", title: "Sprints", text: "Plan two-week sprints and see what is left.", tone: "orange" },
+  { icon: "timeline", title: "Timeline", text: "See start and due dates as bars, spot late work.", tone: "green" },
+  { icon: "calendar", title: "Calendar", text: "Every due date laid out by month.", tone: "teal" },
+  { icon: "chart", title: "Reports", text: "Progress by status, owner and sprint, from real tasks.", tone: "pink" },
+];
+
 export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const { user } = useAuth();
   const company = isMember(user);
@@ -328,6 +338,32 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               )}
             </div>
           )}
+          {!needsOrg && (
+            <section className="rap-bd-includes" aria-label="What every project includes">
+              <h3>What every project includes</h3>
+              <ul>
+                {PROJECT_VIEWS.map((v) => (
+                  <li key={v.title} data-tone={v.tone}>
+                    <span aria-hidden>
+                      <Ic n={v.icon} s={18} />
+                    </span>
+                    <b>{v.title}</b>
+                    <small>{v.text}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!needsOrg && (
+            <div className="rap-bd-ghost" aria-hidden>
+              {["To do", "In progress", "Review", "Done"].map((c) => (
+                <div key={c}>
+                  {c}
+                  <i />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         {projectDialog}
         <Notice text={notice} onDismiss={() => setNotice("")} />
@@ -395,523 +431,540 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   return (
     <div className={cx("rap-project-page", !side && "is-wide")}>
       <div className={cx("rap-bd", !side && "is-wide")}>
-      {side && (
-        <aside className="rap-bd-side" aria-label="Project">
-          <div className="rap-bd-project">
-            <span className="rap-bd-badge" aria-hidden="true">
-              {pkey.slice(0, 2)}
-            </span>
-            <span className="rap-pg-switch">
-              {switcher("Project")}
-              <small>Software project · {pkey}</small>
-            </span>
-          </div>
-          <nav aria-label="Project views" className="rap-pg-menu">
-            <p>Planning</p>
-            {VIEWS.filter((v) => PLANNING.includes(v[0])).map(viewButton)}
-            <p>Development</p>
-            <button type="button" onClick={() => goRoute("repos")}>
-              <Ic n="code" s={18} />
-              Code
-            </button>
-            <button type="button" onClick={() => goRoute("quality")}>
-              <Ic n="shieldcheck" s={18} />
-              Code review
-            </button>
-            <p>Project</p>
-            {VIEWS.filter((v) => !PLANNING.includes(v[0])).map(viewButton)}
-          </nav>
-          {company && (
-            <button type="button" className="rap-bd-add" onClick={() => setNewProject(true)}>
-              <Ic n="plus" s={16} /> New project
-            </button>
-          )}
-        </aside>
-      )}
-      <div className="rap-bd-main">
-        <header className="rap-bd-head">
-          <button
-            type="button"
-            className="rap-bd-toggle"
-            aria-label={side ? "Hide project menu" : "Show project menu"}
-            aria-expanded={side}
-            onClick={() => setSide(!side)}
-          >
-            <Ic n="menu" s={20} />
-          </button>
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumbs" className="rap-pg-crumbs">
-              <span>Projects</span>
-              <span aria-hidden="true">/</span>
-              <button type="button" onClick={() => setPage("summary")}>
-                {d?.project?.title || "…"}
+        {side && (
+          <aside className="rap-bd-side" aria-label="Project">
+            <div className="rap-bd-project">
+              <span className="rap-bd-badge" aria-hidden="true">
+                {pkey.slice(0, 2)}
+              </span>
+              <span className="rap-pg-switch">
+                {switcher("Project")}
+                <small>Software project · {pkey}</small>
+              </span>
+            </div>
+            <nav aria-label="Project views" className="rap-pg-menu">
+              <p>Planning</p>
+              {VIEWS.filter((v) => PLANNING.includes(v[0])).map(viewButton)}
+              <p>Development</p>
+              <button type="button" onClick={() => goRoute("repos")}>
+                <Ic n="code" s={18} />
+                Code
               </button>
-              {/* The project menu is hidden on phones, so switching happens here. */}
-              {switcher("Switch project")}
+              <button type="button" onClick={() => goRoute("quality")}>
+                <Ic n="shieldcheck" s={18} />
+                Code review
+              </button>
+              <p>Project</p>
+              {VIEWS.filter((v) => !PLANNING.includes(v[0])).map(viewButton)}
             </nav>
-            <h1>{title}</h1>
+            {company && (
+              <button type="button" className="rap-bd-add" onClick={() => setNewProject(true)}>
+                <Ic n="plus" s={16} /> New project
+              </button>
+            )}
+          </aside>
+        )}
+        <div className="rap-bd-main">
+          <header className="rap-bd-head">
+            <button
+              type="button"
+              className="rap-bd-toggle"
+              aria-label={side ? "Hide project menu" : "Show project menu"}
+              aria-expanded={side}
+              onClick={() => setSide(!side)}
+            >
+              <Ic n="menu" s={20} />
+            </button>
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumbs" className="rap-pg-crumbs">
+                <span>Projects</span>
+                <span aria-hidden="true">/</span>
+                <button type="button" onClick={() => setPage("summary")}>
+                  {d?.project?.title || "…"}
+                </button>
+                {/* The project menu is hidden on phones, so switching happens here. */}
+                {switcher("Switch project")}
+              </nav>
+              <h1>{title}</h1>
+            </div>
+            <div className="rap-bd-head-actions">
+              <Btn v="gray" icon="spark" onClick={() => setRiskOpen(true)}>
+                Risks
+              </Btn>
+              <Btn v="gray" icon="share" onClick={share}>
+                Share
+              </Btn>
+              <Btn v="primary" icon="plus" onClick={() => setCreate(true)}>
+                Create
+              </Btn>
+            </div>
+          </header>
+          <div className="rap-bd-tabs">
+            <nav aria-label="Project views">
+              {d?.can_delete && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm("Delete this project and remove its board from the team’s workspace?")) return;
+                    try {
+                      await api.delete(`/projects/${pid}`);
+                      setPid(null);
+                      list.reload();
+                      goRoute("projects");
+                      setNotice("Project deleted");
+                    } catch (e) {
+                      setNotice(extractErrorMessage(e, "Could not delete the project."));
+                    }
+                  }}
+                >
+                  Delete project
+                </button>
+              )}
+              {VIEWS.map(viewButton)}
+              <button type="button" onClick={() => goRoute("repos")}>
+                Code
+              </button>
+              <button type="button" onClick={() => goRoute("quality")}>
+                Code review
+              </button>
+              {company && (
+                <button type="button" onClick={() => setNewProject(true)}>
+                  New project
+                </button>
+              )}
+            </nav>
           </div>
-          <div className="rap-bd-head-actions">
-            <Btn v="gray" icon="spark" onClick={() => setRiskOpen(true)}>
-              Risks
+          {["board", "backlog", "timeline", "calendar", "issues"].includes(page) && (
+            <div className="rap-bd-tools">
+              <label className="rap-bd-search">
+                <Ic n="search" s={16} />
+                <input
+                  type="search"
+                  aria-label={
+                    page === "board" ? "Search board" : page === "backlog" ? "Search backlog" : "Search work items"
+                  }
+                  placeholder="Search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+              {faces.length > 0 && (
+                <div className="rap-bd-faces" role="group" aria-label="Filter by assignee">
+                  {[...faces.slice(0, 6), "none"].map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={f.people.includes(id)}
+                      aria-label={id === "none" ? "Unassigned" : name(id)}
+                      title={id === "none" ? "Unassigned" : name(id)}
+                      onClick={() =>
+                        setF({
+                          ...f,
+                          people: f.people.includes(id) ? f.people.filter((x) => x !== id) : [...f.people, id],
+                        })
+                      }
+                    >
+                      {id === "none" ? (
+                        <Ic n="user" s={18} />
+                      ) : (
+                        <Av name={name(id)} s={30} src={people[id]?.avatar_url} />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                className={cx("rap-bd-filter", f.people.length === 1 && f.people[0] === user.id && "is-on")}
+                aria-pressed={f.people.length === 1 && f.people[0] === user.id}
+                onClick={() =>
+                  setF({ ...f, people: f.people.length === 1 && f.people[0] === user.id ? [] : [user.id] })
+                }
+              >
+                Only my items
+              </button>
+              {select("type", "Type", TYPES)}
+              {select("priority", "Priority", PRIORITIES)}
+              {select(
+                "epic",
+                "Epic",
+                epics.map((e) => [e, e]),
+              )}
+              {select(
+                "label",
+                "Label",
+                labels.map((l) => [l, l]),
+              )}
+              {filtered && (
+                <button
+                  type="button"
+                  className="rap-bd-clear"
+                  onClick={() => {
+                    setQ("");
+                    setF(NO_FILTERS);
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+              {page === "board" && (
+                <span className="rap-bd-tools-end">
+                  {sprints.length > 0 && (
+                    <label>
+                      Sprint
+                      <select
+                        aria-label="Sprint on the board"
+                        className="rap-bd-filter"
+                        value={boardScope}
+                        onChange={(e) => setF({ ...f, sprint: e.target.value })}
+                      >
+                        <option value="all">All work</option>
+                        {sprints
+                          .filter((s) => s.status !== "COMPLETED")
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Group by
+                    <select
+                      aria-label="Group by"
+                      className="rap-bd-filter"
+                      value={group}
+                      onChange={(e) => setGroup(e.target.value as GroupBy)}
+                    >
+                      <option value="none">None</option>
+                      <option value="assignee">Assignee</option>
+                      <option value="epic">Epic</option>
+                      <option value="priority">Priority</option>
+                    </select>
+                  </label>
+                </span>
+              )}
+            </div>
+          )}
+          <div className="rap-bd-body">
+            {dq.loading && !d && <LoadingState label="Loading board…" />}
+            {!!dq.error && !d && <ErrorState title="We couldn't load this project." onRetry={dq.reload} />}
+            {page === "workspace" && pid && (
+              <ProjectWorkspace
+                key={pid}
+                projectId={pid}
+                items={all}
+                onOpen={setOpenId}
+                onChanged={() => {
+                  reload();
+                  list.reload();
+                }}
+              />
+            )}
+            {page === "board" && d && (
+              <BoardView
+                rows={onBoard}
+                scope={boardScope === "all" ? all : all.filter((i) => i.sprintId === boardScope)}
+                limits={d.project?.wip_limits}
+                by={group}
+                sprint={sprints.find((s) => s.id === boardScope)}
+                onOpen={setOpenId}
+                onStatus={setStatus}
+                onCreate={(t, status) =>
+                  addTask({ title: t, status, sprint_id: boardScope === "all" ? undefined : boardScope })
+                }
+                onComplete={setEnding}
+              />
+            )}
+            {page === "backlog" && d && (
+              <BacklogView
+                rows={shown}
+                sprints={sprints}
+                onOpen={setOpenId}
+                onStatus={setStatus}
+                onSprint={(ids, sprint_id) =>
+                  void act(
+                    async () => {
+                      for (const id of ids)
+                        await api.patch(`/projects/tasks/${id}`, {
+                          sprint_id,
+                          expected_version: all.find((x) => x.id === id)?.version,
+                        });
+                    },
+                    ids.length === 1 ? "Item moved" : `${ids.length} items moved`,
+                  )
+                }
+                onCreate={(t, sprint_id) => addTask({ title: t, sprint_id: sprint_id ?? undefined })}
+                onCreateSprint={addSprint}
+                onStart={(s) => void act(() => api.post(`/projects/sprints/${s.id}/start`), `${s.name} started`)}
+                onComplete={setEnding}
+              />
+            )}
+            {page === "timeline" && d && (
+              <TimelineView key={pid} rows={shown} sprints={sprints} detail={d} onOpen={setOpenId} onDue={setDue} />
+            )}
+            {page === "calendar" && d && (
+              <CalendarView rows={shown} sprints={sprints} detail={d} onOpen={setOpenId} onDue={setDue} />
+            )}
+            {page === "issues" && d && (
+              <ListView
+                rows={shown}
+                sprints={sprints}
+                onOpen={setOpenId}
+                onStatus={setStatus}
+                onPriority={(id, priority) => void patch(id, { priority }, "Priority updated")}
+              />
+            )}
+            {page === "summary" && d && (
+              <SummaryView
+                rows={all}
+                sprints={sprints}
+                detail={d}
+                activity={activity}
+                onOpen={setOpenId}
+                onView={setPage}
+              />
+            )}
+            {page === "releases" && d && pid && (
+              <ProjectReleases
+                key={pid}
+                projectId={pid}
+                tasks={(d.tasks ?? []).map((t) => ({ id: t.id, title: t.title, status: t.status ?? "TODO" }))}
+              />
+            )}
+            {page === "reports" && d && (
+              <div className="rap-bd-reports">
+                <ProjectBurndown key={pid} sprints={sprints} />
+                <Card c="rounded-lg">
+                  <h2 className="font-semibold">Created compared with completed</h2>
+                  <p className="text-sm text-slate-500">
+                    <i className="rap-bd-key-dot" data-tone="created" /> Created{" "}
+                    <i className="rap-bd-key-dot" data-tone="done" /> Completed, by week
+                  </p>
+                  <ul className="rap-bd-weeks" aria-label="Work items created and completed each week">
+                    {weeks.map((w, i) => (
+                      <li key={w.toISOString()}>
+                        <span>
+                          <i
+                            data-tone="created"
+                            title={`${created[i]} created`}
+                            style={{ height: `${(created[i] / peak) * 100}%` }}
+                          />
+                          <i
+                            data-tone="done"
+                            title={`${completed[i]} completed`}
+                            style={{ height: `${(completed[i] / peak) * 100}%` }}
+                          />
+                        </span>
+                        <small>{w.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {open && d && (
+          <IssueDialog
+            key={open.id}
+            i={open}
+            rows={all}
+            sprints={sprints}
+            detail={d}
+            activity={activity}
+            canAssign={company}
+            me={{ name: user.full_name || "You", photo: user.avatar_url }}
+            subItems={
+              <ProjectSubItems
+                key={open.id}
+                taskId={open.id}
+                parentDone={open.status === "COMPLETED"}
+                onChange={() => dq.reload()}
+              />
+            }
+            onDelete={
+              d.can_delete
+                ? async () => {
+                    if (!window.confirm("Delete this task from the board?")) return;
+                    if (await act(() => api.delete(`/projects/tasks/${open.id}`), "Task deleted")) setOpenId(null);
+                  }
+                : undefined
+            }
+            onClose={() => setOpenId(null)}
+            onOpen={setOpenId}
+            onPatch={(body, ok) => void patch(open.id, body, ok)}
+            onComment={(content) => act(() => api.post(`/projects/tasks/${open.id}/comments`, { content }))}
+            onLink={(id) =>
+              void act(
+                () => api.post(`/projects/tasks/${open.id}/dependencies`, { depends_on_task_id: id }),
+                "Items linked",
+              )
+            }
+            onWatch={(on) =>
+              void act(
+                () =>
+                  on ? api.post(`/projects/tasks/${open.id}/watch`) : api.delete(`/projects/tasks/${open.id}/watch`),
+                on ? "You’ll be notified about changes" : "Stopped watching",
+              )
+            }
+          />
+        )}
+        <Modal open={riskOpen} onClose={() => setRiskOpen(false)} title="AI risk analysis">
+          <p className="whitespace-pre-line">
+            {risk || "Ask AI to review delivery risk across this project’s tasks and milestones."}
+          </p>
+          <div className="mt-5 flex justify-end">
+            <Btn icon="spark" disabled={busy} onClick={analyse}>
+              {busy ? "Analysing…" : risk ? "Refresh" : "Analyse risks"}
             </Btn>
-            <Btn v="gray" icon="share" onClick={share}>
-              Share
+          </div>
+        </Modal>
+        <Modal open={!!ending} onClose={() => setEnding(null)} title={`Complete ${ending?.name ?? "sprint"}`}>
+          {ending && (
+            <>
+              <p>
+                {all.filter((i) => i.sprintId === ending.id && i.column === "done").length} completed items stay with
+                the sprint. {all.filter((i) => i.sprintId === ending.id && i.column !== "done").length} open items move
+                back to the backlog.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <Btn v="gray" onClick={() => setEnding(null)}>
+                  Cancel
+                </Btn>
+                <Btn
+                  onClick={async () => {
+                    if (
+                      await act(() => api.post(`/projects/sprints/${ending.id}/complete`), `${ending.name} completed`)
+                    ) {
+                      setEnding(null);
+                      setF((x) => ({ ...x, sprint: "" }));
+                    }
+                  }}
+                >
+                  Complete sprint
+                </Btn>
+              </div>
+            </>
+          )}
+        </Modal>
+        <Modal open={create} onClose={() => setCreate(false)} title="Create work item">
+          <div className="space-y-3">
+            <Field label="Summary">
+              <input
+                value={nt.title}
+                onChange={(e) => setNt({ ...nt, title: e.target.value })}
+                className={inputCls}
+                placeholder="What needs to be done?"
+              />
+            </Field>
+            <Field label="Description">
+              <textarea
+                rows={4}
+                value={nt.desc}
+                onChange={(e) => setNt({ ...nt, desc: e.target.value })}
+                className={cx(inputCls, "h-auto py-2")}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  ["type", "Type", TYPES],
+                  ["pri", "Priority", PRIORITIES],
+                  [
+                    "who",
+                    "Assignee",
+                    [["", "Unassigned"], ...(d?.member_ids ?? []).map((m): [string, string] => [m, name(m)])],
+                  ],
+                  [
+                    "sprint",
+                    "Sprint",
+                    [
+                      ["", "Backlog"],
+                      ...sprints.filter((s) => s.status !== "COMPLETED").map((s): [string, string] => [s.id, s.name]),
+                    ],
+                  ],
+                ] as ["type" | "pri" | "who" | "sprint", string, [string, string][]][]
+              ).map(([key, label, options]) => (
+                <Field key={key} label={label}>
+                  <select
+                    value={nt[key]}
+                    onChange={(e) => setNt({ ...nt, [key]: e.target.value })}
+                    className={inputCls}
+                  >
+                    {options.map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+              <Field label="Due date">
+                <input
+                  type="date"
+                  value={nt.due}
+                  onChange={(e) => setNt({ ...nt, due: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Story points">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={nt.points}
+                  onChange={(e) => setNt({ ...nt, points: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Estimate (hours)">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.25"
+                  value={nt.hours}
+                  onChange={(e) => setNt({ ...nt, hours: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Labels (comma separated)">
+                <input
+                  value={nt.labels}
+                  onChange={(e) => setNt({ ...nt, labels: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Epic">
+                <input
+                  value={nt.ep}
+                  onChange={(e) => setNt({ ...nt, ep: e.target.value })}
+                  className={inputCls}
+                  list="rap-epics"
+                />
+                <datalist id="rap-epics">
+                  {epics.map((e) => (
+                    <option key={e} value={e} />
+                  ))}
+                </datalist>
+              </Field>
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Btn v="gray" onClick={() => setCreate(false)}>
+              Cancel
             </Btn>
-            <Btn v="primary" icon="plus" onClick={() => setCreate(true)}>
+            <Btn v="primary" onClick={add}>
               Create
             </Btn>
           </div>
-        </header>
-        <div className="rap-bd-tabs">
-          <nav aria-label="Project views">
-            {d?.can_delete && <button type="button" onClick={async () => {
-              if (!window.confirm("Delete this project and remove its board from the team’s workspace?")) return;
-              try {
-                await api.delete(`/projects/${pid}`);
-                setPid(null);
-                list.reload();
-                goRoute("projects");
-                setNotice("Project deleted");
-              } catch (e) {
-                setNotice(extractErrorMessage(e, "Could not delete the project."));
-              }
-            }}>Delete project</button>}
-            {VIEWS.map(viewButton)}
-            <button type="button" onClick={() => goRoute("repos")}>
-              Code
-            </button>
-            <button type="button" onClick={() => goRoute("quality")}>
-              Code review
-            </button>
-            {company && (
-              <button type="button" onClick={() => setNewProject(true)}>
-                New project
-              </button>
-            )}
-          </nav>
-        </div>
-        {["board", "backlog", "timeline", "calendar", "issues"].includes(page) && (
-          <div className="rap-bd-tools">
-            <label className="rap-bd-search">
-              <Ic n="search" s={16} />
-              <input
-                type="search"
-                aria-label={
-                  page === "board" ? "Search board" : page === "backlog" ? "Search backlog" : "Search work items"
-                }
-                placeholder="Search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </label>
-            {faces.length > 0 && (
-              <div className="rap-bd-faces" role="group" aria-label="Filter by assignee">
-                {[...faces.slice(0, 6), "none"].map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={f.people.includes(id)}
-                    aria-label={id === "none" ? "Unassigned" : name(id)}
-                    title={id === "none" ? "Unassigned" : name(id)}
-                    onClick={() =>
-                      setF({
-                        ...f,
-                        people: f.people.includes(id) ? f.people.filter((x) => x !== id) : [...f.people, id],
-                      })
-                    }
-                  >
-                    {id === "none" ? (
-                      <Ic n="user" s={18} />
-                    ) : (
-                      <Av name={name(id)} s={30} src={people[id]?.avatar_url} />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              className={cx("rap-bd-filter", f.people.length === 1 && f.people[0] === user.id && "is-on")}
-              aria-pressed={f.people.length === 1 && f.people[0] === user.id}
-              onClick={() => setF({ ...f, people: f.people.length === 1 && f.people[0] === user.id ? [] : [user.id] })}
-            >
-              Only my items
-            </button>
-            {select("type", "Type", TYPES)}
-            {select("priority", "Priority", PRIORITIES)}
-            {select(
-              "epic",
-              "Epic",
-              epics.map((e) => [e, e]),
-            )}
-            {select(
-              "label",
-              "Label",
-              labels.map((l) => [l, l]),
-            )}
-            {filtered && (
-              <button
-                type="button"
-                className="rap-bd-clear"
-                onClick={() => {
-                  setQ("");
-                  setF(NO_FILTERS);
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-            {page === "board" && (
-              <span className="rap-bd-tools-end">
-                {sprints.length > 0 && (
-                  <label>
-                    Sprint
-                    <select
-                      aria-label="Sprint on the board"
-                      className="rap-bd-filter"
-                      value={boardScope}
-                      onChange={(e) => setF({ ...f, sprint: e.target.value })}
-                    >
-                      <option value="all">All work</option>
-                      {sprints
-                        .filter((s) => s.status !== "COMPLETED")
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-                <label>
-                  Group by
-                  <select
-                    aria-label="Group by"
-                    className="rap-bd-filter"
-                    value={group}
-                    onChange={(e) => setGroup(e.target.value as GroupBy)}
-                  >
-                    <option value="none">None</option>
-                    <option value="assignee">Assignee</option>
-                    <option value="epic">Epic</option>
-                    <option value="priority">Priority</option>
-                  </select>
-                </label>
-              </span>
-            )}
-          </div>
-        )}
-        <div className="rap-bd-body">
-          {dq.loading && !d && <LoadingState label="Loading board…" />}
-          {!!dq.error && !d && <ErrorState title="We couldn't load this project." onRetry={dq.reload} />}
-          {page === "workspace" && pid && (
-            <ProjectWorkspace
-              key={pid}
-              projectId={pid}
-              items={all}
-              onOpen={setOpenId}
-              onChanged={() => {
-                reload();
-                list.reload();
-              }}
-            />
-          )}
-          {page === "board" && d && (
-            <BoardView
-              rows={onBoard}
-              scope={boardScope === "all" ? all : all.filter((i) => i.sprintId === boardScope)}
-              limits={d.project?.wip_limits}
-              by={group}
-              sprint={sprints.find((s) => s.id === boardScope)}
-              onOpen={setOpenId}
-              onStatus={setStatus}
-              onCreate={(t, status) =>
-                addTask({ title: t, status, sprint_id: boardScope === "all" ? undefined : boardScope })
-              }
-              onComplete={setEnding}
-            />
-          )}
-          {page === "backlog" && d && (
-            <BacklogView
-              rows={shown}
-              sprints={sprints}
-              onOpen={setOpenId}
-              onStatus={setStatus}
-              onSprint={(ids, sprint_id) =>
-                void act(
-                  async () => {
-                    for (const id of ids)
-                      await api.patch(`/projects/tasks/${id}`, {
-                        sprint_id,
-                        expected_version: all.find((x) => x.id === id)?.version,
-                      });
-                  },
-                  ids.length === 1 ? "Item moved" : `${ids.length} items moved`,
-                )
-              }
-              onCreate={(t, sprint_id) => addTask({ title: t, sprint_id: sprint_id ?? undefined })}
-              onCreateSprint={addSprint}
-              onStart={(s) => void act(() => api.post(`/projects/sprints/${s.id}/start`), `${s.name} started`)}
-              onComplete={setEnding}
-            />
-          )}
-          {page === "timeline" && d && (
-            <TimelineView key={pid} rows={shown} sprints={sprints} detail={d} onOpen={setOpenId} onDue={setDue} />
-          )}
-          {page === "calendar" && d && (
-            <CalendarView rows={shown} sprints={sprints} detail={d} onOpen={setOpenId} onDue={setDue} />
-          )}
-          {page === "issues" && d && (
-            <ListView
-              rows={shown}
-              sprints={sprints}
-              onOpen={setOpenId}
-              onStatus={setStatus}
-              onPriority={(id, priority) => void patch(id, { priority }, "Priority updated")}
-            />
-          )}
-          {page === "summary" && d && (
-            <SummaryView
-              rows={all}
-              sprints={sprints}
-              detail={d}
-              activity={activity}
-              onOpen={setOpenId}
-              onView={setPage}
-            />
-          )}
-          {page === "releases" && d && pid && (
-            <ProjectReleases
-              key={pid}
-              projectId={pid}
-              tasks={(d.tasks ?? []).map((t) => ({ id: t.id, title: t.title, status: t.status ?? "TODO" }))}
-            />
-          )}
-          {page === "reports" && d && (
-            <div className="rap-bd-reports">
-              <ProjectBurndown key={pid} sprints={sprints} />
-              <Card c="rounded-lg">
-                <h2 className="font-semibold">Created compared with completed</h2>
-                <p className="text-sm text-slate-500">
-                  <i className="rap-bd-key-dot" data-tone="created" /> Created{" "}
-                  <i className="rap-bd-key-dot" data-tone="done" /> Completed, by week
-                </p>
-                <ul className="rap-bd-weeks" aria-label="Work items created and completed each week">
-                  {weeks.map((w, i) => (
-                    <li key={w.toISOString()}>
-                      <span>
-                        <i
-                          data-tone="created"
-                          title={`${created[i]} created`}
-                          style={{ height: `${(created[i] / peak) * 100}%` }}
-                        />
-                        <i
-                          data-tone="done"
-                          title={`${completed[i]} completed`}
-                          style={{ height: `${(completed[i] / peak) * 100}%` }}
-                        />
-                      </span>
-                      <small>{w.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {open && d && (
-        <IssueDialog
-          key={open.id}
-          i={open}
-          rows={all}
-          sprints={sprints}
-          detail={d}
-          activity={activity}
-          canAssign={company}
-          me={{ name: user.full_name || "You", photo: user.avatar_url }}
-          subItems={
-            <ProjectSubItems
-              key={open.id}
-              taskId={open.id}
-              parentDone={open.status === "COMPLETED"}
-              onChange={() => dq.reload()}
-            />
-          }
-          onDelete={d.can_delete ? async () => {
-            if (!window.confirm("Delete this task from the board?")) return;
-            if (await act(() => api.delete(`/projects/tasks/${open.id}`), "Task deleted")) setOpenId(null);
-          } : undefined}
-          onClose={() => setOpenId(null)}
-          onOpen={setOpenId}
-          onPatch={(body, ok) => void patch(open.id, body, ok)}
-          onComment={(content) => act(() => api.post(`/projects/tasks/${open.id}/comments`, { content }))}
-          onLink={(id) =>
-            void act(
-              () => api.post(`/projects/tasks/${open.id}/dependencies`, { depends_on_task_id: id }),
-              "Items linked",
-            )
-          }
-          onWatch={(on) =>
-            void act(
-              () =>
-                on ? api.post(`/projects/tasks/${open.id}/watch`) : api.delete(`/projects/tasks/${open.id}/watch`),
-              on ? "You’ll be notified about changes" : "Stopped watching",
-            )
-          }
-        />
-      )}
-      <Modal open={riskOpen} onClose={() => setRiskOpen(false)} title="AI risk analysis">
-        <p className="whitespace-pre-line">
-          {risk || "Ask AI to review delivery risk across this project’s tasks and milestones."}
-        </p>
-        <div className="mt-5 flex justify-end">
-          <Btn icon="spark" disabled={busy} onClick={analyse}>
-            {busy ? "Analysing…" : risk ? "Refresh" : "Analyse risks"}
-          </Btn>
-        </div>
-      </Modal>
-      <Modal open={!!ending} onClose={() => setEnding(null)} title={`Complete ${ending?.name ?? "sprint"}`}>
-        {ending && (
-          <>
-            <p>
-              {all.filter((i) => i.sprintId === ending.id && i.column === "done").length} completed items stay with the
-              sprint. {all.filter((i) => i.sprintId === ending.id && i.column !== "done").length} open items move back
-              to the backlog.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <Btn v="gray" onClick={() => setEnding(null)}>
-                Cancel
-              </Btn>
-              <Btn
-                onClick={async () => {
-                  if (
-                    await act(() => api.post(`/projects/sprints/${ending.id}/complete`), `${ending.name} completed`)
-                  ) {
-                    setEnding(null);
-                    setF((x) => ({ ...x, sprint: "" }));
-                  }
-                }}
-              >
-                Complete sprint
-              </Btn>
-            </div>
-          </>
-        )}
-      </Modal>
-      <Modal open={create} onClose={() => setCreate(false)} title="Create work item">
-        <div className="space-y-3">
-          <Field label="Summary">
-            <input
-              value={nt.title}
-              onChange={(e) => setNt({ ...nt, title: e.target.value })}
-              className={inputCls}
-              placeholder="What needs to be done?"
-            />
-          </Field>
-          <Field label="Description">
-            <textarea
-              rows={4}
-              value={nt.desc}
-              onChange={(e) => setNt({ ...nt, desc: e.target.value })}
-              className={cx(inputCls, "h-auto py-2")}
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            {(
-              [
-                ["type", "Type", TYPES],
-                ["pri", "Priority", PRIORITIES],
-                [
-                  "who",
-                  "Assignee",
-                  [["", "Unassigned"], ...(d?.member_ids ?? []).map((m): [string, string] => [m, name(m)])],
-                ],
-                [
-                  "sprint",
-                  "Sprint",
-                  [
-                    ["", "Backlog"],
-                    ...sprints.filter((s) => s.status !== "COMPLETED").map((s): [string, string] => [s.id, s.name]),
-                  ],
-                ],
-              ] as ["type" | "pri" | "who" | "sprint", string, [string, string][]][]
-            ).map(([key, label, options]) => (
-              <Field key={key} label={label}>
-                <select value={nt[key]} onChange={(e) => setNt({ ...nt, [key]: e.target.value })} className={inputCls}>
-                  {options.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ))}
-            <Field label="Due date">
-              <input
-                type="date"
-                value={nt.due}
-                onChange={(e) => setNt({ ...nt, due: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Story points">
-              <input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="100"
-                step="1"
-                value={nt.points}
-                onChange={(e) => setNt({ ...nt, points: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Estimate (hours)">
-              <input
-                type="number"
-                min="0"
-                step="0.25"
-                value={nt.hours}
-                onChange={(e) => setNt({ ...nt, hours: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Labels (comma separated)">
-              <input
-                value={nt.labels}
-                onChange={(e) => setNt({ ...nt, labels: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Epic">
-              <input
-                value={nt.ep}
-                onChange={(e) => setNt({ ...nt, ep: e.target.value })}
-                className={inputCls}
-                list="rap-epics"
-              />
-              <datalist id="rap-epics">
-                {epics.map((e) => (
-                  <option key={e} value={e} />
-                ))}
-              </datalist>
-            </Field>
-          </div>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Btn v="gray" onClick={() => setCreate(false)}>
-            Cancel
-          </Btn>
-          <Btn v="primary" onClick={add}>
-            Create
-          </Btn>
-        </div>
-      </Modal>
-      {projectDialog}
-      <Notice text={notice} onDismiss={() => setNotice("")} />
+        </Modal>
+        {projectDialog}
+        <Notice text={notice} onDismiss={() => setNotice("")} />
       </div>
     </div>
   );

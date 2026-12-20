@@ -148,7 +148,13 @@ it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed ha
     fireEvent.change(screen.getByLabelText("Feed audience"), { target: { value: "public" } });
     await screen.findByText(count ? "Update 5" : "Your feed is quiet");
     expect(screen.queryByRole("region", { name: "Jobs for you" })).not.toBeInTheDocument();
-    expect(get.mock.calls.some(([path]) => path === "/matching/recommendations")).toBe(false);
+    // The stories strip asks for 6 matches; the compact-only inline block (3) must not load on wide feeds.
+    expect(
+      get.mock.calls.some(
+        ([path, cfg]) =>
+          path === "/matching/recommendations" && (cfg as { params?: { limit?: number } })?.params?.limit === 3,
+      ),
+    ).toBe(false);
     media.matches = true;
     fireEvent(media, new Event("change"));
     expect(await screen.findByRole("region", { name: "Jobs for you" })).toBeVisible();

@@ -1769,3 +1769,64 @@
     display: none;
   }
 }
+
+/* Empty Boards page: what a project includes, then a faint preview of the board */
+.rap-bd-includes {
+  margin: 0 24px 16px;
+}
+.rap-bd-includes h3 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.rap-bd-includes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.rap-bd-includes li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--rap-border);
+  border-radius: 8px;
+  background: var(--rap-surface);
+}
+.rap-bd-includes li > span {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #fff;
+  background: #1b74e4;
+}
+.rap-bd-includes li[data-tone="purple"] > span {
+  background: #7c3aed;
+}
+.rap-bd-includes li[data-tone="orange"] > span {
+  background: #c2410c;
+}
+.rap-bd-includes li[data-tone="green"] > span {
+  background: #15803d;
+}
+.rap-bd-includes li[data-tone="teal"] > span {
+  background: #0f766e;
+}
+.rap-bd-includes li[data-tone="pink"] > span {
+  background: #be185d;
+}
+.rap-bd-includes small {
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (max-width: 640px) {
+  .rap-bd-ghost {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
