@@ -2,6 +2,10 @@
 
 Newest first. One line per committed batch on `transformation/end-to-end`.
 
+## 2026-12-20
+
+- `feat(admin)`: staff console audit: names instead of ids in every queue, a company directory with owners and counts, account counts in the user panel, 14-day trends on the dashboard, staff pickers for tickets and incidents, audit search, and a menu limited to what each staff role may read. Identity verification works again (members' requests were never counted or decidable), job changes keep their reason, and contrast and phone layout issues are fixed. No migrations.
+
 ## 2026-12-19
 
 - `feat(pricing)` adds six launch plans, monthly and yearly euro prices, a shared limits catalogue and a read-only admin comparison. Billing stays off.
