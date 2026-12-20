@@ -64,7 +64,7 @@ def test_hybrid_or_unstated_preference_is_not_penalised():
 def test_neighbouring_role_reaches_the_recommendation_threshold_and_says_so():
     s = _score(_pro(), _job("Full-stack Engineer", "React front end, Node.js back end."))
     assert s["overall_score"] >= 50
-    assert "role next to yours" in s["reasoning"]
+    assert "role next to the one" in s["reasoning"]
 
 
 def test_unrelated_role_is_not_a_neighbour():
@@ -72,7 +72,7 @@ def test_unrelated_role_is_not_a_neighbour():
         _pro(), _job("Backend Engineer (Java)", "Spring Boot services.", skills=["Java", "Spring"])
     )
     assert s["overall_score"] < 50
-    assert "role next to yours" not in s["reasoning"]
+    assert "role next to the one" not in s["reasoning"]
 
 
 def test_skill_synonyms_match_in_listed_skills_and_in_text():

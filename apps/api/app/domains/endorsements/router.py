@@ -62,7 +62,7 @@ async def _listed_skill(db: AsyncSession, user_id: uuid.UUID, skill: str) -> str
     wanted = skill.strip().lower()
     for listed in (profile.skills or []) if profile else []:
         if isinstance(listed, str) and listed.strip().lower() == wanted:
-            return wanted
+            return listed.strip()
     return None
 
 
@@ -77,11 +77,12 @@ async def endorse(
     skill = await _listed_skill(db, payload.user_id, payload.skill)
     if skill is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "That skill isn't on their profile")
+    label, skill = skill, skill.lower()
     try:
         async with db.begin_nested():
             db.add(SkillEndorsement(endorser_id=current_user.id, endorsee_id=payload.user_id, skill=skill))
         await notify_user(
-            db, payload.user_id, "New endorsement", f"{current_user.full_name or 'A connection'} endorsed you for {skill}.", "network"
+            db, payload.user_id, "New endorsement", f"{current_user.full_name or 'A connection'} endorsed you for {label}.", "network"
         )
     except IntegrityError:
         pass  # already endorsed: idempotent

@@ -353,6 +353,7 @@ class MatchingService:
             overall_score = min(round(overall_score * 0.75 + 8.0 * affinity, 1), NO_EVIDENCE_CAP)
 
         # Explainable AI rationale
+        # The professional and the hiring team both read this text, so it never says "you".
         rationale_parts = []
         language_codes = {
             "english": "en", "german": "de", "deutsch": "de", "french": "fr", "spanish": "es",
@@ -367,16 +368,16 @@ class MatchingService:
         posting = (getattr(job, "language", None) or "").lower()
         if codes and posting in language_codes.values() and posting not in codes:
             overall_score = round(max(0.0, overall_score - 15), 1)
-            rationale_parts.append(f"The posting language ({job.language}) is not listed on your profile.")
+            rationale_parts.append(f"The posting language ({job.language}) is not listed on the profile.")
         if matching_skills:
             rationale_parts.append(
-                f"Matches {len(matching_skills)} key skills ({', '.join(matching_skills[:3])})."
+                f"Matches {len(matching_skills)} key skill{'s' if len(matching_skills) != 1 else ''} ({', '.join(matching_skills[:3])})."
             )
         if not required_exp:
             rationale_parts.append("The job doesn't state an experience level.")
         elif not candidate_exp:
             rationale_parts.append(
-                f"Your profile doesn't state your years of experience (the job targets about {required_exp})."
+                f"The profile doesn't state years of experience (the job targets about {required_exp})."
             )
         elif candidate_exp >= required_exp:
             rationale_parts.append(
@@ -387,13 +388,13 @@ class MatchingService:
                 f"{candidate_exp} years of experience; the job targets about {required_exp}."
             )
         if role_score == NEIGHBOUR_ROLE_SCORE:
-            rationale_parts.append("The job title is a role next to yours.")
+            rationale_parts.append("The job title is a role next to the one on the profile.")
         elif role_score <= 15.0:
-            rationale_parts.append("The job title is not close to your role.")
+            rationale_parts.append("The job title is not close to the role on the profile.")
         if remote_mismatch:
-            rationale_parts.append("This job isn't remote; your profile prefers remote work.")
+            rationale_parts.append("This job isn't remote; the profile prefers remote work.")
         if missing_skills:
-            rationale_parts.append(f"Gaps identified in: {', '.join(missing_skills[:2])}.")
+            rationale_parts.append(f"Not on the profile: {', '.join(missing_skills[:2])}.")
 
         analysis = AIResponse(
             score=overall_score,

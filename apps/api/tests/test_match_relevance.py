@@ -68,7 +68,7 @@ def test_unknown_experience_is_neutral_and_explained():
     job = _job("Data Engineer", "AWS and Python.", experience_level="senior")
     s = MatchingService.score(pro, job)
     assert s["experience_score"] == 70.0
-    assert "doesn't state your years of experience" in s["reasoning"]
+    assert "doesn't state years of experience" in s["reasoning"]
     assert "0 yrs" not in s["reasoning"]
 
 

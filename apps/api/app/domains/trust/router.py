@@ -215,7 +215,7 @@ async def submit_review(
     await notify_user(
         db,
         data.reviewee_id,
-        "New Project Review",
+        "New project review",
         f"{current_user.full_name} left you a {data.rating}-star review.",
         "project_review",
     )
@@ -378,8 +378,8 @@ async def review_verification(
     await notify_user(
         db,
         verification.user_id,
-        "Verification Reviewed",
-        f"Your {verification.verification_type} credential was {data.status.lower()}.",
+        "Verification reviewed",
+        f"Your {verification.verification_type.replace('_', ' ').lower()} check was {data.status.lower()}.",
         "verification_review",
     )
 

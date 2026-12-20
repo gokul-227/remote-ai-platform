@@ -268,7 +268,9 @@ async def update_connection(
         db,
         recipient,
         f"Connection {data.status.lower()}",
-        f"{current_user.full_name} updated your connection request.",
+        f"{current_user.full_name} accepted your connection request."
+        if data.status == "ACCEPTED"
+        else f"{current_user.full_name} updated your connection request.",
         "connection_update",
     )
     await db.flush()
