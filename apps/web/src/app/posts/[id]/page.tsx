@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { ActionLink, Breadcrumbs, PublicFrame } from "../../PublicChrome";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { fetchPost, ldJson } from "@/lib/publicPages";
-import { SITE_URL, summary } from "@/lib/site";
+import { SITE_URL, snippet, summary } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,11 +16,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return { title: "Post not found | Remote AI Platform", robots: { index: false } };
   const by = p.author.name || "A member";
   const title = `${by} on Remote AI Platform: “${summary(p.content, 60)}”`;
+  const description = snippet(
+    p.content,
+    `A post by ${by} on Remote AI Platform, the network for remote jobs and freelance work.`,
+  );
   return {
     title,
-    description: summary(p.content),
+    description,
     alternates: { canonical: `/posts/${p.id}` },
-    ...socialMetadata({ title, description: summary(p.content), path: `/posts/${p.id}`, type: "article" }),
+    ...socialMetadata({ title, description, path: `/posts/${p.id}`, type: "article" }),
   };
 }
 

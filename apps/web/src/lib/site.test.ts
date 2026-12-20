@@ -45,3 +45,16 @@ describe("fetchSitemapEntries (SEO-01)", () => {
     expect(await fetchSitemapEntries()).toBeNull();
   });
 });
+
+describe("snippet", () => {
+  it("keeps a long member description and adds context to a short one", async () => {
+    const { snippet } = await import("./site");
+    const long = "We build data platforms for hospitals and research labs across Europe, with fully remote teams.";
+    expect(snippet(long, "ignored")).toBe(long);
+    expect(snippet("Network engineer", "A post on Remote AI Platform.")).toBe(
+      "Network engineer. A post on Remote AI Platform.",
+    );
+    expect(snippet("", "Elite: open remote roles.")).toBe("Elite: open remote roles.");
+    expect(snippet("x".repeat(200), "c").length).toBeLessThanOrEqual(160);
+  });
+});

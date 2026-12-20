@@ -74,7 +74,7 @@ export function jobHighlights(job: PublicJob): [string, string][] {
   if (job.location) out.push(["Location", job.location]);
   const countries = inferCountries(job.location);
   if (job.is_remote && countries.length) out.push(["Hiring in", countries.join(", ") + " (as named in the listing)"]);
-  if (job.region) out.push(["Region", job.region.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase())]);
+  if (job.region) out.push(["Region", job.region.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())]);
   if (job.tz_min != null && job.tz_max != null)
     out.push(["Time zones", job.tz_min === job.tz_max ? utc(job.tz_min) : `${utc(job.tz_min)} to ${utc(job.tz_max)}`]);
   const type = (job.job_type || "").toLowerCase();
@@ -82,8 +82,7 @@ export function jobHighlights(job: PublicJob): [string, string][] {
   if (job.seniority) {
     const seniority = job.seniority.toLowerCase().replace(/[_ ]+/g, "-");
     out.push(["Seniority", seniority === "mid-senior" ? "Mid-senior" : cap(seniority)]);
-  }
-  else if (job.experience_level) out.push(["Experience", cap(job.experience_level)]);
+  } else if (job.experience_level) out.push(["Experience", cap(job.experience_level)]);
   if (job.visa_sponsorship != null) out.push(["Visa sponsorship", job.visa_sponsorship ? "Offered" : "Not offered"]);
   if (job.skills?.length) out.push(["Skills", job.skills.slice(0, 12).join(", ")]);
   if (job.posted_at) out.push(["Posted", new Date(job.posted_at).toISOString().slice(0, 10)]);
@@ -259,4 +258,12 @@ export async function fetchRecentJobs(limit = 100): Promise<PublicJob[]> {
 export const summary = (text: string, max = 160) => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
+};
+
+/** A search snippet that still says what the page is when a member wrote only a few words. */
+export const snippet = (text: string, context: string, max = 160) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length >= 90) return summary(flat, max);
+  const sep = !flat || /[.!?…]$/.test(flat) ? " " : ". ";
+  return summary(`${flat}${flat ? sep : ""}${context}`, max);
 };

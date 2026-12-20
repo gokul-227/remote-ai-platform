@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { ActionLink, Breadcrumbs, PublicFrame } from "../../PublicChrome";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { fetchCompany, fetchCompanyJobs, ldJson } from "@/lib/publicPages";
-import { SITE_URL, summary } from "@/lib/site";
+import { SITE_URL, snippet } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,8 +14,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await fetchCompany((await params).id);
   if (!c) return { title: "Company not found | Remote AI Platform", robots: { index: false } };
   const title = `${c.name} – jobs and company page | Remote AI Platform`;
-  const description = summary(
-    c.description || `${c.name}${c.industry ? `, ${c.industry}` : ""}: open roles and company profile.`,
+  const description = snippet(
+    c.description || "",
+    `${c.name}${c.industry ? `, ${c.industry}` : ""}: open remote roles and company profile on Remote AI Platform.`,
   );
   return {
     title,

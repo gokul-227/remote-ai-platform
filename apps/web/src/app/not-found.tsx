@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Ic } from "@/figma/icons";
 import { PublicFrame } from "./PublicChrome";
+
+// A 404 gets its own title and stays out of the index instead of inheriting the home page's.
+export const metadata: Metadata = {
+  title: "Page not found | Remote AI Platform",
+  description:
+    "This page doesn’t exist or is no longer available. Browse remote jobs, companies hiring and guides instead.",
+  robots: { index: false, follow: true },
+};
 
 const PLACES = [
   { href: "/remote-jobs", icon: "briefcase", tone: 0, title: "Remote jobs", text: "Browse every open remote role." },
