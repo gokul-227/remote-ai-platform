@@ -3,7 +3,10 @@ import { expect, it, vi } from "vitest";
 import { IssueDialog } from "./IssueDialog";
 import { projectKey, toIssues, type Detail } from "./kit";
 
-vi.mock("../live", () => ({ useApi: () => ({ data: undefined, loading: false, reload: vi.fn() }) }));
+vi.mock("../live", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../live")>()),
+  useApi: () => ({ data: undefined, loading: false, reload: vi.fn() }),
+}));
 
 it("makes a short key from the project name", () => {
   expect(projectKey("Booking app relaunch")).toBe("BAR");

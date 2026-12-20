@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Ic, Av, Btn, Modal, Field, inputCls, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, timeAgo, displayName, goRoute } from "./live";
+import { useApi, dateTime, timeAgo, displayName, goRoute } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Page, Empty, Failed } from "./collab_shared";
 import { CallRoom, type Meeting } from "./collab_meetings";
@@ -125,7 +125,7 @@ function MessageHead({ grouped, name, at, src }: { grouped: boolean; name: strin
       </span>
       <p className="rap-slack-meta">
         <b>{name}</b>
-        <time dateTime={at} title={new Date(at).toLocaleString()}>
+        <time dateTime={at} title={dateTime(at)}>
           {clock(at)}
         </time>
       </p>
@@ -684,17 +684,25 @@ function ChannelFeed({
                 ))}
               </div>
             )}
-            {user?.id === channel.owner_id && <button type="button" aria-label="Delete channel"
-              className="rap-chat-icon" onClick={async () => {
-                if (!window.confirm("Delete this channel for everyone?")) return;
-                try {
-                  await api.delete(`/channels/${channel.id}`);
-                  onBack?.();
-                  onRead();
-                } catch (e) {
-                  setErr(extractErrorMessage(e, "Could not delete this channel."));
-                }
-              }}><Ic n="trash" /></button>}
+            {user?.id === channel.owner_id && (
+              <button
+                type="button"
+                aria-label="Delete channel"
+                className="rap-chat-icon"
+                onClick={async () => {
+                  if (!window.confirm("Delete this channel for everyone?")) return;
+                  try {
+                    await api.delete(`/channels/${channel.id}`);
+                    onBack?.();
+                    onRead();
+                  } catch (e) {
+                    setErr(extractErrorMessage(e, "Could not delete this channel."));
+                  }
+                }}
+              >
+                <Ic n="trash" />
+              </button>
+            )}
             <ChannelPeople channelId={channel.id} />
             <button
               className="rap-chat-icon"
@@ -947,7 +955,7 @@ function ChannelFeed({
                         )}
                         {open === "more" && (
                           <div className="rap-chat-more" role="group" aria-label="Message options">
-                            <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString()}</time>
+                            <time dateTime={m.created_at}>{dateTime(m.created_at)}</time>
                             <button
                               onClick={() =>
                                 msgAction(() =>

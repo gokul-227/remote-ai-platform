@@ -557,8 +557,17 @@
 .rap-bd-card footer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 12px;
+}
+.rap-bd-card footer > * {
+  flex: 0 0 auto;
+}
+.rap-bd-card footer > .rap-bd-key {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rap-bd-move {
   width: 22px;

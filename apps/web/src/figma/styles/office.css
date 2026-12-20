@@ -1020,6 +1020,10 @@
   background: #fff;
   box-shadow: var(--rap-shadow-card);
 }
+/* The caret shows where typing goes; a ring around the whole page would only frame the paper. */
+.rap-app .rap-of-sheet .rap-doc:focus-visible {
+  outline: none;
+}
 .rap-of-sheet .rap-doc {
   min-height: 100%;
   padding: var(--rap-m) var(--rap-m) calc(var(--rap-m) + var(--rap-left));

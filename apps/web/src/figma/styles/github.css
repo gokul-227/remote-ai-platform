@@ -1425,8 +1425,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 16px;
+  align-items: start;
   max-width: 1280px;
-  min-height: calc(100dvh - var(--rap-topbar, 56px) - 143px);
   margin: 0 auto;
   padding: 24px;
 }

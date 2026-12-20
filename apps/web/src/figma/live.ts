@@ -75,6 +75,10 @@ export function needsName(p: Named): boolean {
   return displayName(p) === UNNAMED;
 }
 
+/** A moment in the member's own locale, without seconds: "Dec 20, 2026, 4:27 PM". */
+export const dateTime = (value: string | number | Date) =>
+  new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
 export function timeAgo(iso?: string | null): string {
   if (!iso) return "";
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);

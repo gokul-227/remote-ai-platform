@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { displayName } from "./live";
+import { dateTime, displayName } from "./live";
 import api, { extractErrorMessage } from "@/lib/api";
 import { inputCls } from "./rap_kit";
 
@@ -109,7 +109,7 @@ export function ChannelSearch({ channelId }: { channelId: string }) {
               <li key={message.id} className="rounded-lg border border-slate-200 bg-surface p-3 text-sm">
                 <div className="mb-1 flex flex-wrap gap-x-2 text-xs text-slate-500">
                   <b className="text-slate-700">{displayName(message.author_name)}</b>
-                  <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
+                  <time dateTime={message.created_at}>{dateTime(message.created_at)}</time>
                   {message.parent_id && <span>Thread reply</span>}
                 </div>
                 <p className="whitespace-pre-wrap break-words">{message.body}</p>

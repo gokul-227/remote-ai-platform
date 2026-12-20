@@ -884,7 +884,7 @@ export function ContractSign() {
     return (
       <Wrap w="max-w-[900px]">
         <Card c="rounded-xl p-10 text-center">
-          <h2>Contract not found</h2>
+          <h1>Contract not found</h1>
           <Btn c="mt-4" onClick={() => nav("contracts")}>
             Go to contracts
           </Btn>

@@ -1,4 +1,4 @@
-import { useApi } from "../live";
+import { dateTime, useApi } from "../live";
 import { useRef, useState } from "react";
 import { Av, Btn, Ic, cx, useDialogFocus } from "../rap_kit";
 import {
@@ -153,7 +153,11 @@ export function IssueDialog({
             >
               {watching ? "Watching" : "Watch"}
             </button>
-            {onDelete && <button type="button" onClick={onDelete}>Delete task</button>}
+            {onDelete && (
+              <button type="button" onClick={onDelete}>
+                Delete task
+              </button>
+            )}
             <button type="button" aria-label="Close" className="rap-bd-x" onClick={onClose}>
               <Ic n="x" s={20} />
             </button>
@@ -283,7 +287,7 @@ export function IssueDialog({
                   <Av name={name(s.who)} s={32} src={s.who ? people[s.who]?.avatar_url : null} />
                   <div>
                     <p>
-                      <b>{name(s.who)}</b> {s.note} <small>{new Date(s.at).toLocaleString()}</small>
+                      <b>{name(s.who)}</b> {s.note} <small>{dateTime(s.at)}</small>
                     </p>
                     {s.text && <p className="whitespace-pre-line">{s.text}</p>}
                   </div>
@@ -469,17 +473,17 @@ export function IssueDialog({
               )}
             </section>
             <p className="rap-bd-dates">
-              Created {new Date(i.created).toLocaleString()}
+              Created {dateTime(i.created)}
               {changed && (
                 <>
                   <br />
-                  Updated {new Date(changed).toLocaleString()}
+                  Updated {dateTime(changed)}
                 </>
               )}
               {i.completed && (
                 <>
                   <br />
-                  Completed {new Date(i.completed).toLocaleString()}
+                  Completed {dateTime(i.completed)}
                 </>
               )}
             </p>

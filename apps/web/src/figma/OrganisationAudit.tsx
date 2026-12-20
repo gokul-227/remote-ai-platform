@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useApi } from "./live";
+import { dateTime, useApi } from "./live";
 import { Btn, TableScroll } from "./rap_kit";
 
 type Entry = {
@@ -28,7 +28,13 @@ const ACTIONS: Record<string, string> = {
   "team.contract_offered": "Sent a contract offer",
   "team.hiring_benefit_used": "Used a Hire plan benefit",
 };
-const WORK = new Set(["team.company_updated", "team.job_posted", "team.job_closed", "team.contract_offered", "team.hiring_benefit_used"]);
+const WORK = new Set([
+  "team.company_updated",
+  "team.job_posted",
+  "team.job_closed",
+  "team.contract_offered",
+  "team.hiring_benefit_used",
+]);
 const PAGE_SIZE = 25;
 
 /** Mounted only for company owners/admins; the endpoint also enforces that role. */
@@ -85,7 +91,7 @@ export function OrganisationAudit({ orgId }: { orgId: string }) {
                   {list.data.events.map((e) => (
                     <tr key={e.id}>
                       <td className="border-b border-slate-100 p-2 whitespace-nowrap">
-                        <time dateTime={e.created_at}>{new Date(e.created_at).toLocaleString()}</time>
+                        <time dateTime={e.created_at}>{dateTime(e.created_at)}</time>
                       </td>
                       <td className="border-b border-slate-100 p-2">{e.actor_name}</td>
                       <td className="border-b border-slate-100 p-2">{ACTIONS[e.action] || "Updated team"}</td>

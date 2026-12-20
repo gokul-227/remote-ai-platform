@@ -4,7 +4,7 @@ import { ProjectDemos } from "./ProjectDemos";
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { goRoute, useApi } from "./live";
+import { dateTime, goRoute, useApi } from "./live";
 import { ChannelView, Deliverables } from "./rap_collab";
 import { Btn, Card, Ic, Tabs, Tag } from "./rap_kit";
 
@@ -280,7 +280,8 @@ export function ProjectWorkspace({
               {!data.meetings.length && <p>No linked meetings visible to you.</p>}
               {data.meetings.map((m) => (
                 <p key={m.id} className="py-2">
-                  {m.title} · {new Date(m.starts_at).toLocaleString()} · {m.status}
+                  {m.title} · {dateTime(m.starts_at)} ·{" "}
+                  {m.status.charAt(0) + m.status.slice(1).toLowerCase().replaceAll("_", " ")}
                 </p>
               ))}
               <Btn onClick={() => goRoute("meetings")}>Manage meetings</Btn>

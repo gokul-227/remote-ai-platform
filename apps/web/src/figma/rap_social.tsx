@@ -19,7 +19,7 @@ import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, useWide, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
+import { useApi, useWide, dateTime, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
 const go = (r: string) => {
   goRoute(r);
 };
@@ -2123,7 +2123,7 @@ export function NetworkCatchUp() {
           <li key={r.id} className="border-t pt-3">
             <p className="font-semibold">{r.title}</p>
             {r.body && <p>{r.body}</p>}
-            <time dateTime={r.at}>{new Date(r.at!).toLocaleString()}</time>
+            <time dateTime={r.at}>{dateTime(r.at!)}</time>
           </li>
         ))}
       </ul>

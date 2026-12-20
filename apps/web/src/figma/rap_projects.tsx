@@ -4,7 +4,7 @@ import { ProjectWorkspace } from "./ProjectWorkspace";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { OrgSetup } from "./OrgSetup";
-import { useApi, goRoute, isMember, statusOf } from "./live";
+import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
@@ -1089,13 +1089,12 @@ function SubItemRow({
         onChange={(e) => setTitle(e.target.value)}
         disabled={busy || parentDone}
       />
-      <Btn
-        disabled={busy || parentDone || !title.trim() || title.trim() === item.title}
-        onClick={() => void save(title.trim(), item.completed)}
-      >
-        Save
-      </Btn>
-      <Btn disabled={busy || parentDone} onClick={() => void remove()}>
+      {title.trim() !== item.title && (
+        <Btn sm disabled={busy || parentDone || !title.trim()} onClick={() => void save(title.trim(), item.completed)}>
+          Save
+        </Btn>
+      )}
+      <Btn sm v="ghost" disabled={busy || parentDone} onClick={() => void remove()}>
         Remove
       </Btn>
     </li>
@@ -1209,7 +1208,7 @@ export function ProjectBurndown({
                 <tbody>
                   {points.map((p) => (
                     <tr key={p.id}>
-                      <td>{new Date(p.observed_at).toLocaleString()}</td>
+                      <td>{dateTime(p.observed_at)}</td>
                       <td>{p.remaining_tasks}</td>
                       <td>{p.total_tasks}</td>
                       <td>
