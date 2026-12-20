@@ -1,10 +1,11 @@
 import pytest
 from conftest import engine
 from httpx import AsyncClient
-from sqlalchemy import event
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.auth.models import User, UserRole
+from app.domains.contracts.models import ContractMilestone
 
 
 @pytest.mark.asyncio
@@ -162,3 +163,40 @@ async def test_list_my_contracts_query_count_is_not_n_plus_one(
         f"expected a small, constant number of queries, got {len(queries)} for "
         f"{contract_count} contracts -- looks like an N+1 regression"
     )
+
+
+@pytest.mark.asyncio
+async def test_milestones_keep_the_agreed_order_and_the_copy_reads_well(
+    client: AsyncClient, test_user: User, auth_headers: dict[str, str], db: AsyncSession
+):
+    test_user.role = UserRole.COMPANY
+    await db.commit()
+    worker = (
+        await client.post(
+            "/api/v1/auth/register",
+            json={"email": "order@example.com", "password": "Password123!", "full_name": "Order Worker", "role": "ENGINEER"},
+        )
+    ).json()
+    worker_headers = {"Authorization": f"Bearer {worker['access_token']}"}
+    titles = [f"Step {n}" for n in range(1, 9)]
+    contract = (
+        await client.post(
+            "/api/v1/contracts",
+            json={
+                "worker_id": worker["user"]["id"], "title": "Audit", "scope_description": "Eight steps.",
+                "rate_type": "FIXED", "rate_amount": 800, "milestones": [{"title": t, "amount": 100} for t in titles],
+            },
+            headers=auth_headers,
+        )
+    ).json()
+    # All eight share one creation time, so only the stored position can keep them in order.
+    stored = (await db.scalars(select(ContractMilestone).where(ContractMilestone.title.in_(titles)))).all()
+    assert sorted((m.position, m.title) for m in stored) == list(enumerate(titles))
+    for headers in (auth_headers, worker_headers):
+        assert (await client.post(f"/api/v1/contracts/{contract['id']}/sign", headers=headers)).status_code == 200
+    listed = (await client.get("/api/v1/contracts/me", headers=auth_headers)).json()
+    assert [m["title"] for m in listed[0]["milestones"]] == titles
+
+    notes = (await client.get("/api/v1/notifications", headers=worker_headers)).json()
+    rows = notes if isinstance(notes, list) else notes["items"]
+    assert any(n["title"] == "New contract offer" and "“Audit”" in n["body"] for n in rows)

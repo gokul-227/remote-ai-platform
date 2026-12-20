@@ -27,7 +27,7 @@ from app.domains.contracts.lifecycle import (
     ensure_terms_editable,
     party_of,
 )
-from app.domains.contracts.models import Contract, ContractMilestone
+from app.domains.contracts.models import MILESTONE_ORDER, Contract, ContractMilestone
 from app.domains.contracts.schemas import (
     ContractCreate,
     ContractMilestoneCreate,
@@ -93,7 +93,7 @@ async def _enrich_contract(contract: Contract, db: AsyncSession) -> ContractResp
     milestones_res = await db.execute(
         select(ContractMilestone)
         .where(ContractMilestone.contract_id == contract.id)
-        .order_by(ContractMilestone.created_at.asc())
+        .order_by(*MILESTONE_ORDER)
     )
     milestones = list(milestones_res.scalars().all())
 
@@ -152,9 +152,10 @@ async def create_contract(
     await db.flush()
 
     # Add initial milestones
-    for m in data.milestones:
+    for position, m in enumerate(data.milestones):
         db.add(
             ContractMilestone(
+                position=position,
                 contract_id=contract.id,
                 title=m.title,
                 amount=m.amount,
@@ -166,8 +167,8 @@ async def create_contract(
     await notify_user(
         db,
         data.worker_id,
-        "New Contract Offer",
-        f"You have received a new contract offer: {contract.title}",
+        "New contract offer",
+        f"{current_user.full_name or 'A client'} sent you an offer for “{contract.title}”.",
         "contract_offer",
     )
     if current_user.role != UserRole.ADMIN:
@@ -213,7 +214,7 @@ async def contract_summaries(contracts: list[Contract], db: AsyncSession) -> lis
     milestones_res = await db.execute(
         select(ContractMilestone)
         .where(ContractMilestone.contract_id.in_(contract_ids))
-        .order_by(ContractMilestone.created_at.asc())
+        .order_by(*MILESTONE_ORDER)
     )
     milestones_by_contract: dict[uuid.UUID, list[ContractMilestone]] = {}
     for m in milestones_res.scalars().all():
@@ -313,8 +314,8 @@ async def sign_contract(
         await notify_user(
             db,
             recipient,
-            "Contract Fully Signed!",
-            f"Contract '{contract.title}' is now ACTIVE.",
+            "Contract signed",
+            f"Both sides signed “{contract.title}”. The contract is now active.",
             "contract_active",
         )
     else:
@@ -350,8 +351,8 @@ async def terminate_contract(
     await notify_user(
         db,
         recipient,
-        "Contract Terminated",
-        f"Contract '{contract.title}' was terminated.",
+        "Contract ended",
+        f"“{contract.title}” was ended.",
         "contract_terminated",
     )
 
@@ -442,11 +443,12 @@ async def update_contract_milestone_status(
     await db.refresh(milestone)
 
     recipient = contract.worker_id if current_user.id == contract.client_id else contract.client_id
+    label = data.status.lower().replace("_", " ")
     await notify_user(
         db,
         recipient,
-        f"Milestone {data.status.lower()}",
-        f"Milestone '{milestone.title}' was marked as {data.status}.",
+        f"Milestone {label}",
+        f"“{milestone.title}” is now {label}.",
         "milestone_update",
     )
 
@@ -472,6 +474,6 @@ async def complete_contract(
     await ensure_engagement_complete(db, contract)
     contract.status = "COMPLETED"
     await notify_user(db, contract.worker_id, "Contract completed",
-                      f"Contract '{contract.title}' is completed.", "contract_completed")
+                      f"“{contract.title}” is complete.", "contract_completed")
     await db.flush()
     return await _enrich_contract(contract, db)

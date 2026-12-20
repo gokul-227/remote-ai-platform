@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.contracts.models import Contract, ContractMilestone
+from app.domains.contracts.models import MILESTONE_ORDER, Contract, ContractMilestone
 from app.domains.deliverables.models import Deliverable
 from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import Milestone, Project, ProjectMember
@@ -21,7 +21,7 @@ async def activate_workspace(db: AsyncSession, contract: Contract) -> None:
         db.add(ProjectMember(project_id=project.id, user_id=contract.worker_id, role="WORKER"))
     milestones = (await db.scalars(select(ContractMilestone).where(
         ContractMilestone.contract_id == contract.id
-    ))).all()
+    ).order_by(*MILESTONE_ORDER))).all()
     for position, milestone in enumerate(milestones):
         linked = await db.scalar(select(Milestone.id).where(
             Milestone.contract_milestone_id == milestone.id

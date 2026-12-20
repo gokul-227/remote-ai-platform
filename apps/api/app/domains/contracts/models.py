@@ -5,7 +5,7 @@ Contracts domain SQLAlchemy models — Contract, ContractMilestone.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -70,6 +70,17 @@ class ContractMilestone(Base):
     # PENDING, IN_PROGRESS, DELIVERED, APPROVED, PAID
     status: Mapped[str] = mapped_column(String(30), default="PENDING", nullable=False)
     due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Milestones agreed together share one created_at, so their order is stored.
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+# Agreed order: batches by creation time, then position; rows from before `position` fall back to due date.
+MILESTONE_ORDER = (
+    ContractMilestone.created_at,
+    ContractMilestone.position,
+    ContractMilestone.due_date,
+    ContractMilestone.id,
+)
