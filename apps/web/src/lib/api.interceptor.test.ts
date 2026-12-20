@@ -75,3 +75,41 @@ describe("401 handling", () => {
     }
   });
 });
+
+describe("expired token on load", () => {
+  afterEach(() => {
+    api.defaults.adapter = undefined;
+    localStorage.clear();
+  });
+  const jwt = (exp: number) => `h.${btoa(JSON.stringify({ exp })).replace(/=+$/, "")}.s`;
+
+  it("refreshes a token that has already expired before sending, instead of failing first", async () => {
+    localStorage.setItem("remote_ai_platform_token", jwt(Math.floor(Date.now() / 1000) - 60));
+    localStorage.setItem("remote_ai_platform_refresh_token", "r1");
+    refreshSession.mockReset().mockResolvedValue({ data: { session: { access_token: "fresh", refresh_token: "r2" } }, error: null });
+    const seen: string[] = [];
+    api.defaults.adapter = async (config) => {
+      seen.push(String(config.headers.Authorization));
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    };
+    await api.get("/auth/me");
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(["Bearer fresh"]);
+    expect(localStorage.getItem("remote_ai_platform_refresh_token")).toBe("r2");
+  });
+
+  it("leaves a valid token alone", async () => {
+    const token = jwt(Math.floor(Date.now() / 1000) + 3600);
+    localStorage.setItem("remote_ai_platform_token", token);
+    localStorage.setItem("remote_ai_platform_refresh_token", "r1");
+    refreshSession.mockReset();
+    const seen: string[] = [];
+    api.defaults.adapter = async (config) => {
+      seen.push(String(config.headers.Authorization));
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    };
+    await api.get("/auth/me");
+    expect(refreshSession).not.toHaveBeenCalled();
+    expect(seen).toEqual([`Bearer ${token}`]);
+  });
+});

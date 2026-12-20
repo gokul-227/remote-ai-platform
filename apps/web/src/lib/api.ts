@@ -71,11 +71,33 @@ function refreshAccessToken(): Promise<string> {
   return refreshing;
 }
 
+/** Seconds since the epoch at which a JWT expires, or null when it cannot be read. */
+export function tokenExpiry(token: string): number | null {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof json.exp === "number" ? json.exp : null;
+  } catch {
+    return null;
+  }
+}
+
 // Interceptor to attach JWT token and a unique request trace ID
-api.interceptors.request.use((config) => {
+api.interceptors.request.use(async (config) => {
   config.headers["X-Request-ID"] = generateRequestId();
   if (typeof window !== "undefined") {
-    const token = readToken();
+    let token = readToken();
+    // A stored token that has already expired (after time away) would make every first request
+    // fail with 401 and retry; refresh once up front instead. Failure falls through to the 401 path.
+    const exp = token ? tokenExpiry(token) : null;
+    if (token && exp !== null && exp * 1000 < Date.now() + 15_000 && localStorage.getItem("remote_ai_platform_refresh_token")) {
+      try {
+        token = await refreshAccessToken();
+      } catch {
+        // Keep the old token: the response interceptor decides whether to sign out.
+      }
+    }
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
