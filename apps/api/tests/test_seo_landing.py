@@ -241,7 +241,7 @@ def test_explorer_groups():
 
 @pytest.mark.asyncio
 async def test_public_pay_requires_five_valid_quotes_per_band(client: AsyncClient):
-    base = dict(title="Reviewer", salary_period="hour", currency="EUR", seniority="senior")
+    base = {"title": "Reviewer", "salary_period": "hour", "currency": "EUR", "seniority": "senior"}
     for low, high in [(25, 30)] * 4 + [(80, 10), (-5, 25)]:
         await _job(**base, salary_min=low, salary_max=high)
     path = "/api/v1/jobs/landing-stats?query=Reviewer"
@@ -260,7 +260,8 @@ def test_pay_median_and_comparable_units():
 
     rows = [(n, None, "EUR", "day" if n % 2 else "daily") for n in range(101, 107)]
     summary = salary_summary(rows)
-    assert summary and summary["median"] == 103.5
+    assert summary
+    assert summary["median"] == 103.5
     samples = [(*r, "", "", "", "", "") for r in rows]
     samples += [(900, None, "EUR", "week", "", "", "", "", "")] * 4
     assert explorer_groups("qa", samples, {})["qa"] == [

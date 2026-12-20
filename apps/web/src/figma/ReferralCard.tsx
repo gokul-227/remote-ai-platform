@@ -53,10 +53,30 @@ export function ReferralCard({ list = false }: { list?: boolean }) {
 export function InvitePrompt() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const open = () => setVisible(true);
+    // A gentle nudge, not a blocker: once per session, gone on navigation, Escape or after 15 seconds.
+    const open = () => {
+      try {
+        if (sessionStorage.getItem("rap-invite-prompt")) return;
+        sessionStorage.setItem("rap-invite-prompt", "1");
+      } catch {}
+      setVisible(true);
+    };
+    const close = () => setVisible(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("rap:invite", open);
-    return () => window.removeEventListener("rap:invite", open);
+    window.addEventListener("hashchange", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("rap:invite", open);
+      window.removeEventListener("hashchange", close);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
+  useEffect(() => {
+    if (!visible) return;
+    const t = window.setTimeout(() => setVisible(false), 15000);
+    return () => window.clearTimeout(t);
+  }, [visible]);
   return visible ? (
     <aside
       className="fixed right-4 bottom-6 z-50 max-h-[75vh] w-[min(360px,calc(100vw-32px))] overflow-auto rounded-2xl bg-surface px-3 shadow-xl"

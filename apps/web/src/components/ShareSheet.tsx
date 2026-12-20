@@ -28,7 +28,8 @@ export function ShareSheet({
     <div className="my-2 text-sm">
       <button
         type="button"
-        className="rounded-full bg-blue-700 px-5 py-2 font-semibold text-white hover:bg-blue-800"
+        className="rounded-full px-5 py-2 font-semibold text-white hover:brightness-110"
+        style={{ background: "#1458cc" }}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
