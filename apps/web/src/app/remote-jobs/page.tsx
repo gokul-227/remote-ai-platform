@@ -137,41 +137,69 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
 
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Real roles, refreshed regularly" title="Remote jobs and freelance work" description="Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free profile to get jobs matched to your skills." breadcrumbs={trail} stats={listResult.unavailable ? [] : [{ label: "Remote roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Categories", value: roleTopics.length, icon: "layers", tone: "green" }, { label: "Hiring companies", value: indexableEmployers.length, icon: "building", tone: "purple" }]} links={[{ label: "Browse companies", href: "/remote-jobs/at" }, { label: "Explore locations", href: "/remote-jobs/in" }]} />
+      <PublicDiscoveryHero
+        eyebrow="Real roles, refreshed regularly"
+        title="Remote jobs and freelance work"
+        description="Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free profile to get jobs matched to your skills."
+        breadcrumbs={trail}
+        stats={
+          listResult.unavailable
+            ? []
+            : [
+                { label: "Remote roles", value: countLabel(total, capped), icon: "briefcase" },
+                { label: "Categories", value: roleTopics.length, icon: "layers", tone: "green" },
+                { label: "Hiring companies", value: indexableEmployers.length, icon: "building", tone: "purple" },
+              ]
+        }
+        links={[
+          { label: "Browse companies", href: "/remote-jobs/at" },
+          { label: "Explore locations", href: "/remote-jobs/in" },
+        ]}
+      />
       <div className="rap-page-hero-lift">
         <PublicFilterForm value={filters} />
       </div>
       <PublicWithRail here="/remote-jobs">
-      <h2 className="mb-3 text-xl font-bold">
-        {listResult.unavailable ? "Job listings" : result
-          ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
-          : q
-            ? `${countLabel(total, capped)} remote jobs matching “${q}”`
-            : "Latest remote jobs"}
-      </h2>
-      <FeaturedJobs />
-      <JobList jobs={latest} retryHref={listResult.unavailable ? href(page) : undefined} />
-      {last > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
-          {page > 1 ? (
-            <a rel="prev" href={href(page - 1)} className="font-semibold text-brand underline">
-              ← Previous page
-            </a>
-          ) : (
-            <span />
-          )}
-          <span className="text-slate-600">
-            Page {page} of {last}
-          </span>
-          {page < last ? (
-            <a rel="next" href={href(page + 1)} className="font-semibold text-brand underline">
-              Next page →
-            </a>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+        <h2 className="mb-3 text-xl font-bold">
+          {listResult.unavailable
+            ? "Job listings"
+            : result
+              ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
+              : q
+                ? `${countLabel(total, capped)} remote jobs matching “${q}”`
+                : "Latest remote jobs"}
+        </h2>
+        <FeaturedJobs />
+        <JobList jobs={latest} retryHref={listResult.unavailable ? href(page) : undefined} />
+        {last > 1 && (
+          <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
+            {page > 1 ? (
+              <a
+                rel="prev"
+                href={href(page - 1)}
+                className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+              >
+                ← Previous page
+              </a>
+            ) : (
+              <span />
+            )}
+            <span className="text-slate-600">
+              Page {page} of {last}
+            </span>
+            {page < last ? (
+              <a
+                rel="next"
+                href={href(page + 1)}
+                className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+              >
+                Next page →
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )}
       </PublicWithRail>
       <section className="mt-8" aria-labelledby="hub-roles">
         <h2 id="hub-roles" className="mb-3 text-lg font-bold text-navy">
@@ -331,15 +359,21 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
         // three clicks from the home page (home → here → page N → job).
         <nav aria-label="All pages of remote jobs" className="mt-6 text-sm">
           <h2 className="mb-2 font-semibold text-navy">All {last} pages, newest first</h2>
-          <ol className="flex flex-wrap gap-x-2 gap-y-1">
+          <ol className="flex flex-wrap gap-1">
             {Array.from({ length: last }, (_, i) => i + 1).map((n) => (
               <li key={n}>
                 {n === page ? (
-                  <span aria-current="page" className="font-bold">
+                  <span
+                    aria-current="page"
+                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md bg-brand px-2 font-bold text-white"
+                  >
                     {n}
                   </span>
                 ) : (
-                  <a href={href(n)} className="text-brand underline">
+                  <a
+                    href={href(n)}
+                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-2 text-brand underline hover:bg-slate-100"
+                  >
                     {n}
                   </a>
                 )}
