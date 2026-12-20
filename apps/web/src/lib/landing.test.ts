@@ -202,3 +202,26 @@ describe("capped counts", () => {
     expect(first).toBe("There are 10,000+ open remote jobs right now, 1,000+ of them posted in the last 7 days.");
   });
 });
+
+describe("inventory gates", () => {
+  it("requires five open roles for skill, role, place and skill by country", async () => {
+    const specs = [
+      topicSpec("kubernetes"),
+      topicSpec("technical-writer"),
+      placeSpec("estonia"),
+      topicPlaceSpec("kubernetes", "estonia"),
+    ];
+    for (const count of [4, 5]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ ...stats, total: count })),
+      );
+      for (const spec of specs) {
+        expect(spec).toBeTruthy();
+        const md = await landingMetadata(spec, Promise.resolve({}));
+        expect(md.robots).toEqual(count === 5 ? undefined : { index: false, follow: true });
+        expect(md.alternates?.canonical).toBe(spec!.path);
+      }
+    }
+  });
+});

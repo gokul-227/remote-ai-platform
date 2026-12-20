@@ -60,6 +60,8 @@ class GroupResponse(BaseModel):
     post_count: int
     owner_id: uuid.UUID | None
     created_at: datetime
+    # Checked on the detail endpoint before offering a share action.
+    public_page: bool = False
     # Caller-specific context — injected by router
     is_member: bool = False
     my_role: str | None = None

@@ -9,6 +9,7 @@ import { anchor } from "./PublicLegalPage";
 const data = vi.hoisted(() => ({
   landingJobs: vi.fn(),
   landingStats: vi.fn(),
+  employers: vi.fn(),
   company: vi.fn(),
   jobs: vi.fn(),
   person: vi.fn(),
@@ -25,11 +26,18 @@ vi.mock("@/lib/landing", async (original) => ({
   ...(await original<typeof import("@/lib/landing")>()),
   fetchLandingJobs: data.landingJobs,
   fetchLandingStats: data.landingStats,
+  fetchEmployers: data.employers,
 }));
 vi.mock("./remote-jobs/JobList", async (original) => ({
   ...(await original<typeof import("./remote-jobs/JobList")>()),
   FeaturedJobs: () => null,
 }));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  connection: async () => {},
+}));
+import EmployersIndex from "./remote-jobs/at/page";
+import RemoteJobsIndex from "./remote-jobs/page";
 import { LandingPage } from "./remote-jobs/Landing";
 import { topicPlaceSpec, topicSpec } from "./remote-jobs/specs";
 import { PublicFooter } from "./PublicChrome";
@@ -169,7 +177,7 @@ describe("public content and discovery", () => {
     const html = renderToStaticMarkup(
       await LandingPage({ spec: topicPlaceSpec("python", "germany"), searchParams: Promise.resolve({}) }),
     );
-    expect(html).toContain("Fewer than 3");
+    expect(html).toContain("Fewer than 5");
     expect(html).toContain('href="/remote-jobs/python"');
     expect(html).toContain('href="/remote-jobs"');
   });
@@ -188,4 +196,34 @@ describe("public content and discovery", () => {
       expect((await metadata({ params: Promise.resolve({ id }) })).alternates?.canonical).toBe(path);
     }
   });
+});
+
+it("keeps a landing page retryable even on page two when jobs are unavailable", async () => {
+  data.landingJobs.mockResolvedValue({ jobs: [], total: 0, unavailable: true });
+  const html = renderToStaticMarkup(
+    await LandingPage({ spec: topicSpec("python"), searchParams: Promise.resolve({ page: "2" }) }),
+  );
+  expect(html).toContain('href="/remote-jobs/python?page=2"');
+  expect(html).toContain("Try again");
+  expect(html).not.toContain("0 open roles");
+  expect(html).toContain("BreadcrumbList");
+});
+
+it("keeps legacy search terms in the request and retry link", async () => {
+  data.employers.mockResolvedValue([]);
+  data.landingJobs.mockResolvedValue({ jobs: [], total: 0, unavailable: true });
+  const html = renderToStaticMarkup(
+    await RemoteJobsIndex({ searchParams: Promise.resolve({ query: "frontend", page: "2" }) }),
+  );
+  expect(data.landingJobs).toHaveBeenCalledWith({ query: "frontend" }, 2);
+  expect(html).toContain('href="/remote-jobs?q=frontend&amp;page=2"');
+  expect(html).not.toContain("0 remote jobs matching");
+});
+
+it("gives an escape from an empty employer directory", async () => {
+  data.employers.mockResolvedValue([]);
+  const html = renderToStaticMarkup(await EmployersIndex());
+  expect(html).toContain("No company listings are available");
+  expect(html).toContain('href="/remote-jobs"');
+  expect(html).not.toContain("0 employers");
 });

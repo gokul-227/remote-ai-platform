@@ -1,3 +1,4 @@
+import { requiresInventory } from "./seo";
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL, SITE_URL } from "./site";
 import { published, snapshot } from "./landingSnapshot";
@@ -6,7 +7,9 @@ import { GUIDES } from "./guides";
 import { MIN_INDEXABLE_JOBS, landingCandidates } from "./landing";
 
 export const SITEMAP_PAGE_SIZE = 5000;
-export const SITEMAP_KINDS = ["jobs", "people", "companies", "posts"] as const;
+const legacyKinds = ["jobs", "people", "companies", "posts"] as const;
+export const SITEMAP_KINDS = [...legacyKinds, "groups", "events"] as const;
+type Counts = Record<(typeof legacyKinds)[number], number> & Partial<Record<"groups" | "events", number>>;
 export type SitemapKind = (typeof SITEMAP_KINDS)[number];
 type Entry = { id: string; updated_at?: string; posted_at?: string };
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -34,13 +37,14 @@ export async function sitemapCounts(): Promise<Record<SitemapKind, number>> {
   if (response.ok) {
     const counts = await response.json();
     for (const kind of SITEMAP_KINDS) {
+      if ((kind === "groups" || kind === "events") && !(kind in counts)) continue;
       if (!Number.isSafeInteger(counts[kind]) || counts[kind] < 0) throw new Error("Invalid sitemap count");
     }
     return counts;
   }
   if (response.status !== 404) throw new Error(`Sitemap counts: ${response.status}`);
   const counts = {} as Record<SitemapKind, number>;
-  for (const kind of SITEMAP_KINDS) {
+  for (const kind of legacyKinds) {
     let count = 0;
     while (true) {
       const entries = await sitemapEntries(kind, count, signal);
@@ -64,7 +68,7 @@ export async function sitemapEntries(kind: SitemapKind, skip: number, signal?: A
   return entries;
 }
 
-export function sitemapIndex(counts: Record<SitemapKind, number>, employers = 0): string {
+export function sitemapIndex(counts: Counts, employers = 0): string {
   const urls = [`${SITE_URL}/sitemaps/static/0.xml`, `${SITE_URL}/sitemaps/landing/0.xml`];
   // Separate namespace prevents previously cached offset shards mixing with
   // the new immutable ranges. Every UUID belongs to exactly one of 256 shards.
@@ -72,7 +76,7 @@ export function sitemapIndex(counts: Record<SitemapKind, number>, employers = 0)
     for (let bucket = 0; bucket < 256; bucket++) urls.push(`${SITE_URL}/sitemaps/job-buckets/${bucket}.xml`);
   for (const kind of [...SITEMAP_KINDS, "employers"] as const) {
     if (kind === "jobs") continue;
-    const pages = Math.ceil((kind === "employers" ? employers : counts[kind]) / SITEMAP_PAGE_SIZE);
+    const pages = Math.ceil((kind === "employers" ? employers : (counts[kind] ?? 0)) / SITEMAP_PAGE_SIZE);
     if (pages > 50000 - urls.length) throw new Error("Sitemap index capacity exceeded");
     for (let page = 0; page < pages; page++) urls.push(`${SITE_URL}/sitemaps/${kind}/${page}.xml`);
   }
@@ -110,6 +114,10 @@ export function staticSitemap(): string {
       "/remote-work",
       "/work-from-home-jobs",
       "/sitemap",
+      "/join",
+      "/tools/resume-checker",
+      "/tools/salary-explorer",
+      "/tools/job-keywords",
       "/guides",
       ...GUIDES.map((g) => `/guides/${g.slug}`),
     ].map((path) => ({
@@ -161,7 +169,7 @@ export async function landingSitemap(budgetMs = LANDING_SITEMAP_BUDGET_MS): Prom
   const urls = landingCandidates([])
     .filter(({ path }) => {
       const count = data?.counts[path];
-      return count === undefined ? isLandingHub(path) : count >= MIN_INDEXABLE_JOBS;
+      return count === undefined ? isLandingHub(path) && !requiresInventory(path) : count >= MIN_INDEXABLE_JOBS;
     })
     .map(({ path }) => ({ url: SITE_URL + path }));
   const roles = ROLES.filter((role) => published(data, role).length);

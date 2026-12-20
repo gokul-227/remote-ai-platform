@@ -19,7 +19,7 @@ const topicFor = (skill: string) => TOPICS.find((t) => !t.jobType && t.name.toLo
  */
 export function LandingInsights({ subject, stats }: { subject: string; stats: LandingStats | null }) {
   if (!stats || stats.total < MIN_INDEXABLE_JOBS) return null;
-  const bands = stats.salary_by_seniority ?? [];
+  const bands = (stats.salary_by_seniority ?? []).filter((band) => band.count >= MIN_INDEXABLE_JOBS);
   const skills = stats.top_skills ?? [];
   const trend = trendSentence(stats.weekly_new);
   const companies = stats.top_companies ?? [];

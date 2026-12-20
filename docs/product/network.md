@@ -95,3 +95,13 @@ separates received and sent requests.
 Company search includes location, industry and focus. **Clear filters** also resets the companies you
 follow filter. Open role counts reflect the direct jobs loaded in the directory. In **My company page**
 the header previews your logo, name, industry and location as you edit. Save to publish the changes.
+
+## Invite colleagues
+
+Home and My network provide a reusable personal invitation. A visitor who
+chooses the invitation sign-up button carries the opaque code in that tab
+for up to one hour. Only account creation records a referral. My network
+shows joined members, masks unlisted names, and excludes blocked or
+suspended accounts. Deleting either account removes the association.
+There are no incentives or automatic connections. The separate connection
+invitation workflow remains available.

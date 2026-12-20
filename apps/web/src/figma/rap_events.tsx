@@ -16,6 +16,7 @@ type Event = {
   online_url: string | null;
   capacity: number | null;
   is_cancelled: boolean;
+  public_page?: boolean;
   group_id: string | null;
   organizer_id: string;
   organizer_name: string;
@@ -305,6 +306,7 @@ export function Events({ id }: { id?: string | null } = {}) {
                   <Ic n={event.location ? "pin" : "video"} s={16} />
                   <span>{event.location || "Online event"}</span>
                 </p>
+                {id && event.public_page && <a className="text-link" href={"/events/"+event.id}>View public page and share</a>}
                 {id && <h2>About this event</h2>}
                 {(event.description || id) && (
                   <p className="rap-event-desc">{event.description || "No description yet."}</p>

@@ -135,7 +135,7 @@ export async function Salary({ role }: { role?: string }) {
             <nav className="salaryCard">
               <Link href={`/remote-jobs/${role}`}>All remote {topic.name} jobs</Link>
               <Link
-                href={`/remote-jobs?query=${encodeURIComponent(topic.query!)}&workplace=remote&has_salary=true&posted_within=90d`}
+                href={`/remote-jobs?q=${encodeURIComponent(topic.query!)}&workplace=remote&has_salary=true&posted_within=90d`}
               >
                 Open {topic.name} jobs with pay listed
               </Link>

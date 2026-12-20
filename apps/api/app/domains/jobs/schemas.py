@@ -274,7 +274,7 @@ class JobLandingStats(BaseModel):
     new_last_7_days_capped: bool = False
     top_companies: list[LandingCompany]
     salary: LandingSalary | None = None
-    # Published pay per seniority level (same currency/period as `salary`, >= 3 each).
+    # Published pay per seniority level (same currency/period as `salary`, >= 5 each).
     salary_by_seniority: list[LandingSeniorityPay] = []
     # Skills most often listed by the newest matching jobs.
     top_skills: list[LandingSkill] = []

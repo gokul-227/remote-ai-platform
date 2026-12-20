@@ -9,7 +9,7 @@ from starlette.requests import Request
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 _PUBLIC_READ = re.compile(
     rf"/api/v1/(?:jobs(?:/{_UUID}(?:/availability)?|/company/{_UUID}|/sitemap-entries|/sitemap-bucket|/landing-snapshot|/employer-sitemap|/landing-count|/landing-stats|/employers(?:/[a-z0-9-]{{1,80}})?)?"
-    rf"|public/(?:sitemap-counts|sitemap-entries|posts/{_UUID})"
+    rf"|public/(?:sitemap-counts|sitemap-entries|posts/{_UUID}|preview/(?:people|companies|events|groups)/{_UUID})"
     rf"|(?:engineers|companies)/{_UUID})"
 )
 

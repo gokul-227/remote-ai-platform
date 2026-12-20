@@ -1,3 +1,4 @@
+import { requiresInventory } from "./seo";
 /**
  * Pure SEO content builders: title/description length guards with real counts
  * and month/year, salary coverage percentages, posting-date formatting,
@@ -186,13 +187,11 @@ export function filterRelatedGroups(groups: RelatedGroup[] | undefined, inventor
   return groups
     .map((group) => {
       const links = group.links.filter((link) => {
-        if (!inventory) return true;
         if (link.href.startsWith("/remote-salaries/")) {
           const role = link.href.slice("/remote-salaries/".length);
           return published(inventory, role).length > 0;
         }
-        const count = inventory.counts[link.href];
-        return count === undefined ? true : count >= MIN_INDEXABLE_JOBS;
+        return isIndexableInSnapshot(link.href, inventory, true);
       });
       if (inventory) {
         links.sort((a, b) => (inventory.counts[b.href] ?? 0) - (inventory.counts[a.href] ?? 0));
@@ -204,7 +203,6 @@ export function filterRelatedGroups(groups: RelatedGroup[] | undefined, inventor
 
 /** True when a landing path is eligible to appear in hub listings and sitemaps. */
 export function isIndexableInSnapshot(path: string, inventory: Snapshot | null, keepUnknown = false): boolean {
-  if (!inventory) return keepUnknown;
-  const count = inventory.counts[path];
-  return count === undefined ? keepUnknown : count >= MIN_INDEXABLE_JOBS;
+  const count = inventory?.counts[path];
+  return count === undefined ? keepUnknown && !requiresInventory(path) : count >= MIN_INDEXABLE_JOBS;
 }

@@ -69,3 +69,12 @@ export async function fetchSeoEntries(kind: SeoKind, max = 20000): Promise<{ id:
 
 /** JSON for a <script type="application/ld+json">, escaped so content can't close the tag. */
 export const ldJson = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+export async function communityLinks(kind: "groups" | "events"): Promise<[string, string][]> {
+  const rows = await get<{ id: string; title?: string }[]>("/public/sitemap-entries?kind=" + kind + "&limit=24", 0);
+  return (
+    rows?.flatMap((r): [string, string][] =>
+      r.title && UUID.test(r.id) ? [["/" + kind + "/" + r.id, r.title]] : [],
+    ) ?? []
+  );
+}

@@ -41,6 +41,14 @@
 
 {$WEB_HOST:remoteaiplatform.com} {
 	import common
+	@previews path /og/* /groups/* /events/* /join /tools/*
+	rate_limit @previews {
+		zone previews_per_ip {
+			key {client_ip}
+			events 90
+			window 1m
+		}
+	}
 	# Security headers (CSP, HSTS, frame/referrer policy) come from
 	# next.config.ts and pass through unchanged.
 	@public_assets path /brand/* /icons/* /brand-mark.svg /favicon.ico /icon.svg /apple-icon.png /opengraph-image.png /twitter-image.png

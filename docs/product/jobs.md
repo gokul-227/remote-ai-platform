@@ -119,3 +119,28 @@ When counts are capped, the filters keep the available choices and hide sampled 
 
 A recognized posting language missing from a member's known languages lowers the match score by
 15 points. The rationale explains the adjustment. Unknown language data carries no penalty.
+
+## Free career tools
+
+The public footer links to `/tools/resume-checker`, `/tools/job-keywords` and
+`/tools/salary-explorer`. The English writing checks run locally. A shared
+summary contains the score or term count and the tool address. After sign-up,
+choose the resume again to start the existing profile import.
+
+The scheduled landing snapshot also supplies advertised pay by role and
+location mention. Each median requires five open postings within 90 days
+in the same currency and period. The salary guides retain their stricter
+20-posting rule. No currency conversion or annualisation is applied.
+
+### Search landing pages
+
+The web catalog and worker snapshot cover additional tools, business
+roles and countries. A landing page requires at least five matching jobs
+to be indexed. Sparse pages keep navigation to broader searches.
+The worker uses the same topic and location filters to populate
+category, country and combination counts for sitemap generation.
+
+On a normal source refresh, the bounds, currency and period of a pay quote
+are replaced together. An omitted bound cannot carry over from another
+currency or period. Board imports without a three-letter currency omit the
+unlabelled quote. Historical postings are unchanged until refreshed.

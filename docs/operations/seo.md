@@ -13,14 +13,14 @@ promises a ranking.
 | --- | --- | --- |
 | Home | `/` | Organization + WebSite JSON-LD (with `SearchAction` → `/remote-jobs?q=`) |
 | Job index | `/remote-jobs` | Categories, places, companies link, search form, paginated latest jobs (`?page=N`); `?q=` results are `noindex,follow` |
-| Category | `/remote-jobs/<topic>` | 40 role/skill/way-of-working topics (`lib/seo.ts` `TOPICS`) |
+| Category | `/remote-jobs/<topic>` | Role, skill and work type topics (`lib/seo.ts` `TOPICS`) |
 | Location | `/remote-jobs/in/<place>` | Places in `PLACES`: countries, regions, worldwide |
 | Country hub | `/remote-jobs/in` | Live counts grouped into countries and regions |
 | Remote work hubs | `/remote-work`, `/work-from-home-jobs` | Latest jobs, live role/place links, guides and visible FAQs |
 | Role × location | `/remote-jobs/<topic>/in/<place>` | every topic × place |
-| Role × skill | `/remote-jobs/<role>/<skill>` | 11 roles × 8 skills (`lib/landing.ts` `ROLES`, `SKILLS`) |
+| Role × skill | `/remote-jobs/<role>/<skill>` | Roles and skills (`lib/landing.ts` `ROLES`, `SKILLS`) |
 | Salaries | `/remote-salaries`, `/remote-salaries/<role>` | Pay by role, currency, period and experience, with employer medians and recent jobs |
-| Companies hiring | `/remote-jobs/at` | employers with ≥ 3 live remote jobs |
+| Companies hiring | `/remote-jobs/at` | employers with ≥ 5 live remote jobs |
 | Employer | `/remote-jobs/at/<employer-slug>` | one employer's live remote jobs |
 | Job | `/jobs/<id>` | JobPosting JSON-LD, breadcrumbs, more jobs at the employer, related jobs, category/place links |
 | Company / person / post | `/companies/<id>`, `/people/<id>`, `/posts/<id>` | Organization / ProfilePage / post JSON-LD + breadcrumbs |
@@ -40,17 +40,15 @@ All landing pages share `app/remote-jobs/Landing.tsx`:
 
 - **Intro text comes from real data only**: `GET /api/v1/jobs/landing-stats` (total live roles, new in
   the last 7 days, top 5 employers, published pay in the most common currency/period: p10, median
-  and p90 of the midpoints, shown only with ≥ 3 samples). No numbers are invented.
+  and p90 of the midpoints, shown only with ≥ 5 samples). No numbers are invented.
 - **At a glance** (page 1, `LandingInsights.tsx`): published pay by seniority (same currency/period,
-  ≥ 3 listings per level), the 10 skills most often listed (linked to their category when one
+  ≥ 5 listings per level), the 10 skills most often listed (linked to their category when one
   exists), employers with most openings (linked to their employer page), and new listings per week
   for the last four weeks. Sections without enough data are omitted. The API caches each
   `landing-stats` answer in Redis for 30 minutes (`SEO_CACHE_TTL`; keyword aggregates can take tens of seconds cold).
-- **Thin pages**: a *known* count below `MIN_INDEXABLE_JOBS` (3) → `noindex,follow`, and the page is left
+- **Thin pages**: a *known* count below `MIN_INDEXABLE_JOBS` (5) → `noindex,follow`, and the page is left
   out of the sitemap. When `landing-stats` times out, the job list's `X-Total-Count` is used; if both
-  fail the count is unknown and the page stays indexable (an outage must never noindex the site:
-  in Nov 2026 a slow aggregate made every keyword landing page answer `noindex` with "(0)" in its
-  title). Out-of-range or malformed `?page=` → 404.
+  fail the page requests noindex until inventory is confirmed. Out-of-range or malformed `?page=` → 404.
 - **Pagination**: real `<a href rel="prev/next">` links, 50 jobs a page; each page is self-canonical.
 - **Breadcrumbs**: visible trail + `BreadcrumbList` JSON-LD; `ItemList` of the jobs on the page.
 - **Related links**: sibling categories, the same role in other places, role × skill pairs, other employers.
@@ -87,7 +85,7 @@ catalogue. The salary page tests compare all filters, roles and skills.
 
 `GET /api/v1/jobs/landing-snapshot` reads one Redis value in the SEO namespace with a 24-hour
 expiry. No request rebuilds it. Before the first successful refresh or on a cache miss the API
-returns 503. The landing sitemap keeps the main hubs and omits unconfirmed combinations and
+returns 503. The landing sitemap keeps legacy hubs and omits unconfirmed combinations and
 salary URLs. Salary pages show an unavailable message and request noindex. Check Beat, the jobs
 worker queue, Redis and the response date if data goes missing. The existing Redis helper only
 caches in staging and production. Web reads revalidate every 15 minutes.
@@ -104,16 +102,16 @@ and breadcrumbs. Recent jobs can close between refreshes.
 
 - `robots.txt`: allow all in production only, with `Sitemap: https://remoteaiplatform.com/sitemap.xml`.
 - `sitemap.xml` is an index: `sitemaps/static/0.xml` (home, index, legal, trust, companies hiring,
-  guides, `/sitemap`) and `sitemaps/landing/0.xml` (category and place hubs unless known thin,
-  combinations with at least three jobs, and salary pages with publishable data).
+  guides, `/sitemap`) and `sitemaps/landing/0.xml` (new hubs with at least five jobs, legacy hubs unless known thin,
+  combinations with at least five jobs, and salary pages with publishable data).
 - `sitemaps/employers/<n>.xml` starts at zero. Each file holds up to 5,000 employers with at
-  least three jobs, ordered by slug. The latest posting supplies `lastmod`. The index reads the
+  least five jobs, ordered by slug. The latest posting supplies `lastmod`. The index reads the
   count from `GET /api/v1/jobs/employer-sitemap?limit=0`. Shards use the same endpoint with
   `skip` and `limit`. Both read `job_employer_stats`, refreshed by `jobs.refresh_catalogue_stats`.
   Monitor refresh age and ensure the existing `JOB_EMPLOYER_STATS_MAX` covers eligible employers.
 - Shards use ISR with 900 seconds between regenerations. A thrown error during regeneration
   preserves the previous copy. The first generation can fail if the API is unavailable.
-- People, companies and posts use chunks of 5,000. Jobs use 256 UUID buckets.
+- People, companies, groups, events and posts use chunks of 5,000. Jobs use 256 UUID buckets.
   The jobs sitemap covers every
   live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
 
@@ -240,7 +238,7 @@ Expired jobs drop the JSON-LD at once, answer 410 after 30 days, and are sent to
 
 ### Public hub FAQs and location aliases
 
-Home and the broad hubs link to role/place pages with at least three known live jobs,
+Home and the broad hubs link to role/place pages with at least five known live jobs,
 ordered by count. If all aggregates fail, uncounted navigation links remain; they must
 not be described as a ranking. FAQs omit salary and employer claims without enough
 data, and FAQPage JSON-LD mirrors the visible answers. Aggregate counts may be cached;

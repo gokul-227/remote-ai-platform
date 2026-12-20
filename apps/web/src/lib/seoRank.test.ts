@@ -20,8 +20,8 @@ describe("landing sitemap", () => {
           counts: {
             "/remote-jobs/python/in/germany": 12,
             "/remote-jobs/rust": 1,
-            "/remote-jobs/backend/python": 3,
-            "/remote-jobs/backend/java": 2,
+            "/remote-jobs/backend/python": 5,
+            "/remote-jobs/backend/java": 4,
           },
         });
       }),
@@ -30,6 +30,8 @@ describe("landing sitemap", () => {
     expect(xml).toContain("/remote-jobs/python</loc>"); // hub, unknown: kept
     expect(xml).toContain("/remote-jobs/in/germany</loc>");
     expect(xml).toContain("/remote-jobs/python/in/germany</loc>"); // known 12
+    expect(xml).not.toContain("/remote-jobs/aws</loc>");
+    expect(xml).not.toContain("/remote-jobs/in/estonia</loc>");
     expect(xml).not.toContain("/remote-jobs/rust</loc>"); // known thin
     expect(xml).not.toContain("/remote-jobs/java/in/germany</loc>"); // unknown combination
     expect(xml).toContain("/remote-jobs/backend/python<");
@@ -121,4 +123,23 @@ describe("landing totals", () => {
     expect(trendSentence([0, 0, 0, 0])).toBeNull();
     expect(trendSentence(undefined)).toBeNull();
   });
+});
+
+it("publishes new categories only with enough inventory", async () => {
+  const paths = [
+    "/remote-jobs/aws",
+    "/remote-jobs/business-analyst",
+    "/remote-jobs/in/estonia",
+    "/remote-jobs/aws/in/estonia",
+  ];
+  for (const total of [4, 5]) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json({ updated: "2026-12-01", salaries: {}, counts: Object.fromEntries(paths.map((path) => [path, total])) }),
+      ),
+    );
+    const xml = await landingSitemap();
+    for (const path of paths) expect(xml.includes(path + "</loc>")).toBe(total === 5);
+  }
 });

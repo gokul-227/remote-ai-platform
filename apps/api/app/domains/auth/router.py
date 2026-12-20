@@ -6,13 +6,14 @@ Supabase Auth; this router only exposes the signed-in user's own record,
 their role choice, and session revocation.
 """
 
+import secrets
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
@@ -22,7 +23,7 @@ from app.core.logging import get_logger
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.erasure import erase_account
 from app.domains.auth.export import build_export, export_generated_at
-from app.domains.auth.models import User, UserRole
+from app.domains.auth.models import MemberReferral, User, UserRole
 from app.domains.auth.repository import UserRepository
 from app.domains.auth.retention import records_to_keep
 from app.domains.auth.schemas import AIUsageOut, MessageOut, UserResponse, UserUpdate
@@ -234,3 +235,43 @@ async def delete_my_account(
             ),
         )
     await erase_account(db, current_user)
+
+
+@router.get("/me/referrals")
+async def referrals(
+    response: Response,
+    skip: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """The viewer's own invite code and the people who joined through it."""
+    from app.domains.auth.display import display_name
+    from app.domains.network.models import UserBlock
+
+    response.headers["Cache-Control"] = "private, no-store"
+    uid = current_user.id
+    code = current_user.referral_code
+    if not code:
+        # Concurrent first reads must return the same link.
+        await db.execute(
+            update(User).where(User.id == uid, User.referral_code.is_(None))
+            .values(referral_code=secrets.token_urlsafe(18))
+        )
+        code = await db.scalar(select(User.referral_code).where(User.id == uid))
+    query = (
+        select(User.full_name, User.listed_in_directory)
+        .join(MemberReferral, MemberReferral.member_id == User.id)
+        .where(
+            MemberReferral.inviter_id == uid,
+            User.is_active.is_(True),
+            User.id.not_in(select(UserBlock.blocked_id).where(UserBlock.blocker_id == uid)),
+            User.id.not_in(select(UserBlock.blocker_id).where(UserBlock.blocked_id == uid)),
+        )
+    )
+    total = await db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = await db.execute(query.order_by(MemberReferral.joined_at.desc(), User.id).offset(skip).limit(20))
+    return {
+        "code": code,
+        "total": total,
+        "names": [display_name(name) if listed else "Member" for name, listed in rows],
+    }

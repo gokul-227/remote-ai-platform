@@ -1,3 +1,4 @@
+import { ReferralCard } from "./ReferralCard";
 import { JobHeading, JobBody } from "./JobHeading";
 import { MemberListSetting } from "./MemberListing";
 import { MemberLinks } from "./MemberLinks";
@@ -1543,11 +1544,11 @@ export function Settings({ initial }: { initial?: string } = {}) {
     </Page>
   );
 }
-export function Onboarding() {
+export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
   /* Live: loads/saves the real engineer profile; resume import uses the real upload + AI parse. */ const [
     step,
     setStep,
-  ] = useState(0);
+  ] = useState(resume ? 1 : 0);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<any>({
@@ -1710,6 +1711,7 @@ export function Onboarding() {
       sub="A few details help the right opportunities find you"
       w="max-w-[900px]"
     >
+      {step === 4 && <ReferralCard />}
       {step < 4 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">Profile setup is optional. You can return from Settings.</p>

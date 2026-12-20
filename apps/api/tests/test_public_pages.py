@@ -97,3 +97,79 @@ async def test_sitemap_counts_match_public_entry_visibility(client: AsyncClient)
         assert len(entries) == counts[kind]
     jobs = (await client.get("/api/v1/jobs/sitemap-entries")).json()
     assert len(jobs) == counts["jobs"]
+
+
+@pytest.mark.asyncio
+async def test_public_previews_and_community_visibility(client: AsyncClient):
+    from datetime import UTC, datetime
+
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.events.models import Event
+    from app.domains.groups.models import Group
+
+    member, profile = await _member()
+    _, hidden = await _member(public=False)
+    _, disabled = await _member(active=False)
+    async with TestingSessionLocal() as db:
+        company = CompanyProfile(name="Company", user_id=member.id)
+        groups = [Group(name=s, slug=s, owner_id=member.id, is_private=s == "hidden") for s in ("open", "hidden")]
+        db.add_all([company, *groups])
+        await db.flush()
+        events = [
+            Event(title=g.name, group_id=g.id, organizer_id=member.id, starts_at=datetime.now(UTC),
+                  online_url="https://example.org/private")
+            for g in groups
+        ]
+        db.add_all(events)
+        await db.commit()
+    base = "/api/v1/public"
+    for kind, obj in (("people", profile), ("companies", company), ("groups", groups[0]), ("events", events[0])):
+        res = await client.get(f"{base}/preview/{kind}/{obj.id}")
+        assert res.status_code == 200
+        assert set(res.json()) == {"title", "subtitle", "description", "starts_at"}
+        assert "private" not in res.text
+    for kind, obj in (("people", hidden), ("people", disabled), ("groups", groups[1]), ("events", events[1])):
+        assert (await client.get(f"{base}/preview/{kind}/{obj.id}")).status_code == 404
+    for kind in ("groups", "events"):
+        assert len((await client.get(f"{base}/sitemap-entries?kind={kind}")).json()) == 1
+
+
+@pytest.mark.asyncio
+async def test_event_share_link_follows_group_owner_visibility(client: AsyncClient):
+    from datetime import UTC, datetime
+
+    from app.domains.events.models import Event
+    from app.domains.groups.models import Group
+
+    organizer, _ = await _member()
+    owner, _ = await _member(active=False)
+    async with TestingSessionLocal() as db:
+        group = Group(name="Former group", slug="former", owner_id=owner.id)
+        db.add(group)
+        await db.flush()
+        event = Event(title="Meetup", organizer_id=organizer.id, group_id=group.id,
+                      starts_at=datetime.now(UTC))
+        db.add(event)
+        await db.commit()
+    assert (await client.get(f"/api/v1/events/{event.id}")).json()["public_page"] is False
+    assert (await client.get(f"/api/v1/public/preview/events/{event.id}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_group_detail_only_offers_live_public_pages(client: AsyncClient, auth_headers: dict[str, str]):
+    from app.domains.groups.models import Group
+
+    active, _ = await _member()
+    suspended, _ = await _member(active=False)
+    async with TestingSessionLocal() as db:
+        groups = [Group(name=slug, slug=slug, owner_id=owner) for slug, owner in (
+            ("available", active.id), ("inactive", suspended.id), ("orphan", None),
+        )]
+        db.add_all(groups)
+        await db.commit()
+    for group in groups:
+        detail = await client.get(f"/api/v1/groups/{group.id}", headers=auth_headers)
+        page = await client.get(f"/api/v1/public/preview/groups/{group.id}")
+        assert detail.status_code == 200
+        assert detail.json()["public_page"] is (group.slug == "available")
+        assert detail.json()["public_page"] is (page.status_code == 200)

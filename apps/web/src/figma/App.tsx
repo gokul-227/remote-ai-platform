@@ -1,3 +1,4 @@
+import { InvitePrompt } from "./ReferralCard";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { useAuth } from "@/lib/auth";
@@ -153,7 +154,7 @@ export const REG: Record<string, any> = {
   engineers: Engineers,
   companies: Companies,
   settings: Settings,
-  onboarding: Onboarding,
+  onboarding: () => <Onboarding resume={window.location.hash === "#onboarding/resume"} />,
   codash: CoDash,
   postjob: PostJob,
   candidates: Candidates,
@@ -285,6 +286,7 @@ function App() {
   const Page = REG[r] || NotFound;
   return (
     <AppShell r={r} go={go}>
+      {user && <InvitePrompt key={user.id} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
         <Page key={`${r}/${loc.id ?? ""}`} go={go} />

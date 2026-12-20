@@ -10,7 +10,7 @@ import type { PublicJob } from "./site";
 import { PLACES, TOPICS, type Place, type Topic } from "./seo";
 
 export const PAGE_SIZE = 50;
-export const MIN_INDEXABLE_JOBS = 3;
+export const MIN_INDEXABLE_JOBS = 5;
 
 export type LandingFilter = { query?: string; jobType?: string; location?: string; employer?: string };
 export type LandingStats = {
@@ -171,8 +171,8 @@ export const perPeriod = (period: string) =>
 
 /**
  * Live job count for a landing filter: the aggregate when it answers, else the
- * job list's count, else null. null means "unknown" and must never be treated
- * as a thin page: an API timeout used to mark every landing page noindex.
+ * job list's count, else null. null means the count is unconfirmed.
+ * Keep that distinct from an empty result in the UI.
  */
 export async function landingTotal(
   filter: LandingFilter,
@@ -259,8 +259,29 @@ export const ROLES = [
   "data-engineer",
   "data-science",
   "machine-learning",
+  "technical-writer",
+  "account-executive",
+  "business-analyst",
+  "recruiter",
+  "product-designer",
 ];
-export const SKILLS = ["python", "javascript", "typescript", "react", "node", "java", "golang", "rust"];
+export const SKILLS = [
+  "python",
+  "javascript",
+  "typescript",
+  "react",
+  "node",
+  "java",
+  "golang",
+  "rust",
+  "sql",
+  "aws",
+  "kubernetes",
+  "docker",
+  "postgresql",
+  "figma",
+  "salesforce",
+];
 const bySlug = (slug: string) => TOPICS.find((t) => t.slug === slug);
 
 export function roleSkill(role: string, skill: string): { role: Topic; skill: Topic } | null {

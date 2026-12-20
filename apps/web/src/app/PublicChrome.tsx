@@ -1,3 +1,4 @@
+import { tools } from "./tools/catalogue";
 import Link from "next/link";
 import { Logo } from "@/components/Brand";
 import { Ic } from "@/figma/icons";
@@ -79,6 +80,13 @@ export function PublicFooter() {
         <nav aria-label="Find work">
           <h2 className="mb-3 text-sm font-semibold text-navy">Find work</h2>
           <ul className="space-y-2">
+            {tools.map((t) => (
+              <li key={t.slug}>
+                <Link className={linkClass} href={"/tools/" + t.slug}>
+                  {t.title}
+                </Link>
+              </li>
+            ))}
             <li>
               <Link className={linkClass} href="/remote-jobs">
                 All remote jobs

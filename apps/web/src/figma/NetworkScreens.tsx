@@ -1,3 +1,4 @@
+import { ReferralCard } from "./ReferralCard";
 import { MemberDetails, OtherMembers, useMemberDetails } from "./PeopleProfile";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -342,6 +343,7 @@ export function MyNetwork() {
         sub="Your connections, invitations and the people you may know"
       />
       <MemberListNotice />
+      {user && <ReferralCard list />}
       <InviteBanner onNotice={setNotice} />
       {!user ? (
         <GuestNetwork />

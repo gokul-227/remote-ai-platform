@@ -433,6 +433,39 @@ paths:
               schema: {}
       security:
       - HTTPBearer: []
+  /api/v1/auth/me/referrals:
+    get:
+      tags:
+      - Authentication
+      summary: Referrals
+      description: The viewer's own invite code and the people who joined through it.
+      operationId: referrals_api_v1_auth_me_referrals_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Referrals Api V1 Auth Me Referrals Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/auth/workos/config:
     get:
       tags:
@@ -17970,6 +18003,8 @@ paths:
           - people
           - companies
           - posts
+          - groups
+          - events
           type: string
           title: Kind
       - name: skip
@@ -18026,6 +18061,45 @@ paths:
                   type: integer
                 type: object
                 title: Response Sitemap Counts Api V1 Public Sitemap Counts Get
+  /api/v1/public/preview/{kind}/{resource_id}:
+    get:
+      tags:
+      - Public pages
+      summary: Preview
+      description: An anonymous projection with the same visibility predicate as the sitemap.
+      operationId: preview_api_v1_public_preview__kind___resource_id__get
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - people
+          - companies
+          - groups
+          - events
+          type: string
+          title: Kind
+      - name: resource_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Resource Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/events:
     get:
       tags:
@@ -22986,6 +23060,10 @@ components:
           type: string
           title: Organizer Name
           default: ''
+        public_page:
+          type: boolean
+          title: Public Page
+          default: false
         going:
           type: integer
           title: Going
@@ -23963,6 +24041,10 @@ components:
           type: string
           format: date-time
           title: Created At
+        public_page:
+          type: boolean
+          title: Public Page
+          default: false
         is_member:
           type: boolean
           title: Is Member
@@ -27946,6 +28028,31 @@ components:
       - expires_after_seconds
       - version
       title: PresenceOut
+    Preview:
+      properties:
+        title:
+          type: string
+          title: Title
+        subtitle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subtitle
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        starts_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Starts At
+      type: object
+      required:
+      - title
+      title: Preview
     PreviewNoneOut:
       properties:
         kind:
@@ -30062,6 +30169,11 @@ components:
       title: SignalsOut
     SitemapEntry:
       properties:
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
         id:
           type: string
           format: uuid

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { inviteHeaders, rememberInvite } from "@/lib/referral";
 import { AuthFlow } from "./rap_auth";
 
 const providers = vi.hoisted(() => vi.fn());
@@ -37,5 +38,24 @@ it("confirms deletion when returning from the delete dialog", async () => {
     expect(screen.getByText("Your account has been deleted.")).toBeVisible();
   } finally {
     window.history.replaceState(null, "", original);
+  }
+});
+
+it("keeps an explicit referral but clears it on a later independent registration", async () => {
+  const original = window.location.href;
+  try {
+    const code = "X".repeat(24);
+    rememberInvite("?ref=" + code);
+    for (const hash of ["#register/invite", "#register"]) {
+      window.history.replaceState(null, "", hash);
+      providers.mockResolvedValueOnce([]);
+      const view = render(<AuthFlow route="register" go={vi.fn()} />);
+      await waitFor(() => expect(screen.queryByText(/Checking sign-in options/)).toBeNull());
+      expect(inviteHeaders()).toEqual(hash.includes("invite") ? { "X-RAP-Referral": code } : {});
+      view.unmount();
+    }
+  } finally {
+    window.history.replaceState(null, "", original);
+    rememberInvite("");
   }
 });

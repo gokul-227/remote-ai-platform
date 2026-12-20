@@ -64,9 +64,7 @@ export async function landingMetadata(spec: LandingSpec | null, searchParams: Se
     "Links directly to the employer or original job board",
   ]);
   const path = pageHref(spec.path, page ?? 1);
-  // Unknown totals (API slow or down) keep the page indexable: only a known
-  // small count makes it thin.
-  const thin = !page || (total !== null && (total < MIN_INDEXABLE_JOBS || page > lastPage(total)));
+  const thin = !page || total === null || total < MIN_INDEXABLE_JOBS || page > lastPage(total);
   return {
     title,
     description,
@@ -80,11 +78,20 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   if (!spec) notFound();
   const page = parsePage((await searchParams).page);
   if (!page) notFound();
-  const [{ jobs, total, capped }, stats, inventory] = await Promise.all([
+  const [{ jobs, total, capped, unavailable }, stats, inventory] = await Promise.all([
     fetchLandingJobs(spec.filter, page),
     fetchLandingStats(spec.filter),
     spec.filter.employer ? null : snapshot(),
   ]);
+  if (unavailable)
+    return (
+      <PublicFrame wide>
+        <h1 className="text-3xl font-bold">{spec.heading}</h1>
+        <JobList jobs={jobs} retryHref={pageHref(spec.path, page)} />
+        <Link className="font-semibold underline" href="/remote-jobs">Browse all remote jobs</Link>
+        <JsonLd data={breadcrumbJsonLd(SITE_URL || "https://remoteaiplatform.com", spec.trail)} />
+      </PublicFrame>
+    );
   const last = lastPage(total);
   if (page > last) notFound();
   const viewStats = page === 1 ? enrichStats(stats, jobs) : stats;

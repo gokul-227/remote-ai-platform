@@ -20,7 +20,9 @@ it("links legal topics to their headings", () => {
       sections={["Account settings", "Access", "Reports"].map((h) => ({ h, body: ["Details"] }))}
     />,
   );
-  const href = within(screen.getByRole("navigation", { name: "On this page" })).getByRole("link", { name: "Account settings" }).getAttribute("href");
+  const href = within(screen.getByRole("navigation", { name: "On this page" }))
+    .getByRole("link", { name: "Account settings" })
+    .getAttribute("href");
   expect(href).toBe("#account-settings");
   expect(document.querySelector(href!)).toHaveTextContent("Account settings");
 });
@@ -40,6 +42,22 @@ it("preserves repeated filters and offsets the server request on page two", asyn
     const params = new URL(fetcher.mock.calls[0][0], "https://example.test").searchParams;
     expect(params.get("skip")).toBe("50");
     expect(params.get("query")).toBe(criteria.query);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("distinguishes an empty filter result from an outage", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response("[]"))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockRejectedValueOnce(Error("offline"));
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    expect((await fetchFilteredJobs({})).unavailable).toBeUndefined();
+    expect((await fetchFilteredJobs({})).unavailable).toBe(true);
+    expect((await fetchFilteredJobs({})).unavailable).toBe(true);
   } finally {
     vi.unstubAllGlobals();
   }

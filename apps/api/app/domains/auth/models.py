@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Optional
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -45,6 +46,7 @@ class User(Base):
         default=uuid.uuid4,
         index=True,
     )
+    referral_code: Mapped[str | None] = mapped_column(String(24), unique=True, index=True)
     # Subject ("sub") of the user's identity in Supabase Auth.
     auth_subject: Mapped[str | None] = mapped_column(
         String(255),
@@ -247,3 +249,12 @@ class MfaSession(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class MemberReferral(Base):
+    __tablename__ = "member_referrals"
+    __table_args__ = (CheckConstraint("member_id <> inviter_id", name="ck_referral_distinct"),)
+
+    member_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    inviter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

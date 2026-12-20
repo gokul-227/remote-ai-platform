@@ -119,6 +119,42 @@
     },
     "internship": {
       "job_type": "internship"
+    },
+    "sql": {
+      "query": "sql"
+    },
+    "aws": {
+      "query": "aws"
+    },
+    "kubernetes": {
+      "query": "kubernetes"
+    },
+    "docker": {
+      "query": "docker"
+    },
+    "postgresql": {
+      "query": "postgresql"
+    },
+    "figma": {
+      "query": "figma"
+    },
+    "salesforce": {
+      "query": "salesforce"
+    },
+    "technical-writer": {
+      "query": "technical writer"
+    },
+    "account-executive": {
+      "query": "account executive"
+    },
+    "business-analyst": {
+      "query": "business analyst"
+    },
+    "recruiter": {
+      "query": "recruiter"
+    },
+    "product-designer": {
+      "query": "product designer"
     }
   },
   "places": {
@@ -164,7 +200,23 @@
     "malaysia": "malaysia",
     "nigeria": "nigeria",
     "kenya": "kenya",
-    "worldwide": "worldwide|anywhere"
+    "worldwide": "worldwide|anywhere",
+    "estonia": "estonia",
+    "croatia": "croatia",
+    "lithuania": "lithuania",
+    "latvia": "latvia",
+    "slovakia": "slovakia",
+    "slovenia": "slovenia",
+    "turkey": "turkey",
+    "chile": "chile",
+    "peru": "peru",
+    "vietnam": "vietnam",
+    "thailand": "thailand",
+    "indonesia": "indonesia",
+    "pakistan": "pakistan",
+    "bangladesh": "bangladesh",
+    "egypt": "egypt",
+    "ghana": "ghana"
   },
   "roles": [
     "frontend",
@@ -177,7 +229,12 @@
     "qa",
     "data-engineer",
     "data-science",
-    "machine-learning"
+    "machine-learning",
+    "technical-writer",
+    "account-executive",
+    "business-analyst",
+    "recruiter",
+    "product-designer"
   ],
   "skills": [
     "python",
@@ -187,6 +244,13 @@
     "node",
     "java",
     "golang",
-    "rust"
+    "rust",
+    "sql",
+    "aws",
+    "kubernetes",
+    "docker",
+    "postgresql",
+    "figma",
+    "salesforce"
   ]
 }

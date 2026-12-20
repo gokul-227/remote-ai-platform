@@ -78,7 +78,7 @@ describe("hub FAQ", () => {
 });
 
 describe("non-thin hubs", () => {
-  it("keeps only known counts >= 3, biggest first", () => {
+  it("keeps only known counts >= 5, biggest first", () => {
     const out = nonThin(["a", "b", "c", "d"], [stats({ total: 5 }), stats({ total: 2 }), null, stats({ total: 50 })]);
     expect(out).toEqual([
       { item: "d", total: 50, capped: false },
@@ -107,7 +107,7 @@ describe("non-thin hubs", () => {
         peak = Math.max(peak, active);
         await new Promise((resolve) => setTimeout(resolve, 1));
         active--;
-        return new Response(JSON.stringify({ total: 4 }));
+        return new Response(JSON.stringify({ total: 5 }));
       }),
     );
     const live = await livePlaces();
@@ -149,4 +149,13 @@ describe("place matching", () => {
     expect(new Set(PLACES.map((p) => p.slug)).size).toBe(PLACES.length);
     expect(PLACES.every((p) => ["country", "region", "anywhere"].includes(p.kind))).toBe(true);
   });
+});
+
+it("links whole place aliases and ignores longer words with the same prefix", () => {
+  expect(placeMatches(placeBySlug("india")!, "Indianapolis, Indiana")).toBe(false);
+  expect(placeMatches(placeBySlug("india")!, "Remote (India)")).toBe(true);
+  expect(placeMatches(placeBySlug("uk")!, "UK")).toBe(true);
+  expect(placeMatches(placeBySlug("uk")!, "Kyiv, Ukraine")).toBe(false);
+  expect(placeMatches(placeBySlug("usa")!, "Remote U.S.")).toBe(true);
+  expect(placeMatches(placeBySlug("usa")!, "UXS!")).toBe(false);
 });

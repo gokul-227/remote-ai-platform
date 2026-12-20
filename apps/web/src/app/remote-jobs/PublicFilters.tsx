@@ -20,17 +20,17 @@ export async function fetchFilteredJobs(
   f: Filters,
   limit = 30,
   skip = 0,
-): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean }> {
+): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
   const qs = toQueryString(f);
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs?${qs}${qs ? "&" : ""}limit=${limit}&skip=${skip}`, {
       next: { revalidate: 600 },
     });
-    if (!res.ok) return { jobs: [], total: 0 };
+    if (!res.ok) return { jobs: [], total: 0, unavailable: true };
     const jobs: PublicJob[] = await res.json();
     return { jobs, total: Number(res.headers.get("x-total-count")) || jobs.length, capped: cappedHeader(res) };
   } catch {
-    return { jobs: [], total: 0 };
+    return { jobs: [], total: 0, unavailable: true };
   }
 }
 

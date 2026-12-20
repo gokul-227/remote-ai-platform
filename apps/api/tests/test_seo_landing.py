@@ -51,7 +51,8 @@ def test_employer_name_cleanup_aliases_and_registration_prefix():
 
 @pytest.mark.asyncio
 async def test_landing_stats_and_employers(client: AsyncClient):
-    await _job(salary_min=50_000, salary_max=80_000, currency="USD", salary_period="year")
+    for _ in range(5):
+        await _job(salary_min=50_000, salary_max=80_000, currency="USD", salary_period="year")
     await _job(company_name="Beta Co")
     await _job(company_name="Acme", expired_at=datetime.now(UTC))
     r = await client.get("/api/v1/jobs/landing-stats?query=Python")
@@ -189,6 +190,8 @@ async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypat
     await _job(**pay, posted_at=datetime.now(UTC) - timedelta(days=91))
     await _job(**pay, expired_at=datetime.now(UTC))
     await _job(**pay, workplace_type="onsite")
+    await _job(title="Backend Python", location="Indiana", is_remote=True)
+    await _job(title="Backend Python", location="UK", is_remote=True)
     write = AsyncMock()
     read = AsyncMock(return_value=None)
     monkeypatch.setattr(RedisCache, "set_json", write)
@@ -209,6 +212,8 @@ async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypat
     snapshot = (await client.get(url)).json()
     assert snapshot["salaries"]["frontend"][0]["count"] == 20
     assert len(snapshot["jobs"]["frontend"]) == 3
+    assert snapshot["counts"]["/remote-jobs/backend/in/india"] == 0
+    assert snapshot["counts"]["/remote-jobs/backend/in/uk"] == 1
     assert snapshot["jobs"]["frontend"][0]["title"] == "Frontend"
     counts = snapshot["counts"]
     read.assert_called_with(key)
@@ -216,3 +221,77 @@ async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypat
     page = (await client.get("/api/v1/jobs/employer-sitemap?skip=1&limit=1")).json()
     assert page["total"] == 2
     assert page["entries"][0]["slug"] == "z"
+
+
+def test_explorer_groups():
+    from app.domains.jobs.seo_snapshot import explorer_groups
+
+    row = (20, 40, "eur", "hour", "", "", "", "", "germany deutschland")
+    data = explorer_groups(
+        "qa",
+        [row] * 5 + [(*row[:8], "india")] * 4 + [(20, 40, "usd", *row[3:])],
+        {"germany": ["germany", "deutschland"], "india": ["india"]},
+    )
+    assert data["qa/germany"] == [{"currency": "EUR", "period": "hour", "count": 5, "median": 30}]
+    assert data["qa"][0]["count"] == 9
+    assert "qa/india" not in data
+
+
+@pytest.mark.asyncio
+async def test_public_pay_requires_five_valid_quotes_per_band(client: AsyncClient):
+    base = dict(title="Reviewer", salary_period="hour", currency="EUR", seniority="senior")
+    for low, high in [(25, 30)] * 4 + [(80, 10), (-5, 25)]:
+        await _job(**base, salary_min=low, salary_max=high)
+    path = "/api/v1/jobs/landing-stats?query=Reviewer"
+    thin = (await client.get(path)).json()
+    assert thin["salary"] is None
+    assert thin["salary_by_seniority"] == []
+    await _job(**base, salary_min=50)
+    await _job(**{**base, "seniority": "mid"}, salary_min=60)
+    ready = (await client.get(path)).json()
+    assert ready["salary"]["count"] == 6
+    assert [b["count"] for b in ready["salary_by_seniority"]] == [5]
+
+
+def test_pay_median_and_comparable_units():
+    from app.domains.jobs.seo_snapshot import explorer_groups
+
+    rows = [(n, None, "EUR", "day" if n % 2 else "daily") for n in range(101, 107)]
+    summary = salary_summary(rows)
+    assert summary and summary["median"] == 103.5
+    samples = [(*r, "", "", "", "", "") for r in rows]
+    samples += [(900, None, "EUR", "week", "", "", "", "", "")] * 4
+    assert explorer_groups("qa", samples, {})["qa"] == [
+        {"currency": "EUR", "period": "day", "count": 6, "median": 103.5}
+    ]
+
+
+@pytest.mark.parametrize("kind", ["count", "stats"])
+def test_landing_cache_keys_preserve_filter_boundaries(kind):
+    from app.domains.jobs.router import _landing_key
+
+    assert _landing_key(kind, None, None, "usa|uk", "inc") != _landing_key(
+        kind, None, None, "usa", "uk|inc"
+    )
+    assert _landing_key(kind, None, None, None, None) != _landing_key(kind, "None", None, None, None)
+
+
+@pytest.mark.asyncio
+async def test_catalogue_place_boundaries_match_list_counts_and_pay(client: AsyncClient):
+    from app.domains.jobs.landing_places import PLACES
+    from app.domains.jobs.seo_snapshot import explorer_groups
+
+    locations = ["UK", "Kyiv, Ukraine", "India", "Indiana", "United States", "U.S.", "Jerusalem"]
+    for location in locations:
+        await _job(location=location, is_remote=True)
+    rows = [(30, 50, "USD", "hour", "", "", "", "", loc.lower()) for loc in locations] * 5
+    pay = explorer_groups("qa", rows, PLACES)
+    for country, expected in (("india", 1), ("uk", 1), ("usa", 2)):
+        params = {"location": "|".join(PLACES[country])}
+        assert len((await client.get("/api/v1/jobs", params=params)).json()) == expected
+        for endpoint in ("landing-count", "landing-stats"):
+            result = await client.get(f"/api/v1/jobs/{endpoint}", params=params)
+            assert result.json()["total"] == expected
+        assert pay[f"qa/{country}"][0]["count"] == expected * 5
+    partial = await client.get("/api/v1/jobs", params={"location": "ind"})
+    assert len(partial.json()) == 2

@@ -49,3 +49,44 @@ async def test_direct_job_keeps_its_salary_period(client):
         "salary_period": "hour", "currency": "EUR"})
     assert resp.status_code == 201, resp.text
     assert resp.json()["salary_period"] == "hour"
+
+
+@pytest.mark.asyncio
+async def test_refresh_replaces_the_whole_salary_quote(client):
+    from conftest import TestingSessionLocal
+
+    from app.domains.jobs.repository import JobRepository
+    from app.domains.jobs.schemas import JobPostCreate
+
+    async with TestingSessionLocal() as db:
+        repo = JobRepository(db)
+        job = JobPostCreate(
+            title="Writer", description="Copy", company_name="Co", external_id="pay1",
+            salary_min=30, salary_max=50, currency="USD", salary_period="hour",
+        )
+        await repo.upsert_external_job(job)
+        job.currency = "EUR"
+        current, created = await repo.upsert_external_job(job)
+        assert not created
+        assert current.currency == "EUR"
+        job.salary_max = None
+        job.salary_min = 4000
+        job.salary_period = "month"
+        current, _ = await repo.upsert_external_job(job)
+        assert (current.salary_min, current.salary_max, current.salary_period) == (4000, None, "month")
+        job.salary_min = job.salary_period = None
+        current, _ = await repo.upsert_external_job(job)
+        assert current.salary_min is None
+        assert current.salary_period is None
+
+
+@pytest.mark.parametrize("currency", [None, "", "USD/year"])
+def test_missing_currency_never_labeled_as_dollars(currency):
+    from app.domains.jobs.aggregators.public_boards import HimalayasAggregator
+
+    job = HimalayasAggregator()._job(
+        ext_id="1", title="Writer", company="Co", description="Writer", location="Remote",
+        url="https://example.org/job", salary=(100, 200, currency), period="hour",
+    )
+    assert job is not None
+    assert (job.salary_min, job.salary_max, job.salary_period) == (None, None, None)

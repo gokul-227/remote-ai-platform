@@ -893,6 +893,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               <div className="p-4 flex flex-wrap gap-3 justify-between items-center">
                 <div>
                   <h1>{g.name}</h1>
+                  {g.public_page && (
+                    <a className="text-link" href={"/groups/" + g.id}>View public page and share</a>
+                  )}
                   <p className="mt-2 text-sm text-slate-500">
                     {g.is_private ? "Private" : "Public"} group · {g.member_count} member
                     {g.member_count === 1 ? "" : "s"}

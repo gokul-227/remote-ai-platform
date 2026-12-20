@@ -210,11 +210,11 @@ export function jobPostingJsonLd(job: PublicJob, siteUrl: string): Record<string
 }
 
 /** A public job, or null if it doesn't exist or isn't public (hidden/removed). */
-export async function fetchPublicJob(id: string): Promise<PublicJob | null> {
+export async function fetchPublicJob(id: string, fresh = false): Promise<PublicJob | null> {
   if (!UUID.test(id)) return null;
   const res = await fetch(`${API_URL}/api/v1/jobs/${id}`, {
     headers: internalPublicReadHeaders(),
-    next: { revalidate: 300 },
+    ...(fresh ? { cache: "no-store" as const, signal: AbortSignal.timeout(6000) } : { next: { revalidate: 300 } }),
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`job ${id}: API answered ${res.status}`);

@@ -55,6 +55,7 @@ export function socialMetadata(opts: {
   path: string;
   type?: "website" | "article" | "profile";
 }) {
+  const image = /^\/(people|jobs|companies|groups|events)\/[a-f0-9-]{36}$/i.test(opts.path) ? "/og" + opts.path : null;
   return {
     openGraph: {
       title: opts.title,
@@ -62,13 +63,13 @@ export function socialMetadata(opts: {
       url: opts.path,
       type: opts.type ?? "website",
       siteName: "Remote AI Platform",
-      images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Remote AI Platform" }],
+      images: [{ url: image ?? "/opengraph-image.png", width: 1200, height: 630, alt: "Remote AI Platform" }],
     },
     twitter: {
       card: "summary_large_image" as const,
       title: opts.title,
       description: opts.description,
-      images: ["/twitter-image.png"],
+      images: [image ?? "/twitter-image.png"],
     },
   };
 }

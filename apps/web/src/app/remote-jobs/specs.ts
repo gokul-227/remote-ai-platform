@@ -105,7 +105,7 @@ export function topicPlaceSpec(topic: string, place: string): LandingSpec | null
         title: `More remote jobs in ${p.name}`,
         links: [{ href: `/remote-jobs/in/${p.slug}`, label: `Remote jobs in ${p.name}` }],
       },
-      { title: "Same role, other locations", links: placeLinks(t, p.slug) },
+      { title: "Other locations", links: placeLinks(t, p.slug) },
     ],
   };
 }

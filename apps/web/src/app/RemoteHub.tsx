@@ -182,7 +182,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
       )}
       <section className="mt-8">
         <h2 className="mb-3 text-xl font-bold">Latest {hub.subject}</h2>
-        <JobList jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
+        <JobList retryHref={latest.unavailable ? hub.path : undefined} jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
         <p className="mt-3 text-sm">
           <Link href="/remote-jobs" className="font-semibold text-brand underline">
             Browse all remote jobs

@@ -256,7 +256,7 @@ export default async function Home() {
               <JobList jobs={latest.jobs.slice(0, 6)} />
             )}
             <Link href="/remote-jobs" className="rap-home-see-all mt-4">
-              See all{latest.total != null && !latest.capped ? ` ${fmt(latest.total)}` : ""} remote jobs <Ic n="right" s={16} />
+              See all{!latest.unavailable && latest.total != null && !latest.capped ? ` ${fmt(latest.total)}` : ""} remote jobs <Ic n="right" s={16} />
             </Link>
           </section>
 

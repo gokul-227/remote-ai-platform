@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Onboarding } from "./rap_home";
 
 const mocks = vi.hoisted(() => ({
-  api: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
+  api: { get: vi.fn().mockResolvedValue({ data: null }), post: vi.fn(), put: vi.fn() },
   user: { id: "me", has_professional_profile: false },
   goRoute: vi.fn(),
 }));
@@ -118,4 +118,11 @@ it("makes the selected resume the primary action before reviewing imported detai
   expect(screen.getByDisplayValue("Writer")).toBeInTheDocument();
   expect(screen.getByText("Reporter")).toBeInTheDocument();
   expect(screen.getByText("College")).toBeInTheDocument();
+});
+
+it("starts at file selection for a checker referral and waits for permission to upload", () => {
+  const { container } = render(<Onboarding resume />);
+  expect(container.querySelector('input[type="file"]')).toBeInTheDocument();
+  expect(screen.getByText("Import with AI").closest("button")).toBeDisabled();
+  expect(mocks.api.post).not.toHaveBeenCalled();
 });

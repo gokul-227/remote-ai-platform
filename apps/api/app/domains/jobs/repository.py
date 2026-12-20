@@ -6,6 +6,7 @@ import re
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from statistics import median
 from typing import Any
 
 from sqlalchemy import (
@@ -32,12 +33,12 @@ from app.core.config import settings
 from app.domains.applications.models import JobApplication
 from app.domains.jobs.derive import (
     DERIVE_VERSION,
-    MAX_YEARLY_SALARY,
-    MIN_YEARLY_SALARY,
     STATED_FIELDS,
 )
 from app.domains.jobs.diversity import WINDOW, employer_rounds
+from app.domains.jobs.landing_places import CATALOGUE_PATTERNS
 from app.domains.jobs.models import JobCatalogueStat, JobEmployerStat, JobPost
+from app.domains.jobs.public_pay import MIN_PUBLIC_PAY_SAMPLE, quote
 from app.domains.jobs.schemas import JobPostCreate, JobPostUpdate
 from app.domains.jobs.source_policy import SEARCH_SYNDICATION_BLOCKED_SOURCES
 
@@ -47,6 +48,9 @@ JOB_FTS_EXPR = (
     " || ' ' || left(job_posts.description, 1000))"
 )
 
+
+# A partial range or a new currency replaces the whole previous quote.
+PAY_FIELDS = ("salary_min", "salary_max", "salary_period", "currency")
 
 # Search-filter columns derived on import (derive.py); stored as derived.
 FILTER_COLUMNS = (
@@ -172,11 +176,8 @@ class JobRepository:
         if existing:
             content_changed = existing.expired_at is not None or any(
                 getattr(existing, f) != getattr(data, f)
-                for f in ("title", "description", "location", "is_remote", "salary_period")
-            ) or any(
-                getattr(data, f) and getattr(existing, f) != getattr(data, f)
-                for f in ("external_url", "salary_min", "salary_max")
-            )
+                for f in ("title", "description", "location", "is_remote", *PAY_FIELDS)
+            ) or bool(data.external_url and existing.external_url != data.external_url)
             if not content_changed:
                 # An explicit SQL value keeps the column's onupdate=now() from firing
                 # (set before last_seen_at: any autoflush must carry both).
@@ -197,11 +198,8 @@ class JobRepository:
             if data.job_type != "unspecified":
                 existing.job_type = data.job_type
             existing.derived_version = DERIVE_VERSION
-            if data.salary_min:
-                existing.salary_min = data.salary_min
-            if data.salary_max:
-                existing.salary_max = data.salary_max
-            existing.salary_period = data.salary_period
+            for field in PAY_FIELDS:
+                setattr(existing, field, getattr(data, field))
             await self.db.flush()
             return existing, False
 
@@ -273,9 +271,7 @@ class JobRepository:
             JobPost.location.is_distinct_from(ex.location),
             JobPost.is_remote.is_distinct_from(ex.is_remote),
             JobPost.external_url.is_distinct_from(ex.external_url),
-            JobPost.salary_min.is_distinct_from(ex.salary_min),
-            JobPost.salary_max.is_distinct_from(ex.salary_max),
-            JobPost.salary_period.is_distinct_from(ex.salary_period),
+            *(getattr(JobPost, k).is_distinct_from(getattr(ex, k)) for k in PAY_FIELDS),
         )
         changed = or_(stale_seen, content_changed)
         stmt = insert.on_conflict_do_update(
@@ -291,10 +287,7 @@ class JobRepository:
                 "is_remote": ex.is_remote,
                 "skills": ex.skills,
                 "external_url": func.coalesce(ex.external_url, JobPost.external_url),
-                "salary_min": func.coalesce(ex.salary_min, JobPost.salary_min),
-                "salary_max": func.coalesce(ex.salary_max, JobPost.salary_max),
-                "salary_period": ex.salary_period,
-                **{k: getattr(ex, k) for k in FILTER_COLUMNS},
+                **{k: getattr(ex, k) for k in (*PAY_FIELDS, *FILTER_COLUMNS)},
                 "derived_version": ex.derived_version,
                 "last_seen_at": ex.last_seen_at,
                 "expired_at": None,
@@ -633,7 +626,9 @@ class JobRepository:
                 n.strip().lower().replace("%", "").replace("_", "") for n in location.split("|")[:5]
             ]
             needles = [n for n in needles if n]
-            if needles:
+            if pattern := CATALOGUE_PATTERNS.get(tuple(needles)):
+                stmt = stmt.where(func.lower(JobPost.location).regexp_match(pattern))
+            elif needles:
                 stmt = stmt.where(or_(*(func.lower(JobPost.location).contains(n) for n in needles)))
 
         # One workplace definition for results and facets (J1): the stated or
@@ -1211,14 +1206,15 @@ class JobRepository:
         listed_pay, sample_size = salary_coverage(
             [(r[5], r[6], r[7], r[8]) for r in recent_rows]
         )
+        pay = salary_summary([r[:4] for r in salary_rows])
         return {
             "total": total,
             "total_capped": self.is_capped(total, **filters),
             "new_last_7_days": recent,
             "new_last_7_days_capped": self.is_capped(recent, **filters),
             "top_companies": [{"name": n, "count": int(c)} for n, c in companies if n],
-            "salary": salary_summary([r[:4] for r in salary_rows]),
-            "salary_by_seniority": salary_by_seniority(salary_rows),
+            "salary": pay if pay and pay["count"] >= MIN_PUBLIC_PAY_SAMPLE else None,
+            "salary_by_seniority": salary_by_seniority(salary_rows, minimum=MIN_PUBLIC_PAY_SAMPLE),
             "top_skills": top_skills([r[0] for r in recent_rows]),
             "weekly_new": weekly_counts([r[1] for r in recent_rows]),
             "latest_posted_at": max(posted_dates) if posted_dates else None,
@@ -1474,18 +1470,10 @@ def salary_summary(rows: Sequence[Any]) -> dict[str, Any] | None:
     midpoint; nothing is converted between currencies or periods."""
     groups: dict[tuple[str, str], list[float]] = {}
     for lo, hi, currency, period in rows:
-        yearly = str(period).lower() in {"year", "yearly", "annual", "annually"}
-        values = [
-            float(v)
-            for v in (lo, hi)
-            if v is not None
-            and float(v) > 0
-            and (not yearly or MIN_YEARLY_SALARY <= float(v) <= MAX_YEARLY_SALARY)
-        ]
-        if not values:
-            continue
-        key = (str(currency).upper(), str(period).lower())
-        groups.setdefault(key, []).append(sum(values) / len(values))
+        sample = quote(lo, hi, currency, period)
+        if sample:
+            code, unit, value = sample
+            groups.setdefault((code, unit), []).append(value)
     if not groups:
         return None
     (currency, period), mids = max(groups.items(), key=lambda kv: len(kv[1]))
@@ -1499,7 +1487,7 @@ def salary_summary(rows: Sequence[Any]) -> dict[str, Any] | None:
         "period": period,
         "count": len(mids),
         "low": pct(0.1),
-        "median": pct(0.5),
+        "median": median(mids),
         "high": pct(0.9),
     }
 
@@ -1507,24 +1495,23 @@ def salary_summary(rows: Sequence[Any]) -> dict[str, Any] | None:
 SENIORITY_ORDER = ("intern", "junior", "mid", "senior", "lead", "staff", "principal", "executive")
 
 
-def salary_by_seniority(rows: Sequence[Any]) -> list[dict[str, Any]]:
+def salary_by_seniority(rows: Sequence[Any], minimum: int = 3) -> list[dict[str, Any]]:
     """Pay per seniority level, from rows of (min, max, currency, period, seniority),
     all in the overall most common currency and period so levels compare. A level
-    needs at least 3 published salaries to be shown."""
+    needs at least the requested number of comparable postings."""
     overall = salary_summary([r[:4] for r in rows])
     if not overall:
         return []
     by_level: dict[str, list[Any]] = {}
     for lo, hi, currency, period, level in rows:
-        if not level or str(currency).upper() != overall["currency"]:
-            continue
-        if str(period).lower() != overall["period"]:
+        sample = quote(lo, hi, currency, period)
+        if not level or not sample or sample[:2] != (overall["currency"], overall["period"]):
             continue
         by_level.setdefault(str(level).lower(), []).append((lo, hi, currency, period))
     out = []
     for level, items in by_level.items():
         s = salary_summary(items)
-        if s and s["count"] >= 3:
+        if s and s["count"] >= minimum:
             out.append({"seniority": level, **s})
     rank = {v: i for i, v in enumerate(SENIORITY_ORDER)}
     return sorted(out, key=lambda r: rank.get(r["seniority"], len(rank)))
