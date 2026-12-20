@@ -124,6 +124,8 @@ def test_parse_mastodon_respects_opt_outs():
         {**base, "id": "5", "url": "https://m.example/@e/5", "visibility": "unlisted"},
         {**base, "id": "6", "url": "https://m.example/@f/6", "sensitive": True},
         {**base, "id": "7", "reblog": {"id": "1"}},
+        {**base, "id": "8", "url": "https://m.example/@g/8", "in_reply_to_id": "99"},
+        {**base, "id": "9", "url": "https://m.example/@h/9", "content": "<p>@quietsnail I agree</p>"},
     ]
     items = news.parse_mastodon(rows)
     assert [i.url for i in items] == ["https://m.example/@a/1"]

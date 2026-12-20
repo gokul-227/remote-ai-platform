@@ -370,7 +370,8 @@ def parse_mastodon(payload: Any) -> list[ParsedItem]:
         ):
             continue
         text = plain_excerpt(row.get("content"))
-        if not text:
+        # Replies and conversations ("@name ...") are chatter, not news.
+        if not text or row.get("in_reply_to_id") or text.startswith("@"):
             continue
         card: dict[str, Any] = row["card"] if isinstance(row.get("card"), dict) else {}
         item = _item(

@@ -79,6 +79,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/login", destination: "/#login", permanent: false },
       { source: "/signup", destination: "/#register", permanent: false },
+      { source: "/register", destination: "/#register", permanent: false },
+      // The member app lives at "/" (hash routes); common guesses land there instead of a 404.
+      { source: "/app", destination: "/", permanent: false },
+      { source: "/app/:path*", destination: "/", permanent: false },
+      { source: "/dashboard", destination: "/", permanent: false },
     ];
   },
   // The edge proxy (Caddy) compresses with zstd/gzip; compressing again in

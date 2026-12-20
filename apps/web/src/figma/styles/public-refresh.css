@@ -890,11 +890,11 @@
 .rap-public .rap-rail-card h2 { margin: 0 0 8px; font-size: 17px; font-weight: 750; }
 .rap-public .rap-rail-card a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--rap-text); }
 .rap-public .rap-rail-card a:hover { background: var(--rap-surface-3); }
-.rap-rail-card a::before { width: 12px; height: 12px; flex: none; border-radius: 4px; content: ""; background: #0866ff; }
-.rap-rail-card a[data-tone="green"]::before { background: #31a24c; }
-.rap-rail-card a[data-tone="orange"]::before { background: #ff7a00; }
-.rap-rail-card a[data-tone="purple"]::before { background: #8b5cf6; }
-.rap-rail-card a[data-tone="pink"]::before { background: #f02849; }
+.rap-public .rap-rail-card a::before { width: 12px; height: 12px; flex: none; border-radius: 4px; content: ""; background: #0866ff; }
+.rap-public .rap-rail-card a[data-tone="green"]::before { background: #31a24c; }
+.rap-public .rap-rail-card a[data-tone="orange"]::before { background: #ff7a00; }
+.rap-public .rap-rail-card a[data-tone="purple"]::before { background: #8b5cf6; }
+.rap-public .rap-rail-card a[data-tone="pink"]::before { background: #f02849; }
 .rap-employers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rap-public .rap-employers a { display: flex; align-items: center; gap: 12px; height: 100%; padding: 12px; border-radius: 14px; color: var(--rap-text); background: var(--rap-surface); box-shadow: 0 2px 10px rgb(24 39 75 / .08); transition: box-shadow 160ms ease; }
 .rap-public .rap-employers a:hover { box-shadow: 0 6px 18px rgb(24 39 75 / .16); }

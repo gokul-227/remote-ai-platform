@@ -262,7 +262,10 @@ type NewsLite = {
 /** Right-rail news: attributed headlines from public sources; hidden when there are none. */
 export function NewsRail() {
   const list = useApi<{ items?: NewsLite[] }>("/social/external", { page_size: 5 });
-  const items = (Array.isArray(list.data?.items) ? list.data.items : []).slice(0, 5);
+  const items = (Array.isArray(list.data?.items) ? list.data.items : [])
+    // Replies stored before the ingest filter are conversation, not news.
+    .filter((n) => !n.title.trim().startsWith("@"))
+    .slice(0, 5);
   if (!items.length) return null;
   return (
     <section aria-label="Tech news" className="rap-rail-card rap-news-rail">
