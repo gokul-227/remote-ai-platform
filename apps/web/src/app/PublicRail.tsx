@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RemoteGlobeIllustration } from "@/components/Illustrations";
+import { tools } from "./tools/catalogue";
 
 const EXPLORE: [string, string, string][] = [
   ["/remote-jobs", "Remote jobs", "blue"],
@@ -33,5 +34,26 @@ export function PublicWithRail({ here, children, extra }: { here: string; childr
         </section>
       </aside>
     </div>
+  );
+}
+
+const TOOL_TONES = ["green", "purple", "orange"];
+/** Free, no-login career tools, linked from every page that has the side column. */
+export function ToolsCard({ current }: { current?: string }) {
+  return (
+    <section className="rap-rail-card">
+      <h2>Free career tools</h2>
+      <ul>
+        {tools
+          .filter((t) => t.slug !== current)
+          .map((t, i) => (
+            <li key={t.slug}>
+              <Link href={"/tools/" + t.slug} data-tone={TOOL_TONES[i % TOOL_TONES.length]}>
+                {t.title}
+              </Link>
+            </li>
+          ))}
+      </ul>
+    </section>
   );
 }

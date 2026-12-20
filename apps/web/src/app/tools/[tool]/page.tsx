@@ -4,6 +4,7 @@ import { snapshot } from "@/lib/landingSnapshot";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { PublicFrame, JsonLd } from "../../PublicChrome";
+import { PublicWithRail, ToolsCard } from "../../PublicRail";
 import { tools } from "../catalogue";
 import { TextTool, SalaryTool } from "../Tools";
 
@@ -26,7 +27,7 @@ export default async function Page(props: Props) {
   const t = await details(props);
   const data = t.slug === "salary-explorer" ? await snapshot() : null;
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -39,6 +40,7 @@ export default async function Page(props: Props) {
           isAccessibleForFree: true,
         }}
       />
+      <PublicWithRail here={t.path} extra={<ToolsCard current={t.slug} />}>
       <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blue-900 to-indigo-700 p-6 text-white">
         <div>
           <p className="mb-2 text-sm font-bold tracking-wider text-cyan-100">CAREER TOOLS · NO LOGIN</p>
@@ -71,6 +73,30 @@ export default async function Page(props: Props) {
         <Link href="/remote-jobs">Browse remote jobs</Link>
         <Link href="/remote-jobs/in">Jobs by country</Link>
       </nav>
+      <section aria-labelledby="tool-how" className="mt-6 grid gap-3 sm:grid-cols-3">
+        <h2 id="tool-how" className="sr-only">
+          How it works
+        </h2>
+        {(t.slug === "salary-explorer"
+          ? [
+              ["1", "Pick a role and place", "Choose from roles and locations with enough recent postings."],
+              ["2", "Read the median", "Medians come from advertised pay in remote postings from the last 90 days."],
+              ["3", "Check the listings", "Open matching jobs to see the full range and the employer's own terms."],
+            ]
+          : [
+              ["1", "Paste or choose a file", "Text and files are read in this browser tab and never uploaded."],
+              ["2", "Get clear checks", "Each check explains what it looked for and how to improve it."],
+              ["3", "Use it for real roles", "Compare with live remote jobs, then create a free profile if you like."],
+            ]
+        ).map(([n, head, body]) => (
+          <div key={n} className="rap-rail-card">
+            <p className="text-sm font-bold text-link">Step {n}</p>
+            <h3 className="mt-1 font-bold">{head}</h3>
+            <p className="mt-1 text-sm text-slate-600">{body}</p>
+          </div>
+        ))}
+      </section>
+      </PublicWithRail>
     </PublicFrame>
   );
 }
