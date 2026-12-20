@@ -138,7 +138,7 @@ def _sitemap_query(kind: PublicKind) -> Select:
         stmt = (
             select(CompanyProfile.id, CompanyProfile.updated_at)
             .join(User, User.id == CompanyProfile.user_id)
-            .where(User.is_active.is_(True))
+            .where(User.is_active.is_(True), CompanyProfile.is_personal.is_(False))
             .order_by(CompanyProfile.created_at, CompanyProfile.id)
         )
     else:

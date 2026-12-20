@@ -194,7 +194,7 @@ async def _follow_state(
 
 async def _company_or_404(db: AsyncSession, company_id: uuid.UUID) -> CompanyProfile:
     company = await db.get(CompanyProfile, company_id)
-    if company is None:
+    if company is None or company.is_personal:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
     return company
 
@@ -258,6 +258,8 @@ async def get_company_by_id(
     company_id: uuid.UUID,
     service: CompanyService = Depends(get_company_service),
 ) -> CompanyProfileResponse:
-    """Get public company profile by ID."""
+    """Get public company profile by ID. Personal workspaces are private."""
     company = await service.get_by_id(company_id)
+    if company.is_personal:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
     return CompanyProfileResponse.model_validate(company)

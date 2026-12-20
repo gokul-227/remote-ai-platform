@@ -36,7 +36,10 @@ async def resolve_company_for(
     db: AsyncSession, user: User, roles: Iterable[str] | None = None
 ) -> CompanyProfile | None:
     """The organisation the user owns, else the first one where they hold one of `roles`."""
-    owned = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == user.id))
+    # A personal workspace (private boards) is not an organization for hiring or the company page.
+    owned = await db.scalar(
+        select(CompanyProfile).where(CompanyProfile.user_id == user.id, CompanyProfile.is_personal.is_(False))
+    )
     if owned is not None:
         return owned
     wanted = set(roles) if roles is not None else None
@@ -56,7 +59,9 @@ async def companies_for(
 ) -> list[CompanyProfile]:
     """Every organisation the user may act for (owned first)."""
     out: list[CompanyProfile] = []
-    owned = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == user.id))
+    owned = await db.scalar(
+        select(CompanyProfile).where(CompanyProfile.user_id == user.id, CompanyProfile.is_personal.is_(False))
+    )
     if owned is not None:
         out.append(owned)
     wanted = set(roles) if roles is not None else None

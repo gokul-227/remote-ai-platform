@@ -89,10 +89,12 @@ it("labels general headlines as tech news", () => {
   expect(screen.getByRole("region", { name: "Tech news" })).toHaveTextContent("Release");
 });
 
-it("shows organization setup before the board form", () => {
+it("lets a member without an organization create a private board", () => {
+  // Owner decision 2026-12-20: personal boards need no organization page.
   render(<Projects />);
-  expect(screen.getByTestId("org-setup")).toHaveTextContent("public company page");
-  expect(screen.queryByText("Create project")).toBeNull();
+  expect(screen.queryByTestId("org-setup")).toBeNull();
+  expect(screen.getAllByText("Create project").length).toBeGreaterThan(0);
+  expect(screen.getByText(/stays private until you add people/)).toBeTruthy();
 });
 
 it("requires confirmation for an owner's project and work item", async () => {

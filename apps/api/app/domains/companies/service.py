@@ -32,6 +32,9 @@ class CompanyService:
     ) -> CompanyProfile:
         existing = await self.repo.get_by_user_id(user_id)
         if existing:
+            # Setting up an organization page publishes the member's personal workspace (its
+            # boards come along); from here on it is a normal organization.
+            existing.is_personal = False
             update_data = CompanyProfileUpdate(**data.model_dump())
             return await self.repo.update(existing, update_data)
         return await self.repo.create(user_id, data)

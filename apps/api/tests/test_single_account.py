@@ -38,10 +38,17 @@ async def _org(client: AsyncClient, h):
 async def test_same_account_applies_and_hires(client: AsyncClient):
     _, a = await _member(client)  # signed up as a "professional"
     _, b = await _member(client, "COMPANY")  # signed up as an "organisation"
-    # Hiring needs an organisation profile, not a special account type.
+    # Hiring needs an organisation profile, not a special account type. A personal board does not
+    # (owner decision 2026-12-20), and its private workspace is not an organisation for hiring.
     assert (
         await client.post("/api/v1/projects", headers=a, json={"title": "P", "description": "D"})
-    ).status_code == 404
+    ).status_code == 201
+    early = await client.post(
+        "/api/v1/jobs",
+        headers=a,
+        json={"title": "Too early", "description": "x", "company_name": "A Org", "skills": [], "job_type": "contract", "is_remote": True},
+    )
+    assert early.status_code == 404, early.text
     await _org(client, a)
     job = await client.post(
         "/api/v1/jobs",

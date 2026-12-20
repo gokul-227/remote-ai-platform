@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -63,6 +64,11 @@ class CompanyProfile(Base):
     # Indexed: CompanyRepository.list_companies() filters on this when the
     # `is_verified` query param is passed.
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    # A member's private workspace for personal boards: never listed, searched or shown publicly,
+    # and not an organization for hiring. Setting up an organization page turns it into one.
+    is_personal: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     # Employer branding (paid, shown only while entitled): an http(s) video link.
     cover_video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 

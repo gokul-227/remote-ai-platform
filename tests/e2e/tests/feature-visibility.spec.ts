@@ -53,7 +53,7 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   ).toBeVisible();
 });
 
-test("a member is guided to an organisation page, then creates a project board", async ({ page }) => {
+test("a member creates a private project board without an organisation page", async ({ page }) => {
   await member(page);
   await page.goto("/#projects");
   const create = async () => {
@@ -62,13 +62,8 @@ test("a member is guided to an organisation page, then creates a project board",
     await dialog.getByLabel("Project name").fill("Visibility launch");
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
   };
-  await expect(page.getByTestId("org-setup")).toBeVisible();
-  await page.getByTestId("org-setup").getByRole("button", { name: "Set up organization page" }).click();
-  await expect(page).toHaveURL(/#coprofile/);
-  await page.getByLabel("Organization name").fill("Visible Co");
-  await page.getByLabel("Industry").fill("Software");
-  await page.getByRole("button", { name: /create company profile/i }).click();
-  await expect(page).toHaveURL(/#projects/);
+  // Owner decision 2026-12-20: no organization page is needed (or published) for a board.
+  await expect(page.getByTestId("org-setup")).toHaveCount(0);
   await create();
   await expect(
     page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("button", { name: "Visibility launch" }),

@@ -330,6 +330,7 @@ async def global_search(
             await db.execute(
                 select(CompanyProfile)
                 .where(
+                    CompanyProfile.is_personal.is_(False),
                     or_(
                         CompanyProfile.name.ilike(pattern, escape="\\"),
                         CompanyProfile.industry.ilike(pattern, escape="\\"),

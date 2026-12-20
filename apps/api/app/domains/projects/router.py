@@ -350,7 +350,18 @@ async def create_project(
         select(CompanyProfile).where(CompanyProfile.user_id == current_user.id)
     )
     if not company and current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=404, detail="Company profile required")
+        # A member without an organization gets a private personal workspace for their boards;
+        # nothing is published (it never appears in the directory, search or sitemap).
+        first = (current_user.full_name or "").split(" ")[0].strip() or "My"
+        company = CompanyProfile(
+            user_id=current_user.id,
+            name=f"{first}'s workspace"[:255],
+            is_personal=True,
+            hiring_status=None,
+            tech_stack=[],
+        )
+        db.add(company)
+        await db.flush()
     company_id = company.id if company else data.company_id
     if not company_id:
         raise HTTPException(

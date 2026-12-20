@@ -53,7 +53,6 @@ const EMPTY = {
 export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const { user } = useAuth();
   const company = isMember(user);
-  const org = useApi<{ user_id: string }>(company ? "/companies/me" : null, { allow_missing: true });
   const list = useApi<{ id: string; title: string; status?: string; key?: string | null }[]>(user ? "/projects" : null);
   const projects = list.data ?? [];
   const [pidSel, setPid] = useState<string | null>(() => {
@@ -82,7 +81,9 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [missingOrg, setNeedsOrg] = useState(false);
-  const needsOrg = missingOrg || (company && !org.loading && org.data?.user_id !== user?.id);
+  // Members create boards without an organization: the first one opens a private personal
+  // workspace (owner decision 2026-12-20). Only an explicit "organization required" answer gates.
+  const needsOrg = missingOrg;
   const d = dq.data;
   const sprints = Array.isArray(sprintsQ.data) ? sprintsQ.data : [];
   const activity = Array.isArray(activityQ.data) ? activityQ.data : [];
@@ -284,9 +285,6 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         </Btn>
       </div>
     );
-  if (company && org.loading) return <LoadingState label="Loading organization…" />;
-  if (company && org.error && statusOf(org.error) !== 404)
-    return <ErrorState title="We couldn't load your organization." onRetry={org.reload} />;
   if (list.loading && !list.data) return <LoadingState label="Loading projects…" />;
   if (list.error && !list.data)
     return (
@@ -318,7 +316,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               <h2>No projects yet</h2>
               <p>
                 {company
-                  ? "Create a project to get a board, backlog, sprints, timeline, calendar and reports."
+                  ? "Create a project to get a board, backlog, sprints, timeline, calendar and reports. It stays private until you add people."
                   : "Projects you’re added to, or whose tasks you accept, appear here."}
               </p>
               {company ? (

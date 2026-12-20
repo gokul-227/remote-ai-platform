@@ -56,7 +56,7 @@ class CompanyRepository:
     async def list_companies(
         self, skip: int = 0, limit: int = 20, is_verified: bool | None = None
     ) -> Sequence[CompanyProfile]:
-        stmt = select(CompanyProfile)
+        stmt = select(CompanyProfile).where(CompanyProfile.is_personal.is_(False))
         if is_verified is not None:
             stmt = stmt.where(CompanyProfile.is_verified == is_verified)
         stmt = stmt.offset(skip).limit(limit).order_by(CompanyProfile.name.asc())
