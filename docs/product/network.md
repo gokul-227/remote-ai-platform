@@ -8,8 +8,9 @@ Open **Network › My profile**.
 
 ### How to build your profile
 
-- **Upload resume** (PDF or DOCX): the platform reads it and fills in your work history. Check the result.
-  Resume reading uses an AI call (see [plans and limits](account.md#plans-and-limits)).
+- **Upload resume** reads a PDF or DOCX without using your weekly AI allowance. Check the imported
+  experience, education, location and primary role. Import fills empty fields and keeps your entries.
+  Use **Edit experience** or **Edit education** to add, change or remove entries, then save.
 - Or use **Build my profile** to enter it by hand: headline, primary role, location, skills (comma
   separated), hourly rate, timezone and availability.
 - Edit the intro, **About**, experience, education and skills from their cards.
@@ -69,7 +70,7 @@ Open their profile and select **Block**. Blocks are private.
 
 ### How to set up your company page
 
-Open **Network › My company page** and fill in the organisation name, industry, size, location, website,
+Open **Network › My company page** and fill in the organization name, industry, size, location, website,
 logo address and description. You need a company page before you post a job. Owners can invite team
 members from the company page; extra seats beyond the free allowance come with Pro Max (2) and Ultra (5).
 Owners and admins can open **View team activity** for a history of invitations, role changes and removals,

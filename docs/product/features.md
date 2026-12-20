@@ -8,25 +8,25 @@ Status reflects the code; "partial" items are labelled honestly in the product.
 | --- | --- | --- |
 | Remote salaries | Compare posted pay by role, currency, pay period and experience at `/remote-salaries`. See employer medians and open jobs. Figures use at least 20 salaries from live jobs posted in the last 90 days. | Implemented |
 | Public job discovery | Follow links from role and place pages to matching skills, locations and salaries. Sitemaps cover qualifying combinations and employers in slug order. | Implemented |
-| Home overview | After sign-in: getting-started checklist, jobs for you, messages, network, projects, files, meetings, the assistant and a directory of every area | Working |
+| Home overview | After sign-in: getting-started checklist, jobs for you, Tech news, messages, network, projects, files, meetings, the assistant and a directory of every area | Working |
 | Sign-in | Passwordless email code, or Google / GitHub / Microsoft, via WorkOS (Supabase Auth during transition) | Working |
 | Profile | Manual builder or AI import from a PDF/DOCX resume; completeness score and checklist | Working |
 | Jobs | Search remote jobs imported from many boards ([job-ingestion.md](job-ingestion.md)) with filters; save; apply with a note; withdraw; track status | Working |
-| Matching | Explainable match score per job (skills 40 %, experience 25 %, role 15 %, timezone 8 %, availability 7 %, rate 3 %, remote preference 2 %) with a rationale; ranked candidates for posters | Working |
+| Matching | Explainable match score per job (skills 40%, role 30%, experience 12%, timezone 6%, compensation 5%, remote preference 5%, availability 2%) with a rationale and a posting language adjustment. Ranked candidates for posters | Working |
 | Hiring | Post and manage jobs, review applicants through a server-enforced pipeline, invite candidates | Working |
 | Freelancing | Contracts with milestones (Offered → Signed → Active → Completed/Terminated), deliverables per milestone (commit SHA, document, demo link), accept or request changes | Working; no money moves through the platform |
-| Network | Connections, member and organisation directories, contacts import with signed invites | Working |
+| Network | Connections, member and organization directories, contacts import with signed invites | Working |
 | Feed and groups | Posts, reactions, comments, shares; groups with roles, moderation and private requests | Working |
 | Messaging | Direct messages; project and group channels with threads, mentions, unread counts, mute, file attachments, member list, pinned and saved messages | Working (polling) |
 | Events | Host public or community events, RSVP, enforce capacity, edit and cancel | Working |
-| Meetings | Schedule with connections, bounded daily/weekly recurrence, passcode and waiting room, channel audio huddles; attach accessible audio/video files to a recording library | Working; uses Jitsi or an external meeting link, no automatic recording |
+| Meetings | Start or schedule alone or with connections, bounded daily/weekly recurrence, passcode and waiting room, channel audio huddles; attach accessible audio/video files to a recording library | Working; uses Jitsi or an external meeting link, no automatic recording |
 | Projects | Boards, sprints, work items (task/bug/story/epic), labels, watchers, dependencies, activity; sub-items, releases and observed sprint burndown; project workspace tabs | Working |
 | Files | My files, shared, recent, starred, trash (retention), versions, sharing with roles, Office/PDF previews, owner-private colour tags | Working |
-| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export, document revision review, scoped share links (view/comment/edit, organisation-only, expiry, revoke) and live collaborator cursors over the presence heartbeat, saved sheet tools and presentation motion | Working |
+| Documents | Docs, sheets, slides with comments, versions and sharing; DOCX/XLSX/PPTX import/export, document revision review, scoped share links (view/comment/edit, organization-only, expiry, revoke) and live collaborator cursors over the presence heartbeat, saved sheet tools and presentation motion | Working |
 | Demos | Project demo registry, sandboxed viewer, review notes | Working |
 | AI assistant | Answers about your jobs, tasks, contracts, meetings; drafts text; creates items only after you confirm; metered allowance | Working when a free AI provider is configured |
 | Notifications | In-app, email digests (Brevo), browser push; per-category preferences | Working |
-| Search | One search across jobs, people, organisations, projects, files, documents, filtered by access; before a query it lists the newest jobs and some companies | Working |
+| Search | One search across jobs, people, organizations, projects, files, documents, filtered by access; before a query it lists the newest jobs and some companies | Working |
 | Support | Tickets with a thread; safety reports prioritised | Working |
 | Privacy | Data export, account deletion with retention rules ([privacy-and-data.md](privacy-and-data.md)) | Working |
 | Paid plans | Pricing page, Stripe Checkout and Customer Portal, Settings > Billing; four plans (Free, Pro, Pro Max, Ultra; monthly only, no trials, D-37), with hiring from Pro Max and Urgent, featuring, talent search and a monthly social boost in Ultra; earlier one-off purchases are honoured but no longer sold; paid placements always labelled ([billing.md](../operations/billing.md)) | Built; off until `BILLING_ENABLED` |
@@ -37,3 +37,5 @@ Public, indexable pages: home, `/remote-jobs`, `/jobs/<id>` (with schema.org Job
 allows), privacy and terms, sitemap. Everything else is behind sign-in.
 
 See the [member guide](member-guide.md) for member instructions and feature limits.
+
+Meeting links retain invite checks. Hosts can also share the backup room for unprotected joinable meetings. Concurrent first-time match calculations upsert on the engineer/job key so simultaneous recommendation requests create one match record.

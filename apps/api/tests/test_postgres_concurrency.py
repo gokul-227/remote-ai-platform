@@ -494,3 +494,26 @@ async def test_concurrent_limit_edits_keep_both_columns(sessions):
     )
     async with sessions() as db:
         assert (await db.get(Project, project.id)).wip_limits == {"TODO": 4, "REVIEW": 2}
+
+
+@pytest.mark.asyncio
+async def test_concurrent_first_recommendations(sessions):
+    from app.domains.engineers.models import EngineerProfile
+    from app.domains.jobs.models import JobPost
+    from app.domains.matching.service import MatchingService
+
+    users, job_id, _ = await _seed(sessions, 1)
+    async with sessions() as db:
+        profile = EngineerProfile(user_id=users[0].id, skills=["Python"])
+        db.add(profile)
+        await db.commit()
+
+    async def first():
+        async with sessions() as db:
+            row = await MatchingService(db).calculate_match(
+                await db.get(EngineerProfile, profile.id), await db.get(JobPost, job_id)
+            )
+            await db.commit()
+            return row.id
+
+    assert len(set(await asyncio.gather(first(), first()))) == 1

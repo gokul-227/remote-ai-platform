@@ -15,11 +15,22 @@ type Share = {
   expires_at: string | null;
 };
 
+export function previewSandbox(mime: string, url: string, storageOrigin?: string | null) {
+  try {
+    const target = new URL(url);
+    if (mime === "application/pdf" && /^https?:$/.test(target.protocol) && !target.username && !target.password &&
+        storageOrigin && target.origin === new URL(storageOrigin).origin && target.origin !== window.location.origin)
+      return undefined;
+  } catch { /* Keep malformed URLs sandboxed. */ }
+  return "";
+}
+
 export function Preview({ node, onClose, onDownload }: { node: Node; onClose: () => void; onDownload: () => void }) {
   const q = useApi<{
     kind: "url" | "text" | "none";
     mime: string;
     url?: string;
+    storage_origin?: string | null;
     text?: string;
     truncated?: boolean;
     reason?: string;
@@ -46,7 +57,7 @@ export function Preview({ node, onClose, onDownload }: { node: Node; onClose: ()
         ) : d.mime.startsWith("video/") ? (
           <video src={d.url} controls className="max-h-[65vh] w-full" />
         ) : (
-          <iframe title={`Preview of ${node.name}`} src={d.url} sandbox="" className="h-[65vh] w-full rounded border" />
+          <iframe title={`Preview of ${node.name}`} src={d.url} sandbox={previewSandbox(d.mime, d.url, d.storage_origin)} className="h-[65vh] w-full rounded border" />
         )
       ) : (
         <p className="text-sm text-slate-600">{d.reason ?? "Preview is not available for this file type."}</p>

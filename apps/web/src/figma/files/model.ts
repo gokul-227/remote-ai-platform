@@ -193,8 +193,8 @@ export function useEntries(
       : { view, sort: apiSort, ...(tag ? { tag } : {}) },
   );
   const kind = DOC_OF_VIEW[view];
-  const withDocs = !!user && !folder && !tag && (!!kind || ["mine", "recent", "shared"].includes(view));
-  const docs = useApi<DocSummary[]>(withDocs ? "/documents" : null, { preview: true, ...(kind ? { kind } : {}) });
+  const withDocs = !!user && !folder && !tag && (!!kind || ["mine", "recent", "shared", "trash"].includes(view));
+  const docs = useApi<DocSummary[]>(withDocs ? "/documents" : null, { ...(view === "trash" ? { trash: true } : { preview: true }), ...(kind ? { kind } : {}) });
   const mine = (docs.data ?? []).filter((d) =>
     view === "mine" ? d.my_role === "OWNER" : view === "shared" ? d.my_role !== "OWNER" : true,
   );

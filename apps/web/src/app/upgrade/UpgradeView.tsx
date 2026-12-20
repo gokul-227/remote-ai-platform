@@ -32,7 +32,7 @@ export function rows(limits?: CatalogLimits | null): [string, Record<Col, string
     ["Search and view jobs, your profile, matches and job alerts", all("Yes")],
     ["Messaging with connections, groups and events", all("Yes")],
     ["Job applications", { ...all("No weekly limit"), free: apps }],
-    ["AI calls (assistant, resume, cover letters)", { ...all(moreAi), free: ai }],
+    ["AI calls (assistant, profile reviews, cover letters)", { ...all(moreAi), free: ai }],
     ["Proposals on freelance projects", { ...all("80 a month"), free: proposals }],
     ["Promoted freelancer profile (always labelled)", paid("Yes")],
     ["Profile insights, Pro badge and priority applicant flag", paid("Yes")],

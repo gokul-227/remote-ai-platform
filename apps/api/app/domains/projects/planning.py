@@ -64,7 +64,7 @@ def observe_sprint_changes(session: Session, flush_context, instances) -> None:
         for task in changed:
             if task.sprint_id == sprint_id:
                 tasks[task.id] = task
-        rows = [t for t in tasks.values() if t not in session.deleted]
+        rows = [t for t in tasks.values() if t not in session.deleted and not t.deleted_at]
         # Completing a sprint returns unfinished work to backlog. Preserve its final
         # outstanding scope rather than claiming that returning work burned it down.
         if sprint.status == "COMPLETED":
@@ -109,6 +109,8 @@ async def task_for(task_id: uuid.UUID, user: User, db: AsyncSession, *, write=Fa
     if write:
         await lock_project(db, task.project_id)
         await db.refresh(task)
+        if task.deleted_at:
+            raise HTTPException(404, "Task not found")
         if await db.scalar(
             select(ReleaseTask.task_id)
             .join(ProjectRelease)

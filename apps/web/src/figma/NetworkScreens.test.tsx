@@ -100,7 +100,7 @@ describe("Network screens", () => {
     expect(window.location.hash).toBe("#privacydata");
     unmount();
     render(<MemberListNotice />);
-    expect(screen.queryByText(/Members can now find each other/)).toBeNull();
+    expect(screen.queryByText(/Your member listing/)).toBeNull();
   });
 
   it("keeps the member page available and checks portfolio links before displaying them", async () => {

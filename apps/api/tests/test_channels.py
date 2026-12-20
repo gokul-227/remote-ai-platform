@@ -275,3 +275,17 @@ async def test_typing_is_shown_to_other_members_briefly(client: AsyncClient, db:
     await client.post(f"{base}/typing", headers=bh)
     assert (await client.delete(f"{base}/typing", headers=bh)).status_code == 204
     assert (await client.get(f"{base}/typing", headers=ah)).json()["typing"] == []
+
+
+@pytest.mark.asyncio
+async def test_channel_archive_requires_owner_and_hides_history(client, db):
+    a, owner = await _user(client)
+    b, member = await _user(client)
+    await _connect(db, a, b)
+    created = await client.post("/api/v1/channels", headers=owner,
+                                json={"kind": "GROUP", "name": "planning", "member_ids": [str(b)]})
+    url = "/api/v1/channels/" + created.json()["id"]
+    assert (await client.delete(url, headers=member)).status_code == 403
+    assert (await client.delete(url, headers=owner)).status_code == 204
+    assert (await client.get(url + "/messages", headers=member)).status_code == 404
+    assert not (await client.get("/api/v1/channels", headers=owner)).json()

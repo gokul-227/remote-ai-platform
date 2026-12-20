@@ -19,8 +19,12 @@ task, start the timer, pause or resume, and the time is logged to the task.
 
 ### How to create a project
 
-Open **Workspace › Boards** and select **Create project** with a name and description. You need an
-organisation page first. Projects you are added to, or whose tasks you accept, also appear here.
+Open **Workspace › Boards**. If you need an organization page, the app explains that setup publishes
+a public company page and returns you to Boards afterward. Select **Create project** and enter its
+name and description. Projects you are added to, or whose tasks you accept, also appear here.
+
+Authorized owners can confirm **Delete project** or **Delete task**. Deleted items disappear from
+active boards and reports. Deleted task numbers stay reserved.
 
 ### Board
 
@@ -71,7 +75,7 @@ recent file.
 - **Share**: give a connection view, comment or edit access.
 - **Comments**: comment on a cell, slide or phrase.
 - Presence polls every three seconds and expires after 45 seconds. Docs shows remote carets and selections; Sheets shows active cells. These are approximate positions, not simultaneous content synchronization. Reopen to load a newer saved revision.
-- Owners can create signed-in member links with view, comment or edit scope, optionally restricted to an organisation, with expiry and revocation. Tokens are shown once; only hashes are stored in the database and presence cache.
+- Owners can create signed-in member links with view, comment or edit scope, optionally restricted to an organization, with expiry and revocation. Tokens are shown once; only hashes are stored in the database and presence cache.
 
 ### Docs
 
@@ -106,13 +110,16 @@ files are not all supported.
 ### Views
 
 My files, Shared with me, Recent, Starred, by type (documents, spreadsheets, presentations, images,
-videos), Docs/Sheets/Slides, project files, organisation files and Trash. Show them as a list, icons,
+videos), Docs/Sheets/Slides, project files, organization files and Trash. Show them as a list, icons,
 columns or gallery. Changing the view never changes sharing.
 
 ### How to manage files
 
 - **Upload files** or create a folder. Rename, star, download or move to trash.
-- Trash keeps items for 30 days; restore them there or delete for good.
+- Trash keeps items for 30 days. Owners can restore uploads, Docs, Sheets and Slides here.
+  Permanent deletion from Trash is available for uploads.
+- The built-in PDF viewer runs outside the frame sandbox only for PDF responses from the configured
+  storage origin. Other framed previews stay sandboxed.
 - Details: version history (upload a new version, restore an old one as a new version), preview (Office,
   PDF, images; text shows the first 200 KB), comments and **review and approval** (ask a member to
   approve or request changes on a version).

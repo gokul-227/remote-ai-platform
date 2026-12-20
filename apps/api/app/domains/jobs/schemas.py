@@ -199,6 +199,7 @@ class JobSearchQuery(BaseModel):
     in_network: bool | None = None
     # Set by the router from the signed-in user (in_network filter/facet).
     network_user_id: uuid.UUID | None = None
+    diverse: bool = False
     sort: str = "recent"
     skip: int = 0
     limit: int = 20
@@ -211,7 +212,7 @@ class JobSearchQuery(BaseModel):
         return self.model_dump(exclude=PAGING)
 
 
-PAGING = {"skip", "limit", "sort", "after"}
+PAGING = {"skip", "limit", "sort", "after", "diverse"}
 
 
 class FacetValue(BaseModel):
@@ -220,6 +221,7 @@ class FacetValue(BaseModel):
 
 
 class JobFacets(BaseModel):
+    total_capped: bool = False
     total: int
     facets: dict[str, list[FacetValue]]
 

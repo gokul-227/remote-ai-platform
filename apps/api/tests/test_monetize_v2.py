@@ -84,7 +84,8 @@ async def test_assistant_end_to_end_then_upgrade_prompt(client: AsyncClient, lit
     assert second.status_code == 402
     body = second.json()
     assert body["upgrade_url"] == "/pricing?feature=ai"
-    assert "Upgrade to Plus" in body["detail"]
+    assert "Upgrade" not in body["detail"]
+    assert "last 7 days" in body["detail"]
     assert len(litellm_mock["models"]) == 1  # no provider call once the allowance is used
 
 
@@ -154,8 +155,8 @@ async def test_applications_beyond_the_weekly_free_need_premium_or_a_pack(client
     body = blocked.json()
     assert body["code"] == "APPLICATION_LIMIT"
     assert body["upgrade_url"] == "/pricing?feature=applications"
-    assert "Upgrade to Plus" in body["detail"]
-    assert "Upgrade to Plus or Freelancer" in body["detail"]
+    assert "Upgrade" not in body["detail"]
+    assert "last 7 days" in body["detail"]
 
     # Freelance proposals use proposal credits, not the application allowance.
     assert (await _apply(client, member, freelance)).status_code == 201
@@ -391,3 +392,28 @@ def test_authorization_url_uses_the_workos_provider(monkeypatch, app_name, worko
     monkeypatch.setattr(settings, "WORKOS_CLIENT_ID", "client_test")
     url = workos_client.authorization_url(app_name, "https://app.example/auth/callback", "s" * 20)
     assert parse_qs(urlparse(url).query)["provider"] == [workos_name]
+
+
+@pytest.mark.asyncio
+async def test_resume_uses_platform_tokens_and_leaves_assistant_call(client, litellm_mock, monkeypatch):
+    from app.agents.llm_client import AIQuotaExceededError
+    from app.agents.resume_parser import ResumeParserAgent
+    from app.domains.auth.models import User
+    from app.services.ai.metering import calls_used_this_week, set_ai_actor
+    from app.services.ai.models import AIUsageLog
+
+    headers = await _member(client)
+    async with TestingSessionLocal() as db:
+        member = (await db.scalars(select(User))).first()
+        set_ai_actor(member.id, db)
+        parser = ResumeParserAgent()
+        await parser.parse_resume_text("Professional history")
+        usage = await db.scalar(select(AIUsageLog).where(AIUsageLog.prompt_key == "resume_parser"))
+        assert usage.billing_source == "platform"
+        assert usage.total_tokens == 120
+        assert await calls_used_this_week(db, member.id) == 0
+        with monkeypatch.context() as patch:
+            patch.setattr(settings, "AI_GLOBAL_DAILY_TOKENS", 1)
+            with pytest.raises(AIQuotaExceededError):
+                await parser.parse_resume_text("Professional history")
+    assert (await client.post("/api/v1/assistant/chat", headers=headers, json={"message": "hi"})).status_code == 200

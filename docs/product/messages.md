@@ -22,6 +22,8 @@ Open **Messages › Channels** and create one:
 
 Add a name and an optional topic.
 
+Channel owners can choose **Delete channel** and confirm to archive the channel.
+
 ### Using a channel
 
 - The list on the left has **Threads** and **Mentions** for the open channel, your channels, and your direct
@@ -72,10 +74,14 @@ now, **Schedule** plans one, and **Recordings** opens the library. Your agenda i
 ### How to schedule a meeting
 
 1. Open **Messages › Meetings** and select **Schedule**.
-2. Pick an optional template, a title, start time (your local time), length and people to invite (your
-   connections or contract partners), and an optional agenda.
+2. Enter a title, start time (your local time) and length. You can schedule alone or invite
+   connections or contract partners. The template and agenda are optional.
 3. Optionally repeat it daily or weekly (2 to 12 occurrences), set a passcode (at least 6 characters)
    and a waiting room, or give your own meeting link. Without a link you get a free Jitsi Meet room.
+
+**Copy meeting link** shares the meeting page with invitees. Access checks still apply.
+Once the meeting is joinable, hosts of meetings without a passcode or waiting room can also
+**Copy room link**. Use **Backup room** to meet people following that link.
 
 Invitees accept or decline. Organisers can reschedule only one occurrence or this and following ones,
 cancel, and remove participants. With a waiting room, the host admits or denies each person.
@@ -88,7 +94,7 @@ record meetings itself.
 
 ## Calls
 
-**Messages › Calls** starts an audio or video call with a connection now. **Recent** lists calls that have
+**Messages › Calls** starts an audio or video call immediately, alone or with connections. **Recent** lists calls that have
 started, newest first; a call that is still open can be rejoined. Planned calls are under **Upcoming**.
 
 In a call, choose **Gallery** (everyone the same size) or **Speaker** (one person large). The bar at the bottom

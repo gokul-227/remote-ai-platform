@@ -102,3 +102,20 @@ it("keeps a cleared timezone blank, rejects negative rates and saves zero", asyn
     expect.objectContaining({ hourly_rate: 0, timezone: null }),
   );
 });
+
+it("makes the selected resume the primary action before reviewing imported details", async () => {
+  mocks.api.post.mockResolvedValue({ data: { ai_parse_status: "parsed" } });
+  mocks.api.get.mockResolvedValue({ data: { primary_role: "Writer", location: "Berlin",
+    experience: [{ title: "Reporter", company: "Daily" }], education: [{ institution: "College", degree: "BA" }] } });
+  render(<Onboarding />);
+  fireEvent.click(screen.getByText("Start with your resume"));
+  fireEvent.change(screen.getByLabelText("Resume file"), {
+    target: { files: [new File(["resume"], "cv.pdf", { type: "application/pdf" })] },
+  });
+  expect(screen.queryByText("Review profile")).toBeNull();
+  fireEvent.click(screen.getByText("Import with AI"));
+  fireEvent.click(await screen.findByText("Review profile"));
+  expect(screen.getByDisplayValue("Writer")).toBeInTheDocument();
+  expect(screen.getByText("Reporter")).toBeInTheDocument();
+  expect(screen.getByText("College")).toBeInTheDocument();
+});

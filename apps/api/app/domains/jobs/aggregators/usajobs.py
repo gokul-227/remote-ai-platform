@@ -26,7 +26,7 @@ from app.domains.jobs.schemas import JobPostCreate
 
 PAGE_SIZE = 500
 # USAJOBS RateIntervalCode -> our salary_period.
-_PERIODS = {"PA": "year", "PH": "hour", "PM": "month", "BW": "week", "WC": None, "PD": "day"}
+_PERIODS = {"PA": "year", "PH": "hour", "PM": "month", "BW": None, "WC": None, "PD": "day"}
 
 
 class USAJobsAggregator(BaseAggregator):

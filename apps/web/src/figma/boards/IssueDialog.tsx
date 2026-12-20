@@ -47,6 +47,7 @@ export function IssueDialog({
   canAssign,
   me,
   subItems,
+  onDelete,
   onClose,
   onOpen,
   onPatch,
@@ -62,6 +63,7 @@ export function IssueDialog({
   canAssign: boolean;
   me: { name: string; photo?: string | null };
   subItems: React.ReactNode;
+  onDelete?: () => void;
   onClose: () => void;
   onOpen: (id: string) => void;
   onPatch: (body: Record<string, unknown>, ok?: string) => void;
@@ -151,6 +153,7 @@ export function IssueDialog({
             >
               {watching ? "Watching" : "Watch"}
             </button>
+            {onDelete && <button type="button" onClick={onDelete}>Delete task</button>}
             <button type="button" aria-label="Close" className="rap-bd-x" onClick={onClose}>
               <Ic n="x" s={20} />
             </button>

@@ -323,7 +323,7 @@ async def global_search(
     engineer_repo = EngineerRepository(db)
     pattern = _pattern(q)
 
-    jobs = await job_repo.search(query=q, is_remote=is_remote, skip=skip, limit=limit)
+    jobs = await job_repo.search(diverse=True, query=q, is_remote=is_remote, skip=skip, limit=limit)
     engineers = await engineer_repo.search(query=q, skip=skip, limit=limit)
     companies = (
         (

@@ -780,7 +780,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         data-section={r === "notifications" ? "Notifications" : section}
       >
         {suite && <WorkspaceBar r={r} go={go} />}
-        <div className="rap-content" key={r}>
+        <div className="rap-content" data-route={r} key={r}>
           {user && needsName(user) && r !== "settings" && (
             <div role="status" className="rap-announcement">
               <div>
@@ -805,7 +805,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 </button>
               </div>
             ))}
-          {home && <MemberListNotice />}
+          {r === "home" && <MemberListNotice />}
           {children}
           {railed && wideWorkspace && (
             <aside className="rap-right-section rap-work-related" aria-label="Related">

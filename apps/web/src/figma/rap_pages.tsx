@@ -1723,7 +1723,7 @@ const SEARCH_KIND_ICON: Record<string, string> = {
 
 /** Before anything is typed: the newest jobs and some companies, so the page has somewhere to go. Hidden while empty. */
 function SearchStart({ tab }: { tab: string }) {
-  const jobs = useApi<any[]>(tab === "All" || tab === "Jobs" ? "/jobs" : null, { limit: 4 });
+  const jobs = useApi<any[]>(tab === "All" || tab === "Jobs" ? "/jobs" : null, { diverse: true, limit: 4 });
   const companies = useApi<any[]>(tab === "All" || tab === "Companies" ? "/companies/public" : null, { limit: 4 });
   const groups = [
     {
@@ -2067,6 +2067,8 @@ export function CoProfile() {
       setExists(true);
       setOrgId(saved.data?.id ?? orgId);
       setMsg({ ok: true, text: "Company profile saved." });
+      if (window.location.hash === "#coprofile/projects") goRoute("projects");
+      if (window.location.hash === "#coprofile/postjob") goRoute("postjob");
     } catch (e) {
       setMsg({ ok: false, text: extractErrorMessage(e, "We couldn't save your company profile.") });
     } finally {
@@ -2203,7 +2205,7 @@ export function OrgInvitations() {
   };
   return (
     <Card c="rounded-xl mt-4">
-      <h3>Organisation invitations</h3>
+      <h3>Organization invitations</h3>
       <ul className="mt-2 divide-y divide-slate-100">
         {pending.map((m) => (
           <li key={m.membership_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -2227,10 +2229,10 @@ export function OrgInvitations() {
 
 type Member = { id: string; user_id: string; role: string; status: string; full_name: string; email: string };
 const ROLE_HELP: Record<string, string> = {
-  owner: "Owns the organisation page and every permission.",
+  owner: "Owns the organization page and every permission.",
   admin: "Manages members and the page; can hire.",
   recruiter: "Publishes jobs, reviews applicants, invites candidates.",
-  member: "Sees the organisation; cannot hire or manage.",
+  member: "Sees the organization; cannot hire or manage.",
 };
 /** Team members and roles. Server-side rules decide who may change what. */
 export function OrgTeam({ orgId }: { orgId: string }) {
@@ -2249,7 +2251,7 @@ export function OrgTeam({ orgId }: { orgId: string }) {
     try {
       await api.post(`/organisations/${orgId}/members`, { email: email.trim(), role });
       setEmail("");
-      setMsg({ ok: true, text: "Invitation sent. They will see it on their organisation page." });
+      setMsg({ ok: true, text: "Invitation sent. They will see it on their organization page." });
       q.reload();
     } catch (e) {
       setMsg({ ok: false, text: extractErrorMessage(e, "Couldn’t send the invitation.") });

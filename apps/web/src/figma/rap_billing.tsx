@@ -176,7 +176,7 @@ function PlanCards({
 }) {
   const onFree = !items.some((i) => current(i.slug));
   return (
-    <ul className="rap-plan-grid mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Plans">
+    <ul className="rap-plan-grid mt-3 grid gap-3 sm:grid-cols-2 min-[1660px]:grid-cols-4" aria-label="Plans">
       <li
         aria-current={onFree ? "true" : undefined}
         className={cx(

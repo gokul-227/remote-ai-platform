@@ -3,7 +3,8 @@ import { ErrorState, LoadingState } from "./rap_workkit";
 import { ProjectWorkspace } from "./ProjectWorkspace";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute, isMember } from "./live";
+import { OrgSetup } from "./OrgSetup";
+import { useApi, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
@@ -52,6 +53,7 @@ const EMPTY = {
 export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const { user } = useAuth();
   const company = isMember(user);
+  const org = useApi<{ user_id: string }>(company ? "/companies/me" : null, { allow_missing: true });
   const list = useApi<{ id: string; title: string; status?: string; key?: string | null }[]>(user ? "/projects" : null);
   const projects = list.data ?? [];
   const [pidSel, setPid] = useState<string | null>(() => {
@@ -79,7 +81,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const [riskOpen, setRiskOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [needsOrg, setNeedsOrg] = useState(false);
+  const [missingOrg, setNeedsOrg] = useState(false);
+  const needsOrg = missingOrg || (company && !org.loading && org.data?.user_id !== user?.id);
   const d = dq.data;
   const sprints = Array.isArray(sprintsQ.data) ? sprintsQ.data : [];
   const activity = Array.isArray(activityQ.data) ? activityQ.data : [];
@@ -237,7 +240,11 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       setNotice("Copy the page address to share this board");
     }
   };
-  const projectDialog = (
+  const projectDialog = needsOrg ? (
+    <Modal open={newProject} onClose={() => setNewProject(false)} title="Create project">
+      <OrgSetup what="Project boards" />
+    </Modal>
+  ) : (
     <Modal open={newProject} onClose={() => setNewProject(false)} title="Create project">
       <div className="space-y-3">
         <Field label="Project name">
@@ -277,6 +284,9 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         </Btn>
       </div>
     );
+  if (company && org.loading) return <LoadingState label="Loading organization…" />;
+  if (company && org.error && statusOf(org.error) !== 404)
+    return <ErrorState title="We couldn't load your organization." onRetry={org.reload} />;
   if (list.loading && !list.data) return <LoadingState label="Loading projects…" />;
   if (list.error && !list.data)
     return (
@@ -302,12 +312,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             )}
           </header>
           {needsOrg ? (
-            <div role="status" className="rap-bd-start">
-              <Ic n="building" s={28} />
-              <h2>Set up your organisation page first</h2>
-              <p>Project boards belong to an organisation so you can invite your team.</p>
-              <Btn onClick={() => goRoute("coprofile")}>Set up organisation page</Btn>
-            </div>
+            <OrgSetup what="Project boards" />
           ) : (
             <div className="rap-bd-start">
               <h2>No projects yet</h2>
@@ -325,17 +330,6 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               )}
             </div>
           )}
-          {/* What a board looks like, so an empty screen still explains itself. */}
-          <div className="rap-bd-ghost" aria-hidden="true">
-            {["To do", "In progress", "In review", "Done"].map((c, n) => (
-              <div key={c}>
-                <b>{c}</b>
-                {Array.from({ length: [3, 2, 1, 2][n] }, (_, i) => (
-                  <i key={i} />
-                ))}
-              </div>
-            ))}
-          </div>
         </div>
         {projectDialog}
         <Notice text={notice} onDismiss={() => setNotice("")} />
@@ -473,6 +467,18 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         </header>
         <div className="rap-bd-tabs">
           <nav aria-label="Project views">
+            {d?.can_delete && <button type="button" onClick={async () => {
+              if (!window.confirm("Delete this project and remove its board from the team’s workspace?")) return;
+              try {
+                await api.delete(`/projects/${pid}`);
+                setPid(null);
+                list.reload();
+                goRoute("projects");
+                setNotice("Project deleted");
+              } catch (e) {
+                setNotice(extractErrorMessage(e, "Could not delete the project."));
+              }
+            }}>Delete project</button>}
             {VIEWS.map(viewButton)}
             <button type="button" onClick={() => goRoute("repos")}>
               Code
@@ -736,6 +742,10 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               onChange={() => dq.reload()}
             />
           }
+          onDelete={d.can_delete ? async () => {
+            if (!window.confirm("Delete this task from the board?")) return;
+            if (await act(() => api.delete(`/projects/tasks/${open.id}`), "Task deleted")) setOpenId(null);
+          } : undefined}
           onClose={() => setOpenId(null)}
           onOpen={setOpenId}
           onPatch={(body, ok) => void patch(open.id, body, ok)}

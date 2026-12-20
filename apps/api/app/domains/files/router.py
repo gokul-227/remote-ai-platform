@@ -37,7 +37,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.storage import generate_presigned_url, get_s3_client, get_storage
+from app.core.storage import (
+    generate_presigned_url,
+    get_s3_client,
+    get_storage,
+    preview_storage_origin,
+)
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.companies.access import role_in
@@ -210,6 +215,7 @@ class SharedFileOut(BaseModel):
 
 
 class PreviewUrlOut(BaseModel):
+    storage_origin: str | None = None
     kind: Literal["url"]
     mime: str
     url: str
@@ -851,7 +857,8 @@ async def preview(
         )
         if not url:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Storage is unavailable")
-        return {"kind": "url", "mime": mime, "url": url, "expires_in": DOWNLOAD_TTL_SECONDS}
+        origin = preview_storage_origin(url, _bucket(), node.object_key) if mime == "application/pdf" else None
+        return {"kind": "url", "mime": mime, "url": url, "storage_origin": origin, "expires_in": DOWNLOAD_TTL_SECONDS}
     from app.domains.files.office_preview import (
         MAX_ARCHIVE_BYTES,
         OFFICE_MIMES,

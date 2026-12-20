@@ -72,7 +72,7 @@ export function MemberListNotice() {
     <section className="rap-member-notice" aria-label="Member list notice">
       <Ic n="users" s={20} />
       <p>
-        <b>Members can now find each other.</b> Signed-in members see your name, photo and the month you joined. You can
+        <b>Your member listing</b> Signed-in members see your name, photo and the month you joined. You can
         leave the list at any time.
       </p>
       <div>

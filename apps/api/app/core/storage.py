@@ -24,6 +24,7 @@ import asyncio
 import json
 from functools import lru_cache
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 import boto3
 import structlog
@@ -172,6 +173,26 @@ def ensure_bucket_exists(bucket_name: str) -> None:
         except ClientError as e:
             logger.error("Failed to ensure bucket exists", bucket=bucket_name, error=str(e))
             raise
+
+
+def preview_storage_origin(url: str, bucket: str, key: str) -> str | None:
+    """Check the exact path-style object against configured storage, including migration fallback."""
+    endpoints = [(_endpoint_url(), primary_bucket(bucket))]
+    if legacy_fallback_enabled():
+        endpoints.append((_legacy_endpoint_url(), legacy_bucket(bucket)))
+    try:
+        target = urlsplit(url)
+        for endpoint, name in endpoints:
+            base = urlsplit(endpoint.rstrip("/"))
+            if (
+                base.scheme in {"http", "https"} and base.hostname and not target.username
+                and (target.scheme, target.netloc) == (base.scheme, base.netloc)
+                and unquote(target.path) == f"{base.path}/{name}/{key}"
+            ):
+                return f"{base.scheme}://{base.netloc}"
+    except ValueError:
+        return None
+    return None
 
 
 def generate_presigned_url(

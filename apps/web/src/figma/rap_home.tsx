@@ -1,6 +1,7 @@
 import { JobHeading, JobBody } from "./JobHeading";
 import { MemberListSetting } from "./MemberListing";
 import { MemberLinks } from "./MemberLinks";
+import { ProfileHistory } from "./ProfileHistory";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useRef, useState } from "react";
@@ -554,7 +555,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
         )}
       </Modal>
       <Modal open={!!declining} onClose={() => setDeclining(null)} title="Decline invitation">
-        <Field label="Reason (shared with the organisation)">
+        <Field label="Reason (shared with the organization)">
           <select className={inputCls} value={declineReason} onChange={(e) => setDeclineReason(e.target.value)}>
             <option value="NOT_INTERESTED">Not interested in this role</option>
             <option value="NOT_AVAILABLE">Not available right now</option>
@@ -588,7 +589,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             onChange={(e) => setRevision(e.target.value)}
           />
         </Field>
-        <p className="mt-2 text-sm text-slate-500">You can edit until the organisation starts reviewing it.</p>
+        <p className="mt-2 text-sm text-slate-500">You can edit until the organization starts reviewing it.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Btn v="gray" onClick={() => setRevising(null)}>
             Cancel
@@ -703,10 +704,10 @@ export function Engineers() {
       photo: e.profile_image_url,
       n: displayName(e),
       r: e.headline || e.primary_role || "Professional",
-      loc: e.location || "Remote",
+      loc: e.location || "",
       rate: e.hourly_rate ?? 0,
       sk: e.skills || [],
-      av: e.availability || (e.is_open_to_work ? "Open to work" : "Not available"),
+      av: e.availability || (e.is_open_to_work ? "Open to work" : ""),
       exp: e.years_of_experience || 0,
       tz: region(e.timezone),
       verified: e.is_verified,
@@ -876,7 +877,7 @@ export function Engineers() {
         <div>
           <Card c="mb-3 rounded-xl" p="p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">{q1.loading ? "Loading…" : `${list.length} professionals shown`}</p>
+              <p className="text-sm font-semibold">{q1.loading ? "Loading…" : `Showing ${list.length} professionals${q1.more ? " · more available below" : ""}`}</p>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-slate-500">Sort by</span>
                 {[
@@ -913,7 +914,7 @@ export function Engineers() {
                     </div>
                     <p className="text-sm text-slate-700">{e.r}</p>
                     <p className="text-sm text-slate-500">
-                      {e.loc} - {e.exp ? `${e.exp} yrs - ` : ""}
+                      {[e.loc, e.exp ? `${e.exp} yrs` : ""].filter(Boolean).join(" · ")}{(e.loc || e.exp) && e.av ? " · " : ""}
                       <span className={/now|open/i.test(e.av) ? "font-semibold text-emerald-700" : ""}>{e.av}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
@@ -1373,7 +1374,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       <b>Show my profile publicly</b>
                       <p className="mt-1 text-sm font-normal text-slate-500">
                         When off, your profile is hidden from the directory, search, candidate matching and shared
-                        links. Organisations you apply to can still see it, and the member list shows only your name and
+                        links. Organizations you apply to can still see it, and the member list shows only your name and
                         photo.
                       </p>
                     </span>
@@ -1500,7 +1501,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                         setDelOpen(false);
                         // End the sign-in on every device, not just this one.
                         await logout({ everywhere: true }).catch(() => {});
-                        visit("login");
+                        visit("login/deleted");
                       }}
                     >
                       {deleting ? "Deleting…" : delText === "DELETE" ? "Delete my account" : "Type DELETE to continue"}
@@ -1599,6 +1600,8 @@ export function Onboarding() {
       ...d,
       headline: p.headline || d.headline,
       role: p.primary_role || d.role,
+      experience: p.experience,
+      education: p.education,
       location: p.location || d.location,
       skills: (p.skills || []).length ? p.skills.join(", ") : d.skills,
       bio: p.bio || d.bio,
@@ -1816,13 +1819,13 @@ export function Onboarding() {
                   {imported}
                 </p>
               )}
-              <Btn v="outline" c="mt-4" disabled={!file || busy} onClick={importResume}>
-                {busy ? "Reading your resume…" : "Import with AI"}
-              </Btn>
+              <p className="mt-3 text-sm">Resume import doesn’t use your weekly AI allowance.</p>
             </>
           ) : step === 2 ? (
             <>
               <h2>Review your profile</h2>
+              {!!data.experience?.length && <ProfileHistory section="experience" rows={data.experience} />}
+              {!!data.education?.length && <ProfileHistory section="education" rows={data.education} />}
               <p className="my-3 text-sm text-slate-500">All fields are optional. Add what you want to share now.</p>
               <div className="space-y-4">
                 {[
@@ -1930,7 +1933,7 @@ export function Onboarding() {
                 Back
               </Btn>
               <span className="flex-1" />
-              {step === 1 && (
+              {step === 1 && !imported && (
                 <Btn
                   disabled={busy}
                   v="gray"
@@ -1943,9 +1946,13 @@ export function Onboarding() {
                 </Btn>
               )}
               <Btn
-                disabled={busy}
+                disabled={busy || (step === 1 && !file && !imported)}
                 onClick={() => {
                   setError("");
+                  if (step === 1 && !imported) {
+                    void importResume();
+                    return;
+                  }
                   if (step === 3) {
                     save();
                     return;
@@ -1953,7 +1960,7 @@ export function Onboarding() {
                   setStep(step + 1);
                 }}
               >
-                {step === 1 ? "Review profile" : step === 3 ? (busy ? "Saving…" : "Save profile") : "Continue"}
+                {step === 1 ? (busy ? "Reading your resume…" : imported ? "Review profile" : "Import with AI") : step === 3 ? (busy ? "Saving…" : "Save profile") : "Continue"}
               </Btn>
             </div>
           )}
@@ -1985,7 +1992,7 @@ export function CoDash() {
           items={[
             {
               icon: "building",
-              label: "Organisation",
+              label: "Organization",
               value: h.organisation?.name ?? "Not set up",
               tone: 7,
               onClick: () => visit("coprofile"),
@@ -2120,6 +2127,10 @@ export function PostJob() {
     }
   };
   const lbl = "mb-1 block text-sm font-semibold";
+  if (company.loading) return <Loading text="Loading your company…" />;
+  if (company.error && statusOf(company.error) !== 404)
+    return <LoadError what="your company" error={company.error} onRetry={company.reload} />;
+  if (!company.data) return <OrgSetup what="Job postings" />;
   return (
     <Page
       title="Post a job"
@@ -2428,13 +2439,6 @@ export function PostJob() {
         <div className="hiring-preview space-y-4">
           <Card c="rounded-xl" p="p-4">
             <p className="mb-2 text-xs font-semibold text-slate-500">Live preview</p>
-            {company.loading ? (
-              <Loading text="Loading your company…" />
-            ) : company.error ? (
-              <LoadError what="your company" error={company.error} onRetry={company.reload} />
-            ) : !company.data ? (
-              <OrgSetup what="Job postings" />
-            ) : null}
             <JobHeading job={{ ...preview.raw, ...posting, title: preview.t || "Job title" }} />
             <h2 className="mb-2 mt-3 text-xl font-bold">About the job</h2>
             <JobBody job={preview.raw} />
@@ -3023,7 +3027,7 @@ const NOTIFY_CATEGORIES: [string, string][] = [
   ["meeting", "Meetings"],
   ["connection", "Connections"],
   ["group", "Communities"],
-  ["organisation", "Organisation membership"],
+  ["organisation", "Organization membership"],
   ["support", "Support"],
   ["system", "Platform"],
 ];
@@ -3082,11 +3086,10 @@ export function NotificationPreferences() {
         >
           {[15, 30, 60, 240, 1440].map((m) => (
             <option key={m} value={m}>
-              {m < 60 ? `${m} minutes` : m < 1440 ? `${m / 60} hours` : "day"}
+              {m < 60 ? `${m} minutes` : m === 60 ? "hour" : m < 1440 ? `${m / 60} hours` : "day"}
             </option>
           ))}
-        </select>
-        .
+        </select>.
       </p>
       <div className="divide-y divide-slate-100">
         {NOTIFY_CATEGORIES.map(([k, label]) => (

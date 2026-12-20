@@ -56,6 +56,7 @@ type Task = {
 /** Most items wanted in a column, by the status the column stands for. */
 export type Limits = Record<string, number>;
 export type Detail = {
+  can_delete?: boolean;
   project?: {
     id: string;
     title: string;

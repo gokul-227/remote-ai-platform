@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text, event, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, ORMExecuteState, Session, mapped_column, with_loader_criteria
 
 from app.core.database import Base
 
@@ -39,6 +39,7 @@ class JobSkill(Base):
 
 class ProjectTask(Base):
     __tablename__ = "project_tasks"
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     __table_args__ = (Index("uq_project_tasks_project_number", "project_id", "number", unique=True),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -78,6 +79,15 @@ class ProjectTask(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _live_tasks(state: ORMExecuteState) -> None:
+    # Applies to task lookup, joins, reports and related endpoints. Numbering includes tombstones.
+    if state.is_select and state.is_orm_statement and not state.execution_options.get("include_deleted_tasks"):
+        state.statement = state.statement.options(
+            with_loader_criteria(ProjectTask, ProjectTask.deleted_at.is_(None), include_aliases=True)
+        )
 
 
 class Recommendation(Base):

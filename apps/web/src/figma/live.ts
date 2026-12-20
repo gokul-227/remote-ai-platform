@@ -185,7 +185,7 @@ export function goRoute(route: string) {
 const NEEDS_PROFILE = /^\/(engineers\/me|matching\/recommendations|matching\/jobs\/[^/]+)$/;
 /** The 404 those requests would return, answered locally (A-13: no console error, same UI branches). */
 const ORG_READS = new Set(["/companies/me", "/jobs/company", "/applications/company"]);
-const NO_ORG = { response: { status: 404, data: { detail: "Create your organisation profile first" } } };
+const NO_ORG = { response: { status: 404, data: { detail: "Create your organization profile first" } } };
 const NO_PROFILE = { response: { status: 404, data: { detail: "Create your professional profile first." } } };
 
 export function useApi<T>(requested: string | null, params?: Record<string, unknown>) {

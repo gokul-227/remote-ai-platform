@@ -30,6 +30,8 @@ vi.mock("./live", async (importOriginal) => {
     ...real,
     useApi: (path: string | null, params?: Record<string, unknown>) => {
       if (path === "/jobs" && params?.in_network) return { data: [], loading: false, error: null };
+      if (path === "/jobs/facets") return { data: { total_capped: true, total: 10000,
+        facets: { apply: [{ value: "platform", count: 1 }] } } };
       if (path === "/jobs") request.params = params ?? {};
       return {
         data:
@@ -154,7 +156,7 @@ it("clears the visible search fields with empty-result filters", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
   expect(screen.getByRole("textbox", { name: "Search jobs" })).toHaveValue("");
   expect(screen.getByRole("textbox", { name: "Job location" })).toHaveValue("");
-  expect(request.params).toEqual({ skip: 0, limit: 25 });
+  expect(request.params).toEqual({ diverse: true, skip: 0, limit: 25 });
   expect(window.location.hash).toBe("#jobs");
 });
 
@@ -173,4 +175,13 @@ it("restores JSON filter values from saved searches", async () => {
   expect(savedFilters({ is_remote: true, has_salary: true, min_salary_yearly: 60000, job_type: ["contract"] })).toEqual(
     { has_salary: "true", min_salary_yearly: "60000", job_type: ["contract"] },
   );
+});
+
+it("keeps the Remote heading and suppresses sampled Easy Apply counts", () => {
+  window.location.hash = "jobs?workplace=remote";
+  render(<Jobs />);
+  expect(request.params.diverse).toBe(true);
+  expect(screen.getByText(/results · Remote roles/)).toBeInTheDocument();
+  expect(screen.queryByText(/Easy Apply \(1\)/)).toBeNull();
+  window.location.hash = "";
 });

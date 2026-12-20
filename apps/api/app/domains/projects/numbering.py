@@ -63,11 +63,12 @@ async def next_number(db: AsyncSession, project_id: uuid.UUID) -> int:
     """The number for the project's next item, after numbering any that have none.
 
     Holds the project's row lock until commit, so two new items never get the same number.
-    Items are never deleted on their own, so the highest number is also the last one given out.
+    Deleted items keep their original numbers.
     """
     await db.scalar(select(Project.id).where(Project.id == project_id).with_for_update())
     last = (
-        await db.scalar(select(func.max(ProjectTask.number)).where(ProjectTask.project_id == project_id))
+        await db.scalar(select(func.max(ProjectTask.number)).where(ProjectTask.project_id == project_id)
+                        .execution_options(include_deleted_tasks=True))
     ) or 0
     missing = (
         await db.scalars(

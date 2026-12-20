@@ -721,7 +721,7 @@ async def test_calls_beyond_the_week_are_paid_from_ai_packs(billing_on, monkeypa
         metering.set_ai_actor(member.id, db)
         weekly = await metering.reserve_ai_tokens()
         await metering.settle_ai_tokens(weekly, status="SUCCESS", total_tokens=40)
-        with pytest.raises(metering.AIAllowanceExhausted, match="Upgrade to Plus"):
+        with pytest.raises(metering.AIAllowanceExhausted, match="last 7 days"):
             await metering.reserve_ai_tokens()
         await grants.grant(db, user_id=member.id, key="ai_tokens", quantity=100, source="purchase", source_ref="pk")
         await db.commit()

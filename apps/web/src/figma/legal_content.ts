@@ -26,7 +26,7 @@ export const PRIVACY: Section[] = [
   {
     h: "Who we are",
     body: [
-      `Remote AI Platform (${OPERATOR.website}) is an online service that helps professionals find remote jobs and freelance work, and helps organisations hire and work with them. This Privacy Policy explains what personal data we collect, how we use and share it, how long we keep it and the choices and rights you have. Remote AI Platform is the controller of the personal data described here.`,
+      `Remote AI Platform (${OPERATOR.website}) is an online service that helps professionals find remote jobs and freelance work, and helps organizations hire and work with them. This Privacy Policy explains what personal data we collect, how we use and share it, how long we keep it and the choices and rights you have. Remote AI Platform is the controller of the personal data described here.`,
       `If you have questions about this policy or your data, ${write}.`,
     ],
   },
@@ -35,8 +35,8 @@ export const PRIVACY: Section[] = [
     body: [
       "Data you give us:",
       [
-        "Account data: your name, email address and how you use the service (as a professional, an organisation, or both). You sign in with a one-time code sent by email, or with a supported account such as Google, Microsoft, GitHub or LinkedIn; from those services we receive your name, email address and, where available, your profile photo. We do not store a password.",
-        "Profile data: headline, bio, skills, experience, education, location, time zone, availability, rates, salary expectations and links. Organisations provide company details and job posts.",
+        "Account data: your name, email address and how you use the service (as a professional, an organization, or both). You sign in with a one-time code sent by email, or with a supported account such as Google, Microsoft, GitHub or LinkedIn; from those services we receive your name, email address and, where available, your profile photo. We do not store a password.",
+        "Profile data: headline, bio, skills, experience, education, location, time zone, availability, rates, salary expectations and links. Organizations provide company details and job posts.",
         "Resumes: the file you upload, the text extracted from it and the profile fields created from that text.",
         "Content and communications: messages, connection requests, posts, comments, group and community activity, reviews, reports you file and the members you block.",
         "Work records: applications, invitations, contract offers and signatures, milestones, project tasks, submissions and time entries.",
@@ -73,7 +73,7 @@ export const PRIVACY: Section[] = [
     h: "How we use AI",
     body: [
       "We use AI models to extract profile details from your resume, to review your profile and suggest improvements, to write match explanations and to power the in-app assistant. Match scores are calculated by the platform from profile and job data. To produce this output, the relevant text (for example your resume, profile or a job description) is sent to an AI model provider acting on our behalf.",
-      "AI output can be wrong. You can review and edit everything extracted from your resume. The platform does not decide who is hired; organisations and professionals do.",
+      "AI output can be wrong. You can review and edit everything extracted from your resume. The platform does not decide who is hired; organizations and professionals do.",
     ],
   },
   {
@@ -82,8 +82,8 @@ export const PRIVACY: Section[] = [
       "With other members:",
       [
         "From sign-up, other signed-in members can see your name, profile photo and the month you joined in the member list and in “People you may know”, so that people can find and connect with each other. People who are not signed in, and search engines, cannot see this list. You can leave it at any time in Settings > Privacy.",
-        "If your profile is public, anyone can see your name, headline, bio, skills, experience, location, time zone, availability, hourly rate and links. If you hide it, it is visible only to you, our staff and organisations you apply to.",
-        "An organisation you apply to sees your application, your profile and the match explanation for its job.",
+        "If your profile is public, anyone can see your name, headline, bio, skills, experience, location, time zone, availability, hourly rate and links. If you hide it, it is visible only to you, our staff and organizations you apply to.",
+        "An organization you apply to sees your application, your profile and the match explanation for its job.",
         "Messages are visible to the people in the conversation; posts and group content to the audience you shared them with.",
         "Verification badges we have confirmed and reviews you receive are shown wherever your profile is visible.",
         "Your resume file, extracted resume data, minimum salary expectation and AI profile review are never shown to other members. Nobody is told that you blocked them.",
@@ -181,14 +181,14 @@ export const TERMS: Section[] = [
         "You must be at least 16 years old and able to form a binding contract.",
         "Give accurate information and keep it up to date. Use one account per person.",
         "Keep access to your email and sign-in methods secure; you are responsible for activity on your account. Tell us promptly if you believe your account has been compromised.",
-        "If you act for an organisation, you confirm you are authorised to bind it to these Terms.",
+        "If you act for an organization, you confirm you are authorised to bind it to these Terms.",
       ],
     ],
   },
   {
     h: "The Service",
     body: [
-      "Remote AI Platform lets professionals build profiles, find and apply for remote work and collaborate, and lets organisations post jobs, review candidates and manage work. Searching and viewing jobs is free, and so are your first 30 job applications in any 7 days. Some features are paid; see Paid services below and our pricing page. We may change, add or remove features over time; if we remove a feature you rely on, we will try to give reasonable notice.",
+      "Remote AI Platform lets professionals build profiles, find and apply for remote work and collaborate, and lets organizations post jobs, review candidates and manage work. Searching and viewing jobs is free, and so are your first 30 job applications in any 7 days. Some features are paid; see Paid services below and our pricing page. We may change, add or remove features over time; if we remove a feature you rely on, we will try to give reasonable notice.",
     ],
   },
   {
@@ -233,13 +233,13 @@ export const TERMS: Section[] = [
   {
     h: "Contracts between members",
     body: [
-      "Contracts created on the Service are agreements between the organisation and the professional; Remote AI Platform is not a party to them and is not an employer, agency or payment intermediary. Once either party has signed, the terms can no longer be edited. Payments are not processed through Remote AI Platform at this time: approving a milestone does not move money, and the parties arrange payment between themselves.",
+      "Contracts created on the Service are agreements between the organization and the professional; Remote AI Platform is not a party to them and is not an employer, agency or payment intermediary. Once either party has signed, the terms can no longer be edited. Payments are not processed through Remote AI Platform at this time: approving a milestone does not move money, and the parties arrange payment between themselves.",
     ],
   },
   {
     h: "Paid services",
     body: [
-      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services as three monthly subscription plans: Pro, Pro Max and Ultra. Subscriptions to earlier plans (Plus, Freelancer, Hire and Hire Pro) continue until they are cancelled, and one-off purchases and credits bought before 12 December 2026 (for example Featured jobs, job packs, messaging, proposal and AI credits, Apply packs and sponsored-job balance) keep working until they expire, but none of these are sold any more. Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need a paid plan (no weekly limit while subscribed). AI features (the assistant, AI resume help, cover letters and any other AI action) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need a paid plan (12 a week). Calls that fail because our AI providers are unavailable are not counted.",
+      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services as three monthly subscription plans: Pro, Pro Max and Ultra. Subscriptions to earlier plans (Plus, Freelancer, Hire and Hire Pro) continue until they are cancelled, and one-off purchases and credits bought before 12 December 2026 (for example Featured jobs, job packs, messaging, proposal and AI credits, Apply packs and sponsored-job balance) keep working until they expire, but none of these are sold any more. Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need a paid plan (no weekly limit while subscribed). Resume import does not use a weekly AI call. Other AI features (the assistant, profile reviews and cover letters) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need a paid plan (12 a week). Calls that fail because our AI providers are unavailable are not counted.",
       [
         "Prices are in euros and are the final amount you pay, including any VAT that applies; the pricing page and checkout show the amount before you pay. Payments are handled by our payment processor, and you receive a receipt or invoice by email; subscription invoices can also be downloaded in Settings > Billing.",
         "Subscriptions renew automatically at the end of each billing period at the price shown when you subscribed, until you cancel. You can cancel at any time in Settings > Billing; cancelling stops the next renewal and you keep access until the end of the period you paid for. We will tell you before any price change applies to your subscription, and you can cancel before it does.",
@@ -387,15 +387,15 @@ export const EMPLOYER_TERMS: Section[] = [
   {
     h: "About these terms",
     body: [
-      "These Job Posting and Employer Terms apply when you post a job, search for candidates, contact professionals or offer contracts on Remote AI Platform on behalf of an organisation. They add to our Terms of Service and Community Guidelines; if they conflict, these terms apply to job posting.",
+      "These Job Posting and Employer Terms apply when you post a job, search for candidates, contact professionals or offer contracts on Remote AI Platform on behalf of an organization. They add to our Terms of Service and Community Guidelines; if they conflict, these terms apply to job posting.",
     ],
   },
   {
     h: "Who can post",
     body: [
       [
-        "You must be authorised to recruit for the organisation you represent and to accept these terms for it.",
-        "Your organisation profile must be accurate and must not impersonate another organisation.",
+        "You must be authorised to recruit for the organization you represent and to accept these terms for it.",
+        "Your organization profile must be accurate and must not impersonate another organization.",
         "Posting jobs is free. Optional paid features are described below and in the Paid services section of our Terms of Service.",
       ],
     ],
@@ -571,7 +571,7 @@ export const LEGAL_PAGES: { href: string; title: string; summary: string }[] = [
   {
     href: "/employer-terms",
     title: "Job Posting and Employer Terms",
-    summary: "Rules for organisations that post jobs and contact candidates.",
+    summary: "Rules for organizations that post jobs and contact candidates.",
   },
   {
     href: "/copyright",
@@ -626,8 +626,8 @@ export const GUIDELINES: Section[] = [
     h: "Be real",
     body: [
       [
-        "Use your real name and accurate information about your skills, experience and organisation.",
-        "Do not impersonate people or organisations, or create fake or duplicate accounts.",
+        "Use your real name and accurate information about your skills, experience and organization.",
+        "Do not impersonate people or organizations, or create fake or duplicate accounts.",
         "Post only genuine jobs that you are authorised to fill, with honest descriptions of the role and pay.",
       ],
     ],
@@ -705,7 +705,7 @@ export const ABOUT: Section[] = [
   {
     h: "Who we are",
     body: [
-      "Remote AI Platform connects professionals with remote jobs and freelance work, and gives organisations the tools to find, hire and work with them, all in one place.",
+      "Remote AI Platform connects professionals with remote jobs and freelance work, and gives organizations the tools to find, hire and work with them, all in one place.",
     ],
   },
   {

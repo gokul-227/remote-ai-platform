@@ -5038,3 +5038,9 @@ button.rap-rail-row:hover {
     min-height: 44px;
   }
 }
+
+@media (max-width: 640px) {
+  .rap-app .rap-main .rap-content:is([data-route="home"], [data-route="assistant"]) {
+    padding-inline: 16px;
+  }
+}

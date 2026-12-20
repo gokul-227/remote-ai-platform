@@ -200,7 +200,7 @@ class JobService:
 
     async def search_jobs(self, query: JobSearchQuery) -> Sequence[JobPost]:
         return await self.repo.search(
-            **query.filters(), skip=query.skip, limit=query.limit, sort=query.sort, after=query.after
+            **query.filters(), skip=query.skip, limit=query.limit, sort=query.sort, after=query.after, diverse=query.diverse
         )
 
     async def search_jobs_cached(self, query: JobSearchQuery) -> tuple[list[dict], int]:

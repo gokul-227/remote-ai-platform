@@ -344,11 +344,18 @@ export function describe(f: Filters): string {
   return parts.length ? parts.join(" · ") : "All jobs";
 }
 
-export type Facets = Record<string, { value: string | boolean; count: number }[]>;
+export type Facets = Record<string, { value: string | boolean; count?: number }[]>;
+
+export function facetOptions(facets: Facets | undefined, capped: boolean): Facets | undefined {
+  if (!facets || !capped) return facets;
+  return Object.fromEntries(
+    Object.entries(facets).map(([key, options]) => [key, options.map(({ value }) => ({ value }))]),
+  );
+}
 
 export function facetCount(facets: Facets | undefined, key: string, value: string | boolean): number | undefined {
   const list = facets?.[key];
-  if (!list) return undefined;
+  if (!list || (list.length && list[0].count == null)) return undefined;
   return list.find((x) => String(x.value) === String(value))?.count ?? 0;
 }
 

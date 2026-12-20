@@ -11,8 +11,8 @@ export function freeFeatures(l?: CatalogLimits | null): string[] {
     `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (Pro: no limit)`,
     "Your profile, messaging with your connections, groups and events",
     l
-      ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, resume and cover letters (Pro: ${l.premium_ai_calls_weekly} a week)`
-      : "Weekly AI calls for the assistant, resume and cover letters (Pro: more)",
+      ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, profile reviews and cover letters (Pro: ${l.premium_ai_calls_weekly} a week)`
+      : "Weekly AI calls for the assistant, profile reviews and cover letters (Pro: more)",
     l
       ? `${l.free_proposals_monthly} proposals a month on freelance projects`
       : "Monthly proposals on freelance projects",

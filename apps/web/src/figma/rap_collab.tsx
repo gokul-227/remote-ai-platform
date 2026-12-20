@@ -323,6 +323,10 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
     setTurns((t) => [...t, { role: "user", text: message }]);
     try {
       const r = await api.post<ChatOut>("/assistant/chat", { message });
+      try {
+        localStorage.setItem("rap-assistant-replied:" + user.id, "1");
+        window.dispatchEvent(new Event("rap-assistant-replied"));
+      } catch { /* Storage may be disabled. */ }
       setTurns((t) => [...t, { role: "assistant", text: r.data.reply, out: r.data }]);
       // "Take me to …" opens the screen right away.
       const target = r.data.tool === "open_screen" ? r.data.result?.items?.[0]?.link : null;
@@ -331,7 +335,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
       const s = statusOf(e);
       const fallback =
         s === 402
-          ? "You’ve used your free AI call for this week. Upgrade to Pro for more AI calls each week."
+          ? "You’ve used your AI allowance for the last 7 days. Try again when a call becomes available."
           : s === 429
             ? "AI has reached today’s platform limit. Please try again tomorrow."
             : "The assistant is unavailable right now.";

@@ -107,7 +107,7 @@ type JobLite = { id: string; title: string; company_name?: string | null; locati
 export function JobsForYou() {
   const { user } = useAuth();
   const recs = useApi<{ job?: JobLite }[]>(user ? "/matching/recommendations" : null, { limit: 3 });
-  const latest = useApi<JobLite[]>("/jobs", { limit: 3 });
+  const latest = useApi<JobLite[]>("/jobs", { diverse: true, limit: 3 });
   const matched = (Array.isArray(recs.data) ? recs.data : []).map((r) => r.job).filter((j): j is JobLite => !!j);
   const jobs = (matched.length ? matched : Array.isArray(latest.data) ? latest.data : []).slice(0, 3);
   if (!jobs.length) return null;
@@ -184,7 +184,7 @@ export function PeopleRail() {
 /** Right-rail "Jobs for you": AI matches when there are any, else the latest remote jobs. */
 export function JobsRail() {
   const recs = useApi<{ job?: JobLite }[]>("/matching/recommendations", { limit: 3 });
-  const latest = useApi<JobLite[]>("/jobs", { limit: 3 });
+  const latest = useApi<JobLite[]>("/jobs", { diverse: true, limit: 3 });
   const matched = (Array.isArray(recs.data) ? recs.data : []).map((r) => r.job).filter((j): j is JobLite => !!j);
   const jobs = (matched.length ? matched : Array.isArray(latest.data) ? latest.data : []).slice(0, 3);
   if (!jobs.length) return null;
@@ -265,9 +265,9 @@ export function NewsRail() {
   const items = (Array.isArray(list.data?.items) ? list.data.items : []).slice(0, 5);
   if (!items.length) return null;
   return (
-    <section aria-label="Remote work news" className="rap-rail-card rap-news-rail">
+    <section aria-label="Tech news" className="rap-rail-card rap-news-rail">
       <div className="rap-rail-head">
-        <h3>Remote work news</h3>
+        <h3>Tech news</h3>
       </div>
       {items.map((n) => (
         <a key={n.id} href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">

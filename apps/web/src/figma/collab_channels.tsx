@@ -684,6 +684,17 @@ function ChannelFeed({
                 ))}
               </div>
             )}
+            {user?.id === channel.owner_id && <button type="button" aria-label="Delete channel"
+              className="rap-chat-icon" onClick={async () => {
+                if (!window.confirm("Delete this channel for everyone?")) return;
+                try {
+                  await api.delete(`/channels/${channel.id}`);
+                  onBack?.();
+                  onRead();
+                } catch (e) {
+                  setErr(extractErrorMessage(e, "Could not delete this channel."));
+                }
+              }}><Ic n="trash" /></button>}
             <ChannelPeople channelId={channel.id} />
             <button
               className="rap-chat-icon"

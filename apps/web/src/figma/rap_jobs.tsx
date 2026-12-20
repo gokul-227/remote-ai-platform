@@ -1,4 +1,5 @@
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
+import { ProfileHistory } from "./ProfileHistory";
 import { MemberLinks } from "./MemberLinks";
 import { track } from "@/lib/analytics";
 import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
@@ -21,6 +22,7 @@ import {
   toApiParams,
   toQueryString,
   withValue,
+  facetOptions,
   type Facets,
   type Filters,
 } from "@/lib/jobFilters";
@@ -79,7 +81,7 @@ export function jobDescription(text: string | null | undefined, jobTitle: string
   if (lines.length && norm(lines[0]) === norm(jobTitle)) lines.shift();
   return lines.join("\n").trim();
 }
-/** Directly posted roles from the last 14 days: the organisation is reviewing applicants on the platform now. */
+/** Directly posted roles from the last 14 days: no hiring activity is inferred. */
 export function activelyRecruiting(j: ApiJob | undefined, now = Date.now()): boolean {
   if (!j?.posted_at || j.expired_at || !isDirectJob(j)) return false;
   const age = now - new Date(j.posted_at).getTime();
@@ -156,11 +158,13 @@ export function Jobs() {
   // Easy Apply = jobs posted directly on the platform; filtered server-side so it covers every page.
   const apiParams = toApiParams(filters);
   const jobsQ = useApi<(ApiJob & { applicant_count?: number; workplace_type?: string })[]>("/jobs", {
+    diverse: true,
     ...apiParams,
     skip: page * PAGE,
     limit: PAGE,
   });
-  const facetsQ = useApi<{ total: number; facets: Facets }>("/jobs/facets", apiParams);
+  const facetsQ = useApi<{ total: number; total_capped?: boolean; facets: Facets }>("/jobs/facets", apiParams);
+  const facets = facetOptions(facetsQ.data?.facets, !!(facetsQ.data?.total_capped || jobsQ.capped));
   const total = jobsQ.total ?? jobsQ.data?.length ?? 0;
   const totalLabel = `${total.toLocaleString()}${jobsQ.capped ? "+" : ""}`;
   const savedQ = useApi<ApiJob[]>(engineer ? "/saved-jobs" : null, { limit: 100 });
@@ -347,7 +351,7 @@ export function Jobs() {
         <JobFilterChips
           value={filters}
           onChange={setFilters}
-          facets={facetsQ.data?.facets}
+          facets={facets}
           open={panelOpen}
           onOpen={setPanelOpen}
         />
@@ -355,7 +359,7 @@ export function Jobs() {
       <JobFilterPanel
         value={filters}
         onChange={setFilters}
-        facets={facetsQ.data?.facets}
+        facets={facets}
         total={total}
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
@@ -399,7 +403,7 @@ export function Jobs() {
                 ? "Loading…"
                 : jobsQ.error
                   ? "Results unavailable. Try again to keep your current search and filters."
-                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || (filters.workplace?.length ? "All locations" : "Remote roles")}`}
+                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || (filters.workplace?.length ? filters.workplace.map((v) => title(v) + " roles").join(", ") : "Remote roles")}`}
             </p>
           </div>
           {!!jobsQ.error && (
@@ -463,7 +467,7 @@ export function Jobs() {
                           Easy Apply
                         </span>
                       )}
-                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Actively recruiting</span>}
+                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Posted recently</span>}
                     </span>
                   </span>
                 </button>
@@ -557,7 +561,7 @@ export function Jobs() {
                 sel.loc,
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
-                activelyRecruiting(sel.raw) && "Actively recruiting",
+                activelyRecruiting(sel.raw) && "Posted recently",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -811,9 +815,9 @@ export function Jobs() {
               ["Attachments", attachIds.length ? `${attachIds.length} file${attachIds.length > 1 ? "s" : ""}` : "None"],
               ["Match", m ? Math.round(m.overall_score) + "%" : "—"],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between border-b border-slate-100 py-2">
-                <span className="text-slate-500">{k}</span>
-                <span className="font-semibold">{v}</span>
+              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-2">
+                <span className="shrink-0 text-slate-500">{k}</span>
+                <span className="min-w-0 break-words text-right font-semibold">{v}</span>
               </div>
             ))}
           </div>
@@ -1250,50 +1254,8 @@ export function Profile() {
               </p>
             )}
           </Card>
-          <Card c="rounded-lg">
-            <div className="flex items-center justify-between">
-              <p className="text-xl font-bold">Experience</p>
-              <button aria-label="Edit experience" onClick={startEdit} className="rap-li-pencil">
-                <Ic n="edit" c="text-slate-500" />
-              </button>
-            </div>
-            {(p.experience || []).map((e: any, i: number) => (
-              <div key={i} className="mt-4 flex gap-3">
-                <Lg name={e.company} s={48} r={4} />
-                <div className={cx("flex-1 pb-4", i < p.experience.length - 1 && "border-b border-slate-100")}>
-                  <p className="font-bold">{e.title}</p>
-                  <p className="text-sm">{e.company}</p>
-                  <p className="text-sm text-slate-500">
-                    {e.start_date} – {e.is_current ? "Present" : e.end_date || "Present"}
-                  </p>
-                  {e.description && <p className="mt-1 text-sm text-slate-700">{e.description}</p>}
-                </div>
-              </div>
-            ))}
-            {!(p.experience || []).length && (
-              <p className="mt-2 text-sm text-slate-500">Upload your resume to import your work history.</p>
-            )}
-          </Card>
-          {(p.education || []).length > 0 && (
-            <Card c="rounded-lg">
-              <p className="text-xl font-bold">Education</p>
-              {p.education.map((e: any, i: number) => (
-                <div key={i} className="mt-3 flex gap-3">
-                  <Lg name={e.institution} s={48} r={4} />
-                  <div>
-                    <p className="font-bold">
-                      {e.degree}
-                      {e.field_of_study ? `, ${e.field_of_study}` : ""}
-                    </p>
-                    <p className="text-sm text-slate-500">
-                      {e.institution}
-                      {e.start_year ? ` - ${e.start_year} – ${e.end_year ?? ""}` : ""}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </Card>
-          )}
+          <ProfileHistory section="experience" rows={p.experience ?? []} reload={q.reload} />
+          <ProfileHistory section="education" rows={p.education ?? []} reload={q.reload} />
           <Card c="rounded-lg">
             <div className="flex items-center justify-between">
               <p className="text-xl font-bold">Skills</p>

@@ -72,7 +72,7 @@ JOB_FUNCTIONS = (
     "healthcare",
     "project_management",
 )
-LANGUAGES = ("en", "de", "fr", "es", "pt", "nl", "it", "pl")
+LANGUAGES = ("en", "de", "fr", "es", "pt", "nl", "it", "pl", "sv")
 SALARY_PERIODS = ("hour", "day", "week", "month", "year", "project")
 
 # ── location ────────────────────────────────────────────────────────────────
@@ -342,7 +342,7 @@ def _amount(raw: str) -> float | None:
         return None
 
 
-def _period(tail: str, lo: float) -> str | None:
+def _period(tail: str) -> str | None:
     t = tail.lower()
     if _has(r"(/\s*h(ou)?r|per hour|an hour|hourly|/h\b)", t):
         return "hour"
@@ -352,9 +352,9 @@ def _period(tail: str, lo: float) -> str | None:
         return "week"
     if _has(r"(/\s*mo(nth)?|per month|a month|monthly)", t):
         return "month"
-    if _has(r"(/\s*y(ea)?r|per year|a year|annual|annum|p\.a\.|yearly|base salary)", t):
+    if _has(r"(/\s*y(ea)?r|per year|a year|annual|annum|p\.a\.|yearly)", t):
         return "year"
-    return "year" if lo >= 10_000 else None
+    return None
 
 
 def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
@@ -369,7 +369,7 @@ def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
             continue
         if hi < lo:
             lo, hi = hi, lo
-        period = _period(m.group("tail") or "", lo)
+        period = _period(m.group("tail") or "")
         if period is None:
             continue
         bounds = {"hour": (5, 1000), "day": (40, 5000), "week": (200, 20_000),
@@ -543,6 +543,7 @@ _STOPWORDS: dict[str, frozenset[str]] = {
     "pt": frozenset("e os as para com uma por do da que é nosso você seu são não".split()),
     "nl": frozenset("en de het een van voor met wij jij je ons onze bij zijn".split()),
     "it": frozenset("e il la per con una di che è sono nostro nostra gli del della".split()),
+    "sv": frozenset("och att du som för med vi är har ett på till dig eller vår våra söker".split()),
     "pl": frozenset("i w z na do się jest dla oraz nasz nasze jako lub być".split()),
 }
 

@@ -54,11 +54,36 @@ function Clock() {
   );
 }
 
+function MeetingLink({ meeting }: { meeting: Meeting }) {
+  const [message, setMessage] = useState("");
+  const copy = async (backup: boolean) => {
+    try {
+      let link = new URL("/#meetings/" + meeting.id, window.location.origin).href;
+      if (backup) {
+        const { data } = await api.get<{ url: string }>(`/meetings/${meeting.id}/join`);
+        link = meeting.provider === "JITSI" ? data.url.split("#")[0] : data.url;
+      }
+      await navigator.clipboard.writeText(link);
+      setMessage(backup ? "Room link copied. Use the backup room to meet there." : "Meeting link copied for invitees.");
+    } catch (e) {
+      setMessage(extractErrorMessage(e, "Couldn’t copy the meeting link."));
+    }
+  };
+  return <div className="flex flex-wrap gap-2">
+    <Btn sm v="gray" onClick={() => void copy(false)}>Copy meeting link</Btn>
+    {meeting.phase === "JOINABLE" && !meeting.passcode_required && !meeting.waiting_room &&
+      <Btn sm v="gray" onClick={() => void copy(true)}>Copy room link</Btn>}
+    {message && <span role="status">{message}</span>}
+  </div>;
+}
+
 export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const { user } = useAuth();
   const [past, setPast] = useState(calls);
   const [library, setLibrary] = useState(false);
   const q = useApi<Meeting[]>(user ? "/meetings" : null, { include_past: past || library });
+  const linkedId = window.location.hash.match(/^#meetings\/([a-f0-9-]{36})$/i)?.[1];
+  const linked = useApi<Meeting>(user && linkedId ? `/meetings/${linkedId}` : null);
   const [mode, setMode] = useState<"now" | "schedule" | null>(null);
   const [joining, setJoining] = useState(false);
 
@@ -93,9 +118,11 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       .catch((e) => setMsg(extractErrorMessage(e, "Request admission before joining.")));
   };
   // Meetings: Upcoming is the agenda, Past keeps meetings that ended or were cancelled.
-  const rows = meetingRows(q.data ?? [], calls, past, joining);
+  const agenda = meetingRows(q.data ?? [], calls, past, joining);
+  const rows = linked.data && !past && !joining ? [linked.data, ...agenda.filter((m) => m.id !== linkedId)] : agenda;
   return (
     <section className="rap-mtg-home" data-calls={calls}>
+      {!!linked.error && <p role="alert">This meeting is unavailable. Check that you were invited.</p>}
       <aside className="rap-mtg-launch" aria-label={calls ? "Start a call" : "Start a meeting"}>
         <div className="rap-mtg-now">
           <h1>{calls ? "Calls" : "Meetings"}</h1>
@@ -302,6 +329,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
                             {m.agenda && <p className="mt-2 whitespace-pre-line text-sm">{m.agenda}</p>}
                           </div>
                           <div className="rap-mtg-acts">
+                            {mine && !m.channel_id && ["JOINABLE", "UPCOMING"].includes(m.phase) && <MeetingLink meeting={m} />}
                             {m.phase === "JOINABLE" && me?.response !== "DECLINED" && (
                               <Btn sm icon="video" onClick={() => join(m)}>
                                 {mine ? "Start" : "Join"}
@@ -481,8 +509,8 @@ function ScheduleMeeting({
   const people = (conns.data ?? []).map((c) => (c.sender_id === user?.id ? c.receiver : c.sender)).filter(Boolean);
   const submit = async () => {
     setErr("");
-    if (instant ? picked.length === 0 : !title.trim() || !when || picked.length === 0) {
-      setErr(instant ? "Choose at least one person to call." : "Add a title, a start time and at least one person.");
+    if (!instant && (!title.trim() || !when)) {
+      setErr("Add a title and a start time.");
       return;
     }
     if (passcode && passcode.length < 6) {
@@ -573,7 +601,7 @@ function ScheduleMeeting({
           ) : conns.loading && !conns.data ? (
             <p className="text-sm text-slate-500">Loading your connections…</p>
           ) : people.length === 0 ? (
-            <p className="text-sm text-slate-500">You can invite people once you’re connected with them.</p>
+            <p className="text-sm text-slate-500">You can start alone. Add connections here or share the meeting link.</p>
           ) : (
             <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 p-2">
               {people.map((p: any) => (
@@ -662,7 +690,7 @@ interface Signal {
   payload: any;
 }
 
-function VideoTile({ stream, name, muted }: { stream: MediaStream | null; name: string; muted?: boolean }) {
+function VideoTile({ stream, name, muted, avatarName }: { avatarName?: string; stream: MediaStream | null; name: string; muted?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
@@ -670,7 +698,7 @@ function VideoTile({ stream, name, muted }: { stream: MediaStream | null; name: 
   return (
     <div className="rap-call-tile">
       <video ref={ref} autoPlay playsInline muted={muted} className="h-full w-full object-contain" />
-      {!stream?.getVideoTracks().length && <b>{name.slice(0, 1)}</b>}
+      {!stream?.getVideoTracks().length && <b>{(avatarName || name).trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</b>}
       <span>{name}</span>
     </div>
   );
@@ -970,6 +998,7 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
             <Ic n="user" />
             Speaker
           </button>
+          {meeting.organizer_id === me && !meeting.channel_id && <MeetingLink meeting={meeting} />}
           <button onClick={fallback}>
             <Ic n="external" />
             Backup room
@@ -998,6 +1027,7 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
             <div>
               <VideoTile
                 stream={screen || local}
+                avatarName={user?.full_name || undefined}
                 name={`You${micOn ? "" : " (muted)"}${sharing ? " · sharing screen" : ""}`}
                 muted
               />

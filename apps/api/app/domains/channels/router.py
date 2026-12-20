@@ -933,6 +933,17 @@ async def unlink_canvas(
         await db.delete(link)
 
 
+@router.delete("/{channel_id}", status_code=204)
+async def delete_channel(
+    channel_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    ch = await _channel(db, channel_id, current_user)
+    if ch.owner_id != current_user.id:
+        raise HTTPException(403, "Only the owner can delete this channel")
+    await unlink_canvas(channel_id, current_user, db)
+    ch.archived = True
+
+
 @router.post("/{channel_id}/huddle", response_model=MeetingResponse)
 async def join_huddle(
     channel_id: uuid.UUID, current_user: User = Depends(get_current_user),

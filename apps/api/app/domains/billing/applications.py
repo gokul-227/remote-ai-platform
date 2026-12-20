@@ -82,8 +82,7 @@ async def spend_application(db: AsyncSession, user_id: uuid.UUID) -> str:
     if await grants.consume(db, user_id, "application_credits", 1):
         return "pack"
     raise PaymentRequired(
-        f"You've used your {free} free applications for this week. Upgrade to Plus or "
-        "Freelancer for unlimited applications.",
+        f"You've used your {free} free applications in the last 7 days.",
         UPGRADE_PATH,
         "APPLICATION_LIMIT",
     )

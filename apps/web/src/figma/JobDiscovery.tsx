@@ -44,7 +44,7 @@ export function JobDiscovery({
   error: boolean;
 }) {
   const matches = useApi<Match[]>(member ? "/matching/recommendations" : null, { limit: 30 });
-  const network = useApi<ApiJob[]>(member ? "/jobs" : null, { in_network: "true", limit: 3 });
+  const network = useApi<ApiJob[]>(member ? "/jobs" : null, { diverse: true, in_network: "true", limit: 3 });
   const rows = (matches.data ?? []).filter((m) => m.job && m.status !== "dismissed");
   const skills = rows.filter((m) => m.matching_skills?.length).sort((a, b) => b.skill_score - a.skill_score);
   const link = (j: ApiJob, reason?: string) => (

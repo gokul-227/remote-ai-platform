@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Tag, cx, PageHeader } from "./rap_kit";
@@ -22,7 +22,6 @@ type Rec = { id: string; overall_score?: number; job?: { id: string; title: stri
 type Hiring = { organisation: { id: string; name: string } | null; open_jobs: number; new_applicants: number };
 type Named = { id: string; name?: string; title?: string; updated_at?: string; starts_at?: string };
 
-const ASSISTANT_KEY = "rap-tried-assistant";
 const HIDE_KEY = "rap-hide-checklist";
 const read = (k: string) => {
   try {
@@ -179,7 +178,13 @@ export function Home() {
   const openJobs = hiring.data?.open_jobs ?? 0;
   const newApplicants = hiring.data?.new_applicants ?? 0;
   const [hidden, setHidden] = useState(() => read(HIDE_KEY));
-  const [triedAssistant, setTried] = useState(() => read(ASSISTANT_KEY));
+  const assistantKey = "rap-assistant-replied:" + user?.id;
+  const [triedAssistant, setTried] = useState(() => read(assistantKey));
+  useEffect(() => {
+    const refresh = () => setTried(read(assistantKey));
+    window.addEventListener("rap-assistant-replied", refresh);
+    return () => window.removeEventListener("rap-assistant-replied", refresh);
+  }, [assistantKey]);
 
   const all = conns.data ?? [];
   const accepted = all.filter((c) => c.status === "ACCEPTED").length;
@@ -194,15 +199,7 @@ export function Home() {
     [(groups.data?.groups ?? []).length > 0, "Join a community", "groups"],
     [(projects.data ?? []).length > 0, "Start a project board", "projects"],
     [(files.data ?? []).length > 0, "Upload or create a file", "files"],
-    [
-      triedAssistant,
-      "Ask the AI assistant",
-      "assistant",
-      () => {
-        remember(ASSISTANT_KEY);
-        setTried(true);
-      },
-    ],
+    [triedAssistant, "Ask the AI assistant", "assistant"],
   ];
   const checklistResources = [profile, conns, saved, groups, projects, files];
   const profileMissing = statusOf(profile.error) === 404;
@@ -229,7 +226,7 @@ export function Home() {
           sub={`${today} · ${greeting}. Your jobs, conversations, network and work in one place.`}
           actions={
             <>
-              <Btn v="gray" icon="edit" onClick={() => goRoute("feed")}>
+              <Btn v="gray" icon="edit" onClick={() => goRoute("feed/compose")}>
                 Create post
               </Btn>
               <Btn icon="plus" onClick={() => goRoute("projects")}>
@@ -269,7 +266,7 @@ export function Home() {
               max={steps.length}
               className="rap-start-progress mt-3 w-full"
             />
-            <ol aria-label="Getting started" className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ol aria-label="Getting started" className="mt-3 grid gap-2 sm:grid-cols-2 min-[1660px]:grid-cols-3">
               {steps.map(([ok, label, route, extra]) => (
                 <li key={label} className={cx(ok && "max-sm:hidden")}>
                   <button
@@ -293,7 +290,7 @@ export function Home() {
           </Card>
         )}
 
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="At a glance" role="group">
+        <div className="mb-4 grid grid-cols-2 gap-3 min-[1660px]:grid-cols-4" aria-label="At a glance" role="group">
           <Stat label="Connections" value={accepted} icon="users" tone="blue" to="network" loading={conns.loading} />
           <Stat
             label="Unread messages"
@@ -321,8 +318,8 @@ export function Home() {
           />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
+        <div className="grid gap-4 min-[1660px]:grid-cols-3">
+          <div className="grid content-start gap-4 min-[1660px]:grid-cols-2 min-[1660px]:col-span-2">
             <Tile
               title="Jobs for you"
               icon="briefcase"
@@ -509,8 +506,6 @@ export function Home() {
                 full
                 c="mt-3"
                 onClick={() => {
-                  remember(ASSISTANT_KEY);
-                  setTried(true);
                   goRoute("assistant");
                 }}
               >
