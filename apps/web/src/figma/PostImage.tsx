@@ -94,7 +94,7 @@ export function PostImagePicker({
         </>
       )}
       {error && (
-        <p role="alert" className="text-xs text-[var(--rap-danger-fill)]">
+        <p role="alert" className="text-xs text-[var(--rap-danger-text)]">
           {error}
         </p>
       )}

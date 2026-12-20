@@ -33,11 +33,12 @@ from app.domains.channels.typing import clear_typing, mark_typing, who_is_typing
 from app.domains.companies.models import CompanyProfile
 from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
+from app.domains.files.attachments import accessible_files
 from app.domains.files.schemas import DownloadLink
 from app.domains.meetings.router import may_invite
 from app.domains.meetings.schemas import MeetingResponse
 from app.domains.projects.models import Project, ProjectMember
-from app.domains.projects.router import can_access
+from app.domains.projects.router import accessible_project_ids, can_access
 from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/channels", tags=["Channels"])
@@ -160,29 +161,51 @@ async def _member_row(db: AsyncSession, ch: Channel, user_id: uuid.UUID) -> Chan
     return row
 
 
-async def _unread(db: AsyncSession, ch: Channel, since: datetime | None, me: uuid.UUID) -> int:
-    q = select(func.count()).select_from(ChannelMessage).where(
-        ChannelMessage.channel_id == ch.id, ChannelMessage.author_id != me
+def visible_channels(user: User):
+    groups = select(ChannelMember.channel_id).where(
+        ChannelMember.user_id == user.id, ChannelMember.active.is_(True)
     )
-    if since is not None:
-        q = q.where(ChannelMessage.created_at > since)
-    return int(await db.scalar(q) or 0)
+    return and_(Channel.archived.is_(False), or_(
+        and_(Channel.kind == "GROUP", Channel.id.in_(groups)),
+        and_(Channel.kind == "PROJECT", Channel.project_id.in_(accessible_project_ids(user))),
+    ))
+
+
+async def channel_summaries(db: AsyncSession, channels: list[Channel], user: User) -> list[ChannelOut]:
+    if not channels:
+        return []
+    ids = [ch.id for ch in channels]
+    members = {row.channel_id: row for row in await db.scalars(select(ChannelMember).where(
+        ChannelMember.channel_id.in_(ids), ChannelMember.user_id == user.id
+    ))}
+    msg = ChannelMessage
+    unread = func.count(msg.id).filter(
+        msg.author_id != user.id, msg.deleted_at.is_(None),
+        or_(ChannelMember.last_read_at.is_(None), msg.created_at > ChannelMember.last_read_at),
+    )
+    stats = await db.execute(
+        select(msg.channel_id, unread, func.max(msg.created_at))
+        .outerjoin(ChannelMember, and_(
+            ChannelMember.channel_id == msg.channel_id, ChannelMember.user_id == user.id
+        ))
+        .where(msg.channel_id.in_(ids)).group_by(msg.channel_id)
+    )
+    activity = {cid: (count, latest) for cid, count, latest in stats}
+    out = []
+    for ch in channels:
+        row = members.get(ch.id)
+        count, latest = activity.get(ch.id, (0, ch.created_at))
+        out.append(ChannelOut(
+            id=ch.id, kind=ch.kind, name=ch.name, topic=ch.topic, project_id=ch.project_id,
+            owner_id=ch.owner_id, muted=bool(row and row.muted),
+            notify_level=row.notify_level if row else "MENTIONS",
+            unread=count, last_activity_at=latest,
+        ))
+    return out
 
 
 async def _out(db: AsyncSession, ch: Channel, user: User) -> ChannelOut:
-    row = await db.scalar(
-        select(ChannelMember).where(ChannelMember.channel_id == ch.id, ChannelMember.user_id == user.id)
-    )
-    return ChannelOut(
-        id=ch.id, kind=ch.kind, name=ch.name, topic=ch.topic, project_id=ch.project_id, owner_id=ch.owner_id,
-        muted=bool(row and row.muted),
-        notify_level=row.notify_level if row else "MENTIONS",
-        unread=await _unread(db, ch, row.last_read_at if row else None, user.id),
-        last_activity_at=await db.scalar(
-            select(func.max(ChannelMessage.created_at)).where(ChannelMessage.channel_id == ch.id)
-        )
-        or ch.created_at,
-    )
+    return (await channel_summaries(db, [ch], user))[0]
 
 
 @router.post("", response_model=ChannelOut, status_code=status.HTTP_201_CREATED)
@@ -224,25 +247,12 @@ async def my_channels(
         project = await db.get(Project, project_id)
         if project is None or not await can_access(project, current_user, db):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
-        rows = await db.execute(
-            select(Channel).where(Channel.project_id == project_id, Channel.archived.is_(False)).order_by(Channel.name)
-        )
-        return [await _out(db, ch, current_user) for ch in rows.scalars()]
-    group_ids = select(ChannelMember.channel_id).where(
-        ChannelMember.user_id == current_user.id, ChannelMember.active.is_(True)
-    )
-    rows = await db.execute(
-        select(Channel).where(
-            Channel.archived.is_(False),
-            or_(and_(Channel.kind == "GROUP", Channel.id.in_(group_ids)), Channel.kind == "PROJECT"),
-        ).order_by(Channel.name).limit(500)
-    )
-    out = []
-    for ch in rows.scalars():
-        if ch.kind == "PROJECT" and not await _has_access(db, ch, current_user):
-            continue
-        out.append(await _out(db, ch, current_user))
-    return out
+    query = select(Channel).where(visible_channels(current_user)).order_by(Channel.name, Channel.id)
+    if project_id is not None:
+        query = query.where(Channel.project_id == project_id)
+    else:
+        query = query.limit(500)
+    return await channel_summaries(db, list(await db.scalars(query)), current_user)
 
 
 async def _messages_out(
@@ -284,11 +294,14 @@ async def _messages_out(
     attachment_map: dict[uuid.UUID, list[AttachmentOut]] = {}
     viewer_user = await db.get(User, viewer) if viewer else None
     if viewer_user:
+        files = await accessible_files(db, {
+            uuid.UUID(i) for m in rows if not m.deleted_at for i in m.attachment_ids or []
+        }, viewer_user)
         for m in rows:
             if m.deleted_at:
                 continue
             for node_id in m.attachment_ids or []:
-                node = await _file_for(db, uuid.UUID(node_id), viewer_user)
+                node = files.get(uuid.UUID(node_id))
                 if node:
                     attachment_map.setdefault(m.id, []).append(AttachmentOut(
                         id=node.id, name=node.name, size=node.size, mime=node.mime,
@@ -670,14 +683,10 @@ async def saved_messages(
         select(ChannelSavedMessage.created_at, ChannelMessage, Channel)
         .join(ChannelMessage, ChannelMessage.id == ChannelSavedMessage.message_id)
         .join(Channel, Channel.id == ChannelMessage.channel_id)
-        .where(ChannelSavedMessage.user_id == current_user.id, Channel.archived.is_(False))
+        .where(ChannelSavedMessage.user_id == current_user.id, visible_channels(current_user))
         .order_by(ChannelSavedMessage.created_at.desc(), ChannelMessage.id.desc()).limit(MAX_SAVED)
     )).tuples().all()
-    allowed = {ch.id: ch for _, _, ch in rows}
-    for ch in list(allowed.values()):
-        if not await _has_access(db, ch, current_user):
-            del allowed[ch.id]
-    visible = [(at, msg, ch) for at, msg, ch in rows if ch.id in allowed]
+    visible = rows
     messages = await _messages_out(db, [msg for _, msg, _ in visible], current_user.id)
     return [
         SavedOut(channel_id=ch.id, channel_name=ch.name, saved_at=at, message=out)

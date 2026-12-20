@@ -167,7 +167,8 @@ export function Jobs() {
   const facets = facetOptions(facetsQ.data?.facets, !!(facetsQ.data?.total_capped || jobsQ.capped));
   const total = jobsQ.total ?? jobsQ.data?.length ?? 0;
   const totalLabel = `${total.toLocaleString()}${jobsQ.capped ? "+" : ""}`;
-  const savedQ = useApi<ApiJob[]>(engineer ? "/saved-jobs" : null, { limit: 100 });
+  const jobIds = (jobsQ.data ?? []).map((j) => j.id);
+  const savedQ = useApi<ApiJob[]>(engineer && jobIds.length ? "/saved-jobs" : null, { limit: 100, job_ids: jobIds });
   const appsQ = useApi<{ application: { status: string }; job: { id: string } }[]>(
     engineer ? "/applications/me" : null,
     { limit: 100 },
@@ -348,13 +349,7 @@ export function Jobs() {
             </button>
           )}
         </form>
-        <JobFilterChips
-          value={filters}
-          onChange={setFilters}
-          facets={facets}
-          open={panelOpen}
-          onOpen={setPanelOpen}
-        />
+        <JobFilterChips value={filters} onChange={setFilters} facets={facets} open={panelOpen} onOpen={setPanelOpen} />
       </div>
       <JobFilterPanel
         value={filters}
@@ -417,7 +412,18 @@ export function Jobs() {
           )}
           <PaidPlacements />
           {!jobsQ.loading && !jobsQ.error && list.length === 0 && !hidden.length && (
-            <FriendlyEmpty title="No jobs match your filters." body="Try changing your search or clear the filters to see more roles." icon="search" action={Object.keys(apiParams).length > 0 ? <button className="rap-link-btn" onClick={() => setFilters({})}>Clear all filters</button> : undefined} />
+            <FriendlyEmpty
+              title="No jobs match your filters."
+              body="Try changing your search or clear the filters to see more roles."
+              icon="search"
+              action={
+                Object.keys(apiParams).length > 0 ? (
+                  <button className="rap-link-btn" onClick={() => setFilters({})}>
+                    Clear all filters
+                  </button>
+                ) : undefined
+              }
+            />
           )}
           <div role="list" aria-label="Available jobs">
             {list.map((j) => (
@@ -484,6 +490,7 @@ export function Jobs() {
                 {engineer && (
                   <button
                     aria-label={saved.has(j.id) ? `Unsave ${j.t}` : `Save ${j.t}`}
+                    disabled={savedQ.loading || !!savedQ.error}
                     aria-pressed={saved.has(j.id)}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -603,6 +610,7 @@ export function Jobs() {
               )}
               {engineer && (
                 <button
+                  disabled={savedQ.loading || !!savedQ.error}
                   onClick={() => toggleSave(sel.id)}
                   aria-pressed={saved.has(sel.id)}
                   className="rap-pill-btn soft"
@@ -612,6 +620,11 @@ export function Jobs() {
                 </button>
               )}
             </div>
+            {!!savedQ.error && (
+              <button className="text-sm text-link underline" onClick={savedQ.reload}>
+                Couldn’t check your saved jobs. Retry
+              </button>
+            )}
             <JobOptions key={sel.id} job={sel.raw} member={!!user} />
             {engineer && (
               <div className="rap-job-match">
@@ -1497,7 +1510,13 @@ function NetworkContent({ view }: { view: NetworkView }) {
               ))}
               {!inv.length && (
                 <div className="border-t border-slate-100 p-4">
-                  <FriendlyEmpty tone="purple" icon="users" title="You’re all caught up" body="New connection invitations will appear here. Meet professionals who share your interests and grow your network at your own pace." action={<Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>} />
+                  <FriendlyEmpty
+                    tone="purple"
+                    icon="users"
+                    title="You’re all caught up"
+                    body="New connection invitations will appear here. Meet professionals who share your interests and grow your network at your own pace."
+                    action={<Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>}
+                  />
                   <div className="border-t border-slate-100 pt-4">
                     <h3 className="font-semibold">Make a meaningful introduction</h3>
                     <p className="mt-1 text-sm text-slate-500">

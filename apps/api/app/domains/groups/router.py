@@ -94,7 +94,7 @@ async def list_groups(
     total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
 
-    q = q.order_by(Group.member_count.desc()).offset((page - 1) * page_size).limit(page_size)
+    q = q.order_by(Group.member_count.desc(), Group.id).offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(q)
     groups = result.scalars().all()
 
@@ -307,7 +307,7 @@ async def list_members(
             GroupMembership.group_id == group_id,
             GroupMembership.status == member_status,
         )
-        .order_by(GroupMembership.joined_at)
+        .order_by(GroupMembership.joined_at, GroupMembership.id)
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -406,6 +406,7 @@ async def update_member_status(
 
 @router.get("/me/joined", response_model=GroupListResponse)
 async def my_groups(
+    search: str | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -420,10 +421,12 @@ async def my_groups(
             GroupMembership.status == "active",
         )
     )
+    if search:
+        q = q.where(Group.name.ilike(f"%{search}%"))
     total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
 
-    q = q.order_by(Group.name).offset((page - 1) * page_size).limit(page_size)
+    q = q.order_by(Group.name, Group.id).offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(q)
     groups = result.scalars().all()
 
@@ -467,7 +470,7 @@ async def list_group_posts(
     total = total_result.scalar_one()
 
     q = (
-        q.order_by(GroupPost.is_pinned.desc(), GroupPost.created_at.desc())
+        q.order_by(GroupPost.is_pinned.desc(), GroupPost.created_at.desc(), GroupPost.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )

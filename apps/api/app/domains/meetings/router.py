@@ -108,12 +108,27 @@ async def may_invite(
 
 
 async def _build(db: AsyncSession, m: Meeting) -> MeetingResponse:
+    return (await meeting_summaries(db, [m]))[0]
+
+
+async def meeting_summaries(db: AsyncSession, meetings: list[Meeting]) -> list[MeetingResponse]:
+    if not meetings:
+        return []
     rows = await db.execute(
         select(MeetingParticipant, User.full_name)
         .join(User, User.id == MeetingParticipant.user_id)
-        .where(MeetingParticipant.meeting_id == m.id)
+        .where(MeetingParticipant.meeting_id.in_([m.id for m in meetings]))
         .order_by(MeetingParticipant.created_at)
     )
+    participants: dict[uuid.UUID, list[ParticipantOut]] = {}
+    for p, name in rows:
+        participants.setdefault(p.meeting_id, []).append(ParticipantOut(
+            user_id=p.user_id, full_name=name, response=p.response, admission=p.admission
+        ))
+    return [_summary(m, participants.get(m.id, [])) for m in meetings]
+
+
+def _summary(m: Meeting, participants: list[ParticipantOut]) -> MeetingResponse:
     return MeetingResponse(
         id=m.id,
         organizer_id=m.organizer_id,
@@ -131,14 +146,23 @@ async def _build(db: AsyncSession, m: Meeting) -> MeetingResponse:
         status=m.status,
         waiting_room=m.waiting_room,
         passcode_required=m.passcode_hash is not None,
-        participants=[
-            ParticipantOut(
-                user_id=p.user_id, full_name=name, response=p.response, admission=p.admission
-            )
-            for p, name in rows.all()
-        ],
+        participants=participants,
         phase=_phase(m, datetime.now(UTC)),
         created_at=m.created_at,
+    )
+
+
+def meeting_access(user: User, *, recordings: bool = False):
+    from app.domains.channels.models import Channel
+    from app.domains.channels.router import visible_channels
+
+    invited = select(MeetingParticipant.meeting_id).where(MeetingParticipant.user_id == user.id)
+    if recordings:
+        invited = invited.where(MeetingParticipant.response != "DECLINED")
+    return and_(
+        or_(Meeting.organizer_id == user.id, Meeting.id.in_(invited)),
+        or_(Meeting.channel_id.is_(None), Meeting.channel_id.in_(select(Channel.id).where(visible_channels(user)))),
+        ~_blocked_pair(Meeting.organizer_id, user.id),
     )
 
 
@@ -148,6 +172,7 @@ async def _visible_meeting(
     m = await db.scalar(select(Meeting).where(Meeting.id == meeting_id).with_for_update())
     if m is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Meeting not found")
+    await _check_meeting_block(db, m, user.id)
     if m.channel_id:
         # Lazy import avoids a router cycle; channel/project membership is live.
         from app.domains.channels.router import _channel
@@ -232,12 +257,7 @@ async def list_my_meetings(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[MeetingResponse]:
-    invited = select(MeetingParticipant.meeting_id).where(
-        MeetingParticipant.user_id == current_user.id
-    )
-    query = select(Meeting).where(
-        or_(Meeting.organizer_id == current_user.id, Meeting.id.in_(invited))
-    )
+    query = select(Meeting).where(meeting_access(current_user))
     if not include_past:
         query = query.where(Meeting.ends_at >= datetime.now(UTC))
     rows = (
@@ -250,7 +270,7 @@ async def list_my_meetings(
         .all()
     )
     response.headers["X-Has-More"] = "true" if len(rows) > limit else "false"
-    return [await _build(db, m) for m in rows[:limit]]
+    return await meeting_summaries(db, list(rows[:limit]))
 
 
 class RecordingIn(BaseModel):
@@ -263,12 +283,15 @@ async def _recording_out(db: AsyncSession, row: MeetingRecording, user: User):
     from app.domains.files.router import _node
 
     m, p = await _visible_meeting(db, row.meeting_id, user)
-    await _check_meeting_block(db, m, user.id)
     if p and p.response == "DECLINED":
         raise HTTPException(404, "Recording not found")
     node, _ = await _node(db, row.file_id, user, "viewer")
     if any(n.trashed_at for n in await ancestors(db, node)) or not node.object_key or node.kind != "file":
         raise HTTPException(404, "Recording file unavailable")
+    return _recording_summary(row, m, node)
+
+
+def _recording_summary(row, m, node):
     return {"id": str(row.id), "meeting_id": str(m.id), "meeting_title": m.title,
             "file_id": str(node.id), "title": row.title, "mime": node.mime,
             "created_at": row.created_at, "organizer_id": str(m.organizer_id),
@@ -280,17 +303,22 @@ async def recordings_library(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
     limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
 ):
-    invited = select(MeetingParticipant.meeting_id).where(MeetingParticipant.user_id == current_user.id)
-    rows = (await db.scalars(select(MeetingRecording).join(Meeting)
-        .where(or_(Meeting.organizer_id == current_user.id, Meeting.id.in_(invited)))
-        .order_by(MeetingRecording.created_at.desc(), MeetingRecording.id))).all()
-    available = []
-    for row in rows:
-        try:
-            available.append(await _recording_out(db, row, current_user))
-        except HTTPException as exc:
-            if exc.status_code not in {403, 404}:
-                raise
+    from app.domains.files.attachments import accessible_files
+
+    query = (select(MeetingRecording, Meeting).join(Meeting)
+             .where(meeting_access(current_user, recordings=True))
+             .order_by(MeetingRecording.created_at.desc(), MeetingRecording.id))
+    available: list[dict] = []
+    # Apply file grants before pagination, without loading the entire library.
+    start = 0
+    while len(available) < offset + limit:
+        rows = (await db.execute(query.offset(start).limit(100))).all()
+        files = await accessible_files(db, {r.file_id for r, _ in rows}, current_user)
+        available.extend(_recording_summary(r, m, files[r.file_id])
+                         for r, m in rows if r.file_id in files)
+        if len(rows) < 100:
+            break
+        start += len(rows)
     return available[offset:offset + limit]
 
 
@@ -412,7 +440,6 @@ async def join_meeting(
     db: AsyncSession = Depends(get_db),
 ) -> JoinLink:
     m, p = await _visible_meeting(db, meeting_id, current_user)
-    await _check_meeting_block(db, m, current_user.id)
     if p is not None and p.response == "DECLINED":
         raise HTTPException(
             status.HTTP_409_CONFLICT, "You declined this meeting; accept it to join"
@@ -579,7 +606,6 @@ async def _check_meeting_block(db: AsyncSession, m: Meeting, user_id: uuid.UUID)
 async def _in_call(db: AsyncSession, meeting_id: uuid.UUID, user: User) -> Meeting:
     """Only the organiser and non-declined invitees, and only while the meeting is joinable."""
     m, p = await _visible_meeting(db, meeting_id, user)
-    await _check_meeting_block(db, m, user.id)
     if p is not None and p.response == "DECLINED":
         raise HTTPException(
             status.HTTP_409_CONFLICT, "You declined this meeting; accept it to join"
@@ -798,7 +824,6 @@ async def request_admission(
 ) -> dict[str, str]:
     await db.execute(select(Meeting.id).where(Meeting.id == meeting_id).with_for_update())
     m, p = await _visible_meeting(db, meeting_id, current_user)
-    await _check_meeting_block(db, m, current_user.id)
     if _phase(m, datetime.now(UTC)) != "JOINABLE" or (p and p.response == "DECLINED"):
         raise HTTPException(409, "This call isn't open right now")
     if p is None:

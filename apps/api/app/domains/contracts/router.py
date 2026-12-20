@@ -189,12 +189,16 @@ async def list_my_contracts(
     """List contracts where current user is Client or Worker."""
     result = await db.execute(
         select(Contract)
-        .where(or_(Contract.client_id == current_user.id, Contract.worker_id == current_user.id))
+        .where(Contract.is_deleted.is_(False),
+               or_(Contract.client_id == current_user.id, Contract.worker_id == current_user.id))
         .order_by(Contract.created_at.desc())
         .offset(skip)
         .limit(limit)
     )
-    contracts = list(result.scalars().all())
+    return await contract_summaries(list(result.scalars()), db)
+
+
+async def contract_summaries(contracts: list[Contract], db: AsyncSession) -> list[ContractResponse]:
     if not contracts:
         return []
 

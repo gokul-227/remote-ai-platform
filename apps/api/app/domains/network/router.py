@@ -19,7 +19,7 @@ from app.domains.auth.dependencies import authenticate_bearer_token, get_current
 from app.domains.auth.display import display_name, has_real_name
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
-from app.domains.files.attachments import accessible_file
+from app.domains.files.attachments import accessible_file, accessible_files
 from app.domains.files.schemas import DownloadLink
 from app.domains.network.models import Connection, Conversation, MemberInvite, Message, UserBlock
 from app.domains.network.schemas import (
@@ -452,11 +452,15 @@ async def message_history(
     result = await db.execute(
         select(Message)
         .where(Message.conversation_id == conversation_id)
-        .order_by(Message.created_at.desc())
+        .order_by(Message.created_at.desc(), Message.id.desc())
         .offset(skip)
         .limit(limit)
     )
-    return [await _message_out(db, m, current_user) for m in reversed(result.scalars().all())]
+    messages = list(reversed(result.scalars().all()))
+    files = await accessible_files(db, {
+        uuid.UUID(i) for m in messages for i in m.attachment_ids or []
+    }, current_user)
+    return [_message_out(m, files) for m in messages]
 
 
 @router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED, response_model=MessageOut)
@@ -475,9 +479,9 @@ async def send_message(
     if await _blocked_between(db, current_user.id, other):
         raise _BLOCKED
     attachment_ids = list(dict.fromkeys(data.attachment_ids))
-    for node_id in attachment_ids:
-        if not await accessible_file(db, node_id, current_user):
-            raise HTTPException(404, "Attachment not found")
+    files = await accessible_files(db, set(attachment_ids), current_user)
+    if len(files) != len(attachment_ids):
+        raise HTTPException(404, "Attachment not found")
     # An employer's first message to a candidate they aren't connected with uses
     # a messaging credit (billing on only); returned if there is no reply in 14 days.
     from app.domains.billing.team import charge_first_message
@@ -518,13 +522,13 @@ async def send_message(
             "created_at": message.created_at.isoformat(),
         },
     )
-    return await _message_out(db, message, current_user)
+    return _message_out(message, files)
 
 
-async def _message_out(db: AsyncSession, message: Message, viewer: User) -> dict[str, Any]:
+def _message_out(message: Message, files: dict) -> dict[str, Any]:
     attachments = []
     for node_id in message.attachment_ids or []:
-        node = await accessible_file(db, uuid.UUID(node_id), viewer)
+        node = files.get(uuid.UUID(node_id))
         if node:
             attachments.append({"id": node.id, "name": node.name, "size": node.size, "mime": node.mime})
     return {"id": message.id, "conversation_id": message.conversation_id,
@@ -792,7 +796,7 @@ async def connection_suggestions(
         )
         for uid in colleagues - excluded:
             score[uid] += 5
-            reasons[uid].append("Same organisation")
+            reasons[uid].append("Same organization")
 
     # Public groups both belong to (private groups are never used as a signal).
     my_groups = dict(
@@ -939,7 +943,10 @@ def _aware_dt(ts: Any) -> Any:
 async def _active_invite(db: AsyncSession, token: str) -> MemberInvite | None:
     from datetime import UTC, datetime
 
-    invite = await db.scalar(select(MemberInvite).where(MemberInvite.token_hash == _invite_hash(token)))
+    invite = await db.scalar(
+        select(MemberInvite).join(User, User.id == MemberInvite.inviter_id)
+        .where(MemberInvite.token_hash == _invite_hash(token), User.is_active.is_(True))
+    )
     if (
         invite is None
         or invite.revoked_at is not None

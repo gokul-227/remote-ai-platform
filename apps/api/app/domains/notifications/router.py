@@ -10,6 +10,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     WebSocket,
     WebSocketDisconnect,
     status,
@@ -44,6 +45,8 @@ router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 @router.get("", response_model=list[NotificationOut], summary="List notifications for current user")
 async def list_notifications(
+    response: Response,
+    skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     unread_only: bool = Query(False),
     current_user: User = Depends(get_current_user),
@@ -52,7 +55,10 @@ async def list_notifications(
     stmt = select(Notification).where(Notification.user_id == current_user.id)
     if unread_only:
         stmt = stmt.where(Notification.is_read.is_(False))
-    stmt = stmt.order_by(Notification.created_at.desc()).limit(limit)
+    response.headers["X-Total-Count"] = str(
+        await db.scalar(select(func.count()).select_from(stmt.with_only_columns(Notification.id).subquery()))
+    )
+    stmt = stmt.order_by(Notification.created_at.desc(), Notification.id.desc()).offset(skip).limit(limit)
     result = await db.execute(stmt)
     notifications = result.scalars().all()
     return [

@@ -47,12 +47,12 @@ async def get_project_workspace(
 async def project_workspace(project_id: uuid.UUID, user: User, db: AsyncSession):
     # Local imports avoid cycles: collaboration domains use project permission helpers.
     from app.domains.channels.models import Channel
-    from app.domains.channels.router import _has_access, _out
-    from app.domains.contracts.router import _enrich_contract
+    from app.domains.channels.router import channel_summaries, visible_channels
+    from app.domains.contracts.router import contract_summaries
     from app.domains.documents.models import Document
-    from app.domains.documents.router import _role, _summary
-    from app.domains.meetings.models import Meeting, MeetingParticipant
-    from app.domains.meetings.router import _build
+    from app.domains.documents.router import _summary, visible_documents
+    from app.domains.meetings.models import Meeting
+    from app.domains.meetings.router import meeting_access, meeting_summaries
     from app.domains.projects.router import require_project_access
 
     project = await require_project_access(project_id, user, db)
@@ -64,36 +64,27 @@ async def project_workspace(project_id: uuid.UUID, user: User, db: AsyncSession)
         or_(Contract.client_id == user.id, Contract.worker_id == user.id),
     ).order_by(Contract.created_at.desc()).limit(100))).all()
     contract_ids = [c.id for c in contracts]
-    documents = []
-    rows = await db.scalars(select(Document).where(
+    rows = await db.execute(visible_documents(user).where(
         Document.is_deleted.is_(False),
         or_(Document.project_id == project.id, Document.contract_id.in_(contract_ids)),
     ).order_by(Document.updated_at.desc()).limit(200))
-    for doc in rows:
-        role = await _role(db, doc, user)
-        if role:
-            documents.append(_summary(doc, role))
-    channels = []
+    documents = [_summary(doc, role) for doc, role in rows]
     channel_rows = await db.scalars(select(Channel).where(
-        Channel.project_id == project.id, Channel.archived.is_(False),
+        Channel.project_id == project.id, visible_channels(user),
     ).order_by(Channel.name).limit(100))
-    for channel in channel_rows:
-        if await _has_access(db, channel, user):
-            channels.append(await _out(db, channel, user))
-    # An invitation is required even when the user owns the linked project.
-    invited = select(MeetingParticipant.meeting_id).where(MeetingParticipant.user_id == user.id)
+    channels = await channel_summaries(db, list(channel_rows), user)
     project_contracts = select(Contract.id).where(
         Contract.project_id == project.id, Contract.is_deleted.is_(False),
     )
     meetings = (await db.scalars(select(Meeting).where(
         Meeting.contract_id.in_(project_contracts),
-        or_(Meeting.organizer_id == user.id, Meeting.id.in_(invited)),
+        meeting_access(user),
     ).order_by(Meeting.starts_at.desc()).limit(100))).all()
     return {
         "project_id": project.id,
-        "contracts": [await _enrich_contract(c, db) for c in contracts],
+        "contracts": await contract_summaries(list(contracts), db),
         "documents": documents,
         "channels": channels,
-        "meetings": [await _build(db, m) for m in meetings],
+        "meetings": await meeting_summaries(db, list(meetings)),
         "limits": {"contracts": 100, "documents": 200, "channels": 100, "meetings": 100},
     }

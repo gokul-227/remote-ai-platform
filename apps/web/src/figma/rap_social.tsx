@@ -46,7 +46,11 @@ function ReactionPicker({ current, onPick }: { current: string; onPick: (kind: s
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return;
+        box.current?.querySelector("button")?.focus();
+      } else if (box.current?.contains(e.target as Node)) return;
+      setOpen(false);
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -79,6 +83,7 @@ function ReactionPicker({ current, onPick }: { current: string; onPick: (kind: s
               title={k === "LIKE" ? "Like" : label}
               onClick={() => {
                 setOpen(false);
+                box.current?.querySelector("button")?.focus();
                 onPick(current === k ? "" : k);
               }}
             >
@@ -309,9 +314,12 @@ export function Feed() {
               </p>
             </div>
             {user && (
-              <details className="relative" onClickCapture={(event) => {
-                if ((event.target as Element).closest("button")) event.currentTarget.open = false;
-              }}>
+              <details
+                className="relative"
+                onClickCapture={(event) => {
+                  if ((event.target as Element).closest("button")) event.currentTarget.open = false;
+                }}
+              >
                 <summary aria-label={"Post options for " + by} className="list-none cursor-pointer text-slate-500 p-2">
                   <Ic n="more" />
                 </summary>
@@ -783,12 +791,35 @@ function CommunityCover({ banner, size }: { banner?: string; size: number }) {
   );
 }
 
+function GroupPages({
+  page,
+  setPage,
+  more,
+  label,
+}: {
+  page: number;
+  setPage: (page: number) => void;
+  more: boolean;
+  label: string;
+}) {
+  if (page === 1 && !more) return null;
+  return (
+    <nav aria-label={label + " pages"} className="flex flex-wrap gap-2 p-3">
+      {page > 1 && (
+        <Btn v="outline" onClick={() => setPage(page - 1)}>
+          Previous {label}
+        </Btn>
+      )}
+      {more && <Btn onClick={() => setPage(page + 1)}>More {label}</Btn>}
+    </nav>
+  );
+}
+
 export function Groups({ initial }: { initial?: string | null } = {}) {
   /* Live: /groups (discover, joined, detail, posts, members, join/leave, manage) */ const { user } = useAuth();
   const me = user?.full_name || "You";
   const [tab, setTab] = useState("Discover");
   const [q, setQ] = useState("");
-  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(
     () =>
       initial ||
@@ -802,18 +833,24 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
   const [detailTab, setDetailTab] = useState("Discussion");
   const [post, setPost] = useState("");
   const [notice, setNotice] = useState("");
-  const discover = useApi<any>(user ? "/groups" : null, { search: search || undefined, page_size: 50 });
-  const joined = useApi<any>(user ? "/groups/me/joined" : null, { page_size: 50 });
+  const [page, setPage] = useState(1);
+  const [postPage, setPostPage] = useState(1);
+  const [memberPage, setMemberPage] = useState(1);
+  const params = { search: q.trim() || undefined, page_size: 50 };
+  const discover = useApi<any>(user ? "/groups" : null, { ...params, page: tab === "Discover" ? page : 1 });
+  const joined = useApi<any>(user ? "/groups/me/joined" : null, { ...params, page: tab === "Your groups" ? page : 1 });
   const gq = useApi<any>(selected ? `/groups/${selected}` : null);
   const posts = useApi<any>(selected && detailTab === "Discussion" ? `/groups/${selected}/posts` : null, {
     page_size: 50,
+    page: postPage,
   });
   const members = useApi<any[]>(selected && detailTab === "Members" ? `/groups/${selected}/members` : null, {
     page_size: 100,
+    page: memberPage,
   });
   const g = gq.error ? undefined : gq.data;
   const directory = tab === "Your groups" ? joined : discover;
-  const list = (directory.data?.groups ?? []).filter((x: any) => x.name.toLowerCase().includes(q.toLowerCase()));
+  const list = directory.data?.groups ?? [];
   const canManage = g && ["owner", "admin"].includes((g.my_role || "").toLowerCase());
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try {
@@ -894,7 +931,9 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 <div>
                   <h1>{g.name}</h1>
                   {g.public_page && (
-                    <a className="text-link" href={"/groups/" + g.id}>View public page and share</a>
+                    <a className="text-link" href={"/groups/" + g.id}>
+                      View public page and share
+                    </a>
                   )}
                   <p className="mt-2 text-sm text-slate-500">
                     {g.is_private ? "Private" : "Public"} group · {g.member_count} member
@@ -944,6 +983,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                           run(async () => {
                             await api.post(`/groups/${g.id}/posts`, { content: post.trim() });
                             setPost("");
+                            setPostPage(1);
                             posts.reload();
                           });
                         }
@@ -990,6 +1030,12 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                         <p className="mt-3 whitespace-pre-line">{p.content}</p>
                       </Card>
                     ))}
+                    <GroupPages
+                      page={postPage}
+                      setPage={setPostPage}
+                      label="posts"
+                      more={postPage * 50 < posts.data?.total}
+                    />
                     {posts.loading && !posts.data && <LoadingState text="Loading discussion…" c="rap-panel mt-4" />}
                     {!!posts.error && <ErrorState text="Couldn’t load the discussion." retry={posts.reload} c="mt-4" />}
                     {!posts.loading && !posts.error && !(posts.data?.posts ?? []).length && (
@@ -1023,6 +1069,12 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                       <Tag>{(m.role || "member").charAt(0).toUpperCase() + (m.role || "member").slice(1)}</Tag>
                     </div>
                   ))}
+                  <GroupPages
+                    page={memberPage}
+                    setPage={setMemberPage}
+                    label="members"
+                    more={memberPage * 100 < g.member_count && members.data?.length === 100}
+                  />
                   {members.loading && !members.data && <LoadingState text="Loading members…" />}
                   {!members.loading && !members.error && !members.data?.length && (
                     <EmptyState icon="users" title="No members to show" />
@@ -1098,13 +1150,38 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         <>
           <header className="rap-discovery-hero">
             <div className="rap-discovery-copy">
-              <span className="rap-discovery-kicker"><Ic n="users" s={15} /> Communities</span>
+              <span className="rap-discovery-kicker">
+                <Ic n="users" s={15} /> Communities
+              </span>
               <h1>Groups</h1>
               <p>Meet people who care about the work you do.</p>
-              <div className="rap-discovery-stats"><span><b>{(discover.data?.groups ?? []).length}</b> groups to explore</span><span><b>{(joined.data?.groups ?? []).length}</b> joined</span></div>
+              <div className="rap-discovery-stats">
+                <span>
+                  <b>{discover.data?.total ?? discover.data?.groups?.length ?? "…"}</b> groups to explore
+                </span>
+                <span>
+                  <b>{joined.data?.total ?? joined.data?.groups?.length ?? "…"}</b> joined
+                </span>
+              </div>
             </div>
             <div className="rap-discovery-art" aria-hidden="true">
-              <svg viewBox="0 0 220 160"><rect x="26" y="22" width="76" height="46" rx="14" fill="#fff" /><path d="M46 68v16l18-16z" fill="#fff" /><rect x="40" y="36" width="48" height="6" rx="3" fill="#0866ff" /><rect x="40" y="49" width="32" height="6" rx="3" fill="#c7d7f2" /><rect x="124" y="12" width="70" height="40" rx="13" fill="#f7b928" /><path d="M172 52v14l-16-14z" fill="#f7b928" /><circle cx="148" cy="32" r="4" fill="#fff" /><circle cx="160" cy="32" r="4" fill="#fff" /><circle cx="172" cy="32" r="4" fill="#fff" /><circle cx="64" cy="106" r="14" fill="#fed7aa" /><path d="M36 150c2-18 13-27 28-27s26 9 28 27z" fill="#f02849" /><circle cx="158" cy="106" r="14" fill="#fde2c4" /><path d="M130 150c2-18 13-27 28-27s26 9 28 27z" fill="#31a24c" /><circle cx="111" cy="94" r="16" fill="#ffe0c2" /><path d="M78 150c2-23 16-34 33-34s31 11 33 34z" fill="#fff" /></svg>
+              <svg viewBox="0 0 220 160">
+                <rect x="26" y="22" width="76" height="46" rx="14" fill="#fff" />
+                <path d="M46 68v16l18-16z" fill="#fff" />
+                <rect x="40" y="36" width="48" height="6" rx="3" fill="#0866ff" />
+                <rect x="40" y="49" width="32" height="6" rx="3" fill="#c7d7f2" />
+                <rect x="124" y="12" width="70" height="40" rx="13" fill="#f7b928" />
+                <path d="M172 52v14l-16-14z" fill="#f7b928" />
+                <circle cx="148" cy="32" r="4" fill="#fff" />
+                <circle cx="160" cy="32" r="4" fill="#fff" />
+                <circle cx="172" cy="32" r="4" fill="#fff" />
+                <circle cx="64" cy="106" r="14" fill="#fed7aa" />
+                <path d="M36 150c2-18 13-27 28-27s26 9 28 27z" fill="#f02849" />
+                <circle cx="158" cy="106" r="14" fill="#fde2c4" />
+                <path d="M130 150c2-18 13-27 28-27s26 9 28 27z" fill="#31a24c" />
+                <circle cx="111" cy="94" r="16" fill="#ffe0c2" />
+                <path d="M78 150c2-23 16-34 33-34s31 11 33 34z" fill="#fff" />
+              </svg>
             </div>
             <Btn icon="plus" onClick={() => setCreate(true)}>
               Create group
@@ -1114,7 +1191,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
             className="rap-panel flex flex-wrap items-center gap-2 p-3 mb-4"
             onSubmit={(e) => {
               e.preventDefault();
-              setSearch(q.trim());
+              setPage(1);
             }}
           >
             <input
@@ -1123,7 +1200,10 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               aria-label="Search groups"
               placeholder="Search groups"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
             />
             {["Discover", "Your groups"].map((t) => (
               <button
@@ -1131,7 +1211,10 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 type="button"
                 aria-pressed={tab === t}
                 className="rap-community-tab"
-                onClick={() => setTab(t)}
+                onClick={() => {
+                  setTab(t);
+                  setPage(1);
+                }}
               >
                 {t}
               </button>
@@ -1182,6 +1265,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </div>
             ))}
           </div>
+          <GroupPages page={page} setPage={setPage} label="groups" more={page * 50 < directory.data?.total} />
           {directory.loading && !list.length && <LoadingState text="Loading groups…" c="rap-panel mt-4" />}
           {!directory.loading && !list.length && directory.error ? (
             <ErrorState
@@ -1198,21 +1282,21 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               <EmptyState
                 c="rap-panel mt-4"
                 icon="users"
-                title={tab === "Your groups" ? "You haven’t joined any groups yet" : "No groups found"}
+                title={tab === "Your groups" && !q ? "You haven’t joined any groups yet" : "No groups found"}
                 text={
                   tab === "Your groups"
                     ? "Discover a community or create your own."
                     : "Try another search, or create the group you’re looking for."
                 }
                 action={
-                  tab === "Your groups" ? (
+                  tab === "Your groups" && !q ? (
                     <Btn onClick={() => setTab("Discover")}>Discover groups</Btn>
-                  ) : search ? (
+                  ) : q ? (
                     <Btn
                       v="line"
                       onClick={() => {
                         setQ("");
-                        setSearch("");
+                        setPage(1);
                       }}
                     >
                       Clear search
@@ -1269,12 +1353,12 @@ export function Messenger() {
   const convs = useApi<any[]>("/conversations");
   const [who, setWho] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [selection, setSelection] = useState<{ conversation: string; ids: string[] } | null>(null);
   const [sending, setSending] = useState(false);
   const [messageState, setMessageState] = useState<{ conversation: string; messages: any[] } | null>(null);
   const [info, setInfo] = useState(false);
-  const [err, setErr] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [only, setOnly] = useState<"all" | "unread">("all");
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
   const [startErr, setStartErr] = useState("");
@@ -1288,6 +1372,10 @@ export function Messenger() {
   // Phones show the list first and one chat at a time; wide screens show both, with the latest chat open.
   const wide = useWide();
   const cur = (convs.data ?? []).find((c: any) => c.id === who) || (wide ? list[0] : undefined);
+  const draft = drafts[cur?.id] ?? "";
+  const err = errors[cur?.id];
+  const setErr = (message: string) => setErrors((old) => ({ ...old, [cur.id]: message }));
+  const setDraft = (value: string) => setDrafts((old) => ({ ...old, [cur.id]: value.slice(0, 10000) }));
   const listHidden = !wide && (!!cur || !convs.data?.length);
   const msgsLoaded = !!cur && messageState?.conversation === cur.id;
   const msgs = msgsLoaded ? (messageState?.messages ?? []) : [];
@@ -1305,9 +1393,14 @@ export function Messenger() {
   const attachmentIds = selection?.conversation === cur?.id ? (selection?.ids ?? []) : [];
   const setAttachmentIds = (ids: string[]) => setSelection(cur ? { conversation: cur.id, ids } : null);
   useEffect(() => {
-    const to = new URLSearchParams(window.location.search).get("to") || sessionStorage.getItem("rap-contact-id");
+    let to = new URLSearchParams(window.location.search).get("to");
+    try {
+      to ||= sessionStorage.getItem("rap-contact-id");
+      if (to) sessionStorage.removeItem("rap-contact-id");
+    } catch {
+      // The inbox and URL links still work without session storage.
+    }
     if (to) {
-      sessionStorage.removeItem("rap-contact-id");
       api
         .post("/conversations", { participant_id: to })
         .then((r) => {
@@ -1323,15 +1416,18 @@ export function Messenger() {
     if (!cur) return;
     let live = true;
     const id = cur.id;
-    const load = () =>
-      api
+    let request = 0;
+    const load = () => {
+      const current = ++request;
+      return api
         .get(`/conversations/${id}/messages`)
         .then((r) => {
-          if (!live) return;
+          if (!live || current !== request) return;
           setMsgs(r.data);
           setLoadFailed(null);
         })
-        .catch(() => live && setLoadFailed(id));
+        .catch(() => live && current === request && setLoadFailed(id));
+    };
     load();
     // Poll for new messages only while the tab is visible.
     const t = setInterval(() => {
@@ -1351,9 +1447,14 @@ export function Messenger() {
         content: draft.trim(),
         attachment_ids: attachmentIds,
       });
-      setMsgs((m) => [...m, r.data]);
-      setDraft("");
-      setAttachmentIds([]);
+      setMessageState((prev) =>
+        prev && prev.conversation === cur.id && !prev.messages.some((m) => m.id === r.data.id)
+          ? { ...prev, messages: [...prev.messages, r.data] }
+          : prev,
+      );
+      setDrafts((old) => (old[cur.id] === draft ? { ...old, [cur.id]: "" } : old));
+      setSelection((old) => (old?.conversation === cur.id ? null : old));
+      setReloadKey((k) => k + 1);
       convs.reload();
     } catch (e) {
       setErr(extractErrorMessage(e, "Message not sent. Try again."));
@@ -1363,238 +1464,271 @@ export function Messenger() {
   };
   return (
     <div className="rap-messages-page">
-      <header className="rap-messages-heading"><div><span className="rap-discovery-kicker"><Ic n="message" s={15} /> Stay in touch</span><h1>Messages</h1><p>Keep conversations and shared work moving.</p></div><div className="rap-messages-summary"><span><b>{(convs.data ?? []).length}</b><small>Conversations</small></span><span><b>{unreadConversations}</b><small>Unread</small></span></div></header>
+      <header className="rap-messages-heading">
+        <div>
+          <span className="rap-discovery-kicker">
+            <Ic n="message" s={15} /> Stay in touch
+          </span>
+          <h1>Messages</h1>
+          <p>Keep conversations and shared work moving.</p>
+        </div>
+        <div className="rap-messages-summary">
+          <span>
+            <b>{(convs.data ?? []).length}</b>
+            <small>Conversations</small>
+          </span>
+          <span>
+            <b>{unreadConversations}</b>
+            <small>Unread</small>
+          </span>
+        </div>
+      </header>
       <div className="rap-panel rap-msgr rap-fill-pane">
-      {listHidden && <h1 className="sr-only">Chats</h1>}
-      <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
-        <div className="rap-msgr-head">
-          <h1 className="!text-2xl">Chats</h1>
-          <button aria-label="New message" title="New message" onClick={() => go("network")} className="rap-msgr-icon">
-            <Ic n="edit" s={18} />
-          </button>
-        </div>
-        <label className="rap-msgr-search">
-          <Ic n="search" s={16} />
-          <input
-            type="search"
-            aria-label="Search conversations"
-            placeholder="Search conversations"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
-        <div role="tablist" aria-label="Show chats" className="rap-msgr-pills">
-          {(
-            [
-              ["all", "All"],
-              ["unread", "Unread"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={only === k} onClick={() => setOnly(k)} className="rap-msgr-pill">
-              {label}
+        {listHidden && <h1 className="sr-only">Chats</h1>}
+        <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
+          <div className="rap-msgr-head">
+            <h1 className="!text-2xl">Chats</h1>
+            <button
+              aria-label="New message"
+              title="New message"
+              onClick={() => go("network")}
+              className="rap-msgr-icon"
+            >
+              <Ic n="edit" s={18} />
             </button>
-          ))}
-        </div>
-        <div className="rap-msgr-rows">
-          {list.map((c: any) => {
-            const unread = c.unread_count > 0;
-            const when = c.last_message?.created_at || c.updated_at;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setWho(c.id)}
-                aria-current={cur?.id === c.id ? "true" : undefined}
-                className={cx("rap-msgr-row", unread && "rap-msgr-unread")}
-              >
-                <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={56} />
-                <div className="min-w-0 flex-1">
-                  <div className="rap-msgr-row-top">
-                    <b className="truncate">{displayName(c.other_participant)}</b>
-                    {when && <time>{timeAgo(when)}</time>}
-                  </div>
-                  <p className="rap-msgr-preview">
-                    {c.last_message?.sender_id === user?.id && c.last_message ? "You: " : ""}
-                    {c.last_message?.content || "Start a conversation"}
-                  </p>
-                </div>
-                {unread && (
-                  <span className="rap-msgr-dot" aria-label={`${c.unread_count} unread`}>
-                    {c.unread_count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          {!convs.loading && !convs.error && !list.length && (
-            <div className="rap-msgr-none">
-              <Ic n="chat" s={28} />
-              <p>
-                {only === "unread" ? "No unread chats. " : "No conversations yet. "}Message someone from{" "}
-                <button className="font-semibold text-link" onClick={() => go("network")}>
-                  your network
-                </button>
-                .
-              </p>
-            </div>
-          )}
-        </div>
-      </aside>
-      <section className={cx("flex-1 flex-col min-w-0", wide || listHidden ? "flex" : "hidden")}>
-        {startErr && (
-          <p role="alert" className="px-5 pt-3 text-sm text-red-600">
-            {startErr}
-          </p>
-        )}
-        {cur ? (
-          <>
-            <header className="rap-msgr-thread-head">
-              {!wide && (
-                <button aria-label="Back to chats" className="rap-msgr-back" onClick={() => setWho(null)}>
-                  <Ic n="right" s={22} c="rotate-180" />
-                </button>
-              )}
-              <Av name={name} src={cur.other_participant?.avatar_url} />
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-[15px] font-bold">{name}</h2>
-                <p className="truncate text-xs text-slate-500">
-                  {cur.other_participant?.headline || "Your professional network"}
-                </p>
-              </div>
-              <button
-                aria-label="Conversation details"
-                aria-expanded={info}
-                aria-controls="rap-msgr-info"
-                onClick={() => setInfo(!info)}
-                className="text-link p-2"
-              >
-                <Ic n="user" />
-              </button>
-            </header>
-            {info && (
-              <div id="rap-msgr-info" className="bg-brand-soft p-5 text-sm">
-                <b>{name}</b>
-                <p className="mt-1 text-slate-600">
-                  Keep your conversations focused on professional opportunities and delivery.
-                </p>
-                {cur.other_participant?.engineer_profile_id && (
-                  <button
-                    className="mt-3 text-link"
-                    onClick={() => {
-                      go(`engineer/${encodeURIComponent(String(cur.other_participant.engineer_profile_id))}`);
-                    }}
-                  >
-                    View profile →
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="rap-msgr-thread" role="log" aria-live="polite" aria-label={`Messages with ${name}`}>
-              {msgs.map((m: any, i: number) => {
-                const mine = m.sender_id === user?.id;
-                const day = m.created_at ? new Date(m.created_at).toDateString() : "";
-                const prev = i > 0 && msgs[i - 1].created_at ? new Date(msgs[i - 1].created_at).toDateString() : "";
-                return (
-                  <Fragment key={m.id}>
-                    {day && day !== prev && (
-                      <div className="rap-msgr-day" role="separator">
-                        <span>
-                          {new Date(m.created_at).toLocaleDateString(undefined, {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    )}
-                    <div className={cx("rap-msgr-msg", mine ? "rap-msgr-mine" : "rap-msgr-theirs")}>
-                      {!mine && <Av name={name} src={cur.other_participant?.avatar_url} s={28} />}
-                      <div className="min-w-0">
-                        <div title={timeAgo(m.created_at)} className="rap-bubble">
-                          <MessageText text={m.content || ""} />
-                        </div>
-                        <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
-                      </div>
-                    </div>
-                  </Fragment>
-                );
-              })}
-              {!msgsLoaded && loadFailed !== cur.id && <LoadingState text="Loading messages…" />}
-              {!msgsLoaded && loadFailed === cur.id && (
-                <ErrorState text="We couldn’t load these messages." retry={() => setReloadKey((k) => k + 1)} />
-              )}
-              {msgsLoaded && !msgs.length && (
-                <div className="rap-msgr-hello">
-                  <Av name={name} src={cur.other_participant?.avatar_url} s={72} />
-                  <b>{name}</b>
-                  <p>No messages yet — say hello.</p>
-                </div>
-              )}
-            </div>
-            {err && (
-              <p role="alert" className="px-5 text-sm text-red-600">
-                {err}
-              </p>
-            )}
-            <AttachmentPicker key={cur.id} selected={attachmentIds} onChange={setAttachmentIds} disabled={sending} />
-            <MessageCreditNote
-              participants={[String(cur.participant_one_id), String(cur.participant_two_id)]}
-              conversationId={String(cur.id)}
-              refresh={msgs.length}
+          </div>
+          <label className="rap-msgr-search">
+            <Ic n="search" s={16} />
+            <input
+              type="search"
+              aria-label="Search conversations"
+              placeholder="Search conversations"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
             />
-            <div className="rap-msgr-composer">
-              <Composer
-                compact
-                label="Message"
-                placeholder="Write a message…"
-                value={draft.slice(0, 10000)}
-                onChange={setDraft}
-                onSend={send}
-                sending={sending}
-                sendLabel="Send message"
-              />
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-            {convs.loading && !convs.data ? (
-              <LoadingState text="Loading conversations…" />
-            ) : convs.error && !convs.data ? (
-              <ErrorState text="We couldn’t load your conversations." retry={convs.reload} />
-            ) : (
-              <>
-                <span className="rap-msgr-art" aria-hidden>
-                  <Ic n="chat" s={40} />
-                </span>
-                <h3 className="text-xl font-bold">
-                  {(convs.data ?? []).length ? "No conversation selected" : "No conversations yet"}
-                </h3>
-                <p className="max-w-sm text-sm text-slate-500">
-                  {(convs.data ?? []).length
-                    ? "No chats match this view. Show all chats or start a new one."
-                    : "Choose a connection from your network or find people in the professional directory."}
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Btn icon="plus" onClick={() => go("network")}>
-                    New message
-                  </Btn>
-                  {!convs.data?.length && (
-                    <Btn v="outline" icon="search" onClick={() => go("engineers")}>
-                      Find people
-                    </Btn>
+          </label>
+          <div role="tablist" aria-label="Show chats" className="rap-msgr-pills">
+            {(
+              [
+                ["all", "All"],
+                ["unread", "Unread"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={only === k}
+                onClick={() => setOnly(k)}
+                className="rap-msgr-pill"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="rap-msgr-rows">
+            {list.map((c: any) => {
+              const unread = c.unread_count > 0;
+              const when = c.last_message?.created_at || c.updated_at;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setWho(c.id)}
+                  aria-current={cur?.id === c.id ? "true" : undefined}
+                  className={cx("rap-msgr-row", unread && "rap-msgr-unread")}
+                >
+                  <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={56} />
+                  <div className="min-w-0 flex-1">
+                    <div className="rap-msgr-row-top">
+                      <b className="truncate">{displayName(c.other_participant)}</b>
+                      {when && <time>{timeAgo(when)}</time>}
+                    </div>
+                    <p className="rap-msgr-preview">
+                      {c.last_message?.sender_id === user?.id && c.last_message ? "You: " : ""}
+                      {c.last_message?.content || "Start a conversation"}
+                    </p>
+                  </div>
+                  {unread && (
+                    <span className="rap-msgr-dot" aria-label={`${c.unread_count} unread`}>
+                      {c.unread_count}
+                    </span>
                   )}
-                </div>
-              </>
+                </button>
+              );
+            })}
+            {!convs.loading && !convs.error && !list.length && (
+              <div className="rap-msgr-none">
+                <Ic n="chat" s={28} />
+                <p>
+                  {only === "unread" ? "No unread chats. " : "No conversations yet. "}Message someone from{" "}
+                  <button className="font-semibold text-link" onClick={() => go("network")}>
+                    your network
+                  </button>
+                  .
+                </p>
+              </div>
             )}
           </div>
-        )}
-      </section>
+        </aside>
+        <section className={cx("flex-1 flex-col min-w-0", wide || listHidden ? "flex" : "hidden")}>
+          {startErr && (
+            <p role="alert" className="px-5 pt-3 text-sm text-red-600">
+              {startErr}
+            </p>
+          )}
+          {cur ? (
+            <>
+              <header className="rap-msgr-thread-head">
+                {!wide && (
+                  <button aria-label="Back to chats" className="rap-msgr-back" onClick={() => setWho(null)}>
+                    <Ic n="right" s={22} c="rotate-180" />
+                  </button>
+                )}
+                <Av name={name} src={cur.other_participant?.avatar_url} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-[15px] font-bold">{name}</h2>
+                  <p className="truncate text-xs text-slate-500">
+                    {cur.other_participant?.headline || "Your professional network"}
+                  </p>
+                </div>
+                <button
+                  aria-label="Conversation details"
+                  aria-expanded={info}
+                  aria-controls="rap-msgr-info"
+                  onClick={() => setInfo(!info)}
+                  className="text-link p-2"
+                >
+                  <Ic n="user" />
+                </button>
+              </header>
+              {info && (
+                <div id="rap-msgr-info" className="bg-brand-soft p-5 text-sm">
+                  <b>{name}</b>
+                  <p className="mt-1 text-slate-600">
+                    Keep your conversations focused on professional opportunities and delivery.
+                  </p>
+                  {cur.other_participant?.engineer_profile_id && (
+                    <button
+                      className="mt-3 text-link"
+                      onClick={() => {
+                        go(`engineer/${encodeURIComponent(String(cur.other_participant.engineer_profile_id))}`);
+                      }}
+                    >
+                      View profile →
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="rap-msgr-thread" role="log" aria-live="polite" aria-label={`Messages with ${name}`}>
+                {msgs.map((m: any, i: number) => {
+                  const mine = m.sender_id === user?.id;
+                  const day = m.created_at ? new Date(m.created_at).toDateString() : "";
+                  const prev = i > 0 && msgs[i - 1].created_at ? new Date(msgs[i - 1].created_at).toDateString() : "";
+                  return (
+                    <Fragment key={m.id}>
+                      {day && day !== prev && (
+                        <div className="rap-msgr-day" role="separator">
+                          <span>
+                            {new Date(m.created_at).toLocaleDateString(undefined, {
+                              weekday: "short",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
+                        </div>
+                      )}
+                      <div className={cx("rap-msgr-msg", mine ? "rap-msgr-mine" : "rap-msgr-theirs")}>
+                        {!mine && <Av name={name} src={cur.other_participant?.avatar_url} s={28} />}
+                        <div className="min-w-0">
+                          <div title={timeAgo(m.created_at)} className="rap-bubble">
+                            <MessageText text={m.content || ""} />
+                          </div>
+                          <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
+                        </div>
+                      </div>
+                    </Fragment>
+                  );
+                })}
+                {!msgsLoaded && loadFailed !== cur.id && <LoadingState text="Loading messages…" />}
+                {loadFailed === cur.id && (
+                  <ErrorState text="We couldn’t load these messages." retry={() => setReloadKey((k) => k + 1)} />
+                )}
+                {msgsLoaded && !msgs.length && loadFailed !== cur.id && (
+                  <div className="rap-msgr-hello">
+                    <Av name={name} src={cur.other_participant?.avatar_url} s={72} />
+                    <b>{name}</b>
+                    <p>No messages yet — say hello.</p>
+                  </div>
+                )}
+              </div>
+              {err && (
+                <p role="alert" className="px-5 text-sm text-red-600">
+                  {err}
+                </p>
+              )}
+              <AttachmentPicker key={cur.id} selected={attachmentIds} onChange={setAttachmentIds} disabled={sending} />
+              <MessageCreditNote
+                participants={[String(cur.participant_one_id), String(cur.participant_two_id)]}
+                conversationId={String(cur.id)}
+                refresh={msgs.length}
+              />
+              <div className="rap-msgr-composer">
+                <Composer
+                  key={cur.id}
+                  compact
+                  label="Message"
+                  placeholder="Write a message…"
+                  value={draft.slice(0, 10000)}
+                  onChange={setDraft}
+                  onSend={send}
+                  sending={sending}
+                  sendLabel="Send message"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+              {convs.loading && !convs.data ? (
+                <LoadingState text="Loading conversations…" />
+              ) : convs.error && !convs.data ? (
+                <ErrorState text="We couldn’t load your conversations." retry={convs.reload} />
+              ) : (
+                <>
+                  <span className="rap-msgr-art" aria-hidden>
+                    <Ic n="chat" s={40} />
+                  </span>
+                  <h3 className="text-xl font-bold">
+                    {(convs.data ?? []).length ? "No conversation selected" : "No conversations yet"}
+                  </h3>
+                  <p className="max-w-sm text-sm text-slate-500">
+                    {(convs.data ?? []).length
+                      ? "No chats match this view. Show all chats or start a new one."
+                      : "Choose a connection from your network or find people in the professional directory."}
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Btn icon="plus" onClick={() => go("network")}>
+                      New message
+                    </Btn>
+                    {!convs.data?.length && (
+                      <Btn v="outline" icon="search" onClick={() => go("engineers")}>
+                        Find people
+                      </Btn>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
 }
 export function Notifications() {
-  /* Live: /notifications */ const q = useApi<any[]>("/notifications");
   const [filter, setFilter] = useState("All");
+  const [skip, setSkip] = useState(0);
+  const q = useApi<any[]>("/notifications", { skip, limit: 50, unread_only: filter === "Unread" });
+  const [failedRoute, setFailedRoute] = useState("");
+  const [busy, setBusy] = useState(false);
   const [read, setRead] = useState<Record<string, boolean>>({});
   const [readAllError, setReadAllError] = useState(false);
   const rows = (q.data ?? []).map((n: any) => ({ ...n, read: n.is_read || read[n.id] }));
@@ -1608,31 +1742,51 @@ export function Notifications() {
     else groups.push([g, [x]]);
   }
   const open = async (n: any) => {
+    const route = notificationTarget(n.kind).route;
     if (!n.read) {
-      setRead((r) => ({ ...r, [n.id]: true }));
-      api.patch(`/notifications/${n.id}/read`).catch(() => {});
+      setBusy(true);
+      setFailedRoute("");
+      try {
+        await api.patch(`/notifications/${n.id}/read`);
+        setRead((r) => ({ ...r, [n.id]: true }));
+      } catch {
+        setFailedRoute(route);
+        return;
+      } finally {
+        setBusy(false);
+      }
     }
-    go(notificationTarget(n.kind).route);
+    go(route);
   };
   const readAll = async () => {
     setReadAllError(false);
+    setFailedRoute("");
+    setBusy(true);
     try {
       await api.patch("/notifications/read-all");
       setRead(Object.fromEntries(rows.map((n: any) => [n.id, true])));
+      if (filter === "Unread") setSkip(0);
+      q.reload();
     } catch {
       setReadAllError(true);
+    } finally {
+      setBusy(false);
     }
   };
   return (
     <div className="rap-community mx-auto max-w-[840px] space-y-3">
       <div className="rap-panel p-4 rap-notif-head">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h1>Notifications</h1><p className="mt-1 text-sm text-slate-500">Keep up with activity across your network and work.</p></div>
+          <div>
+            <h1>Notifications</h1>
+            <p className="mt-1 text-sm text-slate-500">Keep up with activity across your network and work.</p>
+          </div>
           <div className="flex items-center gap-3">
             {rows.some((n: any) => !n.read) && (
               <button
                 type="button"
                 className="bg-slate-100 rounded-md px-3 py-2 text-[15px] font-semibold"
+                disabled={busy}
                 onClick={readAll}
               >
                 Mark all as read
@@ -1649,6 +1803,15 @@ export function Notifications() {
             </button>
           </div>
         </div>
+        {failedRoute && (
+          <p role="alert" className="mt-1 text-sm text-red-700">
+            Couldn’t mark this notification as read. Select it to retry or{" "}
+            <button className="underline" onClick={() => go(failedRoute)}>
+              open anyway
+            </button>
+            .
+          </p>
+        )}
         {readAllError && (
           <p role="alert" className="mt-1 text-sm text-red-700">
             Could not mark everything as read. Try again.
@@ -1659,7 +1822,12 @@ export function Notifications() {
             <button
               key={x}
               type="button"
-              onClick={() => setFilter(x)}
+              disabled={busy}
+              onClick={() => {
+                setSkip(0);
+                setFilter(x);
+                setFailedRoute("");
+              }}
               aria-pressed={filter === x}
               className="rap-community-tab"
             >
@@ -1668,9 +1836,27 @@ export function Notifications() {
           ))}
         </div>
         <div className="rap-notification-summary" aria-label="Notification summary">
-          <div><span className="rap-widget-icon" data-tone="blue"><Ic n="bell" s={17} /></span><b>{rows.length}</b><small>Total updates</small></div>
-          <div><span className="rap-widget-icon" data-tone="orange"><Ic n="spark" s={17} /></span><b>{unreadCount}</b><small>Unread</small></div>
-          <div><span className="rap-widget-icon" data-tone="green"><Ic n="check" s={17} /></span><b>{rows.length - unreadCount}</b><small>Read</small></div>
+          <div>
+            <span className="rap-widget-icon" data-tone="blue">
+              <Ic n="bell" s={17} />
+            </span>
+            <b>{rows.length}</b>
+            <small>On this page</small>
+          </div>
+          <div>
+            <span className="rap-widget-icon" data-tone="orange">
+              <Ic n="spark" s={17} />
+            </span>
+            <b>{unreadCount}</b>
+            <small>Unread</small>
+          </div>
+          <div>
+            <span className="rap-widget-icon" data-tone="green">
+              <Ic n="check" s={17} />
+            </span>
+            <b>{rows.length - unreadCount}</b>
+            <small>Read</small>
+          </div>
         </div>
       </div>
       <div className="rap-panel overflow-hidden">
@@ -1704,6 +1890,7 @@ export function Notifications() {
                 <button
                   key={x.id}
                   type="button"
+                  disabled={busy}
                   onClick={() => open(x)}
                   className={cx(
                     "rap-notif-row flex w-full items-center gap-3 px-4 py-3 text-left",
@@ -1734,10 +1921,24 @@ export function Notifications() {
             })}
           </section>
         ))}
+        {(skip > 0 || (q.total ?? 0) > 50) && (
+          <nav aria-label="Notification pages" className="flex flex-wrap gap-2 p-3">
+            {skip > 0 && (
+              <Btn v="outline" disabled={busy} onClick={() => setSkip(skip - 50)}>
+                Newer notifications
+              </Btn>
+            )}
+            {skip + 50 < (q.total ?? 0) && (
+              <Btn disabled={busy} onClick={() => setSkip(skip + 50)}>
+                Older notifications
+              </Btn>
+            )}
+          </nav>
+        )}
         {!q.loading && !q.error && visible.length === 0 && (
           <div className="v2-empty">
             <Ic n="bell" s={36} c="mx-auto" />
-            <h3>{filter === "Unread" && rows.length > 0 ? "No unread notifications" : "You’re all caught up"}</h3>
+            <h3>{filter === "Unread" ? "No unread notifications" : "You’re all caught up"}</h3>
             <p>New notifications will appear here.</p>
             <Btn v="outline" onClick={() => go("notifysettings")}>
               Notification settings

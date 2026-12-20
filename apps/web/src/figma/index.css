@@ -4953,7 +4953,7 @@ button.rap-rail-row:hover {
 }
 .launch-period button[aria-pressed="true"],
 .launch-plans a.launch-action {
-  background: var(--rap-blue);
+  background: var(--rap-primary-pressed);
   color: var(--rap-white);
 }
 .launch-plans a.launch-action {

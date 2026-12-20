@@ -74,7 +74,8 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
   const offer = OFFER[detail.reason];
   const plan = offer && cat.data?.items.find((i) => i.slug === offer.monthly && i.is_active);
   const slug = offer?.monthly ?? PREMIUM_PLAN;
-  const canBuy = !!cat.data?.enabled && !!plan;
+  const enabled = !!cat.data?.enabled && !cat.error && !cat.loading;
+  const canBuy = enabled && !!plan;
   const buy = async () => {
     setErr("");
     setBusy(true);
@@ -91,18 +92,27 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
     <Modal
       open
       onClose={onClose}
-      title={offer && cat.data?.enabled === false ? "Plans during launch" : HEADINGS[detail.reason]}
+      title={
+        enabled ? HEADINGS[detail.reason] : cat.data?.enabled === false ? "Plans during launch" : "Plan availability"
+      }
     >
       <div data-testid="upgrade-sheet" className="space-y-3 text-sm">
-        {detail.message && <p className="text-slate-700">{detail.message}</p>}
-        {!offer ? (
+        {enabled && detail.message && <p className="text-slate-700">{detail.message}</p>}
+        {cat.loading ? (
+          <p role="status">Checking plans…</p>
+        ) : cat.error || !cat.data ? (
+          <p role="alert">
+            Couldn’t load the plans.{" "}
+            <button className="underline" onClick={cat.reload}>
+              Retry
+            </button>
+          </p>
+        ) : !enabled ? (
+          <p>Free during launch. Existing usage limits still apply.</p>
+        ) : !offer ? (
           <p className="text-slate-600">
             The organization&apos;s owner can add seats or free one in Settings &gt; Team.
           </p>
-        ) : cat.loading ? (
-          <p className="text-slate-500">Loading prices…</p>
-        ) : !cat.data?.enabled ? (
-          <p>Free during launch. Existing usage limits still apply.</p>
         ) : plan ? (
           <div className="rounded-lg border border-slate-200 p-4">
             <p className="font-semibold">{plan.name}</p>
@@ -115,7 +125,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
         ) : (
           <p className="text-slate-600">{offer.label} isn&apos;t available to buy right now.</p>
         )}
-        {err && (
+        {enabled && err && (
           <p role="alert" className="text-red-700">
             {err}
           </p>

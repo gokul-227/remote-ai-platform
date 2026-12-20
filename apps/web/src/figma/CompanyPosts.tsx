@@ -168,8 +168,15 @@ export function CompanyPosts({ company }: { company: { id: string; name?: string
         ))}
       </div>
       {list.loading && !list.data && <PostSkeleton />}
-      {!!list.error && <p className="text-sm text-slate-500">Couldn’t load this company’s posts.</p>}
-      {list.data && !posts.length && (
+      {!!list.error && (
+        <p role="alert" className="text-sm text-danger">
+          Couldn’t load this company’s posts.{" "}
+          <button onClick={list.reload} className="underline">
+            Retry
+          </button>
+        </p>
+      )}
+      {!list.error && list.data && !posts.length && (
         <Card c="rounded-lg text-center">
           <p className="font-semibold">No posts yet</p>
           <p className="mt-1 text-sm text-slate-500">

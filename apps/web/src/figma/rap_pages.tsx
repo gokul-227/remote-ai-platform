@@ -537,7 +537,7 @@ export function JobDetail() {
   const jq = useApi<any>(id ? `/jobs/${id}` : null);
   useTrackView("job", id);
   const mq = useApi<any>(eng && id ? `/matching/jobs/${id}` : null);
-  const savedQ = useApi<any[]>(eng ? "/saved-jobs" : null, { limit: 100 });
+  const savedQ = useApi<any[]>(eng && id ? "/saved-jobs" : null, { job_ids: [id] });
   const appsQ = useApi<any[]>(eng ? "/applications/me" : null, { limit: 100 });
   const co = useApi<any>(jq.data?.company_id ? `/companies/${jq.data.company_id}` : null);
   const mine = useApi<any>(eng && jq.data?.company_id ? "/companies/me" : null);

@@ -250,14 +250,25 @@ class ReleaseUpdate(ReleaseCreate):
 
 
 async def release_out(release: ProjectRelease, db: AsyncSession):
-    tasks = (
-        await db.scalars(
-            select(ProjectTask)
-            .join(ReleaseTask, ReleaseTask.task_id == ProjectTask.id)
-            .where(ReleaseTask.release_id == release.id)
-            .order_by(ProjectTask.created_at)
-        )
-    ).all()
+    return (await release_summaries([release], db))[0]
+
+
+async def release_summaries(releases: list[ProjectRelease], db: AsyncSession):
+    if not releases:
+        return []
+    rows = await db.execute(
+        select(ReleaseTask.release_id, ProjectTask)
+        .join(ProjectTask, ReleaseTask.task_id == ProjectTask.id)
+        .where(ReleaseTask.release_id.in_([r.id for r in releases]))
+        .order_by(ProjectTask.created_at)
+    )
+    grouped: dict[uuid.UUID, list[ProjectTask]] = {}
+    for rid, task in rows:
+        grouped.setdefault(rid, []).append(task)
+    return [_release_summary(r, grouped.get(r.id, [])) for r in releases]
+
+
+def _release_summary(release: ProjectRelease, tasks: list[ProjectTask]):
     return {
         "id": release.id,
         "name": release.name,
@@ -321,7 +332,7 @@ async def releases(
     ).all()
     return {
         "can_manage": user.role == UserRole.ADMIN or await _owns_project(db, user, project),
-        "releases": [await release_out(row, db) for row in rows],
+        "releases": await release_summaries(list(rows), db),
     }
 
 

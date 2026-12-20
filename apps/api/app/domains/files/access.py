@@ -41,7 +41,8 @@ async def principals_for(db: AsyncSession, user: User) -> dict[str, set[uuid.UUI
     project_ids = set(
         (
             await db.execute(
-                select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
+                select(ProjectMember.project_id).join(Project, Project.id == ProjectMember.project_id)
+                .where(ProjectMember.user_id == user.id, Project.is_deleted.is_(False))
             )
         ).scalars()
     )
@@ -69,39 +70,51 @@ def _fresh(share: FileShare, now: datetime) -> bool:
 async def effective_role(db: AsyncSession, node: FileNode, user: User | None) -> str | None:
     if user is None:
         return None
-    chain = await ancestors(db, node)
-    if any(n.owner_id == user.id for n in chain):
-        return "owner"
+    return (await effective_roles(db, [node], user))[node.id]
+
+
+async def effective_roles(
+    db: AsyncSession, nodes: list[FileNode], user: User, *, exclude_trash: bool = False
+) -> dict[uuid.UUID, str | None]:
+    """Resolve inherited grants for a page with one lookup per folder depth."""
+    if not nodes:
+        return {}
+    known = {n.id: n for n in nodes}
+    pending = list(nodes)
+    for _ in range(MAX_DEPTH):
+        missing = {n.parent_id for n in pending if n.parent_id and n.parent_id not in known}
+        if not missing:
+            break
+        pending = list(await db.scalars(select(FileNode).where(FileNode.id.in_(missing))))
+        known.update({n.id: n for n in pending})
+
     principals = await principals_for(db, user)
-    # Space membership grants viewer access to project / organisation roots.
-    best = 0
-    for n in chain:
-        if n.project_id is not None and n.project_id in principals["project"]:
-            best = max(best, ROLE_RANK["editor"])
-        if n.company_id is not None and n.company_id in principals["organisation"]:
-            best = max(best, ROLE_RANK["editor"])
-    node_ids = [n.id for n in chain]
-    shares = (
-        (
-            await db.execute(
-                select(FileShare).where(
-                    FileShare.node_id.in_(node_ids), FileShare.principal_type != "link"
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    ranks: dict[uuid.UUID, int] = {}
+    for n in known.values():
+        if n.owner_id == user.id:
+            ranks[n.id] = ROLE_RANK["owner"]
+        elif n.project_id in principals["project"] or n.company_id in principals["organisation"]:
+            ranks[n.id] = ROLE_RANK["editor"]
+    shares = await db.scalars(select(FileShare).where(
+        FileShare.node_id.in_(known.keys()), FileShare.principal_type != "link"
+    ))
     now = datetime.now(UTC)
     for share in shares:
-        if not _fresh(share, now):
-            continue
-        if share.principal_id in principals.get(share.principal_type, set()):
-            best = max(best, ROLE_RANK.get(share.role, 0))
-    for name, rank in ROLE_RANK.items():
-        if rank == best:
-            return name
-    return None
+        if _fresh(share, now) and share.principal_id in principals.get(share.principal_type, set()):
+            ranks[share.node_id] = max(ranks.get(share.node_id, 0), ROLE_RANK.get(share.role, 0))
+
+    def resolve(node: FileNode) -> str | None:
+        best = 0
+        for _ in range(MAX_DEPTH + 1):
+            if exclude_trash and node.trashed_at is not None:
+                return None
+            best = max(best, ranks.get(node.id, 0))
+            if node.parent_id is None or node.parent_id not in known:
+                break
+            node = known[node.parent_id]
+        return next((name for name, rank in ROLE_RANK.items() if rank == best), None)
+
+    return {n.id: resolve(n) for n in nodes}
 
 
 async def role_for_link(db: AsyncSession, node: FileNode, token: str) -> str | None:

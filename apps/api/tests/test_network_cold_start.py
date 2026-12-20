@@ -73,7 +73,7 @@ async def test_suggestions_use_signals_and_respect_privacy(client: AsyncClient):
     assert {p["full_name"] for p in out[3:]} == {"One Skill", "Private Mate", "Hidden"}
     assert (got["Hidden"]["headline"], got["Hidden"]["engineer_profile_id"]) == (None, None)
     assert all(p["reasons"] == ["New to Remote AI Platform"] for p in out[3:])
-    assert got["Colleague"]["reasons"] == ["Same organisation"]
+    assert got["Colleague"]["reasons"] == ["Same organization"]
     assert got["Group Mate"]["reasons"] == ["Also in Remote Python"]
     assert got["Skills Match"]["reasons"][0].startswith("Shared skills: fastapi, python")
     assert out[0]["full_name"] == "Colleague"
@@ -198,3 +198,13 @@ async def test_people_you_may_know_mutuals_company_location_and_real_names(clien
     assert got["Katherine Johnson"]["reasons"] == ["Based in Berlin, Germany"]
     assert "Member" not in got
     assert "Friend" not in got  # placeholder names and existing connections
+
+async def test_disabled_inviter_cannot_receive_requests(client, db):
+    inviter = await _user(db, "Inviter")
+    guest = await _user(db, "Guest")
+    await db.commit()
+    token = (await client.post("/api/v1/invites", headers=_h(inviter))).json()["token"]
+    inviter.is_active = False
+    await db.commit()
+    assert (await client.get(f"/api/v1/invites/resolve/{token}")).status_code == 404
+    assert (await client.post(f"/api/v1/invites/accept/{token}", headers=_h(guest))).status_code == 404

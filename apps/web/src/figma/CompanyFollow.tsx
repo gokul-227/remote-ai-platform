@@ -64,6 +64,7 @@ function FollowButtonState({
   const [following, setFollowing] = useState<boolean | undefined>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -82,12 +83,14 @@ function FollowButtonState({
         setFollowing(r.data.following);
         onChange?.(r.data);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setError("Couldn’t load follow status.");
+      });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, initial]);
+  }, [companyId, initial, attempt]);
 
   const toggle = async () => {
     if (!user) {
@@ -118,7 +121,7 @@ function FollowButtonState({
         type="button"
         aria-pressed={on}
         aria-label={`${on ? "Unfollow" : "Follow"} ${name || "company"}`}
-        disabled={busy}
+        disabled={busy || (!!user && following === undefined)}
         onClick={toggle}
         className={cx(
           "rap-follow inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors",
@@ -130,11 +133,23 @@ function FollowButtonState({
         )}
       >
         <Ic n={on ? "check" : "plus"} s={sm ? 14 : 16} />
-        {on ? "Following" : "Follow"}
+        {user && following === undefined && !error ? "Loading…" : on ? "Following" : "Follow"}
       </button>
       {error && (
-        <span role="alert" className="mt-1 text-xs text-[var(--rap-danger-fill)]">
-          {error}
+        <span role="alert" className="mt-1 text-xs text-[var(--rap-danger-text)]">
+          {error}{" "}
+          {following === undefined && (
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setError("");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Retry
+            </button>
+          )}
         </span>
       )}
     </span>

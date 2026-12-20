@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { plans, features, labels, price, contact } from "@/lib/billing";
+import { useAuth } from "@/lib/auth";
 import { TrackedLink } from "@/components/TrackedLink";
 
 const faq = "Paid plans are free while we launch. We will tell you before any charge.";
@@ -18,6 +19,7 @@ export function LaunchPlans({
   current?: string;
   offline?: boolean;
 }) {
+  const { user } = useAuth();
   const [yearly, setYearly] = useState(false);
   if (!plans.length) return <p role="alert">Plans are unavailable. Please try again later.</p>;
   const Heading = account ? "h2" : "h1";
@@ -91,11 +93,11 @@ export function LaunchPlans({
             </div>
             <TrackedLink
               className="launch-action"
-              href="/#register"
+              href={user ? "/#billing" : "/#register"}
               event="cta_clicked"
-              properties={{ source: compare ? "upgrade_page" : "pricing_page", cta: "signup" }}
+              properties={{ source: compare ? "upgrade_page" : "pricing_page", cta: user ? "billing" : "signup" }}
             >
-              Join free
+              {user ? "View my plan" : "Join free"}
             </TrackedLink>
           </div>
           <section className="launch-panel">

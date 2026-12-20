@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { keywords, review } from "./checks";
 import { resumeText } from "./resume";
 
-const field = "mt-2 mb-4 w-full rounded-xl border border-slate-400 bg-surface p-3 font-normal";
+const field = "mt-2 mb-4 min-w-0 max-w-full w-full rounded-xl border border-slate-400 bg-surface p-3 font-normal";
 const action = "inline-block rounded-full bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800";
 
 export function TextTool({ resume }: { resume: boolean }) {
@@ -121,7 +121,7 @@ export function TextTool({ resume }: { resume: boolean }) {
             }}
             className={action}
           >
-            Create a free profile from this resume
+            {user ? "Import this resume into my profile" : "Create a free profile from this resume"}
           </a>
         </>
       ) : (
@@ -161,6 +161,7 @@ export function TextTool({ resume }: { resume: boolean }) {
 }
 
 export function SalaryTool({ groups, updated }: { groups: Snapshot["explorer"]; updated?: string }) {
+  const { user, loading } = useAuth();
   const [role, setRole] = useState(ROLES[0]);
   const [place, setPlace] = useState("");
   const title = topicBySlug(role)!.name + " · " + (PLACES.find((p) => p.slug === place)?.name ?? "All locations");
@@ -171,7 +172,7 @@ export function SalaryTool({ groups, updated }: { groups: Snapshot["explorer"]; 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="font-semibold">
+        <label className="min-w-0 font-semibold">
           Role
           <select className={field} value={role} onChange={(e) => setRole(e.target.value)}>
             {ROLES.map((r) => (
@@ -181,7 +182,7 @@ export function SalaryTool({ groups, updated }: { groups: Snapshot["explorer"]; 
             ))}
           </select>
         </label>
-        <label className="font-semibold">
+        <label className="min-w-0 font-semibold">
           Location
           <select className={field} value={place} onChange={(e) => setPlace(e.target.value)}>
             <option value="">All locations</option>
@@ -228,9 +229,17 @@ export function SalaryTool({ groups, updated }: { groups: Snapshot["explorer"]; 
           Browse matching jobs →
         </Link>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className={action} href="/#register">
-          Sign up free for job alerts
-        </a>
+        {!loading && (
+          <a
+            className={action}
+            href={user ? "/#jobs" : "/#register"}
+            onClick={() => {
+              if (!user) rememberReturnTo("jobs");
+            }}
+          >
+            {user ? "Set up job alerts" : "Sign up free for job alerts"}
+          </a>
+        )}
       </div>
     </>
   );

@@ -83,15 +83,26 @@ export function PeopleCarousel({
                 </button>
                 <Av name={displayName(p)} s={72} />
                 <button
-                  className="mt-2 line-clamp-2 font-semibold hover:underline"
+                  className="mt-2 line-clamp-2 font-semibold enabled:hover:underline"
                   onClick={() =>
-                    p.engineer_profile_id && goRoute(`engineer/${encodeURIComponent(p.engineer_profile_id)}`)
+                    goRoute(
+                      p.engineer_profile_id
+                        ? `engineer/${encodeURIComponent(p.engineer_profile_id)}`
+                        : `member/${encodeURIComponent(p.id)}`,
+                    )
                   }
                 >
                   {displayName(p)}
                 </button>
                 <p className="line-clamp-2 min-h-[2.5em] text-xs text-slate-500">{p.headline || p.reasons[0] || ""}</p>
-                <Btn v={sent[p.id] ? "gray" : "soft"} sm full c="mt-auto" onClick={() => !sent[p.id] && connect(p.id)}>
+                <Btn
+                  v={sent[p.id] ? "gray" : "soft"}
+                  sm
+                  full
+                  disabled={sent[p.id]}
+                  c="mt-auto"
+                  onClick={() => !sent[p.id] && connect(p.id)}
+                >
                   {sent[p.id] ? "Requested" : "Connect"}
                 </Btn>
               </div>
@@ -147,6 +158,8 @@ export function JobsForYou() {
 export function PeopleRail() {
   const list = useApi<Suggestion[]>("/connections/suggestions", { limit: 3 });
   const [sent, setSent] = useState<Record<string, boolean>>({});
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState("");
   const people = (Array.isArray(list.data) ? list.data : []).slice(0, 3);
   if (!people.length) return null;
   return (
@@ -165,18 +178,29 @@ export function PeopleRail() {
           <Btn
             v={sent[p.id] ? "gray" : "soft"}
             sm
+            disabled={sent[p.id] || pending[p.id]}
             onClick={async () => {
-              if (sent[p.id]) return;
+              setPending((x) => ({ ...x, [p.id]: true }));
+              setError("");
               try {
                 await api.post("/connections", { receiver_id: p.id });
                 setSent((x) => ({ ...x, [p.id]: true }));
-              } catch {}
+              } catch (e) {
+                setError(extractErrorMessage(e, "Couldn’t send that request. Try again."));
+              } finally {
+                setPending((x) => ({ ...x, [p.id]: false }));
+              }
             }}
           >
-            {sent[p.id] ? "Sent" : "Connect"}
+            {sent[p.id] ? "Sent" : pending[p.id] ? "Sending…" : "Connect"}
           </Btn>
         </div>
       ))}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

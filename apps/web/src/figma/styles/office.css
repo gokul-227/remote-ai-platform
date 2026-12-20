@@ -1203,7 +1203,7 @@
 .rap-of-sheet .rap-doc p.is-editor-empty:first-child::before {
   float: left;
   height: 0;
-  color: #8a8d91;
+  color: var(--rap-charcoal);
   pointer-events: none;
   content: attr(data-placeholder);
 }
@@ -1545,7 +1545,7 @@
 .rap-sh-chart {
   position: absolute;
   z-index: 3;
-  width: 500px;
+  width: min(500px, calc(100vw - 80px));
   border: 1px solid var(--rap-border-strong);
   border-radius: 8px;
   background: var(--rap-surface);

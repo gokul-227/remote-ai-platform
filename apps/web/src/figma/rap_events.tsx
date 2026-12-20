@@ -59,7 +59,11 @@ export function Events({ id }: { id?: string | null } = {}) {
   const [when, setWhen] = useState("upcoming");
   const [query, setQuery] = useState("");
   const list = useApi<Event[]>("/events", { when, limit: 100 });
-  const groups = useApi<{ groups: Group[] }>(user ? "/groups/me/joined" : null);
+  const [groupSearch, setGroupSearch] = useState("");
+  const groups = useApi<{ groups: Group[]; total?: number }>(user ? "/groups/me/joined" : null, {
+    page_size: 100,
+    search: groupSearch.trim() || undefined,
+  });
   const [editing, setEditing] = useState<Event | null>(null);
   const [draft, setDraft] = useState<Draft>(blank);
   const [open, setOpen] = useState(false);
@@ -78,6 +82,7 @@ export function Events({ id }: { id?: string | null } = {}) {
     }
     setEditing(null);
     setDraft(blank());
+    setGroupSearch("");
     setError("");
     setOpen(true);
   };
@@ -174,18 +179,46 @@ export function Events({ id }: { id?: string | null } = {}) {
         <>
           <header className="rap-discovery-hero">
             <div className="rap-discovery-copy">
-              <span className="rap-discovery-kicker"><Ic n="calendar" s={15} /> Learn and connect</span>
+              <span className="rap-discovery-kicker">
+                <Ic n="calendar" s={15} /> Learn and connect
+              </span>
               <h1>Events</h1>
               <p>Meet your community, learn together and host your next session.</p>
               <div className="rap-discovery-stats">
-                <span><b>{rows.length}</b> {when === "past" ? "past events" : "upcoming events"}</span>
-                <span><b>{rows.reduce((n, event) => n + (event.going || 0), 0)}</b> attendee RSVPs</span>
+                <span>
+                  <b>{rows.length}</b> {when === "past" ? "past events" : "upcoming events"}
+                </span>
+                <span>
+                  <b>{rows.reduce((n, event) => n + (event.going || 0), 0)}</b> attendee RSVPs
+                </span>
               </div>
             </div>
             <div className="rap-discovery-art" aria-hidden="true">
-              <svg viewBox="0 0 220 160" role="img"><defs><linearGradient id="event-globe" x1="0" x2="1"><stop stopColor="#00a3a3"/><stop offset="1" stopColor="#31a24c"/></linearGradient></defs><circle cx="116" cy="78" r="58" fill="url(#event-globe)"/><path d="M61 79h110M116 21c-22 19-30 75 0 114m0-114c22 19 30 75 0 114M71 48c26 15 64 15 90 0m-90 60c26-15 64-15 90 0" fill="none" stroke="white" strokeWidth="3" opacity=".8"/><rect x="18" y="96" width="42" height="42" rx="13" fill="#f02849"/><path d="M18 108h42" stroke="white" strokeWidth="4"/><circle cx="39" cy="122" r="8" fill="white"/><circle cx="178" cy="28" r="12" fill="#f7b928"/><circle cx="186" cy="130" r="8" fill="#8b5cf6"/></svg>
+              <svg viewBox="0 0 220 160" role="img">
+                <defs>
+                  <linearGradient id="event-globe" x1="0" x2="1">
+                    <stop stopColor="#00a3a3" />
+                    <stop offset="1" stopColor="#31a24c" />
+                  </linearGradient>
+                </defs>
+                <circle cx="116" cy="78" r="58" fill="url(#event-globe)" />
+                <path
+                  d="M61 79h110M116 21c-22 19-30 75 0 114m0-114c22 19 30 75 0 114M71 48c26 15 64 15 90 0m-90 60c26-15 64-15 90 0"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="3"
+                  opacity=".8"
+                />
+                <rect x="18" y="96" width="42" height="42" rx="13" fill="#f02849" />
+                <path d="M18 108h42" stroke="white" strokeWidth="4" />
+                <circle cx="39" cy="122" r="8" fill="white" />
+                <circle cx="178" cy="28" r="12" fill="#f7b928" />
+                <circle cx="186" cy="130" r="8" fill="#8b5cf6" />
+              </svg>
             </div>
-            <Btn icon="plus" onClick={create}>{user ? "Create event" : "Sign up to host"}</Btn>
+            <Btn icon="plus" onClick={create}>
+              {user ? "Create event" : "Sign up to host"}
+            </Btn>
           </header>
 
           <div className="rap-panel mb-4 flex flex-wrap items-center gap-3 p-4">
@@ -213,9 +246,38 @@ export function Events({ id }: { id?: string | null } = {}) {
             />
           </div>
           <section className="rap-discovery-tools" aria-label="Event highlights">
-            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="blue"><Ic n="calendar" s={18} /></span><div><b>{rows.length ? rows[0].title : "Make a plan together"}</b><small>{rows.length ? `${dateLabel(rows[0].starts_at)} · ${rows[0].location || "Online event"}` : "Create an event for your group or community."}</small></div>{rows[0] && <a href={`#events/${rows[0].id}`}>View</a>}</div>
-            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="green"><Ic n="users" s={18} /></span><div><b>{rows.reduce((n, event) => n + (event.going || 0), 0)} people attending</b><small>Based on the RSVP totals shown on these events.</small></div></div>
-            <div className="rap-discovery-widget"><span className="rap-widget-icon" data-tone="purple"><Ic n="video" s={18} /></span><div><b>{rows.filter((event) => !event.location && event.online_url).length} online sessions</b><small>Join from wherever you work.</small></div></div>
+            <div className="rap-discovery-widget">
+              <span className="rap-widget-icon" data-tone="blue">
+                <Ic n="calendar" s={18} />
+              </span>
+              <div>
+                <b>{rows.length ? rows[0].title : "Make a plan together"}</b>
+                <small>
+                  {rows.length
+                    ? `${dateLabel(rows[0].starts_at)} · ${rows[0].location || "Online event"}`
+                    : "Create an event for your group or community."}
+                </small>
+              </div>
+              {rows[0] && <a href={`#events/${rows[0].id}`}>View</a>}
+            </div>
+            <div className="rap-discovery-widget">
+              <span className="rap-widget-icon" data-tone="green">
+                <Ic n="users" s={18} />
+              </span>
+              <div>
+                <b>{rows.reduce((n, event) => n + (event.going || 0), 0)} going RSVPs</b>
+                <small>Based on the RSVP totals shown on these events.</small>
+              </div>
+            </div>
+            <div className="rap-discovery-widget">
+              <span className="rap-widget-icon" data-tone="purple">
+                <Ic n="video" s={18} />
+              </span>
+              <div>
+                <b>{rows.filter((event) => !event.location && event.online_url).length} online sessions</b>
+                <small>Join from wherever you work.</small>
+              </div>
+            </div>
           </section>
           {!!list.error && (
             <div role="alert" className="rap-panel p-5">
@@ -231,7 +293,23 @@ export function Events({ id }: { id?: string | null } = {}) {
             </p>
           )}
           {!list.loading && !list.error && !rows.length && (
-            <FriendlyEmpty tone="green" icon="calendar" title={query ? "No matching events" : when === "mine" ? "Your next event starts here" : "Bring your community together"} body={query ? "Try another title, host or location." : "Host a meetup or an online session. Community events will appear here."} action={<Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>} />
+            <FriendlyEmpty
+              tone="green"
+              icon="calendar"
+              title={
+                query
+                  ? "No matching events"
+                  : when === "mine"
+                    ? "Your next event starts here"
+                    : "Bring your community together"
+              }
+              body={
+                query
+                  ? "Try another title, host or location."
+                  : "Host a meetup or an online session. Community events will appear here."
+              }
+              action={<Btn onClick={create}>{user ? "Create an event" : "Join the community"}</Btn>}
+            />
           )}
         </>
       ) : (
@@ -306,7 +384,11 @@ export function Events({ id }: { id?: string | null } = {}) {
                   <Ic n={event.location ? "pin" : "video"} s={16} />
                   <span>{event.location || "Online event"}</span>
                 </p>
-                {id && event.public_page && <a className="text-link" href={"/events/"+event.id}>View public page and share</a>}
+                {id && event.public_page && (
+                  <a className="text-link" href={"/events/" + event.id}>
+                    View public page and share
+                  </a>
+                )}
                 {id && <h2>About this event</h2>}
                 {(event.description || id) && (
                   <p className="rap-event-desc">{event.description || "No description yet."}</p>
@@ -457,6 +539,18 @@ export function Events({ id }: { id?: string | null } = {}) {
               onChange={(e) => setDraft({ ...draft, capacity: e.target.value })}
             />
           </label>
+          {!editing && user && (groupSearch || (groups.data?.total ?? 0) > 100) && (
+            <label className="v2-field">
+              Find a community
+              <input
+                value={groupSearch}
+                onChange={(e) => {
+                  setGroupSearch(e.target.value);
+                  setDraft({ ...draft, group_id: "" });
+                }}
+              />
+            </label>
+          )}
           {!editing &&
             user &&
             (groups.error ? (
@@ -469,7 +563,11 @@ export function Events({ id }: { id?: string | null } = {}) {
             ) : groups.loading ? (
               <p role="status">Loading groups…</p>
             ) : !groups.data?.groups?.length ? (
-              <p>You haven’t joined any groups. This event will be public.</p>
+              <p>
+                {groupSearch
+                  ? "No matching communities. Try a different name."
+                  : "You haven’t joined any groups. This event will be public."}
+              </p>
             ) : null)}
           {!editing && !!groups.data?.groups?.length && (
             <label className="v2-field">
@@ -487,7 +585,7 @@ export function Events({ id }: { id?: string | null } = {}) {
           )}
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || (!editing && !!groupSearch && !draft.group_id)}
             className="w-full rounded-md bg-brand px-5 py-3 font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Saving…" : editing ? "Save event" : "Create event"}

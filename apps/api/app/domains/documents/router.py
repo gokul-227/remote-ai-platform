@@ -20,7 +20,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import or_, select
+from sqlalchemy import Select, and_, case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -38,7 +38,7 @@ from app.domains.documents.models import (
 )
 from app.domains.documents.schemas import DocumentSummary
 from app.domains.projects.models import Project
-from app.domains.projects.router import can_access
+from app.domains.projects.router import accessible_project_ids, can_access
 from app.services.notifications import notify_user
 
 # The share-link token the current request presented (X-Document-Link). Set by
@@ -261,6 +261,20 @@ async def create_document(
     return _out(doc, "OWNER")
 
 
+def visible_documents(user: User) -> Select[Document, str]:
+    """Resolve the highest direct or workspace role before applying the page limit."""
+    contracts = select(Contract.id).where(
+        Contract.is_deleted.is_(False), or_(Contract.client_id == user.id, Contract.worker_id == user.id)
+    )
+    edit = or_(Document.project_id.in_(accessible_project_ids(user)), Document.contract_id.in_(contracts))
+    owner = Document.owner_id == user.id
+    role = case((owner, "OWNER"), (edit, "EDIT"), else_=DocumentShare.role)
+    return (select(Document, role)
+            .outerjoin(DocumentShare, and_(DocumentShare.document_id == Document.id,
+                                           DocumentShare.user_id == user.id))
+            .where(or_(owner, edit, DocumentShare.role.is_not(None))))
+
+
 @router.get("", response_model=list[DocumentSummary])
 async def list_documents(
     response: Response,
@@ -274,7 +288,7 @@ async def list_documents(
     db: AsyncSession = Depends(get_db),
 ) -> list[DocumentSummary]:
     shared = select(DocumentShare.document_id).where(DocumentShare.user_id == current_user.id)
-    query = select(Document).where(Document.is_deleted.is_(trash))
+    query = visible_documents(current_user).where(Document.is_deleted.is_(trash))
     if trash:
         query = query.where(Document.owner_id == current_user.id, Document.trashed_at >= datetime.now(UTC) - timedelta(days=30))
     if project_id:
@@ -288,13 +302,11 @@ async def list_documents(
     if q:
         query = query.where(Document.title.ilike(f"%{q.strip()}%"))
     out = []
-    for doc in (await db.execute(query.order_by(Document.updated_at.desc()).limit(200))).scalars():
-        role = await _role(db, doc, current_user)
-        if role:
-            row = _summary(doc, role)
-            if preview:
-                row.preview = preview_of(doc.kind, doc.content or {})
-            out.append(row)
+    for doc, role in await db.execute(query.order_by(Document.updated_at.desc(), Document.id).limit(200)):
+        row = _summary(doc, role)
+        if preview:
+            row.preview = preview_of(doc.kind, doc.content or {})
+        out.append(row)
     response.headers["X-Total-Count"] = str(len(out))
     return out
 

@@ -270,6 +270,16 @@ async def _owns_project(db: AsyncSession, user: User, project: Project) -> bool:
     return bool(company and company.id == project.company_id)
 
 
+def accessible_project_ids(user: User):
+    """SQL equivalent of can_access for collections, before pagination."""
+    query = select(Project.id).where(Project.is_deleted.is_(False))
+    if user.role != UserRole.ADMIN:
+        owned = select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)
+        joined = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
+        query = query.where(Project.company_id.in_(owned) | Project.id.in_(joined))
+    return query
+
+
 async def can_access(project: Project, user: User, db: AsyncSession) -> bool:
     if project.is_deleted:
         return False

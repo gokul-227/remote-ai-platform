@@ -128,37 +128,40 @@ async def _can_see(db: AsyncSession, event: Event, user: User | None) -> bool:
 
 
 async def _out(db: AsyncSession, event: Event, user: User | None) -> EventOut:
-    counts = dict(
-        (
-            await db.execute(
-                select(EventRsvp.status, func.count())
-                .where(EventRsvp.event_id == event.id)
-                .group_by(EventRsvp.status)
-            )
-        ).all()
-    )
-    mine = None
-    if user is not None:
-        mine = await db.scalar(
-            select(EventRsvp.status).where(
-                EventRsvp.event_id == event.id, EventRsvp.user_id == user.id
-            )
-        )
-    organizer = await db.get(User, event.organizer_id)
-    out = EventOut.model_validate(event)
-    if not event.is_cancelled and organizer and organizer.is_active:
-        if event.group_id is None:
-            out.public_page = True
-        else:
-            out.public_page = bool(await db.scalar(
-                public_group_ids().where(Group.id == event.group_id)
-            ))
-    out.organizer_name = display_name(organizer.full_name) if organizer else ""
-    out.going = int(counts.get("going", 0))
-    out.interested = int(counts.get("interested", 0))
-    out.my_rsvp = mine
-    out.is_full = bool(event.capacity and out.going >= event.capacity)
-    return out
+    return (await _summaries(db, [event], user))[0]
+
+
+async def _summaries(db: AsyncSession, events: list[Event], user: User | None) -> list[EventOut]:
+    if not events:
+        return []
+    ids = [e.id for e in events]
+    counts = {(eid, status): count for eid, status, count in await db.execute(
+        select(EventRsvp.event_id, EventRsvp.status, func.count())
+        .where(EventRsvp.event_id.in_(ids)).group_by(EventRsvp.event_id, EventRsvp.status)
+    )}
+    mine = {}
+    if user:
+        mine = dict((await db.execute(select(EventRsvp.event_id, EventRsvp.status).where(
+            EventRsvp.event_id.in_(ids), EventRsvp.user_id == user.id
+        ))).tuples().all())
+    organizers = {u.id: u for u in await db.scalars(
+        select(User).where(User.id.in_({e.organizer_id for e in events}))
+    )}
+    groups = {e.group_id for e in events if e.group_id}
+    public = set(await db.scalars(public_group_ids().where(Group.id.in_(groups)))) if groups else set()
+    result = []
+    for event in events:
+        organizer = organizers.get(event.organizer_id)
+        out = EventOut.model_validate(event)
+        out.public_page = bool(not event.is_cancelled and organizer and organizer.is_active
+                               and (event.group_id is None or event.group_id in public))
+        out.organizer_name = display_name(organizer.full_name) if organizer else ""
+        out.going = counts.get((event.id, "going"), 0)
+        out.interested = counts.get((event.id, "interested"), 0)
+        out.my_rsvp = mine.get(event.id)
+        out.is_full = bool(event.capacity and out.going >= event.capacity)
+        result.append(out)
+    return result
 
 
 @router.get("", response_model=list[EventOut])
@@ -197,13 +200,7 @@ async def list_events(
         )
         visible = or_(visible, Event.group_id.in_(member_groups))
     rows = (await db.scalars(stmt.where(visible).limit(limit))).all()
-    out: list[EventOut] = []
-    for e in rows:
-        if await _can_see(db, e, user):
-            out.append(await _out(db, e, user))
-        if len(out) >= limit:
-            break
-    return out
+    return await _summaries(db, list(rows), user)
 
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)

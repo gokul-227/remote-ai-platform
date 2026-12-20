@@ -224,7 +224,8 @@ export function Dashboard() {
 export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
   /* Live */ const [filter, setFilter] = useState("All");
   const matches = useApi<any[]>("/matching/recommendations", { limit: 50, kind });
-  const savedQ = useApi<any[]>("/saved-jobs", { limit: 100 });
+  const jobIds = (matches.data ?? []).flatMap((m) => (m.job?.id ? [m.job.id] : []));
+  const savedQ = useApi<any[]>(jobIds.length ? "/saved-jobs" : null, { limit: 100, job_ids: jobIds });
   const saved = new Set((savedQ.data ?? []).map((j: any) => j.id));
   const all = (matches.data ?? []).filter((m: any) => m.job && m.status !== "dismissed");
   const rows = all.filter(
@@ -253,6 +254,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
       title={kind === "freelance" ? "Best matches" : "Recommended jobs"}
       sub="Compare your skills, experience, role, timezone, availability, rate and remote preferences."
     >
+      {!!savedQ.error && <LoadError what="your saved jobs" onRetry={savedQ.reload} />}
       {kind === "freelance" ? (
         <WorkTabs
           items={["Best matches", "Most recent", "Saved", AI_TAB].map((k) => ({ key: k, label: k }))}
@@ -320,7 +322,12 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
               )}
               <div className="mt-4 flex flex-wrap gap-2">
                 <Btn onClick={() => goRoute("jobdetail/" + encodeURIComponent(j.id))}>View match & apply</Btn>
-                <Btn v={saved.has(j.id) ? "soft" : "gray"} icon="bookmark" onClick={() => toggle(j.id)}>
+                <Btn
+                  v={saved.has(j.id) ? "soft" : "gray"}
+                  icon="bookmark"
+                  disabled={savedQ.loading || !!savedQ.error}
+                  onClick={() => toggle(j.id)}
+                >
                   {saved.has(j.id) ? "Saved" : "Save job"}
                 </Btn>
                 <Btn v="gray" onClick={() => dismiss(m.id)}>
@@ -388,7 +395,8 @@ const TRACKER: Record<string, string[]> = {
 export function Applications({ initial }: { initial?: string } = {}) {
   /* Live */ const [picked, setTab] = useState<string | null>(initial ?? null);
   const apps = useApi<any[]>("/applications/me", { limit: 100 });
-  const savedQ = useApi<any[]>("/saved-jobs", { limit: 100 });
+  const [skip, setSkip] = useState(0);
+  const savedQ = useApi<any[]>("/saved-jobs", { skip, limit: 100 });
   const rows = (apps.data ?? []).map((a: any) => ({
     id: a.application.id,
     jobId: a.job.id,
@@ -415,7 +423,9 @@ export function Applications({ initial }: { initial?: string } = {}) {
     "Applied";
   const shown = rows.filter((x) => (TRACKER[tab] ?? []).includes(x.status));
   const count = (t: string) =>
-    t === "Saved" ? (savedQ.data ?? []).length : rows.filter((x) => TRACKER[t].includes(x.status)).length;
+    t === "Saved"
+      ? (savedQ.total ?? savedQ.data?.length ?? "…")
+      : rows.filter((x) => TRACKER[t].includes(x.status)).length;
   const act = async (fn: () => Promise<unknown>) => {
     setErr("");
     try {
@@ -437,7 +447,25 @@ export function Applications({ initial }: { initial?: string } = {}) {
           </button>
         ))}
       </div>
-      {tab === "Saved" && <SavedList q={savedQ} />}
+      {tab === "Saved" && (
+        <>
+          <SavedList
+            q={savedQ}
+            onRemove={() => {
+              if (skip && savedQ.data?.length === 1) setSkip(skip - 100);
+              else savedQ.reload();
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            {skip > 0 && (
+              <Btn v="outline" onClick={() => setSkip(skip - 100)}>
+                Previous saved jobs
+              </Btn>
+            )}
+            {skip + 100 < (savedQ.total ?? 0) && <Btn onClick={() => setSkip(skip + 100)}>More saved jobs</Btn>}
+          </div>
+        </>
+      )}
       {err && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {err}
@@ -633,10 +661,16 @@ export function Saved() {
   return <Applications initial="Saved" />;
 }
 
-function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; error?: unknown; reload: () => void } }) {
+function SavedList({
+  q,
+  onRemove,
+}: {
+  onRemove: () => void;
+  q: { data?: any[] | null; loading: boolean; error?: unknown; reload: () => void };
+}) {
   const rows = (q.data ?? []).map(toFigmaJob);
   const [notice, setNotice] = useState("");
-  const failed = !q.loading && !!q.error && !q.data;
+  const failed = !q.loading && !!q.error;
   return (
     <>
       <div className="rap-myjobs-list">
@@ -658,7 +692,8 @@ function SavedList({ q }: { q: { data?: any[] | null; loading: boolean; error?: 
                 onClick={async () => {
                   try {
                     await api.delete(`/saved-jobs/${j.id}`);
-                    q.reload();
+                    setNotice("Job removed from saved jobs.");
+                    onRemove();
                   } catch (e) {
                     setNotice(extractErrorMessage(e, "We couldn’t remove that job. Please try again."));
                   }
@@ -878,7 +913,11 @@ export function Engineers() {
         <div>
           <Card c="mb-3 rounded-xl" p="p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">{q1.loading ? "Loading…" : `Showing ${list.length} professionals${q1.more ? " · more available below" : ""}`}</p>
+              <p className="text-sm font-semibold">
+                {q1.loading
+                  ? "Loading…"
+                  : `Showing ${list.length} professionals${q1.more ? " · more available below" : ""}`}
+              </p>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-slate-500">Sort by</span>
                 {[
@@ -915,7 +954,8 @@ export function Engineers() {
                     </div>
                     <p className="text-sm text-slate-700">{e.r}</p>
                     <p className="text-sm text-slate-500">
-                      {[e.loc, e.exp ? `${e.exp} yrs` : ""].filter(Boolean).join(" · ")}{(e.loc || e.exp) && e.av ? " · " : ""}
+                      {[e.loc, e.exp ? `${e.exp} yrs` : ""].filter(Boolean).join(" · ")}
+                      {(e.loc || e.exp) && e.av ? " · " : ""}
                       <span className={/now|open/i.test(e.av) ? "font-semibold text-emerald-700" : ""}>{e.av}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
@@ -1024,9 +1064,24 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
         <button className="rap-company-name" onClick={() => onOpen(c.id)}>
           {c.n}
         </button>
-        {(c.ind || c.size) && <p className="rap-company-meta"><Ic n="building" s={14} />{[c.ind, c.size && `${c.size} employees`].filter(Boolean).join(" · ")}</p>}
-        {c.loc && <p className="rap-company-meta"><Ic n="pin" s={14} />{c.loc}</p>}
-        {c.tag && <p className="rap-company-meta line-clamp-1"><Ic n="spark" s={14} />Focus: {c.tag}</p>}
+        {(c.ind || c.size) && (
+          <p className="rap-company-meta">
+            <Ic n="building" s={14} />
+            {[c.ind, c.size && `${c.size} employees`].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {c.loc && (
+          <p className="rap-company-meta">
+            <Ic n="pin" s={14} />
+            {c.loc}
+          </p>
+        )}
+        {c.tag && (
+          <p className="rap-company-meta line-clamp-1">
+            <Ic n="spark" s={14} />
+            Focus: {c.tag}
+          </p>
+        )}
         <div className="mt-1 flex flex-wrap justify-center gap-1">
           {c.hiring && <Tag v="blue">Hiring</Tag>}
           {c.verified && <Tag v="gray">Verified</Tag>}
@@ -1093,8 +1148,45 @@ export function Companies() {
   return (
     <Page title="Companies" sub="Follow teams, explore their work and find open roles" w="max-w-none">
       <header className="rap-discovery-hero">
-        <div className="rap-discovery-copy"><span className="rap-discovery-kicker"><Ic n="building" s={15} /> Teams behind the work</span><h1>Find a company that fits.</h1><p>Explore real company pages, follow teams and see the roles they have shared.</p><div className="rap-discovery-stats"><span><b>{COS.length}</b> companies</span><span><b>{jobs.loading ? "…" : liveRoleCount}</b> open roles</span><span><b>{followed?.size ?? 0}</b> followed</span></div></div>
-        <div className="rap-discovery-art" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><linearGradient id="company-art" x1="0" x2="1"><stop stopColor="#f7b928"/><stop offset="1" stopColor="#ff7a00"/></linearGradient></defs><rect x="55" y="22" width="110" height="120" rx="18" fill="white"/><path d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8" stroke="#0866ff" strokeWidth="7" strokeLinecap="round"/><circle cx="42" cy="42" r="17" fill="#31a24c"/><path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round"/><circle cx="178" cy="119" r="20" fill="url(#company-art)"/><path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round"/></svg></div>
+        <div className="rap-discovery-copy">
+          <span className="rap-discovery-kicker">
+            <Ic n="building" s={15} /> Teams behind the work
+          </span>
+          <h1>Find a company that fits.</h1>
+          <p>Explore real company pages, follow teams and see the roles they have shared.</p>
+          <div className="rap-discovery-stats">
+            <span>
+              <b>{COS.length}</b> companies
+            </span>
+            <span>
+              <b>{jobs.loading ? "…" : liveRoleCount}</b> open roles
+            </span>
+            <span>
+              <b>{followed?.size ?? 0}</b> followed
+            </span>
+          </div>
+        </div>
+        <div className="rap-discovery-art" aria-hidden="true">
+          <svg viewBox="0 0 220 160">
+            <defs>
+              <linearGradient id="company-art" x1="0" x2="1">
+                <stop stopColor="#f7b928" />
+                <stop offset="1" stopColor="#ff7a00" />
+              </linearGradient>
+            </defs>
+            <rect x="55" y="22" width="110" height="120" rx="18" fill="white" />
+            <path
+              d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8"
+              stroke="#0866ff"
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+            <circle cx="42" cy="42" r="17" fill="#31a24c" />
+            <path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="178" cy="119" r="20" fill="url(#company-art)" />
+            <path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+        </div>
       </header>
       <Card c="company-tools mb-3" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -1148,17 +1240,29 @@ export function Companies() {
         ))}
         {!cos.loading && !cos.error && list.length === 0 && (
           <Card c="rap-company-empty col-span-full">
-            <FriendlyEmpty tone="orange" icon="building" title={q || hiring || onlyFollowed ? "Find a team that fits" : "Discover your next team"} body={q || hiring || onlyFollowed ? "No companies match these filters. Try a broader search or include teams that are not currently hiring." : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."} action={<Btn
-                onClick={() => {
-                  if (q || hiring || onlyFollowed) {
-                    setQ("");
-                    setHiring(false);
-                    setOnlyFollowed(false);
-                  } else visit("jobs");
-                }}
-              >
-                {q || hiring || onlyFollowed ? "Clear filters" : "Explore jobs"}
-              </Btn>} />
+            <FriendlyEmpty
+              tone="orange"
+              icon="building"
+              title={q || hiring || onlyFollowed ? "Find a team that fits" : "Discover your next team"}
+              body={
+                q || hiring || onlyFollowed
+                  ? "No companies match these filters. Try a broader search or include teams that are not currently hiring."
+                  : "Company pages bring team information and open roles together. Explore jobs while more teams build their presence here."
+              }
+              action={
+                <Btn
+                  onClick={() => {
+                    if (q || hiring || onlyFollowed) {
+                      setQ("");
+                      setHiring(false);
+                      setOnlyFollowed(false);
+                    } else visit("jobs");
+                  }}
+                >
+                  {q || hiring || onlyFollowed ? "Clear filters" : "Explore jobs"}
+                </Btn>
+              }
+            />
             <div className="border-t border-slate-200 pt-4">
               <h3 className="font-semibold">Look beyond the job title</h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -1962,7 +2066,17 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
                   setStep(step + 1);
                 }}
               >
-                {step === 1 ? (busy ? "Reading your resume…" : imported ? "Review profile" : "Import with AI") : step === 3 ? (busy ? "Saving…" : "Save profile") : "Continue"}
+                {step === 1
+                  ? busy
+                    ? "Reading your resume…"
+                    : imported
+                      ? "Review profile"
+                      : "Import with AI"
+                  : step === 3
+                    ? busy
+                      ? "Saving…"
+                      : "Save profile"
+                    : "Continue"}
               </Btn>
             </div>
           )}
@@ -3091,7 +3205,8 @@ export function NotificationPreferences() {
               {m < 60 ? `${m} minutes` : m === 60 ? "hour" : m < 1440 ? `${m / 60} hours` : "day"}
             </option>
           ))}
-        </select>.
+        </select>
+        .
       </p>
       <div className="divide-y divide-slate-100">
         {NOTIFY_CATEGORIES.map(([k, label]) => (

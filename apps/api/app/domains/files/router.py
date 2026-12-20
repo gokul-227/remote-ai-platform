@@ -48,7 +48,14 @@ from app.domains.auth.models import User
 from app.domains.companies.access import role_in
 from app.domains.companies.models import CompanyProfile
 from app.domains.deliverables.validation import safe_file_name
-from app.domains.files.access import ancestors, can, effective_role, principals_for, role_for_link
+from app.domains.files.access import (
+    ancestors,
+    can,
+    effective_role,
+    effective_roles,
+    principals_for,
+    role_for_link,
+)
 from app.domains.files.models import (
     KIND_FILE,
     KIND_FOLDER,
@@ -447,7 +454,8 @@ async def _out(
     for n in nodes:
         # onupdate columns expire after flush; load them here, inside the async
         # context, so Pydantic never triggers lazy IO (MissingGreenlet).
-        await db.refresh(n)
+        if len(nodes) == 1:
+            await db.refresh(n)
         item = NodeOut.model_validate(n)
         item.tags = tags.get(n.id, [])
         item.starred = n.id in starred
@@ -463,6 +471,7 @@ async def _accessible_filter(db: AsyncSession, user: User):
     p = await principals_for(db, user)
     shared_nodes = select(FileShare.node_id).where(
         FileShare.principal_type != "link",
+        or_(FileShare.expires_at.is_(None), FileShare.expires_at > datetime.now(UTC)),
         or_(
             *[
                 (FileShare.principal_type == kind) & FileShare.principal_id.in_(ids)
@@ -504,8 +513,14 @@ async def list_nodes(
         "updated": (FileNode.updated_at.desc(),),
         "size": (FileNode.size.desc(),),
     }[sort]
+    def space_id() -> uuid.UUID:
+        try:
+            return uuid.UUID(view.split(":", 1)[1])
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid workspace ID") from exc
+
     if parent_id is not None:
-        parent, role = await _node(db, parent_id, user, "viewer")
+        await _node(db, parent_id, user, "viewer")
         rows = (
             (
                 await db.execute(
@@ -518,7 +533,7 @@ async def list_nodes(
             .scalars()
             .all()
         )
-        return await _out(db, list(rows), user, {n.id: role for n in rows})
+        return await _out(db, list(rows), user, await effective_roles(db, list(rows), user))
     if view == "mine":
         stmt = select(FileNode).where(
             FileNode.owner_id == user.id,
@@ -531,6 +546,7 @@ async def list_nodes(
         p = await principals_for(db, user)
         shared_ids = select(FileShare.node_id).where(
             FileShare.principal_type != "link",
+            or_(FileShare.expires_at.is_(None), FileShare.expires_at > datetime.now(UTC)),
             or_(
                 *[
                     (FileShare.principal_type == k) & FileShare.principal_id.in_(v)
@@ -571,13 +587,13 @@ async def list_nodes(
             await _accessible_filter(db, user), FileNode.mime.in_(mimes), active
         )
     elif view.startswith("project:"):
-        project_id = uuid.UUID(view.split(":", 1)[1])
+        project_id = space_id()
         await require_project_access(project_id, user, db)
         stmt = select(FileNode).where(
             FileNode.project_id == project_id, FileNode.parent_id.is_(None), active
         )
     elif view.startswith("organisation:"):
-        company_id = uuid.UUID(view.split(":", 1)[1])
+        company_id = space_id()
         company = await db.get(CompanyProfile, company_id)
         if company is None or await role_in(db, company, user.id) is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Organisation not found")
@@ -593,11 +609,10 @@ async def list_nodes(
         # Only top-most trashed items: children of a trashed folder travel with it.
         trashed_ids = {n.id for n in rows}
         rows = [n for n in rows if n.parent_id not in trashed_ids]
-    roles = (
-        {n.id: (await effective_role(db, n, user)) for n in rows}
-        if view in {"shared", "recent", "starred"} or view.startswith("type:")
-        else None
-    )
+    roles = None
+    if view in {"shared", "recent", "starred"} or view.startswith("type:"):
+        roles = await effective_roles(db, rows, user, exclude_trash=True)
+        rows = [n for n in rows if roles[n.id]]
     return await _out(db, rows, user, roles)
 
 

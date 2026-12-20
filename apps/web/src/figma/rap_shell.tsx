@@ -1038,7 +1038,7 @@ function AccountFigures({ go }: { go: (route: string) => void }) {
       </p>
       <div className="rap-card-stats">
         {stat("Connections", conns.data?.length, "network")}
-        {stat("Saved jobs", saved.data?.length, "saved")}
+        {stat("Saved jobs", saved.total ?? saved.data?.length, "saved")}
         {stat("Applications", apps.data?.length, "applications")}
       </div>
     </>

@@ -232,7 +232,10 @@ export function readRoute(): { route: string; id: string | null } {
       // Storage unavailable (private mode): the URL id still identifies the page.
     }
   }
-  return { route, id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile"].includes(route) ? id : null };
+  return {
+    route,
+    id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile"].includes(route) ? id : null,
+  };
 }
 
 function App() {
@@ -289,7 +292,7 @@ function App() {
       {user && <InvitePrompt key={user.id} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
-        <Page key={`${r}/${loc.id ?? ""}`} go={go} />
+        <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />
       </Suspense>
     </AppShell>
   );

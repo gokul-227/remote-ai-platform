@@ -304,7 +304,7 @@ export function Home() {
           />
           <Stat
             label="Saved jobs"
-            value={(saved.data ?? []).length}
+            value={saved.total ?? (saved.data ?? []).length}
             icon="bookmark"
             tone="green"
             to="saved"
