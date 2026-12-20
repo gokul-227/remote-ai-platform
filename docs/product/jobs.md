@@ -34,9 +34,9 @@ workplace (remote only, hybrid or remote, any), minimum salary and job types you
 
 Select a job to see the full description, skills, experience, time zone and compensation. **How you
 match** explains your match score from your skills, experience, role, time zone, availability, rate and
-remote preference. Complete your profile to get a score. Imported jobs show their source board.
+remote preference, with an adjustment for posting language. Complete your profile to get a score. Imported jobs show their source board.
 
-Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organisation posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
+Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organization posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
 
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
@@ -68,7 +68,7 @@ Free accounts can send a limited number of applications per rolling 7 days; see
 
 - read your cover note, and **edit your proposal** until the employer starts reviewing it;
 - **withdraw** the application;
-- **decline an invitation** to apply, with a reason shared with the organisation.
+- **decline an invitation** to apply, with a reason shared with the organization.
 
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.
@@ -108,3 +108,14 @@ professional's profile or the **People** directory, choose **Invite to apply**. 
 not connected with uses a messaging credit (returned if they do not reply within 14 days).
 
 To turn an accepted applicant into a contract, see [contracts](work.md#contracts).
+
+Salary periods from public job boards are only stored when the source provides a period. Unknown periods remain unset so salary filters and match scoring do not infer a yearly rate.
+
+## Job ordering and counts
+
+Discovery lists mix employers across the first 100 results. Each employer gets one listing before
+its second listing, preserving the original order within each round. Salary sorting stays in pay order.
+When counts are capped, the filters keep the available choices and hide sampled counts.
+
+A recognized posting language missing from a member's known languages lowers the match score by
+15 points. The rationale explains the adjustment. Unknown language data carries no penalty.

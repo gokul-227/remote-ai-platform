@@ -85,7 +85,11 @@ describe("interactive For you feed", () => {
     commentsDown = false;
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(await screen.findByText("Nice post")).toBeInTheDocument();
+    const menu = screen.getByLabelText(/Post options for/);
+    fireEvent.click(menu);
+    expect(menu.closest("details")).toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: "Delete post" }));
+    expect(menu.closest("details")).not.toHaveAttribute("open");
     expect(del).not.toHaveBeenCalled();
     expect(screen.getByText(/Delete this post\?/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -192,4 +196,12 @@ it("loads every comment on a long thread and keeps one just written", async () =
   expect(screen.getAllByText("My own reply")).toHaveLength(1);
   expect(pages).toEqual([1, 2]);
   expect(screen.queryByRole("button", { name: "View more comments" })).not.toBeInTheDocument();
+});
+
+it("opens the composer from the Home shortcut", async () => {
+  get.mockResolvedValue({ data: [] });
+  window.location.hash = "feed/compose";
+  render(<Feed />);
+  expect(await screen.findByLabelText("Post content")).toBeInTheDocument();
+  window.location.hash = "";
 });

@@ -183,7 +183,7 @@ RESUME_UPLOAD_MESSAGES = {
     "failed": "Resume uploaded, but we couldn't read it automatically right now. Fill in your profile by hand.",
     "no_text": "Resume uploaded, but it contains no readable text. Fill in your profile by hand.",
     "processing": "Resume uploaded. We're reading it now; empty profile fields fill in within a minute.",
-    "quota_exceeded": "Resume uploaded. You've used this week's free AI call, so fill in your profile by hand, or upgrade to Plus for more AI calls each week.",
+    "quota_exceeded": "Resume uploaded. AI import is temporarily unavailable. Try again later or fill in your profile by hand.",
 }
 
 

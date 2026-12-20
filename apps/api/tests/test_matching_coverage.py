@@ -162,3 +162,45 @@ async def test_feed_fallback_respects_match_feedback_and_page_offsets(db):
     guest = {row["id"] for row in await Stream(db, None)._jobs(0, 20)}
     assert dismissed.id in guest
     assert expired.id not in guest
+
+
+@pytest.mark.asyncio
+async def test_sparse_rail_does_not_rescore_or_reset_dismissals(db, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.domains.matching.service import MatchingService
+
+    profile = await _profile(db, ["Python"], primary_role="Backend", languages=["English", "German"])
+    svc = MatchingService(db)
+    job = await _job(db, ["Python"], language="sv")
+    foreign = svc.score(profile, job)
+    job.language = "de"
+    local = svc.score(profile, job)
+    assert foreign["overall_score"] < local["overall_score"]
+    job.language = None
+    assert svc.score(profile, job)["overall_score"] == local["overall_score"]
+    assert "language" in foreign["reasoning"]
+    match = await svc.calculate_match(profile, job)
+    match.status = "dismissed"
+    await db.flush()
+    again = await svc.calculate_match(profile, job)
+    assert again.status == "dismissed"
+    calculate = AsyncMock()
+    monkeypatch.setattr(svc, "calculate_match", calculate)
+    assert not await svc.get_recommendations_for_engineer(profile.user_id, limit=3)
+    calculate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_diverse_discovery_interleaves_without_losing_pages(db):
+    from app.domains.jobs.repository import JobRepository
+
+    for n, employer in enumerate(["Acme", "ACME ", "Acme", "Next", "Third"]):
+        job = await _job(db, ["Python"], posted_at=datetime.now(UTC) - timedelta(days=n))
+        job.company_name = employer
+    await db.flush()
+    repo = JobRepository(db)
+    first = await repo.search(diverse=True, limit=3)
+    second = await repo.search(diverse=True, skip=3, limit=3)
+    assert [job.company_name for job in first] == ["Acme", "Next", "Third"]
+    assert len({job.id for job in [*first, *second]}) == 5

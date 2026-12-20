@@ -15,7 +15,7 @@ import json
 import secrets
 import uuid
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
@@ -268,12 +268,15 @@ async def list_documents(
     project_id: uuid.UUID | None = None,
     contract_id: uuid.UUID | None = None,
     q: str | None = Query(None, max_length=100),
+    trash: bool = False,
     preview: bool = Query(False, description="Include the first lines, cells or slide of each file"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[DocumentSummary]:
     shared = select(DocumentShare.document_id).where(DocumentShare.user_id == current_user.id)
-    query = select(Document).where(Document.is_deleted.is_(False))
+    query = select(Document).where(Document.is_deleted.is_(trash))
+    if trash:
+        query = query.where(Document.owner_id == current_user.id, Document.trashed_at >= datetime.now(UTC) - timedelta(days=30))
     if project_id:
         query = query.where(Document.project_id == project_id)
     elif contract_id:
@@ -442,6 +445,21 @@ async def save_document(
 async def delete_document(doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> None:
     doc, _ = await _doc(db, doc_id, current_user, "OWNER")
     doc.is_deleted = True
+    doc.trashed_at = datetime.now(UTC)
+
+
+@router.post("/{doc_id}/restore", status_code=204)
+async def restore_document(
+    doc_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    doc = await db.scalar(select(Document).where(
+        Document.id == doc_id, Document.owner_id == current_user.id, Document.is_deleted.is_(True),
+        Document.trashed_at >= datetime.now(UTC) - timedelta(days=30),
+    ).with_for_update())
+    if doc is None:
+        raise HTTPException(404, "Document not found")
+    doc.is_deleted = False
+    doc.trashed_at = None
 
 
 @router.get("/{doc_id}/versions", response_model=list[VersionOut])

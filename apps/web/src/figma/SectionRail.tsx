@@ -97,7 +97,7 @@ function ProfileStrengthRail() {
       </p>
       <Meter v={score} />
       {score < 100 && (
-        <p className="rap-rail-note">Complete profiles get better matches and more replies from hiring teams.</p>
+        <p className="rap-rail-note">Add skills and experience to help hiring teams understand your background.</p>
       )}
     </section>
   );

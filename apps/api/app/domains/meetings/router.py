@@ -175,10 +175,6 @@ async def schedule_meeting(
         if contract is None or contract.is_deleted or party_of(contract, current_user.id) is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
     invitees = [uid for uid in payload.participant_ids if uid != current_user.id]
-    if not invitees:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Invite at least one other person"
-        )
     for uid in invitees:
         user = await db.get(User, uid)
         if (

@@ -4,10 +4,10 @@ import api from "@/lib/api";
 import { Files } from "./FilesApp";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
-vi.mock("@/lib/api", () => ({ default: { patch: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { patch: vi.fn(), delete: vi.fn(), post: vi.fn() } }));
 vi.mock("../live", () => ({
   timeAgo: () => "",
-  useApi: (path: string) => ({
+  useApi: (path: string, params?: { trash?: boolean }) => ({
     data:
       path === "/files"
         ? ["A.txt", "B.txt"].map((name) => ({
@@ -19,7 +19,7 @@ vi.mock("../live", () => ({
             mime: "text/plain",
           }))
         : path === "/documents"
-          ? [{ id: "doc", title: "Report", kind: "DOC", my_role: "VIEW", preview: { lines: [{ text: "First line" }] } }]
+          ? [{ id: "doc", title: "Report", kind: "DOC", my_role: params?.trash ? "OWNER" : "VIEW", preview: { lines: [{ text: "First line" }] } }]
           : path === "/files/quota"
             ? null
             : [],
@@ -66,4 +66,12 @@ it("reverses the list and selects several files without modifier keys", () => {
   fireEvent.click(screen.getByRole("button", { name: "Select multiple items" }));
   for (const name of ["A.txt", "B.txt"]) fireEvent.click(screen.getByRole("button", { name }));
   expect(screen.getByRole("status")).toHaveTextContent("2 of 3 selected");
+});
+
+it("restores a native document from Trash through its owner endpoint", async () => {
+  render(<Files />);
+  fireEvent.click(screen.getByRole("button", { name: "Trash" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Report" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Restore" }));
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith("/documents/doc/restore"));
 });

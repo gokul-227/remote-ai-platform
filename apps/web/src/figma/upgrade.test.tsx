@@ -124,7 +124,7 @@ describe("upgrade sheet", () => {
   it("sends members without a seat to the owner instead of checkout", async () => {
     render(<UpgradeSheet />);
     fire("NO_SEAT");
-    expect(await screen.findByText("No free seat on your organisation's plan")).toBeInTheDocument();
+    expect(await screen.findByText("No free seat on your organization's plan")).toBeInTheDocument();
     expect(screen.getByText(/owner can add seats/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Get / })).toBeNull();
   });
@@ -152,4 +152,14 @@ describe("premium entry", () => {
     expect(container).toBeEmptyDOMElement();
     mocks.enabled = true;
   });
+});
+
+it("dismisses a limit on route change", async () => {
+  mocks.catalogOn = false;
+  render(<UpgradeSheet />);
+  fire("AI_ALLOWANCE_USED");
+  expect(await screen.findByText("Plans during launch")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Get Pro" })).toBeNull();
+  fireEvent(window, new Event("hashchange"));
+  expect(screen.queryByTestId("upgrade-sheet")).toBeNull();
 });

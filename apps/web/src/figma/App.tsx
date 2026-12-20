@@ -231,7 +231,7 @@ export function readRoute(): { route: string; id: string | null } {
       // Storage unavailable (private mode): the URL id still identifies the page.
     }
   }
-  return { route, id: spec || ["docs", "sheets", "slides", "events"].includes(route) ? id : null };
+  return { route, id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile"].includes(route) ? id : null };
 }
 
 function App() {

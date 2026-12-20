@@ -287,6 +287,20 @@ class MatchingService:
 
         # Explainable AI rationale
         rationale_parts = []
+        language_codes = {
+            "english": "en", "german": "de", "deutsch": "de", "french": "fr", "spanish": "es",
+            "portuguese": "pt", "dutch": "nl", "italian": "it", "polish": "pl", "swedish": "sv", "svenska": "sv",
+        }
+        spoken = {
+            s.strip().casefold().split()[0]
+            for s in getattr(engineer, "languages", None) or []
+            if isinstance(s, str) and s.strip()
+        }
+        codes = {language_codes.get(s, s) for s in spoken} & set(language_codes.values())
+        posting = (getattr(job, "language", None) or "").lower()
+        if codes and posting in language_codes.values() and posting not in codes:
+            overall_score = round(max(0.0, overall_score - 15), 1)
+            rationale_parts.append(f"The posting language ({job.language}) is not listed on your profile.")
         if matching_skills:
             rationale_parts.append(
                 f"Matches {len(matching_skills)} key skills ({', '.join(matching_skills[:3])})."
@@ -355,7 +369,9 @@ class MatchingService:
             engineer.id, skip=skip, limit=limit, job_types=job_types
         )
 
-        if len(existing) < 5:
+        # Sparse results (including dismissed and low scores) need only unscored jobs.
+        if len(existing) < min(5, limit) and not skip:
+            scored = await self.match_repo.scored_jobs(engineer.id)
             if job_types:
                 rows = await self.db.execute(
                     select(JobPost)
@@ -373,7 +389,11 @@ class MatchingService:
                 # Score against the newest public jobs (previously only 30),
                 # narrowed by the professional's stated preferences when present.
                 jobs = list(await self._preference_pool(user_id))
-            for job in jobs:
+            missing = [job for job in jobs if job.id not in scored]
+            if not missing:
+                return existing
+            # Consistent lock order across filtered and unfiltered concurrent requests.
+            for job in sorted(missing, key=lambda row: row.id):
                 await self.calculate_match(engineer, job)
             await self.db.commit()
 
@@ -473,7 +493,7 @@ class MatchingService:
             )
         if pref.min_salary:
             stmt = stmt.where(
-                or_(JobPost.salary_max.is_(None), JobPost.salary_max >= pref.min_salary)
+                or_(JobPost.salary_max_yearly.is_(None), JobPost.salary_max_yearly >= pref.min_salary)
             )
         rows = await self.db.execute(
             stmt.order_by(JobPost.posted_at.desc()).limit(RECOMMENDATION_JOB_POOL)

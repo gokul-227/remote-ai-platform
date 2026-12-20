@@ -236,8 +236,15 @@ class Stream:
 
     async def _jobs(self, offset: int, n: int) -> list[dict[str, Any]]:
         from app.domains.billing.hiring import paid_company_ids, paywall_on
+        from app.domains.jobs.diversity import WINDOW, employer_rounds
         from app.domains.jobs.models import JobPost
         from app.domains.jobs.repository import live_job_conditions
+
+        async def page(stmt: Any, start: int, count: int) -> list[JobPost]:
+            if start >= WINDOW:
+                return list(await self.db.scalars(stmt.offset(start).limit(count)))
+            jobs = list(await self.db.scalars(stmt.limit(max(WINDOW, start + count))))
+            return employer_rounds(jobs, lambda j: j.company_name)[start : start + count]
 
         live = live_job_conditions()
         if paywall_on():
@@ -267,9 +274,7 @@ class Stream:
                     JobMatch.overall_score >= MIN_RECOMMENDATION_SCORE,
                 )
             )
-            rows = list(await self.db.scalars(
-                ranked.order_by(JobMatch.overall_score.desc(), JobPost.id).offset(offset).limit(n)
-            ))
+            rows = await page(ranked.order_by(JobMatch.overall_score.desc(), JobPost.id), offset, n)
             fallback = fallback.where(JobPost.id.not_in(scored))
             if rows:
                 offset = 0
@@ -277,8 +282,8 @@ class Stream:
                 # The cursor counts both tiers. Subtract the ranked prefix once we have passed it.
                 offset -= (await self.db.scalar(ranked.with_only_columns(func.count(JobPost.id)))) or 0
         if len(rows) < n:
-            rows.extend(await self.db.scalars(
-                fallback.order_by(JobPost.posted_at.desc(), JobPost.id.desc()).offset(max(0, offset)).limit(n - len(rows))
+            rows.extend(await page(
+                fallback.order_by(JobPost.posted_at.desc(), JobPost.id.desc()), max(0, offset), n - len(rows)
             ))
         out = []
         for j in rows:

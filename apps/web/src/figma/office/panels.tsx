@@ -149,7 +149,7 @@ function LinksSection({ id }: { id: string }) {
   const [days, setDays] = useState("7");
   const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
   const [err, setErr] = useState("");
-  const orgName = (cid: string | null) => myOrgs.find((o) => o.id === cid)?.name ?? "organisation";
+  const orgName = (cid: string | null) => myOrgs.find((o) => o.id === cid)?.name ?? "organization";
   return (
     <div className="mt-4 grid gap-2 border-t border-slate-200 pt-3">
       <h4 className="text-sm font-semibold">Links</h4>

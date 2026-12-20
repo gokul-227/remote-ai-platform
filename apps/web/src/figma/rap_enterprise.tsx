@@ -329,6 +329,7 @@ function MemberDiary({ memberId }: { memberId?: string }) {
 }
 
 export function HelpCenter() {
+  const { user } = useAuth();
   const [q, setQ] = useState("");
   const articles = HELP_FAQ;
   const results = articles.filter((a) => a.join(" ").toLowerCase().includes(q.toLowerCase()));
@@ -393,9 +394,7 @@ export function HelpCenter() {
           <Btn v="outline" onClick={() => go("settings")}>
             Preferences
           </Btn>
-          <Btn v="outline" onClick={() => go("login")}>
-            Sign in
-          </Btn>
+          {!user && <Btn v="outline" onClick={() => go("login")}>Sign in</Btn>}
         </div>
       </div>
     </Page>

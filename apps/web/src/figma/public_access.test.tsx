@@ -26,3 +26,16 @@ it("explains provider discovery failures and keeps registration available", asyn
   expect(await screen.findByText(/couldn’t check which options/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Email me a sign-up code" })).toBeEnabled();
 });
+
+it("confirms deletion when returning from the delete dialog", async () => {
+  providers.mockResolvedValueOnce([]);
+  const original = window.location.href;
+  try {
+    window.history.replaceState(null, "", "#login/deleted");
+    render(<AuthFlow route="login" go={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText(/Checking sign-in options/)).toBeNull());
+    expect(screen.getByText("Your account has been deleted.")).toBeVisible();
+  } finally {
+    window.history.replaceState(null, "", original);
+  }
+});

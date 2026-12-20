@@ -30,7 +30,7 @@ const HEADINGS: Record<UpgradeReason, string> = {
   HIRE_REQUIRED: "Hiring needs Pro Max or Ultra",
   HIRE_PRO_REQUIRED: "Talent search is part of Ultra",
   JOB_LIMIT: "Your plan's active job limit is reached",
-  NO_SEAT: "No free seat on your organisation's plan",
+  NO_SEAT: "No free seat on your organization's plan",
 };
 
 /** Which plan the sheet offers for each reason (NO_SEAT offers none: the owner adds seats). */
@@ -54,7 +54,14 @@ export function UpgradeSheet() {
       track("upgrade_prompt_shown", { source: d.reason });
     };
     window.addEventListener(UPGRADE_EVENT, on);
-    return () => window.removeEventListener(UPGRADE_EVENT, on);
+    const close = () => setDetail(null);
+    window.addEventListener("hashchange", close);
+    window.addEventListener("popstate", close);
+    return () => {
+      window.removeEventListener(UPGRADE_EVENT, on);
+      window.removeEventListener("hashchange", close);
+      window.removeEventListener("popstate", close);
+    };
   }, []);
   return <UpgradeSheetView detail={detail} onClose={() => setDetail(null)} />;
 }
@@ -90,7 +97,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
         {detail.message && <p className="text-slate-700">{detail.message}</p>}
         {!offer ? (
           <p className="text-slate-600">
-            The organisation&apos;s owner can add seats or free one in Settings &gt; Team.
+            The organization&apos;s owner can add seats or free one in Settings &gt; Team.
           </p>
         ) : cat.loading ? (
           <p className="text-slate-500">Loading prices…</p>

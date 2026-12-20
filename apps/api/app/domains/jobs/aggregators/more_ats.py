@@ -64,11 +64,8 @@ class RecruiteeAggregator(_Board):
                     job_type=(it.get("employment_type_code") or "").split("_")[0],
                     remote=it.get("remote") if isinstance(it.get("remote"), bool) else None,
                     tags=[it.get("department") or "", *(it.get("tags") or [])],
-                    salary=(
-                        (_num(salary.get("min")), _num(salary.get("max")), salary.get("currency"))
-                        if period in (None, "year")
-                        else (None, None, None)
-                    ),
+                    period=period,
+                    salary=(_num(salary.get("min")), _num(salary.get("max")), salary.get("currency")),
                     posted_at=_utc_text(it.get("published_at") or it.get("created_at")),
                 )
                 if job:

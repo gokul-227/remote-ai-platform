@@ -194,6 +194,13 @@ export function Tag({ children, t, v }: { children: ReactNode; t?: string; v?: s
  * own Dismiss button.
  */
 export function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  const dismiss = useRef(onDismiss);
+  useEffect(() => { dismiss.current = onDismiss; }, [onDismiss]);
+  useEffect(() => {
+    if (!text) return;
+    const timeout = window.setTimeout(() => dismiss.current(), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [text]);
   return (
     <div role="status" aria-live="polite" aria-atomic="true">
       {text && (

@@ -79,6 +79,7 @@ def test_employment_type(job_type, title, expected):
         ("USD 8,000 - 10,000 per month", (8000, 10000, "USD", "month")),
         ("We match your 401k and give $500 learning budget", None),
         ("$5 coffee stipend", None),
+        ("Compensation $100,000 - $120,000", None),
         ("Compensation $100,000 - $900,000", None),  # implausible range
     ],
 )
@@ -396,3 +397,12 @@ async def test_backfill_derives_in_batches():
         assert (job.seniority, job.country_code, job.workplace_type) == ("entry", "CA", "onsite")
         assert (job.salary_min, job.salary_period, job.job_function) == (60000, "year", "design")
         assert job.derived_version == d.DERIVE_VERSION
+
+
+@pytest.mark.asyncio
+async def test_facets_flag_a_capped_sample(client, monkeypatch):
+    from app.domains.jobs.repository import JobRepository
+
+    monkeypatch.setattr(JobRepository, "count_cap", lambda self, **filters: 0)
+    response = await client.get("/api/v1/jobs/facets")
+    assert response.json()["total_capped"] is True

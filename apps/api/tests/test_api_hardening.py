@@ -107,3 +107,20 @@ def test_production_settings_reject_wildcard_cors(monkeypatch):
 
     with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
         settings.validate_production_settings()
+
+
+@pytest.mark.asyncio
+async def test_error_cors_only_for_allowed_origin(monkeypatch):
+    monkeypatch.setattr(settings, "CORS_ORIGINS_RAW", "https://app.example")
+    test_app = create_app()
+
+    @test_app.get("/broken")
+    async def broken():
+        raise RuntimeError("private")
+
+    async with AsyncClient(transport=ASGITransport(app=test_app, raise_app_exceptions=False), base_url="http://test") as client:
+        for origin in ("https://app.example", "https://other.example"):
+            result = await client.get("/broken", headers={"Origin": origin})
+            assert result.status_code == 500
+            assert "private" not in result.text
+            assert result.headers.get("access-control-allow-origin") == (origin if origin in settings.CORS_ORIGINS else None)

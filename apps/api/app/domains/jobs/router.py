@@ -144,6 +144,7 @@ def job_search_query(
     in_network: bool | None = Query(
         None, description="Employer has one of your connections (signed in only)"
     ),
+    diverse: bool = Query(False, description="Mix employers in the first 100 offset results"),
     sort: str = Query("recent", pattern="^(recent|relevant|salary)$"),
     skip: int = Query(
         0, ge=0, le=settings.JOB_LIST_MAX_SKIP, description="Offset; deeper pages use `after`"
@@ -212,6 +213,7 @@ def job_search_query(
         easy_apply=easy_apply or None,
         few_applicants=few_applicants or None,
         in_network=in_network or None,
+        diverse=diverse,
         sort=sort,
         skip=skip,
         limit=limit,
@@ -264,7 +266,7 @@ async def list_jobs(
     response.headers["X-Total-Count"] = str(total)
     if service.repo.is_capped(total, query=search_params.query):
         response.headers["X-Total-Count-Capped"] = "true"
-    if search_params.sort == "recent" and len(raw_jobs) == search_params.limit:
+    if not search_params.diverse and search_params.sort == "recent" and len(raw_jobs) == search_params.limit:
         response.headers["X-Next-Cursor"] = job_cursor(raw_jobs[-1])
     jobs = [job_for_viewer(j, current_user) for j in raw_jobs]
     return await _with_promotions(db, jobs)
@@ -289,7 +291,9 @@ async def job_facets(
     """Counts per filter value for the current search. Each facet is counted
     with every other filter applied, so its own alternatives stay visible."""
     search_params = with_network_user(search_params, current_user)
-    return JobFacets.model_validate(await service.facets_cached(search_params))
+    result = JobFacets.model_validate(await service.facets_cached(search_params))
+    result.total_capped = service.repo.is_capped(result.total, query=search_params.query)
+    return result
 
 
 # Public SEO read models (landing pages, sitemaps) are the same for every visitor

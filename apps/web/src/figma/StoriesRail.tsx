@@ -13,7 +13,7 @@ const toneFor = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(
  */
 export function StoriesRail({ onCreate }: { onCreate: () => void }) {
   const { user } = useAuth();
-  const latest = useApi<JobLite[]>(user ? "/jobs" : null, { limit: 6 });
+  const latest = useApi<JobLite[]>(user ? "/jobs" : null, { diverse: true, limit: 6 });
   if (!user) return null;
   const jobs = (Array.isArray(latest.data) ? latest.data : []).slice(0, 6);
   const me = displayName(user);

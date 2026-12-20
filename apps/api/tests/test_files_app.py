@@ -499,3 +499,14 @@ async def test_failed_account_commit_keeps_storage(client, storage, monkeypatch)
     with pytest.raises(RuntimeError, match="commit failed"):
         await client.request("DELETE", "/api/v1/auth/me", headers=owner, json={"confirm": "DELETE"})
     assert list(storage.objects.values()) == [b"keep"]
+
+
+def test_preview_origin_requires_configured_bucket_key_and_host(monkeypatch):
+    from app.core import storage
+
+    monkeypatch.setattr(storage, "_endpoint_url", lambda: "https://objects.example/s3")
+    monkeypatch.setattr(storage, "primary_bucket", lambda bucket: bucket)
+    url = "https://objects.example/s3/files/own/file.pdf?signature=abc"
+    assert storage.preview_storage_origin(url, "files", "own/file.pdf") == "https://objects.example"
+    for other in (url.replace(".example", ".example.evil"), url.replace("files", "other"), url.replace("own", "x")):
+        assert storage.preview_storage_origin(other, "files", "own/file.pdf") is None

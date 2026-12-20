@@ -6,10 +6,13 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.domains.engineers.models import EngineerProfile
+from app.domains.jobs.diversity import WINDOW, employer_rounds
 from app.domains.jobs.models import JobPost
 from app.domains.matching.models import JobMatch
 
@@ -19,6 +22,10 @@ MIN_RECOMMENDATION_SCORE = 50.0
 class MatchingRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def scored_jobs(self, engineer_id: uuid.UUID) -> set[uuid.UUID]:
+        result = await self.db.scalars(select(JobMatch.job_id).where(JobMatch.engineer_id == engineer_id))
+        return set(result)
 
     async def get_by_id(self, match_id: uuid.UUID) -> JobMatch | None:
         stmt = select(JobMatch).where(JobMatch.id == match_id)
@@ -50,42 +57,31 @@ class MatchingRepository:
         matching_skills: list,
         missing_skills: list,
     ) -> JobMatch:
-        existing = await self.get_match(engineer_id, job_id)
-        if existing:
-            existing.overall_score = overall_score
-            existing.skill_score = skill_score
-            existing.experience_score = experience_score
-            existing.role_score = role_score
-            existing.timezone_score = timezone_score
-            existing.availability_score = availability_score
-            existing.compensation_score = compensation_score
-            existing.remote_score = remote_score
-            existing.reasoning = reasoning
-            existing.matching_skills = matching_skills
-            existing.missing_skills = missing_skills
-            await self.db.flush()
-            return existing
-
-        match_obj = JobMatch(
-            engineer_id=engineer_id,
-            job_id=job_id,
-            overall_score=overall_score,
-            skill_score=skill_score,
-            experience_score=experience_score,
-            role_score=role_score,
-            timezone_score=timezone_score,
-            availability_score=availability_score,
-            compensation_score=compensation_score,
-            remote_score=remote_score,
-            reasoning=reasoning,
-            matching_skills=matching_skills,
-            missing_skills=missing_skills,
-            status="recommended",
+        values = {
+            "engineer_id": engineer_id,
+            "job_id": job_id,
+            "overall_score": overall_score,
+            "skill_score": skill_score,
+            "experience_score": experience_score,
+            "role_score": role_score,
+            "timezone_score": timezone_score,
+            "availability_score": availability_score,
+            "compensation_score": compensation_score,
+            "remote_score": remote_score,
+            "reasoning": reasoning,
+            "matching_skills": matching_skills,
+            "missing_skills": missing_skills,
+            "status": "recommended",
+        }
+        dialect = self.db.bind.dialect.name if self.db.bind is not None else ""
+        insert = pg_insert if dialect == "postgresql" else sqlite_insert
+        statement = insert(JobMatch).values(**values)
+        updates = {key: value for key, value in values.items() if key not in {"engineer_id", "job_id", "status"}}
+        statement = statement.on_conflict_do_update(
+            index_elements=[JobMatch.engineer_id, JobMatch.job_id], set_={**updates, "updated_at": func.now()}
         )
-        self.db.add(match_obj)
-        await self.db.flush()
-        await self.db.refresh(match_obj)
-        return match_obj
+        result = await self.db.scalars(statement.returning(JobMatch).execution_options(populate_existing=True))
+        return result.one()
 
     async def list_recommendations_for_engineer(
         self,
@@ -111,11 +107,18 @@ class MatchingRepository:
                 *([func.upper(func.replace(JobPost.job_type, "-", "_")).in_(job_types)] if job_types else []),
             )
             .order_by(JobMatch.overall_score.desc(), JobMatch.job_id)
-            .offset(skip)
-            .limit(limit)
         )
-        result = await self.db.execute(stmt)
-        return result.scalars().all()
+        if skip < WINDOW:
+            # Mix IDs first so a three-card rail only loads three job descriptions.
+            candidates = stmt.with_only_columns(JobMatch.id, JobPost.company_name).select_from(JobMatch)
+            rows = (await self.db.execute(candidates.limit(max(WINDOW, skip + limit)))).all()
+            page = employer_rounds(rows, lambda row: row.company_name)[skip : skip + limit]
+            if not page:
+                return []
+            matches = await self.db.scalars(stmt.where(JobMatch.id.in_([row.id for row in page])))
+            by_id = {match.id: match for match in matches}
+            return [by_id[row.id] for row in page if row.id in by_id]
+        return (await self.db.scalars(stmt.offset(skip).limit(limit))).all()
 
     async def engineer_ids_with_match(self, job_id: uuid.UUID) -> set[uuid.UUID]:
         rows = await self.db.execute(select(JobMatch.engineer_id).where(JobMatch.job_id == job_id))

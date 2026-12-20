@@ -63,6 +63,22 @@ async def test_schedule_respond_and_visibility(client: AsyncClient, db: AsyncSes
 
 
 @pytest.mark.asyncio
+async def test_member_can_schedule_solo_meeting(client: AsyncClient):
+    _, headers = await _register(client)
+    response = await client.post("/api/v1/meetings", json=_payload([]), headers=headers)
+    assert response.status_code == 201, response.text
+    assert response.json()["participants"] == []
+    instant = _payload([], start_in=timedelta())
+    del instant["participant_ids"]
+    meeting = await client.post("/api/v1/meetings", json=instant, headers=headers)
+    assert meeting.status_code == 201
+    url = f"/api/v1/meetings/{meeting.json()['id']}/join"
+    assert (await client.get(url, headers=headers)).json()["url"].startswith("https://")
+    _, other = await _register(client)
+    assert (await client.get(url, headers=other)).status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_join_window_and_declined(client: AsyncClient, db: AsyncSession):
     a, ah = await _register(client)
     b, bh = await _register(client)
@@ -109,7 +125,8 @@ async def test_invite_eligibility(client: AsyncClient, db: AsyncSession):
     for target in (stranger, blocked, uuid.uuid4()):
         res = await client.post("/api/v1/meetings", json=_payload([target]), headers=ah)
         assert res.status_code == 422
-    assert (await client.post("/api/v1/meetings", json=_payload([a]), headers=ah)).status_code == 422
+    self_invite = await client.post("/api/v1/meetings", json=_payload([a]), headers=ah)
+    assert self_invite.status_code == 201
 
 
 @pytest.mark.asyncio

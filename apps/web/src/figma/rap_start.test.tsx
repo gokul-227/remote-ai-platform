@@ -119,3 +119,15 @@ describe("Home overview", () => {
     expect(mocks.goRoute).toHaveBeenCalledWith("candidates");
   });
 });
+
+it("opens the composer and leaves the assistant step incomplete until a reply", () => {
+  render(<Home />);
+  fireEvent.click(screen.getByText("Create post"));
+  expect(mocks.goRoute).toHaveBeenCalledWith("feed/compose");
+  const step = screen.getByRole("button", { name: /Ask the AI assistant/ });
+  fireEvent.click(step);
+  expect(step).not.toHaveTextContent("Completed");
+  localStorage.setItem("rap-assistant-replied:me", "1");
+  fireEvent(window, new Event("rap-assistant-replied"));
+  expect(step).toHaveTextContent("Completed");
+});

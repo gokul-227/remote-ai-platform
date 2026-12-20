@@ -118,3 +118,42 @@ it("filters the agenda to meetings that can be joined now", async () => {
   expect(screen.queryByText("Meeting next")).toBeNull();
   expect(screen.getByText("Meeting live")).toBeTruthy();
 });
+
+it("starts a call without connections", async () => {
+  render(<Meetings />);
+  fireEvent.click(screen.getByRole("button", { name: /New meeting/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Call now" }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/meetings", expect.objectContaining({ participant_ids: [] })));
+});
+
+it("copies an upcoming link without exposing the provider URL", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  render(<Meetings />);
+  const row = (await screen.findByText("Meeting next")).closest("article")!;
+  fireEvent.click(within(row).getByText("Copy meeting link"));
+  expect(writeText).toHaveBeenCalledWith(window.location.origin + "/#meetings/next");
+});
+
+it("confirms channel deletion before sending it", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  render(<ChannelView channel={{ ...channel, owner_id: "me" }} onRead={vi.fn()} />);
+  const remove = await screen.findByRole("button", { name: "Delete channel" });
+  fireEvent.click(remove);
+  expect(del).not.toHaveBeenCalled();
+  fireEvent.click(remove);
+  expect(del).toHaveBeenCalledWith("/channels/c1");
+  confirm.mockRestore();
+});
+
+it("copies the solo room without including the host display name only when joinable", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  render(<Meetings />);
+  const row = (await screen.findByText("Meeting live")).closest("article")!;
+  expect(screen.getAllByText("Copy room link")).toHaveLength(1);
+  get.mockResolvedValueOnce({ data: { url: "https://meet.jit.si/room#userInfo.displayName=Host" } });
+  fireEvent.click(within(row).getByText("Copy room link"));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://meet.jit.si/room"));
+  expect(get).toHaveBeenCalledWith("/meetings/live/join");
+});

@@ -259,7 +259,7 @@ class CommentCreate(BaseModel):
 
 async def get_project(project_id: uuid.UUID, db: AsyncSession) -> Project:
     project = await db.get(Project, project_id)
-    if not project:
+    if not project or project.is_deleted:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
 
@@ -271,6 +271,8 @@ async def _owns_project(db: AsyncSession, user: User, project: Project) -> bool:
 
 
 async def can_access(project: Project, user: User, db: AsyncSession) -> bool:
+    if project.is_deleted:
+        return False
     if user.role == UserRole.ADMIN:
         return True
     company = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == user.id))
@@ -334,7 +336,7 @@ async def list_projects(
         member_of = select(ProjectMember.project_id).where(ProjectMember.user_id == current_user.id)
         owned = Project.company_id == company.id if company else false()
         query = select(Project).where(or_(owned, Project.id.in_(member_of))).order_by(Project.created_at.desc())
-    result = await db.execute(query.offset(skip).limit(limit))
+    result = await db.execute(query.where(Project.is_deleted.is_(False)).offset(skip).limit(limit))
     return result.scalars().all()
 
 
@@ -383,7 +385,7 @@ async def list_task_offers(
         select(TaskAssignmentOffer, ProjectTask, Project)
         .join(ProjectTask, TaskAssignmentOffer.task_id == ProjectTask.id)
         .join(Project, ProjectTask.project_id == Project.id)
-        .where(TaskAssignmentOffer.candidate_user_id == current_user.id)
+        .where(TaskAssignmentOffer.candidate_user_id == current_user.id, Project.is_deleted.is_(False))
         .order_by(TaskAssignmentOffer.created_at.desc())
     )
     return [
@@ -401,7 +403,7 @@ async def list_my_task_offers(
         select(TaskAssignmentOffer, ProjectTask, Project)
         .join(ProjectTask, TaskAssignmentOffer.task_id == ProjectTask.id)
         .join(Project, ProjectTask.project_id == Project.id)
-        .where(TaskAssignmentOffer.candidate_user_id == current_user.id)
+        .where(TaskAssignmentOffer.candidate_user_id == current_user.id, Project.is_deleted.is_(False))
         .order_by(TaskAssignmentOffer.created_at.desc())
     )
     items = []
@@ -544,7 +546,8 @@ async def project_detail(
     )
     task_ids = [task.id for task in tasks]
     dependencies = (
-        (await db.execute(select(TaskDependency).where(TaskDependency.task_id.in_(task_ids))))
+        (await db.execute(select(TaskDependency).where(TaskDependency.task_id.in_(task_ids),
+                                                        TaskDependency.depends_on_task_id.in_(task_ids))))
         .scalars()
         .all()
         if task_ids
@@ -594,8 +597,15 @@ async def project_detail(
     member_ids = (
         await db.execute(select(ProjectMember.user_id).where(ProjectMember.project_id == project.id))
     ).scalars().all()
+    owner_id = await db.scalar(select(CompanyProfile.user_id).where(CompanyProfile.id == project.company_id))
+    members = set(member_ids)
+    if owner_id:
+        members.add(owner_id)
+    actors = await db.scalars(
+        select(ProjectActivity.actor_id).where(ProjectActivity.project_id == project.id).distinct()
+    )
     people_ids = (
-        set(member_ids)
+        members | set(actors)
         | {t.assigned_user_id for t in tasks if t.assigned_user_id}
         | {c.author_id for c in comments}
     )
@@ -609,9 +619,31 @@ async def project_detail(
         # Public-safe display info (name, avatar, headline) for members,
         # assignees and commenters, keyed by user id.
         "people": {str(k): v for k, v in (await user_summaries(db, people_ids)).items()},
-        "member_ids": list(member_ids),
+        "member_ids": list(members),
+        "can_delete": current_user.role == UserRole.ADMIN or current_user.id == owner_id,
         "plan": latest_plan.payload if latest_plan else None,
     }
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+async def delete_task(
+    task_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    from app.domains.projects.planning import task_for
+
+    task = await task_for(task_id, current_user, db, write=True)
+    await require_project_owner(task.project_id, current_user, db)
+    task.deleted_at = datetime.now(UTC)
+    await record_activity(db, task.project_id, current_user.id, "TASK_DELETED", {"task_id": str(task.id)})
+
+
+@router.delete("/{project_id}", status_code=204)
+async def delete_project(
+    project_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    project = await require_project_owner(project_id, current_user, db)
+    project.is_deleted = True
+    project.deleted_at = datetime.now(UTC)
 
 
 @router.patch("/{project_id}/status", response_model=ProjectOut)

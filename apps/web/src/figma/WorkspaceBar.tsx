@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Ic, cx } from "./rap_kit";
 
 /** Every Workspace app: its route, name, icon, colour, and the other screens that belong to it. */
@@ -16,6 +17,10 @@ export const isWorkspaceRoute = (r: string) => WORKSPACE_APPS.some((a) => a.rout
 
 /** The app switcher across the top of Workspace. Each app owns the rest of the screen, including any sidebar. */
 export function WorkspaceBar({ r, go }: { r: string; go: (route: string) => void }) {
+  const active = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    active.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [r]);
   return (
     <nav className="rap-wsbar" aria-label="Workspace apps">
       {WORKSPACE_APPS.map((a) => {
@@ -23,6 +28,7 @@ export function WorkspaceBar({ r, go }: { r: string; go: (route: string) => void
         return (
           <button
             key={a.route}
+            ref={on ? active : undefined}
             className={cx("rap-wsbar-app", on && "active")}
             aria-current={on ? "page" : undefined}
             onClick={() => go(a.route)}

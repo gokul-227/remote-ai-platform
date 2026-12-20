@@ -409,3 +409,11 @@ async def test_partial_run_is_saved_with_checkpoint_and_success_status():
         assert log.status == "SUCCESS"
         assert "partial run: RemoteProtocolError" in log.error_message
         assert "1 invalid record(s) skipped (ValueError=1)" in log.error_message
+
+
+@pytest.mark.parametrize(("period", "expected"), [(None, None), ("Monthly", "month"), ("year", "year"), ("?", None)])
+def test_himalayas_only_stores_stated_salary_units(period, expected):
+    job = pb.HimalayasAggregator()._job(ext_id="1", title="Writer", company="Co", description="Writer",
+                                        location="Remote", url="https://example.com/job",
+                                        salary=(23000, 25000, "PLN"), period=period)
+    assert job.salary_period == expected

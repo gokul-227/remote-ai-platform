@@ -31,3 +31,34 @@ async def test_created_and_updated_rows_return_the_full_shape(client: AsyncClien
     assert updated.json()["status"] == "COMPLETED"
     listed = await client.get("/api/v1/projects", headers=headers)
     assert [p["id"] for p in listed.json()] == [project["id"]]
+
+
+async def test_owner_people_task_and_project_soft_deletion(client):
+    from test_channels import _user
+
+    owner_id, owner = await _user(client, "COMPANY")
+    member_id, member = await _user(client)
+    await client.post("/api/v1/companies/me", headers=owner, json={"name": "Workspace"})
+    root = "/api/v1/projects"
+    project = (await client.post(root, headers=owner, json={
+        "title": "Plan", "description": "Workspace", "member_ids": [str(member_id)]
+    })).json()
+    url = f"{root}/{project['id']}"
+    payload = {"project_id": project["id"], "title": "Design"}
+    task = (await client.post(f"{root}/tasks", headers=owner, json=payload)).json()
+    task_url = f"{root}/tasks/{task['id']}"
+    detail = (await client.get(url, headers=member)).json()
+    assert str(owner_id) in detail["member_ids"]
+    assert detail["people"][str(owner_id)]["full_name"] == "Chan"
+    assert not detail["can_delete"]
+    for path in (task_url, url):
+        assert (await client.delete(path, headers=member)).status_code == 403
+    assert (await client.delete(task_url, headers=owner)).status_code == 204
+    assert not (await client.get(url, headers=owner)).json()["tasks"]
+    assert (await client.patch(task_url, headers=owner, json={"title": "Later"})).status_code == 404
+    next_task = (await client.post(f"{root}/tasks", headers=owner, json=payload)).json()
+    assert next_task["number"] > task["number"]
+    assert (await client.delete(url, headers=owner)).status_code == 204
+    for headers in (owner, member):
+        assert not (await client.get(root, headers=headers)).json()
+        assert (await client.get(url, headers=headers)).status_code == 404

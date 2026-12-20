@@ -147,7 +147,18 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
         logger.exception("Unhandled exception", exc_info=exc)
+        from app.core.config import settings
+
+        # Starlette's server error handler runs outside CORSMiddleware.
+        origin = request.headers.get("origin")
+        headers = {"Vary": "Origin"}
+        if origin and "*" in settings.CORS_ORIGINS:
+            headers["Access-Control-Allow-Origin"] = "*"
+        elif origin and origin in settings.CORS_ORIGINS:
+            headers["Access-Control-Allow-Origin"] = origin
+            headers["Access-Control-Allow-Credentials"] = "true"
         return JSONResponse(
+            headers=headers,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=ErrorResponse(error="Internal server error").model_dump(),
         )

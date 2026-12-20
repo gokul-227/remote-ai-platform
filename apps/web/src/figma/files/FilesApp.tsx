@@ -151,10 +151,10 @@ export function Files() {
     (view.startsWith("project:")
       ? projects.data?.find((p) => `project:${p.id}` === view)?.title || "Project files"
       : orgs.data?.find((o) => `organisation:${o.organisation.id}` === view)?.organisation.name ||
-        "Organisation files");
+        "Organization files");
   const title = current?.name ?? rootName;
 
-  // New items go into the open folder, else into the project or organisation being viewed.
+  // New items go into the open folder, else into the project or organization being viewed.
   const destination = (): Record<string, string> =>
     current
       ? { parent_id: current.id }
@@ -224,31 +224,20 @@ export function Files() {
     void run(
       () => Promise.all(items.map((e) => put(e.id, to))),
       `Moved to ${name}.`,
-      // Project and organisation roots have no folder to go back to.
+      // Project and organization roots have no folder to go back to.
       items.every((e) => e.node?.parent_id || (!e.node?.project_id && !e.node?.company_id))
         ? () => void run(() => Promise.all(back.map(([id, p]) => put(id, p))), "Move undone.")
         : undefined,
     );
     setPicked([]);
   };
+  const restore = (items: Entry[]) =>
+    run(() => Promise.all(items.map((e) => api.post(`/${e.doc ? "documents" : "files"}/${e.id}/restore`))), "Restored.");
   const toTrash = (items: Entry[]) => {
-    const docs = items.filter((e) => e.doc);
-    if (
-      docs.length &&
-      !window.confirm(
-        docs.length === 1
-          ? `Delete “${docs[0].name}”? Docs, Sheets and Slides files do not go to Trash, so this cannot be undone.`
-          : `Delete ${docs.length} Docs, Sheets or Slides files? They do not go to Trash, so this cannot be undone.`,
-      )
-    )
-      return;
-    const files = items.filter((e) => !e.doc);
     void run(
       () => Promise.all(items.map((e) => api.delete(e.doc ? `/documents/${e.id}` : `/files/${e.id}`))),
-      files.length ? "Moved to Trash. Items stay there for 30 days." : "Deleted.",
-      files.length
-        ? () => void run(() => Promise.all(files.map((e) => api.post(`/files/${e.id}/restore`))), "Restored.")
-        : undefined,
+      "Moved to Trash. Items stay there for 30 days.",
+      () => void restore(items),
     );
     setPicked([]);
   };
@@ -265,9 +254,9 @@ export function Files() {
         {
           label: "Restore",
           icon: "history",
-          run: () => void run(() => Promise.all(items.map((x) => api.post(`/files/${x.id}/restore`))), "Restored."),
+          run: () => void restore(items),
         },
-        {
+        ...items.some((item) => item.doc) ? [] : [{
           label: "Delete forever",
           icon: "trash",
           danger: true,
@@ -280,7 +269,7 @@ export function Files() {
                 "Deleted permanently.",
               );
           },
-        },
+        }],
       ];
     const stars = items.filter((x) => !x.doc);
     const out: (Action | false | null | undefined)[] = [
@@ -321,7 +310,7 @@ export function Files() {
         run: () => void star(stars, !stars.every((x) => x.starred)),
       },
       items.every(removable) && {
-        label: items.every((x) => x.doc) ? "Delete" : "Move to Trash",
+        label: "Move to Trash",
         icon: "trash",
         danger: true,
         line: true,
@@ -956,7 +945,7 @@ export function Files() {
                 </>
               ) : (
                 <>
-                  {chosen.length ? `${chosen.length} of ${rows.length} selected` : `${rows.length} items`}
+                  {chosen.length ? `${chosen.length} of ${rows.length} selected` : `${rows.length} item${rows.length === 1 ? "" : "s"}`}
                   {quota.data &&
                     ` · ${fmtSize(Math.max(0, quota.data.limit_bytes - quota.data.used_bytes))} free · up to ${fmtSize(quota.data.max_upload_bytes)} a file`}
                 </>

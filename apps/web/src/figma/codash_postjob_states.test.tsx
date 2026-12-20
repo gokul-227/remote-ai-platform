@@ -125,3 +125,10 @@ it("previews the published level and includes screening questions in review", ()
   fireEvent.click(screen.getByRole("button", { name: /Review/ }));
   expect(screen.getByText("When can you start? (required)")).toBeInTheDocument();
 });
+
+it("explains the public organization requirement before job entry", () => {
+  h.res["/companies/me"] = { data: null };
+  render(<PostJob />);
+  expect(screen.getByTestId("org-setup")).toHaveTextContent("public company page");
+  expect(document.getElementById("pj-job-title")).toBeNull();
+});

@@ -113,6 +113,7 @@ class _Board(BaseAggregator):
         location: str | None,
         job_type: str | None = None,
         remote: bool | None = None,
+        period: object = None,
         salary: tuple[float | None, float | None, str | None] = (None, None, None),
         tags: list[str] | None = None,
         posted_at: object = None,
@@ -131,6 +132,9 @@ class _Board(BaseAggregator):
         ]
         location = self.clean_text(location) or "Not specified"
         low, high, currency = salary
+        unit = str(period or "").strip().lower()
+        unit = {"annually": "year", "annual": "year", "yearly": "year", "monthly": "month",
+                "weekly": "week", "daily": "day", "hourly": "hour"}.get(unit, unit)
         # Column limits (VARCHAR 255): multi-city locations can be far longer.
         return self.build(
             title=title[:255],
@@ -145,7 +149,7 @@ class _Board(BaseAggregator):
             source=self.source_name,
             salary_min=low,
             salary_max=high,
-            salary_period="year" if low or high else None,
+            salary_period=unit if (low or high) and unit in {"hour", "day", "week", "month", "year", "project"} else None,
             currency=(currency or "USD")[:3],
             posted_at=parse_posted_at(posted_at),
             workplace_type=_workplace(workplace),
@@ -533,6 +537,7 @@ class JobicyAggregator(_Board):
                 job_type=(it.get("jobType") or [None])[0],
                 remote=True,
                 tags=it.get("jobIndustry") or [],
+                period="year",
                 salary=(
                     it.get("annualSalaryMin"),
                     it.get("annualSalaryMax"),
@@ -563,6 +568,7 @@ class HimalayasAggregator(_Board):
                 job_type=it.get("employmentType"),
                 remote=True,
                 tags=it.get("categories") or [],
+                period=it.get("salaryPeriod") or it.get("salary_period"),
                 salary=(it.get("minSalary"), it.get("maxSalary"), it.get("currency")),
                 posted_at=it.get("pubDate"),
             )
@@ -654,6 +660,7 @@ class AdzunaAggregator(_Board):
                         description=it.get("description") or "",
                         location=(it.get("location") or {}).get("display_name"),
                         job_type=it.get("contract_type") or it.get("contract_time"),
+                        period=it.get("salary_period"),
                         salary=(it.get("salary_min"), it.get("salary_max"), None),
                         posted_at=it.get("created"),
                     )

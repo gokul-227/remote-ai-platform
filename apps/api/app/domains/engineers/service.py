@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import BackgroundTasks, UploadFile
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,10 +24,12 @@ from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.repository import EngineerRepository
 from app.domains.engineers.resume_extraction import extract_resume_text
 from app.domains.engineers.schemas import (
+    EducationItem,
     EngineerProfileCreate,
     EngineerProfileResponse,
     EngineerProfileUpdate,
     EngineerSearchQuery,
+    ExperienceItem,
 )
 from app.domains.marketplace.models import AIReport
 from app.services.ai import AIService
@@ -130,7 +133,8 @@ class EngineerService:
             raise NotFoundError("Professional profile not found")
         return profile
 
-    def _recalculate_score(self, profile: EngineerProfile) -> None:
+    @staticmethod
+    def _recalculate_score(profile: EngineerProfile) -> None:
         fields = [
             profile.headline,
             profile.bio,
@@ -376,6 +380,38 @@ def apply_parsed_resume(profile: EngineerProfile, parsed_data: dict[str, Any]) -
     if fields.get("skills"):
         profile.skills = _merge_skills(profile.skills or [], fields["skills"])
 
+    for key in ("location", "primary_role"):
+        value = parsed_data.get(key)
+        if isinstance(value, str) and value.strip() and not getattr(profile, key):
+            setattr(profile, key, " ".join(value.split())[:255])
+    years = parsed_data.get("years_of_experience")
+    if type(years) is int and 0 < years <= 50 and not profile.years_of_experience:
+        profile.years_of_experience = years
+    languages = parsed_data.get("languages")
+    if isinstance(languages, list) and not profile.languages:
+        profile.languages = _merge_skills([], [v for v in languages if isinstance(v, str)])
+    for key, schema in (("experience", ExperienceItem), ("education", EducationItem)):
+        rows = parsed_data.get(key)
+        if not isinstance(rows, list) or getattr(profile, key):
+            continue
+        valid = []
+        for row in rows[:50]:
+            if not isinstance(row, dict):
+                continue
+            if key == "experience":
+                row = {**row, "start_date": row.get("start_date") or "", "end_date": row.get("end_date"),
+                       "technologies": row.get("technologies") or []}
+            try:
+                entry = schema.model_validate(row).model_dump()
+            except ValidationError:
+                continue
+            required = ("company", "title") if key == "experience" else ("institution", "degree")
+            if all(entry[k].strip() for k in required) and len(str(entry)) <= 10000:
+                valid.append(entry)
+        if valid:
+            setattr(profile, key, valid)
+    EngineerService._recalculate_score(profile)
+
 
 def effective_parse_status(profile: EngineerProfile) -> str | None:
     """A worker run that never finished is reported as failed, so the app stops waiting."""
@@ -402,7 +438,7 @@ async def parse_resume_job(db: AsyncSession, user_id: uuid.UUID, token: str) -> 
         suffix = ".docx" if key.lower().endswith(".docx") else ".pdf"
         data = await get_storage().read_file(settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES)
         user = await db.get(User, user_id)
-        # AI calls count against the member's own allowance, as they did inside the request.
+        # Attribute token use to the uploader. The parser reserves against the platform cap.
         set_ai_actor(user_id, db, unlimited=user is not None and user.role == UserRole.ADMIN)
         if data is not None:
             status, parsed = await run_resume_parser(data, suffix, user_id)

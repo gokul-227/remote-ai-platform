@@ -150,7 +150,7 @@ export function Feed() {
   const posts = (feed.data?.posts?.length ? feed.data.posts : fallbackPosts)
     .map((p: any) => ({ ...p, ...(local[p.id] || {}) }))
     .filter((p: any) => !p.hidden);
-  const [compose, setCompose] = useState(false);
+  const [compose, setCompose] = useState(() => !!user && window.location.hash === "#feed/compose");
   const [draft, setDraft] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
   const [comment, setComment] = useState<string | null>(null);
@@ -310,7 +310,9 @@ export function Feed() {
               </p>
             </div>
             {user && (
-              <details className="relative">
+              <details className="relative" onClickCapture={(event) => {
+                if ((event.target as Element).closest("button")) event.currentTarget.open = false;
+              }}>
                 <summary aria-label={"Post options for " + by} className="list-none cursor-pointer text-slate-500 p-2">
                   <Ic n="more" />
                 </summary>

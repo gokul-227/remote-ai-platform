@@ -51,6 +51,8 @@ async def test_matching_score_calculation(client: AsyncClient):
         assert "Python" in match_obj.matching_skills
         assert "Docker" in match_obj.missing_skills
         assert len(match_obj.reasoning) > 0
+        repeated = await service.calculate_match(engineer, job)
+        assert repeated.id == match_obj.id
 
 
 @pytest.mark.asyncio

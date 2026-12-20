@@ -2009,9 +2009,9 @@ paths:
             items:
               type: string
           - type: 'null'
-          description: 'Posting language: en, de, fr, es, pt, nl, it, pl'
+          description: 'Posting language: en, de, fr, es, pt, nl, it, pl, sv'
           title: Language
-        description: 'Posting language: en, de, fr, es, pt, nl, it, pl'
+        description: 'Posting language: en, de, fr, es, pt, nl, it, pl, sv'
       - name: apply
         in: query
         required: false
@@ -2164,6 +2164,15 @@ paths:
           description: Employer has one of your connections (signed in only)
           title: In Network
         description: Employer has one of your connections (signed in only)
+      - name: diverse
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Mix employers in the first 100 offset results
+          default: false
+          title: Diverse
+        description: Mix employers in the first 100 offset results
       - name: sort
         in: query
         required: false
@@ -2512,9 +2521,9 @@ paths:
             items:
               type: string
           - type: 'null'
-          description: 'Posting language: en, de, fr, es, pt, nl, it, pl'
+          description: 'Posting language: en, de, fr, es, pt, nl, it, pl, sv'
           title: Language
-        description: 'Posting language: en, de, fr, es, pt, nl, it, pl'
+        description: 'Posting language: en, de, fr, es, pt, nl, it, pl, sv'
       - name: apply
         in: query
         required: false
@@ -2667,6 +2676,15 @@ paths:
           description: Employer has one of your connections (signed in only)
           title: In Network
         description: Employer has one of your connections (signed in only)
+      - name: diverse
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Mix employers in the first 100 offset results
+          default: false
+          title: Diverse
+        description: Mix employers in the first 100 offset results
       - name: sort
         in: query
         required: false
@@ -5577,6 +5595,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Projects
+      summary: Delete Project
+      operationId: delete_project_api_v1_projects__project_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/tasks/{task_id}:
+    delete:
+      tags:
+      - Projects
+      summary: Delete Task
+      operationId: delete_task_api_v1_projects_tasks__task_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - Projects
+      summary: Update Task
+      operationId: update_task_api_v1_projects_tasks__task_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTaskOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/{project_id}/status:
     patch:
       tags:
@@ -6391,41 +6492,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SubmissionReviewOut'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/projects/tasks/{task_id}:
-    patch:
-      tags:
-      - Projects
-      summary: Update Task
-      operationId: update_task_api_v1_projects_tasks__task_id__patch
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: task_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Task Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskUpdate'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProjectTaskOut'
         '422':
           description: Validation Error
           content:
@@ -12116,6 +12182,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/channels/{channel_id}:
+    delete:
+      tags:
+      - Channels
+      summary: Delete Channel
+      operationId: delete_channel_api_v1_channels__channel_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Channel Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/channels/{channel_id}/huddle:
     post:
       tags:
@@ -12319,6 +12410,13 @@ paths:
             maxLength: 100
           - type: 'null'
           title: Q
+      - name: trash
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Trash
       - name: preview
         in: query
         required: false
@@ -12477,6 +12575,40 @@ paths:
       - Documents
       summary: Delete Document
       operationId: delete_document_api_v1_documents__doc_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Doc Id
+      - name: x-document-link
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: X-Document-Link
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{doc_id}/restore:
+    post:
+      tags:
+      - Documents
+      summary: Restore Document
+      operationId: restore_document_api_v1_documents__doc_id__restore_post
       security:
       - HTTPBearer: []
       parameters:
@@ -24539,6 +24671,10 @@ components:
       title: JobEmployer
     JobFacets:
       properties:
+        total_capped:
+          type: boolean
+          title: Total Capped
+          default: false
         total:
           type: integer
           title: Total
@@ -25929,7 +26065,6 @@ components:
             format: uuid
           type: array
           maxItems: 25
-          minItems: 1
           title: Participant Ids
         contract_id:
           anyOf:
@@ -25958,7 +26093,6 @@ components:
       - title
       - starts_at
       - ends_at
-      - participant_ids
       title: MeetingCreate
     MeetingReschedule:
       properties:
@@ -27854,6 +27988,11 @@ components:
       title: PreviewTableOut
     PreviewUrlOut:
       properties:
+        storage_origin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Storage Origin
         kind:
           type: string
           const: url
@@ -27958,6 +28097,10 @@ components:
       title: ProjectCreate
     ProjectDetailOut:
       properties:
+        can_delete:
+          type: boolean
+          title: Can Delete
+          default: false
         project:
           $ref: '#/components/schemas/ProjectOut'
         milestones:
@@ -28368,6 +28511,12 @@ components:
       title: ProjectStatusUpdate
     ProjectTaskOut:
       properties:
+        deleted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Deleted At
         id:
           anyOf:
           - type: string

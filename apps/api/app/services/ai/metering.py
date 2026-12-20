@@ -143,10 +143,7 @@ async def _pack_tokens_available(db: AsyncSession, user_id: uuid.UUID) -> int:
 
 def _limit_message(allowance: int) -> str:
     calls = "your free AI call" if allowance == 1 else f"your {allowance} AI calls"
-    return (
-        f"You've used {calls} for this week. Upgrade to Plus for "
-        f"{settings.AI_FREE_CALLS_PER_WEEK * 5} AI calls a week."
-    )
+    return f"You've used {calls} in the last 7 days. Try again when a call becomes available."
 
 
 async def reserve_ai_tokens(

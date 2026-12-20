@@ -103,3 +103,20 @@ async def test_list_previews_are_short_and_only_sent_on_request(client: AsyncCli
     assert {"lines": [{"text": "Task | Owner", "heading": False}]} in got
     sheet = next(p for p in got if "rows" in p)
     assert (sheet["rows"][1][2], sheet["rows"][0][0], sheet["rows"][1][1], len(sheet["rows"]), len(sheet["rows"][0])) == ("", "Item", "4", 9, 5)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["DOC", "SHEET", "SLIDES"])
+async def test_only_owner_can_list_and_restore_trashed_document(client, kind):
+    _, owner = await _user(client)
+    other_id, other = await _user(client)
+    root = "/api/v1/documents"
+    doc = (await client.post(root, headers=owner, json={"kind": kind, "title": "Draft"})).json()
+    url = root + "/" + doc["id"]
+    await client.post(url + "/shares", headers=owner, json={"user_id": other_id, "role": "EDIT"})
+    assert (await client.delete(url, headers=owner)).status_code == 204
+    assert not (await client.get(root + "?trash=true", headers=other)).json()
+    assert (await client.post(url + "/restore", headers=other)).status_code == 404
+    assert (await client.get(root + "?trash=true", headers=owner)).json()[0]["id"] == doc["id"]
+    assert (await client.post(url + "/restore", headers=owner)).status_code == 204
+    assert (await client.get(url, headers=owner)).json()["content"] == doc["content"]

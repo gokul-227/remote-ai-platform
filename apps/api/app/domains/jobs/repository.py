@@ -36,6 +36,7 @@ from app.domains.jobs.derive import (
     MIN_YEARLY_SALARY,
     STATED_FIELDS,
 )
+from app.domains.jobs.diversity import WINDOW, employer_rounds
 from app.domains.jobs.models import JobCatalogueStat, JobEmployerStat, JobPost
 from app.domains.jobs.schemas import JobPostCreate, JobPostUpdate
 from app.domains.jobs.source_policy import SEARCH_SYNDICATION_BLOCKED_SOURCES
@@ -171,7 +172,7 @@ class JobRepository:
         if existing:
             content_changed = existing.expired_at is not None or any(
                 getattr(existing, f) != getattr(data, f)
-                for f in ("title", "description", "location", "is_remote")
+                for f in ("title", "description", "location", "is_remote", "salary_period")
             ) or any(
                 getattr(data, f) and getattr(existing, f) != getattr(data, f)
                 for f in ("external_url", "salary_min", "salary_max")
@@ -200,8 +201,7 @@ class JobRepository:
                 existing.salary_min = data.salary_min
             if data.salary_max:
                 existing.salary_max = data.salary_max
-            if data.salary_period:
-                existing.salary_period = data.salary_period
+            existing.salary_period = data.salary_period
             await self.db.flush()
             return existing, False
 
@@ -275,6 +275,7 @@ class JobRepository:
             JobPost.external_url.is_distinct_from(ex.external_url),
             JobPost.salary_min.is_distinct_from(ex.salary_min),
             JobPost.salary_max.is_distinct_from(ex.salary_max),
+            JobPost.salary_period.is_distinct_from(ex.salary_period),
         )
         changed = or_(stale_seen, content_changed)
         stmt = insert.on_conflict_do_update(
@@ -292,7 +293,7 @@ class JobRepository:
                 "external_url": func.coalesce(ex.external_url, JobPost.external_url),
                 "salary_min": func.coalesce(ex.salary_min, JobPost.salary_min),
                 "salary_max": func.coalesce(ex.salary_max, JobPost.salary_max),
-                "salary_period": func.coalesce(ex.salary_period, JobPost.salary_period),
+                "salary_period": ex.salary_period,
                 **{k: getattr(ex, k) for k in FILTER_COLUMNS},
                 "derived_version": ex.derived_version,
                 "last_seen_at": ex.last_seen_at,
@@ -838,7 +839,10 @@ class JobRepository:
     def _ordered(self, stmt: Select, sort: str | None, query: str | None) -> Select:
         if sort == "salary":
             return stmt.order_by(
-                func.coalesce(JobPost.salary_max, JobPost.salary_min).desc().nulls_last(),
+                func.coalesce(
+                    JobPost.salary_max_yearly, JobPost.salary_min_yearly,
+                    case((JobPost.salary_period == "year", func.coalesce(JobPost.salary_max, JobPost.salary_min))),
+                ).desc().nulls_last(),
                 JobPost.posted_at.desc(),
                 JobPost.id.desc(),
             )
@@ -866,6 +870,7 @@ class JobRepository:
         limit: int = 20,
         sort: str | None = None,
         after: str | None = None,
+        diverse: bool = False,
         **filters: Any,
     ) -> Sequence[JobPost]:
         stmt = self._filtered(select(JobPost), **filters)
@@ -884,6 +889,15 @@ class JobRepository:
             # Keyset page: an index range scan from the cursor, however deep.
             stmt = stmt.where(tuple_(JobPost.posted_at, JobPost.id) < tuple_(*cursor))
             skip = 0
+        if diverse and not after and sort != "salary" and skip < WINDOW:
+            candidates = self._ordered(stmt.with_only_columns(JobPost.id, JobPost.company_name), sort, filters.get("query"))
+            rows = (await self.db.execute(candidates.limit(max(WINDOW, skip + limit)))).all()
+            page = employer_rounds(rows, lambda row: row.company_name)[skip : skip + limit]
+            if not page:
+                return []
+            jobs = await self.db.scalars(stmt.where(JobPost.id.in_([row.id for row in page])))
+            by_id = {job.id: job for job in jobs}
+            return [by_id[row.id] for row in page if row.id in by_id]
         stmt = self._ordered(stmt, sort, filters.get("query")).offset(skip).limit(limit)
         result = await self.db.execute(stmt)
         return result.scalars().all()

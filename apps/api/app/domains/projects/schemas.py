@@ -157,6 +157,7 @@ class TaskSubItemOut(OrmOut):
 
 
 class ProjectTaskOut(OrmOut):
+    deleted_at: datetime | None = None
     id: uuid.UUID | None = None
     project_id: uuid.UUID | None = None
     title: str | None = None
@@ -244,6 +245,7 @@ class ReputationOut(BaseModel):
 
 
 class ProjectDetailOut(BaseModel):
+    can_delete: bool = False
     project: ProjectOut
     milestones: list[MilestoneOut]
     tasks: list[ProjectTaskOut]

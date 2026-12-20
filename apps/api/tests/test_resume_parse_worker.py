@@ -230,3 +230,34 @@ async def test_other_members_never_see_the_parse_status(client, storage, parser)
     other, _ = await _member(client)
     seen = (await client.get(f"/api/v1/engineers/{profile_id}", headers=other)).json()
     assert "resume_parse_status" not in seen
+
+
+@pytest.mark.asyncio
+async def test_import_history_respects_manual_values_and_removals(client, storage, monkeypatch):
+    from app.agents.resume_parser import ResumeParserAgent
+
+    async def parse(self, text):
+        return {"location": "Berlin", "primary_role": "Writer", "languages": ["German"],
+                "experience": [{"company": "Press", "title": "Writer", "start_date": "2021"}, None],
+                "education": [{"institution": "College", "degree": "BA"}, {"degree": []}]}
+
+    monkeypatch.setattr(ResumeParserAgent, "parse_resume_text", parse)
+    h, uid = await _member(client)
+    for n in range(2):
+        await _upload(client, h, "Resume")
+        token = await _token(uid)
+        async with TestingSessionLocal() as db:
+            assert await parse_resume_job(db, uid, token) == "parsed"
+        profile = (await client.get("/api/v1/engineers/me", headers=h)).json()
+        assert profile["location"] == ("Bonn" if n else "Berlin")
+        assert profile["primary_role"] == ("Editor" if n else "Writer")
+        assert len(profile["experience"]) == len(profile["education"]) == 1
+        assert profile["experience"][0]["title"] == ("Editor" if n else "Writer")
+        assert profile["education"][0]["degree"] == ("MA" if n else "BA")
+        assert profile["languages"] == ["German"]
+        update = {"location": "Bonn", "primary_role": "Editor",
+                  "experience": [{**profile["experience"][0], "title": "Editor"}],
+                  "education": [{**profile["education"][0], "degree": "MA"}]}
+        assert (await client.put("/api/v1/engineers/me", headers=h, json=update)).status_code == 200
+    cleared = await client.put("/api/v1/engineers/me", headers=h, json={"experience": [], "education": []})
+    assert cleared.json()["experience"] == cleared.json()["education"] == []

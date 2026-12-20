@@ -5,6 +5,7 @@ import {
   clearAll,
   describe as describeFilters,
   facetCount,
+  facetOptions,
   filterEnabled,
   parseFilters,
   toApiParams,
@@ -88,4 +89,11 @@ describe("LinkedIn-style filters (API v2 param names)", () => {
     expect(labels).toContain("Within 25 km");
     expect(labels).toContain("Equity");
   });
+});
+
+it("keeps sample choices available without presenting partial counts", () => {
+  const options = facetOptions({ skill: [{ value: "React", count: 7 }] }, true);
+  expect(options?.skill[0].value).toBe("React");
+  expect(facetCount(options, "skill", "React")).toBeUndefined();
+  expect(facetCount(options, "skill", "SQL")).toBeUndefined();
 });

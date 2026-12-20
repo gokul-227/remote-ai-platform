@@ -15,7 +15,7 @@ open screens for you ("Take me to …"). It works only with your data and permis
 
 ## Limits
 
-Every AI action (assistant, resume reading, profile review, code review, risk analysis) uses one AI call.
-Free accounts get a small weekly allowance; paid plans multiply it (see
-[plans and limits](account.md#plans-and-limits)). If the platform's daily AI capacity is used up, try
-again the next day. The assistant is unavailable when the deployment has no AI provider configured.
+Free members get one AI call per rolling seven days. Assistant replies, profile reviews, code reviews
+and risk analyses use this allowance. Resume import records token use and shares the platform's
+free-tier limits without consuming your weekly call. If the daily capacity is used up, try again the
+next day. The assistant needs a configured AI provider. See [plans and limits](account.md#billing-and-plans).

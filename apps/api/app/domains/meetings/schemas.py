@@ -34,7 +34,7 @@ class MeetingCreate(BaseModel):
     agenda: str | None = Field(default=None, max_length=10_000)
     starts_at: datetime
     ends_at: datetime
-    participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=MAX_PARTICIPANTS)
+    participant_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_PARTICIPANTS)
     contract_id: uuid.UUID | None = None
     # Omit to get a generated Jitsi Meet room.
     external_url: str | None = None

@@ -16,8 +16,9 @@ If the app cannot check which sign-in options are available, you can still reque
 
 ## Profile setup
 
-Choose **Start with your resume** to upload a PDF or DOCX and review the details,
-or **Build it myself** to fill them in. **Set up later** takes you home.
+Choose **Start with your resume**, select a PDF or DOCX and choose **Import with AI**.
+Review the imported details before continuing. Import leaves your weekly AI allowance intact.
+Choose **Build it myself** for manual entry. **Set up later** takes you home.
 
 ## Settings
 
@@ -38,8 +39,7 @@ Open **Account › Account settings**. Use **Search settings** to find a setting
 ## Billing and plans
 
 Open **Account › Billing & plans** or **Plans and pricing**. See [launch pricing](pricing.md)
-for monthly and yearly prices and the planned limits. Paid plans are free during launch.
-Existing quotas still apply.
+for monthly and yearly prices and the planned limits. Billing is off during launch. Existing quotas still apply and paid upgrades are unavailable.
 
 ### Existing billing controls
 
