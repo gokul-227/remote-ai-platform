@@ -125,6 +125,44 @@ def _mentions_skill(text: str, skill: str) -> bool:
     return any(_mentions(text, alias) for alias in _ALIASES.get(canon, (skill.lower(),)))
 
 
+# Standards that share an acronym with a skill: "AWS D17.1" is the American Welding Society.
+_NOT_A_SKILL = {"AWS": re.compile(r"\bAWS\s+[A-Z]\d")}
+
+
+def _is_acronym(skill: str) -> bool:
+    """AWS, GCP, AI, SQL: an all-capitals skill whose lower-case spelling is often another word
+    ("Våra AWs" are Swedish after-work events, "the rest", "ai" in Portuguese)."""
+    s = skill.strip()
+    letters = [c for c in s if c.isalpha()]
+    return 2 <= len(s) <= 5 and bool(letters) and all(c.isupper() for c in letters)
+
+
+def _acronym_hits(raw: str, skill: str) -> tuple[int, int]:
+    """(case-sensitive hits that are the skill, hits in any casing) in the original text."""
+    pattern = rf"(?<![^\W_]){re.escape(skill.strip())}(?![^\W_])"
+    exact = list(re.finditer(pattern, raw))
+    standard = _NOT_A_SKILL.get(skill.strip())
+    real = [m for m in exact if not (standard and standard.match(raw, m.start()))]
+    return len(real), len(re.findall(pattern, raw, flags=re.IGNORECASE))
+
+
+def _false_acronym(raw: str, skill: str) -> bool:
+    """A stored acronym skill the text only shows in another casing or as a standard's name was
+    extracted by mistake ("AWs" after-works, "AWS D17" welding). Listed skills the text never
+    mentions are kept (a company may list skills without repeating them)."""
+    if not _is_acronym(skill):
+        return False
+    real, any_case = _acronym_hits(raw, skill)
+    return any_case > 0 and real == 0
+
+
+def _mentions_skill_raw(raw: str, skill: str) -> bool:
+    """Like _mentions_skill, but acronyms must appear in capitals and not as a standard's name."""
+    if _is_acronym(skill):
+        return _acronym_hits(raw, skill)[0] > 0
+    return _mentions_skill(raw.lower(), skill)
+
+
 def _squash(text: str) -> str:
     return re.sub(r"[\s\-_/]+", "", text.lower())
 
@@ -178,21 +216,22 @@ class MatchingService:
         eng_skill_list = [s for s in (engineer.skills or []) if s and s.strip()]
         # Skills compare by canonical name, so "Postgres" on a profile matches "PostgreSQL" (A-10).
         eng_skills = {_canon(s) for s in eng_skill_list}
-        job_skills = {_canon(s) for s in (job.skills or []) if s and s.strip()}
+        raw_text = f"{job.title or ''}\n{(job.description or '')[:20000]}"
+        job_skill_list = [s for s in (job.skills or []) if s and s.strip() and not _false_acronym(raw_text, s)]
+        job_skills = {_canon(s) for s in job_skill_list}
         job_title = (job.title or "").lower()
-        job_text = f"{job_title}\n{(job.description or '')[:20000].lower()}"
+        job_text = raw_text.lower()
+
 
         # 1. Skill Score (0-100)
-        listed = [s for s in (job.skills or []) if s and s.strip()]
+        listed = job_skill_list
         matching_skills = [s for s in listed if _canon(s) in eng_skills]
         missing_skills = [s for s in listed if _canon(s) not in eng_skills]
-        inferred_skills = False
         if job_skills:
             skill_score = min(100.0, (len(matching_skills) / max(len(job_skills), 1)) * 100.0)
         elif eng_skills:
-            inferred_skills = True
             # The job lists no skills: count the member's skills its title and text mention.
-            matching_skills = [s for s in eng_skill_list if _mentions_skill(job_text, s)]
+            matching_skills = [s for s in eng_skill_list if _mentions_skill_raw(raw_text, s)]
             skill_score = min(100.0, len(matching_skills) / min(len(eng_skills), 4) * 100.0)
         else:
             skill_score = 50.0  # nothing to compare: neutral
@@ -290,13 +329,13 @@ class MatchingService:
         remote_mismatch = remote_only and not job.is_remote
         if remote_mismatch:
             overall_score = round(max(0.0, overall_score - REMOTE_MISMATCH_PENALTY), 1)
-        # One skill mentioned somewhere in a long description of an unrelated role ("AWS" in a
-        # product owner posting) is incidental, not evidence of fit (live review 2026-12-20).
+        # One shared skill in a job whose title has nothing in common with the member's role
+        # ("AWS" in a product owner posting) is incidental, not evidence of fit (live review
+        # 2026-12-20). Listed or found in the text alike; a title naming the skill still counts.
         incidental = (
-            inferred_skills
-            and len(matching_skills) < 2
+            len(matching_skills) < 2
             and role_score <= 15.0
-            and not any(_mentions_skill(job_title, s) for s in matching_skills)
+            and not any(_mentions_skill_raw(job.title or "", s) for s in matching_skills)
         )
         if (not matching_skills or incidental) and role_score <= 45.0 and (eng_skills or role_words):
             # No evidence the job fits this member: never recommend it. Within that band, order
@@ -430,11 +469,11 @@ class MatchingService:
     async def _rescore_stale(self, engineer: EngineerProfile) -> int:
         """Re-score stored matches computed before the current scoring rules or before the
         member's last profile change, so recommendations never show outdated percentages.
-        Bounded per request; the oldest are refreshed first."""
+        Bounded per request; the highest-scoring are refreshed first."""
         fresh_after = max(SCORING_REVISED_AT, _utc(engineer.updated_at))
         rows = (
             await self.db.execute(
-                select(JobMatch.job_id, JobMatch.updated_at)
+                select(JobMatch.job_id, JobMatch.updated_at, JobMatch.overall_score)
                 .join(JobPost, JobPost.id == JobMatch.job_id)
                 .where(
                     JobMatch.engineer_id == engineer.id,
@@ -447,7 +486,9 @@ class MatchingService:
         ).all()
         stale = sorted(
             (row for row in rows if _utc(row.updated_at) < fresh_after),
-            key=lambda row: (_utc(row.updated_at), row.job_id),
+            # The matches people see first (highest scores) are refreshed first; ones that drop
+            # below the threshold make room for the next batch on the next visit.
+            key=lambda row: (-row.overall_score, row.job_id),
         )[:RECOMMENDATION_JOB_POOL]
         if not stale:
             return 0

@@ -215,3 +215,15 @@ async def test_recommendations_rescore_matches_older_than_the_rules_or_the_profi
         await MatchingService(db).get_recommendations_for_engineer(user_id)
         await db.refresh(stored)
         assert stored.updated_at == before or abs(stored.updated_at - before) < timedelta(seconds=1)
+
+
+def test_stored_acronym_skills_the_text_does_not_support_are_ignored():
+    pro = _pro(skills=["AWS"], primary_role=None, headline="AWS Data Engineer")
+    afterwork = _job("Säljare – Ingen erfarenhet krävs", "Våra AWs inkluderar padel.", skills=["AWS"])
+    welding = _job("Materials Engineer, Welding", "ASTM E8, AWS D17.X, AWS C7.X", skills=["AWS"])
+    assert MatchingService.score(pro, afterwork)["matching_skills"] == []
+    assert MatchingService.score(pro, welding)["matching_skills"] == []
+    assert score(pro, afterwork) <= NO_EVIDENCE_CAP
+    # A skill the poster listed without repeating it in the text still counts.
+    listed = _job("Cloud Data Engineer", "Join our platform team.", skills=["AWS"])
+    assert MatchingService.score(pro, listed)["matching_skills"] == ["AWS"]

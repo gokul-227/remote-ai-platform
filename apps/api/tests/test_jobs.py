@@ -34,6 +34,17 @@ async def test_aggregator_extract_skills():
     assert "FastAPI" in skills
 
 
+def test_extract_skills_reads_acronyms_only_in_capitals():
+    # Live review 2026-12-20: Swedish "AWs" (after-work events) and welding standards
+    # ("AWS D17.1") were stored as the AWS skill.
+    agg = RemoteOKAggregator()
+    assert "AWS" not in agg.extract_skills("Våra AWs inkluderar allt ifrån padel till middagar.")
+    assert "AWS" not in agg.extract_skills("Know ASTM E8 and AWS D17.1 welding codes.")
+    assert "REST" not in agg.extract_skills("You will handle the rest of the process.")
+    assert "Go" not in agg.extract_skills("Ready to go the extra mile.")
+    assert {"AWS", "REST", "Go"} <= set(agg.extract_skills("Build REST services in Go on AWS."))
+
+
 @pytest.mark.asyncio
 async def test_job_search_applies_skills_salary_and_portable_keyword_filter(client: AsyncClient):
     from conftest import TestingSessionLocal

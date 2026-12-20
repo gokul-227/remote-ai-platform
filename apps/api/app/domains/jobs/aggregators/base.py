@@ -494,7 +494,17 @@ class BaseAggregator(ABC):
         found = set()
         text_upper = text.upper()
         for tech in common_tech:
-            if re.search(rf"\b{re.escape(tech.upper())}\b", text_upper):
+            letters = [c for c in tech if c.isalpha()]
+            if tech in ("Go",) or (letters and all(c.isupper() for c in letters)):
+                # Acronyms (and "Go") only in their own spelling: "AWs" are Swedish after-work
+                # events, "the rest" is not REST, "go" is a verb. "AWS D17.1" is a welding standard.
+                hits = [
+                    m for m in re.finditer(rf"(?<![^\W_]){re.escape(tech)}(?![^\W_])", text)
+                    if not (tech == "AWS" and re.match(r"AWS\s+[A-Z]\d", text[m.start():]))
+                ]
+                if hits:
+                    found.add(tech)
+            elif re.search(rf"\b{re.escape(tech.upper())}\b", text_upper):
                 found.add(tech)
         return sorted(found)
 
