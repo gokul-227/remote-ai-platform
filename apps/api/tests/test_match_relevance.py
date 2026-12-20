@@ -227,3 +227,9 @@ def test_stored_acronym_skills_the_text_does_not_support_are_ignored():
     # A skill the poster listed without repeating it in the text still counts.
     listed = _job("Cloud Data Engineer", "Join our platform team.", skills=["AWS"])
     assert MatchingService.score(pro, listed)["matching_skills"] == ["AWS"]
+
+
+def test_one_shared_title_word_without_a_shared_skill_is_not_a_fit():
+    pro = _pro(skills=["Python", "SQL", "AWS", "Spark"], primary_role="Data Engineer", headline="Data Engineer")
+    assert score(pro, _job("Data Entry Specialist", "Type records into spreadsheets.")) < 50
+    assert score(pro, _job("Data Analyst", "Analyse data with SQL and Python.")) >= 50

@@ -258,8 +258,12 @@ class MatchingService:
             role_score = 50.0  # no role on the profile: neutral
         elif eng_role and _mentions(job_title, eng_role):
             role_score = 100.0
-        elif distinctive:
+        elif distinctive and (len(distinctive) > 1 or matching_skills):
             role_score = 85.0
+        elif distinctive and not _neighbour_role(f"{eng_role} {(engineer.headline or '')}", job_title):
+            # One shared word and no shared skill ("Data Entry Specialist" for a data engineer)
+            # is no better than generic overlap (live review 2026-12-20).
+            role_score = 45.0
         elif _neighbour_role(f"{eng_role} {(engineer.headline or '')}", job_title):
             role_score = NEIGHBOUR_ROLE_SCORE  # a neighbouring role, e.g. frontend vs full-stack
         elif role_words & title_words:
