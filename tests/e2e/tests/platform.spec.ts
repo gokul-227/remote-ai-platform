@@ -150,10 +150,10 @@ test("the assistant chat is available everywhere and honest when AI is down", as
   });
 });
 
-test("meetings: scheduling needs a connection, and the page explains it", async ({ page }) => {
+test("meetings: a member can schedule a meeting before having connections", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Meet Me", email: unique("meet") });
   await page.goto("/#meetings");
   await expect(page.getByText("No upcoming meetings")).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Schedule", exact: true }).click();
-  await expect(page.getByText("You can invite people once you’re connected with them.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Schedule a meeting" })).toBeVisible();
 });

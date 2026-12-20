@@ -62,8 +62,8 @@ test("a member is guided to an organisation page, then creates a project board",
     await dialog.getByLabel("Project name").fill("Visibility launch");
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
   };
-  await create();
-  await page.getByRole("button", { name: "Set up organisation page" }).click();
+  await expect(page.getByTestId("org-setup")).toBeVisible();
+  await page.getByTestId("org-setup").getByRole("button", { name: "Set up organization page" }).click();
   await expect(page).toHaveURL(/#coprofile/);
   await page.getByLabel("Organization name").fill("Visible Co");
   await page.getByLabel("Industry").fill("Software");
