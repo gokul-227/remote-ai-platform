@@ -470,13 +470,21 @@ export default function Console() {
   // What this member's staff roles cover. Until it is known (or if the API cannot say) nothing is hidden.
   const [areas, setAreas] = useState<string[] | null>(null);
   const [permsReady, setPermsReady] = useState(false);
+  // Auditors are read-only everywhere: show actions as disabled instead of letting the API refuse them.
+  const [readOnlyRole, setReadOnlyRole] = useState(false);
   useEffect(() => {
     setAreas(null);
+    setReadOnlyRole(false);
     setPermsReady(false);
     if (!me || me.role !== "ADMIN" || mfaNeeded) return;
     let live = true;
-    api<{ read_areas?: string[] }>("/admin/me/permissions")
-      .then((r) => live && setAreas(r.data.read_areas?.length ? r.data.read_areas : null))
+    api<{ read_areas?: string[]; roles?: string[] }>("/admin/me/permissions")
+      .then((r) => {
+        if (!live) return;
+        setAreas(r.data.read_areas?.length ? r.data.read_areas : null);
+        const roles = r.data.roles ?? [];
+        setReadOnlyRole(roles.length > 0 && roles.every((x) => x === "auditor"));
+      })
       .catch(() => {})
       .finally(() => live && setPermsReady(true));
     return () => {
@@ -489,8 +497,8 @@ export default function Console() {
     if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
   }, [screen, me]);
 
-  const writable = envMatches(version?.environment);
-  const envClass = version && !writable ? "mismatch" : envLabel(CONSOLE_ENV)?.toLowerCase();
+  const writable = envMatches(version?.environment) && !readOnlyRole;
+  const envClass = version && !envMatches(version?.environment) ? "mismatch" : envLabel(CONSOLE_ENV)?.toLowerCase();
 
   if (session === undefined) return <Pending text="Loading…" />;
   if (!session) return <SignIn ended={ended} />;
@@ -814,10 +822,16 @@ export default function Console() {
           </nav>
         </aside>
         <main className="main" id="console-main" tabIndex={-1} ref={mainRef}>
-          {version && !writable && (
+          {version && !envMatches(version?.environment) && (
             <div className="envbar mismatch">
               Environment mismatch: this {envLabel(CONSOLE_ENV)} console is pointed at a {version.environment} API.
               Changes are disabled.
+            </div>
+          )}
+          {readOnlyRole && (
+            <div className="envbar" role="status">
+              You have the Auditor role: everything is read-only. Ask a super administrator under Staff &amp; roles if you
+              need to make changes.
             </div>
           )}
           <div className={`page-head accent-${section.accent}`}>

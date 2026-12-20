@@ -25617,7 +25617,6 @@ components:
         title:
           type: string
           maxLength: 255
-          minLength: 2
           title: Title
         description:
           type: string

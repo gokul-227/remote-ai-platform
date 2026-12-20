@@ -90,3 +90,11 @@ def test_missing_currency_never_labeled_as_dollars(currency):
     )
     assert job is not None
     assert (job.salary_min, job.salary_max, job.salary_period) == (None, None, None)
+
+
+def test_job_response_accepts_one_character_titles():
+    from app.domains.jobs.schemas import JobPostResponse
+
+    assert JobPostResponse.model_fields["title"].metadata == [] or all(
+        getattr(m, "min_length", None) in (None, 0, 1) for m in JobPostResponse.model_fields["title"].metadata
+    )

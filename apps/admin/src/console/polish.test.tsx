@@ -127,3 +127,16 @@ it("navigates console search with the keyboard and sets the tab title", async ()
   fireEvent.keyDown(box, { key: "Escape" });
   expect((box as HTMLInputElement).value).toBe("");
 });
+
+it("tells an auditor that the console is read-only", async () => {
+  window.location.hash = "flags";
+  api.mockImplementation(async (path: string) => {
+    if (path === "/auth/me") return { data: { id: "a", email: "a@example.test", role: "ADMIN" } };
+    if (path === "/admin/me/permissions") return { data: { roles: ["auditor"] } };
+    if (path === "/admin/feature-flags/state")
+      return { data: [{ name: "imports_enabled", effective: false, env_default: false, override: null }] };
+    throw new Error("unexpected " + path);
+  });
+  render(<Console />);
+  expect(await screen.findByText(/You have the Auditor role/)).toBeTruthy();
+});

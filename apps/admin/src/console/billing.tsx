@@ -629,7 +629,12 @@ export function BillingPrices({ writable }: { writable: boolean }) {
           </table>
         )}
       </div>
-      <h3>Payment products</h3>
+      <h3>Legacy payment products</h3>
+      <p className="muted" role="note">
+        Stored Stripe products from before the launch plans. Nothing is sold while billing is off, and these prices are
+        not shown to members. Align them with the launch plans in Stripe and here together before billing is switched
+        on.
+      </p>
       <State
         loading={list.loading && !list.data}
         error={list.error}

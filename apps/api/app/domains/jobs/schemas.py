@@ -131,6 +131,8 @@ class JobPostUpdate(BaseModel):
 
 
 class JobPostResponse(JobPostBase, JobFilterFields):
+    # Imported titles can be one character (e.g. "R"); input rules must not break reading them.
+    title: str = Field(..., max_length=255)
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
