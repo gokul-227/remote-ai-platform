@@ -148,7 +148,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --rap-primary: #1d6ff2;
-  --rap-primary-hover: #2f7cf5;
+  --rap-primary-hover: #1965df;
   --rap-primary-pressed: #1a63d8;
   --rap-primary-2: #5aa7ff;
   --rap-pricing-text: var(--rap-text);
