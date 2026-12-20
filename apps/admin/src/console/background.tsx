@@ -285,7 +285,7 @@ export function Background({ writable }: { writable: boolean }) {
             />
           )}
           {!!f.shown.length && (
-            <div className="card">
+            <div className="card tight">
               <table>
                 <thead>
                   <tr>
