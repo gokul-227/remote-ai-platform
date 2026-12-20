@@ -160,6 +160,16 @@ export function rememberReturnTo(route: string) {
   }
 }
 
+/** Leave deferred destinations in place until the member finishes onboarding. */
+export function registrationRoute(): string {
+  try {
+    if (sessionStorage.getItem(RETURN_KEY) === "onboarding/resume") return takeReturnTo("onboarding");
+  } catch {
+    // Registration works without storage.
+  }
+  return "onboarding";
+}
+
 /** Where to go after signing in: the remembered page (once), else `fallback`. */
 export function takeReturnTo(fallback: string): string {
   try {

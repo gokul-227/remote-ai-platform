@@ -12,7 +12,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import RedisCache
@@ -20,10 +20,14 @@ from app.core.database import get_db
 from app.domains.auth.models import User
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
+from app.domains.events.models import Event
+from app.domains.groups.models import Group
+from app.domains.groups.visibility import public_group_ids
 from app.domains.jobs.repository import JobRepository
 from app.domains.social.images import post_image_url
 from app.domains.social.models import Post
 
+PublicKind = Literal["people", "companies", "posts", "groups", "events"]
 router = APIRouter(prefix="/public", tags=["Public pages"])
 
 
@@ -53,6 +57,7 @@ class PublicPost(BaseModel):
 
 
 class SitemapEntry(BaseModel):
+    title: str | None = None
     id: uuid.UUID
     updated_at: datetime
 
@@ -89,19 +94,39 @@ async def public_post(post_id: uuid.UUID, db: AsyncSession = Depends(get_db)) ->
     )
 
 
-@router.get("/sitemap-entries", response_model=list[SitemapEntry])
+@router.get("/sitemap-entries", response_model=list[SitemapEntry], response_model_exclude_none=True)
 async def sitemap_entries(
-    kind: Literal["people", "companies", "posts"],
+    kind: PublicKind,
     skip: int = Query(0, ge=0),
     limit: int = Query(5000, ge=1, le=10000),
     db: AsyncSession = Depends(get_db),
 ) -> list[SitemapEntry]:
     stmt = _sitemap_query(kind)
+    if kind == "groups":
+        stmt = stmt.add_columns(Group.name)
+    elif kind == "events":
+        stmt = stmt.add_columns(Event.title)
     rows = (await db.execute(stmt.offset(skip).limit(limit))).all()
-    return [SitemapEntry(id=r[0], updated_at=r[1]) for r in rows]
+    return [SitemapEntry(id=r[0], updated_at=r[1], title=r[2] if len(r) > 2 else None) for r in rows]
 
 
-def _sitemap_query(kind: Literal["people", "companies", "posts"]) -> Select:
+def _sitemap_query(kind: PublicKind) -> Select:
+    if kind == "groups":
+        return (
+            public_group_ids().add_columns(Group.updated_at)
+            .order_by(Group.created_at, Group.id)
+        )
+    if kind == "events":
+        public_groups = public_group_ids()
+        return (
+            select(Event.id, Event.updated_at)
+            .join(User, User.id == Event.organizer_id)
+            .where(
+                Event.is_cancelled.is_(False), User.is_active.is_(True),
+                or_(Event.group_id.is_(None), Event.group_id.in_(public_groups)),
+            )
+            .order_by(Event.starts_at, Event.id)
+        )
     if kind == "people":
         stmt = (
             select(EngineerProfile.id, EngineerProfile.updated_at)
@@ -142,9 +167,49 @@ async def sitemap_counts(
     if cached is not None:
         return {k: int(v) for k, v in cached.items()}
     counts = {"jobs": await JobRepository(db).sitemap_count()}
-    kinds: tuple[Literal["people", "companies", "posts"], ...] = ("people", "companies", "posts")
+    kinds: tuple[PublicKind, ...] = ("people", "companies", "posts", "groups", "events")
     for kind in kinds:
         query = _sitemap_query(kind).order_by(None).subquery()
-        counts[kind] = int(await db.scalar(select(func.count()).select_from(query)) or 0)
+        count = int(await db.scalar(select(func.count()).select_from(query)) or 0)
+        if count or kind not in ("groups", "events"):
+            counts[kind] = count
     await cache.set_json("sitemap-counts", counts, ttl_seconds=900)
     return counts
+
+
+class Preview(BaseModel):
+    title: str
+    subtitle: str | None = None
+    description: str | None = None
+    starts_at: datetime | None = None
+
+
+@router.get("/preview/{kind}/{resource_id}")
+async def preview(
+    kind: Literal["people", "companies", "groups", "events"],
+    resource_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> Preview:
+    """An anonymous projection with the same visibility predicate as the sitemap."""
+    stmt: Select
+    visible = _sitemap_query(kind).order_by(None)
+    if kind == "people":
+        stmt = visible.where(EngineerProfile.id == resource_id).with_only_columns(
+            User.full_name.label("title"), EngineerProfile.headline.label("subtitle")
+        )
+    elif kind == "companies":
+        stmt = visible.where(CompanyProfile.id == resource_id).with_only_columns(
+            CompanyProfile.name.label("title"), CompanyProfile.industry.label("subtitle")
+        )
+    elif kind == "events":
+        stmt = visible.where(Event.id == resource_id).with_only_columns(
+            Event.title, Event.starts_at, Event.description
+        )
+    else:
+        stmt = visible.where(Group.id == resource_id).with_only_columns(
+            Group.name.label("title"), Group.category.label("subtitle"), Group.description
+        )
+    row = (await db.execute(stmt)).mappings().first()
+    if not row:
+        raise HTTPException(404, "Page not found")
+    return Preview.model_validate(dict(row))

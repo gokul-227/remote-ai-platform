@@ -35,7 +35,7 @@ const searchTerm = (raw: string | string[] | undefined) => (typeof raw === "stri
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const sp = await searchParams;
-  const q = searchTerm(sp.q);
+  const q = searchTerm(sp.q ?? sp.query);
   const page = parsePage(sp.page);
   const stats = q ? null : await fetchLandingStats({});
   const shortMonth = shortMonthYear(stats?.latest_posted_at);
@@ -69,7 +69,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function RemoteJobsIndex({ searchParams }: Props) {
   const sp = await searchParams;
-  const q = searchTerm(sp.q);
+  const q = searchTerm(sp.q ?? sp.query);
   const page = parsePage(sp.page) ?? 1;
   // Structured filters (workplace, seniority, ...) beyond the keyword search.
   const filters = { ...parseFilters(sp), ...(q ? { query: q } : {}) };
@@ -137,20 +137,20 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
 
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Real roles, refreshed regularly" title="Remote jobs and freelance work" description="Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free profile to get jobs matched to your skills." breadcrumbs={trail} stats={[{ label: "Remote roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Categories", value: roleTopics.length, icon: "layers", tone: "green" }, { label: "Hiring companies", value: indexableEmployers.length, icon: "building", tone: "purple" }]} links={[{ label: "Browse companies", href: "/remote-jobs/at" }, { label: "Explore locations", href: "/remote-jobs/in" }]} />
+      <PublicDiscoveryHero eyebrow="Real roles, refreshed regularly" title="Remote jobs and freelance work" description="Open roles from leading employers and job boards, refreshed every few hours. Pick a category, or create a free profile to get jobs matched to your skills." breadcrumbs={trail} stats={listResult.unavailable ? [] : [{ label: "Remote roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Categories", value: roleTopics.length, icon: "layers", tone: "green" }, { label: "Hiring companies", value: indexableEmployers.length, icon: "building", tone: "purple" }]} links={[{ label: "Browse companies", href: "/remote-jobs/at" }, { label: "Explore locations", href: "/remote-jobs/in" }]} />
       <div className="rap-page-hero-lift">
         <PublicFilterForm value={filters} />
       </div>
       <PublicWithRail here="/remote-jobs">
       <h2 className="mb-3 text-xl font-bold">
-        {result
+        {listResult.unavailable ? "Job listings" : result
           ? `${countLabel(total, capped)} matching job${total === 1 ? "" : "s"}`
           : q
             ? `${countLabel(total, capped)} remote jobs matching “${q}”`
             : "Latest remote jobs"}
       </h2>
       <FeaturedJobs />
-      <JobList jobs={latest} />
+      <JobList jobs={latest} retryHref={listResult.unavailable ? href(page) : undefined} />
       {last > 1 && (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
           {page > 1 ? (

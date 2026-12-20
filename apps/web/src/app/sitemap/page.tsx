@@ -1,3 +1,4 @@
+import { communityLinks } from "@/lib/publicPages";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,10 +46,12 @@ function Group({ title, links }: { title: string; links: [string, string][] }) {
 /** Human-readable site map: one crawlable page that links every hub (hub-and-spoke). */
 export default async function SiteMapPage() {
   await connection();
-  const [employers, places, inventory] = await Promise.all([
+  const [employers, places, inventory, communities, events] = await Promise.all([
     fetchEmployers(MIN_INDEXABLE_JOBS, 500),
     livePlaces(),
     snapshot(),
+    communityLinks("groups"),
+    communityLinks("events"),
   ]);
   const site = SITE_URL || "https://remoteaiplatform.com";
   const groups = [...new Set(TOPICS.map((t) => t.group))];
@@ -69,6 +72,7 @@ export default async function SiteMapPage() {
       <Group
         title="Start here"
         links={[
+          ["/join", "Join free"],
           ["/remote-jobs", "All remote jobs"],
           ["/work-from-home-jobs", "Work from home jobs"],
           ["/remote-work", "Remote work"],
@@ -79,6 +83,8 @@ export default async function SiteMapPage() {
           ...GUIDES.map((g): [string, string] => [`/guides/${g.slug}`, g.title]),
         ]}
       />
+      {communities.length > 0 && <Group title="Public groups" links={communities} />}
+      {events.length > 0 && <Group title="Community events" links={events} />}
       {salaryRoles.length > 0 && (
         <Group
           title="Remote salaries by role"

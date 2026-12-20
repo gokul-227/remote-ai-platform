@@ -17,6 +17,7 @@ from app.domains.auth.display import display_name
 from app.domains.auth.models import User
 from app.domains.events.models import Event, EventRsvp
 from app.domains.groups.models import Group, GroupMembership
+from app.domains.groups.visibility import public_group_ids
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -94,6 +95,7 @@ class EventOut(BaseModel):
     group_id: uuid.UUID | None
     organizer_id: uuid.UUID
     organizer_name: str = ""
+    public_page: bool = False
     going: int = 0
     interested: int = 0
     my_rsvp: str | None = None
@@ -144,6 +146,13 @@ async def _out(db: AsyncSession, event: Event, user: User | None) -> EventOut:
         )
     organizer = await db.get(User, event.organizer_id)
     out = EventOut.model_validate(event)
+    if not event.is_cancelled and organizer and organizer.is_active:
+        if event.group_id is None:
+            out.public_page = True
+        else:
+            out.public_page = bool(await db.scalar(
+                public_group_ids().where(Group.id == event.group_id)
+            ))
     out.organizer_name = display_name(organizer.full_name) if organizer else ""
     out.going = int(counts.get("going", 0))
     out.interested = int(counts.get("interested", 0))

@@ -10,7 +10,8 @@ import {
 } from "@/lib/supabase";
 import { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { takeReturnTo } from "./live";
+import { rememberInvite } from "@/lib/referral";
+import { registrationRoute, takeReturnTo } from "./live";
 import * as workos from "@/lib/workos";
 import { OAuthIcon } from "./oauth_icons";
 
@@ -53,6 +54,9 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     return () => clearTimeout(timer);
   }, [seconds]);
   const join = route === "register";
+  useEffect(() => {
+    if (window.location.hash !== "#register/invite") rememberInvite("");
+  }, [route]);
   const recovery = route === "forgot";
   const reset = route === "reset";
   const msg = (e: unknown) => (e as { message?: string })?.message || "";
@@ -123,7 +127,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
       let user = await fetchBackendUser(session);
       user = await applyPendingRegistration(session, user);
       login(session.access_token, user, session.refresh_token);
-      go(join ? "onboarding" : takeReturnTo(homeFor()));
+      go(join ? registrationRoute() : takeReturnTo(homeFor()));
     } catch (e) {
       // The API's own explanation (e.g. an account that uses another sign-in
       // method) beats axios's generic "Request failed with status code …".

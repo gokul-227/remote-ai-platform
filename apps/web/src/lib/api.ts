@@ -1,3 +1,4 @@
+import { inviteMoment } from "./referral";
 import axios from "axios";
 import { supabase } from "@/lib/supabase";
 import { WORKOS_ENABLED, refreshTokens } from "@/lib/workos";
@@ -83,7 +84,11 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof window !== "undefined" && inviteMoment(response.config?.method, response.config?.url))
+      window.dispatchEvent(new Event("rap:invite"));
+    return response;
+  },
   async (error) => {
     const config = error.config as (typeof error.config & { _retry?: boolean }) | undefined;
 

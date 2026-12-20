@@ -132,6 +132,11 @@ class _Board(BaseAggregator):
         ]
         location = self.clean_text(location) or "Not specified"
         low, high, currency = salary
+        code = str(currency or "").strip().upper()
+        if not re.fullmatch("[A-Z]{3}", code):
+            # The required column defaults to USD even on jobs without pay.
+            # Never attach that default to an amount in an unknown currency.
+            low, high, code = None, None, "USD"
         unit = str(period or "").strip().lower()
         unit = {"annually": "year", "annual": "year", "yearly": "year", "monthly": "month",
                 "weekly": "week", "daily": "day", "hourly": "hour"}.get(unit, unit)
@@ -150,7 +155,7 @@ class _Board(BaseAggregator):
             salary_min=low,
             salary_max=high,
             salary_period=unit if (low or high) and unit in {"hour", "day", "week", "month", "year", "project"} else None,
-            currency=(currency or "USD")[:3],
+            currency=code,
             posted_at=parse_posted_at(posted_at),
             workplace_type=_workplace(workplace),
             city=self.clean_text(city)[:80] or None,

@@ -1,3 +1,4 @@
+import { ReferralCard } from "./ReferralCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
@@ -195,7 +196,7 @@ export function Home() {
   const steps: [done: boolean, label: string, route: string, extra?: () => void][] = [
     [!!profile.data, "Create your professional profile", "onboarding"],
     [(saved.data ?? []).length > 0, "Save a job you like", "jobs"],
-    [all.length > 0, "Connect with someone", "suggestions"],
+    [accepted > 0, "Connect with someone", "suggestions"],
     [(groups.data?.groups ?? []).length > 0, "Join a community", "groups"],
     [(projects.data ?? []).length > 0, "Start a project board", "projects"],
     [(files.data ?? []).length > 0, "Upload or create a file", "files"],
@@ -236,6 +237,7 @@ export function Home() {
           }
         />
 
+        {user && <ReferralCard />}
         {showChecklist && (
           <Card c="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -276,7 +278,7 @@ export function Home() {
                     }}
                     className={cx(
                       "flex min-h-12 w-full items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
-                      ok && "text-slate-400 line-through",
+                      ok && "text-slate-600 line-through",
                     )}
                   >
                     <Chip icon={ok ? "check" : (STEP_ICON[route] ?? "right")} tone={ok ? "green" : "blue"} s={28} />

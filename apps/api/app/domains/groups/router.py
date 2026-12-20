@@ -27,6 +27,7 @@ from app.domains.groups.schemas import (
     MemberStatusUpdate,
     MyMembershipOut,
 )
+from app.domains.groups.visibility import public_group_ids
 from app.domains.network.router import user_summaries
 
 logger = structlog.get_logger(__name__)
@@ -171,7 +172,9 @@ async def get_group(
     membership = await _get_membership(group_id, current_user.id, db)
     if group.is_private and (not membership or membership.status != "active"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This group is private")
-    return _enrich(group, membership)
+    result = _enrich(group, membership)
+    result.public_page = bool(await db.scalar(public_group_ids().where(Group.id == group_id)))
+    return result
 
 
 @router.patch("/{group_id}", response_model=GroupResponse)

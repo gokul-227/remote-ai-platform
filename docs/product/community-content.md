@@ -96,3 +96,13 @@ In **Events**, open a title to see the full event (`#events/<id>`). Times use yo
 Select **Going** or **Interested**. Select the same option again to clear it.
 Attendance is shown as counts. The event API does not include guest names. Related events come
 from upcoming events visible to you with the same host or group.
+
+## Public previews
+
+Public groups and uncancelled public events have share pages at
+`/groups/{id}` and `/events/{id}`. Public profiles, companies, jobs,
+groups and events have image previews at `/og/{kind}/{id}`. The server
+renders text and original vector shapes. It never requests user-hosted images.
+The preview API and community sitemaps share visibility filters. Private
+groups retain the original app handoff. External sites may cache a preview
+after a visibility change.

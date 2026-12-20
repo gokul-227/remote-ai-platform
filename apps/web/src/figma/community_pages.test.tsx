@@ -55,3 +55,16 @@ it("distinguishes discussion errors from empty groups and links to member profil
   expect(screen.getByRole("link")).toHaveAttribute("href", "#member/person");
   expect(screen.queryByRole("button", { name: "Manage" })).toBeNull();
 });
+
+it.each([true, false])("offers a public group link only with server eligibility (%s)", (eligible) => {
+  useApi.mockImplementation((path) => ({
+    data:
+      path === "/groups/community"
+        ? { id: "community", name: "Community", member_count: 1, is_private: false, public_page: eligible }
+        : { groups: [], posts: [] },
+  }));
+  render(<Groups initial="community" />);
+  const link = screen.queryByRole("link", { name: "View public page and share" });
+  if (eligible) expect(link).toHaveAttribute("href", "/groups/community");
+  else expect(link).toBeNull();
+});

@@ -9,6 +9,12 @@ export type PayGroup = Distribution & {
   employers: { name: string; count: number; median: number }[];
 };
 export type Snapshot = {
+  explorer?: Record<
+    string,
+    (Pick<PayGroup, "count" | "median" | "currency"> & {
+      period: PayGroup["period"] | "day" | "week";
+    })[]
+  >;
   jobs?: Record<string, { id: string; title: string; company: string }[]>;
   updated: string;
   counts: Record<string, number>;

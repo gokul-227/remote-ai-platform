@@ -347,6 +347,7 @@ ignore:
     - docx
     - exceljs
     - mammoth
+    - unpdf
     - pptxgenjs
     - "@tanstack/react-query"
     - axios

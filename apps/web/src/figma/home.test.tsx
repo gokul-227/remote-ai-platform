@@ -31,6 +31,18 @@ describe("Home overview", () => {
       expect(screen.getByRole("heading", { level: 3, name: area })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hiring overview" })).toBeInTheDocument();
   });
+  it.each(["PENDING", "REJECTED", "ACCEPTED"])("counts only accepted connections in setup (%s)", async (status) => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path === "/connections" ? [{ status }] : path === "/engineers/me" ? null : [],
+        headers: {},
+      }),
+    );
+    render(<Home />);
+    const list = await screen.findByRole("list", { name: "Getting started" });
+    const button = within(list).getByRole("button", { name: /^Connect with someone/ });
+    expect(button.classList.contains("line-through")).toBe(status === "ACCEPTED");
+  });
   it("uses the Files sort contract and counts joined communities in setup progress", async () => {
     get.mockImplementation((path: string) =>
       path === "/engineers/me"

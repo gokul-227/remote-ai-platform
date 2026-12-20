@@ -86,6 +86,7 @@ SOURCES: tuple[Source, ...] = (
     Source("group_posts", ("author_id",)),
     Source("connections", ("sender_id", "receiver_id")),
     Source("user_blocks", ("blocker_id",)),
+    Source("member_referrals", ("inviter_id", "member_id"), drop=frozenset({"inviter_id", "member_id"})),
     Source("member_invites", ("inviter_id",), drop=frozenset({"token_hash"})),
     Source("contact_invites", ("inviter_id",)),
     Source("conversations", ("participant_one_id", "participant_two_id")),

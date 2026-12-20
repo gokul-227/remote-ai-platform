@@ -2,18 +2,20 @@
 Repository pattern implementation for User persistence.
 """
 
+import re
 import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.auth.models import User, UserRole
+from app.domains.auth.models import MemberReferral, User, UserRole
 from app.domains.auth.schemas import UserCreate, UserUpdate
 
 
 class UserRepository:
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession, referral: str | None = None):
+        self.referral = referral
         self.db = db
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
@@ -43,6 +45,13 @@ class UserRepository:
         self.db.add(user)
         await self.db.flush()
         await self.db.refresh(user)
+        if self.referral and re.fullmatch(r"[a-zA-Z0-9_-]{24}", self.referral):
+            inviter = await self.db.scalar(
+                select(User.id).where(User.referral_code == self.referral, User.is_active.is_(True))
+            )
+            if inviter and inviter != user.id:
+                self.db.add(MemberReferral(member_id=user.id, inviter_id=inviter))
+                await self.db.flush()
         await self._announce_signup(user)
         return user
 

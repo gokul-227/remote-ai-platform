@@ -1,12 +1,9 @@
 """Public search snapshots. Only the scheduled worker scans live jobs."""
 
-import json
-import math
 import re
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from statistics import median, quantiles
 from typing import Any
 
@@ -14,23 +11,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import RedisCache
-from app.domains.jobs.derive import MAX_YEARLY_SALARY, MIN_YEARLY_SALARY
+from app.domains.jobs.landing_places import CATALOGUE, PLACES, place_pattern
 from app.domains.jobs.models import JobPost as Job
+from app.domains.jobs.public_pay import MIN_PUBLIC_PAY_SAMPLE, quote
 from app.domains.jobs.repository import JobRepository
 
-CATALOGUE = json.loads(Path(__file__).with_name("seo_catalogue.json").read_text())
-CACHE_KEY = "landing-snapshot:v1"
+CACHE_KEY = "landing-snapshot:v2"
 cache = RedisCache("seo")
 MIN_SAMPLE = 20
-PERIODS = {
-    "year": "year",
-    "yearly": "year",
-    "annual": "year",
-    "month": "month",
-    "monthly": "month",
-    "hour": "hour",
-    "hourly": "hour",
-}
 
 
 def distribution(values: list[float]) -> dict[str, Any]:
@@ -38,28 +26,19 @@ def distribution(values: list[float]) -> dict[str, Any]:
     return {"count": len(values), "p25": low, "median": mid, "p75": high}
 
 
-def salary_groups(rows: Iterable[Any]) -> list[dict[str, Any]]:
+def salary_groups(rows: Iterable[Any], minimum: int = MIN_SAMPLE, *, explorer: bool = False) -> list[dict[str, Any]]:
     groups: dict[tuple[str, str], list[tuple[float, str, str]]] = defaultdict(list)
     for lo, hi, currency, period, level, company in rows:
-        unit = PERIODS.get((period or "").strip().lower())
-        code = (currency or "").strip().upper()
-        if not unit or not re.fullmatch("[A-Z]{3}", code):
+        sample = quote(lo, hi, currency, period)
+        if not sample:
             continue
-        bounds = [x for x in (lo, hi) if x is not None]
-        if (
-            not bounds
-            or not all(math.isfinite(x) and x > 0 for x in bounds)
-            or bounds[0] > bounds[-1]
-        ):
+        code, unit, midpoint = sample
+        if unit == "project" or (not explorer and unit not in {"year", "month", "hour"}):
             continue
-        if unit == "year" and any(x < MIN_YEARLY_SALARY or x > MAX_YEARLY_SALARY for x in bounds):
-            continue
-        groups[code, unit].append(
-            (median(bounds), (level or "").strip().lower(), (company or "").strip())
-        )
+        groups[code, unit].append((midpoint, (level or "").strip().lower(), (company or "").strip()))
     result = []
     for (code, unit), samples in sorted(groups.items()):
-        if len(samples) < MIN_SAMPLE:
+        if len(samples) < minimum:
             continue
         levels: dict[str, list[float]] = defaultdict(list)
         employers: dict[str, list[float]] = defaultdict(list)
@@ -90,18 +69,37 @@ def salary_groups(rows: Iterable[Any]) -> list[dict[str, Any]]:
     return sorted(result, key=lambda g: -g["count"])
 
 
+def explorer_groups(
+    role: str, rows: Iterable[Any], places: dict[str, list[str]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Reuse the role scan. Each posting contributes once per matching place."""
+    samples: dict[str, list[Any]] = defaultdict(list)
+    patterns = {key: re.compile(place_pattern(aliases)) for key, aliases in places.items()}
+    for row in rows:
+        samples[role].append(row[:6])
+        for place, pattern in patterns.items():
+            if pattern.search(row[8] or ""):
+                samples[f"{role}/{place}"].append(row[:6])
+    return {
+        key: [{k: g[k] for k in ("currency", "period", "count", "median")} for g in groups]
+        for key, values in samples.items()
+        if (groups := salary_groups(values, minimum=MIN_PUBLIC_PAY_SAMPLE, explorer=True))
+    }
+
+
 async def refresh(db: AsyncSession) -> None:
     now = datetime.now(UTC)
     repo = JobRepository(db)
     topics = CATALOGUE["topics"]
-    places = {slug: match.split("|") for slug, match in CATALOGUE["places"].items()}
+    place_patterns = {key: re.compile(place_pattern(names)) for key, names in PLACES.items()}
     counts: dict[str, int] = {}
     salaries = {}
+    explorer = {}
     jobs = {}
     # One grouped scan per topic instead of repeating full text search for every place.
     for slug, filters in [("", {}), *topics.items()]:
         path = "/remote-jobs" + ("/" + slug if slug else "")
-        totals = dict.fromkeys(places, 0)
+        totals = dict.fromkeys(PLACES, 0)
         location = func.lower(Job.location)
         stmt = repo._filtered(
             select(location, func.count()).group_by(location), is_remote=True, **filters
@@ -111,8 +109,8 @@ async def refresh(db: AsyncSession) -> None:
             loc, n = row[0], row[1]
             total += n
             if loc:
-                for place, aliases in places.items():
-                    if any(alias in loc for alias in aliases):
+                for place, pattern in place_patterns.items():
+                    if pattern.search(loc):
                         totals[place] += n
         counts.update({f"{path}/in/{p}": n for p, n in totals.items()})
         if slug:
@@ -133,6 +131,7 @@ async def refresh(db: AsyncSession) -> None:
                 Job.company_name,
                 Job.id,
                 Job.title,
+                location,
             ).where(
                 Job.posted_at.between(now - timedelta(days=90), now),
                 or_(Job.salary_min.is_not(None), Job.salary_max.is_not(None)),
@@ -142,6 +141,7 @@ async def refresh(db: AsyncSession) -> None:
             )
             rows = (await db.execute(listed)).all()
             salaries[slug] = salary_groups(row[:6] for row in rows)
+            explorer.update(explorer_groups(slug, rows, PLACES))
             jobs[slug] = [
                 {"id": str(row[6]), "title": row[7], "company": row[5]} for row in rows[:3]
             ]
@@ -149,6 +149,6 @@ async def refresh(db: AsyncSession) -> None:
         await db.rollback()  # release the read transaction between topics
     await cache.set_json(
         CACHE_KEY,
-        {"updated": now.date().isoformat(), "counts": counts, "salaries": salaries, "jobs": jobs},
+        {"updated": now.date().isoformat(), "counts": counts, "salaries": salaries, "jobs": jobs, "explorer": explorer},
         ttl_seconds=86400,
     )

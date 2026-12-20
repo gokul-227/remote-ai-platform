@@ -5,7 +5,14 @@ import Link from "next/link";
 import { API_URL, type PublicJob } from "@/lib/site";
 
 /** Server-rendered list of job links for landing pages (crawlable, no JavaScript needed). */
-export function JobList({ jobs }: { jobs: PublicJob[] }) {
+export function JobList({ jobs, retryHref }: { jobs: PublicJob[]; retryHref?: string }) {
+  if (retryHref)
+    return (
+      <p role="alert" className="my-4 rounded-xl bg-amber-50 p-4 text-amber-950">
+        We couldn’t load the jobs right now.{" "}
+        <a href={retryHref} className="font-semibold underline">Try again</a>
+      </p>
+    );
   if (!jobs.length)
     return <p className="text-slate-600">No open roles in this category right now — check back soon.</p>;
   return (

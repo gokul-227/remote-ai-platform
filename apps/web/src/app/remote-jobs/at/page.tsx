@@ -44,9 +44,14 @@ export default async function EmployersIndex() {
   ];
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={`${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.`} stats={[{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
+      <PublicDiscoveryHero eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={employers.length ? `${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.` : "Explore companies with open remote roles."} stats={!employers.length ? [] : [{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
       <PublicWithRail here="/remote-jobs/at">
-      <ul className="rap-employers">
+      {employers.length === 0 ? (
+        <p className="py-4">
+          No company listings are available right now.{" "}
+          <Link className="font-semibold underline" href="/remote-jobs">Browse remote jobs</Link>
+        </p>
+      ) : <ul className="rap-employers">
         {employers.map((e) => (
           <li key={e.slug}>
             <Link href={`/remote-jobs/at/${e.slug}`}>
@@ -58,7 +63,7 @@ export default async function EmployersIndex() {
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
       </PublicWithRail>
       <JsonLd data={breadcrumbJsonLd(SITE_URL || "https://remoteaiplatform.com", trail)} />
     </PublicFrame>

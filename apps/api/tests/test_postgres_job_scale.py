@@ -150,3 +150,24 @@ async def test_retention_batches_on_postgres(sessions):
         async with sessions() as db:
             await db.execute(delete(JobPost).where(JobPost.source == "PGTEST"))
             await db.commit()
+
+
+async def test_bulk_refresh_handles_currency_only_changes_and_removed_bounds(sessions):
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+    from app.domains.jobs.schemas import JobPostCreate
+
+    async with sessions() as db:
+        repo = JobRepository(db)
+        job = JobPostCreate(
+            title="Writer", description="Copy", company_name="Co", external_id=uuid.uuid4().hex,
+            salary_min=30, salary_max=50, currency="USD", salary_period="hour",
+        )
+        ids, _ = await repo.bulk_upsert_external_jobs([job])
+        job.currency = "EUR"
+        assert await repo.bulk_upsert_external_jobs([job]) == ([], 1)
+        job.salary_max = None
+        assert await repo.bulk_upsert_external_jobs([job]) == ([], 1)
+        current = await db.get(JobPost, ids[0])
+        assert (current.currency, current.salary_min, current.salary_max) == ("EUR", 30, None)
+        await db.rollback()

@@ -6,7 +6,7 @@
 import { API_URL } from "./site";
 import type { PublicJob } from "./site";
 
-export type Topic = { slug: string; name: string; query?: string; jobType?: string; group: string };
+export type Topic = { requiresInventory?: boolean; slug: string; name: string; query?: string; jobType?: string; group: string };
 
 export const TOPICS: Topic[] = [
   // Engineering
@@ -49,6 +49,18 @@ export const TOPICS: Topic[] = [
   { slug: "operations", name: "Operations", query: "operations", group: "Business" },
   { slug: "writing", name: "Writing & content", query: "content", group: "Business" },
   { slug: "project-manager", name: "Project management", query: "project manager", group: "Business" },
+  { requiresInventory: true, slug: "sql", name: "SQL", query: "sql", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "aws", name: "AWS", query: "aws", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "kubernetes", name: "Kubernetes", query: "kubernetes", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "docker", name: "Docker", query: "docker", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "postgresql", name: "PostgreSQL", query: "postgresql", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "figma", name: "Figma", query: "figma", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "salesforce", name: "Salesforce", query: "salesforce", group: "Tools & technologies" },
+  { requiresInventory: true, slug: "technical-writer", name: "Technical writer", query: "technical writer", group: "Professional roles" },
+  { requiresInventory: true, slug: "account-executive", name: "Account executive", query: "account executive", group: "Professional roles" },
+  { requiresInventory: true, slug: "business-analyst", name: "Business analyst", query: "business analyst", group: "Professional roles" },
+  { requiresInventory: true, slug: "recruiter", name: "Recruiter", query: "recruiter", group: "Professional roles" },
+  { requiresInventory: true, slug: "product-designer", name: "Product designer", query: "product designer", group: "Professional roles" },
   // Ways of working
   { slug: "freelance", name: "Freelance", jobType: "freelance", group: "Ways of working" },
   { slug: "contract", name: "Contract", jobType: "contract", group: "Ways of working" },
@@ -97,7 +109,7 @@ export function topicsForJob(job: PublicJob): Topic[] {
  * names the place (often a residency or time-zone requirement). `match` is the
  * text the API looks for in the job's free-text location.
  */
-export type Place = { slug: string; name: string; match: string; kind: "country" | "region" | "anywhere" };
+export type Place = { requiresInventory?: boolean; slug: string; name: string; match: string; kind: "country" | "region" | "anywhere" };
 // `match` is sent as the API's location filter: "a|b" matches either spelling.
 export const PLACES: Place[] = [
   { slug: "usa", name: "the United States", match: "usa|united states|u.s.", kind: "country" },
@@ -147,11 +159,30 @@ export const PLACES: Place[] = [
   { slug: "malaysia", name: "Malaysia", match: "malaysia", kind: "country" },
   { slug: "nigeria", name: "Nigeria", match: "nigeria", kind: "country" },
   { slug: "kenya", name: "Kenya", match: "kenya", kind: "country" },
+  { requiresInventory: true, slug: "estonia", name: "Estonia", match: "estonia", kind: "country" },
+  { requiresInventory: true, slug: "croatia", name: "Croatia", match: "croatia", kind: "country" },
+  { requiresInventory: true, slug: "lithuania", name: "Lithuania", match: "lithuania", kind: "country" },
+  { requiresInventory: true, slug: "latvia", name: "Latvia", match: "latvia", kind: "country" },
+  { requiresInventory: true, slug: "slovakia", name: "Slovakia", match: "slovakia", kind: "country" },
+  { requiresInventory: true, slug: "slovenia", name: "Slovenia", match: "slovenia", kind: "country" },
+  { requiresInventory: true, slug: "turkey", name: "Turkey", match: "turkey", kind: "country" },
+  { requiresInventory: true, slug: "chile", name: "Chile", match: "chile", kind: "country" },
+  { requiresInventory: true, slug: "peru", name: "Peru", match: "peru", kind: "country" },
+  { requiresInventory: true, slug: "vietnam", name: "Vietnam", match: "vietnam", kind: "country" },
+  { requiresInventory: true, slug: "thailand", name: "Thailand", match: "thailand", kind: "country" },
+  { requiresInventory: true, slug: "indonesia", name: "Indonesia", match: "indonesia", kind: "country" },
+  { requiresInventory: true, slug: "pakistan", name: "Pakistan", match: "pakistan", kind: "country" },
+  { requiresInventory: true, slug: "bangladesh", name: "Bangladesh", match: "bangladesh", kind: "country" },
+  { requiresInventory: true, slug: "egypt", name: "Egypt", match: "egypt", kind: "country" },
+  { requiresInventory: true, slug: "ghana", name: "Ghana", match: "ghana", kind: "country" },
   { slug: "worldwide", name: "anywhere in the world", match: "worldwide|anywhere", kind: "anywhere" },
 ];
 /** Whether a free-text location contains any of a place's spellings (as the API filter does). */
 export const placeMatches = (p: Place, location?: string | null) =>
-  !!location && p.match.split("|").some((m) => m && location.toLowerCase().includes(m));
+  !!location && p.match.split("|").some((name) => {
+    const alias = name.replace(/^,\s*/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^a-z0-9_])${alias}([^a-z0-9_]|$)`, "i").test(location);
+  });
 
 export const placeBySlug = (slug: string) => PLACES.find((p) => p.slug === slug);
 
@@ -166,4 +197,11 @@ export async function fetchPlaceJobs(place: Place, limit = 50): Promise<{ jobs: 
   } catch {
     return { jobs: [], total: 0 };
   }
+}
+
+/** Only legacy hubs have an outage fallback, to preserve existing discovery links. */
+export function requiresInventory(path: string) {
+  if (/^\/remote-jobs\/[^/]+\/in\//.test(path)) return true;
+  const match = /^\/remote-jobs\/(in\/)?([a-z0-9-]+)$/.exec(path);
+  return !!match && !!(match[1] ? placeBySlug(match[2]) : topicBySlug(match[2]))?.requiresInventory;
 }

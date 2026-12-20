@@ -66,7 +66,10 @@ async def authenticate_bearer_token(
     # Verification may fetch the JWKS over the network (synchronously); keep
     # that off the event loop so one slow fetch can't stall every request.
     identity = await run_in_threadpool(supabase_auth.verify_access_token, token)
-    repo = UserRepository(db)
+    referral = None
+    if request and request.method == "GET" and request.url.path == "/api/v1/auth/me":
+        referral = request.headers.get("x-rap-referral")
+    repo = UserRepository(db, referral)
     user = await AuthService(repo).get_or_create_user(identity)
     if not user.is_active:
         raise HTTPException(

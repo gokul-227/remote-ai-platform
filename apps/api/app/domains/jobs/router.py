@@ -2,6 +2,7 @@
 API Router for Job Post domain.
 """
 
+import json
 import uuid
 from typing import Any
 
@@ -300,6 +301,15 @@ async def job_facets(
 # and crawlers fetch thousands of them; aggregate queries over the whole catalogue
 # are shared through Redis so crawls can't exhaust the database pool.
 SEO_CACHE_TTL = 1800
+
+
+def _landing_key(
+    kind: str, query: str | None, job_type: str | None, location: str | None, employer: str | None,
+) -> str:
+    # Fields can themselves contain "|" (notably country aliases). Preserve
+    # their boundaries and distinguish absent filters from literal strings.
+    params = json.dumps([query, job_type, location, employer], separators=(",", ":"))
+    return f"landing:v5:{kind}:{params}"
 _seo_cache = RedisCache("seo")
 
 
@@ -383,7 +393,7 @@ async def landing_count(
 ) -> JobLandingCount:
     """Lightweight hub eligibility: no salary, skills or employer aggregation."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = f"landing-count:v2:{query}|{job_type}|{location}|{employer}".lower()
+    key = _landing_key("count", query, job_type, location, employer)
     cached = await _seo_cache.get_json(key)
     if cached is not None:
         return JobLandingCount.model_validate(cached)
@@ -414,7 +424,7 @@ async def landing_stats(
     employer): totals, new this week, top employers and published pay. Public:
     computed only from the jobs the anonymous list shows."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = f"landing:v4:{query}|{job_type}|{location}|{employer}".lower()
+    key = _landing_key("stats", query, job_type, location, employer)
     stats = await _seo_cache.get_json(key)
     if stats is None:
         stats = await JobRepository(db).landing_stats(

@@ -82,3 +82,13 @@ describe("return after sign-in", () => {
     }
   });
 });
+
+it("preserves a job through setup and consumes an explicit resume request only once", async () => {
+  const { registrationRoute, rememberReturnTo, takeReturnTo } = await import("./live");
+  rememberReturnTo("jobdetail/abc");
+  expect(registrationRoute()).toBe("onboarding");
+  expect(takeReturnTo("dash")).toBe("jobdetail/abc");
+  rememberReturnTo("onboarding/resume");
+  expect(registrationRoute()).toBe("onboarding/resume");
+  expect(registrationRoute()).toBe("onboarding");
+});
