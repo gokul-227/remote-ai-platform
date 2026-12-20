@@ -14,7 +14,7 @@ yet measured:** that needs independently judged examples (see "What the owner ne
 | Regression test | `apps/api/tests/test_match_evaluation.py` | CI fails if the scorer recommends an unrelated synthetic job, or if ordering, nDCG, precision, recall or calibration fall below the floors. |
 | Production signal | `apps/api/app/domains/matching/quality.py`, staff console "AI usage" | Saves, applications and "Not relevant" dismissals by score band. Descriptive only: impressions are not recorded, and a save may come from another channel. |
 | Rescoring | `python -m app.scripts.rescore_matches [--dry-run]` | Recomputes every stored match with the current scorer (counts only in its output). |
-| Rescoring on read | `MatchingService._rescore_stale` | Before listing recommendations, stored matches older than `SCORING_REVISED_AT` or than the member's last profile change are re-scored (at most 100 per request, highest scores first, so the matches people see are corrected first). |
+| Rescoring on read | `MatchingService._rescore_stale` | Before listing recommendations, stored matches older than `SCORING_REVISED_AT` or than the member's last profile change are re-scored (every stale match at or above the threshold, at most 1000 per request, highest first). |
 
 ## Synthetic results
 

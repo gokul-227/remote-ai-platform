@@ -19,7 +19,7 @@ from app.domains.engineers.repository import EngineerRepository
 from app.domains.jobs.models import JobPost
 from app.domains.jobs.repository import JobRepository
 from app.domains.matching.models import JobMatch
-from app.domains.matching.repository import MatchingRepository
+from app.domains.matching.repository import MIN_RECOMMENDATION_SCORE, MatchingRepository
 from app.services.ai import AIResponse
 
 logger = get_logger("matching.service")
@@ -41,6 +41,8 @@ def _utc(value: datetime | None) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+# Most stored matches re-scored in one request when the scoring rules or the profile changed.
+STALE_RESCORE_LIMIT = 1000
 # Jobs a professional's recommendations are scored against when refreshed.
 RECOMMENDATION_JOB_POOL = 100
 # Highest score a job may get without any evidence of fit (no shared skill, unrelated title).
@@ -488,12 +490,18 @@ class MatchingService:
                 )
             )
         ).all()
+        # Every stale match that could be shown (at or above the threshold) is refreshed in one
+        # visit, highest first; scoring is pure arithmetic, so this stays fast (live: at most ~730).
         stale = sorted(
-            (row for row in rows if _utc(row.updated_at) < fresh_after),
+            (
+                row
+                for row in rows
+                if _utc(row.updated_at) < fresh_after and row.overall_score >= MIN_RECOMMENDATION_SCORE
+            ),
             # The matches people see first (highest scores) are refreshed first; ones that drop
             # below the threshold make room for the next batch on the next visit.
             key=lambda row: (-row.overall_score, row.job_id),
-        )[:RECOMMENDATION_JOB_POOL]
+        )[:STALE_RESCORE_LIMIT]
         if not stale:
             return 0
         jobs = (await self.db.scalars(select(JobPost).where(JobPost.id.in_([r.job_id for r in stale])))).all()
