@@ -68,8 +68,7 @@ test("a member is guided to an organisation page, then creates a project board",
   await page.getByLabel("Organization name").fill("Visible Co");
   await page.getByLabel("Industry").fill("Software");
   await page.getByRole("button", { name: /create company profile/i }).click();
-  await expect(page.getByText("Company profile saved.")).toBeVisible();
-  await page.goto("/#projects");
+  await expect(page).toHaveURL(/#projects/);
   await create();
   await expect(
     page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("button", { name: "Visibility launch" }),
