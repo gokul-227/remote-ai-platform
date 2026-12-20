@@ -3,6 +3,9 @@ import { getSession, refreshSession } from "./session";
 
 export { supabase } from "./session";
 
+/** Fired on `window` when the API no longer accepts this session. */
+export const SESSION_ENDED = "rap-session-ended";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -56,6 +59,9 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   } catch {
     parsed = null;
   }
+  // The session is over (a missing two-step code is not): the console returns to sign-in and says why.
+  if (res.status === 401 && token && res.headers.get("x-mfa-required") !== "1" && !path.startsWith("/auth/mfa/"))
+    window.dispatchEvent(new Event(SESSION_ENDED));
   if (!res.ok) throw new ApiError(res.status, detail(parsed, `Request failed (${res.status})`));
   const total = res.headers.get("x-total-count");
   return { data: parsed as T, total: total != null ? Number(total) : null };

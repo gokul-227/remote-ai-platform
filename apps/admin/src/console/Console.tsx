@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
-import { errText, useCellLabels, useRailCounts } from "./kit";
+import { AreasContext, State, errText, useCellLabels, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
@@ -241,9 +241,9 @@ export const DESCRIPTIONS: Record<string, string> = {
   overview: "Key figures, open queues, service health and the live deploy in one place.",
   users: "Find any member account, open its details and change access with a recorded reason.",
   staff: "Who has staff access and which console roles they hold.",
-  companies: "Organisations registered on the platform and their members.",
+  companies: "Organisations on the platform, who owns each one and what they run.",
   verifications: "Identity checks waiting for a decision, plus past outcomes.",
-  reports: "Content members reported that still needs a moderation decision.",
+  reports: "Content and accounts members reported that still need a decision.",
   decisions: "Every moderation decision taken, with who took it and why.",
   restricted: "Accounts that are currently deactivated, and the option to restore them.",
   jobs: "Imported and posted job listings; hide or restore a listing.",
@@ -252,7 +252,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   contracts: "Freelance contracts between clients and professionals.",
   portfolio: "Delivery projects across the platform, their status and owners.",
   operations: "Workload and collaboration activity across the platform.",
-  revenue: "Paid features income over time, by product.",
+  revenue: "Recurring and one-off income, by revenue stream.",
   purchases: "One-off purchases; issue a refund with a recorded reason.",
   subscriptions: "Recurring plans and where each subscription stands.",
   entitlements: "Paid features each account can use, with manual grants.",
@@ -260,21 +260,62 @@ export const DESCRIPTIONS: Record<string, string> = {
   tickets: "Open support requests, oldest service-level deadline first.",
   mytickets: "Support requests assigned to you.",
   resolved: "Support requests that have been resolved.",
-  ai: "AI calls and tokens used, and each plan's allowance.",
+  ai: "AI calls and tokens used, against the limits in force.",
   assistant: "Actions the in-app assistant proposed or carried out.",
   flags: "Turn platform features on or off per environment.",
-  integrations: "Connected third-party services and whether each is configured.",
+  integrations: "Services the platform depends on, what each one does and its runbook.",
   announcements: "Banners shown to members across the app.",
   status: "Live health checks for every service the API depends on.",
   deploy: "The running version and the health of each container.",
   incidents: "Outages and degradations, their timeline and resolution.",
-  inventory: "Hosts, domains and services the platform runs on.",
+  inventory: "API domains mounted in this deployment, and the evidence behind backups.",
   catalogue: "Every service, who owns it and how it is monitored.",
   backups: "Database backups and when the last one succeeded.",
   usage: "Free-tier limits and how close the platform is to each one.",
   google: "How the platform shows up in Google search.",
   audit: "Every staff and system action, newest first.",
   security: "Sign-ins, role changes and other security-relevant events.",
+};
+
+/** API area behind each screen; a role that cannot read it does not see the screen (the API still decides). */
+export const AREAS: Record<string, string> = {
+  overview: "dashboard",
+  users: "users",
+  staff: "me",
+  companies: "companies",
+  verifications: "trust",
+  reports: "moderation",
+  decisions: "moderation",
+  restricted: "users",
+  jobs: "jobs",
+  sources: "sync-logs",
+  background: "background",
+  contracts: "contracts",
+  portfolio: "operations",
+  operations: "operations",
+  revenue: "billing",
+  purchases: "billing",
+  subscriptions: "billing",
+  entitlements: "billing",
+  prices: "billing",
+  tickets: "support",
+  mytickets: "support",
+  resolved: "support",
+  ai: "ai-usage",
+  assistant: "assistant-actions",
+  flags: "feature-flags",
+  integrations: "slack",
+  announcements: "announcements",
+  status: "health",
+  deploy: "deploy",
+  incidents: "incidents",
+  inventory: "operations",
+  catalogue: "catalogue",
+  backups: "backups",
+  usage: "usage",
+  google: "search-status",
+  audit: "audit-events",
+  security: "audit-events",
 };
 
 const ALL = SECTIONS.flatMap((s) =>
@@ -384,7 +425,19 @@ export default function Console() {
     return unsubscribe;
   }, []);
 
+  // An expired or revoked session goes back to the sign-in screen, which says why.
+  const [ended, setEnded] = useState(false);
   useEffect(() => {
+    const end = () => {
+      setEnded(true);
+      void signOut();
+    };
+    window.addEventListener("rap-session-ended", end);
+    return () => window.removeEventListener("rap-session-ended", end);
+  }, []);
+
+  useEffect(() => {
+    if (session) setEnded(false);
     if (!session) {
       setMe(null);
       return;
@@ -398,9 +451,8 @@ export default function Console() {
       })
       .catch((e) => {
         if (!live) return;
-        // An expired or revoked session goes back to the sign-in screen.
-        if (e instanceof ApiError && e.status === 401) void signOut();
-        else setMeErr(errText(e));
+        // 401 is handled by the session-ended event above.
+        if (!(e instanceof ApiError && e.status === 401)) setMeErr(errText(e));
       });
     return () => {
       live = false;
@@ -415,7 +467,23 @@ export default function Console() {
       .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
       .catch(() => setMfaNeeded(false));
   }, [me]);
-  const counts = useRailCounts(me?.role === "ADMIN" && !mfaNeeded, screen);
+  // What this member's staff roles cover. Until it is known (or if the API cannot say) nothing is hidden.
+  const [areas, setAreas] = useState<string[] | null>(null);
+  const [permsReady, setPermsReady] = useState(false);
+  useEffect(() => {
+    setAreas(null);
+    setPermsReady(false);
+    if (!me || me.role !== "ADMIN" || mfaNeeded) return;
+    let live = true;
+    api<{ read_areas?: string[] }>("/admin/me/permissions")
+      .then((r) => live && setAreas(r.data.read_areas?.length ? r.data.read_areas : null))
+      .catch(() => {})
+      .finally(() => live && setPermsReady(true));
+    return () => {
+      live = false;
+    };
+  }, [me, mfaNeeded]);
+  const counts = useRailCounts(me?.role === "ADMIN" && !mfaNeeded && permsReady, screen, areas);
   useEffect(() => {
     const label = ALL.find((x) => x.key === screen)?.label;
     if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
@@ -425,7 +493,7 @@ export default function Console() {
   const envClass = version && !writable ? "mismatch" : envLabel(CONSOLE_ENV)?.toLowerCase();
 
   if (session === undefined) return <Pending text="Loading…" />;
-  if (!session) return <SignIn />;
+  if (!session) return <SignIn ended={ended} />;
   if (meErr) return <Blocked text={meErr} />;
   if (!me) return <Pending text="Checking access…" />;
   // Display gate only; every admin endpoint enforces the ADMIN role itself.
@@ -433,6 +501,13 @@ export default function Console() {
   if (mfaNeeded) return <TwoStepGate onDone={() => setMfaNeeded(false)} />;
 
   const here = ALL.find((x) => x.key === screen) ?? ALL[0];
+  const can = (key: string) => !areas || areas.includes(AREAS[key]);
+  const sections = SECTIONS.map((s) => ({
+    ...s,
+    groups: s.groups
+      .map((g) => ({ ...g, items: g.items.filter(([k]) => can(k)) }))
+      .filter((g) => g.items.length),
+  })).filter((s) => s.groups.length);
   const section = SECTIONS.find((x) => x.name === here.section) ?? SECTIONS[0];
   const view: Record<string, ReactNode> = {
     overview: <Overview />,
@@ -477,6 +552,7 @@ export default function Console() {
   const query = menuQ.trim().toLowerCase();
   const hits = query
     ? ALL.filter((x) => {
+        if (!can(x.key)) return false;
         const text = [x.label, x.group, x.section, DESCRIPTIONS[x.key], x.key].join(" ").toLowerCase();
         return query.split(/\s+/).every((part) => text.includes(part));
       }).sort(
@@ -489,15 +565,16 @@ export default function Console() {
     open(key);
     document.getElementById("console-main")?.focus();
   };
-  const first = (sec: (typeof SECTIONS)[number]) => sec.groups[0].items[0][0];
+  const first = (sec: Pick<(typeof SECTIONS)[number], "groups">) => sec.groups[0].items[0][0];
   // A closed section shows what waits inside it; "My assigned tickets" is already part of the queue.
-  const sectionCount = (sec: (typeof SECTIONS)[number]) =>
+  const sectionCount = (sec: Pick<(typeof SECTIONS)[number], "groups">) =>
     sec.groups
       .flatMap((g) => g.items)
       .filter(([k]) => k !== "mytickets")
       .reduce((n, [k]) => n + (counts[k] ?? 0), 0);
   const initial = (me.full_name || me.email).trim().charAt(0).toUpperCase();
   return (
+    <AreasContext.Provider value={areas}>
     <div className="app">
       <a
         className="skip-link"
@@ -596,7 +673,7 @@ export default function Console() {
           </div>
         </div>
         <nav className="top-tabs" aria-label="Main areas">
-          {TOP_TABS.map(([k, label, icon]) => {
+          {TOP_TABS.filter(([k]) => can(k)).map(([k, label, icon]) => {
             const on = ALL.find((x) => x.key === k)?.section === here.section;
             return (
               <button
@@ -618,9 +695,11 @@ export default function Console() {
           <span className={`env ${envClass}`}>
             {version && !writable ? "READ-ONLY" : (envLabel(CONSOLE_ENV) ?? "").toUpperCase()}
           </span>
-          <button className="round" aria-label="Open audit log" title="Audit log" onClick={() => open("audit")}>
-            <Ic n="list" s={20} />
-          </button>
+          {can("audit") && (
+            <button className="round" aria-label="Open audit log" title="Audit log" onClick={() => open("audit")}>
+              <Ic n="list" s={20} />
+            </button>
+          )}
           <button
             className="round"
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -653,9 +732,9 @@ export default function Console() {
         <aside className={sideOpen ? "side open" : "side"}>
           <h2 className="side-title">Operations</h2>
           <nav id="console-side-nav" aria-label="Main navigation">
-            {SECTIONS.map((sec) => {
+            {sections.map((sec) => {
               const current = sec.name === section.name;
-              const multi = sec.groups.flatMap((group) => group.items).length > 1;
+              const multi = SECTIONS.find((s) => s.name === sec.name)!.groups.flatMap((g) => g.items).length > 1;
               return (
                 <div key={sec.name} className={`nav-section accent-${sec.accent}${current ? " current" : ""}`}>
                   <button
@@ -717,7 +796,7 @@ export default function Console() {
           </nav>
           <nav className="staff-shortcuts" aria-label="Staff shortcuts">
             <h2>Your shortcuts</h2>
-            {shortcuts.map((item) => (
+            {shortcuts.filter((item) => can(item.key)).map((item) => (
               <button
                 type="button"
                 className={`nav-item accent-${item.accent}`}
@@ -758,15 +837,36 @@ export default function Console() {
             </div>
           </div>
           <div className="page" key={screen} data-screen={screen}>
-            {view[screen]}
+            {!permsReady ? (
+              <State loading />
+            ) : can(screen) ? (
+              view[screen]
+            ) : (
+              <State
+                empty
+                emptyIcon="shield"
+                emptyTitle="Your staff role does not cover this screen"
+                emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
+              />
+            )}
           </div>
           <footer className="foot">
             <span>Remote AI Platform · Operations</span>
             <nav aria-label="Footer links">
-              <a href="#overview">Dashboard</a>
-              <a href="#tickets">Support</a>
-              <a href="#status">System status</a>
-              <a href="#audit">Audit log</a>
+              {(
+                [
+                  ["overview", "Dashboard"],
+                  ["tickets", "Support"],
+                  ["status", "System status"],
+                  ["audit", "Audit log"],
+                ] as const
+              )
+                .filter(([k]) => can(k))
+                .map(([k, label]) => (
+                  <a key={k} href={`#${k}`}>
+                    {label}
+                  </a>
+                ))}
             </nav>
             <span>{envLabel(CONSOLE_ENV)} · API {version?.version ?? "?"} ({version?.git_sha?.slice(0, 7) ?? "unknown"})</span>
           </footer>
@@ -781,7 +881,7 @@ export default function Console() {
                 ["reports", "Review queue", "flag", "red"],
                 ["verifications", "Verifications", "check", "indigo"],
               ] as const
-            ).map(([key, label, icon, accent]) => (
+            ).filter(([key]) => can(key)).map(([key, label, icon, accent]) => (
               <a className={`context-link accent-${accent}`} href={`#${key}`} key={key}>
                 <span className="nav-icon"><Ic n={icon} s={16} /></span>
                 <span>{label}</span>
@@ -798,7 +898,7 @@ export default function Console() {
           <section className="card context-card">
             <h2>Quick access</h2>
             <p className="muted">Common operations screens</p>
-            {shortcuts.map((item) => (
+            {shortcuts.filter((item) => can(item.key)).map((item) => (
               <a className={`context-link accent-${item.accent}`} href={`#${item.key}`} key={item.key}>
                 <span className="nav-icon"><Ic n={item.icon} s={16} /></span>
                 <span>{item.label}</span>
@@ -814,7 +914,7 @@ export default function Console() {
               </div>
               <RailShieldArt />
             </div>
-            <p>Staff access is verified by the API on every protected request. All changes require a recorded reason.</p>
+            <p>Staff access is verified by the API on every protected request. Changes are recorded in the audit log.</p>
             <div className="rail-meta">
               <span className="rail-pill">
                 <Ic n="shield" s={13} /> {version && !writable ? "Read-only" : envLabel(CONSOLE_ENV)}
@@ -827,7 +927,7 @@ export default function Console() {
         </aside>
       </div>
       <nav className="bottom-tabs" aria-label="Quick tabs">
-        {TOP_TABS.filter(([k]) => k !== "jobs").map(([k, label, icon]) => (
+        {TOP_TABS.filter(([k]) => k !== "jobs" && can(k)).map(([k, label, icon]) => (
           <button
             key={k}
             type="button"
@@ -857,6 +957,7 @@ export default function Console() {
         </button>
       </nav>
     </div>
+    </AreasContext.Provider>
   );
 }
 
@@ -904,7 +1005,7 @@ function Blocked({ text }: { text: string }) {
   );
 }
 
-function SignIn() {
+function SignIn({ ended }: { ended: boolean }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -944,6 +1045,11 @@ function SignIn() {
         <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
         <h2>Staff sign in</h2>
         <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
+        {ended && !err && (
+          <p className="notice-inline" role="status">
+            Your session ended. Sign in again to continue.
+          </p>
+        )}
         <label>
           Work email
           <input

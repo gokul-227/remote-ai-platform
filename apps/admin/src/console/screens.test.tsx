@@ -66,8 +66,25 @@ const CASES: Case[] = [
   {
     name: "#companies",
     el: () => <Organisations />,
-    empty: { routes: { "/companies/public": [] }, text: "No companies yet" },
-    full: { routes: { "/companies/public": [{ id: "o1", name: "Northwind", industry: "Retail" }] }, text: "Northwind" },
+    empty: { routes: { "/admin/companies": [] }, text: "No companies yet" },
+    full: { routes: {
+        "/admin/companies": [
+          {
+            id: "o1",
+            name: "Northwind",
+            industry: "Retail",
+            website: "javascript:alert(1)",
+            is_verified: true,
+            owner_id: "u1",
+            owner_name: "Pat Doe",
+            owner_email: "pat@example.com",
+            live_jobs: 2,
+            projects: 1,
+            followers: 0,
+            created_at: "2026-12-01T10:00:00Z",
+          },
+        ],
+      }, text: "Northwind" },
   },
   {
     name: "#sources",
@@ -316,7 +333,7 @@ describe("#overview", () => {
       },
     });
     render(<Overview />);
-    expect(await screen.findByText("Matches computed")).toBeTruthy();
+    expect(await screen.findByText(/Matches computed/)).toBeTruthy();
     expect(await screen.findByText("PostgreSQL Database Pool")).toBeTruthy();
     expect(screen.getByText("Open content reports")).toBeTruthy();
   });

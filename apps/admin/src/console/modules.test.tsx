@@ -50,16 +50,22 @@ it("hides jobs using the existing API contract", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Hide" }));
   await confirm();
   await waitFor(() =>
-    expect(api).toHaveBeenCalledWith("/admin/jobs/job/status", { method: "PATCH", json: { is_active: false } }),
+    expect(api).toHaveBeenCalledWith("/admin/jobs/job/status", {
+      method: "PATCH",
+      json: { is_active: false, reason: "Reviewed by staff" },
+    }),
   );
 });
 it("reviews identity with verifier notes", async () => {
   api.mockResolvedValue({
-    data: [{ id: "v", user_id: "member", verification_type: "IDENTITY", status: "PENDING", created_at: now }],
+    data: [{ id: "v", user_id: "member", user_name: "Pat Doe", user_email: "pat@example.test", verification_type: "IDENTITY", status: "SELF_REPORTED", created_at: now }],
   });
   render(<Verifications writable />);
-  fireEvent.click(await screen.findByRole("button", { name: "Decide verification v" }));
-  fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+  // Members submit as SELF_REPORTED: the request must count as waiting and be decidable.
+  fireEvent.click(await screen.findByRole("button", { name: "Verify Identity for pat@example.test" }));
+  expect(api).toHaveBeenCalledWith("/trust/verifications?status=ALL&limit=200");
+  expect(screen.getByRole("button", { name: /^Waiting\s*1$/ })).toBeTruthy();
+  expect(screen.getByText("Pat Doe")).toBeTruthy();
   await confirm();
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
