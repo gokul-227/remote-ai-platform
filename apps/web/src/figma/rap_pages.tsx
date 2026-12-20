@@ -483,7 +483,7 @@ export function EngineerDetail() {
           <Card c="rounded-xl">
             <h3>Availability</h3>
             <p className="mt-1 text-sm text-slate-600">
-              {[p0.availability, p0.remote_preference, p0.timezone].filter(Boolean).join(" - ") || "Not specified"}
+              {[p0.availability, p0.remote_preference, p0.timezone].filter(Boolean).join(" · ") || "Not specified"}
             </p>
           </Card>
         </div>
@@ -906,10 +906,11 @@ export function ContractSign() {
       currency: c.currency || "USD",
       maximumFractionDigits: 0,
     }).format(n);
-  const dur =
+  const months =
     c.start_date && c.end_date
-      ? `${Math.max(1, Math.round((+new Date(c.end_date) - +new Date(c.start_date)) / 2629800000))} months`
-      : "Open-ended";
+      ? Math.max(1, Math.round((+new Date(c.end_date) - +new Date(c.start_date)) / 2629800000))
+      : 0;
+  const dur = months ? `${months} ${months === 1 ? "month" : "months"}` : "Open-ended";
   const act = async (path: string, ok: string) => {
     try {
       await api.post(path);
@@ -925,10 +926,10 @@ export function ContractSign() {
       <Card c="rounded-xl">
         <div className="flex items-center justify-between">
           <div>
-            <h1>Contract offer</h1>
+            <h1>{c.status === "ACTIVE" || ended ? "Contract" : "Contract offer"}</h1>
             <p className="text-sm text-slate-500">
               {c.title}
-              {from ? ` - with ${from}` : ""}
+              {from ? ` · with ${from}` : ""}
             </p>
           </div>
           <Tag t={c.status === "ACTIVE" ? "green" : ended ? "gray" : "amber"}>
@@ -948,8 +949,8 @@ export function ContractSign() {
               c.rate_type === "FIXED"
                 ? "Fixed price"
                 : c.rate_type === "HOURLY"
-                  ? `Hourly - ${fmt(c.rate_amount)}/hr`
-                  : `Monthly - ${fmt(c.rate_amount)}`,
+                  ? `Hourly · ${fmt(c.rate_amount)}/hr`
+                  : `Monthly · ${fmt(c.rate_amount)}`,
             ],
             ["Total", fmt(total)],
             ["Duration", dur],
@@ -988,7 +989,7 @@ export function ContractSign() {
           not move money.
         </div>
         {!ended && (
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
             {!mine && (
               <Btn
                 v="gray"
@@ -1000,9 +1001,16 @@ export function ContractSign() {
                 Decline
               </Btn>
             )}
-            <Btn v="primary" onClick={() => !mine && act(`/contracts/${c.id}/sign`, "Contract signed")}>
-              {mine ? "Signed" : "Sign digitally"}
-            </Btn>
+            {mine ? (
+              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                <Ic n="check" s={18} />
+                You signed on {new Date(mine).toLocaleDateString(undefined, { dateStyle: "medium" })}
+              </p>
+            ) : (
+              <Btn v="primary" onClick={() => act(`/contracts/${c.id}/sign`, "Contract signed")}>
+                Sign digitally
+              </Btn>
+            )}
           </div>
         )}
       </Card>
@@ -1468,7 +1476,7 @@ export function Workspace() {
               ...active.flatMap((c: any) =>
                 (c.milestones || [])
                   .filter((m: any) => m.due_date && !["APPROVED", "PAID"].includes(m.status))
-                  .map((m: any) => [`${m.title} - ${c.title}`, new Date(m.due_date), "calendar"]),
+                  .map((m: any) => [`${m.title} · ${c.title}`, new Date(m.due_date), "calendar"]),
               ),
             ]
               .sort((a: any, b: any) => a[1] - b[1])
@@ -1732,6 +1740,7 @@ function SearchStart({ tab }: { tab: string }) {
       rows: (Array.isArray(jobs.data) ? jobs.data : []).slice(0, 4).map((j) => ({
         key: String(j.id),
         name: j.title as string,
+        logo: (j.company_name as string) || undefined,
         sub: [j.company_name, j.location || "Remote"].filter(Boolean).join(" · "),
         route: `jobdetail/${encodeURIComponent(String(j.id))}`,
       })),
@@ -1742,6 +1751,7 @@ function SearchStart({ tab }: { tab: string }) {
       rows: (Array.isArray(companies.data) ? companies.data : []).slice(0, 4).map((c) => ({
         key: String(c.id),
         name: c.name as string,
+        logo: undefined,
         sub: [c.industry, c.location].filter(Boolean).join(" · "),
         route: `company/${encodeURIComponent(String(c.id))}`,
       })),
@@ -1756,7 +1766,7 @@ function SearchStart({ tab }: { tab: string }) {
             {g.rows.map((h) => (
               <li key={h.key}>
                 <button type="button" className="rap-search-hit" onClick={() => nav(h.route)}>
-                  <Lg name={h.name} s={48} r={8} />
+                  <Lg name={h.logo || h.name} s={48} r={8} />
                   <span className="min-w-0 flex-1">
                     <span className="rap-search-name">{h.name}</span>
                     {h.sub && <span className="rap-search-sub">{h.sub}</span>}

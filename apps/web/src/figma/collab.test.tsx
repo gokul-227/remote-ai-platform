@@ -77,6 +77,24 @@ describe("Deliverables", () => {
     const link = await screen.findByText("Open demo in a new tab");
     expect(link.closest("a")).not.toHaveAttribute("href");
     await waitFor(() => expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument());
+
+    // Asking for changes needs a reason, and cancelling sends nothing.
+    post.mockReset();
+    post.mockResolvedValue({ data: {} });
+    fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    expect(screen.getByRole("button", { name: "Send request" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("What needs to change?"), { target: { value: " Larger type " } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    fireEvent.change(screen.getByLabelText("What needs to change?"), { target: { value: " Larger type " } });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/contracts/c1/deliverables/d1/review", {
+        decision: "CHANGES_REQUESTED",
+        note: "Larger type",
+      }),
+    );
   });
 });
 

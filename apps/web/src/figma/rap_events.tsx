@@ -52,6 +52,12 @@ const blank = (): Draft => ({
 });
 const dateLabel = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+/** "Dec 29, 2026, 5:00 PM – 6:30 PM": the end shows its date only when it is another day. */
+export const rangeLabel = (start: string, end: string | null) => {
+  if (!end) return dateLabel(start);
+  const sameDay = new Date(start).toDateString() === new Date(end).toDateString();
+  return `${dateLabel(start)} – ${sameDay ? new Date(end).toLocaleTimeString(undefined, { timeStyle: "short" }) : dateLabel(end)}`;
+};
 
 export function Events({ id }: { id?: string | null } = {}) {
   const detail = useApi<Event>(id ? `/events/${encodeURIComponent(id)}` : null);
@@ -189,7 +195,7 @@ export function Events({ id }: { id?: string | null } = {}) {
                   <b>{rows.length}</b> {when === "past" ? "past events" : "upcoming events"}
                 </span>
                 <span>
-                  <b>{rows.reduce((n, event) => n + (event.going || 0), 0)}</b> attendee RSVPs
+                  <b>{rows.reduce((n, event) => n + (event.going || 0), 0)}</b> going
                 </span>
               </div>
             </div>
@@ -265,8 +271,8 @@ export function Events({ id }: { id?: string | null } = {}) {
                 <Ic n="users" s={18} />
               </span>
               <div>
-                <b>{rows.reduce((n, event) => n + (event.going || 0), 0)} going RSVPs</b>
-                <small>Based on the RSVP totals shown on these events.</small>
+                <b>{rows.reduce((n, event) => n + (event.going || 0), 0)} going</b>
+                <small>People who said yes to these events.</small>
               </div>
             </div>
             <div className="rap-discovery-widget">
@@ -375,10 +381,7 @@ export function Events({ id }: { id?: string | null } = {}) {
               <div className="rap-event-body">
                 <p className="rap-event-meta font-semibold">
                   <Ic n="clock" s={16} />
-                  <span>
-                    {dateLabel(event.starts_at)}
-                    {event.ends_at ? ` – ${dateLabel(event.ends_at)}` : ""}
-                  </span>
+                  <span>{rangeLabel(event.starts_at, event.ends_at)}</span>
                 </p>
                 <p className="rap-event-meta text-slate-500">
                   <Ic n={event.location ? "pin" : "video"} s={16} />

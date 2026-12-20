@@ -326,7 +326,9 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
       try {
         localStorage.setItem("rap-assistant-replied:" + user.id, "1");
         window.dispatchEvent(new Event("rap-assistant-replied"));
-      } catch { /* Storage may be disabled. */ }
+      } catch {
+        /* Storage may be disabled. */
+      }
       setTurns((t) => [...t, { role: "assistant", text: r.data.reply, out: r.data }]);
       // "Take me to …" opens the screen right away.
       const target = r.data.tool === "open_screen" ? r.data.result?.items?.[0]?.link : null;
@@ -622,14 +624,11 @@ export function Deliverables({
   const [adding, setAdding] = useState<{ kind: string; supersedes?: Deliverable } | null>(null);
   const [previewing, setPreviewing] = useState<Deliverable | null>(null);
   const [viewing, setViewing] = useState<Deliverable | null>(null);
+  const [changing, setChanging] = useState<Deliverable | null>(null);
+  const [changes, setChanges] = useState("");
   const [msg, setMsg] = useState("");
   if (!party) return null;
-  const review = async (d: Deliverable, decision: string) => {
-    let note: string | null = null;
-    if (decision === "CHANGES_REQUESTED") {
-      note = window.prompt("What needs to change?") || "";
-      if (!note.trim()) return;
-    }
+  const review = async (d: Deliverable, decision: string, note: string | null = null) => {
     try {
       await api.post(`/contracts/${contractId}/deliverables/${d.id}/review`, { decision, note });
       setMsg(decision === "ACCEPTED" ? "Deliverable accepted." : "Change request sent.");
@@ -652,7 +651,7 @@ export function Deliverables({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">Deliverables</h3>
         {party === "worker" && active && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Btn sm v="line" icon="code" onClick={() => setAdding({ kind: "code" })}>
               Code commit
             </Btn>
@@ -740,7 +739,7 @@ export function Deliverables({
                         <Btn sm v="green" onClick={() => review(d, "ACCEPTED")}>
                           Accept
                         </Btn>
-                        <Btn sm v="line" onClick={() => review(d, "CHANGES_REQUESTED")}>
+                        <Btn sm v="line" onClick={() => (setChanges(""), setChanging(d))}>
                           Request changes
                         </Btn>
                       </>
@@ -757,6 +756,36 @@ export function Deliverables({
           )}
         </div>
       ))}
+      {changing && (
+        <Modal open onClose={() => setChanging(null)} title={`Request changes: ${changing.title}`}>
+          <div className="grid gap-3">
+            <Field label="What needs to change?">
+              <textarea
+                className={inputCls}
+                rows={4}
+                maxLength={10000}
+                value={changes}
+                onChange={(e) => setChanges(e.target.value)}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Btn v="gray" onClick={() => setChanging(null)}>
+                Cancel
+              </Btn>
+              <Btn
+                v="primary"
+                disabled={!changes.trim()}
+                onClick={() => {
+                  setChanging(null);
+                  void review(changing, "CHANGES_REQUESTED", changes.trim());
+                }}
+              >
+                Send request
+              </Btn>
+            </div>
+          </div>
+        </Modal>
+      )}
       {viewing && <DemoViewer deliverable={viewing} onClose={() => setViewing(null)} />}
       {previewing && (
         <PreviewModal contractId={contractId} deliverable={previewing} onClose={() => setPreviewing(null)} />
