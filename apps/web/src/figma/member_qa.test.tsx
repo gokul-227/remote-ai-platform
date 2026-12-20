@@ -83,8 +83,17 @@ it("scrolls to the active workspace app on navigation", () => {
 });
 
 it("labels general headlines as tech news", () => {
-  mocks.resources["/social/external"] = { items: [{ id: "1", title: "Release", url: "https://example.com",
-    published_at: "2026-01-01", source: { name: "Hacker News" } }] };
+  mocks.resources["/social/external"] = {
+    items: [
+      {
+        id: "1",
+        title: "Release",
+        url: "https://example.com",
+        published_at: "2026-01-01",
+        source: { name: "Hacker News" },
+      },
+    ],
+  };
   render(<NewsRail />);
   expect(screen.getByRole("region", { name: "Tech news" })).toHaveTextContent("Release");
 });
@@ -100,12 +109,15 @@ it("lets a member without an organization create a private board", () => {
 it("requires confirmation for an owner's project and work item", async () => {
   mocks.resources["/companies/me"] = { user_id: "me" };
   mocks.resources["/projects"] = [{ id: "p", title: "Design" }];
-  mocks.resources["/projects/p"] = { project: { id: "p", title: "Design" }, can_delete: true,
-    tasks: [{ id: "t", title: "Sketch", status: "TODO", created_at: "2026-01-01" }] };
+  mocks.resources["/projects/p"] = {
+    project: { id: "p", title: "Design" },
+    can_delete: true,
+    tasks: [{ id: "t", title: "Sketch", status: "TODO", created_at: "2026-01-01" }],
+  };
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-  render(<Projects initial="board" />);
-  fireEvent.click(screen.getByText("Delete project"));
-  expect(mocks.del).not.toHaveBeenCalled();
+  // Deleting the whole project sits in its settings, never among the board's view tabs.
+  const board = render(<Projects initial="board" />);
+  expect(screen.queryByText("Delete project")).toBeNull();
   fireEvent.click(screen.getByText("Sketch"));
   const remove = within(screen.getByRole("dialog")).getByText("Delete task");
   fireEvent.click(remove);
@@ -114,7 +126,23 @@ it("requires confirmation for an owner's project and work item", async () => {
   fireEvent.click(remove);
   await waitFor(() => expect(mocks.del).toHaveBeenCalledWith("/projects/tasks/t"));
   await waitFor(() => expect(screen.queryByText("Delete task")).toBeNull());
-  fireEvent.click(screen.getByText("Delete project"));
+  board.unmount();
+  mocks.resources["/projects/p"] = {
+    project: { id: "p", title: "Design", status: "ACTIVE", created_at: "2026-01-01" },
+    can_delete: true,
+    tasks: [],
+    milestones: [],
+    member_ids: ["me"],
+    people: {},
+  };
+  mocks.resources["/projects/p/workspace"] = { documents: [], channels: [], meetings: [], contracts: [] };
+  render(<Projects initial="workspace" />);
+  fireEvent.click(await screen.findByText("Settings", { selector: "button" }));
+  confirm.mockReturnValue(false);
+  fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
+  expect(mocks.del).not.toHaveBeenCalledWith("/projects/p");
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
   await waitFor(() => expect(mocks.del).toHaveBeenCalledWith("/projects/p"));
 });
 

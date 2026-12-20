@@ -1,8 +1,8 @@
 /* Work + Workspace refinement: tabs, states, focus and small-screen fit. */
 .rap-ws-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--rap-space-1);
-  overflow-x: auto;
   padding: 0 var(--rap-space-2);
   border-radius: var(--rap-radius-card);
   background: var(--rap-surface);

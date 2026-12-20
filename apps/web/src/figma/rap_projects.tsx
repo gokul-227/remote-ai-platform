@@ -426,6 +426,18 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       ))}
     </select>
   );
+  const removeProject = async () => {
+    if (!window.confirm("Delete this project and remove its board from the team’s workspace?")) return;
+    try {
+      await api.delete(`/projects/${pid}`);
+      setPid(null);
+      list.reload();
+      goRoute("projects");
+      setNotice("Project deleted");
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "Could not delete the project."));
+    }
+  };
   const listed = projects.find((p) => p.id === pid);
   const pkey = d?.project?.key || listed?.key || projectKey(d?.project?.title ?? listed?.title);
   return (
@@ -501,25 +513,6 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           </header>
           <div className="rap-bd-tabs">
             <nav aria-label="Project views">
-              {d?.can_delete && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm("Delete this project and remove its board from the team’s workspace?")) return;
-                    try {
-                      await api.delete(`/projects/${pid}`);
-                      setPid(null);
-                      list.reload();
-                      goRoute("projects");
-                      setNotice("Project deleted");
-                    } catch (e) {
-                      setNotice(extractErrorMessage(e, "Could not delete the project."));
-                    }
-                  }}
-                >
-                  Delete project
-                </button>
-              )}
               {VIEWS.map(viewButton)}
               <button type="button" onClick={() => goRoute("repos")}>
                 Code
@@ -660,6 +653,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   reload();
                   list.reload();
                 }}
+                onDelete={d?.can_delete ? removeProject : undefined}
               />
             )}
             {page === "board" && d && (

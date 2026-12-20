@@ -402,6 +402,14 @@
   color: var(--rap-text-2);
   font-size: 14px;
 }
+/* The timeline scrolls sideways to today; its empty message stays in view. */
+.rap-bd-tl-body > .rap-bd-none {
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  max-width: min(100%, 90vw);
+  padding: 20px 16px;
+}
 
 /* Board */
 .rap-bd-sprintbar {

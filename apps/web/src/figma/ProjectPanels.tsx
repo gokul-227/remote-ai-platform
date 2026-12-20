@@ -221,12 +221,14 @@ export function SettingsPanel({
   project,
   example,
   onSaved,
+  onDelete,
 }: {
   projectId: string;
   project: Settings;
   /** Number of an existing item, to show what a key looks like. */
   example: string;
   onSaved: () => void;
+  onDelete?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [told, setTold] = useState<{ at: string; text: string; bad?: boolean } | null>(null);
@@ -373,6 +375,21 @@ export function SettingsPanel({
           </button>
         </form>
       </section>
+      {onDelete && (
+        <section className="rap-pg-panel is-wide" aria-label="Delete project">
+          <header>
+            <div>
+              <h2>Delete this project</h2>
+              <p>
+                Removes the board and its work items for everyone in the project. Contracts and shared files are kept.
+              </p>
+            </div>
+          </header>
+          <Btn v="danger" onClick={onDelete}>
+            Delete project
+          </Btn>
+        </section>
+      )}
     </div>
   );
 }

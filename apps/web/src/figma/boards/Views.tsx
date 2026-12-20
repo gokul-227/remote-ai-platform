@@ -584,7 +584,11 @@ export function TimelineView({
               </div>
             );
           })}
-          {!rows.length && <p className="rap-bd-none">No work items match these filters.</p>}
+          {!rows.length && (
+            <p className="rap-bd-none">
+              No work items to show. Create one with a due date, or clear the filters above.
+            </p>
+          )}
         </div>
       </div>
     </div>

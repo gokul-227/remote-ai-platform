@@ -37,11 +37,14 @@ export function ProjectWorkspace({
   items,
   onOpen,
   onChanged,
+  onDelete,
 }: {
   projectId: string;
   items: Issue[];
   onOpen: (id: string) => void;
   onChanged: () => void;
+  /** Only for someone who may delete the project. */
+  onDelete?: () => void;
 }) {
   const { user } = useAuth();
   const q = useApi<Workspace>(`/projects/${projectId}/workspace`);
@@ -203,6 +206,7 @@ export function ProjectWorkspace({
                   detail.reload();
                   onChanged();
                 }}
+                onDelete={onDelete}
               />
             )}
           </div>
