@@ -149,6 +149,7 @@ export function Browser() {
   };
   return (
     <div className={cx("rap-bw", vertical && "is-vertical")}>
+      <h1 className="sr-only">Browser</h1>
       <div role="group" aria-label="Browser tabs" className={vertical ? "rap-browser-vtabs" : "rap-browser-tabs"}>
         {tabs.map((t) => {
           const u = t.pos >= 0 ? t.stack[t.pos] : "";

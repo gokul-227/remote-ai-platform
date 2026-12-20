@@ -115,3 +115,25 @@ html .rap-work-grid {
     width: 100%;
   }
 }
+
+/* Find freelancers: filters and results sit on their own cards, like the Find work screen. */
+.rap-talent-page aside,
+.rap-talent-page aside + div {
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-talent-page aside {
+  padding: 16px;
+}
+.rap-talent-page aside + div {
+  min-width: 0;
+  overflow: hidden;
+}
+.rap-talent-page aside + div > p:first-child {
+  margin: 0;
+  padding: 14px 20px;
+}
+.rap-talent-page form > div {
+  background: var(--rap-surface);
+}

@@ -137,8 +137,18 @@ export function PersonCard({
           {p.name}
         </button>
         <p className="rap-netcard-headline">{p.headline || ""}</p>
-        {p.reason && <p className="rap-netcard-meta"><Ic n="spark" s={14} />{p.reason}</p>}
-        {p.location && <p className="rap-netcard-meta"><Ic n="pin" s={14} />{p.location}</p>}
+        {p.reason && (
+          <p className="rap-netcard-meta">
+            <Ic n="spark" s={14} />
+            <span>{p.reason}</span>
+          </p>
+        )}
+        {p.location && (
+          <p className="rap-netcard-meta">
+            <Ic n="pin" s={14} />
+            <span>{p.location}</span>
+          </p>
+        )}
         <div className="rap-netcard-action">
           <Btn
             full

@@ -8,7 +8,13 @@ import { PostImageView } from "./PostImage";
 import { ExternalArticleCard, type ExternalArticle as External } from "./ExternalArticleCard";
 
 type Job = { id: string; title: string; slug: string; company_name: string; location?: string | null };
-type Person = { id: string; full_name?: string; avatar_url?: string | null; reasons?: string[] };
+type Person = {
+  id: string;
+  full_name?: string;
+  avatar_url?: string | null;
+  headline?: string | null;
+  reasons?: string[];
+};
 /** Identity of a stream item, so a page that overlaps the previous one adds nothing twice. */
 function itemKey(it: StreamItem): string | null {
   if (it.type === "post") return `p${it.post.id}`;
@@ -27,7 +33,7 @@ export type StreamItem =
 
 // Combine recommendation batches across pages without repeating individual listings.
 function mergeRecommendations(items: StreamItem[]): StreamItem[] {
-  const individual = new Set(items.flatMap((item) => item.type === "job" ? [item.job.id] : []));
+  const individual = new Set(items.flatMap((item) => (item.type === "job" ? [item.job.id] : [])));
   const jobs = new Map<string, Job>();
   const result: StreamItem[] = [];
   let slot = -1;
@@ -79,12 +85,18 @@ function JobCards({ jobs, title, grouped = false }: { jobs: Job[]; title: string
       {grouped && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           {jobs.length > 3 && (
-            <button type="button" className="min-h-11 font-semibold text-link" aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}>
+            <button
+              type="button"
+              className="min-h-11 font-semibold text-link"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
               {expanded ? "Show fewer jobs" : `Show all ${jobs.length} jobs`}
             </button>
           )}
-          <a className="inline-flex min-h-11 items-center font-semibold text-link" href="#jobs">Browse jobs</a>
+          <a className="inline-flex min-h-11 items-center font-semibold text-link" href="#jobs">
+            Browse jobs
+          </a>
         </div>
       )}
     </section>
@@ -211,6 +223,7 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
                   >
                     <Av name={displayName(p)} s={48} src={p.avatar_url} />
                     <span className="text-sm font-semibold">{displayName(p)}</span>
+                    {p.headline && <span className="line-clamp-2 text-xs text-slate-700">{p.headline}</span>}
                     {!!p.reasons?.length && (
                       <span className="text-xs text-slate-500">{p.reasons.slice(0, 2).join(" · ")}</span>
                     )}

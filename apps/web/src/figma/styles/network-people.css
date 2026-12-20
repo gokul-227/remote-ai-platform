@@ -78,11 +78,20 @@
   overflow: hidden;
 }
 .rap-netcard-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   margin-top: 4px;
   font-size: 13px;
   color: var(--rap-text-2);
-  white-space: nowrap;
+}
+.rap-netcard-meta svg {
+  flex: none;
+}
+.rap-netcard-meta span {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .rap-netcard-action {
@@ -95,6 +104,10 @@
   display: grid;
   gap: 16px;
   align-content: start;
+}
+/* The grid gap already separates these, so their own margins do not add to it. */
+.rap-network > :is(section, .rap-page-head) {
+  margin-block: 0;
 }
 .rap-member-tools {
   display: flex;

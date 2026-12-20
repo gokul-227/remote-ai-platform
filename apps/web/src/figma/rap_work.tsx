@@ -522,7 +522,7 @@ export function Talent() {
     setInviting(null);
   };
   return (
-    <div className="bg-surface">
+    <div className="rap-talent-page">
       <div>
         <PageHeader
           title="Find freelancers"
@@ -547,7 +547,7 @@ export function Talent() {
           </div>
           <button className="rap-pill-btn primary">Search</button>
         </form>
-        <div className="mt-6 grid gap-8 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="mt-4 grid items-start gap-4 grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)]">
           <aside className="space-y-5 text-sm">
             <div>
               <p className="mb-2 font-semibold">Hourly rate</p>
@@ -727,6 +727,9 @@ function WorkEmpty({
   );
 }
 
+const RATE_LABEL: Record<string, string> = { FIXED: "Fixed price", HOURLY: "Hourly", MONTHLY: "Monthly" };
+const statusWord = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
+
 export function Contracts() {
   // Live: /contracts/me with milestone workflow (worker delivers, client approves); companies send offers.
   // No payment is attached to a milestone: PAID is only ever set from a settled payment server-side.
@@ -853,13 +856,14 @@ export function Contracts() {
                 )}
               >
                 <Lg name={other ? displayName(other) : c.title} s={44} r={8} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold" style={{ color: LINK }}>
+                <div className="min-w-0 flex-1 basis-3/5 sm:basis-0">
+                  <p className="font-semibold sm:truncate" style={{ color: LINK }}>
                     {c.title}
                   </p>
                   <p className="text-sm text-slate-500">{other && displayName(other)}</p>
                   <small>
-                    {c.rate_type?.toLowerCase()} · {progress(c)}% complete
+                    {RATE_LABEL[c.rate_type] ?? "Fixed price"}
+                    <span className="md:hidden"> · {progress(c)}% complete</span>
                   </small>
                   {c.status === "ACTIVE" &&
                     c.milestones?.find((m: { status: string }) => !["APPROVED", "PAID"].includes(m.status))?.title && (
@@ -870,7 +874,7 @@ export function Contracts() {
                     )}
                 </div>
                 <Tag t={c.status === "ACTIVE" ? "blue" : c.status === "COMPLETED" ? "green" : "gray"}>
-                  {c.status.replace(/_/g, " ").toLowerCase()}
+                  {statusWord(c.status)}
                 </Tag>
                 <div className="hidden w-48 md:block">
                   <Bar v={progress(c)} c="bg-brand" />
@@ -916,13 +920,14 @@ export function Contracts() {
             <div className="flex flex-wrap items-start justify-between gap-4 p-6">
               <div>
                 <Tag v="blue">
-                  {cur.status.charAt(0) + cur.status.slice(1).toLowerCase()} -{" "}
-                  {cur.rate_type === "FIXED" ? "Fixed price" : cur.rate_type === "HOURLY" ? "Hourly" : "Monthly"}
+                  {statusWord(cur.status)} · {RATE_LABEL[cur.rate_type] ?? "Fixed price"}
                 </Tag>
                 <h2 className="mt-2 text-2xl font-semibold">{cur.title}</h2>
                 <p className="text-sm text-slate-500">
-                  {isClient ? `Professional ${displayName(cur.worker)}` : `Client ${displayName(cur.client)}`}
-                  {cur.start_date ? ` - Started ${new Date(cur.start_date).toLocaleDateString()}` : ""}
+                  {isClient ? `Professional: ${displayName(cur.worker)}` : `Client: ${displayName(cur.client)}`}
+                  {cur.start_date
+                    ? ` · Started ${new Date(cur.start_date).toLocaleDateString(undefined, { dateStyle: "medium" })}`
+                    : ""}
                 </p>
               </div>
               <div className="rap-contract-figs">
@@ -1034,7 +1039,7 @@ export function Contracts() {
                               m.status === "PAID"
                                 ? "bg-emerald-100 text-emerald-700"
                                 : m.status === "DELIVERED"
-                                  ? "bg-amber-100 text-amber-700"
+                                  ? "bg-amber-100 text-amber-800"
                                   : "bg-slate-100 text-slate-500",
                             )}
                           >
@@ -1090,7 +1095,7 @@ export function Contracts() {
                         through Remote AI Platform yet, so approving a milestone does not move any money.
                       </span>
                       <button
-                        className="font-semibold text-red-600"
+                        className="font-semibold text-red-700"
                         onClick={() => {
                           if (window.confirm("End this contract? This can't be undone."))
                             act(() => api.post(`/contracts/${cur.id}/terminate`), "Contract ended");
@@ -1266,7 +1271,7 @@ function PaymentsView({ company }: { company: boolean }) {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <PageHeader
-          title="Payment records"
+          title={company ? "Payments to freelancers" : "Payment records"}
           sub={
             company
               ? "Payments you made directly to freelancers, recorded against your contracts. The platform does not hold or move the money."
@@ -1282,7 +1287,7 @@ function PaymentsView({ company }: { company: boolean }) {
             }}
           />
         )}
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 md:grid-cols-4 md:gap-4">
           {stats.map((s: any) => (
             <Card key={s[0]} c="rap-kpi rounded-lg">
               <div className="flex items-center justify-between text-slate-500">
@@ -1722,7 +1727,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                 ))}
               </Card>
             )}
-            <div className="mb-4 grid gap-4 grid-cols-1 md:grid-cols-3">
+            <div className="mb-4 grid gap-3 grid-cols-2 md:grid-cols-3 md:gap-4">
               {[
                 [
                   "Average rating",

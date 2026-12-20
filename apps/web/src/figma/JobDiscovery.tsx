@@ -66,7 +66,7 @@ export function JobDiscovery({
         </div>
       </section>
       {member && (
-        <>
+        <div className="job-discovery-cards">
           <section>
             <h2>Recent job searches</h2>
             {loading ? (
@@ -114,7 +114,7 @@ export function JobDiscovery({
               {network.data.map((j) => link(j))}
             </section>
           )}
-        </>
+        </div>
       )}
     </div>
   );

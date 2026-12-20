@@ -25,7 +25,7 @@ export function LaunchPlans({
   const Heading = account ? "h2" : "h1";
   return (
     <article className="launch-plans">
-      <Heading>{account ? "Billing & plans" : compare ? "Compare plans" : "Pricing"}</Heading>
+      <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
       <p role="status">{faq} Nothing can be bought or charged now.</p>
       <p>

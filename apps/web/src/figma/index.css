@@ -3749,6 +3749,11 @@ button.rap-rail-row:hover {
   padding: 14px 20px;
   border-top: 1px solid var(--rap-border-subtle);
 }
+/* Room for a readable title first; the status and buttons move to the next line when they do not fit. */
+.rap-myjobs-main {
+  flex: 1 1 220px;
+  min-width: 0;
+}
 .rap-myjobs-row:first-child {
   border-top: 0;
 }
@@ -4030,6 +4035,14 @@ button.rap-rail-row:hover {
   gap: 4px 8px;
   padding: 10px 16px;
   font-size: 14px;
+}
+.rap-pref-bar-row > svg {
+  flex: none;
+}
+.rap-pref-bar-row > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 24px);
 }
 /* Match breakdown uses the brand blue, not the purple accent. */
 .rap-job-match {
@@ -5043,4 +5056,14 @@ button.rap-rail-row:hover {
   .rap-app .rap-main .rap-content:is([data-route="home"], [data-route="assistant"]) {
     padding-inline: 16px;
   }
+}
+
+/* Account > Billing shows the plans inside a settings card: no second page background or title. */
+.rap-app .rap-settings-panel .launch-plans {
+  padding-bottom: 0;
+  background: none;
+}
+.rap-app .rap-settings-panel .launch-grid li {
+  border: 1px solid var(--rap-border);
+  box-shadow: none;
 }

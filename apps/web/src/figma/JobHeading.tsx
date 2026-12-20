@@ -3,7 +3,10 @@ import { Lg, Tag, RichText } from "./rap_kit";
 
 export function JobHeading({
   job,
+  as: Title = "h1",
 }: {
+  /** "h2" when the posting is shown inside another page (the preview while writing a job). */
+  as?: "h1" | "h2";
   job: ApiJob & {
     workplace_type?: string | null;
     applicant_count?: number;
@@ -52,7 +55,7 @@ export function JobHeading({
           </p>
         </div>
       </div>
-      <h1 className="my-3 text-2xl font-bold">{fj.t}</h1>
+      <Title className="my-3 text-2xl font-bold">{fj.t}</Title>
       <div className="flex flex-wrap gap-2">
         {job.promotions?.map((label) => (
           <Tag key={label} v="blue">

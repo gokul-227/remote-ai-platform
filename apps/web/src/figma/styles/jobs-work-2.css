@@ -280,11 +280,6 @@
 .rap-main .hiring-postings {
   margin-top: 16px;
 }
-@media (min-width: 768px) {
-  .hiring-postings {
-    min-height: calc(100dvh - var(--rap-topbar) - 230px);
-  }
-}
 @media (min-width: 1000px) {
   .hiring-guide > :nth-child(2) {
     height: 100%;

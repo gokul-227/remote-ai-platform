@@ -1467,7 +1467,7 @@ export function Messenger() {
       <header className="rap-messages-heading">
         <div>
           <span className="rap-discovery-kicker">
-            <Ic n="message" s={15} /> Stay in touch
+            <Ic n="chat" s={15} /> Stay in touch
           </span>
           <h1>Messages</h1>
           <p>Keep conversations and shared work moving.</p>
@@ -1484,10 +1484,10 @@ export function Messenger() {
         </div>
       </header>
       <div className="rap-panel rap-msgr rap-fill-pane">
-        {listHidden && <h1 className="sr-only">Chats</h1>}
+        {listHidden && <h2 className="sr-only">Chats</h2>}
         <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
           <div className="rap-msgr-head">
-            <h1 className="!text-2xl">Chats</h1>
+            <h2 className="!text-2xl">Chats</h2>
             <button
               aria-label="New message"
               title="New message"

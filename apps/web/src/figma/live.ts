@@ -126,7 +126,7 @@ export function toFigmaJob(j: ApiJob): FigmaJob {
     post: timeAgo(j.posted_at),
     m: typeof j.match_score === "number" ? Math.round(j.match_score) : undefined,
     easy: isDirectJob(j),
-    lvl: title(j.experience_level),
+    lvl: title(j.experience_level?.toLowerCase()),
     tags: j.skills ?? [],
     raw: j,
   };

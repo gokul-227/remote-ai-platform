@@ -343,7 +343,6 @@ export function MyNetwork() {
         sub="Your connections, invitations and the people you may know"
       />
       <MemberListNotice />
-      {user && <ReferralCard list />}
       <InviteBanner onNotice={setNotice} />
       {!user ? (
         <GuestNetwork />
@@ -381,6 +380,7 @@ export function MyNetwork() {
               </Card>
             </>
           )}
+          {tab === "Grow" && <ReferralCard list />}
           {tab === "Catch up" && <NetworkCatchUp />}
           {tab === "Connections" && (
             <section className="rap-netsec" aria-label="Your connections">

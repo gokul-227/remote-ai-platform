@@ -321,7 +321,7 @@ export function Home() {
         </div>
 
         <div className="grid gap-4 min-[1660px]:grid-cols-3">
-          <div className="grid content-start gap-4 min-[1660px]:grid-cols-2 min-[1660px]:col-span-2">
+          <div className="grid content-start gap-4 sm:grid-cols-2 min-[1660px]:grid-cols-2 min-[1660px]:col-span-2">
             <Tile
               title="Jobs for you"
               icon="briefcase"

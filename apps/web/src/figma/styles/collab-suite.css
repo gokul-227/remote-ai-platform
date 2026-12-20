@@ -918,6 +918,10 @@ time.rap-slack-gutter {
   min-width: 0;
   padding: 8px 16px 16px;
 }
+.rap-mtg-list:has(.rap-mtg-empty) {
+  flex: 0 1 auto;
+  min-height: 340px;
+}
 .rap-mtg-empty {
   display: grid;
   flex: 1;

@@ -681,7 +681,7 @@
     font-size: 11px;
   }
   .rap-app .rap-mobile button[aria-current="page"] {
-    color: var(--rap-primary);
+    color: var(--rap-primary-text);
   }
   .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
     right: 12px;
@@ -1369,7 +1369,13 @@
     grid-template-columns: 1fr;
   }
   .rap-notification-summary {
+    gap: 6px;
+  }
+  .rap-notification-summary > div {
     grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
   }
   .rap-messages-heading {
     align-items: flex-start;

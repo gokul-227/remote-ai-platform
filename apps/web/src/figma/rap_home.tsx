@@ -352,7 +352,11 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <Empty
               icon="star"
               text="No matches yet"
-              body="Add your skills and work preferences and we’ll match you with roles as they’re posted."
+              body={
+                kind === "freelance"
+                  ? "New contract and freelance projects that fit your skills and preferences appear here. You can also browse every open project."
+                  : "Add your skills and work preferences and we’ll match you with roles as they’re posted."
+              }
               action="Update job preferences"
               to="onboarding"
             />
@@ -478,7 +482,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
           <div key={x.id} className="rap-myjobs-row">
             <div className="flex flex-wrap items-center gap-3">
               <Lg name={x.company} s={56} r={4} />
-              <div className="min-w-0 flex-1">
+              <div className="rap-myjobs-main">
                 <button className="rap-myjobs-title" onClick={() => openJob(x.jobId)}>
                   {x.title}
                 </button>
@@ -680,7 +684,7 @@ function SavedList({
           <div key={j.id} className="rap-myjobs-row">
             <div className="flex flex-wrap items-center gap-3">
               <Lg name={j.co} s={56} r={4} />
-              <div className="min-w-0 flex-1">
+              <div className="rap-myjobs-main">
                 <button className="rap-myjobs-title" onClick={() => openJob(j.id)}>
                   {j.t}
                 </button>
@@ -1152,7 +1156,7 @@ export function Companies() {
           <span className="rap-discovery-kicker">
             <Ic n="building" s={15} /> Teams behind the work
           </span>
-          <h1>Find a company that fits.</h1>
+          <h2>Find a company that fits.</h2>
           <p>Explore real company pages, follow teams and see the roles they have shared.</p>
           <div className="rap-discovery-stats">
             <span>
@@ -2555,7 +2559,7 @@ export function PostJob() {
         <div className="hiring-preview space-y-4">
           <Card c="rounded-xl" p="p-4">
             <p className="mb-2 text-xs font-semibold text-slate-500">Live preview</p>
-            <JobHeading job={{ ...preview.raw, ...posting, title: preview.t || "Job title" }} />
+            <JobHeading as="h2" job={{ ...preview.raw, ...posting, title: preview.t || "Job title" }} />
             <h2 className="mb-2 mt-3 text-xl font-bold">About the job</h2>
             <JobBody job={preview.raw} />
           </Card>
@@ -2652,13 +2656,9 @@ export function Candidates() {
   const [saved, setSaved] = useState<string[]>([]);
   const toggleSaved = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const [savedOnly, setSavedOnly] = useState(false);
-  const move = (id: string, d: number) => {
+  const move = (id: string) => {
     const c = list.find((x: any) => x.id === id);
     if (!c) return;
-    if (d < 0) {
-      setErr("Applications can't be moved back to an earlier stage.");
-      return;
-    }
     const next = NEXT[c.status];
     if (next) setStatus(id, next);
   };
@@ -2960,7 +2960,7 @@ export function Candidates() {
                   >
                     Shortlist
                   </Btn>
-                  <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id, 1)}>
+                  <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id)}>
                     Advance
                   </Btn>
                   <Btn
@@ -2970,9 +2970,6 @@ export function Candidates() {
                     onClick={() => setStatus(cur.id, "REJECTED")}
                   >
                     Reject
-                  </Btn>
-                  <Btn v="gray" full onClick={() => move(cur.id, -1)}>
-                    Back
                   </Btn>
                 </div>
               </Card>
@@ -3157,6 +3154,15 @@ export function NotificationPreferences() {
   const [digestEdited, setDigestEdited] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Push choices only show where this browser and server can deliver a push.
+  const [push, setPush] = useState<PushState | null>(null);
+  useEffect(() => {
+    let live = true;
+    pushState().then((s) => live && setPush(s));
+    return () => {
+      live = false;
+    };
+  }, []);
   // Edits start from the loaded values; no state is copied inside an effect.
   const cats = edited ?? q.data?.categories ?? null;
   const digest = digestEdited ?? q.data?.digest_minutes ?? 15;
@@ -3177,6 +3183,7 @@ export function NotificationPreferences() {
     );
   const set = (k: string, patch: Partial<CatPref>) =>
     setEdited((c) => ({ ...(c ?? cats), [k]: { ...(c ?? cats)[k], ...patch } }));
+  const pushWorks = push === "on" || push === "off" || push === "denied";
   const save = async () => {
     setBusy(true);
     setNotice("");
@@ -3230,25 +3237,27 @@ export function NotificationPreferences() {
                   onChange={(e) => set(k, { email: e.target.value as CatPref["email"] })}
                   className="rounded border border-slate-300 bg-surface px-1"
                 >
-                  <option value="immediate">immediately</option>
-                  <option value="digest">digest</option>
-                  <option value="off">off</option>
+                  <option value="immediate">Immediately</option>
+                  <option value="digest">Digest</option>
+                  <option value="off">Off</option>
                 </select>
               </label>
-              <label className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  aria-label={`Push for ${label}`}
-                  checked={cats[k]?.push ?? true}
-                  onChange={(e) => set(k, { push: e.target.checked })}
-                />
-                Push
-              </label>
+              {pushWorks && (
+                <label className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    aria-label={`Push for ${label}`}
+                    checked={cats[k]?.push ?? true}
+                    onChange={(e) => set(k, { push: e.target.checked })}
+                  />
+                  Push
+                </label>
+              )}
             </span>
           </div>
         ))}
       </div>
-      <PushToggle />
+      <PushToggle state={push} setState={setPush} />
       {notice && (
         <p role="status" className="mt-3 text-sm text-slate-700">
           {notice}
@@ -3269,17 +3278,9 @@ const PUSH_TEXT: Record<PushState, string> = {
   on: "Push notifications are on for this browser.",
 };
 /** Browser push on/off for this device. Only important events (the ones that also send email) are pushed. */
-function PushToggle() {
-  const [state, setState] = useState<PushState | null>(null);
+function PushToggle({ state, setState }: { state: PushState | null; setState: (s: PushState) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => {
-    let live = true;
-    pushState().then((s) => live && setState(s));
-    return () => {
-      live = false;
-    };
-  }, []);
   if (!state) return null;
   const toggle = async () => {
     setBusy(true);

@@ -659,7 +659,7 @@ export function Jobs() {
                       </p>
                     )}
                     {m.missing_skills.length > 0 && (
-                      <p className="text-sm text-amber-700">
+                      <p className="text-sm text-amber-800">
                         Gap: {m.missing_skills.slice(0, 3).join(", ")} appear in the requirements but not on your
                         profile.
                       </p>
@@ -873,6 +873,8 @@ export function Profile() {
   const q = useApi<any>(isMember(user) ? "/engineers/me" : null);
   const conns = useApi<any[]>(user ? "/connections" : null, { status: "ACCEPTED", limit: 200 });
   const reviews = useApi<any[]>(user ? `/trust/reviews/${user.id}` : null);
+  // Open invitations in either direction: neither is a person you "may know".
+  const pending = useApi<any[]>(user ? "/connections" : null, { status: "PENDING", limit: 200 });
   const people = useApi<any[]>("/engineers", { limit: 8 });
   const aiUse = useApi<{
     calls_used_this_week: number;
@@ -1053,7 +1055,12 @@ export function Profile() {
       .catch((e) => setNotice(extractErrorMessage(e, "That didn't work. Please try again.")))
       .finally(() => setBusy(""));
   };
-  const known = new Set((conns.data ?? []).flatMap((c: any) => [c.sender_id, c.receiver_id]));
+  const known = new Set(
+    [...(conns.data ?? []), ...(Array.isArray(pending.data) ? pending.data : [])].flatMap((c: any) => [
+      c.sender_id,
+      c.receiver_id,
+    ]),
+  );
   const suggest = (people.data ?? [])
     // Never suggest yourself: compare with your own profile too (the sign-in id can differ from the app id).
     .filter(
@@ -1176,7 +1183,7 @@ export function Profile() {
                 <div className="mt-4 rounded-lg bg-brand-soft p-3 text-sm">
                   <p className="font-bold">Open to work</p>
                   <p>
-                    {[p.primary_role, p.remote_preference, p.availability].filter(Boolean).join(" - ") ||
+                    {[p.primary_role, p.remote_preference, p.availability].filter(Boolean).join(" · ") ||
                       "Tell companies what you’re looking for"}
                   </p>
                   <button
@@ -1345,7 +1352,7 @@ export function Profile() {
                           "c" + e.id,
                           () => api.post("/connections", { receiver_id: e.user_id }),
                           "Connection request sent",
-                        ).then(() => conns.reload())
+                        ).then(() => pending.reload())
                       }
                     >
                       Connect
@@ -1639,9 +1646,9 @@ export function Company() {
           label="Share company"
         />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+      <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 text-center">
         {[
-          [c.is_verified ? "Verified" : "Unverified", "Company"],
+          ...(c.is_verified ? [["Verified", "Company"]] : []),
           [c.company_size || "—", "Employees"],
           [String(open.length), "Open roles"],
         ].map((s) => (
@@ -1672,7 +1679,7 @@ export function Company() {
             <p className="font-bold" style={{ color: LINK }}>
               {j.t}
             </p>
-            <p className="text-sm text-slate-500">{[j.loc, j.pay].filter(Boolean).join(" - ")}</p>
+            <p className="text-sm text-slate-500">{[j.loc, j.pay].filter(Boolean).join(" · ")}</p>
           </div>
           <Btn
             v="outline"
@@ -1700,11 +1707,10 @@ export function Company() {
                 <Lg name={c.name} s={96} r={6} />
               </div>
               <h1 className="mt-2 text-2xl font-black">{c.name}</h1>
-              <p className="text-slate-700">{c.industry || ""}</p>
               <p className="mt-1 text-sm text-slate-500">
                 {[c.industry, c.location, c.company_size ? `${c.company_size} employees` : null]
                   .filter(Boolean)
-                  .join(" - ")}
+                  .join(" · ")}
                 {followers !== null && <> · {followersLabel(followers)}</>}
               </p>
               <div className="my-3 flex flex-wrap gap-2">

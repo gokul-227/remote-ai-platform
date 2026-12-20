@@ -37,11 +37,17 @@
   }
 }
 
-.job-discovery {
+.job-discovery,
+.job-discovery-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 12px;
+}
+.job-discovery {
   margin-bottom: 16px;
+}
+/* One row on a wide screen, so the job list itself stays in view. */
+.job-discovery-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
 .job-discovery section {
   padding: 16px;
@@ -51,8 +57,15 @@
   box-shadow: var(--rap-shadow-card);
   overflow-wrap: anywhere;
 }
-.job-discovery section:first-child {
-  grid-column: 1/-1;
+.job-discovery > section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+.job-discovery > section h2 {
+  margin: 0;
 }
 .job-discovery h2,
 .job-related h3 {
@@ -101,6 +114,29 @@
   display: list-item;
 }
 @media (max-width: 640px) {
+  /* Phones swipe the shortcuts sideways instead of scrolling past them to reach the jobs. */
+  .job-discovery,
+  .job-discovery > section {
+    min-width: 0;
+  }
+  .job-collections,
+  .job-discovery-cards {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .job-collections {
+    width: 100%;
+  }
+  .job-collections button {
+    flex: none;
+  }
+  .job-discovery-cards > section {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
   .job-discovery button,
   .job-related button,
   .job-options summary,
