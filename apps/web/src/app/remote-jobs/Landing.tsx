@@ -27,6 +27,7 @@ import {
   type LandingFilter,
 } from "@/lib/landing";
 import { JsonLd, PublicFrame } from "../PublicChrome";
+import { PublicWithRail, ToolsCard } from "../PublicRail";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 import { FeaturedJobs, JobList, JoinCta } from "./JobList";
 import { LandingInsights } from "./LandingInsights";
@@ -88,7 +89,9 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
       <PublicFrame wide>
         <h1 className="text-3xl font-bold">{spec.heading}</h1>
         <JobList jobs={jobs} retryHref={pageHref(spec.path, page)} />
-        <Link className="font-semibold underline" href="/remote-jobs">Browse all remote jobs</Link>
+        <Link className="font-semibold underline" href="/remote-jobs">
+          Browse all remote jobs
+        </Link>
         <JsonLd data={breadcrumbJsonLd(SITE_URL || "https://remoteaiplatform.com", spec.trail)} />
       </PublicFrame>
     );
@@ -102,79 +105,101 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Live remote job listings" title={spec.heading} breadcrumbs={spec.trail} description={`${countLabel(total, capped)} open roles, newest first. ${spec.note ?? "Every listing links to the employer or original job board."}`} stats={[{ label: "Open roles", value: countLabel(total, capped), icon: "briefcase" }, { label: "Page", value: `${page} of ${last}`, icon: "layers", tone: "green" }, { label: "Updated", value: viewStats?.latest_posted_at ? new Date(viewStats.latest_posted_at).toLocaleDateString("en", { month: "short", day: "numeric" }) : "Current", icon: "clock", tone: "purple" }]} links={[{ label: "Browse all roles", href: "/remote-jobs" }, { label: "Explore companies", href: "/remote-jobs/at" }]} />
-      
-      <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
-        <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
-          Open roles
-        </h2>
-        {thin && (
-          <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-            Fewer than {MIN_INDEXABLE_JOBS} {spec.subject} are open right now. Browse more listings in{" "}
-            <Link href={parentHub[1]} className="font-semibold text-brand underline">
-              {parentHub[0]}
-            </Link>{" "}
-            or{" "}
-            <Link href="/remote-jobs" className="font-semibold text-brand underline">
-              all remote jobs
-            </Link>
-            .
-          </p>
-        )}
-        <FeaturedJobs />
-        <JobList jobs={jobs} />
-      </section>
-      {last > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
-          {page > 1 ? (
-            <a
-              rel="prev"
-              href={pageHref(spec.path, page - 1)}
-              className="inline-flex min-h-11 items-center font-semibold text-brand underline"
-            >
-              ← Newer jobs
-            </a>
-          ) : (
-            <span />
-          )}
-          <span className="text-slate-600">
-            Page {page} of {last}
-          </span>
-          {page < last ? (
-            <a
-              rel="next"
-              href={pageHref(spec.path, page + 1)}
-              className="inline-flex min-h-11 items-center font-semibold text-brand underline"
-            >
-              Older jobs →
-            </a>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
-      {page === 1 && <LandingInsights subject={spec.subject} stats={viewStats} />}
-      {page === 1 && <FaqSection faqs={landingFaq(spec.subject, viewStats)} />}
-      <JoinCta />
-      {related.length > 0 && (
-        <section aria-labelledby="related-searches" className="mt-8">
-          <h2 id="related-searches" className="text-xl font-bold text-navy">
-            Related searches
+      <PublicDiscoveryHero
+        eyebrow="Live remote job listings"
+        title={spec.heading}
+        breadcrumbs={spec.trail}
+        description={`${countLabel(total, capped)} open roles, newest first. ${spec.note ?? "Every listing links to the employer or original job board."}`}
+        stats={[
+          { label: "Open roles", value: countLabel(total, capped), icon: "briefcase" },
+          { label: "Page", value: `${page} of ${last}`, icon: "layers", tone: "green" },
+          {
+            label: "Updated",
+            value: viewStats?.latest_posted_at
+              ? new Date(viewStats.latest_posted_at).toLocaleDateString("en", { month: "short", day: "numeric" })
+              : "Current",
+            icon: "clock",
+            tone: "purple",
+          },
+        ]}
+        links={[
+          { label: "Browse all roles", href: "/remote-jobs" },
+          { label: "Explore companies", href: "/remote-jobs/at" },
+        ]}
+      />
+      <PublicWithRail here="/remote-jobs" extra={<ToolsCard />}>
+        <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
+          <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
+            Open roles
           </h2>
-          {related.map((r) => (
-            <div key={r.title} className="mt-5">
-              <h3 className="mb-3 text-base font-semibold text-slate-800">{r.title}</h3>
-              <div className="flex flex-wrap gap-2">
-                {r.links.map((l) => (
-                  <Link key={l.href} href={l.href} className="rap-topic-chip rounded-full px-4 py-1.5 text-sm">
-                    {l.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
+          {thin && (
+            <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              Fewer than {MIN_INDEXABLE_JOBS} {spec.subject} are open right now. Browse more listings in{" "}
+              <Link href={parentHub[1]} className="font-semibold text-brand underline">
+                {parentHub[0]}
+              </Link>{" "}
+              or{" "}
+              <Link href="/remote-jobs" className="font-semibold text-brand underline">
+                all remote jobs
+              </Link>
+              .
+            </p>
+          )}
+          <FeaturedJobs />
+          <JobList jobs={jobs} />
         </section>
-      )}
+        {last > 1 && (
+          <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+            {page > 1 ? (
+              <a
+                rel="prev"
+                href={pageHref(spec.path, page - 1)}
+                className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+              >
+                ← Newer jobs
+              </a>
+            ) : (
+              <span />
+            )}
+            <span className="text-slate-600">
+              Page {page} of {last}
+            </span>
+            {page < last ? (
+              <a
+                rel="next"
+                href={pageHref(spec.path, page + 1)}
+                className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+              >
+                Older jobs →
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )}
+        {page === 1 && <LandingInsights subject={spec.subject} stats={viewStats} />}
+        {page === 1 && <FaqSection faqs={landingFaq(spec.subject, viewStats)} />}
+        <JoinCta />
+        {related.length > 0 && (
+          <section aria-labelledby="related-searches" className="mt-8">
+            <h2 id="related-searches" className="text-xl font-bold text-navy">
+              Related searches
+            </h2>
+            {related.map((r) => (
+              <div key={r.title} className="mt-5">
+                <h3 className="mb-3 text-base font-semibold text-slate-800">{r.title}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {r.links.map((l) => (
+                    <Link key={l.href} href={l.href} className="rap-topic-chip rounded-full px-4 py-1.5 text-sm">
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+      </PublicWithRail>
       <JsonLd
         data={[
           breadcrumbJsonLd(site, spec.trail),
