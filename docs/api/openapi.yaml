@@ -1302,7 +1302,7 @@ paths:
       tags:
       - Company Profiles
       summary: Get Company By Id
-      description: Get public company profile by ID.
+      description: Get public company profile by ID. Personal workspaces are private.
       operationId: get_company_by_id_api_v1_companies__company_id__get
       parameters:
       - name: company_id
