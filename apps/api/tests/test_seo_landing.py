@@ -217,7 +217,9 @@ async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypat
     assert snapshot["jobs"]["frontend"][0]["title"] == "Frontend"
     counts = snapshot["counts"]
     read.assert_called_with(key)
-    assert counts["/remote-jobs/backend/in/germany"] == counts["/remote-jobs/backend/python"] == 1
+    assert counts["/remote-jobs/backend/in/germany"] == 1
+    # Germany, Indiana and UK are all active remote Backend Python postings.
+    assert counts["/remote-jobs/backend/python"] == 3
     page = (await client.get("/api/v1/jobs/employer-sitemap?skip=1&limit=1")).json()
     assert page["total"] == 2
     assert page["entries"][0]["slug"] == "z"
