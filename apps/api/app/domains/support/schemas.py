@@ -45,6 +45,10 @@ class MessageOut(BaseModel):
     created_at: datetime
 
 
+class StaffMessageOut(MessageOut):
+    author_name: str | None = None
+
+
 class TicketOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,6 +70,8 @@ class StaffTicketOut(TicketOut):
     version: int
     overdue: bool = False
     requester_email: str | None = None
+    requester_name: str | None = None
+    assignee_name: str | None = None
 
 
 class TicketDetail(BaseModel):
@@ -75,4 +81,4 @@ class TicketDetail(BaseModel):
 
 class StaffTicketDetail(BaseModel):
     ticket: StaffTicketOut
-    messages: list[MessageOut]
+    messages: list[StaffMessageOut]

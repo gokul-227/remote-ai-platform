@@ -95,6 +95,7 @@ components:
     routers:
     - health
     - admin.backup
+    - admin.directory
     - admin.incident
     - admin.inventory
     - admin.moderation

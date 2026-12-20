@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
+from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.support.models import SupportMessage, SupportTicket
@@ -23,6 +24,7 @@ from app.domains.support.schemas import (
     MessageCreate,
     MessageOut,
     StaffMessageCreate,
+    StaffMessageOut,
     StaffTicketDetail,
     StaffTicketOut,
     StaffTicketUpdate,
@@ -49,11 +51,14 @@ def _aware(dt: datetime | None) -> datetime | None:
     return dt.replace(tzinfo=UTC) if dt is not None and dt.tzinfo is None else dt
 
 
-def _staff_out(t: SupportTicket, email: str | None = None) -> StaffTicketOut:
+def _staff_out(t: SupportTicket, who: dict[uuid.UUID, User]) -> StaffTicketOut:
     out = StaffTicketOut.model_validate(t)
     due = _aware(t.sla_due_at)
     out.overdue = t.first_response_at is None and t.status in OPEN_STATUSES and due is not None and due < _now()
-    out.requester_email = email
+    requester = who.get(t.requester_id)
+    out.requester_email = requester.email if requester else None
+    out.requester_name = name_of(requester)
+    out.assignee_name = name_of(who.get(t.assignee_id)) if t.assignee_id else None
     return out
 
 
@@ -175,7 +180,7 @@ async def queue(
     admin: User = Depends(staff),
     db: AsyncSession = Depends(get_db),
 ) -> list[StaffTicketOut]:
-    q = select(SupportTicket, User.email).join(User, User.id == SupportTicket.requester_id)
+    q = select(SupportTicket)
     if status_filter == "active":
         q = q.where(SupportTicket.status.in_(OPEN_STATUSES))
     elif status_filter:
@@ -200,7 +205,9 @@ async def queue(
     total = await db.scalar(select(func.count()).select_from(q.subquery()))
     response.headers["X-Total-Count"] = str(total or 0)
     rows = await db.execute(q.order_by(SupportTicket.sla_due_at, SupportTicket.id).offset(offset).limit(limit))
-    return [_staff_out(t, email) for t, email in rows.all()]
+    tickets = rows.scalars().all()
+    who = await people(db, [i for t in tickets for i in (t.requester_id, t.assignee_id)])
+    return [_staff_out(t, who) for t in tickets]
 
 
 async def _staff_ticket(db: AsyncSession, ticket_id: uuid.UUID) -> SupportTicket:
@@ -211,8 +218,15 @@ async def _staff_ticket(db: AsyncSession, ticket_id: uuid.UUID) -> SupportTicket
 
 
 async def _staff_detail(db: AsyncSession, t: SupportTicket) -> StaffTicketDetail:
-    requester = await db.get(User, t.requester_id)
-    return StaffTicketDetail(ticket=_staff_out(t, requester.email if requester else None), messages=await _messages(db, t, True))
+    messages = await _messages(db, t, True)
+    who = await people(db, [t.requester_id, t.assignee_id, *(m.author_id for m in messages)])
+    return StaffTicketDetail(
+        ticket=_staff_out(t, who),
+        messages=[
+            StaffMessageOut(**m.model_dump(), author_name=name_of(who.get(m.author_id)) if m.author_id else None)
+            for m in messages
+        ],
+    )
 
 
 @staff_router.get("/{ticket_id}", response_model=StaffTicketDetail)
