@@ -9,9 +9,9 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
@@ -144,15 +144,19 @@ async def update_announcement(
 
 @router.get("/admin/contracts")
 async def list_contracts(
+    response: Response,
     status_filter: str | None = Query(None, alias="status", max_length=30),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     _admin: User = Depends(staff),
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    q = select(Contract).order_by(Contract.created_at.desc()).offset(offset).limit(limit)
+    q = select(Contract).where(Contract.is_deleted.is_(False))
     if status_filter:
         q = q.where(Contract.status == status_filter.upper())
+    total = await db.scalar(select(func.count()).select_from(q.subquery()))
+    response.headers["X-Total-Count"] = str(total or 0)
+    q = q.order_by(Contract.created_at.desc(), Contract.id).offset(offset).limit(limit)
     contracts = list((await db.execute(q)).scalars().all())
     ids = {c.client_id for c in contracts} | {c.worker_id for c in contracts}
     people = (
@@ -237,7 +241,7 @@ async def platform_usage(
     _admin: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ) -> dict[str, Any]:
     """Live counts measured against the free-tier limits, plus links to provider dashboards."""
-    from sqlalchemy import func, text
+    from sqlalchemy import text
 
     from app.domains.admin.models import ApiSyncLog
     from app.domains.jobs.models import JobPost

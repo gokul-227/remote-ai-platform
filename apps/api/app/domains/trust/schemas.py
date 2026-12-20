@@ -55,6 +55,14 @@ class VerificationResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class StaffVerificationResponse(VerificationResponse):
+    """The staff queue: who asked and who decided, so nobody has to look ids up."""
+
+    user_name: str | None = None
+    user_email: str | None = None
+    reviewed_by_name: str | None = None
+
+
 class ReviewCreate(BaseModel):
     project_id: uuid.UUID
     reviewee_id: uuid.UUID

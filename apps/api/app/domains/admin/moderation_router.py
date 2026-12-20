@@ -1,15 +1,18 @@
 import uuid
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.schemas import OrmOut
 from app.domains.admin.models import ModerationReport
+from app.domains.admin.people import name_of, people
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
@@ -45,6 +48,55 @@ class ModerationReportOut(OrmOut):
     reviewed_by_id: uuid.UUID | None = None
     created_at: datetime | None = None
     resolved_at: datetime | None = None
+
+
+class StaffModerationReportOut(ModerationReportOut):
+    """The staff queue: what was reported, by whom, and who decided."""
+
+    reporter_name: str | None = None
+    reporter_email: str | None = None
+    reviewed_by_name: str | None = None
+    # Job title, member name or the start of the post; None once the item is gone.
+    target_label: str | None = None
+    target_detail: str | None = None
+
+
+def _uuid(value: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
+
+
+async def _targets(
+    db: AsyncSession, reports: Sequence[ModerationReport]
+) -> dict[tuple[str, str], tuple[str, str | None]]:
+    """(type, id) -> (label, detail) for the reported items that still exist."""
+    ids: dict[str, set[uuid.UUID]] = {"JOB": set(), "USER": set(), "POST": set()}
+    for r in reports:
+        target = _uuid(r.target_id)
+        if target and r.target_type in ids:
+            ids[r.target_type].add(target)
+    out: dict[tuple[str, str], tuple[str, str | None]] = {}
+    for uid, user in (await people(db, ids["USER"])).items():
+        out["USER", str(uid)] = (name_of(user) or user.email, user.email)
+    if ids["JOB"]:
+        jobs = select(JobPost.id, JobPost.title, JobPost.company_name)
+        for jid, title, company in (await db.execute(jobs.where(JobPost.id.in_(ids["JOB"])))).all():
+            out["JOB", str(jid)] = (title, company)
+    if ids["POST"]:
+        posts = (
+            await db.execute(
+                select(Post.id, Post.content, User.full_name)
+                .join(User, User.id == Post.author_id)
+                .where(Post.id.in_(ids["POST"]))
+            )
+        ).all()
+        for pid, content, author in posts:
+            text = " ".join((content or "").split())
+            label = f"{text[:139]}…" if len(text) > 140 else text
+            out["POST", str(pid)] = (label or "Post without text", author)
+    return out
 
 
 @router.post("/reports", status_code=status.HTTP_201_CREATED, response_model=ModerationReportOut)
@@ -88,21 +140,33 @@ async def create_report(
     return report
 
 
-@router.get("/reports", response_model=list[ModerationReportOut])
+@router.get("/reports", response_model=list[StaffModerationReportOut])
 async def list_reports(
     current_user: User = Depends(require_role(UserRole.ADMIN)), db: AsyncSession = Depends(get_db)
 ):
-    return (
+    reports = (
         (await db.execute(select(ModerationReport).order_by(ModerationReport.created_at.desc())))
         .scalars()
         .all()
     )
+    who = await people(db, [i for r in reports for i in (r.reporter_id, r.reviewed_by_id)])
+    targets = await _targets(db, reports)
+    out = []
+    for r in reports:
+        item = StaffModerationReportOut.model_validate(r)
+        reporter = who.get(r.reporter_id)
+        item.reporter_name, item.reporter_email = name_of(reporter), reporter.email if reporter else None
+        item.reviewed_by_name = name_of(who.get(r.reviewed_by_id)) if r.reviewed_by_id else None
+        item.target_label, item.target_detail = targets.get((r.target_type, r.target_id), (None, None))
+        out.append(item)
+    return out
 
 
 @router.patch("/reports/{report_id}", response_model=ModerationReportOut)
 async def decide_report(
     report_id: uuid.UUID,
     data: ModerationDecision,
+    request: Request,
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
@@ -140,18 +204,37 @@ async def decide_report(
         user_target = await db.get(User, uuid.UUID(report.target_id))
         if not user_target:
             raise HTTPException(status_code=404, detail="Reported user no longer exists")
+        if user_target.id == current_user.id:
+            raise HTTPException(status_code=400, detail="You cannot suspend your own account")
         user_target.is_active = False
+        # Same as a suspension from the user directory: every session ends now.
+        user_target.sessions_revoked_at = datetime.now(UTC)
     report.status = data.status
     report.decision = data.decision
     report.decision_note = data.note
     report.reviewed_by_id = current_user.id
-    report.resolved_at = datetime.utcnow()
+    report.resolved_at = datetime.now(UTC)
     await AdminRepository(db).log_activity(
         current_user.id,
         "MODERATION_DECISION",
         report.target_type,
         report.target_id,
         {"report_id": str(report.id), "status": report.status, "decision": report.decision},
+    )
+    await record_audit_event(
+        db,
+        "admin.moderation.decision",
+        report.target_type.lower(),
+        report.target_id,
+        current_user.id,
+        current_user.role.value,
+        {
+            "report_id": str(report.id),
+            "status": report.status,
+            "decision": report.decision,
+            "reason": data.note,
+        },
+        request,
     )
     if owner_id is not None and owner_id != current_user.id:
         await notify_user(

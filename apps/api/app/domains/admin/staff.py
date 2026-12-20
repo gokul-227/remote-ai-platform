@@ -18,6 +18,7 @@ only ever granted by a super_admin (never by sign-up), with a reason, audited.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 
 from fastapi import HTTPException, Request, status
@@ -35,6 +36,7 @@ AREA_ROLES: dict[str, frozenset[str]] = {
     "staff-roles": frozenset({"super_admin"}),
     "support": frozenset({"ops_admin", "support"}),
     "users": frozenset({"ops_admin", "support"}),
+    "companies": frozenset({"ops_admin", "support"}),
     "moderation": frozenset({"ops_admin", "moderator"}),
     "trust": frozenset({"ops_admin", "moderator"}),
     "feed": frozenset({"ops_admin", "moderator"}),
@@ -57,7 +59,7 @@ AREA_ROLES: dict[str, frozenset[str]] = {
     "slack": frozenset(STAFF_ROLES),
 }
 # Read-only views every staff role may open (the console overview and own permissions).
-SHARED_READ_AREAS = frozenset({"dashboard", "stats", "me", "feature-flags"})
+SHARED_READ_AREAS = frozenset({"dashboard", "stats", "me", "feature-flags", "staff-directory"})
 DEFAULT_AREA_ROLES = frozenset({"ops_admin"})
 
 
@@ -108,6 +110,11 @@ def allowed(roles: set[str], area: str, method: str) -> bool:
     if "ops_admin" in roles:
         return True
     return bool(roles & AREA_ROLES.get(area, DEFAULT_AREA_ROLES))
+
+
+def readable_areas(roles: set[str], areas: Iterable[str]) -> list[str]:
+    """Which of `areas` these roles may open, for the console's navigation."""
+    return sorted(a for a in areas if allowed(roles, a, "GET"))
 
 
 async def enforce_staff_scope(request: Request, user_id: uuid.UUID, db: AsyncSession) -> None:

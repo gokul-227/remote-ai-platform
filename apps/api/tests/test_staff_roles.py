@@ -138,7 +138,8 @@ async def test_only_super_admins_manage_staff_roles_and_changes_are_audited(clie
     assert entry["resource_id"] == str(member_admin_id)
 
     me = (await client.get("/api/v1/admin/me/permissions", headers=ops)).json()
-    assert me == {"roles": ["ops_admin"], "implicit_super_admin": False}
+    assert (me["roles"], me["implicit_super_admin"]) == (["ops_admin"], False)
+    assert "staff-roles" not in me["read_areas"]
 
 
 @pytest.mark.asyncio

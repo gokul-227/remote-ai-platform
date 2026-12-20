@@ -2,7 +2,9 @@
 
 import {
   Children,
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,7 +16,7 @@ import {
 import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/client";
 import { Ic } from "./icons";
-import { EmptyStateArt } from "./illustrations";
+import { EmptyStateArt, Monogram } from "./illustrations";
 
 /** Load an admin endpoint; keeps the last good data while reloading. */
 export function useLoad<T>(path: string | null) {
@@ -45,10 +47,20 @@ export function useLoad<T>(path: string | null) {
   return { ...state, reload };
 }
 
+/**
+ * Areas this staff member's roles may read (`read_areas` from /admin/me/permissions); null while
+ * unknown, which hides nothing. Display only: the API checks every request itself.
+ */
+export const AreasContext = createContext<string[] | null>(null);
+export function useCan() {
+  const areas = useContext(AreasContext);
+  return (area: string) => !areas || areas.includes(area);
+}
+
 export const errText = (e: unknown) =>
   e instanceof ApiError
     ? e.status === 403
-      ? "Staff access required."
+      ? e.message || "Your staff role does not cover this area."
       : e.message
     : "Network error — is the API reachable?";
 
@@ -210,7 +222,7 @@ export function NoMatches({ onClear }: { onClear: () => void }) {
     <div className="card module-state empty-state" role="status">
       <EmptyStateArt variant="search" />
       <h3>No matching rows</h3>
-      <p className="muted">Try a shorter search term.</p>
+      <p className="muted">Nothing on this page matches. Try a shorter search term.</p>
       <button className="btn primary" onClick={onClear}>
         Clear search
       </button>
@@ -333,6 +345,8 @@ const TONES: [Tone, string[]][] = [
       "LIVE",
       "ON",
       "ENABLED",
+      "EXECUTED",
+      "SIGNED",
     ],
   ],
   [
@@ -376,6 +390,7 @@ const TONES: [Tone, string[]][] = [
       "MEDIUM",
       "PARTIALLY_REFUNDED",
       "STALE",
+      "SELF_REPORTED",
     ],
   ],
   [
@@ -392,6 +407,8 @@ const TONES: [Tone, string[]][] = [
       "INFO",
       "LOW",
       "DRAFT",
+      "OFFERED",
+      "DISMISSED",
     ],
   ],
 ];
@@ -409,11 +426,24 @@ export function Badge({ status, tone, children }: { status?: string | null; tone
 export const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
+/** Names and abbreviations that keep their own capitals. */
+const NAMES: Record<string, string> = {
+  ai: "AI",
+  api: "API",
+  github: "GitHub",
+  linkedin: "LinkedIn",
+  sev1: "SEV1",
+  sev2: "SEV2",
+  sev3: "SEV3",
+  sev4: "SEV4",
+};
+
 /** Plain words for an internal code: "partially_refunded" -> "Partially refunded", "USER_LOGIN" -> "User login". */
 export const human = (code?: string | null) => {
   if (!code) return "—";
   const t = code.replace(/[_.]+/g, " ").trim().toLowerCase();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const words = t.split(" ").map((w) => NAMES[w] ?? w).join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
 /**
@@ -424,7 +454,6 @@ export function ReasonDialog({
   title,
   confirmWord,
   danger,
-  reasonStored = true,
   field,
   onCancel,
   onConfirm,
@@ -432,7 +461,6 @@ export function ReasonDialog({
   title: string;
   confirmWord?: string;
   danger?: boolean;
-  reasonStored?: boolean;
   /** One value to edit along with the reason (for example a schedule); passed to onConfirm. */
   field?: { label: string; initial: string; hint?: string };
   onCancel: () => void;
@@ -497,7 +525,7 @@ export function ReasonDialog({
           </label>
         )}
         <label className="field">
-          {reasonStored ? "Reason (recorded in the audit log)" : "Confirmation note (not stored by this endpoint)"}
+          Reason (recorded in the audit log)
           <textarea
             className="input"
             value={reason}
@@ -596,6 +624,78 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
         {children}
       </aside>
     </div>
+  );
+}
+
+/** Who a row is about: name over email. The raw id stays in the tooltip and shows only when nothing else is known. */
+export function Person({
+  id,
+  name,
+  email,
+  gone = "Deleted account",
+}: {
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+  gone?: string;
+}) {
+  const title = name || email;
+  return (
+    <div className="person-cell" title={id ?? undefined}>
+      <Monogram name={title || "?"} size={30} />
+      <div className="person-text">
+        <strong>{title || gone}</strong>
+        {email && email !== title ? (
+          <div className="muted" title={email}>
+            {email}
+          </div>
+        ) : (
+          !title && id && <div className="muted mono-id">{id}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Choose an active staff member by name (GET /admin/staff-directory). */
+export function StaffPicker({
+  label,
+  name,
+  defaultValue,
+  disabled,
+  onPick,
+}: {
+  label: string;
+  name?: string;
+  defaultValue?: string | null;
+  disabled?: boolean;
+  /** Act on each choice (the control then resets); without it the select is a plain form field. */
+  onPick?: (id: string) => void;
+}) {
+  const staff = useLoad<{ id: string; name: string; email: string }[]>("/admin/staff-directory");
+  const rows = Array.isArray(staff.data) ? staff.data : [];
+  return (
+    <select
+      // Remount once the list arrives so the default choice is applied.
+      key={rows.length}
+      className="input"
+      aria-label={label}
+      name={name}
+      disabled={disabled || !!staff.error}
+      {...(onPick
+        ? { value: "", onChange: (e) => e.target.value && onPick(e.target.value) }
+        : { defaultValue: defaultValue ?? "" })}
+    >
+      <option value="">{staff.error ? "Staff list unavailable" : onPick ? "Assign to…" : "Unassigned"}</option>
+      {!onPick && defaultValue && !rows.some((s) => s.id === defaultValue) && (
+        <option value={defaultValue}>Current assignee</option>
+      )}
+      {rows.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name === s.email ? s.email : `${s.name} (${s.email})`}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -809,7 +909,7 @@ export function StatusDot({ tone, children }: { tone: "ok" | "warn" | "bad" | "o
  * Waiting-work counts for the left rail and top tabs, read from the same endpoints the screens use.
  * Each figure is fetched on its own; one that fails is simply left out. Refreshed when the screen changes.
  */
-export function useRailCounts(enabled: boolean, screen: string) {
+export function useRailCounts(enabled: boolean, screen: string, areas: string[] | null) {
   const [counts, setCounts] = useState<Record<string, number | undefined>>({});
   useEffect(() => {
     if (!enabled) return;
@@ -817,25 +917,28 @@ export function useRailCounts(enabled: boolean, screen: string) {
     const put = (key: string, value: number | null | undefined) => {
       if (live && typeof value === "number") setCounts((c) => (c[key] === value ? c : { ...c, [key]: value }));
     };
+    const can = (area: string) => !areas || areas.includes(area);
     const total = (key: string, path: string) =>
       api<unknown[]>(path)
         .then((r) => put(key, r.total))
         .catch(() => {});
-    void total("tickets", "/admin/support/tickets?status=active&limit=1");
-    void total("mytickets", "/admin/support/tickets?assignee=me&limit=1");
-    api<{ status: string }[]>("/moderation/reports")
-      .then((r) => put("reports", r.data.filter((x) => x.status === "OPEN").length))
-      .catch(() => {});
-    api<{ status: string }[]>("/trust/verifications")
-      .then((r) => put("verifications", r.data.filter((x) => x.status === "PENDING").length))
-      .catch(() => {});
-    api<{ dead_letters_open: number }>("/admin/background/overview")
-      .then((r) => put("background", r.data.dead_letters_open))
-      .catch(() => {});
+    if (can("support")) {
+      void total("tickets", "/admin/support/tickets?status=active&limit=1");
+      void total("mytickets", "/admin/support/tickets?assignee=me&status=active&limit=1");
+    }
+    if (can("moderation"))
+      api<{ status: string }[]>("/moderation/reports")
+        .then((r) => put("reports", r.data.filter((x) => x.status === "OPEN").length))
+        .catch(() => {});
+    if (can("trust")) void total("verifications", "/trust/verifications?status=WAITING&limit=1");
+    if (can("background"))
+      api<{ dead_letters_open: number }>("/admin/background/overview")
+        .then((r) => put("background", r.data.dead_letters_open))
+        .catch(() => {});
     return () => {
       live = false;
     };
-  }, [enabled, screen]);
+  }, [enabled, screen, areas]);
   return counts;
 }
 

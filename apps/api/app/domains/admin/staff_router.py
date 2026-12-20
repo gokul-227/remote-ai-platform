@@ -23,7 +23,14 @@ from app.core import feature_flags
 from app.core.audit import record_audit_event
 from app.core.database import get_db
 from app.domains.admin.flag_models import FeatureFlagOverride
-from app.domains.admin.staff import STAFF_ROLES, StaffRole, roles_of
+from app.domains.admin.staff import (
+    AREA_ROLES,
+    SHARED_READ_AREAS,
+    STAFF_ROLES,
+    StaffRole,
+    readable_areas,
+    roles_of,
+)
 from app.domains.auth.dependencies import require_role
 from app.domains.auth.models import User, UserRole
 
@@ -31,9 +38,16 @@ router = APIRouter(prefix="/admin", tags=["Admin Staff"])
 staff = require_role(UserRole.ADMIN)
 
 
+# Console areas that have no entry in AREA_ROLES and so use the default roles.
+CONSOLE_DEFAULT_AREAS = ("kpis", "trends", "audit-events", "contracts", "billing", "deploy", "matching")
+
+
 class MyPermissionsOut(BaseModel):
     roles: list[str]
     implicit_super_admin: bool
+    # Areas (first path segment under /admin) these roles may read; the console
+    # leaves the other screens out of its navigation.
+    read_areas: list[str] = []
 
 
 class StaffMemberOut(BaseModel):
@@ -84,7 +98,12 @@ async def my_permissions(
         .scalars()
         .all()
     )
-    return {"roles": sorted(await roles_of(db, admin.id)), "implicit_super_admin": not explicit}
+    roles = await roles_of(db, admin.id)
+    return {
+        "roles": sorted(roles),
+        "implicit_super_admin": not explicit,
+        "read_areas": readable_areas(roles, {*AREA_ROLES, *SHARED_READ_AREAS, *CONSOLE_DEFAULT_AREAS}),
+    }
 
 
 @router.get("/staff-roles", response_model=list[StaffMemberOut])

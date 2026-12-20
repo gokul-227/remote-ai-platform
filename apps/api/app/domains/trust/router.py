@@ -7,12 +7,13 @@ and managing verification badges.
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
 from app.core.database import get_db
+from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.models import CompanyProfile
@@ -25,6 +26,7 @@ from app.domains.trust.schemas import (
     ProjectReviewResponse,
     ReviewCreate,
     ReviewerSummary,
+    StaffVerificationResponse,
     TrustScoreResponse,
     VerificationCreate,
     VerificationPublicResponse,
@@ -232,21 +234,41 @@ async def submit_review(
 
 @router.get(
     "/verifications",
-    response_model=list[VerificationResponse],
+    response_model=list[StaffVerificationResponse],
     summary="Admin verification queue",
 )
 async def list_verification_queue(
-    status_filter: str | None = Query("SELF_REPORTED", alias="status", pattern="^(SELF_REPORTED|VERIFIED|REJECTED)$"),
+    response: Response,
+    status_filter: str = Query(
+        "SELF_REPORTED", alias="status", pattern="^(SELF_REPORTED|PENDING|VERIFIED|REJECTED|WAITING|ALL)$"
+    ),
     limit: int = Query(100, ge=1, le=200),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
-) -> list[VerificationResponse]:
-    """Verification requests awaiting (or past) admin review, oldest first."""
-    query = select(UserVerification).order_by(UserVerification.created_at.asc()).limit(limit)
-    if status_filter:
+) -> list[StaffVerificationResponse]:
+    """Verification requests awaiting (or past) admin review. Waiting ones come first, oldest first.
+
+    `WAITING` is everything without a decision (SELF_REPORTED and PENDING); `ALL` adds past outcomes.
+    """
+    waiting = UserVerification.status.in_(("SELF_REPORTED", "PENDING"))
+    query = select(UserVerification)
+    if status_filter == "WAITING":
+        query = query.where(waiting)
+    elif status_filter != "ALL":
         query = query.where(UserVerification.status == status_filter)
+    total = await db.scalar(select(func.count()).select_from(query.subquery()))
+    response.headers["X-Total-Count"] = str(total or 0)
+    query = query.order_by(case((waiting, 0), else_=1), UserVerification.created_at.asc()).limit(limit)
     rows = (await db.execute(query)).scalars().all()
-    return [VerificationResponse.model_validate(v) for v in rows]
+    who = await people(db, [i for v in rows for i in (v.user_id, v.reviewed_by_id)])
+    out = []
+    for v in rows:
+        item = StaffVerificationResponse.model_validate(v)
+        user = who.get(v.user_id)
+        item.user_name, item.user_email = name_of(user), user.email if user else None
+        item.reviewed_by_name = name_of(who.get(v.reviewed_by_id)) if v.reviewed_by_id else None
+        out.append(item)
+    return out
 
 
 @router.get(
@@ -343,7 +365,11 @@ async def review_verification(
         resource_id=str(verification.id),
         actor_id=current_user.id,
         actor_role=current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role),
-        payload={"user_id": str(verification.user_id), "verification_type": verification.verification_type},
+        payload={
+            "user_id": str(verification.user_id),
+            "verification_type": verification.verification_type,
+            "reason": data.verifier_notes,
+        },
     )
 
     # Recalculate trust score now that verification status may have changed

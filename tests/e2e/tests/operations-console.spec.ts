@@ -88,7 +88,7 @@ test.describe("staff delivery operations", () => {
       status: 403, contentType: "application/json", body: JSON.stringify({ detail: "Staff access required" }),
     }));
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
-    await expect(page.getByText("Staff access required.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Staff access required", { exact: false })).toBeVisible();
     await expect(page.getByText("Measured", { exact: false })).toHaveCount(0);
   });
 

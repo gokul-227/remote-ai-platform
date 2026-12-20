@@ -440,6 +440,8 @@ features:
     prefix: /api/v1/admin/operations
   - domain: admin.staff
     prefix: /api/v1/admin
+  - domain: admin.directory
+    prefix: /api/v1/admin
   - domain: admin.backup
     prefix: /api/v1/ops
   - domain: admin.incident
@@ -503,6 +505,8 @@ api:
     prefix: /health
   - domain: admin.backup
     prefix: /ops
+  - domain: admin.directory
+    prefix: /admin
   - domain: admin.incident
     prefix: /admin/incidents
   - domain: admin.inventory

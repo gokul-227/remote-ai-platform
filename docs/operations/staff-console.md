@@ -14,12 +14,15 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 | --- | --- |
 | Super admin | Everything, including staff roles |
 | Ops admin | Everything except staff roles |
-| Support | Support desk; read users |
+| Support | Support desk; users; company directory |
 | Moderator | Moderation and verification |
 | Engineering operator | Health, jobs, incidents, imports, usage |
 | Auditor | Read-only everywhere |
 
-- Every change asks for a **reason** and is written to the audit log. Privileged changes also post to
+- The menu, the search box and the dashboard show only what your staff roles may read. The API checks every
+  request itself; opening a screen your role does not cover says so.
+- Changes to accounts, content, money, jobs, incidents and settings ask for a **reason** and are written to the
+  audit log (publishing an announcement or a ticket reply does not ask for one). Privileged changes also post to
   Slack `#security`.
 - If the console is pointed at an API of a different environment, it shows "Environment mismatch" and
   refuses all changes.
@@ -31,30 +34,30 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 
 | Screen | What it does |
 | --- | --- |
-| Operations overview | KPI cards, queues (open tickets, overdue first responses, open reports, matches computed), service health and deploy status |
+| Operations overview | KPI cards; queues (open tickets, overdue first responses, open reports, verifications waiting); daily sign-ups, jobs, posts and AI calls for 14 days; 30-day funnel; failing jobs; recent activity; service health and deploy status. Support and moderator roles see their next tickets and reports instead of platform figures |
 
 ### User Management
 
 | Screen | What it does |
 | --- | --- |
-| User directory | Search by email or name; open details; suspend or reactivate; change role (member or staff admin); sign a person out of every session |
+| User directory | Search by email or name; open details (projects, contracts, posts, tickets, reports and AI calls as counts, never content); suspend or reactivate; change role (member or staff admin); sign a person out of every session |
 | Staff & roles | Super admins only: view and set staff roles. You cannot remove your own super admin role |
-| Company directory | List organisations with industry and location |
-| Identity verification | Verify or reject members' verification requests |
+| Company directory | Search organisations by name, industry, location or owner email; owner, live jobs, projects and followers |
+| Identity verification | Verify or reject members' verification requests; requests without a decision come first, past outcomes show who decided |
 
 ### Trust & Safety
 
 | Screen | What it does |
 | --- | --- |
 | Review queue | Open reports. **Act** applies the decision for the target (hide a job, suspend a user, remove a post); **Dismiss** closes it with no action |
-| Moderation history | Past decisions |
+| Moderation history | Past decisions with who decided, when and the note |
 | Restricted accounts | Suspended accounts, with the same actions as User directory |
 
 ### Marketplace
 
 | Screen | What it does |
 | --- | --- |
-| Job listings | Search jobs; hide or restore; delete permanently |
+| Job listings | Search jobs; hide or restore; delete permanently. The reason is kept in the audit log |
 | Job sources | Recent import runs per source: fetched, new, updated, duration, errors |
 | Background processing | Worker and scheduler heartbeats, dead letters (retry), undispatched outbox events, recent runs. Per import source: enable or disable, change the cron schedule (UTC), confirm or withdraw permission, validate company boards, import now |
 | Contracts | Filter and inspect contracts (client, professional, rate, status) for support cases |
@@ -82,7 +85,7 @@ See [billing](billing.md).
 
 | Screen | What it does |
 | --- | --- |
-| Ticket queue | Filter (active, overdue first response, assigned to me, unassigned, resolved, closed); reply, add internal notes, set status and severity |
+| Ticket queue | Filter (active, overdue first response, assigned to me, unassigned, resolved, closed); reply, add internal notes, set status and severity, assign to a colleague by name |
 | My assigned tickets | Tickets assigned to you |
 | Resolved tickets | Resolved tickets |
 
@@ -90,7 +93,7 @@ See [billing](billing.md).
 
 | Screen | What it does |
 | --- | --- |
-| AI usage & allowances | Calls, tokens and list-price equivalent by model and by feature |
+| AI usage & allowances | Calls, tokens and list-price equivalent by model and by feature; today's tokens (UTC) against the daily platform cap; the free weekly allowance |
 | Assistant activity | Assistant tool calls by member, tool, summary and status |
 
 ### Platform Configuration
@@ -99,10 +102,10 @@ See [billing](billing.md).
 | --- | --- |
 | Feature flags | Effective value, default and override. Ops or super admins can turn a flag on or off or return it to default |
 | Integrations | External services with purpose, owner and runbook; link your Slack account for the `/rap` command |
-| Announcements | Create site-wide notices (information, warning, critical) and turn them on or off |
+| Announcements | Create site-wide notices (information, warning, critical) with an optional start and end; turn them on or off. A row says Live, Scheduled, Ended or Off |
 | System status | Health and latency per service |
 | Deploy & containers | Container status and Git SHA |
-| Incidents | Create incidents, filter by status and severity, update and resolve them |
+| Incidents | Create incidents, filter by status and severity, assign them by name, update and resolve them |
 | Operations inventory | Mounted API domains and routes, with backup evidence |
 | Service catalogue | Components, where they run, dependencies, runbooks and backups |
 | Backups | Recent backups and restore checks (ok means a backup within 26 hours and a verified restore within 35 days) |
@@ -113,14 +116,14 @@ See [billing](billing.md).
 
 | Screen | What it does |
 | --- | --- |
-| Audit log | Who did what, when and why |
+| Audit log | Who did what, when and why. Search a person, action or target, or pick an area; each entry opens to its raw record |
 | Security events | Sign-in, user-administration and bootstrap events |
 
 ## Rules
 
 - Least data access; no impersonation.
 - Prefer suspension to deletion. Members with signed contracts cannot delete themselves.
-- Never reveal a reporter's identity.
+- Never reveal a reporter's identity. The review queue shows it to staff only.
 
 ## Not in the console
 

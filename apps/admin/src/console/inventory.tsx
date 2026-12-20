@@ -2,7 +2,7 @@
 
 import { Ic } from "./icons";
 import { Monogram } from "./illustrations";
-import { Section, State, useLoad, when, useSort } from "./kit";
+import { Section, State, human, useLoad, when, useSort } from "./kit";
 
 interface Inventory {
   measured_at: string;
@@ -19,6 +19,13 @@ interface Inventory {
     required_evidence: string[];
   };
 }
+
+/** Heading for each state backup_summary() can report. */
+const BACKUP_TITLE: Record<string, string> = {
+  ok: "Backup evidence is current",
+  backup_stale: "The last backup is out of date",
+  restore_unverified: "Backups need a restore check",
+};
 
 export function OperationsInventory() {
   const q = useLoad<Inventory>("/admin/operations/inventory");
@@ -43,13 +50,16 @@ export function OperationsInventory() {
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <>
-          <div className="card accent-amber card-accented">
+          <div className={`card accent-${q.data.backup.status === "ok" ? "green" : "amber"} card-accented`}>
             <div className="card-head">
               <div className="card-title-row">
-                <span className="nav-icon small accent-amber" aria-hidden>
+                <span
+                  className={`nav-icon small accent-${q.data.backup.status === "ok" ? "green" : "amber"}`}
+                  aria-hidden
+                >
                   <Ic n="shield" s={15} />
                 </span>
-                <h3>Backup evidence unavailable</h3>
+                <h3>{BACKUP_TITLE[q.data.backup.status] ?? "Backup evidence unavailable"}</h3>
               </div>
             </div>
             <p>{q.data.backup.reason}</p>
@@ -91,8 +101,8 @@ export function OperationsInventory() {
               <thead>
                 <tr>
                   {sort.th("id", "Domain")}
-                  {sort.th("routes", "Routes")}
-                  {sort.th("status", "Evidence")}
+                  {sort.th("routes", "Routes", "num")}
+                  {sort.th("status", "State")}
                 </tr>
               </thead>
               <tbody>
@@ -104,9 +114,9 @@ export function OperationsInventory() {
                         <strong>{service.id}</strong>
                       </div>
                     </td>
-                    <td>{service.route_count}</td>
+                    <td className="num">{service.route_count}</td>
                     <td>
-                      <span className="pill blue">{service.status}</span>
+                      <span className="pill blue">{human(service.status)}</span>
                     </td>
                   </tr>
                 ))}

@@ -83,6 +83,11 @@
   --accent: var(--accent-amber);
 }
 
+/* Readable text in a module colour: the accent darkened (light theme) or lightened (dark theme). */
+[class*="accent-"] {
+  --accent-ink: color-mix(in srgb, var(--accent) 52%, var(--accent-text-mix));
+}
+
 /* ---- Base --------------------------------------------------------------------- */
 * {
   box-sizing: border-box;
@@ -511,16 +516,27 @@ code {
 /* ---- Left rail ------------------------------------------------------------------ */
 .shell {
   display: grid;
-  grid-template-columns: 300px minmax(560px, 1fr) 320px;
+  grid-template-columns: 280px minmax(0, 1fr);
   max-width: 1800px;
   margin-inline: auto;
   min-height: calc(100vh - 56px);
+}
+/* The right rail repeats queues and shortcuts: it only appears once tables have all the width they need. */
+.context-rail {
+  display: none;
+}
+@media (min-width: 1680px) {
+  .shell {
+    grid-template-columns: 300px minmax(0, 1fr) 320px;
+  }
+  .context-rail {
+    display: grid;
+  }
 }
 .context-rail {
   position: sticky;
   top: 56px;
   align-self: start;
-  display: grid;
   gap: 14px;
   max-height: calc(100vh - 56px);
   overflow: auto;
@@ -586,7 +602,7 @@ code {
 }
 .rail-badge.hot {
   background: color-mix(in srgb, var(--accent, var(--rap-danger)) 16%, var(--panel));
-  color: var(--accent, var(--rap-danger));
+  color: var(--accent-ink, var(--rap-danger-text));
 }
 .card.rail-promo {
   color: #fff;
@@ -840,7 +856,7 @@ code {
 }
 .nav-item[aria-current="page"] {
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  color: color-mix(in srgb, var(--accent) 82%, var(--accent-text-mix));
+  color: var(--accent-ink);
   font-weight: 600;
 }
 .nav-item[aria-current="page"] .nav-icon {
@@ -849,7 +865,7 @@ code {
 }
 .nav-section.current > .nav-head {
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
-  color: color-mix(in srgb, var(--accent) 85%, var(--accent-text-mix));
+  color: var(--accent-ink);
 }
 .staff-shortcuts {
   margin-top: 8px;
@@ -976,7 +992,24 @@ code {
 /* Screen actions sit cleanly aligned at the top right above the screen body, never colliding with .page-head. */
 .page > section:first-child > .module-head:has(> h2 + *) {
   justify-content: flex-end;
-  margin: -4px 0 12px;
+  margin: 0;
+}
+/* On wide screens they sit inside the coloured page header instead of on a row of their own. */
+@media (min-width: 901px) {
+  .page:has(> section:first-child > .module-head > h2 + *) {
+    position: relative;
+  }
+  .page > section:first-child > .module-head:has(> h2 + *) {
+    position: absolute;
+    top: -60px;
+    right: 22px;
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 900px) {
+  .page > section:first-child > .module-head:has(> h2 + *) {
+    margin-bottom: 12px;
+  }
 }
 .foot {
   display:flex;
@@ -1030,6 +1063,20 @@ table tbody tr:hover { background:color-mix(in srgb,var(--brand) 6%,var(--panel)
 .queue-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* Rows of figures always fill the line: three share it, and a seventh card takes the free place. */
+@media (min-width: 1101px) {
+  .kpi-grid:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpi-grid > :nth-child(7):last-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 1100px) {
+  .kpi-grid > :nth-child(odd):last-child {
+    grid-column: span 2;
+  }
+}
 .dash-cols {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
 }
@@ -1038,7 +1085,7 @@ table tbody tr:hover { background:color-mix(in srgb,var(--brand) 6%,var(--panel)
   margin: 0;
   overflow-wrap: anywhere;
 }
-.metric > span:not(.pill) {
+.metric > span:not(.pill, .kpi-label) {
   display: block;
   color: var(--muted);
   font-size: 13px;
@@ -1082,6 +1129,9 @@ a:is(.kpi, .queue):hover {
   color: var(--accent);
 }
 .kpi-label svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.kpi > strong {
+  margin-top: 2px;
+}
 .kpi-hint {
   color: var(--muted);
   font-size: 13px;
@@ -1118,6 +1168,181 @@ a:is(.kpi, .queue):hover {
 }
 .card-title-row h3 {
   margin: 0;
+}
+/* Dashboard: two independent stacks, so a short card never leaves a hole beside a tall one. */
+.dash-stacks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.dash-stacks > div {
+  min-width: 0;
+}
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+.trend {
+  min-width: 0;
+  margin: 0;
+}
+.trend figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.trend figcaption strong {
+  color: var(--text);
+  font-size: 18px;
+}
+.trend-bars {
+  display: flex;
+  height: 72px;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.trend-slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  padding: 0 1px;
+}
+.trend-slot i {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.trend-slot:hover i {
+  background: var(--accent-ink);
+}
+.trend-slot:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.trend-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.notice-inline {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--rap-warning-soft);
+  color: var(--rap-warning-text);
+  font-weight: 600;
+}
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 16px;
+}
+.figure {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+.figure span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.figure svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+.figure strong {
+  font-size: 20px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+.form-row > .btn {
+  margin-bottom: 12px;
+}
+.audit-payload summary {
+  min-width: 180px;
+  max-width: 320px;
+  list-style: none;
+}
+.audit-payload summary::-webkit-details-marker {
+  display: none;
+}
+.audit-payload summary > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.audit-payload summary::after {
+  content: "Show raw entry";
+  color: var(--brand-soft-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.audit-payload[open] summary::after {
+  content: "Hide raw entry";
+}
+.link-list .btn {
+  height: auto;
+  white-space: normal;
+}
+.link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A long address is cut with an ellipsis (full text in the tooltip), never broken mid-word. */
+.person-text > .muted:not(.mono-id) {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Tables with many columns. */
+.card.tight :is(th, td) {
+  padding-inline: 10px;
+}
+.card.tight .person-text > .muted:not(.mono-id) {
+  max-width: 160px;
+}
+td:first-child:has(> .person-cell) {
+  min-width: 180px;
+}
+.bar-fill[style*="width: 0%"] {
+  min-width: 0;
 }
 .section-label {
   margin: 8px 0 10px;
@@ -1278,7 +1503,7 @@ a:is(.kpi, .queue):hover {
 }
 .quick-tile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -1798,7 +2023,7 @@ select:not([multiple]) {
   color: var(--brand-soft-text);
 }
 .chip-count {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, var(--text));
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -2339,13 +2564,7 @@ dl.facts dd {
     margin-bottom: 16px;
   }
 }
-@media (max-width: 1280px) {
-  .shell {
-    grid-template-columns: 280px minmax(0, 1fr) 300px;
-  }
-}
 @media (max-width: 1100px) {
-  .context-rail { display:none; }
   .top-tabs {
     display: none;
   }
@@ -2380,6 +2599,10 @@ dl.facts dd {
   .kpi-grid,
   .queue-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-stacks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .top-search kbd {
     display: none;
@@ -2428,6 +2651,19 @@ dl.facts dd {
   }
   .funnel-bar-cell {
     display: none;
+  }
+  .person-cell {
+    max-width: 100%;
+  }
+  .person-text > .muted:not(.mono-id) {
+    max-width: 100%;
+  }
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .figure-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .page-head {
     padding: 14px 16px;
@@ -2595,6 +2831,39 @@ dl.facts dd {
   .card:has(> table) tbody tr:is(:hover, :focus-within) td {
     background: none;
   }
+  /* A comparison grid keeps its column and row names: it scrolls sideways instead of stacking. */
+  .card.matrix:has(> table) {
+    overflow-x: auto;
+  }
+  .card.matrix:has(> table) table {
+    display: table;
+    min-width: 760px;
+  }
+  .card.matrix:has(> table) thead {
+    display: table-header-group;
+  }
+  .card.matrix:has(> table) tbody {
+    display: table-row-group;
+  }
+  .card.matrix:has(> table) :is(thead, tbody) tr {
+    display: table-row;
+  }
+  .card.matrix:has(> table) tr :is(td, th) {
+    position: static;
+    display: table-cell;
+    width: auto;
+    height: 44px;
+    padding: 8px 10px;
+    overflow-wrap: normal;
+  }
+  .card.matrix:has(> table) tr td::before {
+    display: none;
+  }
+  .card.matrix:has(> table) tbody th {
+    position: sticky;
+    left: 0;
+    max-width: 130px;
+  }
   /* Phones: dialogs and detail panels rise from the bottom as sheets. */
   .dialog {
     align-items: flex-end;
@@ -2649,7 +2918,7 @@ dl.facts dd {
   .bottom-tabs button:nth-child(1) { color: #0866ff; }
   .bottom-tabs button:nth-child(2) { color: #7c3aed; }
   .bottom-tabs button:nth-child(3) { color: #e41e3f; }
-  .bottom-tabs button:nth-child(4) { color: #d95e00; }
+  .bottom-tabs button:nth-child(4) { color: #b34700; }
   .bottom-tabs button:nth-child(5) { color: #475569; }
   :root[data-theme="dark"] .bottom-tabs button:nth-child(1) { color: #65b0ff; }
   :root[data-theme="dark"] .bottom-tabs button:nth-child(2) { color: #c4b5fd; }

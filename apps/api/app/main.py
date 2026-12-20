@@ -25,6 +25,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIDMiddleware, SecurityHeadersMiddleware
 from app.domains.admin.backup_router import ops_router as backup_ops_router
 from app.domains.admin.backup_router import router as admin_backup_router
+from app.domains.admin.directory_router import router as admin_directory_router
 from app.domains.admin.incident_router import router as incident_router
 from app.domains.admin.inventory_router import router as admin_inventory_router
 from app.domains.admin.moderation_router import router as moderation_router
@@ -348,6 +349,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router, prefix=prefix)
     app.include_router(incident_router, prefix=prefix)
     app.include_router(admin_inventory_router, prefix=prefix)
+    app.include_router(admin_directory_router, prefix=prefix)
     app.include_router(project_demos_router, prefix=prefix)
     app.include_router(moderation_router, prefix=prefix)
     app.include_router(saved_jobs_router, prefix=prefix)

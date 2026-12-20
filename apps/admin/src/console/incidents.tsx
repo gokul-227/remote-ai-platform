@@ -8,8 +8,10 @@ import {
   DetailHeader,
   Drawer,
   Facts,
+  Pager,
   ReasonDialog,
   Section,
+  StaffPicker,
   State,
   useLoad,
   when,
@@ -27,6 +29,7 @@ interface Incident {
   severity: string;
   status: string;
   assignee_id: string | null;
+  assignee_name?: string | null;
   version: number;
   created_at: string;
   resolved_at: string | null;
@@ -34,6 +37,7 @@ interface Incident {
 interface Activity {
   id: string;
   actor_id: string | null;
+  actor_name?: string | null;
   action: string;
   created_at: string;
   payload: { reason?: string; body?: string; before?: unknown; after?: unknown };
@@ -63,6 +67,7 @@ export function Incidents({ writable }: { writable: boolean }) {
     service: (i) => i.service,
     severity: (i) => i.severity,
     status: (i) => i.status,
+    assignee: (i) => i.assignee_name,
     created: (i) => i.created_at,
   });
   const create = (e: FormEvent<HTMLFormElement>) => {
@@ -147,8 +152,13 @@ export function Incidents({ writable }: { writable: boolean }) {
         error={list.error}
         empty={list.data?.length === 0}
         retry={list.reload}
-        emptyTitle="No incidents"
-        emptyHint="Nothing is open. Incidents you declare appear here with their timeline."
+        emptyTitle={status || severity ? "No incidents in this view" : "No incidents"}
+        emptyHint={
+          status || severity
+            ? "Pick All and Any severity to see every incident."
+            : "Nothing is open. Incidents you declare appear here with their timeline."
+        }
+        emptyIcon={status || severity ? undefined : "check"}
       />
       {!!list.data?.length && (
         <div className="card">
@@ -159,6 +169,7 @@ export function Incidents({ writable }: { writable: boolean }) {
                 {sort.th("service", "Service")}
                 {sort.th("severity", "Severity")}
                 {sort.th("status", "Status")}
+                {sort.th("assignee", "Assignee")}
                 {sort.th("created", "Created")}
               </tr>
             </thead>
@@ -182,6 +193,9 @@ export function Incidents({ writable }: { writable: boolean }) {
                   <td>
                     <Badge status={i.status} />
                   </td>
+                  <td>
+                    {i.assignee_id ? (i.assignee_name ?? "Staff member") : <span className="muted">Unassigned</span>}
+                  </td>
                   <td className="time">
                     <At iso={i.created_at} />
                   </td>
@@ -191,21 +205,15 @@ export function Incidents({ writable }: { writable: boolean }) {
           </table>
         </div>
       )}
-      <div className="pager">
-        <span className="muted">Page {offset / 25 + 1}</span>
-        <div className="row">
-          <button className="btn" disabled={!offset || list.loading} onClick={() => setOffset(offset - 25)}>
-            Previous incidents
-          </button>
-          <button
-            className="btn"
-            disabled={list.data?.length !== 25 || list.loading}
-            onClick={() => setOffset(offset + 25)}
-          >
-            Next incidents
-          </button>
-        </div>
-      </div>
+      {list.data && (
+        <Pager
+          page={offset / 25}
+          size={25}
+          count={list.data.length}
+          total={list.total}
+          onPage={(p) => setOffset(p * 25)}
+        />
+      )}
       {selected && (
         <Drawer title="Incident" onClose={() => setSelected(null)}>
           <IncidentDetail key={selected} id={selected} writable={writable} changed={list.reload} />
@@ -249,7 +257,7 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
         <>
           <DetailHeader
             title={item.title}
-            subtitle={`${item.service} · version ${item.version}`}
+            subtitle={`${item.service} · opened ${when(item.created_at)}`}
             status={<Badge status={item.status} />}
             actions={
               <>
@@ -279,8 +287,8 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
           <Facts
             items={[
               ["Severity", item.severity],
-              ["Assignee", item.assignee_id ?? "Unassigned"],
-              ["Resolved", when(item.resolved_at)],
+              ["Assignee", item.assignee_id ? (item.assignee_name ?? "Staff member") : "Unassigned"],
+              ["Resolved", item.resolved_at ? when(item.resolved_at) : "Not yet"],
             ]}
           />
           <form
@@ -304,14 +312,8 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
               </select>
             </label>
             <label>
-              Assignee staff ID
-              <input
-                className="input"
-                name="assignee_id"
-                defaultValue={item.assignee_id ?? ""}
-                placeholder="Active staff UUID; blank to unassign"
-                pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-              />
+              Assignee
+              <StaffPicker label="Assignee" name="assignee_id" defaultValue={item.assignee_id} />
             </label>
             <button className="btn" disabled={!writable || detail.loading}>
               Save assignment and severity
@@ -352,27 +354,32 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
         <article className="card timeline-card" key={a.id}>
           <strong>{human(a.action.replace(/^admin\./, ""))}</strong>
           <div className="muted">
-            {when(a.created_at)} · {a.actor_id ?? "Deleted staff"}
+            {when(a.created_at)} · {a.actor_name ?? "Deleted staff"}
           </div>
           <p>{a.payload.reason}</p>
           {a.payload.body && <p>{a.payload.body}</p>}
           {a.payload.after !== undefined && (
-            <pre>{JSON.stringify({ before: a.payload.before, after: a.payload.after }, null, 2)}</pre>
+            <details className="audit-payload">
+              <summary>What changed</summary>
+              <pre>{JSON.stringify({ before: a.payload.before, after: a.payload.after }, null, 2)}</pre>
+            </details>
           )}
         </article>
       ))}
-      <div className="row">
-        <button className="btn" disabled={!offset || activity.loading} onClick={() => setOffset(offset - 25)}>
-          Previous activity
-        </button>
-        <button
-          className="btn"
-          disabled={activity.data?.length !== 25 || activity.loading}
-          onClick={() => setOffset(offset + 25)}
-        >
-          Next activity
-        </button>
-      </div>
+      {(offset > 0 || activity.data?.length === 25) && (
+        <div className="row">
+          <button className="btn" disabled={!offset || activity.loading} onClick={() => setOffset(offset - 25)}>
+            Newer activity
+          </button>
+          <button
+            className="btn"
+            disabled={activity.data?.length !== 25 || activity.loading}
+            onClick={() => setOffset(offset + 25)}
+          >
+            Older activity
+          </button>
+        </div>
+      )}
       {dialog && (
         <ReasonDialog
           title={dialog.title}

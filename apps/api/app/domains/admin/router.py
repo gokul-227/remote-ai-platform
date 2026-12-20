@@ -5,7 +5,7 @@ API Router for Admin domain.
 import asyncio
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.feature_flags import get_all_flags
 from app.domains.admin.models import AuditEvent
+from app.domains.admin.people import name_of, people
 from app.domains.admin.repository import AdminRepository
 from app.domains.admin.schemas import (
     ActivityLogResponse,
@@ -83,8 +84,6 @@ async def get_dashboard_kpis(
     """Dashboard KPI cards: users, sign-ups, live jobs, imports, revenue,
     subscriptions, posts and AI usage. Each figure is independent: one failing
     probe returns null for that card instead of failing the page."""
-    from datetime import timedelta
-
     from app.domains.billing.models import Invoice, Purchase, Subscription
     from app.domains.social.models import Post
     from app.domains.tasks.models import TaskRun
@@ -105,7 +104,8 @@ async def get_dashboard_kpis(
 
     imports = (TaskRun.task_name == TASK_IMPORT_SOURCE, TaskRun.created_at >= day)
     purchases = await one(
-        select(func.coalesce(func.sum(Purchase.amount_total), 0)).where(
+        # Net of refunds, like the revenue screen: the two figures must agree.
+        select(func.coalesce(func.sum(Purchase.amount_total - Purchase.amount_refunded), 0)).where(
             Purchase.paid_at >= month, Purchase.status.in_(["paid", "partially_refunded"])
         )
     )
@@ -179,6 +179,7 @@ async def list_all_users(
 
 @router.get("/audit-events", response_model=list[AuditEventResponse])
 async def list_audit_events(
+    response: Response,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     action: str | None = Query(None),
@@ -188,6 +189,9 @@ async def list_audit_events(
         description="One or more comma-separated prefixes, e.g. 'auth.,admin.user.'",
     ),
     resource_type: str | None = Query(None),
+    q: str | None = Query(
+        None, max_length=200, description="Part of an action, target, id or actor email"
+    ),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> list[AuditEventResponse]:
@@ -202,10 +206,48 @@ async def list_audit_events(
         )
     if resource_type:
         stmt = stmt.where(AuditEvent.resource_type == resource_type)
+    if q and q.strip():
+        needle = q.strip()
+        # The console shows "admin.user.role" as "Admin user role"; both spellings find it.
+        spellings = {needle, needle.replace(" ", "."), needle.replace(" ", "_")}
+        actors = select(User.id).where(
+            or_(
+                User.email.icontains(needle, autoescape=True),
+                User.full_name.icontains(needle, autoescape=True),
+            )
+        )
+        stmt = stmt.where(
+            or_(
+                *(AuditEvent.action.icontains(s, autoescape=True) for s in spellings),
+                *(AuditEvent.resource_type.icontains(s, autoescape=True) for s in spellings),
+                AuditEvent.resource_id == needle,
+                AuditEvent.actor_id.in_(actors),
+            )
+        )
+    total = await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    response.headers["X-Total-Count"] = str(total or 0)
     stmt = stmt.offset(skip).limit(limit)
     result = await db.execute(stmt)
     events = result.scalars().all()
-    return [AuditEventResponse.model_validate(e) for e in events]
+
+    def target(event: AuditEvent) -> uuid.UUID | None:
+        if event.resource_type != "user" or not event.resource_id:
+            return None
+        try:
+            return uuid.UUID(event.resource_id)
+        except ValueError:
+            return None
+
+    who = await people(db, [i for e in events for i in (e.actor_id, target(e))])
+    out = []
+    for e in events:
+        item = AuditEventResponse.model_validate(e)
+        actor = who.get(e.actor_id) if e.actor_id else None
+        subject = target(e)
+        item.actor_name, item.actor_email = name_of(actor), actor.email if actor else None
+        item.resource_label = name_of(who.get(subject)) if subject else None
+        out.append(item)
+    return out
 
 
 @router.patch("/users/{user_id}/status", response_model=UserResponse)
@@ -378,6 +420,7 @@ async def retry_identity_erasures(
 
 @router.get("/jobs")
 async def list_all_jobs(
+    response: Response,
     q: str | None = Query(None, description="Title or company contains"),
     active: bool | None = Query(None),
     skip: int = Query(0, ge=0),
@@ -388,10 +431,15 @@ async def list_all_jobs(
     """All jobs for moderation — unlike GET /jobs this includes hidden (inactive) ones."""
     query = select(JobPost)
     if q:
-        pattern = f"%{q.strip()}%"
-        query = query.where(JobPost.title.ilike(pattern) | JobPost.company_name.ilike(pattern))
+        needle = q.strip()
+        query = query.where(
+            JobPost.title.icontains(needle, autoescape=True)
+            | JobPost.company_name.icontains(needle, autoescape=True)
+        )
     if active is not None:
         query = query.where(JobPost.is_active.is_(active))
+    total = await db.scalar(query.with_only_columns(func.count(JobPost.id)))
+    response.headers["X-Total-Count"] = str(total or 0)
     rows = (
         (await db.execute(query.order_by(JobPost.created_at.desc()).offset(skip).limit(limit)))
         .scalars()
@@ -415,6 +463,7 @@ async def list_all_jobs(
 async def update_job_status(
     job_id: uuid.UUID,
     body: JobStatusUpdate,
+    request: Request,
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
@@ -429,6 +478,16 @@ async def update_job_status(
         str(job.id),
         {"is_active": body.is_active, "source": job.source},
     )
+    await record_audit_event(
+        db,
+        "admin.job.status",
+        "job",
+        str(job.id),
+        current_user.id,
+        current_user.role.value,
+        {"title": job.title, "is_active": body.is_active, "reason": body.reason},
+        request,
+    )
     await db.commit()
     await db.refresh(job)
     return {"id": job.id, "is_active": job.is_active}
@@ -437,6 +496,8 @@ async def update_job_status(
 @router.delete("/jobs/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_job(
     job_id: uuid.UUID,
+    request: Request,
+    reason: str | None = Query(None, max_length=500, description="Recorded in the audit log"),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> None:
@@ -455,6 +516,16 @@ async def delete_job(
         "JOB",
         str(job.id),
         {"title": job.title, "source": job.source},
+    )
+    await record_audit_event(
+        db,
+        "admin.job.delete",
+        "job",
+        str(job.id),
+        current_user.id,
+        current_user.role.value,
+        {"title": job.title, "source": job.source, "reason": reason},
+        request,
     )
     await db.delete(job)
     await db.commit()
@@ -572,6 +643,16 @@ async def get_ai_usage_stats(
     ).all()
     feature_breakdown = {(key or "uncategorized"): count for key, count in feature_rows}
 
+    now = datetime.now(UTC)
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    async def total(expr, *where) -> int:  # noqa: ANN001
+        return int(await db.scalar(select(expr).where(*where)) or 0)
+
+    calls = func.count(AIUsageLog.id)
+    tokens = func.coalesce(func.sum(AIUsageLog.total_tokens), 0)
+    last_day = AIUsageLog.created_at >= now - timedelta(days=1)
+
     return AIUsageStatsResponse(
         total_calls=total_calls or 0,
         total_prompt_tokens=prompt_tokens or 0,
@@ -580,6 +661,16 @@ async def get_ai_usage_stats(
         estimated_cost_usd=estimated_cost,
         model_breakdown=model_breakdown,
         feature_breakdown=feature_breakdown,
+        failed_calls=await total(calls, func.upper(AIUsageLog.status).in_(("FAILED", "ERROR"))),
+        calls_24h=await total(calls, last_day),
+        tokens_24h=await total(tokens, last_day),
+        # The platform cap counts per UTC day, so use against it must too.
+        tokens_today=await total(
+            tokens, AIUsageLog.created_at >= now.replace(hour=0, minute=0, second=0, microsecond=0)
+        ),
+        tokens_this_month=await total(tokens, AIUsageLog.created_at >= month),
+        global_daily_tokens=settings.AI_GLOBAL_DAILY_TOKENS,
+        free_calls_per_week=settings.AI_FREE_CALLS_PER_WEEK,
     )
 
 

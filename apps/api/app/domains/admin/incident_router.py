@@ -4,15 +4,16 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
 from app.core.database import get_db
 from app.domains.admin.incident_models import Incident
 from app.domains.admin.models import AuditEvent
+from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import require_role
 from app.domains.auth.models import User, UserRole
 
@@ -69,6 +70,7 @@ class IncidentOut(BaseModel):
     severity: str
     status: str
     assignee_id: uuid.UUID | None
+    assignee_name: str | None = None
     created_by: uuid.UUID | None
     version: int
     created_at: datetime
@@ -81,6 +83,16 @@ async def assigned_staff(db, uid):
         user = await db.get(User, uid)
         if not user or user.role != UserRole.ADMIN or not user.is_active:
             raise HTTPException(422, "Assignee must be active staff")
+
+
+async def with_names(db, items):
+    who = await people(db, [i.assignee_id for i in items])
+    out = []
+    for i in items:
+        row = IncidentOut.model_validate(i)
+        row.assignee_name = name_of(who.get(i.assignee_id)) if i.assignee_id else None
+        out.append(row)
+    return out
 
 
 async def get_incident(db, item_id):
@@ -105,6 +117,7 @@ async def audit(db, admin, request, item, action, payload):
 
 @router.get("", response_model=list[IncidentOut])
 async def list_incidents(
+    response: Response,
     status: Status | None = None,
     severity: Severity | None = None,
     limit: int = Query(50, ge=1, le=100),
@@ -112,17 +125,15 @@ async def list_incidents(
     admin: User = Depends(staff),
     db: AsyncSession = Depends(get_db),
 ):
-    q = (
-        select(Incident)
-        .order_by(Incident.created_at.desc(), Incident.id)
-        .limit(limit)
-        .offset(offset)
-    )
+    q = select(Incident)
     if status:
         q = q.where(Incident.status == status)
     if severity:
         q = q.where(Incident.severity == severity)
-    return list((await db.scalars(q)).all())
+    total = await db.scalar(select(func.count()).select_from(q.subquery()))
+    response.headers["X-Total-Count"] = str(total or 0)
+    q = q.order_by(Incident.created_at.desc(), Incident.id).limit(limit).offset(offset)
+    return await with_names(db, (await db.scalars(q)).all())
 
 
 @router.post("", response_model=IncidentOut, status_code=201)
@@ -141,14 +152,14 @@ async def create_incident(
     )
     await db.commit()
     await db.refresh(item)
-    return item
+    return (await with_names(db, [item]))[0]
 
 
 @router.get("/{item_id}", response_model=IncidentOut)
 async def detail(
     item_id: uuid.UUID, admin: User = Depends(staff), db: AsyncSession = Depends(get_db)
 ):
-    return await get_incident(db, item_id)
+    return (await with_names(db, [await get_incident(db, item_id)]))[0]
 
 
 @router.patch("/{item_id}", response_model=IncidentOut)
@@ -190,7 +201,7 @@ async def change(
     )
     await db.commit()
     await db.refresh(item)
-    return item
+    return (await with_names(db, [item]))[0]
 
 
 @router.get("/{item_id}/activity")
@@ -211,10 +222,12 @@ async def activity(
             .offset(offset)
         )
     ).all()
+    who = await people(db, [e.actor_id for e in events])
     return [
         {
             "id": e.id,
             "actor_id": e.actor_id,
+            "actor_name": name_of(who.get(e.actor_id)) if e.actor_id else None,
             "action": e.action,
             "created_at": e.created_at,
             "payload": e.payload,

@@ -7,7 +7,7 @@ updates the purchase and revokes what it granted.
 
 import uuid
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, TypeVar
 
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
+from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants, placements
@@ -57,7 +58,14 @@ class FulfilIn(Reason):
     fulfilment_status: str = Field(pattern="^(queued|done)$")
 
 
-class AdminPurchase(BaseModel):
+class MemberLabel(BaseModel):
+    """Who the row belongs to, for display; None once the account is deleted."""
+
+    user_name: str | None = None
+    user_email: str | None = None
+
+
+class AdminPurchase(MemberLabel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     user_id: uuid.UUID | None
@@ -74,11 +82,12 @@ class AdminPurchase(BaseModel):
     paid_at: datetime | None
 
 
-class AdminSubscription(BaseModel):
+class AdminSubscription(MemberLabel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     user_id: uuid.UUID
     plan_id: uuid.UUID
+    plan_name: str | None = None
     status: str
     current_period_end: datetime | None
     cancel_at_period_end: bool
@@ -86,11 +95,22 @@ class AdminSubscription(BaseModel):
     created_at: datetime
 
 
-class AdminEntitlement(EntitlementOut):
+class AdminEntitlement(EntitlementOut, MemberLabel):
     user_id: uuid.UUID
     source_ref: str
     revoked_at: datetime | None
     created_at: datetime
+
+
+Row = TypeVar("Row", AdminPurchase, AdminSubscription, AdminEntitlement)
+
+
+async def _label(db: AsyncSession, rows: list[Row]) -> list[Row]:
+    who = await people(db, [r.user_id for r in rows])
+    for r in rows:
+        user = who.get(r.user_id) if r.user_id else None
+        r.user_name, r.user_email = name_of(user), user.email if user else None
+    return rows
 
 
 async def _audit(db: AsyncSession, admin: User, request: Request, action: str, rid: str, payload: dict) -> None:
@@ -114,7 +134,7 @@ async def purchases(
     if fulfilment:
         stmt = stmt.where(Purchase.fulfilment_status == fulfilment)
     rows = await db.scalars(stmt.offset(offset).limit(limit))
-    return [AdminPurchase.model_validate(r) for r in rows.all()]
+    return await _label(db, [AdminPurchase.model_validate(r) for r in rows.all()])
 
 
 @router.get("/subscriptions", response_model=list[AdminSubscription])
@@ -126,12 +146,18 @@ async def subscriptions(
     if status:
         stmt = stmt.where(Subscription.status == status)
     rows = await db.scalars(stmt.offset(offset).limit(limit))
-    return [AdminSubscription.model_validate(r) for r in rows.all()]
+    out = await _label(db, [AdminSubscription.model_validate(r) for r in rows.all()])
+    names = dict((await db.execute(select(Plan.id, Plan.name))).tuples().all())
+    for item in out:
+        item.plan_name = names.get(item.plan_id)
+    return out
 
 
 @router.get("/entitlements", response_model=list[AdminEntitlement])
 async def entitlements(
-    user_id: uuid.UUID | None = None, key: str | None = None, limit: int = Query(100, ge=1, le=500),
+    user_id: uuid.UUID | None = None, key: str | None = None,
+    q: str | None = Query(None, max_length=200, description="Member name or email, or the feature key"),
+    limit: int = Query(100, ge=1, le=500),
     _: User = Depends(staff), db: AsyncSession = Depends(get_db),
 ) -> list[AdminEntitlement]:
     stmt = select(Entitlement).order_by(Entitlement.created_at.desc())
@@ -139,8 +165,16 @@ async def entitlements(
         stmt = stmt.where(Entitlement.user_id == user_id)
     if key:
         stmt = stmt.where(Entitlement.key == key)
+    if q and q.strip():
+        needle = q.strip()
+        members = select(User.id).where(
+            or_(User.email.icontains(needle, autoescape=True), User.full_name.icontains(needle, autoescape=True))
+        )
+        stmt = stmt.where(
+            or_(Entitlement.user_id.in_(members), Entitlement.key.icontains(needle.replace(" ", "_"), autoescape=True))
+        )
     rows = await db.scalars(stmt.limit(limit))
-    return [AdminEntitlement.model_validate(r) for r in rows.all()]
+    return await _label(db, [AdminEntitlement.model_validate(r) for r in rows.all()])
 
 
 @router.post("/entitlements", response_model=AdminEntitlement, status_code=201)

@@ -4,6 +4,74 @@ import { Ic } from "./icons";
 import { Monogram } from "./illustrations";
 import { Section, State, StatusDot, human, useLoad, when } from "./kit";
 
+interface TrendDay {
+  day: string;
+  signups: number;
+  jobs: number;
+  posts: number;
+  ai_calls: number;
+}
+const TREND: [key: Exclude<keyof TrendDay, "day">, label: string, accent: string][] = [
+  ["signups", "Sign-ups", "indigo"],
+  ["jobs", "Jobs added", "teal"],
+  ["posts", "Posts", "violet"],
+  ["ai_calls", "AI calls", "pink"],
+];
+const shortDay = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Daily counts for the last 14 days (GET /admin/trends): one small chart per measure, each on its own scale. */
+export function Trends() {
+  const q = useLoad<TrendDay[]>("/admin/trends?days=14");
+  const rows = Array.isArray(q.data) ? q.data : [];
+  return (
+    <div className="card accent-blue card-accented">
+      <div className="card-head">
+        <div className="card-title-row">
+          <span className="nav-icon small accent-blue" aria-hidden>
+            <Ic n="chart" s={15} />
+          </span>
+          <h3>Last 14 days</h3>
+        </div>
+        <span className="muted">Per day, UTC</span>
+      </div>
+      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      {!!rows.length && (
+        <div className="trend-grid">
+          {TREND.map(([key, label, accent]) => {
+            const max = Math.max(1, ...rows.map((r) => r[key]));
+            const total = rows.reduce((sum, r) => sum + r[key], 0);
+            return (
+              <figure className={`trend accent-${accent}`} key={key}>
+                <figcaption>
+                  <span>{label}</span>
+                  <strong>{total.toLocaleString()}</strong>
+                </figcaption>
+                <div
+                  className="trend-bars"
+                  role="img"
+                  aria-label={`${label} per day. ${rows.map((r) => `${shortDay(r.day)}: ${r[key]}`).join("; ")}`}
+                >
+                  {rows.map((r) => (
+                    <span className="trend-slot" key={r.day} data-tip={`${shortDay(r.day)}: ${r[key].toLocaleString()}`}>
+                      <i style={{ height: r[key] ? `${Math.max(4, (r[key] / max) * 100)}%` : 0 }} />
+                    </span>
+                  ))}
+                </div>
+                <div className="trend-axis" aria-hidden>
+                  <span>{shortDay(rows[0].day)}</span>
+                  <span>Peak {max === 1 && !total ? 0 : max.toLocaleString()}</span>
+                  <span>Today</span>
+                </div>
+              </figure>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface Kpis {
   users: number | null;
   signups_24h: number | null;
@@ -23,7 +91,7 @@ const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleStrin
 const eur = (cents: number | null | undefined) =>
   cents == null ? "—" : `€${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
-/** " · +12% vs 7-day average" for a 24 h figure against its 7-day total. */
+/** " · +12% vs daily average" for a 24 h figure against its 7-day total. */
 const delta = (day: number | null, week: number | null) => {
   if (day == null || !week) return "";
   const avg = week / 7;
@@ -219,7 +287,7 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
       <State loading={q.loading && !k} error={q.error} retry={q.reload} />
       {k && (
         <div className="kpi-grid" aria-label="Key figures">
-          <Kpi label="Users" value={n(k.users)} accent="blue" href="users" />
+          <Kpi label="Users" value={n(k.users)} hint="All accounts" accent="blue" href="users" />
           <Kpi
             label="Sign-ups (24 h)"
             value={n(k.signups_24h)}
@@ -232,7 +300,7 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
                 : undefined
             }
           />
-          <Kpi label="Live jobs" value={n(k.jobs_live)} accent="teal" href="jobs" />
+          <Kpi label="Live jobs" value={n(k.jobs_live)} hint="Open to applications" accent="teal" href="jobs" />
           <Kpi
             label="Imports OK / failed (24 h)"
             value={`${n(k.imports_ok_24h)} / ${n(k.imports_failed_24h)}`}
@@ -254,8 +322,8 @@ export function KpiCards({ q: given }: { q?: ReturnType<typeof useLoad<Kpis>> } 
                 : undefined
             }
           />
-          <Kpi label="Revenue (30 days)" value={eur(k.revenue_30d_cents)} accent="green" href="revenue" />
-          <Kpi label="Active subscriptions" value={n(k.subscriptions_active)} accent="amber" href="subscriptions" />
+          <Kpi label="Revenue (30 days)" value={eur(k.revenue_30d_cents)} hint="One-off purchases, net of refunds" accent="green" href="revenue" />
+          <Kpi label="Active subscriptions" value={n(k.subscriptions_active)} hint="Trials included" accent="amber" href="subscriptions" />
           <Kpi label="Posts" value={n(k.posts)} hint={`${n(k.posts_24h)} in 24 h`} accent="violet" href="reports" />
           <Kpi
             label="AI usage (24 h)"

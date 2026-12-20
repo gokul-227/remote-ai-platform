@@ -14,6 +14,7 @@ import {
   FilterBar,
   NoMatches,
   Badge,
+  Person,
   At,
   Chips,
   useSort,
@@ -37,6 +38,8 @@ interface Revenue {
 interface Purchase {
   id: string;
   user_id: string | null;
+  user_name?: string | null;
+  user_email?: string | null;
   plan_slug: string;
   status: string;
   amount_total: number | null;
@@ -49,6 +52,9 @@ interface Purchase {
 interface Sub {
   id: string;
   user_id: string;
+  user_name?: string | null;
+  user_email?: string | null;
+  plan_name?: string | null;
   status: string;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
@@ -57,6 +63,8 @@ interface Sub {
 interface Ent {
   id: string;
   user_id: string;
+  user_name?: string | null;
+  user_email?: string | null;
   key: string;
   quantity: number;
   source: string;
@@ -108,7 +116,7 @@ export function BillingRevenue() {
                 [
                   "Active subscriptions",
                   d.active_subscriptions.toLocaleString(),
-                  `${d.trialing_subscriptions} in trial`,
+                  `${d.trialing_subscriptions} more in trial`,
                   "blue",
                   "users",
                 ],
@@ -217,11 +225,11 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
   const [status, setStatus] = useState("");
   const [dialog, setDialog] = useState<Action | null>(null);
   const list = useLoad<Purchase[]>(`/admin/billing/purchases?limit=100${status ? `&status=${status}` : ""}`);
-  const f = useFilter(list.data, (p) => `${p.plan_slug} ${p.user_id ?? ""} ${p.status} ${p.fulfilment_status}`);
+  const f = useFilter(list.data, (p) => `${p.plan_slug} ${p.user_name ?? ""} ${p.user_email ?? ""} ${p.status} ${p.fulfilment_status}`);
   const sort = useSort(f.shown, {
     when: (p) => p.created_at,
     product: (p) => p.plan_slug,
-    member: (p) => p.user_id,
+    member: (p) => p.user_name ?? p.user_email ?? p.user_id,
     status: (p) => p.status,
     amount: (p) => p.amount_total,
     fulfilment: (p) => p.fulfilment_status,
@@ -286,7 +294,7 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
                     </div>
                   </td>
                   <td>
-                    <code>{p.user_id ?? "deleted"}</code>
+                    <Person id={p.user_id} name={p.user_name} email={p.user_email} />
                   </td>
                   <td>
                     <span className={`pill ${PURCHASE_TONE[p.status] ?? ""}`}>{human(p.status)}</span>
@@ -366,9 +374,10 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
 
 export function BillingSubscriptions() {
   const list = useLoad<Sub[]>("/admin/billing/subscriptions?limit=100");
-  const f = useFilter(list.data, (s) => `${s.user_id} ${s.status} ${s.stripe_subscription_id}`);
+  const f = useFilter(list.data, (s) => `${s.user_name ?? ""} ${s.user_email ?? ""} ${s.user_id} ${s.plan_name ?? ""} ${s.status} ${s.stripe_subscription_id ?? ""}`);
   const sort = useSort(f.shown, {
-    member: (s) => s.user_id,
+    member: (s) => s.user_name ?? s.user_email ?? s.user_id,
+    plan: (s) => s.plan_name,
     status: (s) => s.status,
     end: (s) => s.current_period_end,
   });
@@ -398,24 +407,28 @@ export function BillingSubscriptions() {
             <thead>
               <tr>
                 {sort.th("member", "Member")}
+                {sort.th("plan", "Plan")}
                 {sort.th("status", "Status")}
                 {sort.th("end", "Period end")}
-                <th>Stripe</th>
+                <th>Stripe id</th>
               </tr>
             </thead>
             <tbody>
               {sort.sorted.map((s) => (
                 <tr key={s.id}>
                   <td>
-                    <code>{s.user_id}</code>
+                    <Person id={s.user_id} name={s.user_name} email={s.user_email} />
                   </td>
+                  <td>{s.plan_name ?? "—"}</td>
                   <td>
                     <Badge status={s.status} />
-                    {s.cancel_at_period_end ? <span className="muted"> (cancels at period end)</span> : ""}
+                    {s.cancel_at_period_end && <div className="muted">Cancels at period end</div>}
                   </td>
-                  <td>{s.current_period_end?.slice(0, 10) ?? "—"}</td>
+                  <td className="time">
+                    <At iso={s.current_period_end} />
+                  </td>
                   <td>
-                    <code>{s.stripe_subscription_id}</code>
+                    {s.stripe_subscription_id ? <code>{s.stripe_subscription_id}</code> : "—"}
                   </td>
                 </tr>
               ))}
@@ -428,13 +441,14 @@ export function BillingSubscriptions() {
 }
 
 export function BillingEntitlements({ writable }: { writable: boolean }) {
-  const [user, setUser] = useState("");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Action | null>(null);
   const list = useLoad<Ent[]>(
-    `/admin/billing/entitlements?limit=200${user ? `&user_id=${encodeURIComponent(user)}` : ""}`,
+    `/admin/billing/entitlements?limit=200${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
   const sort = useSort(list.data, {
-    member: (e) => e.user_id,
+    member: (e) => e.user_name ?? e.user_email ?? e.user_id,
     key: (e) => e.key,
     qty: (e) => e.quantity,
     source: (e) => e.source,
@@ -442,24 +456,38 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
   });
   return (
     <Section title="Entitlements">
-      <div className="toolbar">
-        <label>
-          Member id{" "}
-          <input
-            className="input"
-            type="search"
-            placeholder="Paste a member id to filter"
-            value={user}
-            onChange={(e) => setUser(e.target.value.trim())}
-          />
-        </label>
-      </div>
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQuery(search.trim());
+        }}
+      >
+        <input
+          className="input"
+          type="search"
+          aria-label="Search entitlements"
+          placeholder="Member name, email or feature"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            if (!e.target.value) setQuery("");
+          }}
+        />
+        <button className="btn">Search</button>
+        {list.data && <span className="muted toolbar-count">{list.data.length.toLocaleString()} shown</span>}
+      </form>
       <State
         loading={list.loading && !list.data}
         error={list.error}
         empty={list.data?.length === 0}
-        emptyTitle="No entitlements granted"
-        emptyHint="Access granted by purchases, subscriptions or staff grants appears here."
+        emptyTitle={query ? "No entitlements match" : "No entitlements granted"}
+        emptyHint={
+          query
+            ? "Try a member's name or email, or a feature name."
+            : "Access granted by purchases, subscriptions or staff grants appears here."
+        }
+        emptyIcon={query ? "search" : undefined}
         retry={list.reload}
       />
       {!!list.data?.length && (
@@ -468,8 +496,8 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
             <thead>
               <tr>
                 {sort.th("member", "Member")}
-                {sort.th("key", "Key")}
-                {sort.th("qty", "Qty", "num")}
+                {sort.th("key", "Feature")}
+                {sort.th("qty", "Quantity", "num")}
                 {sort.th("source", "Source")}
                 {sort.th("expires", "Expires")}
                 <th className="actions">Actions</th>
@@ -479,12 +507,22 @@ export function BillingEntitlements({ writable }: { writable: boolean }) {
               {sort.sorted.map((e) => (
                 <tr key={e.id}>
                   <td>
-                    <code>{e.user_id}</code>
+                    <Person id={e.user_id} name={e.user_name} email={e.user_email} />
                   </td>
-                  <td>{e.key}</td>
-                  <td className="num">{e.quantity}</td>
+                  <td>
+                    <code>{e.key}</code>
+                  </td>
+                  <td className="num">{e.quantity.toLocaleString()}</td>
                   <td>{human(e.source)}</td>
-                  <td>{e.revoked_at ? "Revoked" : (e.expires_at?.slice(0, 10) ?? "—")}</td>
+                  <td className="time">
+                    {e.revoked_at ? (
+                      <span className="pill red">Revoked</span>
+                    ) : e.expires_at ? (
+                      <At iso={e.expires_at} />
+                    ) : (
+                      "Never"
+                    )}
+                  </td>
                   <td className="actions">
                     <RowMenu label={`Actions for ${e.key}`}>
                       {!e.revoked_at && (
@@ -544,7 +582,7 @@ export function BillingPrices({ writable }: { writable: boolean }) {
   const [dialog, setDialog] = useState<Action | null>(null);
   return (
     <Section title="Prices">
-      <div className="card accent-green card-accented" style={{ overflowX: "auto" }}>
+      <div className="card accent-green card-accented matrix" tabIndex={0} role="region" aria-label="Launch plans">
         <div className="card-head">
           <div className="card-title-row">
             <span className="nav-icon small accent-green" aria-hidden>
@@ -583,7 +621,7 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                 <tr key={key}>
                   <th scope="row">{labels[key]}</th>
                   {plans.map((p) => (
-                    <td key={p.name}>{p.limits[key]}</td>
+                    <td key={p.name}>{typeof p.limits[key] === "number" ? p.limits[key].toLocaleString() : p.limits[key]}</td>
                   ))}
                 </tr>
               ))}
@@ -636,7 +674,11 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                     <div className="row">
                       <button
                         className="btn"
-                        disabled={!writable || !validPrice(edits[p.slug])}
+                        disabled={
+                          !writable ||
+                          !validPrice(edits[p.slug]) ||
+                          Math.round(Number(edits[p.slug]) * 100) === p.price_cents
+                        }
                         onClick={() => {
                           const cents = Math.round(Number(edits[p.slug]) * 100);
                           setDialog({

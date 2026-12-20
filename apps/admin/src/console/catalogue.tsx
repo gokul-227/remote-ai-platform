@@ -45,7 +45,9 @@ const BACKUP_TEXT: Record<string, string> = {
   restore_unverified: "No verified restore in the last 35 days",
 };
 
-const pill = (s: string) => <span className={`pill ${GOOD.has(s) ? "green" : ""}`}>{human(s)}</span>;
+const BAD = new Set(["UNHEALTHY", "DOWN", "FAILED", "failure", "failed"]);
+const WARN = new Set(["DEGRADED", "no_evidence", "backup_stale", "restore_unverified"]);
+const pill = (s: string) => <span className={`pill ${GOOD.has(s) ? "green" : BAD.has(s) ? "red" : WARN.has(s) ? "amber" : ""}`}>{human(s)}</span>;
 
 export function BackupSummary({ b }: { b: Backup }) {
   const ok = b.status === "ok";

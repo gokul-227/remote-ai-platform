@@ -61,45 +61,50 @@ export function PlatformOperations() {
     >
       <p className="muted">Delivery, collaboration and service queues across the platform.</p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
-      <h3 className="section-label">Delivery workload</h3>
-      <div className="kpi-grid">
-        {metric("Open work items", q.data?.open_tasks, "violet", "layers")}
-        {metric("Overdue work items", q.data?.overdue_tasks, q.data?.overdue_tasks ? "red" : "green", "clock")}
-        {metric("Upcoming meetings", q.data?.upcoming_meetings, "blue", "users")}
-      </div>
-      <div className="dash-cols">
-        <div className="card accent-violet card-accented">
-          <div className="card-head">
-            <div className="card-title-row">
-              <span className="nav-icon small accent-violet" aria-hidden>
-                <Ic n="briefcase" s={15} />
-              </span>
-              <h3>Project portfolio</h3>
-            </div>
-            <a href="#portfolio">Manage projects</a>
+      {/* After a refusal or failure there are no figures: show the message, not empty cards. */}
+      {!q.error && (
+        <>
+          <h3 className="section-label">Delivery workload</h3>
+          <div className="kpi-grid">
+            {metric("Open work items", q.data?.open_tasks, "violet", "layers")}
+            {metric("Overdue work items", q.data?.overdue_tasks, q.data?.overdue_tasks ? "red" : "green", "clock")}
+            {metric("Upcoming meetings", q.data?.upcoming_meetings, "blue", "users")}
           </div>
-          {q.data && projectRows.length === 0 && <p className="muted">No projects yet.</p>}
-          {projectRows.length > 0 && <BarChart label="Projects by status" rows={projectRows} />}
-        </div>
-        <div className="card accent-teal card-accented">
-          <div className="card-head">
-            <div className="card-title-row">
-              <span className="nav-icon small accent-teal" aria-hidden>
-                <Ic n="file" s={15} />
-              </span>
-              <h3>Workspace documents</h3>
+          <div className="dash-cols">
+            <div className="card accent-violet card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-violet" aria-hidden>
+                    <Ic n="briefcase" s={15} />
+                  </span>
+                  <h3>Project portfolio</h3>
+                </div>
+                <a href="#portfolio">Manage projects</a>
+              </div>
+              {q.data && projectRows.length === 0 && <p className="muted">No projects yet.</p>}
+              {projectRows.length > 0 && <BarChart label="Projects by status" rows={projectRows} />}
+            </div>
+            <div className="card accent-teal card-accented">
+              <div className="card-head">
+                <div className="card-title-row">
+                  <span className="nav-icon small accent-teal" aria-hidden>
+                    <Ic n="file" s={15} />
+                  </span>
+                  <h3>Workspace documents</h3>
+                </div>
+              </div>
+              {q.data && docRows.length === 0 && <p className="muted">No documents yet.</p>}
+              {docRows.length > 0 && <BarChart label="Documents by kind" rows={docRows} />}
             </div>
           </div>
-          {q.data && docRows.length === 0 && <p className="muted">No documents yet.</p>}
-          {docRows.length > 0 && <BarChart label="Documents by kind" rows={docRows} />}
-        </div>
-      </div>
-      <h3 className="section-label">Service queues</h3>
-      <div className="kpi-grid">
-        {metric("Active support tickets", q.data?.support_active, "orange", "inbox")}
-        {metric("Emails awaiting delivery", q.data?.email_pending, "amber", "bell")}
-        {metric("Email delivery failures", q.data?.email_dead, q.data?.email_dead ? "red" : "green", "alert")}
-      </div>
+          <h3 className="section-label">Service queues</h3>
+          <div className="kpi-grid">
+            {metric("Active support tickets", q.data?.support_active, "orange", "inbox")}
+            {metric("Emails awaiting delivery", q.data?.email_pending, "amber", "bell")}
+            {metric("Email delivery failures", q.data?.email_dead, q.data?.email_dead ? "red" : "green", "alert")}
+          </div>
+        </>
+      )}
       <div className="quick-tile-grid">
         {quickLinks.map(([href, label, icon, accent]) => (
           <a className={`card queue accent-${accent}`} key={href} href={`#${href}`}>

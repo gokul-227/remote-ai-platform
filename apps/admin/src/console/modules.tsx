@@ -1,16 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import {
   DetailHeader,
   Drawer,
   Facts,
   Pager,
+  Person,
   ReasonDialog,
   RowMenu,
   Section,
   State,
+  StaffPicker,
   StatusDot,
   Tabs,
   errText,
@@ -25,10 +27,11 @@ import {
   toneOf,
   Badge,
   Chips,
+  useCan,
   useSort,
 } from "./kit";
 import { SlackLink } from "./slack";
-import { ActivityChart, BarChart, DeployStatus, KpiCards, type Kpis } from "./dashboard";
+import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
 import { Ic } from "./icons";
 import { DashboardHeroArt, Monogram } from "./illustrations";
 
@@ -63,12 +66,17 @@ function Overall({ h }: { h: Health }) {
 }
 
 export function Overview() {
+  // Each card asks only for what the member's staff roles cover, so a limited role sees no error cards.
+  const can = useCan();
+  const when_ = (area: string, path: string) => (can(area) ? path : null);
   const stats = useLoad<Record<string, number | string>>("/admin/stats");
-  const health = useLoad<Health>("/admin/health/details");
-  const active = useLoad<unknown[]>("/admin/support/tickets?status=active&limit=1");
-  const overdue = useLoad<unknown[]>("/admin/support/tickets?overdue=true&limit=1");
-  const reports = useLoad<{ status: string }[]>("/moderation/reports");
-  const kpis = useLoad<Kpis>("/admin/kpis");
+  const health = useLoad<Health>(when_("health", "/admin/health/details"));
+  const limited = !can("kpis");
+  const active = useLoad<Ticket[]>(when_("support", `/admin/support/tickets?status=active&limit=${limited ? 8 : 1}`));
+  const overdue = useLoad<unknown[]>(when_("support", "/admin/support/tickets?overdue=true&limit=1"));
+  const reports = useLoad<Report[]>(when_("moderation", "/moderation/reports"));
+  const waiting = useLoad<unknown[]>(when_("trust", "/trust/verifications?status=WAITING&limit=1"));
+  const kpis = useLoad<Kpis>(when_("kpis", "/admin/kpis"));
   const queue = (label: string, value: number | null | undefined, icon: string, href: string, accent = "blue") => (
     <a className={`card queue accent-${accent}`} key={label} href={`#${href}`}>
       <span className="nav-icon" aria-hidden>
@@ -88,39 +96,49 @@ export function Overview() {
           <h2>Good to see you</h2>
           <p>Here is the latest view of your platform operations.</p>
           <div className="welcome-actions">
-            <a className="welcome-chip" href="#users">
-              <Ic n="users" s={15} /> Users
-            </a>
-            <a className="welcome-chip" href="#tickets">
-              <Ic n="inbox" s={15} /> Support
-            </a>
-            <a className="welcome-chip" href="#reports">
-              <Ic n="shield" s={15} /> Trust &amp; Safety
-            </a>
-            <a className="welcome-chip" href="#status">
-              <Ic n="zap" s={15} /> System status
-            </a>
+            {(
+              [
+                ["users", "users", "users", "Users"],
+                ["support", "tickets", "inbox", "Support"],
+                ["moderation", "reports", "shield", "Trust & Safety"],
+                ["health", "status", "zap", "System status"],
+              ] as const
+            )
+              .filter(([area]) => can(area))
+              .map(([area, href, icon, label]) => (
+                <a className="welcome-chip" href={`#${href}`} key={area}>
+                  <Ic n={icon} s={15} /> {label}
+                </a>
+              ))}
           </div>
         </div>
         <DashboardHeroArt />
       </div>
-      <KpiCards q={kpis} />
+      {can("kpis") && <KpiCards q={kpis} />}
       <h3 className="section-label">Queues</h3>
       <div className="queue-grid">
-        {queue("Open support tickets", active.total, "inbox", "tickets", "orange")}
-        {queue("Overdue first responses", overdue.total, "clock", "tickets", "amber")}
-        {queue(
-          "Open content reports",
-          reports.data?.filter((r) => r.status === "OPEN").length,
-          "flag",
-          "reports",
-          "red",
-        )}
-        {queue("Matches computed", stats.data?.total_matches as number | undefined, "spark", "ai", "pink")}
+        {can("support") && queue("Open support tickets", active.total, "inbox", "tickets", "orange")}
+        {can("support") && queue("Overdue first responses", overdue.total, "clock", "tickets", "amber")}
+        {can("moderation") &&
+          queue(
+            "Open content reports",
+            reports.data?.filter((r) => r.status === "OPEN").length,
+            "flag",
+            "reports",
+            "red",
+          )}
+        {can("trust") && queue("Verifications waiting", waiting.total, "check", "verifications", "indigo")}
       </div>
-      <div className="dash-cols">
-        <FailingJobs />
-        <RecentActivity />
+      {limited && <NextUp tickets={active.data} reports={reports.data} />}
+      <div className="dash-stacks">
+        <div>
+          {can("trends") && <Trends />}
+          {can("analytics") && <Funnel />}
+          {can("background") && <FailingJobs />}
+        </div>
+        <div>
+        {can("audit-events") && <RecentActivity />}
+        {can("health") && (
         <div className="card accent-green card-accented">
           <div className="card-head">
             <div className="card-title-row">
@@ -150,6 +168,8 @@ export function Overview() {
             </>
           )}
         </div>
+        )}
+        {can("kpis") && (
         <div className="card accent-blue card-accented">
           <div className="card-head">
             <div className="card-title-row">
@@ -158,15 +178,89 @@ export function Overview() {
               </span>
               <h3>Activity (24 h)</h3>
             </div>
-            <a href="#users">Users</a>
           </div>
           {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
+          <div className="count-row">
+            <span>Matches computed (all time)</span>
+            <strong>
+              {typeof stats.data?.total_matches === "number" ? stats.data.total_matches.toLocaleString() : "—"}
+            </strong>
+          </div>
+        </div>
+        )}
         </div>
       </div>
-      <Funnel />
-      <h3 className="section-label">Deploy &amp; containers</h3>
-      <DeployStatus compact />
+      {can("deploy") && (
+        <>
+          <h3 className="section-label">Deploy &amp; containers</h3>
+          <DeployStatus compact />
+        </>
+      )}
     </Section>
+  );
+}
+
+/** Roles without the platform figures (support, moderation) get their own next items instead. */
+function NextUp({ tickets, reports }: { tickets?: Ticket[]; reports?: Report[] }) {
+  const open = reports?.filter((r) => r.status === "OPEN").slice(0, 8);
+  const card = (title: string, href: string, accent: string, icon: string, empty: string, rows: [string, string, string, string][]) => (
+    <div className={`card accent-${accent} card-accented`}>
+      <div className="card-head">
+        <div className="card-title-row">
+          <span className={`nav-icon small accent-${accent}`} aria-hidden>
+            <Ic n={icon} s={15} />
+          </span>
+          <h3>{title}</h3>
+        </div>
+        <a href={`#${href}`}>Open queue</a>
+      </div>
+      {!rows.length && <p className="muted">{empty}</p>}
+      {!!rows.length && (
+        <ul className="activity-list" aria-label={title}>
+          {rows.map(([id, head, sub, at]) => (
+            <li key={id}>
+              <span className={`nav-icon accent-${accent}`} aria-hidden>
+                <Ic n={icon} s={18} />
+              </span>
+              <div>
+                <b>{head}</b>
+                <span className="muted clip">{sub}</span>
+              </div>
+              <time className="muted" dateTime={at} title={when(at)}>
+                {relTime(at)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  return (
+    <div className="dash-cols">
+      {tickets &&
+        card(
+          "Next tickets",
+          "tickets",
+          "orange",
+          "inbox",
+          "No open tickets.",
+          tickets.map((t) => [
+            t.id,
+            t.subject,
+            `${t.requester_name ?? t.requester_email ?? "Deleted account"} · ${human(t.severity)}${t.overdue ? " · overdue" : ""}`,
+            t.created_at,
+          ]),
+        )}
+      {open &&
+        card(
+          "Reports to review",
+          "reports",
+          "red",
+          "flag",
+          "The review queue is clear.",
+          open.map((r) => [r.id, r.target_label ?? human(r.target_type), r.reason, r.created_at]),
+        )}
+    </div>
   );
 }
 
@@ -278,7 +372,8 @@ export function RecentActivity() {
               <div>
                 <b>{human(e.action)}</b>
                 <span className="muted clip">
-                  {e.actor_role ? roleWord(e.actor_role) : "System"} · {human(e.resource_type)}
+                  {e.actor_name || (e.actor_role ? roleWord(e.actor_role) : "System")} ·{" "}
+                  {e.resource_label || human(e.resource_type)}
                 </span>
               </div>
               <time className="muted" dateTime={e.created_at} title={when(e.created_at)}>
@@ -304,17 +399,6 @@ const FUNNEL: [string, string][] = [
 ];
 
 /** Phase 10: funnel event totals over the last 30 days (first-party events, PRODUCT_METRICS.md). */
-const FUNNEL_COLORS = [
-  "var(--accent-blue)",
-  "var(--accent-indigo)",
-  "var(--accent-violet)",
-  "var(--accent-teal)",
-  "var(--accent-green)",
-  "var(--accent-orange)",
-  "var(--accent-pink)",
-  "var(--accent-amber)",
-];
-
 export function Funnel() {
   const q = useLoad<{ rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -347,7 +431,7 @@ export function Funnel() {
                         className="bar-fill"
                         style={{
                           width: `${v === 0 ? 0 : Math.max(2, (v / max) * 100)}%`,
-                          background: FUNNEL_COLORS[i % FUNNEL_COLORS.length],
+                          background: "var(--accent-teal)",
                         }}
                       />
                     </span>
@@ -378,6 +462,8 @@ interface Ticket {
   version: number;
   overdue: boolean;
   requester_email: string | null;
+  requester_name?: string | null;
+  assignee_name?: string | null;
   sla_due_at: string;
   created_at: string;
 }
@@ -389,6 +475,7 @@ interface TicketDetail {
     body: string;
     internal: boolean;
     from_staff: boolean;
+    author_name?: string | null;
     created_at: string;
   }[];
 }
@@ -406,13 +493,14 @@ export function Support({
 }) {
   const [filter, setFilter] = useState(initial);
   const q = useLoad<Ticket[]>(`/admin/support/tickets?${filter}&limit=100`);
-  const f = useFilter(q.data, (t) => `${t.subject} ${t.category} ${t.requester_email ?? ""} ${t.severity} ${t.status}`);
+  const f = useFilter(q.data, (t) => `${t.subject} ${t.category} ${t.requester_name ?? ""} ${t.requester_email ?? ""} ${t.assignee_name ?? ""} ${t.severity} ${t.status}`);
   const [sel, setSel] = useState<string | null>(null);
   const sort = useSort(f.shown, {
     subject: (t) => t.subject,
     requester: (t) => t.requester_email,
     severity: (t) => ["LOW", "NORMAL", "HIGH", "URGENT"].indexOf(t.severity),
     status: (t) => t.status,
+    assignee: (t) => t.assignee_name,
     due: (t) => t.sla_due_at,
   });
   return (
@@ -432,7 +520,7 @@ export function Support({
             options={[
               ["status=active", "Active"],
               ["overdue=true", "Overdue"],
-              ["assignee=me", "Assigned to me"],
+              ["assignee=me&status=active", "Assigned to me"],
               ["assignee=none&status=active", "Unassigned"],
               ["status=RESOLVED", "Resolved"],
               ["status=CLOSED", "Closed"],
@@ -459,6 +547,7 @@ export function Support({
                 {sort.th("requester", "Requester")}
                 {sort.th("severity", "Severity")}
                 {sort.th("status", "Status")}
+                {sort.th("assignee", "Assignee")}
                 {sort.th("due", "First response due")}
               </tr>
             </thead>
@@ -479,16 +568,20 @@ export function Support({
                     </div>
                   </td>
                   <td>
-                    <div className="person-cell">
-                      <Monogram name={t.requester_email ?? "?"} size={26} />
-                      <span>{t.requester_email ?? "—"}</span>
-                    </div>
+                    <Person name={t.requester_name} email={t.requester_email} />
                   </td>
                   <td>
                     <Badge status={t.severity} />
                   </td>
                   <td>
                     <Badge status={t.status} />
+                  </td>
+                  <td>
+                    {t.assignee_id ? (
+                      t.assignee_id === meId ? "You" : (t.assignee_name ?? "Staff member")
+                    ) : (
+                      <span className="muted">Unassigned</span>
+                    )}
                   </td>
                   <td className={t.overdue ? "error" : ""}>
                     <At iso={t.sla_due_at} />
@@ -523,12 +616,15 @@ function TicketPanel({
   const q = useLoad<TicketDetail>(`/admin/support/tickets/${id}`);
   const [body, setBody] = useState("");
   const [internal, setInternal] = useState(false);
+  const [sending, setSending] = useState(false);
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"thread" | "details">("thread");
   if (!q.data) return <State loading={q.loading} error={q.error} retry={q.reload} />;
   const t = q.data.ticket;
   const reply = async () => {
+    setErr("");
+    setSending(true);
     try {
       await api(`/admin/support/tickets/${id}/messages`, { method: "POST", json: { body, internal } });
       setBody("");
@@ -536,13 +632,15 @@ function TicketPanel({
       onChanged();
     } catch (e) {
       setErr(errText(e));
+    } finally {
+      setSending(false);
     }
   };
   return (
     <div className="ticket-panel">
       <DetailHeader
         title={t.subject}
-        subtitle={`${t.requester_email ?? "Unknown requester"} · ${t.category.toLowerCase()} · v${t.version}`}
+        subtitle={`${t.requester_name ?? t.requester_email ?? "Unknown requester"} · ${human(t.category)}`}
         status={<Badge status={t.status} />}
       />
       <Tabs
@@ -563,8 +661,8 @@ function TicketPanel({
         >
           <option value="">Set status…</option>
           {["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"].map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, " ").toLowerCase()}
+            <option key={s} value={s} disabled={s === t.status}>
+              {human(s)}{s === t.status ? " (current)" : ""}
             </option>
           ))}
         </select>
@@ -577,8 +675,8 @@ function TicketPanel({
         >
           <option value="">Set severity…</option>
           {["LOW", "NORMAL", "HIGH", "URGENT"].map((s) => (
-            <option key={s} value={s}>
-              {s.toLowerCase()}
+            <option key={s} value={s} disabled={s === t.severity}>
+              {human(s)}{s === t.severity ? " (current)" : ""}
             </option>
           ))}
         </select>
@@ -589,6 +687,7 @@ function TicketPanel({
         >
           Assign to me
         </button>
+        <StaffPicker label="Assign to" disabled={!writable} onPick={(id) => setChange({ assignee_id: id })} />
         {t.assignee_id && (
           <button className="btn" disabled={!writable} onClick={() => setChange({ unassign: true })}>
             Unassign
@@ -598,9 +697,13 @@ function TicketPanel({
       {tab === "details" && (
         <Facts
           items={[
-            ["Severity", t.severity.toLowerCase()],
-            ["Status", t.status.replace(/_/g, " ").toLowerCase()],
-            ["Assignee", t.assignee_id ? (t.assignee_id === meId ? "You" : t.assignee_id) : "Unassigned"],
+            ["Requester", t.requester_email ?? "Deleted account"],
+            ["Severity", human(t.severity)],
+            ["Status", human(t.status)],
+            [
+              "Assignee",
+              t.assignee_id ? (t.assignee_id === meId ? "You" : (t.assignee_name ?? "Staff member")) : "Unassigned",
+            ],
             ["First response due", when(t.sla_due_at)],
             ["Created", when(t.created_at)],
           ]}
@@ -610,7 +713,8 @@ function TicketPanel({
         {q.data.messages.map((m) => (
           <li key={m.id} className={m.internal ? "internal" : m.from_staff ? "staff" : ""}>
             <div className="muted" style={{ fontSize: 12 }}>
-              {m.internal ? "Internal note" : m.from_staff ? "Staff" : "Requester"} · {when(m.created_at)}
+              {m.internal ? "Internal note" : m.from_staff ? "Staff" : "Requester"}
+              {m.author_name ? ` · ${m.author_name}` : ""} · {when(m.created_at)}
             </div>
             <pre>{m.body}</pre>
           </li>
@@ -622,17 +726,22 @@ function TicketPanel({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         aria-label="Reply"
+        placeholder={internal ? "Write a note for staff" : "Write a reply to the requester"}
       />
       <div className="row" style={{ justifyContent: "space-between", marginTop: 6 }}>
         <label>
           <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note
           (requester never sees it)
         </label>
-        <button className="btn primary" disabled={!writable || !body.trim()} onClick={reply}>
-          {internal ? "Add note" : "Send reply"}
+        <button className="btn primary" disabled={!writable || sending || !body.trim()} onClick={reply}>
+          {sending ? "Sending…" : internal ? "Add note" : "Send reply"}
         </button>
       </div>
-      {err && <p className="error">{err}</p>}
+      {err && (
+        <p className="error" role="alert">
+          {err}
+        </p>
+      )}
       {change && (
         <ReasonDialog
           title="Update ticket"
@@ -677,12 +786,14 @@ export function People({
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  const [detail, setDetail] = useState<UserRow | null>(null);
+  const [detailRow, setDetail] = useState<UserRow | null>(null);
   // Chips filter on the server (role / is_active); a preset screen (Restricted accounts) keeps its own.
   const [view, setView] = useState("");
   const q = useLoad<UserRow[]>(
     `/admin/users?limit=50&skip=${page * 50}${preset || view}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
+  // The open panel follows the list, so it shows the new status after a change.
+  const detail = detailRow && (q.data?.find((u) => u.id === detailRow.id) ?? detailRow);
   const sort = useSort(q.data, {
     person: (u) => (u.full_name || u.email).toLowerCase(),
     role: (u) => u.role,
@@ -705,6 +816,11 @@ export function People({
     if (kind === "role")
       await api(`/admin/users/${user.id}/role`, { method: "PATCH", json: { role: pending.role, reason } });
     if (kind === "revoke") await api(`/admin/users/${user.id}/revoke-sessions`, { method: "POST", json: { reason } });
+    if (detailRow?.id === user.id && kind !== "revoke")
+      setDetail({
+        ...detailRow,
+        ...(kind === "role" ? { role: pending.role! } : { is_active: kind === "reactivate" }),
+      });
     setPending(null);
     q.reload();
   };
@@ -749,8 +865,15 @@ export function People({
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No users match"
-        emptyHint="Try a different name or email address."
+        emptyTitle={query ? "No accounts match" : preset ? "No restricted accounts" : "No accounts in this view"}
+        emptyHint={
+          query
+            ? "Try a different name or email address."
+            : preset
+              ? "Every account is active. Suspended accounts appear here, ready to restore."
+              : "Pick All to see every account."
+        }
+        emptyIcon={query ? "search" : "users"}
       />
       {!!q.data?.length && (
         <div className="card">
@@ -854,22 +977,7 @@ export function People({
               </button>
             }
           />
-          <Facts
-            items={(Object.entries(detail) as [string, unknown][]).map(([k, v]) => [
-              human(k),
-              v == null
-                ? "—"
-                : k === "role"
-                  ? roleWord(v)
-                  : typeof v === "boolean"
-                    ? v
-                      ? "Yes"
-                      : "No"
-                    : k.endsWith("_at")
-                      ? when(String(v))
-                      : String(v),
-            ])}
-          />
+          <UserOverview user={detail} />
           <p className="muted">Every action asks for a reason, which is recorded in the audit log.</p>
         </Drawer>
       )}
@@ -877,7 +985,7 @@ export function People({
         <ReasonDialog
           title={
             pending.kind === "role"
-              ? `Change ${pending.user.email} to ${pending.role}`
+              ? `Change ${pending.user.email} to ${pending.role === "ADMIN" ? "staff (admin)" : "member"}`
               : pending.kind === "revoke"
                 ? `Sign ${pending.user.email} out of every session`
                 : `${pending.kind === "suspend" ? "Suspend" : "Reactivate"} ${pending.user.email}`
@@ -892,6 +1000,68 @@ export function People({
   );
 }
 
+interface UserCounts {
+  company_name: string | null;
+  has_professional_profile: boolean;
+  projects: number;
+  contracts: number;
+  posts: number;
+  open_tickets: number;
+  tickets: number;
+  reports_about: number;
+  verified_badges: number;
+  ai_calls_30d: number;
+}
+
+/** What an account has on the platform: counts only, never content. */
+function UserOverview({ user }: { user: UserRow }) {
+  const q = useLoad<UserCounts>(`/admin/users/${user.id}/overview`);
+  const d = q.data;
+  const figures: [string, number, string, string][] = d
+    ? [
+        ["Projects", d.projects, "layers", "violet"],
+        ["Contracts", d.contracts, "file", "teal"],
+        ["Posts", d.posts, "chat", "indigo"],
+        ["Open tickets", d.open_tickets, "inbox", "orange"],
+        ["Reports about them", d.reports_about, "flag", d.reports_about ? "red" : "slate"],
+        ["AI calls (30 days)", d.ai_calls_30d, "spark", "pink"],
+      ]
+    : [];
+  return (
+    <>
+      <State loading={q.loading && !d} error={q.error} retry={q.reload} />
+      {d && (
+        <div className="figure-grid">
+          {figures.map(([label, value, icon, accent]) => (
+            <div className={`figure accent-${accent}`} key={label}>
+              <span>
+                <Ic n={icon} s={14} /> {label}
+              </span>
+              <strong>{value.toLocaleString()}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      <Facts
+        items={[
+          ["Name", user.full_name ?? "—"],
+          ["Account type", roleWord(user.role)],
+          ["Joined", when(user.created_at)],
+          ...(d
+            ? ([
+                ["Company", d.company_name ?? "None"],
+                ["Professional profile", d.has_professional_profile ? "Created" : "Not created"],
+                ["Verified badges", d.verified_badges.toLocaleString()],
+                ["Support tickets", d.tickets.toLocaleString()],
+              ] as [string, string][])
+            : []),
+          ["Account id", <span className="mono-id" key="id">{user.id}</span>],
+        ]}
+      />
+    </>
+  );
+}
+
 /* ---------------- Moderation ---------------- */
 
 interface Report {
@@ -901,6 +1071,13 @@ interface Report {
   reason: string;
   status: string;
   decision: string | null;
+  decision_note?: string | null;
+  resolved_at?: string | null;
+  reporter_name?: string | null;
+  reporter_email?: string | null;
+  reviewed_by_name?: string | null;
+  target_label?: string | null;
+  target_detail?: string | null;
   created_at: string;
 }
 
@@ -915,6 +1092,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const sort = useSort(rows, {
     target: (r) => r.target_type,
     reason: (r) => r.reason,
+    reporter: (r) => r.reporter_name,
     status: (r) => r.status,
     reported: (r) => r.created_at,
   });
@@ -963,8 +1141,9 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
                 {sort.th("target", "Reported item")}
                 {sort.th("reason", "Reason")}
                 {sort.th("status", "Status")}
+                {sort.th("reporter", "Reported by")}
                 {sort.th("reported", "Reported")}
-                <th className="actions">Decision</th>
+                {show === "open" ? <th className="actions">Decision</th> : <th>Decided by</th>}
               </tr>
             </thead>
             <tbody>
@@ -979,8 +1158,11 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
                         <Ic n={r.target_type === "JOB" ? "briefcase" : r.target_type === "USER" ? "user" : "chat"} s={15} />
                       </span>
                       <div>
-                        <strong>{human(r.target_type)}</strong>
-                        <div className="muted mono-id">{r.target_id}</div>
+                        <strong title={r.target_id}>{r.target_label ?? `${human(r.target_type)} no longer exists`}</strong>
+                        <div className="muted">
+                          {human(r.target_type)}
+                          {r.target_detail ? ` · ${r.target_detail}` : ""}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -989,10 +1171,11 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
                     <Badge status={r.status} />
                     {r.decision && <div className="muted">{human(r.decision)}</div>}
                   </td>
+                  <td>{r.reporter_name ?? r.reporter_email ?? <span className="muted">Deleted account</span>}</td>
                   <td className="time">
                     <At iso={r.created_at} />
                   </td>
-                  <td className="actions">
+                  <td className={show === "open" || r.status === "OPEN" ? "actions" : undefined}>
                     {r.status === "OPEN" ? (
                       <div className="row">
                         <button
@@ -1007,7 +1190,11 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
                         </button>
                       </div>
                     ) : (
-                      <span className="muted">Decided</span>
+                      <div className="cell-text">
+                        <strong>{r.reviewed_by_name ?? "Staff"}</strong>
+                        {r.resolved_at && <div className="muted">{when(r.resolved_at)}</div>}
+                        {r.decision_note && <div className="muted">“{r.decision_note}”</div>}
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -1018,7 +1205,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
       )}
       {pending && (
         <ReasonDialog
-          title={pending.action ? `Act on ${pending.r.target_type.toLowerCase()} report` : "Dismiss report"}
+          title={pending.action ? `${human(DECISION_FOR[pending.r.target_type])}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}` : "Dismiss report"}
           danger={pending.action}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
@@ -1048,62 +1235,152 @@ interface AuditRow {
   resource_id: string | null;
   payload: Record<string, unknown>;
   created_at: string;
+  actor_name?: string | null;
+  actor_email?: string | null;
+  resource_label?: string | null;
 }
 
 /** Account role in plain words: ENGINEER and COMPANY are both a member account, ADMIN is staff. */
 const roleWord = (r: unknown) =>
   r === "ADMIN" ? "Staff" : r === "ENGINEER" || r === "COMPANY" ? "Member" : human(String(r));
 
-/** Audit payload: a plain-words summary of role changes, with the raw JSON one click away. */
+const isChange = (v: unknown): v is { from: unknown; to: unknown } =>
+  !!v && typeof v === "object" && "from" in v && "to" in v;
+
+/** One payload value in plain words ("old → new" for a recorded change). */
+const plain = (v: unknown): string =>
+  v == null || v === ""
+    ? "—"
+    : typeof v === "boolean"
+      ? v
+        ? "Yes"
+        : "No"
+      : Array.isArray(v) && v.every((x) => typeof x !== "object")
+        ? v.map((x) => human(String(x))).join(", ")
+        : isChange(v)
+          ? `${plain(v.from)} → ${plain(v.to)}`
+          : typeof v === "object"
+            ? Object.entries(v)
+                .map(([k, x]) => `${human(k)} ${typeof x === "object" && !isChange(x) ? JSON.stringify(x) : plain(x)}`)
+                .join(", ")
+            : /^[A-Z][A-Z_]+$/.test(String(v))
+              ? human(String(v))
+              : String(v);
+
+/** Audit payload: the reason and the change in plain words, with the raw JSON one click away. */
 export function AuditPayload({ payload }: { payload: Record<string, unknown> }) {
-  const raw = JSON.stringify(payload);
-  const { old_role: from, new_role: to } = payload ?? {};
-  if (from == null && to == null) return <pre>{raw}</pre>;
+  const { reason, old_role, previous_role, new_role: to, ...rest } = payload ?? {};
+  const from = previous_role ?? old_role;
+  const role = from != null || to != null;
+  const { before = rest.from, after = rest.to, from: _from, to: _to, ...other } = rest;
+  const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  const facts: [string, string][] = [];
+  if (record(after)) {
+    // Only what actually changed; the raw entry keeps the rest.
+    for (const [k, v] of Object.entries(after)) {
+      const was = record(before) ? before[k] : undefined;
+      if (JSON.stringify(was) !== JSON.stringify(v)) facts.push([human(k), `${plain(was)} → ${plain(v)}`]);
+    }
+  } else if (before !== undefined || after !== undefined) facts.push(["Changed", `${plain(before)} → ${plain(after)}`]);
+  for (const [k, v] of Object.entries(other)) if (v != null && v !== "") facts.push([human(k), plain(v)]);
+  if (!role && !reason && !facts.length) return <span className="muted">—</span>;
+  const raw = JSON.stringify(payload, null, 2);
   return (
-    <details className="audit-payload" title={raw}>
+    <details className="audit-payload">
       <summary>
-        Role: {from != null ? `${roleWord(from)} → ` : ""}
-        {to != null ? roleWord(to) : "—"}
+        {role && (
+          <span>
+            Role: {from != null ? `${roleWord(from)} → ` : ""}
+            {to != null ? roleWord(to) : "—"}
+          </span>
+        )}
+        {facts.slice(0, 2).map(([k, v]) => (
+          <span key={k}>
+            {k}: {v.length > 80 ? `${v.slice(0, 79)}…` : v}
+          </span>
+        ))}
+        {reason != null && <span className="muted">“{String(reason)}”</span>}
       </summary>
       <pre>{raw}</pre>
     </details>
   );
 }
 
+const AUDIT_AREAS: [string, string][] = [
+  ["", "All"],
+  ["auth.", "Sign-ins"],
+  ["admin.user.,admin.bootstrap,staff.", "Accounts & roles"],
+  ["admin.moderation.,trust.", "Trust & Safety"],
+  ["support.", "Support"],
+  ["admin.billing.", "Billing"],
+  ["admin.job.,background.", "Jobs"],
+  ["feature_flag.,admin.announcement.,admin.incident.,admin.project.,slack.", "Platform"],
+];
+
 export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; title?: string }) {
-  const [action, setAction] = useState("");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState("");
   const [page, setPage] = useState(0);
+  const scope = prefix || area;
   const q = useLoad<AuditRow[]>(
-    `/admin/audit-events?limit=100&skip=${page * 100}${prefix ? `&action_prefix=${encodeURIComponent(prefix)}` : ""}${action ? `&action=${encodeURIComponent(action)}` : ""}`,
+    `/admin/audit-events?limit=50&skip=${page * 50}${scope ? `&action_prefix=${encodeURIComponent(scope)}` : ""}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
   );
   const sort = useSort(q.data, {
     when: (e) => e.created_at,
-    actor: (e) => e.actor_role,
+    actor: (e) => e.actor_name ?? e.actor_role,
     action: (e) => e.action,
-    target: (e) => e.resource_type,
+    target: (e) => e.resource_label ?? e.resource_type,
   });
   return (
     <Section title={title}>
-      <div className="toolbar">
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setPage(0);
+          setQuery(search.trim());
+        }}
+      >
+        {!prefix && (
+          <Chips
+            label="Show events"
+            value={area}
+            onChange={(v) => {
+              setPage(0);
+              setArea(v);
+            }}
+            options={AUDIT_AREAS}
+          />
+        )}
         <input
           className="input"
           type="search"
-          placeholder="Filter by exact action, e.g. admin.user.role"
-          value={action}
+          placeholder="Search person, action or target"
+          value={search}
           onChange={(e) => {
-            setPage(0);
-            setAction(e.target.value);
+            setSearch(e.target.value);
+            // Clearing the box brings the full list back at once.
+            if (!e.target.value) {
+              setPage(0);
+              setQuery("");
+            }
           }}
-          aria-label="Filter by action"
+          aria-label="Search events"
         />
-      </div>
+        <button className="btn">Search</button>
+      </form>
       <State
         loading={q.loading && !q.data}
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No audit events match"
-        emptyHint="Clear the action filter or check the exact action name (for example admin.user.role)."
+        emptyTitle={query || area ? "No events match" : "No events recorded yet"}
+        emptyHint={
+          query || area
+            ? "Pick All, or search for a staff member's name, an email or part of an action."
+            : "Staff and system actions are recorded here as they happen."
+        }
         emptyIcon="list"
       />
       {!!q.data?.length && (
@@ -1112,7 +1389,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
             <thead>
               <tr>
                 {sort.th("when", "When")}
-                {sort.th("actor", "Actor")}
+                {sort.th("actor", "Who")}
                 {sort.th("action", "Action")}
                 {sort.th("target", "Target")}
                 <th>Details</th>
@@ -1125,20 +1402,29 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                     <At iso={e.created_at} />
                   </td>
                   <td>
-                    <div className="person-cell">
-                      <span className={`nav-icon small accent-${e.actor_role ? "indigo" : "amber"}`} aria-hidden>
-                        <Ic n={e.actor_role ? "user" : "zap"} s={15} />
-                      </span>
-                      <div>
+                    {e.actor_id ? (
+                      <Person
+                        id={e.actor_id}
+                        name={e.actor_name ?? (e.actor_email ? null : e.actor_role && roleWord(e.actor_role))}
+                        email={e.actor_email}
+                      />
+                    ) : (
+                      <div className="person-cell">
+                        <span className="nav-icon small accent-amber" aria-hidden>
+                          <Ic n="zap" s={15} />
+                        </span>
                         <strong>{e.actor_role ? roleWord(e.actor_role) : "System"}</strong>
-                        <div className="muted mono-id">{e.actor_id}</div>
                       </div>
-                    </div>
+                    )}
                   </td>
-                  <td title={e.action}>{human(e.action)}</td>
-                  <td>
-                    {human(e.resource_type)}
-                    <div className="muted mono-id">{e.resource_id}</div>
+                  <td title={e.action}>{human(e.action.replace(/^admin\./, ""))}</td>
+                  <td title={e.resource_id ?? undefined}>
+                    {e.resource_label ?? human(e.resource_type)}
+                    {e.resource_label ? (
+                      <div className="muted">{human(e.resource_type)}</div>
+                    ) : (
+                      e.resource_id && <div className="muted mono-id">{/^[0-9a-f-]{36}$/i.test(e.resource_id) ? `${e.resource_id.slice(0, 8)}…` : e.resource_id.slice(0, 40)}</div>
+                    )}
                   </td>
                   <td>
                     <AuditPayload payload={e.payload} />
@@ -1149,19 +1435,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
           </table>
         </div>
       )}
-      {q.data && (
-        <div className="pager">
-          <span className="muted">Page {page + 1}</span>
-          <div className="row">
-            <button className="btn" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Newer
-            </button>
-            <button className="btn" disabled={(q.data?.length ?? 0) < 100} onClick={() => setPage((p) => p + 1)}>
-              Older
-            </button>
-          </div>
-        </div>
-      )}
+      {q.data && <Pager page={page} size={50} count={q.data.length} total={q.total} onPage={setPage} />}
     </Section>
   );
 }
@@ -1175,6 +1449,13 @@ export function AiUsage() {
     estimated_cost_usd: number;
     model_breakdown: Record<string, number>;
     feature_breakdown: Record<string, number>;
+    failed_calls?: number;
+    calls_24h?: number;
+    tokens_24h?: number;
+    tokens_today?: number;
+    tokens_this_month?: number;
+    global_daily_tokens?: number;
+    free_calls_per_week?: number;
   }>("/admin/ai-usage");
   const d = q.data;
   return (
@@ -1189,6 +1470,9 @@ export function AiUsage() {
                 Calls
               </span>
               <strong>{d.total_calls.toLocaleString()}</strong>
+              <span className="kpi-hint">
+                {d.failed_calls == null ? "All time" : `All time · ${d.failed_calls.toLocaleString()} failed`}
+              </span>
             </div>
             <div className="card metric kpi accent-violet">
               <span className="kpi-label">
@@ -1196,6 +1480,9 @@ export function AiUsage() {
                 Tokens
               </span>
               <strong>{d.total_tokens.toLocaleString()}</strong>
+              <span className="kpi-hint">
+                {d.tokens_this_month == null ? "All time" : `${d.tokens_this_month.toLocaleString()} this month`}
+              </span>
             </div>
             <div className="card metric kpi accent-green">
               <span className="kpi-label">
@@ -1203,11 +1490,24 @@ export function AiUsage() {
                 List-price equivalent
               </span>
               <strong>${d.estimated_cost_usd.toFixed(2)}</strong>
+              <span className="kpi-hint">Nothing is billed: free tiers only</span>
             </div>
+            {!!d.global_daily_tokens && (
+              <Meter
+                label="Tokens today (UTC)"
+                value={d.tokens_today ?? 0}
+                limit={d.global_daily_tokens}
+                of="the daily platform cap"
+                accent="blue"
+                icon="clock"
+              />
+            )}
           </div>
           <p className="muted">
-            Free-tier providers only; no paid fallback is configured. Per-user monthly allowances and a platform daily
-            cap apply.
+            Free-tier providers only; no paid fallback is configured.
+            {d.free_calls_per_week
+              ? ` The free allowance is ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} per member in any 7 days, under one platform cap per day. Staff are not limited.`
+              : " A weekly allowance per member and one platform cap per day apply."}
           </p>
           <div className="dash-cols">
             {(["model_breakdown", "feature_breakdown"] as const).map((k) => (
@@ -1312,36 +1612,6 @@ export function MatchQuality() {
         </table>
       )}
     </div>
-  );
-}
-
-/* ---------------- Flags ---------------- */
-
-export function Flags() {
-  const q = useLoad<{ flags: Record<string, boolean> }>("/admin/feature-flags");
-  return (
-    <Section title="Feature flags">
-      <p className="muted">
-        Read-only. Flags change through the deployment&apos;s secret manager (Infisical), never from the browser.
-      </p>
-      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
-      {q.data && (
-        <div className="card">
-          <table>
-            <tbody>
-              {Object.entries(q.data.flags).map(([name, on]) => (
-                <tr key={name}>
-                  <td>{name}</td>
-                  <td className="actions">
-                    <span className={`pill ${on ? "green" : ""}`}>{on ? "on" : "off"}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Section>
   );
 }
 
@@ -1501,7 +1771,7 @@ export function Integrations() {
   return (
     <Section title="Integrations">
       <SlackLink />
-      <div className="card">
+      <div className="card" tabIndex={0} role="region" aria-label="Integrations list">
         <table>
           <thead>
             <tr>
@@ -1670,16 +1940,18 @@ export function Jobs({ writable }: { writable: boolean }) {
               ? `Delete “${pending.job.title}” permanently`
               : `${pending.job.is_active ? "Hide" : "Restore"} “${pending.job.title}”`
           }
-          reasonStored={false}
           danger={pending.kind === "delete"}
           confirmWord={pending.kind === "delete" ? "DELETE" : undefined}
           onCancel={() => setPending(null)}
-          onConfirm={async () => {
-            if (pending.kind === "delete") await api(`/admin/jobs/${pending.job.id}`, { method: "DELETE" });
+          onConfirm={async (reason) => {
+            if (pending.kind === "delete")
+              await api(`/admin/jobs/${pending.job.id}?reason=${encodeURIComponent(reason.slice(0, 500))}`, {
+                method: "DELETE",
+              });
             else
               await api(`/admin/jobs/${pending.job.id}/status`, {
                 method: "PATCH",
-                json: { is_active: !pending.job.is_active },
+                json: { is_active: !pending.job.is_active, reason: reason.slice(0, 500) },
               });
             setPending(null);
             q.reload();
@@ -1693,18 +1965,32 @@ export function Jobs({ writable }: { writable: boolean }) {
 /* ---------------- Verification queue ---------------- */
 
 export function Verifications({ writable }: { writable: boolean }) {
-  const q =
-    useLoad<{ id: string; user_id: string; verification_type: string; status: string; created_at: string }[]>(
-      "/trust/verifications",
-    );
+  const q = useLoad<
+    {
+      id: string;
+      user_id: string;
+      user_name?: string | null;
+      user_email?: string | null;
+      verification_type: string;
+      status: string;
+      reviewed_by_name?: string | null;
+      verifier_notes?: string | null;
+      created_at: string;
+    }[]
+  >("/trust/verifications?status=ALL&limit=200");
+  // Members submit as SELF_REPORTED; PENDING is the older word for the same thing. Both wait for staff.
+  const stage = (s: string) => (s === "SELF_REPORTED" || s === "PENDING" ? "WAITING" : s);
   const [show, setShow] = useState("");
-  const inView = useMemo(() => q.data?.filter((v) => !show || v.status === show), [q.data, show]);
-  const countOf = (s: string) => q.data?.filter((v) => v.status === s).length;
-  const f = useFilter(inView, (v) => `${v.verification_type} ${v.user_id} ${v.status}`);
+  const inView = useMemo(() => q.data?.filter((v) => !show || stage(v.status) === show), [q.data, show]);
+  const countOf = (s: string) => q.data?.filter((v) => stage(v.status) === s).length;
+  const f = useFilter(
+    inView,
+    (v) => `${v.verification_type} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
+  );
   const sort = useSort(f.shown, {
     type: (v) => v.verification_type,
-    user: (v) => v.user_id,
-    status: (v) => v.status,
+    user: (v) => v.user_name ?? v.user_email ?? v.user_id,
+    status: (v) => stage(v.status),
     submitted: (v) => v.created_at,
   });
   const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
@@ -1732,7 +2018,7 @@ export function Verifications({ writable }: { writable: boolean }) {
               onChange={setShow}
               options={[
                 ["", "All", q.data.length],
-                ["PENDING", "Waiting", countOf("PENDING")],
+                ["WAITING", "Waiting", countOf("WAITING")],
                 ["VERIFIED", "Verified", countOf("VERIFIED")],
                 ["REJECTED", "Rejected", countOf("REJECTED")],
               ]}
@@ -1767,33 +2053,39 @@ export function Verifications({ writable }: { writable: boolean }) {
                       <strong>{human(v.verification_type)}</strong>
                     </div>
                   </td>
-                  <td className="muted mono-id">{v.user_id}</td>
                   <td>
-                    <Badge status={v.status} />
+                    <Person id={v.user_id} name={v.user_name} email={v.user_email} />
+                  </td>
+                  <td>
+                    <Badge status={stage(v.status)} />
                   </td>
                   <td className="time">
                     <At iso={v.created_at} />
                   </td>
                   <td className="actions">
-                    {v.status === "PENDING" ? (
-                      <RowMenu label={`Decide verification ${v.id}`}>
+                    {stage(v.status) === "WAITING" ? (
+                      <div className="row">
                         <button
-                          className="menu-item"
+                          className="btn primary"
                           disabled={!writable}
+                          aria-label={`Verify ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
                           onClick={() => setPending({ id: v.id, status: "VERIFIED" })}
                         >
                           Verify
                         </button>
                         <button
-                          className="menu-item danger"
+                          className="btn"
                           disabled={!writable}
+                          aria-label={`Reject ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
                           onClick={() => setPending({ id: v.id, status: "REJECTED" })}
                         >
                           Reject
                         </button>
-                      </RowMenu>
+                      </div>
                     ) : (
-                      <span className="muted">Decided</span>
+                      <span className="muted" title={v.verifier_notes ?? undefined}>
+                        {v.reviewed_by_name ? `By ${v.reviewed_by_name}` : "Decided"}
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -1822,45 +2114,101 @@ export function Verifications({ writable }: { writable: boolean }) {
 
 /* ---------------- Organisations directory ---------------- */
 
+interface CompanyRow {
+  id: string;
+  name: string;
+  industry: string | null;
+  location: string | null;
+  company_size: string | null;
+  website: string | null;
+  is_verified: boolean;
+  owner_id: string;
+  owner_name: string | null;
+  owner_email: string | null;
+  live_jobs: number;
+  projects: number;
+  followers: number;
+  created_at: string;
+}
+
+/** A member-typed website is a link only when it really is http(s). */
+const webHref = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
+
 export function Organisations() {
-  const q =
-    useLoad<
-      { id: string; name: string; industry?: string | null; location?: string | null; website?: string | null }[]
-    >("/companies/public?limit=100");
-  const f = useFilter(q.data, (c) => `${c.name} ${c.industry ?? ""} ${c.location ?? ""}`);
-  const sort = useSort(f.shown, {
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState("");
+  const [page, setPage] = useState(0);
+  const q = useLoad<CompanyRow[]>(
+    `/admin/companies?limit=50&skip=${page * 50}${view}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+  );
+  const sort = useSort(q.data, {
     name: (c) => c.name,
+    owner: (c) => c.owner_name ?? c.owner_email,
     industry: (c) => c.industry,
-    location: (c) => c.location,
+    jobs: (c) => c.live_jobs,
+    projects: (c) => c.projects,
+    followers: (c) => c.followers,
+    created: (c) => c.created_at,
   });
   return (
     <Section title="Company directory">
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setPage(0);
+          setQuery(search.trim());
+        }}
+      >
+        <Chips
+          label="Show companies"
+          value={view}
+          onChange={(v) => {
+            setPage(0);
+            setView(v);
+          }}
+          options={[
+            ["", "All"],
+            ["&verified=true", "Verified"],
+            ["&verified=false", "Not verified"],
+          ]}
+        />
+        <input
+          className="input"
+          type="search"
+          placeholder="Name, industry, location or owner email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search companies"
+        />
+        <button className="btn">Search</button>
+      </form>
       <State
         loading={q.loading && !q.data}
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No companies yet"
-        emptyHint="Company pages appear here once members create them."
+        emptyTitle={query || view ? "No companies match" : "No companies yet"}
+        emptyHint={
+          query || view
+            ? "Pick All or change the search."
+            : "Company pages appear here once members create them."
+        }
+        emptyIcon={query ? "search" : undefined}
       />
       {!!q.data?.length && (
-        <FilterBar
-          label="Filter companies"
-          value={f.q}
-          onChange={f.setQ}
-          shown={f.shown.length}
-          total={q.data.length}
-        />
-      )}
-      {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
-      {!!f.shown.length && (
         <div className="card">
           <table>
             <thead>
               <tr>
-                {sort.th("name", "Name")}
+                {sort.th("name", "Company")}
+                {sort.th("owner", "Owner")}
                 {sort.th("industry", "Industry")}
-                {sort.th("location", "Location")}
+                {sort.th("jobs", "Live jobs", "num")}
+                {sort.th("projects", "Projects", "num")}
+                {sort.th("followers", "Followers", "num")}
+                {sort.th("created", "Created")}
               </tr>
             </thead>
             <tbody>
@@ -1868,20 +2216,40 @@ export function Organisations() {
                 <tr key={c.id}>
                   <td>
                     <div className="person-cell">
-                      <Monogram name={c.name} size={32} />
-                      <strong>{c.name}</strong>
+                      <Monogram name={c.name} size={34} />
+                      <div>
+                        {webHref(c.website) ? (
+                          <a href={webHref(c.website)!} target="_blank" rel="noopener noreferrer nofollow">
+                            <strong>{c.name}</strong>
+                          </a>
+                        ) : (
+                          <strong>{c.name}</strong>
+                        )}{" "}
+                        {c.is_verified && <span className="pill green">Verified</span>}
+                        <div className="muted">
+                          {[c.location, c.company_size && `${c.company_size} people`].filter(Boolean).join(" · ") ||
+                            "No location given"}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td>
-                    {c.industry ? <span className="pill blue">{c.industry}</span> : "—"}
+                    <Person id={c.owner_id} name={c.owner_name} email={c.owner_email} />
                   </td>
-                  <td>{c.location ?? "—"}</td>
+                  <td>{c.industry ? <span className="pill blue">{c.industry}</span> : "—"}</td>
+                  <td className="num">{c.live_jobs.toLocaleString()}</td>
+                  <td className="num">{c.projects.toLocaleString()}</td>
+                  <td className="num">{c.followers.toLocaleString()}</td>
+                  <td className="time">
+                    <At iso={c.created_at} />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {q.data && <Pager page={page} size={50} count={q.data.length} total={q.total} onPage={setPage} />}
     </Section>
   );
 }
@@ -1932,10 +2300,11 @@ export function Contracts() {
             options={[
               ["", "All"],
               ["DRAFT", "Draft"],
-              ["PENDING", "Pending"],
+              ["OFFERED", "Offered"],
               ["SIGNED", "Signed"],
               ["ACTIVE", "Active"],
               ["COMPLETED", "Completed"],
+              ["DISPUTED", "Disputed"],
               ["TERMINATED", "Terminated"],
             ]}
           />
@@ -1951,7 +2320,7 @@ export function Contracts() {
       />
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
-        <div className="card">
+        <div className="card tight">
           <table>
             <thead>
               <tr>
@@ -1972,11 +2341,15 @@ export function Contracts() {
                       <strong>{c.title}</strong>
                     </div>
                   </td>
-                  <td>{c.client.name || c.client.email || "—"}</td>
-                  <td>{c.worker.name || c.worker.email || "—"}</td>
+                  <td>
+                    <Person name={c.client.name} email={c.client.email} />
+                  </td>
+                  <td>
+                    <Person name={c.worker.name} email={c.worker.email} />
+                  </td>
                   <td className="num">
                     <strong>
-                      {c.rate_amount} {c.currency}
+                      {c.rate_amount.toLocaleString()} {c.currency}
                     </strong>{" "}
                     <span className="muted">{c.rate_type === "HOURLY" ? "/ h" : ""}</span>
                   </td>
@@ -2071,7 +2444,7 @@ export function AssistantActivity() {
                       <span className="nav-icon small accent-pink" aria-hidden>
                         <Ic n="spark" s={15} />
                       </span>
-                      <code>{a.tool}</code>
+                      <span title={a.tool}>{human(a.tool)}</span>
                     </div>
                   </td>
                   <td>{a.summary}</td>
@@ -2096,7 +2469,17 @@ interface AnnouncementRow {
   body: string;
   severity: string;
   active: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
   created_at: string;
+}
+
+/** What members see right now: an active banner still waits for its start and stops at its end. */
+export function announcementState(a: AnnouncementRow, now = Date.now()): ["Live" | "Scheduled" | "Ended" | "Off", string] {
+  if (!a.active) return ["Off", ""];
+  if (a.ends_at && Date.parse(a.ends_at) <= now) return ["Ended", ""];
+  if (a.starts_at && Date.parse(a.starts_at) > now) return ["Scheduled", "blue"];
+  return ["Live", "green"];
 }
 
 export function Announcements({ writable }: { writable: boolean }) {
@@ -2106,21 +2489,39 @@ export function Announcements({ writable }: { writable: boolean }) {
     title: (a) => a.title,
     severity: (a) => ["INFO", "WARNING", "CRITICAL"].indexOf(a.severity),
     published: (a) => a.created_at,
-    status: (a) => a.active,
+    status: (a) => announcementState(a)[0],
   });
+  const [starts, setStarts] = useState("");
+  const [ends, setEnds] = useState("");
+  const [busy, setBusy] = useState(false);
+  const badDates = !!ends && Date.parse(ends) <= (starts ? Date.parse(starts) : Date.now());
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [severity, setSeverity] = useState("INFO");
   const [err, setErr] = useState("");
   const publish = async () => {
     setErr("");
+    setBusy(true);
     try {
-      await api("/admin/announcements", { method: "POST", json: { title, body, severity } });
+      await api("/admin/announcements", {
+        method: "POST",
+        json: {
+          title,
+          body,
+          severity,
+          ...(starts ? { starts_at: new Date(starts).toISOString() } : {}),
+          ...(ends ? { ends_at: new Date(ends).toISOString() } : {}),
+        },
+      });
       setTitle("");
       setBody("");
+      setStarts("");
+      setEnds("");
       q.reload();
     } catch (e) {
       setErr(errText(e));
+    } finally {
+      setBusy(false);
     }
   };
   const toggle = async (a: AnnouncementRow) => {
@@ -2143,7 +2544,7 @@ export function Announcements({ writable }: { writable: boolean }) {
           </div>
         </div>
         <p className="muted" style={{ marginTop: 0 }}>
-          Active announcements appear as a banner for every signed-in member.
+          Live announcements appear as a banner for every signed-in member, from the start time to the end time.
         </p>
         <label>
           Title
@@ -2153,22 +2554,48 @@ export function Announcements({ writable }: { writable: boolean }) {
           Message
           <textarea className="input" value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} />
         </label>
-        <div className="row" style={{ marginTop: 8 }}>
-          <select
-            className="input"
-            aria-label="Severity"
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
+        <div className="form-row">
+          <label>
+            Severity
+            <select className="input" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+              <option value="INFO">Information</option>
+              <option value="WARNING">Warning</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </label>
+          <label>
+            Starts (optional)
+            <input
+              className="input"
+              type="datetime-local"
+              value={starts}
+              onChange={(e) => setStarts(e.target.value)}
+            />
+          </label>
+          <label>
+            Ends (optional)
+            <input
+              className="input"
+              type="datetime-local"
+              value={ends}
+              aria-invalid={badDates}
+              onChange={(e) => setEnds(e.target.value)}
+            />
+          </label>
+          <button
+            className="btn primary"
+            disabled={!writable || busy || badDates || !title.trim() || !body.trim()}
+            onClick={publish}
           >
-            <option value="INFO">Information</option>
-            <option value="WARNING">Warning</option>
-            <option value="CRITICAL">Critical</option>
-          </select>
-          <button className="btn primary" disabled={!writable || !title.trim() || !body.trim()} onClick={publish}>
-            Publish
+            {busy ? "Publishing…" : "Publish"}
           </button>
         </div>
-        {err && <p className="error">{err}</p>}
+        {badDates && <p className="field-error">The end must be in the future and after the start.</p>}
+        {err && (
+          <p className="error" role="alert">
+            {err}
+          </p>
+        )}
       </div>
       <State
         loading={q.loading && !q.data}
@@ -2216,7 +2643,16 @@ export function Announcements({ writable }: { writable: boolean }) {
                     <At iso={a.created_at} />
                   </td>
                   <td>
-                    <span className={`pill ${a.active ? "green" : ""}`}>{a.active ? "Live" : "Off"}</span>
+                    <span className={`pill ${announcementState(a)[1]}`}>{announcementState(a)[0]}</span>
+                    {a.active && (a.ends_at || a.starts_at) && (
+                      <div className="muted">
+                        {announcementState(a)[0] === "Scheduled"
+                          ? `from ${when(a.starts_at)}`
+                          : a.ends_at
+                            ? `until ${when(a.ends_at)}`
+                            : ""}
+                      </div>
+                    )}
                   </td>
                   <td className="actions">
                     <RowMenu label={`Actions for ${a.title}`}>
@@ -2350,10 +2786,12 @@ function Meter({
   unit = "",
   accent = "teal",
   icon = "chart",
+  of = "the free limit",
 }: {
   label: string;
   value: number;
   limit: number;
+  of?: string;
   unit?: string;
   accent?: string;
   icon?: string;
@@ -2377,7 +2815,7 @@ function Meter({
       <div className="bar-track">
         <span className={`bar-fill${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="kpi-hint">{pct}% of the free limit</span>
+      <span className="kpi-hint">{pct}% of {of}</span>
     </div>
   );
 }
@@ -2513,10 +2951,10 @@ export function UsageLimits() {
           </div>
           <div className="card">
             <h3>Provider dashboards</h3>
-            <ul>
+            <ul className="link-list">
               {Object.entries(u.dashboards).map(([name, url]) => (
                 <li key={name}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
+                  <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
                     {name}
                   </a>
                 </li>
@@ -2627,10 +3065,22 @@ export function GoogleSearch() {
       </p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {s && !s.configured && (
-        <div className="card">
-          Search Console is not connected yet.{" "}
-          <span className="setting-hint">Setting: GOOGLE_INDEXING_CREDENTIALS_B64</span>
-        </div>
+        <State
+          empty
+          emptyIcon="search"
+          emptyTitle="Search Console is not connected yet"
+          emptyHint="Clicks, impressions and positions appear here once the API has the setting GOOGLE_INDEXING_CREDENTIALS_B64."
+          action={
+            <a
+              className="btn empty-action"
+              href="https://www.google.com/search?q=site%3Aremoteaiplatform.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              See indexed pages on Google
+            </a>
+          }
+        />
       )}
       {s?.error && <div className="card error">Search Console didn’t answer: {s.error}</div>}
       {s?.configured && !s.error && (

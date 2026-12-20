@@ -39,6 +39,8 @@ class SessionRevoke(BaseModel):
 
 class JobStatusUpdate(BaseModel):
     is_active: bool
+    # Why staff took the action; recorded in the audit trail. The admin app always sends it.
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class ActivityLogResponse(BaseModel):
@@ -75,6 +77,14 @@ class AIUsageStatsResponse(BaseModel):
     estimated_cost_usd: float
     model_breakdown: dict[str, int]
     feature_breakdown: dict[str, int]
+    failed_calls: int = 0
+    calls_24h: int = 0
+    tokens_24h: int = 0
+    tokens_today: int = 0
+    tokens_this_month: int = 0
+    # The limits in force (settings), so the console can show use against them.
+    global_daily_tokens: int = 0
+    free_calls_per_week: int = 0
 
 
 class ServiceHealthStatus(BaseModel):
@@ -114,3 +124,7 @@ class AuditEventResponse(BaseModel):
     user_agent: str | None = None
     payload: dict[str, Any]
     created_at: datetime
+    # Looked up for display: who acted, and the account acted on (user resources only).
+    actor_name: str | None = None
+    actor_email: str | None = None
+    resource_label: str | None = None

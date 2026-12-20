@@ -3982,6 +3982,17 @@ paths:
           - type: string
           - type: 'null'
           title: Resource Type
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: Part of an action, target, id or actor email
+          title: Q
+        description: Part of an action, target, id or actor email
       responses:
         '200':
           description: Successful Response
@@ -4277,6 +4288,17 @@ paths:
           type: string
           format: uuid
           title: Job Id
+      - name: reason
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          description: Recorded in the audit log
+          title: Reason
+        description: Recorded in the audit log
       responses:
         '204':
           description: Successful Response
@@ -4673,6 +4695,149 @@ paths:
                 title: Response Operations Inventory Api V1 Admin Operations Inventory Get
       security:
       - HTTPBearer: []
+  /api/v1/admin/companies:
+    get:
+      tags:
+      - Admin Operations
+      summary: List Companies
+      operationId: list_companies_api_v1_admin_companies_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          description: Name, industry, location or owner email
+          default: ''
+          title: Q
+        description: Name, industry, location or owner email
+      - name: verified
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Verified
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CompanyRowOut'
+                title: Response List Companies Api V1 Admin Companies Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/users/{user_id}/overview:
+    get:
+      tags:
+      - Admin Operations
+      summary: User Overview
+      operationId: user_overview_api_v1_admin_users__user_id__overview_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOverviewOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/staff-directory:
+    get:
+      tags:
+      - Admin Operations
+      summary: Staff Directory
+      description: 'Active staff only: the people a ticket or an incident can be assigned to.'
+      operationId: staff_directory_api_v1_admin_staff_directory_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StaffPersonOut'
+                type: array
+                title: Response Staff Directory Api V1 Admin Staff Directory Get
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/trends:
+    get:
+      tags:
+      - Admin Operations
+      summary: Trends
+      description: One row per UTC day, oldest first, today included. Days without activity are zero.
+      operationId: trends_api_v1_admin_trends_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 90
+          minimum: 7
+          default: 14
+          title: Days
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrendDayOut'
+                title: Response Trends Api V1 Admin Trends Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/{project_id}/demos:
     get:
       tags:
@@ -4883,7 +5048,7 @@ paths:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/ModerationReportOut'
+                  $ref: '#/components/schemas/StaffModerationReportOut'
                 type: array
                 title: Response List Reports Api V1 Moderation Reports Get
       security:
@@ -14618,7 +14783,10 @@ paths:
       tags:
       - Trust & Reputation
       summary: Admin verification queue
-      description: Verification requests awaiting (or past) admin review, oldest first.
+      description: |-
+        Verification requests awaiting (or past) admin review. Waiting ones come first, oldest first.
+
+        `WAITING` is everything without a decision (SELF_REPORTED and PENDING); `ALL` adds past outcomes.
       operationId: list_verification_queue_api_v1_trust_verifications_get
       security:
       - HTTPBearer: []
@@ -14627,10 +14795,8 @@ paths:
         in: query
         required: false
         schema:
-          anyOf:
-          - type: string
-            pattern: ^(SELF_REPORTED|VERIFIED|REJECTED)$
-          - type: 'null'
+          type: string
+          pattern: ^(SELF_REPORTED|PENDING|VERIFIED|REJECTED|WAITING|ALL)$
           default: SELF_REPORTED
           title: Status
       - name: limit
@@ -14650,7 +14816,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/VerificationResponse'
+                  $ref: '#/components/schemas/StaffVerificationResponse'
                 title: Response List Verification Queue Api V1 Trust Verifications Get
         '422':
           description: Validation Error
@@ -15758,6 +15924,17 @@ paths:
           - type: string
           - type: 'null'
           title: Key
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: Member name or email, or the feature key
+          title: Q
+        description: Member name or email, or the feature key
       - name: limit
         in: query
         required: false
@@ -18447,6 +18624,34 @@ components:
             type: integer
           type: object
           title: Feature Breakdown
+        failed_calls:
+          type: integer
+          title: Failed Calls
+          default: 0
+        calls_24h:
+          type: integer
+          title: Calls 24H
+          default: 0
+        tokens_24h:
+          type: integer
+          title: Tokens 24H
+          default: 0
+        tokens_today:
+          type: integer
+          title: Tokens Today
+          default: 0
+        tokens_this_month:
+          type: integer
+          title: Tokens This Month
+          default: 0
+        global_daily_tokens:
+          type: integer
+          title: Global Daily Tokens
+          default: 0
+        free_calls_per_week:
+          type: integer
+          title: Free Calls Per Week
+          default: 0
       type: object
       required:
       - total_calls
@@ -18524,6 +18729,16 @@ components:
       title: ActivityLogResponse
     AdminEntitlement:
       properties:
+        user_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Name
+        user_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Email
         id:
           type: string
           format: uuid
@@ -18657,6 +18872,16 @@ components:
       title: AdminExternalItemOut
     AdminPurchase:
       properties:
+        user_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Name
+        user_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Email
         id:
           type: string
           format: uuid
@@ -18728,6 +18953,16 @@ components:
       title: AdminPurchase
     AdminSubscription:
       properties:
+        user_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Name
+        user_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Email
         id:
           type: string
           format: uuid
@@ -18740,6 +18975,11 @@ components:
           type: string
           format: uuid
           title: Plan Id
+        plan_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Plan Name
         status:
           type: string
           title: Status
@@ -19220,6 +19460,21 @@ components:
           type: string
           format: date-time
           title: Created At
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
+        actor_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Email
+        resource_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resource Label
       type: object
       required:
       - id
@@ -20769,6 +21024,76 @@ components:
           title: Tech Stack
       type: object
       title: CompanyProfileUpdate
+    CompanyRowOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        industry:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Industry
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+        company_size:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Size
+        website:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Website
+        is_verified:
+          type: boolean
+          title: Is Verified
+        owner_id:
+          type: string
+          format: uuid
+          title: Owner Id
+        owner_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner Name
+        owner_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner Email
+        live_jobs:
+          type: integer
+          title: Live Jobs
+        projects:
+          type: integer
+          title: Projects
+        followers:
+          type: integer
+          title: Followers
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - is_verified
+      - owner_id
+      - live_jobs
+      - projects
+      - followers
+      - created_at
+      title: CompanyRowOut
     CompanySummary:
       properties:
         id:
@@ -24410,6 +24735,11 @@ components:
             format: uuid
           - type: 'null'
           title: Assignee Id
+        assignee_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Name
         created_by:
           anyOf:
           - type: string
@@ -25699,6 +26029,12 @@ components:
         is_active:
           type: boolean
           title: Is Active
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Reason
       type: object
       required:
       - is_active
@@ -26960,6 +27296,12 @@ components:
         implicit_super_admin:
           type: boolean
           title: Implicit Super Admin
+        read_areas:
+          items:
+            type: string
+          type: array
+          title: Read Areas
+          default: []
       type: object
       required:
       - roles
@@ -30543,6 +30885,153 @@ components:
       required:
       - body
       title: StaffMessageCreate
+    StaffMessageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        body:
+          type: string
+          title: Body
+        internal:
+          type: boolean
+          title: Internal
+        from_staff:
+          type: boolean
+          title: From Staff
+          default: false
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+      type: object
+      required:
+      - id
+      - author_id
+      - body
+      - internal
+      - created_at
+      title: StaffMessageOut
+    StaffModerationReportOut:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Id
+        reporter_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reporter Id
+        target_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Type
+        target_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Id
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        decision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision
+        decision_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Note
+        reviewed_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewed By Id
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+        reporter_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reporter Name
+        reporter_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reporter Email
+        reviewed_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By Name
+        target_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Label
+        target_detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Detail
+      type: object
+      title: StaffModerationReportOut
+      description: 'The staff queue: what was reported, by whom, and who decided.'
+    StaffPersonOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+      type: object
+      required:
+      - id
+      - name
+      - email
+      title: StaffPersonOut
     StaffRolesSetOut:
       properties:
         user_id:
@@ -30564,7 +31053,7 @@ components:
           $ref: '#/components/schemas/StaffTicketOut'
         messages:
           items:
-            $ref: '#/components/schemas/app__domains__support__schemas__MessageOut'
+            $ref: '#/components/schemas/StaffMessageOut'
           type: array
           title: Messages
       type: object
@@ -30636,6 +31125,16 @@ components:
           - type: string
           - type: 'null'
           title: Requester Email
+        requester_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Requester Name
+        assignee_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Name
       type: object
       required:
       - id
@@ -30698,6 +31197,67 @@ components:
       - expected_version
       - reason
       title: StaffTicketUpdate
+    StaffVerificationResponse:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        verification_type:
+          type: string
+          title: Verification Type
+        status:
+          type: string
+          title: Status
+        verifier_notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Verifier Notes
+        verified_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Verified At
+        reviewed_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewed By Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        user_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Name
+        user_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Email
+        reviewed_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By Name
+      type: object
+      required:
+      - id
+      - user_id
+      - verification_type
+      - status
+      - created_at
+      title: StaffVerificationResponse
+      description: 'The staff queue: who asked and who decided, so nobody has to look ids up.'
     StatusOut:
       properties:
         enabled:
@@ -31779,6 +32339,31 @@ components:
       required:
       - topics
       title: TopicsOut
+    TrendDayOut:
+      properties:
+        day:
+          type: string
+          title: Day
+        signups:
+          type: integer
+          title: Signups
+        jobs:
+          type: integer
+          title: Jobs
+        posts:
+          type: integer
+          title: Posts
+        ai_calls:
+          type: integer
+          title: Ai Calls
+      type: object
+      required:
+      - day
+      - signups
+      - jobs
+      - posts
+      - ai_calls
+      title: TrendDayOut
     TrustScoreResponse:
       properties:
         user_id:
@@ -31877,6 +32462,52 @@ components:
       required:
       - url
       title: UrlOut
+    UserOverviewOut:
+      properties:
+        company_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Name
+        has_professional_profile:
+          type: boolean
+          title: Has Professional Profile
+        projects:
+          type: integer
+          title: Projects
+        contracts:
+          type: integer
+          title: Contracts
+        posts:
+          type: integer
+          title: Posts
+        open_tickets:
+          type: integer
+          title: Open Tickets
+        tickets:
+          type: integer
+          title: Tickets
+        reports_about:
+          type: integer
+          title: Reports About
+        verified_badges:
+          type: integer
+          title: Verified Badges
+        ai_calls_30d:
+          type: integer
+          title: Ai Calls 30D
+      type: object
+      required:
+      - has_professional_profile
+      - projects
+      - contracts
+      - posts
+      - open_tickets
+      - tickets
+      - reports_about
+      - verified_badges
+      - ai_calls_30d
+      title: UserOverviewOut
     UserPartySummary:
       properties:
         id:
