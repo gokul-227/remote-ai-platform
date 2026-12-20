@@ -661,8 +661,8 @@ function TicketPanel({
         >
           <option value="">Set status…</option>
           {["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"].map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, " ").toLowerCase()}
+            <option key={s} value={s} disabled={s === t.status}>
+              {human(s)}{s === t.status ? " (current)" : ""}
             </option>
           ))}
         </select>
@@ -675,8 +675,8 @@ function TicketPanel({
         >
           <option value="">Set severity…</option>
           {["LOW", "NORMAL", "HIGH", "URGENT"].map((s) => (
-            <option key={s} value={s}>
-              {s.toLowerCase()}
+            <option key={s} value={s} disabled={s === t.severity}>
+              {human(s)}{s === t.severity ? " (current)" : ""}
             </option>
           ))}
         </select>

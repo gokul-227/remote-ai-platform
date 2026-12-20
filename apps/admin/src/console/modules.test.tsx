@@ -140,6 +140,9 @@ it("opens support from a keyboard-accessible button and versions status changes"
   }));
   render(<Support writable meId="staff" />);
   fireEvent.click(await screen.findByRole("button", { name: "Need help" }));
+  // The value a ticket already has cannot be chosen: the API would answer "Nothing to change".
+  expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Open (current)" })).disabled).toBe(true);
+  expect(screen.getByRole<HTMLOptionElement>("option", { name: "Normal (current)" }).disabled).toBe(true);
   fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
   await confirm(undefined, "Update ticket");
   await waitFor(() =>
