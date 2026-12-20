@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({
   user: { id: "u1", email: "a@b.c", full_name: "Ada Lovelace", role: "ENGINEER" } as unknown,
 }));
+const recs = vi.hoisted(() => ({ data: [] as unknown[] }));
 const jobs = vi.hoisted(() => ({
   data: [
     { id: "j1", title: "Backend Engineer", company_name: "Acme" },
@@ -20,7 +21,12 @@ vi.mock("./live", async (importOriginal) => {
   return {
     ...real,
     goRoute: vi.fn(),
-    useApi: () => ({ data: jobs.data, loading: false, error: null, reload: vi.fn() }),
+    useApi: (path: string | null) => ({
+      data: path === "/matching/recommendations" ? recs.data : path ? jobs.data : null,
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    }),
   };
 });
 
@@ -35,6 +41,14 @@ describe("StoriesRail", () => {
     expect(screen.getByRole("button", { name: /All remote jobs/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Create post/ }));
     expect(onCreate).toHaveBeenCalled();
+  });
+
+  it("shows the member's best matches instead of the newest jobs when there are any", () => {
+    recs.data = [{ job: { id: "m1", title: "Data Engineer", company_name: "Globex" } }, { job: null }];
+    render(<StoriesRail onCreate={() => {}} />);
+    expect(screen.getByRole("button", { name: /Data Engineer at Globex/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Backend Engineer at Acme/ })).not.toBeInTheDocument();
+    recs.data = [];
   });
 
   it("is hidden for guests", () => {

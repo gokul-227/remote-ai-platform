@@ -9,13 +9,18 @@ const toneFor = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(
 
 /**
  * Facebook-style stories strip at the top of the feed: a "Create post" card, then the newest
- * remote jobs as tall colour cards, then a card that opens every job. Hidden for guests.
+ * jobs (the member's best matches, else the newest remote jobs) as tall colour cards, then a card that opens every job. Hidden for guests.
  */
 export function StoriesRail({ onCreate }: { onCreate: () => void }) {
   const { user } = useAuth();
-  const latest = useApi<JobLite[]>(user ? "/jobs" : null, { diverse: true, limit: 6 });
+  // A member's own best matches come first; the newest jobs fill in when there are none yet
+  // (no profile, or matching has not run), so the strip never shows unrelated roles first.
+  const recs = useApi<{ job?: JobLite | null }[]>(user ? "/matching/recommendations" : null, { limit: 6 });
+  const matched = (Array.isArray(recs.data) ? recs.data : []).flatMap((m) => (m.job ? [m.job] : []));
+  const needLatest = !!user && !recs.loading && matched.length === 0;
+  const latest = useApi<JobLite[]>(needLatest ? "/jobs" : null, { diverse: true, limit: 6 });
   if (!user) return null;
-  const jobs = (Array.isArray(latest.data) ? latest.data : []).slice(0, 6);
+  const jobs = (matched.length ? matched : Array.isArray(latest.data) ? latest.data : []).slice(0, 6);
   const me = displayName(user);
   return (
     <section className="rap-stories" aria-label="Stories">
