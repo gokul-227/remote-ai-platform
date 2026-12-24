@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 import uuid
 from collections import defaultdict
 from datetime import datetime
@@ -667,6 +668,8 @@ manager = ConnectionManager()
 
 
 MAX_WS_MESSAGE_LENGTH = 10_000  # matches MessageCreate.content's REST-path limit
+WS_SENDS_PER_WINDOW = 20  # messages one socket may send per window
+WS_SEND_WINDOW_S = 10.0
 
 
 @router.websocket("/messages/ws/{conversation_id}")
@@ -684,6 +687,8 @@ async def websocket_messages(
         except Exception:
             await websocket.close(code=4401)
             return
+        revoked_at_connect = user.sessions_revoked_at
+        sent_at: list[float] = []
         await manager.connect(conversation_id, websocket)
         try:
             while True:
@@ -696,40 +701,39 @@ async def websocket_messages(
                     # server/DB.
                     await websocket.close(code=1009)
                     return
-                data = json.loads(raw)
-                content = str(data.get("content", "")).strip()[:MAX_WS_MESSAGE_LENGTH]
+                try:
+                    data = json.loads(raw)
+                except ValueError:
+                    continue
+                content = str(data.get("content", "") if isinstance(data, dict) else "").strip()
                 if not content:
                     continue
-                message = Message(
-                    conversation_id=conversation_id,
-                    sender_id=user.id,
-                    content=content,
-                )
-                db.add(message)
-                conversation = await db.get(Conversation, conversation_id)
-                if conversation is not None:
-                    recipient = (
-                        conversation.participant_two_id
-                        if user.id == conversation.participant_one_id
-                        else conversation.participant_one_id
+                # A socket outlives the checks made when it opened: re-read the
+                # sender and send through the same handler as the HTTP route, so a
+                # block, a suspension or a revoked session applies to every message
+                # (and billing, analytics and the broadcast stay in one place).
+                await db.refresh(user)
+                if not user.is_active or user.sessions_revoked_at != revoked_at_connect:
+                    await websocket.close(code=4401)
+                    return
+                now = time.monotonic()
+                sent_at[:] = [t for t in sent_at if t > now - WS_SEND_WINDOW_S]
+                if len(sent_at) >= WS_SENDS_PER_WINDOW:
+                    await websocket.send_json({"type": "error", "status": 429, "detail": "Slow down"})
+                    continue
+                sent_at.append(now)
+                try:
+                    await send_message(
+                        conversation_id,
+                        MessageCreate(content=content[:MAX_WS_MESSAGE_LENGTH]),
+                        current_user=user,
+                        db=db,
                     )
-                    await notify(
-                        db,
-                        recipient,
-                        "New message",
-                        f"{user.full_name} sent you a message.",
-                        "message",
-                    )
+                except HTTPException as exc:
+                    await db.rollback()
+                    await websocket.send_json({"type": "error", "status": exc.status_code, "detail": exc.detail})
+                    continue
                 await db.commit()
-                await db.refresh(message)
-                broadcast_payload = {
-                    "id": str(message.id),
-                    "conversation_id": str(conversation_id),
-                    "sender_id": str(user.id),
-                    "content": content,
-                    "created_at": message.created_at.isoformat(),
-                }
-                await manager.broadcast(conversation_id, broadcast_payload)
         except WebSocketDisconnect:
             manager.disconnect(conversation_id, websocket)
 

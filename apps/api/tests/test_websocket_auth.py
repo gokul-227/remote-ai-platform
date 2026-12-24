@@ -201,3 +201,56 @@ async def test_websockets_are_closed_while_realtime_is_off(client: AsyncClient, 
         await endpoint(ws, target, token=token)
         assert ws.closed_with == 1008
         assert not ws.accepted
+
+
+class ScriptedWebSocket(FakeWebSocket):
+    """Delivers the given frames, then disconnects."""
+
+    def __init__(self, frames: list[str]):
+        super().__init__()
+        self.frames = list(frames)
+
+    async def receive_text(self):
+        if not self.frames:
+            raise WebSocketDisconnect()
+        return self.frames.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_network_ws_send_applies_the_same_rules_as_http(client: AsyncClient):
+    """A socket opened before a block must not keep delivering messages."""
+    import json
+
+    from sqlalchemy import func, select
+
+    from app.domains.network.models import Message
+
+    token_a, _ = await register(client, "ws-send-a@example.com")
+    token_b, user_b_id = await register(client, "ws-send-b@example.com")
+    conv = await client.post(
+        "/api/v1/conversations",
+        headers={"Authorization": f"Bearer {token_a}"},
+        json={"participant_id": user_b_id},
+    )
+    conversation_id = uuid.UUID(conv.json()["id"])
+
+    async def count() -> int:
+        async with TestingSessionLocal() as db:
+            return await db.scalar(
+                select(func.count()).select_from(Message).where(Message.conversation_id == conversation_id)
+            )
+
+    ws = ScriptedWebSocket([json.dumps({"content": "hello"})])
+    await websocket_messages(ws, conversation_id, token=token_a)
+    assert await count() == 1
+
+    user_a_id = (await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_a}"})).json()["id"]
+    blocked = await client.post(
+        "/api/v1/blocks", headers={"Authorization": f"Bearer {token_b}"}, json={"user_id": user_a_id}
+    )
+    assert blocked.status_code in (200, 201), blocked.text
+
+    ws = ScriptedWebSocket([json.dumps({"content": "still here"}), "not json"])
+    await websocket_messages(ws, conversation_id, token=token_a)
+    assert await count() == 1
+    assert any(frame.get("type") == "error" and frame.get("status") == 403 for frame in ws.sent)
