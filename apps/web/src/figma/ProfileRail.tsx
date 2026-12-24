@@ -39,7 +39,8 @@ export function ProfileRail({ name, src, route: current }: { name: string; src?:
           className="rap-prail-cover"
           style={p.data?.cover_url ? { backgroundImage: `url(${JSON.stringify(p.data.cover_url)})` } : undefined}
         />
-        <button className="rap-prail-who" aria-label="View my profile" onClick={() => goRoute("profile")}>
+        <button className="rap-prail-who" onClick={() => goRoute("profile")}>
+          <span className="sr-only">View my profile: </span>
           <Av name={name} s={72} src={src} />
           <b>{name}</b>
           {headline && <span>{headline}</span>}

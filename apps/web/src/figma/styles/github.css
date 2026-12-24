@@ -1413,7 +1413,8 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: 8px;
-  color: var(--rap-text-2);
+  /* Full text colour: --rap-text-2 on the --rap-surface-3 track is under 4.5:1 (WCAG AA). */
+  color: var(--rap-text);
   font-weight: 600;
 }
 .rap-cr-modes button[aria-selected="true"] {

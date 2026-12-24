@@ -188,7 +188,6 @@ function AccountRail() {
           key={label}
           className="rap-rail-row"
           onClick={() => goRoute(to)}
-          aria-label={`${label}${ok ? ", done" : ""}`}
         >
           <span className={ok ? "rap-rail-icon done" : "rap-rail-icon"} aria-hidden="true">
             <Ic n={ok ? "check" : "plus"} s={18} />
