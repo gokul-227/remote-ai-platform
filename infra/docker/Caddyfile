@@ -75,9 +75,18 @@
 
 {$ADMIN_HOST:admin.remoteaiplatform.com} {
 	import common
-	reverse_proxy admin:8080 {
-		lb_try_duration 20s
-		lb_try_interval 250ms
+	# Public status page (Uptime Kuma, status page "rap"). Only the paths that page needs are proxied;
+	# the Kuma dashboard, login and socket are never reachable from here.
+	redir /status /status/rap 302
+	@status path /status/rap /assets/* /api/status-page/rap /api/status-page/rap/* /api/status-page/heartbeat/rap /api/entry-page /docker-latest-warning.js
+	handle @status {
+		reverse_proxy uptime-kuma:3001
+	}
+	handle {
+		reverse_proxy admin:8080 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
 	}
 }
 
