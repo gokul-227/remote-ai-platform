@@ -93,6 +93,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             identifier=identifier,
             path=request.url.path,
             method=request.method,
+            anonymous="authorization" not in request.headers,
         )
 
         if not is_allowed:

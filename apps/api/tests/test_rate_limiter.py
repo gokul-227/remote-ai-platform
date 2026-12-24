@@ -140,3 +140,28 @@ async def test_fallback_state_is_bounded(monkeypatch):
     for i in range(500):
         await rl.check_rate_limit(f"client-{i}", "/api/v1/jobs", "GET")
     assert len(rl._fallback_windows) <= 50
+
+
+def test_anonymous_directory_listing_gets_a_tight_tier():
+    """Visitors without an account cannot page through the directory at the general rate."""
+    anon = get_route_tier("/api/v1/engineers", "GET", anonymous=True)
+    member = get_route_tier("/api/v1/engineers", "GET", anonymous=False)
+    assert anon is not None
+    assert member is not None
+    assert anon[0] < member[0]
+    assert member[0] == anon[0] * GENERAL_MULTIPLIER
+    # A single public profile (what search engines and shared links open) stays general.
+    profile = get_route_tier(f"/api/v1/engineers/{uuid.uuid4()}", "GET", anonymous=True)
+    assert profile == member
+
+
+@pytest.mark.asyncio
+async def test_anonymous_directory_limit_is_enforced():
+    ident = f"anon-dir-{uuid.uuid4()}"
+    limit = get_route_tier("/api/v1/engineers", "GET", anonymous=True)[0]
+    results = [
+        (await check_rate_limit(ident, "/api/v1/engineers", "GET", anonymous=True))[0]
+        for _ in range(limit + 1)
+    ]
+    assert all(results[:limit])
+    assert results[limit] is False
