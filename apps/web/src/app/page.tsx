@@ -267,9 +267,9 @@ export default async function Home() {
                   <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-link">{p.name}</p>
                   <h3 className="mt-1 font-bold">{p.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{p.text}</p>
-                  <a className="rap-pillar-link" href={p.href}>
+                  <Link className="rap-pillar-link" href={p.href}>
                     {p.action} <span aria-hidden="true">→</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
