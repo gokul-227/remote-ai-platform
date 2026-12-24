@@ -71,3 +71,12 @@ async def test_blocking_stops_contract_offers_both_ways(client: AsyncClient):
     for who, other in ((bob, alice), (alice, bob)):
         r = await client.post("/api/v1/contracts", headers=_h(who), json={**offer, "worker_id": str(other.id)})
         assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_blocking_stops_document_shares(client: AsyncClient):
+    alice, bob = await _user(client), await _user(client)
+    doc = (await client.post("/api/v1/documents", headers=_h(bob), json={"kind": "DOC", "title": "Notes"})).json()
+    assert (await client.post("/api/v1/blocks", headers=_h(alice), json={"user_id": str(bob.id)})).status_code == 201
+    r = await client.post(f"/api/v1/documents/{doc['id']}/shares", headers=_h(bob), json={"user_id": str(alice.id), "role": "VIEW"})
+    assert r.status_code == 403

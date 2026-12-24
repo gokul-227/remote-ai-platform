@@ -521,6 +521,10 @@ async def share_document(
     target = await db.get(User, payload.user_id)
     if target is None or not target.is_active or payload.user_id == current_user.id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choose another active member")
+    from app.domains.network.router import _blocked_between
+
+    if await _blocked_between(db, current_user.id, payload.user_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can't share with this person")
     share = await db.scalar(select(DocumentShare).where(DocumentShare.document_id == doc.id, DocumentShare.user_id == payload.user_id))
     if share is None:
         db.add(DocumentShare(document_id=doc.id, user_id=payload.user_id, role=payload.role))
