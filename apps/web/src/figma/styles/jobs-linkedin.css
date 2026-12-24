@@ -130,7 +130,8 @@ html .rap-myjobs-tabs > button {
   border: 0;
   background: var(--rap-surface-3);
   border-radius: 6px;
-  color: var(--rap-text-2);
+  /* text-2 on surface-3 is 4.48:1, just under WCAG AA; primary text keeps the grey pills readable. */
+  color: var(--rap-text);
   font-size: 14px;
 }
 html .rap-myjobs-tabs > button:hover {
