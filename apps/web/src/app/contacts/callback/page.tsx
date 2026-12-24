@@ -42,7 +42,7 @@ export default function ContactsCallback() {
           <p role="status">Reading your contacts…</p>
         )}
       </div>
-      <Link href="/#network" className="mt-6 inline-block font-semibold text-brand underline">
+      <Link href="/#network" className="mt-6 inline-flex h-10 items-center rounded-md bg-brand px-4 font-semibold text-white hover:bg-brand-hover">
         Back to My network
       </Link>
     </main>

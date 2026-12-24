@@ -16,12 +16,14 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     <html lang="en">
       <body style={{ fontFamily: "system-ui, sans-serif", padding: "48px 24px", textAlign: "center" }}>
         <h1 style={{ fontSize: 22, marginBottom: 8 }}>Something went wrong</h1>
-        <p style={{ color: "#65676b", marginBottom: 24 }}>We’ve been notified. Please try again.</p>
+        <p style={{ color: "#65676b", marginBottom: 24 }}>
+          Please try again. If it keeps happening, write to contact@remoteaiplatform.com.
+        </p>
         <button
           type="button"
           onClick={() => retry()}
           style={{
-            background: "#0866ff",
+            background: "#1B6EF3",
             color: "#fff",
             border: 0,
             borderRadius: 8,

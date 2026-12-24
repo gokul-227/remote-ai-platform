@@ -1076,3 +1076,17 @@ html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a {
 }
 html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a:hover { color: var(--brand-text); text-decoration: underline; background: none; }
 html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a[aria-current="page"] { color: var(--text-primary); }
+
+/* Public profile: flat cover and no decorative art in the summary card (v4 has no illustrations). */
+html .rap-public .rap-person-cover svg { display: none; }
+html .rap-public .rap-person-context-art { display: none; }
+html .rap-public .rap-person-context { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 700px) {
+  html .rap-public .rap-person-context { grid-template-columns: minmax(0, 1fr); }
+}
+html .rap-public .rap-person-context > :not(.rap-person-context-links) { grid-column: 1; }
+html .rap-public .rap-person-context > .rap-person-context-links { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+html .rap-public .rap-person-context { row-gap: 4px; }
+@media (max-width: 700px) {
+  html .rap-public .rap-person-context > .rap-person-context-links { grid-column: 1; grid-row: auto; }
+}
