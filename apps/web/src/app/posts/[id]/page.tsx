@@ -43,6 +43,7 @@ export default async function PostPage({ params }: Props) {
       />
       <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
         <header className="mb-4 break-words">
+          <h1 className="sr-only">Post by {by}</h1>
           {p.author.profile_id ? (
             <Link href={`/people/${p.author.profile_id}`} className="font-bold hover:underline">
               {by}

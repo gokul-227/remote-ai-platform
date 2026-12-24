@@ -1049,12 +1049,30 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
   white-space: nowrap;
 }
 
-/* Work section tabs (proposals, submitted work, reviews): one scrolling row instead of a wrapped grid. */
-html body .rap-app .rap-ws-tabs[role="tablist"] {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+/* Work section tabs (proposals, submitted work, reviews): on phones one scrolling row instead of a
+   three-row wrapped grid; wider screens keep the wrapped rows so every tab stays visible. */
+@media (max-width: 767px) {
+  html body .rap-app .rap-ws-tabs[role="tablist"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  html body .rap-app .rap-ws-tabs[role="tablist"]::-webkit-scrollbar { display: none; }
+  html body .rap-app .rap-ws-tabs[role="tablist"] > [role="tab"] { flex: none; }
 }
-html body .rap-app .rap-ws-tabs[role="tablist"]::-webkit-scrollbar { display: none; }
-html body .rap-app .rap-ws-tabs[role="tablist"] > [role="tab"] { flex: none; }
+
+/* Public page breadcrumbs: plain secondary links (the old dark-hero nav pill rule made them white on white). */
+html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a:hover { color: var(--brand-text); text-decoration: underline; background: none; }
+html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a[aria-current="page"] { color: var(--text-primary); }
