@@ -227,3 +227,21 @@ it("gives an escape from an empty employer directory", async () => {
   expect(html).toContain('href="/remote-jobs"');
   expect(html).not.toContain("0 employers");
 });
+
+it("keeps profile and company titles within the search-result length", async () => {
+  const params = (id: string) => ({ params: Promise.resolve({ id }) });
+  expect((await personMetadata(params("person"))).title).toBe("Professional | Remote AI Platform");
+  data.person.mockResolvedValue({
+    id: "person",
+    full_name: "Ada Lovelace",
+    headline: "Principal machine learning engineer building evaluation tooling for large language models",
+  });
+  const person = String((await personMetadata(params("person"))).title);
+  expect(person.length).toBeLessThanOrEqual(65);
+  expect(person.startsWith("Ada Lovelace – Principal machine learning")).toBe(true);
+  expect((await companyMetadata(params("company"))).title).toBe("Acme – jobs and company page | Remote AI Platform");
+  data.company.mockResolvedValue({ id: "company", name: "International Business Consulting and Software Solutions" });
+  const company = String((await companyMetadata(params("company"))).title);
+  expect(company.length).toBeLessThanOrEqual(65);
+  expect(company.startsWith("International Business Consulting")).toBe(true);
+});

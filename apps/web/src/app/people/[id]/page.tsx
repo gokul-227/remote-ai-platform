@@ -7,6 +7,7 @@ import { ActionLink, Breadcrumbs, PublicFrame } from "../../PublicChrome";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { fetchPerson, ldJson } from "@/lib/publicPages";
 import { SITE_URL, summary } from "@/lib/site";
+import { buildTitle } from "@/lib/seoContent";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await fetchPerson((await params).id);
   if (!p) return { title: "Profile not found | Remote AI Platform", robots: { index: false } };
   const name = p.full_name || "Professional";
-  const title = `${name}${p.headline ? ` – ${p.headline}` : ""} | Remote AI Platform`;
+  // Bounded like job titles: a long headline is shortened at a word boundary, the name kept.
+  const title = buildTitle({ heading: `${name}${p.headline ? ` – ${p.headline}` : ""}` });
   const description = summary(
     p.bio ||
       `${name}${p.headline ? `, ${p.headline}` : ""}${p.location ? `, ${p.location}` : ""}. Connect on Remote AI Platform.`,
