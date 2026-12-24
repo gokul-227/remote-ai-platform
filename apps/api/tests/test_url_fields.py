@@ -47,3 +47,12 @@ def test_group_post_media_must_be_http_links():
             GroupPostCreate(content="hi", media_urls=[bad])
     with pytest.raises(ValidationError):
         GroupPostCreate(content="hi", media_urls=[f"https://example.com/{i}" for i in range(11)])
+
+
+def test_work_submission_artifacts_must_be_http_links():
+    from app.domains.projects.router import WorkSubmissionCreate
+
+    ok = WorkSubmissionCreate.model_validate({"summary": "done", "artifact_urls": ["github.com/a/b", " "]})
+    assert ok.artifact_urls == ["https://github.com/a/b"]
+    with pytest.raises(ValidationError):
+        WorkSubmissionCreate.model_validate({"summary": "done", "artifact_urls": ["javascript:alert(1)"]})

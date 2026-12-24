@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.quality_engine import QualityEngineAgent
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.schemas import HttpUrlListIn
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
@@ -222,7 +223,7 @@ class TaskOfferResponse(BaseModel):
 
 class WorkSubmissionCreate(BaseModel):
     summary: str = Field(min_length=1, max_length=20000)
-    artifact_urls: list[str] = Field(default_factory=list, max_length=20)
+    artifact_urls: HttpUrlListIn = Field(default_factory=list, max_length=20)
 
 
 class WorkSubmissionReview(BaseModel):

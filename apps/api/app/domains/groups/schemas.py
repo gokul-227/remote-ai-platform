@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.core.schemas import HttpUrlIn, _http_url
+from app.core.schemas import HttpUrlIn, HttpUrlListIn
 
 # ── Group ────────────────────────────────────────────────────────────────────
 
@@ -111,14 +111,7 @@ class MemberRoleUpdate(BaseModel):
 
 class GroupPostCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=10_000)
-    media_urls: list[str] = Field(default_factory=list, max_length=10)
-
-    @field_validator("media_urls", mode="before")
-    @classmethod
-    def _http_links_only(cls, value: object) -> object:
-        if not isinstance(value, list):
-            return value
-        return [url for url in (_http_url(v) for v in value) if url]
+    media_urls: HttpUrlListIn = Field(default_factory=list, max_length=10)
 
 
 class GroupPostResponse(BaseModel):
