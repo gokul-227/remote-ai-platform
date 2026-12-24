@@ -4,7 +4,7 @@
  * an accessible tab row (WAI-ARIA tabs with arrow-key navigation) and
  * consistent loading / error states with a primary action.
  */
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "./rap_kit";
 import { ErrorState as KitError, LoadingState as KitLoading } from "./States";
 
@@ -22,6 +22,16 @@ export function SectionTabs({
   c?: string;
 }) {
   const row = useRef<HTMLDivElement>(null);
+  // Keep the selected tab visible when the row scrolls sideways on small screens.
+  useEffect(() => {
+    const r = row.current;
+    const t = r?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!r || !t) return;
+    const left = t.getBoundingClientRect().left - r.getBoundingClientRect().left + r.scrollLeft;
+    if (left < r.scrollLeft || left + t.offsetWidth > r.scrollLeft + r.clientWidth) {
+      r.scrollLeft = Math.max(0, left - 16);
+    }
+  }, [v]);
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const n = items.length;
     const next =

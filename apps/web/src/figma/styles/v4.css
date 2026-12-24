@@ -1048,3 +1048,13 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
   flex: none;
   white-space: nowrap;
 }
+
+/* Work section tabs (proposals, submitted work, reviews): one scrolling row instead of a wrapped grid. */
+html body .rap-app .rap-ws-tabs[role="tablist"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+html body .rap-app .rap-ws-tabs[role="tablist"]::-webkit-scrollbar { display: none; }
+html body .rap-app .rap-ws-tabs[role="tablist"] > [role="tab"] { flex: none; }
