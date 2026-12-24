@@ -111,6 +111,11 @@
 		}
 	}
 	reverse_proxy api:8000 {
+		# The API rate-limits on the LAST X-Forwarded-For entry. Without this it is the
+		# Cloudflare edge address (it rotates per request and is shared by strangers), so
+		# per-client limits were neither per client nor effective. {client_ip} is the visitor
+		# from CF-Connecting-IP, trusted only from Cloudflare ranges (trusted_proxies above).
+		header_up X-Forwarded-For {client_ip}
 		lb_try_duration 20s
 		lb_try_interval 250ms
 		transport http {
