@@ -1,5 +1,5 @@
 import { UpgradeLink } from "./rap_billing";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -1104,7 +1104,33 @@ interface GhStatus {
 export function GithubConnect() {
   const q = useApi<GhStatus>("/github/status");
   const [err, setErr] = useState("");
-  const result = typeof window !== "undefined" ? /github=([a-z]+)/.exec(window.location.hash)?.[1] : undefined;
+  const [result, setResult] = useState(() =>
+    typeof window !== "undefined" ? /github=([a-z]+)/.exec(window.location.hash)?.[1] : undefined,
+  );
+  // GitHub sent the browser back with a one-time code: only the member who started
+  // the connection can finish it, so the code is exchanged as the signed-in user.
+  const reloadStatus = q.reload;
+  const started = useRef(false);
+  useEffect(() => {
+    if (result !== "confirm" || started.current) return;
+    started.current = true;
+    const params = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    const code = params.get("code");
+    const state = params.get("state");
+    const finish = (outcome: string) => {
+      window.history.replaceState(null, "", `#settings?github=${outcome}`);
+      setResult(outcome);
+      reloadStatus();
+    };
+    if (!code || !state) {
+      finish("failed");
+      return;
+    }
+    api
+      .post<{ result: string }>("/github/complete", { code, state })
+      .then((r) => finish(r.data.result))
+      .catch(() => finish("failed"));
+  }, [result, reloadStatus]);
   const connect = async (access: "public" | "private") => {
     try {
       const r = await api.post<{ authorize_url: string }>(`/github/connect?access=${access}`);
@@ -1120,7 +1146,8 @@ export function GithubConnect() {
       {result === "connected" && (
         <p className="mt-3 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">GitHub connected.</p>
       )}
-      {result && result !== "connected" && (
+      {result === "confirm" && <p className="mt-3 text-sm text-slate-500">Finishing the GitHub connection…</p>}
+      {result && result !== "connected" && result !== "confirm" && (
         <p className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
           The GitHub connection didn’t finish ({result}). Try again.
         </p>
