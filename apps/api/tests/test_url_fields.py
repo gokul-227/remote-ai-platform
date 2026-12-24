@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.domains.companies.schemas import CompanyProfileCreate, CompanyProfileUpdate
 from app.domains.engineers.schemas import EngineerProfileCreate, EngineerProfileUpdate
+from app.domains.groups.schemas import GroupUpdate
 from app.domains.social.schemas import PostCreate
 
 BAD = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>x</script>", "vbscript:x", "ftp://x.org/f"]
@@ -21,6 +22,8 @@ def test_non_http_links_are_rejected(value):
         lambda: EngineerProfileCreate(portfolio_url=value),
         lambda: EngineerProfileUpdate(linkedin_url=value),
         lambda: EngineerProfileUpdate(projects=[{"title": "t", "description": "d", "url": value}]),
+        lambda: GroupUpdate(avatar_url=value),
+        lambda: GroupUpdate(banner_url=value),
     ):
         with pytest.raises(ValidationError):
             build()
