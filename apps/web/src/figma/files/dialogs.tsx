@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -268,17 +269,17 @@ export function SharedFile({ token }: { token: string | null }) {
     <div className="v2-page">
       <Card c="mx-auto max-w-lg text-center">
         {!token || [403, 404, 410].includes(statusOf(q.error) ?? 0) ? (
-          <div className="grid justify-items-center gap-2 py-6">
-            <h1 className="text-lg font-semibold" role="alert">
+          <div className="grid justify-items-center gap-2 py-6" role="alert">
+            <h1 className="text-lg font-semibold">
               This link is invalid or has expired.
             </h1>
             <p className="text-sm text-slate-500">
               The owner may have stopped sharing the file. Ask them for a new link.
             </p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <a className="rounded-md bg-brand px-4 py-2 font-semibold text-white" href="#files">
-                Open your files
-              </a>
+              <Link className="rounded-md bg-brand px-4 py-2 font-semibold text-white" href="/">
+                Go to Remote AI Platform
+              </Link>
               <a className="rounded-md bg-slate-200 px-4 py-2 font-semibold text-slate-900" href="#help">
                 Help center
               </a>

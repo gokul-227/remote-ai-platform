@@ -463,7 +463,7 @@ export function Jobs() {
                           Easy Apply
                         </span>
                       )}
-                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Actively recruiting</span>}
+                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Posted recently</span>}
                     </span>
                   </span>
                 </button>
@@ -558,7 +558,7 @@ export function Jobs() {
                 sel.loc,
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
-                activelyRecruiting(sel.raw) && "Actively recruiting",
+                activelyRecruiting(sel.raw) && "Posted recently",
               ]
                 .filter(Boolean)
                 .join(" · ")}

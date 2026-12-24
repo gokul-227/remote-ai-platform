@@ -10,7 +10,7 @@ export const WORKSPACE_APPS: { route: string; label: string; kind: string; icon:
   { route: "docs", label: "Docs", kind: "Word processor", icon: "file", tone: "docs" },
   { route: "sheets", label: "Sheets", kind: "Spreadsheets", icon: "grid", tone: "sheets" },
   { route: "slides", label: "Slides", kind: "Presentations", icon: "play", tone: "slides" },
-  { route: "browser", label: "Browser", kind: "Private web browser", icon: "globe", tone: "browser" },
+  { route: "browser", label: "Browser", kind: "In-app web browser", icon: "globe", tone: "browser" },
   { route: "repos", label: "GitHub", kind: "Repositories and commits", icon: "code", tone: "github" },
   { route: "quality", label: "Code review", kind: "Pull request review", icon: "shieldcheck", tone: "review" },
 ];

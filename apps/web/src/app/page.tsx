@@ -167,9 +167,21 @@ export default async function Home() {
                 <h2 id="hero-latest">Just posted</h2>
                 <Link href="/remote-jobs">See all</Link>
               </div>
-              {latest.unavailable || !latest.jobs.length ? (
+              {latest.unavailable ? (
+                <form method="get" action="/" role="alert" className="p-4 text-sm text-slate-600">
+                  We couldn’t load the latest jobs.{" "}
+                  <button className="min-h-11 font-semibold text-brand underline" type="submit">
+                    Try again
+                  </button>{" "}
+                  or{" "}
+                  <Link className="font-semibold text-brand underline" href="/remote-jobs">
+                    browse remote jobs
+                  </Link>
+                  .
+                </form>
+              ) : !latest.jobs.length ? (
                 <p className="p-4 text-sm text-slate-600">
-                  {latest.unavailable ? "Latest jobs are unavailable right now." : "No jobs are listed yet."}{" "}
+                  No jobs are listed yet.{" "}
                   <Link className="font-semibold text-brand underline" href="/remote-jobs">
                     Browse remote jobs
                   </Link>

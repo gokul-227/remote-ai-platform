@@ -143,7 +143,7 @@ SCREENS: dict[str, str] = {
     "taskmarket": "proposals and offers", "contracts": "contracts", "submissions": "deliverables",
     "worklog": "time and activity", "earnings": "payments", "reviews": "reviews and ratings",
     # Projects
-    "workspace": "workspace", "projects": "boards", "backlog": "backlog and sprints", "timeline": "timeline",
+    "workspace": "workspace", "projects": "projects and issues", "backlog": "backlog and sprints", "timeline": "timeline",
     "docs": "documents", "sheets": "spreadsheets", "slides": "presentations", "files": "files",
     "repos": "repositories", "quality": "code review", "browser": "web browser",
     # Account

@@ -1061,8 +1061,8 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   slides: "Build and present slide decks",
   files: "Upload, organise and share files",
   repos: "Code, commits, pull requests and issues",
-  quality: "Diffs, line comments and approvals for pull requests",
-  browser: "Tabs, bookmarks and tracker blocking for public sites",
+  quality: "Diffs, line comments and AI review for pull requests",
+  browser: "Tabs, bookmarks and sandboxed browsing of public sites",
 };
 export const workspaceTools = () =>
   catalog.Workspace.groups
