@@ -3,12 +3,13 @@ Celery tasks. Each task is a thin synchronous wrapper around an async function
 that the tests call directly (`*_async`), using `runtime.session_factory()`.
 
 Every task that has a `task_runs` row takes `run_id` and moves it through
-STARTED -> SUCCEEDED | RETRYING | DEAD. Scheduler ticks (no run row) are cheap
-housekeeping and simply log.
+STARTED -> SUCCEEDED | RETRYING | DEAD. Scheduled housekeeping (no run row) only
+gets a row when it fails: `record_scheduled_failure` writes a FAILED run, so the
+staff console and Slack show it instead of the error staying in a worker log.
 """
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from celery import shared_task
@@ -62,6 +63,63 @@ async def _with_run(run_id: uuid.UUID, work) -> dict[str, Any]:  # noqa: ANN001
     async with factory() as db:
         await TaskService(db).mark_succeeded(run_id, result)
     return result
+
+
+async def record_scheduled_failure(task_name: str, task_id: str, error: str) -> None:
+    """A Beat-scheduled task without a run row raised: record it as FAILED and
+    alert once per task per hour. Never raises (it runs from a Celery signal)."""
+    from app.domains.tasks.models import TASK_FAILED, TaskRun
+    from app.services import slack
+
+    now = datetime.now(UTC)
+    try:
+        async with runtime.session_factory()() as db:
+            db.add(
+                TaskRun(
+                    task_name=task_name[:100],
+                    idempotency_key=f"scheduled:{task_name}:{task_id}"[:160],
+                    args={"scheduled": True},
+                    status=TASK_FAILED,
+                    attempts=1,
+                    max_attempts=1,
+                    started_at=now,
+                    finished_at=now,
+                    worker_id=runtime.worker_id()[:120],
+                    error=error[:500],
+                )
+            )
+            await db.commit()
+    except Exception as exc:  # the database may be the reason the task failed
+        logger.error(
+            "Could not record scheduled task failure", task=task_name, error=type(exc).__name__
+        )
+    try:
+        if await slack.claim(f"scheduled-failed:{task_name}:{now:%Y%m%d%H}", 3600):
+            await slack.post(
+                "errors",
+                f":warning: Scheduled task failed: {task_name}",
+                fields={
+                    "error": error[:300],
+                    "grouping": "one alert per task per hour; the staff console lists every run",
+                },
+            )
+    except Exception as exc:
+        logger.warning("Scheduled failure alert failed", task=task_name, error=type(exc).__name__)
+
+
+def on_task_failure(
+    task_name: str, task_id: str, kwargs: dict[str, Any], exc: BaseException
+) -> None:
+    """Celery `task_failure` hook. Tasks with a `run_id` record their own failures
+    in `_with_run` (and stale ones are requeued), so only run-less ones count."""
+    if kwargs.get("run_id"):
+        return
+    error = f"{type(exc).__name__}: {str(exc)[:300]}"
+    logger.error("Scheduled task failed", task=task_name, error=error)
+    try:
+        runtime.run(record_scheduled_failure(task_name, task_id, error))
+    except Exception as hook_exc:  # never break the worker from a signal handler
+        logger.error("Scheduled failure hook failed", task=task_name, error=type(hook_exc).__name__)
 
 
 # ── job imports ──────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ messages, and GitHub Actions (`deploy-notify.yml`, `infra/ops/slack-notify.sh`).
 | Channel | Setting holding its id | What arrives |
 | --- | --- | --- |
 | `#alerts-critical` | `SLACK_CHANNEL_ALERTS_CRITICAL` | Health DOWN/DEGRADED, stale worker/scheduler, dead letters, failed or missed backups, incidents, uptime and TLS expiry |
-| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Signed Sentry webhooks relayed by the API; GlitchTip during the switch-over |
+| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Signed Sentry webhooks relayed by the API; GlitchTip during the switch-over; a failed scheduled housekeeping task (digests, job alerts, trash sweep, reports: one alert per task per hour, every failure is a FAILED run in the staff console) |
 | `#deploys` | `SLACK_CHANNEL_DEPLOYS` | Deploy start / success / failure / cancel |
 | `#backups` | `SLACK_CHANNEL_BACKUPS` | Every backup and restore-verify report, missed backups |
 | `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures, daily import summary |

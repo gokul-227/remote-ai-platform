@@ -11,7 +11,7 @@ schedulers can never run at once (see beat_lock.py).
 
 from celery import Celery
 from celery.schedules import crontab
-from celery.signals import beat_init, worker_ready, worker_shutdown
+from celery.signals import beat_init, task_failure, worker_ready, worker_shutdown
 
 from app.core.config import settings
 
@@ -125,3 +125,16 @@ def _worker_shutdown(**_: object) -> None:
 
     stop_monitor()
     shutdown()
+
+
+@task_failure.connect
+def _task_failed(  # noqa: ANN001
+    sender=None, task_id=None, exception=None, kwargs=None, **_: object
+) -> None:
+    """Scheduled housekeeping has no run row: record its failure so it is visible."""
+    from app.worker.tasks import on_task_failure
+
+    name = getattr(sender, "name", None) or "unknown"
+    on_task_failure(
+        name, str(task_id or "unknown"), kwargs or {}, exception or Exception("unknown")
+    )
