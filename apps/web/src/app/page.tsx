@@ -15,34 +15,6 @@ import { GUIDES } from "@/lib/guides";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-const PLACE_FLAGS: Record<string, string> = {
-  usa: "🇺🇸",
-  "united-states": "🇺🇸",
-  uk: "🇬🇧",
-  "united-kingdom": "🇬🇧",
-  canada: "🇨🇦",
-  germany: "🇩🇪",
-  kenya: "🇰🇪",
-  india: "🇮🇳",
-  nigeria: "🇳🇬",
-  "south-africa": "🇿🇦",
-  australia: "🇦🇺",
-  france: "🇫🇷",
-  netherlands: "🇳🇱",
-  spain: "🇪🇸",
-  brazil: "🇧🇷",
-  philippines: "🇵🇭",
-  singapore: "🇸🇬",
-  ireland: "🇮🇪",
-  poland: "🇵🇱",
-  portugal: "🇵🇹",
-  sweden: "🇸🇪",
-  europe: "🇪🇺",
-  africa: "🌍",
-  worldwide: "🌐",
-  global: "🌐",
-};
-const placeFlag = (slug: string) => PLACE_FLAGS[slug.toLowerCase()] || "🌍";
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await fetchLandingStats({});
@@ -229,12 +201,12 @@ export default async function Home() {
               <div className="rap-home-country-grid">
                 {places.slice(0, 6).map(({ item: place, total }) => (
                   <Link key={place.slug} href={`/remote-jobs/in/${place.slug}`} className="rap-home-country-tile">
-                    <span aria-hidden="true">{placeFlag(place.slug)}</span>
+                    <span aria-hidden="true" className="rap-home-place-icon"><Ic n="globe" s={16} /></span>
                     <b>{place.name}</b>
                     <small>{total ? `${fmt(total)} roles` : "See open roles"}</small>
                   </Link>
                 ))}
-                {!places.length && <Link href="/remote-jobs/in" className="rap-home-country-tile"><span aria-hidden="true">🌍</span><b>Explore locations</b><small>Browse by country</small></Link>}
+                {!places.length && <Link href="/remote-jobs/in" className="rap-home-country-tile"><span aria-hidden="true" className="rap-home-place-icon"><Ic n="globe" s={16} /></span><b>Explore locations</b><small>Browse by country</small></Link>}
               </div>
               <div className="rap-home-worktypes" aria-label="Explore work types">
                 {["full-time", "part-time", "contract", "freelance"].map((type, i) => <Link key={type} href={`/remote-jobs?job_type=${type}`}><span data-tone={i}><Ic n={i === 3 ? "spark" : i === 2 ? "file" : i === 1 ? "clock" : "briefcase"} s={14} /></span>{type === "full-time" ? "Full-time" : type === "part-time" ? "Part-time" : type[0].toUpperCase() + type.slice(1)}</Link>)}

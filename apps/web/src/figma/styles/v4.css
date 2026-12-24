@@ -790,3 +790,36 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
 :is(.rap-member-cover, .rap-li-cover, .rap-company-cover)::after {
   display: none !important;
 }
+
+/* Landing: places use the product's globe icon, not emoji flags. */
+.rap-public .rap-home-place-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--brand-text);
+}
+
+/* Filter chips wrap onto a second line on tablets and up instead of clipping the last chip;
+   phones keep one horizontally scrolling row. */
+@media (min-width: 768px) {
+  .rap-quick-filters {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Search start: the kind tiles share one calm tone (icon in brand tint), no rainbow fills. */
+.rap-search-kinds button[data-tone] {
+  background: var(--bg-surface);
+  border: 1px solid var(--divider);
+  color: var(--text-primary);
+}
+.rap-search-kinds button[data-tone]:hover {
+  background: var(--bg-hover);
+}
+.rap-search-kinds button[data-tone] svg {
+  color: var(--brand-text);
+}
