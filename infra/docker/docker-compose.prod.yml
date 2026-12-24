@@ -298,6 +298,8 @@ services:
       ADMIN_HOST: ${ADMIN_PUBLIC_HOST:-admin.remoteaiplatform.com}
       # Zone:DNS:Edit token for ACME DNS-01 (Infisical prod:/ CLOUDFLARE_API_TOKEN).
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      # Go GC target below the container limit, so traffic bursts trigger GC instead of the OOM killer.
+      GOMEMLIMIT: 300MiB
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -310,7 +312,7 @@ services:
       - edge
     deploy:
       resources:
-        limits: { memory: 128M }
+        limits: { memory: 384M }  # 128M ran at 96% under normal load (2026-12-24)
     # Access logs: rotate at 100 MB, keep 10 (an unrotated log reached 30 GB, 2026-12-14).
     logging:
       driver: json-file
