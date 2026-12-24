@@ -9,6 +9,8 @@ test("a user downloads their data and deletes their account", async ({ page, req
   await page.getByLabel(/skills/i).fill("Copywriting");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
+  // Wait for the save to finish: navigating away at once can abort the request (seen with WorkOS sign-in).
+  await expect(page.getByText(/ready to explore/)).toBeVisible();
   const token = await tokenOf(page);
 
   await page.goto("/#settings");
