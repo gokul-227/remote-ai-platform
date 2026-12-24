@@ -5,7 +5,7 @@ import { OPERATOR } from "@/figma/legal_content";
 import { AppEntry } from "./AppEntry";
 import { SITE_URL } from "@/lib/site";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/brand";
-import { fetchLandingJobs, fetchLandingStats, newLabel, topicHeading, totalLabel } from "@/lib/landing";
+import { countLabel, fetchLandingJobs, fetchLandingStats, newLabel, topicHeading, totalLabel } from "@/lib/landing";
 import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics } from "@/lib/hubs";
 import { JsonLd, PublicFooter, SiteNav } from "./PublicChrome";
 import { JobList } from "./remote-jobs/JobList";
@@ -93,7 +93,8 @@ export default async function Home() {
     livePlaces(),
   ]);
   const site = SITE_URL || "https://remoteaiplatform.com";
-  const count = (n: number) => (n ? ` (${fmt(n)})` : "");
+  // A capped total means "at least this many": show it as 10,000+, never as an exact figure.
+  const count = (n: number, capped?: boolean) => (n ? ` (${countLabel(n, capped)})` : "");
   const faqs = [...landingFaq("remote jobs", stats).filter((f) => f !== APPLY_FAQ), LOCATION_FAQ, APPLY_FAQ];
   return (
     <AppEntry>
@@ -196,12 +197,12 @@ export default async function Home() {
             <div className="rap-home-explore-block">
               <div className="rap-home-section-heading"><span data-tone="blue"><Ic n="briefcase" s={20} /></span><div><h2>Explore roles</h2><p>Browse real job categories</p></div></div>
               <div className="rap-home-tile-grid">
-                {topics.slice(0, 8).map(({ item: t, total }) => (
+                {topics.slice(0, 8).map(({ item: t, total, capped }) => (
                   <Link key={t.slug} href={`/remote-jobs/${t.slug}`} className="rap-home-explore-tile">
                     <span data-tone={t.slug.length % 5}><Ic n="search" s={16} /></span>
                     <span className="rap-home-tile-copy">
                       <b>{topicHeading(t)}</b>
-                      {total ? <small>{fmt(total)} roles</small> : null}
+                      {total ? <small>{countLabel(total, capped)} roles</small> : null}
                     </span>
                   </Link>
                 ))}
@@ -211,11 +212,11 @@ export default async function Home() {
             <div className="rap-home-explore-block">
               <div className="rap-home-section-heading"><span data-tone="green"><Ic n="globe" s={20} /></span><div><h2>Work from anywhere</h2><p>Explore jobs by location</p></div></div>
               <div className="rap-home-country-grid">
-                {places.slice(0, 6).map(({ item: place, total }) => (
+                {places.slice(0, 6).map(({ item: place, total, capped }) => (
                   <Link key={place.slug} href={`/remote-jobs/in/${place.slug}`} className="rap-home-country-tile">
                     <span aria-hidden="true" className="rap-home-place-icon"><Ic n="globe" s={16} /></span>
                     <b>{place.name}</b>
-                    <small>{total ? `${fmt(total)} roles` : "See open roles"}</small>
+                    <small>{total ? `${countLabel(total, capped)} roles` : "See open roles"}</small>
                   </Link>
                 ))}
                 {!places.length && <Link href="/remote-jobs/in" className="rap-home-country-tile"><span aria-hidden="true" className="rap-home-place-icon"><Ic n="globe" s={16} /></span><b>Explore locations</b><small>Browse by country</small></Link>}
@@ -280,11 +281,11 @@ export default async function Home() {
               <h2 className="text-2xl font-bold">Remote jobs by role</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {!topics.length && <li>No suggestions available right now.</li>}
-                {topics.slice(0, 12).map(({ item: t, total }) => (
+                {topics.slice(0, 12).map(({ item: t, total, capped }) => (
                   <li key={t.slug}>
                     <Link href={`/remote-jobs/${t.slug}`} className={chip}>
                       {topicHeading(t)}
-                      {count(total)}
+                      {count(total, capped)}
                     </Link>
                   </li>
                 ))}
@@ -294,11 +295,11 @@ export default async function Home() {
               <h2 className="text-2xl font-bold">Remote jobs by country</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {!places.length && <li>No suggestions available right now.</li>}
-                {places.slice(0, 10).map(({ item: p, total }) => (
+                {places.slice(0, 10).map(({ item: p, total, capped }) => (
                   <li key={p.slug}>
                     <Link href={`/remote-jobs/in/${p.slug}`} className={chip}>
                       Remote jobs in {p.name}
-                      {count(total)}
+                      {count(total, capped)}
                     </Link>
                   </li>
                 ))}
