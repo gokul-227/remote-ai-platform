@@ -242,3 +242,13 @@ async def test_application_responses_follow_the_declared_contract(client: AsyncC
     assert moved.json()["updated_at"] is not None
     withdrawn = await client.patch(f"/api/v1/applications/{applied.json()['id']}/withdraw", headers=engineer_headers)
     assert set(withdrawn.json()) == APPLICATION_FIELDS
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_professional_cannot_be_invited_to_apply(client: AsyncClient):
+    company_headers, engineer_headers, profile_id, job_id = await _company_job_and_engineer(client, "blocked")
+    company_id = (await client.get("/api/v1/auth/me", headers=company_headers)).json()["id"]
+    blocked = await client.post("/api/v1/blocks", headers=engineer_headers, json={"user_id": company_id})
+    assert blocked.status_code == 201
+    invited = await client.post(f"/api/v1/applications/jobs/{job_id}/invite/{profile_id}", headers=company_headers)
+    assert invited.status_code == 403

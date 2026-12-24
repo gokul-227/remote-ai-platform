@@ -374,8 +374,12 @@ async def invite_engineer(
     engineer_profile = await db.get(EngineerProfile, engineer_id)
     target_user_id = engineer_profile.user_id if engineer_profile else engineer_id
     target_user = await db.get(User, target_user_id)
-    if not target_user:
+    if not target_user or not target_user.is_active:
         raise HTTPException(status_code=404, detail="Professional not found")
+    from app.domains.network.router import _blocked_between
+
+    if await _blocked_between(db, current_user.id, target_user_id):
+        raise HTTPException(status_code=403, detail="You can't invite this person")
     existing = await db.scalar(
         select(JobApplication).where(
             JobApplication.user_id == target_user_id, JobApplication.job_id == job_id
