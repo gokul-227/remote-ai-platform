@@ -131,3 +131,18 @@ a:is(.kpi, .queue):hover {
   background: var(--brand);
   color: #fff;
 }
+
+/* Phone tab bar: neutral labels, only the current tab in brand blue (no per-tab rainbow). */
+@media (max-width: 760px) {
+  .bottom-tabs button:nth-child(n),
+  :root[data-theme="dark"] .bottom-tabs button:nth-child(n) {
+    color: var(--muted);
+  }
+  .bottom-tabs button:nth-child(n):is([aria-current="true"], [aria-expanded="true"]),
+  :root[data-theme="dark"] .bottom-tabs button:nth-child(n):is([aria-current="true"], [aria-expanded="true"]) {
+    color: var(--brand-text);
+  }
+  .bottom-tabs button:nth-child(n):is([aria-current="true"], [aria-expanded="true"]) .bottom-icon {
+    background: var(--brand-tint);
+  }
+}
