@@ -125,6 +125,10 @@ async def authenticate_bearer_token(
             )
     # Attribute any AI calls made while serving this request to this user.
     set_ai_actor(user.id, repo.db, unlimited=user.role == UserRole.ADMIN)
+    # Which staff act as global administrators on member endpoints (OD-2).
+    from app.domains.auth.staff_access import load_staff_scope
+
+    await load_staff_scope(repo.db, user)
     return user
 
 

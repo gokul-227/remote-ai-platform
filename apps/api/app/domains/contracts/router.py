@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.billing.hiring import require_hiring_for
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
@@ -129,7 +130,7 @@ async def create_contract(
         project = await db.get(Project, data.project_id)
         if not project or project.is_deleted:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-        if current_user.role != UserRole.ADMIN:
+        if not acts_as_admin(current_user):
             company = await db.scalar(
                 select(CompanyProfile).where(CompanyProfile.user_id == current_user.id)
             )
@@ -175,7 +176,7 @@ async def create_contract(
         f"{current_user.full_name or 'A client'} sent you an offer for “{contract.title}”.",
         "contract_offer",
     )
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         org = await resolve_company_for(db, current_user, HIRING_ROLES)
         await record_team_activity(
             db, org.id if org else None, current_user, CONTRACT_OFFERED, contract.title, contract.id

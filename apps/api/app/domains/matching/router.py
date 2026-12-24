@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.billing.hiring import require_hiring
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
@@ -71,7 +72,7 @@ async def get_candidates_for_job(
     service: MatchingService = Depends(get_matching_service),
 ) -> list[CandidateMatchResponse]:
     """Get top matching engineer candidates for a company's job post."""
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         job = await service.job_repo.get_by_id(job_id)
         if not job:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job post not found")

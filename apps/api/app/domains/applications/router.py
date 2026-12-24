@@ -21,6 +21,7 @@ from app.domains.applications.schemas import (
 )
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin, staff_bypass
 from app.domains.billing.hiring import require_hiring
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
@@ -294,7 +295,7 @@ async def list_company_applications(
     """List applications for jobs owned by the current company, with each
     candidate's AI match for that job when one has been computed."""
     company = await resolve_company_for(db, current_user, HIRING_ROLES)
-    if not company and current_user.role != UserRole.ADMIN:
+    if not company and not acts_as_admin(current_user):
         if allow_missing:
             return Response(status_code=status.HTTP_204_NO_CONTENT)
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
@@ -360,7 +361,7 @@ async def invite_engineer(
 ):
     """Invite a freelancer to a company-owned job using the application workflow."""
     stmt = select(JobPost).where(JobPost.id == job_id)
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         company = await resolve_company_for(db, current_user, HIRING_ROLES)
         if not company:
             raise HTTPException(status_code=404, detail="Company profile not found")
@@ -512,7 +513,7 @@ async def cancel_invitation(
     job = await db.get(JobPost, application.job_id) if application else None
     if not application or not job:
         raise HTTPException(status_code=404, detail="Application not found")
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         company = await db.scalar(
             select(CompanyProfile).where(CompanyProfile.user_id == current_user.id)
         )
@@ -553,7 +554,7 @@ async def update_application_status(
         raise HTTPException(status_code=404, detail="Application not found")
     company = await resolve_company_for(db, current_user, HIRING_ROLES)
     job = await db.get(JobPost, application.job_id)
-    if current_user.role != UserRole.ADMIN and (
+    if not acts_as_admin(current_user) and (
         not company or not job or job.company_id != company.id
     ):
         raise HTTPException(status_code=403, detail="Application is not for your company")
@@ -602,7 +603,9 @@ async def download_application_attachment(
     application = await db.get(JobApplication, application_id)
     if application is None or str(file_id) not in (application.attachment_ids or []):
         raise HTTPException(status_code=404, detail="Attachment not found")
-    if application.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+    if application.user_id != current_user.id and not await staff_bypass(
+        db, current_user, "application_attachment", file_id
+    ):
         job = await db.get(JobPost, application.job_id)
         company = await resolve_company_for(db, current_user, HIRING_ROLES)
         if job is None or company is None or job.company_id != company.id:

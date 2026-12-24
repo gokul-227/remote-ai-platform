@@ -16,6 +16,7 @@ from app.core.database import get_db
 from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.router import _engineer_applied_to_company
@@ -58,7 +59,7 @@ async def _visible_user_or_404(db: AsyncSession, user_id: uuid.UUID, viewer: Use
     """
     target = await db.get(User, user_id)
     if target is not None:
-        if viewer is not None and (viewer.id == target.id or viewer.role == UserRole.ADMIN):
+        if viewer is not None and (viewer.id == target.id or acts_as_admin(viewer)):
             return target
         if not target.is_active:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -290,7 +291,7 @@ async def get_verifications(
     """The person themselves and admins see every request with staff notes;
     everyone else sees verified badges only."""
     await _visible_user_or_404(db, user_id, current_user)
-    full = current_user is not None and (current_user.id == user_id or current_user.role == UserRole.ADMIN)
+    full = current_user is not None and (current_user.id == user_id or acts_as_admin(current_user))
     query = select(UserVerification).where(UserVerification.user_id == user_id)
     if not full:
         query = query.where(UserVerification.status == "VERIFIED")

@@ -21,6 +21,11 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 
 - The menu, the search box and the dashboard show only what your staff roles may read. The API checks every
   request itself; opening a screen your role does not cover says so.
+- Outside the console (members' projects, documents, files, jobs, applications, contracts and private
+  profile details), only super admins, ops admins and admins with no role yet act as administrators.
+  Support, moderator, engineering operator and auditor accounts get the same access as any member there.
+  Every time staff open a member's project, private profile or application attachment only because they
+  are staff, the audit log records `staff.member_content_access`.
 - Changes to accounts, content, money, jobs, incidents and settings ask for a **reason** and are written to the
   audit log (publishing an announcement or a ticket reply does not ask for one). Privileged changes also post to
   Slack `#security`.

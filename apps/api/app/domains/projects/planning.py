@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import (
     Project,
@@ -320,7 +321,6 @@ async def releases(
     db: AsyncSession = Depends(get_db),
 ):
     project = await access(project_id, user, db)
-    from app.domains.auth.models import UserRole
     from app.domains.projects.router import _owns_project
 
     rows = (
@@ -331,7 +331,7 @@ async def releases(
         )
     ).all()
     return {
-        "can_manage": user.role == UserRole.ADMIN or await _owns_project(db, user, project),
+        "can_manage": acts_as_admin(user) or await _owns_project(db, user, project),
         "releases": await release_summaries(list(rows), db),
     }
 

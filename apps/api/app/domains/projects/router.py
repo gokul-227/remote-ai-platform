@@ -15,6 +15,7 @@ from app.core.schemas import HttpUrlListIn
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin, staff_bypass
 from app.domains.billing.hiring import require_hiring_for
 from app.domains.companies.models import CompanyProfile
 from app.domains.contracts.lifecycle import ensure_milestone_transition, party_of
@@ -274,7 +275,7 @@ async def _owns_project(db: AsyncSession, user: User, project: Project) -> bool:
 def accessible_project_ids(user: User):
     """SQL equivalent of can_access for collections, before pagination."""
     query = select(Project.id).where(Project.is_deleted.is_(False))
-    if user.role != UserRole.ADMIN:
+    if not acts_as_admin(user):
         owned = select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)
         joined = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
         query = query.where(Project.company_id.in_(owned) | Project.id.in_(joined))
@@ -284,18 +285,17 @@ def accessible_project_ids(user: User):
 async def can_access(project: Project, user: User, db: AsyncSession) -> bool:
     if project.is_deleted:
         return False
-    if user.role == UserRole.ADMIN:
-        return True
     company = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == user.id))
     if company and company.id == project.company_id:
         return True
-    return bool(
-        await db.scalar(
-            select(ProjectMember).where(
-                ProjectMember.project_id == project.id, ProjectMember.user_id == user.id
-            )
+    if await db.scalar(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project.id, ProjectMember.user_id == user.id
         )
-    )
+    ):
+        return True
+    # Staff reach a member's project only with a global staff role, and it is audited (OD-2).
+    return await staff_bypass(db, user, "project", project.id)
 
 
 async def require_project_access(project_id: uuid.UUID, user: User, db: AsyncSession) -> Project:
@@ -311,7 +311,7 @@ async def require_project_owner(project_id: uuid.UUID, user: User, db: AsyncSess
     """Client-side actions (approve, void, pay, offer, plan): the owning organisation or an admin only.
     Project members such as the assigned professional get 403 here."""
     project = await require_project_access(project_id, user, db)
-    if user.role != UserRole.ADMIN and not await _owns_project(db, user, project):
+    if not acts_as_admin(user) and not await _owns_project(db, user, project):
         raise HTTPException(status_code=403, detail="Only the client organisation can do this")
     return project
 
@@ -337,7 +337,7 @@ async def list_projects(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
 ):
-    if current_user.role == UserRole.ADMIN:
+    if acts_as_admin(current_user):
         query = select(Project).order_by(Project.created_at.desc())
     else:
         # Projects the member's organisation owns, plus projects they're a member of.
@@ -687,7 +687,7 @@ async def project_detail(
         # assignees and commenters, keyed by user id.
         "people": {str(k): v for k, v in (await user_summaries(db, people_ids)).items()},
         "member_ids": list(members),
-        "can_delete": current_user.role == UserRole.ADMIN or current_user.id == owner_id,
+        "can_delete": acts_as_admin(current_user) or current_user.id == owner_id,
         "plan": latest_plan.payload if latest_plan else None,
     }
 
@@ -856,7 +856,7 @@ async def update_milestone_status(
     if (
         milestone.contract_milestone_id
         and data.status in {"DONE", "COMPLETED"}
-        and current_user.role != UserRole.ADMIN
+        and not acts_as_admin(current_user)
         and not await _owns_project(db, current_user, project)
     ):
         raise HTTPException(
@@ -1709,7 +1709,7 @@ async def update_task(
         raise HTTPException(
             status_code=409, detail="This work item was changed by someone else; reload and try again"
         )
-    owner = current_user.role == UserRole.ADMIN or await _owns_project(db, current_user, project)
+    owner = acts_as_admin(current_user) or await _owns_project(db, current_user, project)
     if "assigned_user_id" in updates and not owner:
         raise HTTPException(403, "Only the client can change task assignment")
     if updates.get("status") and updates["status"] != task.status:
