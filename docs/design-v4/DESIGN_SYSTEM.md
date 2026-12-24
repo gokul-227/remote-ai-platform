@@ -53,6 +53,15 @@ trap (`useDialogFocus`). Workspace launcher tiles (`rap-apps-launch`) name the a
 (`WORKSPACE_APPS[].kind`: Issue tracker, File manager, Word processor, Spreadsheets, Presentations,
 Private web browser, Repositories, Pull request review).
 
+Patterns settled during the AFTER review:
+- Tab rows (`SectionTabs` in `rap_workkit.tsx`): wrap on tablet and up; under 768px one row that scrolls
+  sideways, and the selected tab is scrolled into view.
+- Filter chips (`rap-quick-filters`): filled 36px pills, `aria-pressed` gives the brand tint.
+- Assistant composer: one bordered 48px box holding the input and the send button.
+- Two-column member pages (profile, company) split only at 1280px and up; below that they stack.
+- Breadcrumbs on public pages: plain secondary text links, the current page in primary text.
+- Covers are flat brand tint; no SVG art on covers or summary cards.
+
 ## Rules
 No gradients, glass, decorative illustrations, rainbow accent borders, floating animations or stat
 widgets with invented numbers. Empty states say there is nothing yet and offer the next action.
