@@ -118,6 +118,10 @@ async def create_contract(
 
     if data.worker_id == current_user.id:
         raise HTTPException(status_code=422, detail="A contract requires two different parties")
+    from app.domains.network.router import _blocked_between
+
+    if await _blocked_between(db, current_user.id, data.worker_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can't send an offer to this person")
     # A contract offer is hiring: with billing on it needs the organisation's Hire plan (D-24).
     await require_hiring_for(db, current_user, strict=True)
 

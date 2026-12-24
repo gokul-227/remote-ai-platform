@@ -61,3 +61,13 @@ async def test_cannot_block_yourself_or_nobody(client: AsyncClient):
     alice = await _user(client)
     assert (await client.post("/api/v1/blocks", headers=_h(alice), json={"user_id": str(alice.id)})).status_code == 400
     assert (await client.post("/api/v1/blocks", headers=_h(alice), json={"user_id": str(uuid.uuid4())})).status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_blocking_stops_contract_offers_both_ways(client: AsyncClient):
+    alice, bob = await _user(client), await _user(client)
+    assert (await client.post("/api/v1/blocks", headers=_h(alice), json={"user_id": str(bob.id)})).status_code == 201
+    offer = {"title": "Work", "scope_description": "Scope", "rate_amount": 100}
+    for who, other in ((bob, alice), (alice, bob)):
+        r = await client.post("/api/v1/contracts", headers=_h(who), json={**offer, "worker_id": str(other.id)})
+        assert r.status_code == 403
