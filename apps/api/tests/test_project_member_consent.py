@@ -45,3 +45,27 @@ async def test_project_members_must_be_connections(client, db):
     stranger_headers = {"Authorization": f"Bearer {token_for(stranger)}"}
     titles = [p["title"] for p in (await client.get("/api/v1/projects", headers=stranger_headers)).json()]
     assert "Spam" not in titles
+
+
+async def test_a_contract_also_allows_adding_the_other_party(client, db):
+    from app.domains.contracts.models import Contract
+
+    owner = await _user(db, "Client")
+    worker = await _user(db, "Worker")
+    ended = await _user(db, "Ended")
+    for other, state in ((worker, "OFFERED"), (ended, "TERMINATED")):
+        db.add(Contract(client_id=owner.id, worker_id=other.id, title="Job", scope_description="s",
+                        rate_amount=10, status=state))
+    await db.commit()
+    headers = {"Authorization": f"Bearer {token_for(owner)}"}
+
+    ok = await client.post(
+        "/api/v1/projects", json={"title": "Contract work", "description": "d", "member_ids": [str(worker.id)]},
+        headers=headers,
+    )
+    assert ok.status_code == 201, ok.text
+    terminated = await client.post(
+        "/api/v1/projects", json={"title": "Over", "description": "d", "member_ids": [str(ended.id)]},
+        headers=headers,
+    )
+    assert terminated.status_code == 422

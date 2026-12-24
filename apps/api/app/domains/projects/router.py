@@ -396,9 +396,13 @@ async def create_project(
         member = await db.get(User, member_id)
         # Same rule as channels and meetings: only active people you are connected
         # with (and who have not blocked you) can be added without their consent.
-        if member is None or not member.is_active or not await may_invite(db, current_user.id, member_id, None):
+        if member is None or not member.is_active or not (
+            await may_invite(db, current_user.id, member_id, None)
+            or await _contract_between(db, current_user.id, member_id)
+        ):
             raise HTTPException(
-                status_code=422, detail="You can only add people you are connected with"
+                status_code=422,
+                detail="You can only add people you are connected with or have a contract with",
             )
         db.add(ProjectMember(project_id=project.id, user_id=member_id))
     await record_activity(db, project.id, current_user.id, "PROJECT_CREATED")
@@ -406,6 +410,26 @@ async def create_project(
         db, "project_created", current_user.id, {"project_id": str(project.id)}
     )
     return project
+
+
+async def _contract_between(db: AsyncSession, me: uuid.UUID, other: uuid.UUID) -> bool:
+    """A live or completed contract between the two people is a working relationship."""
+    from app.domains.contracts.models import Contract
+    from app.domains.network.router import _blocked_between
+
+    if await _blocked_between(db, me, other):
+        return False
+    found = await db.scalar(
+        select(Contract.id).where(
+            Contract.is_deleted.is_(False),
+            Contract.status != "TERMINATED",
+            or_(
+                (Contract.client_id == me) & (Contract.worker_id == other),
+                (Contract.client_id == other) & (Contract.worker_id == me),
+            ),
+        ).limit(1)
+    )
+    return found is not None
 
 
 @router.get("/task-offers", response_model=list[TaskOfferWithProjectOut])
