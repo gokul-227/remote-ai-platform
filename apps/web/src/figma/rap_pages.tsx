@@ -2382,7 +2382,7 @@ export function OrgTeam({ orgId }: { orgId: string }) {
 const LEGAL: Record<string, [string, Section[]]> = {
   terms: ["Terms of Service", TERMS],
   privacy: ["Privacy Policy", PRIVACY],
-  impressum: ["Impressum", IMPRESSUM],
+  impressum: ["Contact and legal notice", IMPRESSUM],
   cookies: ["Cookie Policy", COOKIES],
   guidelines: ["Community Guidelines", GUIDELINES],
   trust: ["Trust and Security", SECURITY],

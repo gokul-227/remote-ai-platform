@@ -585,7 +585,7 @@ export const LEGAL_PAGES: { href: string; title: string; summary: string }[] = [
     summary: "Our accessibility goals, known limitations and how to get help.",
   },
   { href: "/trust", title: "Trust and Security", summary: "How we protect your account and how to stay safe." },
-  { href: "/impressum", title: "Legal notice", summary: "Provider information for Remote AI Platform." },
+  { href: "/impressum", title: "Contact and legal notice", summary: "Who runs Remote AI Platform and how to reach us." },
 ];
 
 export const COOKIES: Section[] = [

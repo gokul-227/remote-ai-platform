@@ -7,7 +7,7 @@ describe("legal pages", () => {
   it.each([
     ["Privacy Policy", Privacy],
     ["Terms of Service", Terms],
-    ["Impressum", Impressum],
+    ["Contact and legal notice", Impressum],
   ])("%s has real content, not placeholder copy", (title, Page) => {
     const { container } = render(<Page />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();

@@ -409,9 +409,15 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
             )}
           </div>
           <div className="rap-auth-foot mt-3 flex flex-wrap justify-center gap-x-4 text-[13px]">
-            {["terms", "privacy", "impressum"].map((p) => (
-              <button key={p} onClick={() => go(p)} className="capitalize hover:underline">
-                {p}
+            {(
+              [
+                ["terms", "Terms"],
+                ["privacy", "Privacy"],
+                ["impressum", "Contact and legal notice"],
+              ] as const
+            ).map(([p, label]) => (
+              <button key={p} onClick={() => go(p)} className="hover:underline">
+                {label}
               </button>
             ))}
           </div>

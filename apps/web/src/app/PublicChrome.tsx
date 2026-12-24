@@ -178,7 +178,7 @@ export function PublicFooter() {
             </li>
             <li>
               <Link className={linkClass} href="/impressum">
-                Legal notice
+                Contact and legal notice
               </Link>
             </li>
             {LEGAL_EXTRA.map(([href, label]) => (

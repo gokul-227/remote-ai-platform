@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 for (const [path, title] of [
   ["privacy", "Privacy Policy"],
   ["terms", "Terms of Service"],
-  ["impressum", "Legal notice"],
+  ["impressum", "Contact and legal notice"],
   ["legal", "Legal"],
   ["cookies", "Cookie Policy"],
   ["community-guidelines", "Community Guidelines"],

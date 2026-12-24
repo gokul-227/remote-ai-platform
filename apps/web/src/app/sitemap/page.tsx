@@ -123,7 +123,7 @@ export default async function SiteMapPage() {
           ["/trust", "Security and trust"],
           ["/privacy", "Privacy"],
           ["/terms", "Terms"],
-          ["/impressum", "Legal notice"],
+          ["/impressum", "Contact and legal notice"],
           ["/legal", "All legal policies"],
           ["/cookies", "Cookies"],
           ["/community-guidelines", "Community guidelines"],
