@@ -1032,3 +1032,19 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
     max-width: 480px;
   }
 }
+
+/* Related cards under full-width work pages: the card title truncates and "See all" stays on one line. */
+.rap-app .rap-work-related .rap-rail-head {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.rap-app .rap-work-related .rap-rail-head h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-app .rap-work-related .rap-rail-head > :last-child:not(h3) {
+  flex: none;
+  white-space: nowrap;
+}

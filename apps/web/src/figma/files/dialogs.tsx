@@ -268,7 +268,22 @@ export function SharedFile({ token }: { token: string | null }) {
     <div className="v2-page">
       <Card c="mx-auto max-w-lg text-center">
         {!token || [403, 404, 410].includes(statusOf(q.error) ?? 0) ? (
-          <p role="alert">This link is invalid or has expired.</p>
+          <div className="grid justify-items-center gap-2 py-6">
+            <h1 className="text-lg font-semibold" role="alert">
+              This link is invalid or has expired.
+            </h1>
+            <p className="text-sm text-slate-500">
+              The owner may have stopped sharing the file. Ask them for a new link.
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              <a className="rounded-md bg-brand px-4 py-2 font-semibold text-white" href="#files">
+                Open your files
+              </a>
+              <a className="rounded-md bg-slate-200 px-4 py-2 font-semibold text-slate-900" href="#help">
+                Help center
+              </a>
+            </div>
+          </div>
         ) : q.error ? (
           <div role="alert">
             <p>We couldn’t open this shared file.</p>
