@@ -10,6 +10,8 @@ Only active when WORKOS_CLIENT_ID and WORKOS_API_KEY are set; `GET /config`
 tells the web and admin apps which provider to use (AUTH_PRIMARY_PROVIDER).
 """
 
+import asyncio
+import random
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Security, status
@@ -133,6 +135,9 @@ async def send_code(
     """Email a one-time sign-in code. Same answer whether or not an account exists."""
     email = str(body.email).strip().lower()
     if body.existing_only and await UserRepository(db).get_by_email(email) is None:
+        # Take about as long as a real send, so response time does not reveal
+        # whether the address has an account.
+        await asyncio.sleep(random.uniform(0.3, 0.7))
         return None
     try:
         await workos_client.send_magic_auth_code(email)

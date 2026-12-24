@@ -76,21 +76,25 @@ def _get_redis() -> Redis:
     return _redis
 
 
-def route_class(path: str, method: str = "GET") -> str | None:
+def route_class(path: str, method: str = "GET", anonymous: bool = False) -> str | None:
     """The budget a request counts against, or None when it is exempt.
 
     Keying buckets by class rather than raw path means varying an id or adding
     junk to the path cannot mint a fresh budget.
     """
-    return _classify(path, method.upper())[0]
+    return _classify(path, method.upper(), anonymous)[0]
 
 
-def get_route_tier(path: str, method: str = "GET") -> tuple[int, int] | None:
+def get_route_tier(
+    path: str, method: str = "GET", anonymous: bool = False
+) -> tuple[int, int] | None:
     """(limit, window_seconds) for the request's class, or None when exempt."""
-    return _classify(path, method.upper())[1]
+    return _classify(path, method.upper(), anonymous)[1]
 
 
-def _classify(path: str, method: str) -> tuple[str | None, tuple[int, int] | None]:
+def _classify(
+    path: str, method: str, anonymous: bool = False
+) -> tuple[str | None, tuple[int, int] | None]:
     # Exempt internal/diagnostic routes
     if path in {
         "/health",
@@ -147,6 +151,13 @@ def _classify(path: str, method: str) -> tuple[str | None, tuple[int, int] | Non
     if path.startswith("/api/v1/analytics/events"):
         return "ingest", (base_limit * 5, window)
 
+    # Public member directory listing: visitors without an account get a
+    # tighter budget so the whole directory cannot be scraped quickly. Members
+    # keep the general tier; server-rendered profile pages (what search engines
+    # index) skip the limiter through the internal public-read credential.
+    if anonymous and method == "GET" and path == "/api/v1/engineers":
+        return "directory-anon", (base_limit, window)
+
     return "general", (base_limit * GENERAL_MULTIPLIER, window)
 
 
@@ -154,12 +165,13 @@ async def check_rate_limit(
     identifier: str,
     path: str,
     method: str = "GET",
+    anonymous: bool = False,
 ) -> tuple[bool, int, int]:
     """
     Check rate limit for client identifier on path.
     Returns: (is_allowed, remaining_requests, retry_after_seconds)
     """
-    bucket, tier = _classify(path, method.upper())
+    bucket, tier = _classify(path, method.upper(), anonymous)
     if bucket is None or tier is None:
         return True, 9999, 0
 
