@@ -388,7 +388,18 @@ async def create_project(
     )
     db.add(project)
     await db.flush()
-    for member_id in data.member_ids:
+    from app.domains.meetings.router import may_invite
+
+    for member_id in dict.fromkeys(data.member_ids):
+        if member_id == current_user.id:
+            continue
+        member = await db.get(User, member_id)
+        # Same rule as channels and meetings: only active people you are connected
+        # with (and who have not blocked you) can be added without their consent.
+        if member is None or not member.is_active or not await may_invite(db, current_user.id, member_id, None):
+            raise HTTPException(
+                status_code=422, detail="You can only add people you are connected with"
+            )
         db.add(ProjectMember(project_id=project.id, user_id=member_id))
     await record_activity(db, project.id, current_user.id, "PROJECT_CREATED")
     await emit_analytics_event(

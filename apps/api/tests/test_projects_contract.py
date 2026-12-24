@@ -33,11 +33,12 @@ async def test_created_and_updated_rows_return_the_full_shape(client: AsyncClien
     assert [p["id"] for p in listed.json()] == [project["id"]]
 
 
-async def test_owner_people_task_and_project_soft_deletion(client):
-    from test_channels import _user
+async def test_owner_people_task_and_project_soft_deletion(client, db):
+    from test_channels import _connect, _user
 
     owner_id, owner = await _user(client, "COMPANY")
     member_id, member = await _user(client)
+    await _connect(db, owner_id, member_id)
     await client.post("/api/v1/companies/me", headers=owner, json={"name": "Workspace"})
     root = "/api/v1/projects"
     project = (await client.post(root, headers=owner, json={
