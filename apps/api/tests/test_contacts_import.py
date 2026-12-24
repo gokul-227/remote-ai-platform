@@ -339,3 +339,16 @@ async def test_stop_link_confirms_then_suppresses(client: AsyncClient, google, m
     body = {"contacts": [{"email": "someone@y.org", "token": contacts.contact_token(me.id, "someone@y.org")}]}
     assert (await client.post("/api/v1/contacts/invites", json=body, headers=_h(me))).json()["invited"] == 1
     assert mail.sent == []
+
+
+@pytest.mark.asyncio
+async def test_invite_subject_is_one_line_and_never_none(client: AsyncClient, google, mail):
+    me = await _user("Ann\r\nBcc: x@y.org", "ann@x.org")
+    google.other = [person("c@y.org", "C")]
+    out = await _import(client, me)
+    chosen = [{"email": c["email"], "token": c["token"]} for c in out["invitable"]]
+    assert (await client.post("/api/v1/contacts/invites", json={"contacts": chosen}, headers=_h(me))).status_code == 200
+    _, subject, _ = mail.sent[0]
+    assert "\n" not in subject
+    assert "\r" not in subject
+    assert subject.startswith("Ann Bcc: x@y.org invited you")
