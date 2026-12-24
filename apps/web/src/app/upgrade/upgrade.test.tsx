@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("@/figma/live", () => ({ rememberReturnTo: mocks.remember }));
+vi.mock("@/lib/returnTo", () => ({ rememberReturnTo: mocks.remember }));
 vi.mock("@/figma/rap_billing", () => ({ startCheckout: mocks.checkout, setPendingCheckout: mocks.pending }));
 import { UpgradeView } from "./UpgradeView";
 import { JobSignupBenefits } from "@/components/JobSignupBenefits";
@@ -133,7 +133,7 @@ describe("compare plans", () => {
 });
 
 describe("public job sign-up benefits", () => {
-  it("shows signed-out visitors the benefits and returns them to the job after sign-up", () => {
+  it("shows signed-out visitors the benefits and returns them to the job after sign-up", async () => {
     mocks.user = null;
     render(<JobSignupBenefits id="j1" />);
     expect(screen.getByText("Job alerts")).toBeInTheDocument();
@@ -143,9 +143,9 @@ describe("public job sign-up benefits", () => {
     expect(link).toHaveAttribute("href", "/#register");
     fireEvent.click(link);
     expect(mocks.remember).toHaveBeenCalledWith("jobdetail/j1");
-    expect(mocks.post).toHaveBeenCalledWith(
-      "/analytics/events",
-      expect.objectContaining({ event_name: "cta_clicked" }),
+    // The API client loads on the first event, so the post is asynchronous.
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("/analytics/events", expect.objectContaining({ event_name: "cta_clicked" })),
     );
   });
 
