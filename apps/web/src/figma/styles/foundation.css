@@ -219,3 +219,8 @@ table td {
     var(--rap-cover-tint),
     url("/images/stock/office.webp") center / cover !important;
 }
+
+/* Avatar initials: drawn from data-ini so labelled buttons hold no text node (WCAG 2.5.3). */
+.rap-av-ini::after {
+  content: attr(data-ini);
+}

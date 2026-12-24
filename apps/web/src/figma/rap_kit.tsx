@@ -68,11 +68,12 @@ export function Av({
             ring && "ring-2 ring-brand ring-offset-2",
           )}
           style={{ fontSize: s * 0.36 }}
-          // Decorative like the photo (alt=""): the control or the name next to it carries the label,
-          // and visible initials inside a labelled button would not match its name (WCAG 2.5.3).
+          // Decorative like the photo (alt=""): the control or the name next to it carries the label.
+          // The initials are drawn by CSS (.rap-av-ini::after) so a labelled button such as "Your account"
+          // holds no text node that would differ from its name (WCAG 2.5.3, axe label-content-name-mismatch).
           aria-hidden="true"
         >
-          {ini}
+          <span className="rap-av-ini" data-ini={ini} />
         </div>
       )}
       {dot && (

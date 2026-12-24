@@ -52,10 +52,10 @@ describe("Profile images", () => {
     expect(img).toHaveAttribute("src", "https://api.example/photo");
     fireEvent.error(img);
     expect(container.querySelector("img")).toBeNull();
-    expect(container).toHaveTextContent("AL");
+    expect(container.querySelector("[data-ini]")).toHaveAttribute("data-ini", "AL");
     rerender(<Av name="Ada Lovelace" src="javascript:alert(1)" />);
     expect(container.querySelector("img")).toBeNull();
     rerender(<Av name="Ada Lovelace" />);
-    expect(container).toHaveTextContent("AL");
+    expect(container.querySelector("[data-ini]")).toHaveAttribute("data-ini", "AL");
   });
 });
