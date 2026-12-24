@@ -237,6 +237,16 @@ export function Feed() {
       fail(e, "Couldn't post your comment.");
     }
   };
+  // Your own comments, and any comment on your own post, can be removed.
+  const removeComment = async (p: any, commentId: string) => {
+    try {
+      await api.delete(`/social/posts/${p.id}/comments/${commentId}`);
+      setComments((c) => ({ ...c, [p.id]: (c[p.id] || []).filter((x: any) => x.id !== commentId) }));
+      patch(p.id, { comment_count: Math.max(0, (p.comment_count || 1) - 1) });
+    } catch (e) {
+      fail(e, "Couldn't delete that comment.");
+    }
+  };
   const submitPost = async () => {
     if (!draft.trim()) return;
     try {
@@ -456,6 +466,16 @@ export function Feed() {
                     <b className="text-xs">{displayName(c.author)}</b>
                     <MessageText text={c.content || ""} c="text-sm" />
                   </div>
+                  {user && (c.author_id === user.id || mine) && (
+                    <button
+                      type="button"
+                      className="self-center text-xs font-semibold text-slate-500 hover:underline"
+                      aria-label={`Delete comment by ${displayName(c.author)}`}
+                      onClick={() => void removeComment(p, c.id)}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               ))}
               {!!nextComments[p.id] && commentsFailed !== p.id && (
