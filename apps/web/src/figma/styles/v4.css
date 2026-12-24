@@ -281,6 +281,7 @@ time,
   grid-template-rows: auto auto auto;
   row-gap: 2px;
   align-items: start;
+  align-content: start;
   padding: 16px;
   min-height: 104px;
   border-radius: var(--radius-card);
@@ -822,4 +823,54 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
 }
 .rap-search-kinds button[data-tone] svg {
   color: var(--brand-text);
+}
+
+/* ---- 9. Phones: compact launcher, aligned top-bar buttons -------------- */
+@media (max-width: 599px) {
+  /* Two apps per row, icon over name and kind, like a phone's app grid; the blurb is dropped. */
+  .rap-apps-launch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rap-apps-launch > button {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    row-gap: 2px;
+    align-content: start;
+    min-height: 0;
+    padding: 12px;
+  }
+  .rap-apps-launch .rap-apps-icon {
+    grid-row: auto;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 6px;
+  }
+  .rap-apps-launch b {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .rap-apps-launch small {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  /* The 48px bar centres its 40px buttons at 4px; the assistant button sits on the same line. */
+  .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
+    top: 4px;
+  }
+}
+
+/* Code review: the page header lines up with the 1280px content column below it. */
+.rap-cr-head {
+  padding-left: max(24px, calc((100% - 1280px) / 2 + 24px));
+  padding-right: max(24px, calc((100% - 1280px) / 2 + 24px));
+}
+
+/* GitHub repo cards: the description stops at two whole lines (a flex item can't use line-clamp),
+   and the language/stars row sits at the bottom of the card. */
+.rap-gh-desc {
+  flex: 0 1 auto;
+  max-height: calc(1.45em * 2);
+  margin-bottom: auto;
 }
