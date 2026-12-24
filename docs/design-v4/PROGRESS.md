@@ -1,3 +1,5 @@
+STATUS: COMPLETE
+
 # v4 redesign — progress
 
 ## Resume here
