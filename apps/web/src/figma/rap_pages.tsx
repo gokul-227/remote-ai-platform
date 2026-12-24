@@ -1053,7 +1053,7 @@ const ago = (iso: string) => {
 /** One line per Workspace tool for the launcher. A test fails if a tool in the navigation
  * catalog has no description, so the hub always shows every tool the sidebar offers. */
 export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
-  projects: "Kanban boards for projects and tasks",
+  projects: "Issues, sprints and Kanban boards for your projects",
   backlog: "Plan sprints and prioritise work",
   timeline: "Milestones and dates on a timeline",
   docs: "Write and edit documents together",
@@ -1061,8 +1061,8 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   slides: "Build and present slide decks",
   files: "Upload, organise and share files",
   repos: "Code, commits, pull requests and issues",
-  quality: "Review pull requests line by line, with AI",
-  browser: "Tabs, bookmarks and Shields for public sites",
+  quality: "Diffs, line comments and approvals for pull requests",
+  browser: "Tabs, bookmarks and tracker blocking for public sites",
 };
 export const workspaceTools = () =>
   catalog.Workspace.groups
@@ -1140,6 +1140,7 @@ function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
               <Ic n={a.icon} s={26} />
             </span>
             <b>{a.label}</b>
+            <span className="rap-apps-kind">{a.kind}</span>
             <small>{live[a.route] || WORKSPACE_TOOL_BLURBS[a.route]}</small>
           </button>
         ))}

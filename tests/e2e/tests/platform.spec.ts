@@ -15,7 +15,7 @@ test("top tabs open a section and Workspace shows its apps in one bar", async ({
   for (const [app, route] of [
     ["Sheets", "sheets"],
     ["Files", "files"],
-    ["Boards", "projects"],
+    ["Projects", "projects"],
   ]) {
     await apps.getByRole("button", { name: app, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${route}$`));

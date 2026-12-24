@@ -303,7 +303,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </div>
     );
 
-  const title = page === "board" ? "Boards" : (VIEWS.find((v) => v[0] === page)?.[1] ?? "Boards");
+  const title = page === "board" ? "Projects" : (VIEWS.find((v) => v[0] === page)?.[1] ?? "Projects");
   if (!projects.length)
     return (
       <div className="rap-bd is-empty">

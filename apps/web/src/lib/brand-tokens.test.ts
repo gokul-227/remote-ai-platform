@@ -26,7 +26,7 @@ describe("design tokens", () => {
   it("web and admin share the same light and dark theme tokens", () => {
     const web = css("apps/web/src/figma/brand-tokens.css");
     const admin = css("apps/admin/src/app/brand-tokens.css");
-    expect(tokens.theme.light.primary.toLowerCase()).toBe("#0866ff");
+    expect(tokens.theme.light.primary.toLowerCase()).toBe("#1b6ef3");
     for (const mode of ["light", "dark"] as const)
       for (const [k, v] of Object.entries(tokens.theme[mode] as Record<string, string>)) {
         expect(web).toContain(`--rap-${k}: ${v};`);

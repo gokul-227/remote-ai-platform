@@ -150,9 +150,9 @@ export const catalog: Record<string, Area> = {
     groups: [
       { label: "", items: [["workspace", "All apps", "waffle"]] },
       {
-        label: "Boards",
+        label: "Projects",
         items: [
-          ["projects", "Boards", "columns"],
+          ["projects", "Board", "columns"],
           ["backlog", "Backlog", "list"],
           ["timeline", "Timeline", "timeline"],
         ],
@@ -714,6 +714,13 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         {home && !drawer && <ProfileRail name={me} src={user?.avatar_url} route={r} />}
         {!(home && !drawer) && (
           <>
+            {/* v4 rail: the person first, then the current section's shortcuts. */}
+            {user && !drawer && section !== "Messages" && (
+              <button className="rap-person rap-rail-me" onClick={() => go("profile")}>
+                <Av name={me} s={36} src={user?.avatar_url} />
+                <span className="min-w-0 truncate font-semibold">{me}</span>
+              </button>
+            )}
             {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
             <div className={cx("rap-section-head", section === "Messages" && !drawer && "sr-only")}>
               <span className="rap-area-icon">

@@ -2,16 +2,17 @@ import { useEffect, useRef } from "react";
 import { Ic, cx } from "./rap_kit";
 
 /** Every Workspace app: its route, name, icon, colour, and the other screens that belong to it. */
-export const WORKSPACE_APPS: { route: string; label: string; icon: string; tone: string; also?: string[] }[] = [
-  { route: "workspace", label: "Apps", icon: "waffle", tone: "home" },
-  { route: "projects", label: "Boards", icon: "columns", tone: "boards", also: ["backlog", "timeline", "project"] },
-  { route: "files", label: "Files", icon: "folder", tone: "files", also: ["sharedfile"] },
-  { route: "docs", label: "Docs", icon: "file", tone: "docs" },
-  { route: "sheets", label: "Sheets", icon: "grid", tone: "sheets" },
-  { route: "slides", label: "Slides", icon: "play", tone: "slides" },
-  { route: "browser", label: "Browser", icon: "globe", tone: "browser" },
-  { route: "repos", label: "GitHub", icon: "code", tone: "github" },
-  { route: "quality", label: "Code review", icon: "shieldcheck", tone: "review" },
+/** `kind` names what each app is, in the words people already use (issue tracker, word processor, ...). */
+export const WORKSPACE_APPS: { route: string; label: string; kind: string; icon: string; tone: string; also?: string[] }[] = [
+  { route: "workspace", label: "Apps", kind: "All workspace apps", icon: "waffle", tone: "home" },
+  { route: "projects", label: "Projects", kind: "Issue tracker and boards", icon: "columns", tone: "boards", also: ["backlog", "timeline", "project"] },
+  { route: "files", label: "Files", kind: "File manager", icon: "folder", tone: "files", also: ["sharedfile"] },
+  { route: "docs", label: "Docs", kind: "Word processor", icon: "file", tone: "docs" },
+  { route: "sheets", label: "Sheets", kind: "Spreadsheets", icon: "grid", tone: "sheets" },
+  { route: "slides", label: "Slides", kind: "Presentations", icon: "play", tone: "slides" },
+  { route: "browser", label: "Browser", kind: "Private web browser", icon: "globe", tone: "browser" },
+  { route: "repos", label: "GitHub", kind: "Repositories and commits", icon: "code", tone: "github" },
+  { route: "quality", label: "Code review", kind: "Pull request review", icon: "shieldcheck", tone: "review" },
 ];
 export const isWorkspaceRoute = (r: string) => WORKSPACE_APPS.some((a) => a.route === r || a.also?.includes(r));
 

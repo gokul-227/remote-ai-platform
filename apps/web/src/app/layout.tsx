@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_URL } from "@/lib/site";
 import { BRAND } from "@/lib/brand";
-import localFont from "next/font/local";
 import "@/figma/index.css";
 import "@/figma/styles/v6-social.css";
 import "@/figma/styles/v6-work.css";
@@ -23,18 +22,10 @@ import "@/figma/styles/files-office-suite.css";
 import "@/figma/styles/projects-github-suite.css";
 import "@/figma/styles/collab-suite.css";
 import "@/figma/styles/jobs-work-2.css";
+import "@/figma/styles/v4.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 
-// Inter, self-hosted from the repository (variable font, Latin subset, SIL OFL
-// 1.1 -- see fonts/Inter-LICENSE.txt). next/font/google downloaded it from
-// Google at every build, and a flaky Google Fonts response failed CI builds;
-// the site's CSP also blocks Google Fonts at runtime. Same typeface and weights.
-const inter = localFont({
-  src: "./fonts/InterVariable-latin.woff2",
-  weight: "400 800",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
@@ -64,7 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Paints a signed-in member's saved theme before hydration (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className={inter.className}>
+      <body className="rap-body">
         <Providers>{children}</Providers>
       </body>
     </html>
