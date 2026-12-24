@@ -55,3 +55,45 @@ async def test_global_search_includes_matching_companies(client, company_token):
     assert body["total_companies"] == 1
     assert body["companies"][0]["name"] == "Quasar Search Labs"
     assert (await client.get("/api/v1/search", params={"q": "zzz-no-such-co"})).json()["companies"] == []
+
+
+@pytest.mark.asyncio
+async def test_global_search_matches_screen_visibility(client: AsyncClient):
+    """Pending or banned members of a private group, trashed documents and suspended
+    owners' organisations stay out of search, as they do on their own screens."""
+    import uuid
+    from datetime import UTC, datetime, timedelta
+
+    from auth_support import token_for
+    from conftest import TestingSessionLocal
+
+    from app.domains.auth.models import User, UserRole
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.documents.models import Document
+    from app.domains.events.models import Event
+    from app.domains.groups.models import Group, GroupMembership
+
+    async with TestingSessionLocal() as db:
+        owner = User(email="owner-vis@example.com", full_name="Owner", role=UserRole.ENGINEER,
+                     auth_subject=str(uuid.uuid4()))
+        banned = User(email="banned-vis@example.com", full_name="Banned", role=UserRole.ENGINEER,
+                      auth_subject=str(uuid.uuid4()))
+        gone = User(email="gone-vis@example.com", full_name="Gone", role=UserRole.ENGINEER, is_active=False)
+        db.add_all([owner, banned, gone])
+        await db.flush()
+        group = Group(name="Hushvault circle", slug="hushvault", is_private=True, owner_id=owner.id)
+        db.add(group)
+        await db.flush()
+        db.add(GroupMembership(group_id=group.id, user_id=banned.id, status="banned"))
+        db.add(Event(organizer_id=owner.id, group_id=group.id, title="Hushvault planning",
+                     starts_at=datetime.now(UTC) + timedelta(days=2)))
+        db.add(Document(owner_id=banned.id, kind="DOC", title="Hushvault draft", content={}, is_deleted=True))
+        db.add(CompanyProfile(user_id=gone.id, name="Hushvault Labs", is_personal=False))
+        await db.commit()
+        headers = {"Authorization": f"Bearer {token_for(banned)}"}
+
+    body = (await client.get("/api/v1/search", params={"q": "hushvault"}, headers=headers)).json()
+    assert body["events"] == []
+    assert body["groups"] == []
+    assert body["documents"] == []
+    assert body["companies"] == []
