@@ -319,3 +319,474 @@ time,
 .rap-wsbar {
   box-shadow: 0 1px 0 var(--divider);
 }
+
+/* ---- 6. Public pages ---------------------------------------------------- */
+/* Hero: white card, headline + value + search + CTA on the left, the live job list on the right. */
+.rap-public .rap-v4-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 32px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+.rap-public .rap-v4-hero > div,
+.rap-public .rap-v4-hero > aside {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.rap-public .rap-v4-hero h1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+}
+@media (min-width: 1024px) {
+  .rap-public .rap-v4-hero h1 {
+    font-size: 40px;
+    line-height: 46px;
+  }
+}
+.rap-public .rap-v4-hero .rap-pub-search {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.rap-public .rap-v4-hero .rap-pub-search input {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+}
+.rap-public .rap-v4-hero .rap-pub-search button,
+.rap-public .rap-v4-hero .rap-pub-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-control);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+}
+.rap-public .rap-v4-hero .rap-pub-search button:hover,
+.rap-public .rap-v4-hero .rap-pub-cta:hover {
+  background: var(--brand-hover);
+}
+.rap-v4-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rap-v4-hero-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-control);
+  background: var(--bg-pressed);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.rap-v4-hero-signin:hover {
+  background: #d8dadf;
+}
+.rap-public .rap-v4-hero .rap-pub-stats > div {
+  color: var(--text-primary);
+  border-color: var(--divider);
+}
+.rap-public .rap-v4-hero .rap-pub-stats dt {
+  color: var(--text-secondary);
+}
+.rap-public .rap-v4-hero .rap-pub-chips a {
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 0;
+}
+.rap-public .rap-v4-hero .rap-pub-chips a:hover {
+  background: var(--bg-pressed);
+}
+.rap-v4-hero-preview {
+  border: 1px solid var(--divider) !important;
+  border-radius: var(--radius-card) !important;
+  overflow: hidden;
+}
+.rap-v4-hero-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--divider);
+}
+.rap-v4-hero-preview-head h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.rap-v4-hero-preview-head a {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .rap-public .rap-v4-hero {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+  }
+}
+/* One calm icon tone on public pages instead of a rainbow of chips. */
+.rap-public :is(.rap-home-section-heading, .rap-home-explore-tile, .rap-home-worktypes a, .rap-home-company-card, .rap-pub-pillar-icon, .rap-home-benefits li) > span[data-tone],
+.rap-public .rap-pub-pillar-icon[data-tone] {
+  background: var(--brand-tint) !important;
+  color: var(--brand-text) !important;
+  box-shadow: none !important;
+}
+.rap-public :is(.rap-pub-card, .rap-home-explore-block, .rap-home-company-card, .rap-home-guide-card, .rap-home-explore-tile) {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  background-image: none;
+}
+/* Public footer: plain surface with a divider, readable links (no dark gradient slab). */
+.rap-public .rap-pub-footer {
+  margin-top: 32px;
+  border-radius: 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--divider);
+  color: var(--text-secondary);
+}
+.rap-public .rap-pub-footer h2 {
+  color: var(--text-primary);
+}
+.rap-public .rap-pub-footer a {
+  color: var(--text-secondary);
+}
+.rap-public .rap-pub-footer a:hover {
+  color: var(--brand-text);
+}
+.rap-public .rap-pub-footer-logo {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.rap-public .rap-pub-footer :is(hr, .border-t) {
+  border-color: var(--divider);
+}
+/* Public top nav: neutral icons, compact. */
+.rap-pub-top {
+  box-shadow: 0 1px 0 var(--divider);
+}
+.rap-pub-top .rap-pub-nav-icon[data-tone] {
+  background: none !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+}
+.rap-public .rap-home-guides {
+  background: none;
+}
+
+/* ---- 7. Jobs ------------------------------------------------------------ */
+html .rap-jobs-split .rap-job-row,
+html .rap-jobs-split .rap-job-row:nth-child(n) {
+  border-left: 3px solid transparent;
+}
+html .rap-jobs-split .rap-job-row.active {
+  border-left-color: var(--brand);
+  background: var(--brand-tint);
+  box-shadow: none;
+}
+html .rap-jobs-split .rap-job-row:not(.active):hover {
+  background: var(--bg-hover);
+}
+
+/* Public page header (PublicDiscoveryHero): a white card with breadcrumb, title, description, meta, links. */
+.rap-public .rap-v4-pagehead {
+  display: block;
+  margin: 16px 0;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+:root[data-theme="dark"] .rap-public .rap-v4-pagehead {
+  background: var(--bg-surface);
+}
+.rap-public .rap-v4-pagehead .rap-pub-discovery-crumbs {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.rap-public .rap-v4-pagehead h1 {
+  margin-top: 4px;
+  color: var(--text-primary);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.rap-public .rap-v4-pagehead p {
+  max-width: 720px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-v4-pagehead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.rap-v4-pagehead-meta > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rap-v4-pagehead-meta dt::after {
+  content: ":";
+}
+.rap-v4-pagehead-meta dd {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rap-public .rap-v4-pagehead nav.rap-v4-pagehead-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.rap-public .rap-v4-pagehead nav.rap-v4-pagehead-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-pressed);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.rap-public .rap-v4-pagehead nav.rap-v4-pagehead-links a:hover {
+  background: #d8dadf;
+}
+:root[data-theme="dark"] .rap-public .rap-v4-pagehead nav.rap-v4-pagehead-links a:hover {
+  background: #4e4f50;
+}
+.rap-public .rap-rail-join {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.rap-public .rap-rail-join {
+  padding: 16px;
+  text-align: left;
+}
+.rap-public .rap-rail-join h2 {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 600;
+}
+.rap-public .rap-rail-join p {
+  color: var(--text-secondary);
+}
+.rap-public .rap-rail-join a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+}
+.rap-public .rap-rail-join a:hover {
+  background: var(--brand-hover);
+}
+
+/* ---- 8. No gradients: page headers, covers, avatars, chips ------------- */
+/* In-app section headers (Groups, Events, Companies, Messages): white card, dark text, no art. */
+.rap-discovery-hero,
+:root[data-theme="dark"] .rap-discovery-hero,
+.rap-messages-heading,
+:root[data-theme="dark"] .rap-messages-heading {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+.rap-discovery-copy h1,
+.rap-messages-heading h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.rap-discovery-copy p,
+.rap-messages-heading p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.rap-discovery-kicker,
+.rap-messages-heading .rap-discovery-kicker {
+  display: none;
+}
+.rap-discovery-art,
+.rap-msgr-art {
+  display: none !important;
+}
+.rap-discovery-stats {
+  margin-top: 8px;
+  gap: 16px;
+}
+.rap-discovery-stats span,
+.rap-messages-summary span {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.rap-discovery-stats b,
+.rap-messages-summary b {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.rap-messages-summary span {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  align-items: baseline;
+}
+.rap-messages-summary b {
+  font-size: 15px;
+}
+.rap-messages-summary small {
+  font-size: 13px;
+}
+.rap-messages-heading {
+  padding: 12px 16px;
+}
+.rap-messages-heading h1 {
+  font-size: 20px;
+  line-height: 24px;
+}
+.rap-discovery-hero > button,
+.rap-discovery-hero .rap-button {
+  background: var(--brand);
+  color: #fff;
+}
+
+/* Covers: one calm solid colour (a member's photo replaces it when present). */
+.rap-member-cover,
+.rap-main[data-screen="profile"] .rap-li-cover,
+.rap-main[data-screen="company"] main > .rap-card:first-child > .h-40,
+.rap-netcard-cover,
+.rap-netcard:nth-child(n) .rap-netcard-cover,
+.rap-app .rap-main :is(.rap-netcard-cover, .rap-group-cover, .rap-pymk-cover),
+.rap-app .rap-main :is(.rap-netcard-cover, .rap-group-cover, .rap-pymk-cover)[data-tone],
+.rap-prail .rap-prail-cover:not([style]),
+.rap-pymk-cover,
+.rap-company-cover,
+.rap-pw-cover,
+.rap-person-context-art {
+  background: #c9d7f2 !important;
+}
+:root[data-theme="dark"] :is(.rap-member-cover, .rap-li-cover, .rap-netcard-cover, .rap-group-cover, .rap-pymk-cover, .rap-prail-cover, .rap-company-cover, .rap-pw-cover) {
+  background: #3a4a66 !important;
+}
+.rap-netcard-cover::after,
+.rap-group-cover::after,
+.rap-prail-cover::after {
+  display: none;
+}
+.rap-event-cover[data-tone] {
+  color: #fff;
+  background: var(--brand);
+}
+.rap-contract-cover {
+  background: var(--c, var(--brand));
+}
+/* Avatars, logos and chips: solid tones, no shading. */
+.rap-av {
+  background: var(--av);
+}
+.rap-pub-logo,
+.rap-public .rap-pub-logo,
+.rap-public .rap-pub-logo[data-tone] {
+  background: var(--logo, var(--brand));
+}
+.rap-chip {
+  background: var(--chip);
+}
+.rap-codash-num {
+  background: var(--tile);
+}
+.rap-codash-step,
+.rap-story-more,
+.rap-codash-company-art {
+  background: var(--bg-surface);
+}
+.rap-source-mark,
+.rap-company-badge,
+.rap-person-badge,
+.rap-gh-mark {
+  background: var(--brand);
+}
+.rap-employers a > span:first-child,
+.rap-employers a > span[data-tone] {
+  background: var(--brand-tint);
+  color: var(--brand-text);
+}
+.rap-app .rap-main :is(.v2-empty, .rap-st-empty) :is(svg:first-child, .rap-st-icon) {
+  background: var(--brand-tint);
+  color: var(--brand-text);
+  box-shadow: none;
+}
+.rap-public .rap-legal-contact,
+:root[data-theme="dark"] .rap-public .rap-legal-contact,
+.rap-public :is(.rap-pub-hero, .rap-page-hero),
+:root[data-theme="dark"] .rap-public :is(.rap-pub-hero, .rap-page-hero) {
+  background: var(--bg-surface);
+}
+.rap-public .rap-legal-contact {
+  background: var(--bg-input);
+}
+.rap-app .rap-right-section .rap-rail-card:nth-child(n),
+.rap-app .rap-main[data-screen] .rap-card:nth-child(n) {
+  border-left-width: 0;
+}
+/* Messenger has no page banner: the Chats pane is the header (the h1 stays for screen readers). */
+.rap-messages-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:is(.rap-member-cover, .rap-li-cover, .rap-company-cover)::before,
+:is(.rap-member-cover, .rap-li-cover, .rap-company-cover)::after {
+  display: none !important;
+}

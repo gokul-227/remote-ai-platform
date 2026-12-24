@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RemoteGlobeIllustration } from "@/components/Illustrations";
 import { tools } from "./tools/catalogue";
 
 const EXPLORE: [string, string, string][] = [
@@ -18,7 +17,6 @@ export function PublicWithRail({ here, children, extra }: { here: string; childr
       <div className="min-w-0">{children}</div>
       <aside className="rap-rail" aria-label="Explore Remote AI Platform">
         <section className="rap-rail-join">
-          <RemoteGlobeIllustration />
           <h2>One account for remote work</h2>
           <p>Save jobs, build your profile and work with your team. Free to join.</p>
           <Link href="/#register">Join for free</Link>

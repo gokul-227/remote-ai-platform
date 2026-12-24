@@ -12,7 +12,6 @@ import { JobList } from "./remote-jobs/JobList";
 import { FaqSection } from "./Faq";
 import { Ic } from "@/figma/icons";
 import { GUIDES } from "@/lib/guides";
-import { GuideCoverArt, RemoteGlobeIllustration, StepIllustration } from "@/components/Illustrations";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -132,15 +131,14 @@ export default async function Home() {
         </a>
         <SiteNav home />
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-4 sm:px-5">
-          <section className="rap-home-discovery rap-home-vivid">
+          <section className="rap-home-discovery rap-v4-hero" aria-labelledby="home-title">
             <div>
-              <span className="rap-home-eyebrow">A world of work, connected</span>
-              <h1 className="font-bold">Find your next remote job.</h1>
-              <p className="mt-3 max-w-xl text-[17px] leading-6 text-slate-600">
-                Search by role, skill or company.
-                {stats?.total && !stats.total_capped ? ` Explore ${fmt(stats.total)} open remote roles.` : ""}
+              <h1 id="home-title" className="font-bold">Find your next remote job.</h1>
+              <p className="mt-2 max-w-xl text-[17px] leading-6 text-slate-600">
+                Remote jobs, freelance work and the people behind them, in one free account.
+                {stats?.total && !stats.total_capped ? ` ${fmt(stats.total)} open remote roles right now.` : ""}
               </p>
-              <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-6 max-w-xl">
+              <form action="/remote-jobs" method="get" role="search" className="rap-pub-search mt-5 max-w-xl">
                 <label htmlFor="home-q" className="sr-only">
                   Search remote jobs
                 </label>
@@ -154,7 +152,7 @@ export default async function Home() {
                 <button type="submit">Search</button>
               </form>
               {stats?.total && !stats.total_capped ? (
-                <dl className="rap-pub-stats mt-6" aria-label="Live numbers">
+                <dl className="rap-pub-stats mt-5" aria-label="Live numbers">
                   <div>
                     <dt>Open remote roles</dt>
                     <dd>{totalLabel(stats)}</dd>
@@ -172,7 +170,7 @@ export default async function Home() {
                 </dl>
               ) : null}
               {topics.length > 0 && (
-                <ul className="rap-pub-chips mt-5" aria-label="Popular searches">
+                <ul className="rap-pub-chips mt-4" aria-label="Popular searches">
                   {topics.slice(0, 6).map(({ item: t }) => (
                     <li key={t.slug}>
                       <Link href={`/remote-jobs/${t.slug}`}>{topicHeading(t)}</Link>
@@ -180,33 +178,34 @@ export default async function Home() {
                   ))}
                 </ul>
               )}
-            </div>
-            <div className="text-center">
-              <RemoteGlobeIllustration />
-              <h2 className="text-xl font-bold">Join Remote AI Platform</h2>
-              <p className="mt-3 text-slate-600">Build your career and find the people and tools to move work forward.</p>
-              <ul className="rap-home-benefits">
-                <li><span data-tone="1"><Ic n="bookmark" s={17} /></span> Save jobs that fit your goals</li>
-                <li><span data-tone="2"><Ic n="users" s={17} /></span> Meet professionals in your field</li>
-                <li><span data-tone="4"><Ic n="board" s={17} /></span> Organise work with your team</li>
-              </ul>
-              <a href="#register" className="rap-pub-cta mt-4">
-                Create your free account
-              </a>
-              <p className="mt-3 text-center text-sm text-slate-600">
-                Hiring?{" "}
-                <a href="#register" className="font-semibold text-brand underline">
-                  Post a job or find a freelancer
-                </a>{" "}
-                with the same free account.
-              </p>
-              <p className="mt-3 text-center text-sm text-slate-600">
-                Already a member?{" "}
-                <a href="#login" className="font-semibold text-brand underline">
-                  Sign in to your account
+              <div className="rap-v4-hero-actions mt-5">
+                <a href="#register" className="rap-pub-cta">
+                  Create your free account
                 </a>
+                <a href="#login" className="rap-v4-hero-signin">
+                  Sign in
+                </a>
+              </div>
+              <p className="mt-3 text-sm text-slate-600">
+                Hiring? Post a job or find a freelancer with the same free account.
               </p>
             </div>
+            <aside className="rap-v4-hero-preview" aria-labelledby="hero-latest">
+              <div className="rap-v4-hero-preview-head">
+                <h2 id="hero-latest">Just posted</h2>
+                <Link href="/remote-jobs">See all</Link>
+              </div>
+              {latest.unavailable || !latest.jobs.length ? (
+                <p className="p-4 text-sm text-slate-600">
+                  {latest.unavailable ? "Latest jobs are unavailable right now." : "No jobs are listed yet."}{" "}
+                  <Link className="font-semibold text-brand underline" href="/remote-jobs">
+                    Browse remote jobs
+                  </Link>
+                </p>
+              ) : (
+                <JobList jobs={latest.jobs.slice(0, 4)} />
+              )}
+            </aside>
           </section>
 
           <section className="rap-home-discovery-grids" aria-label="Explore work">
@@ -243,23 +242,6 @@ export default async function Home() {
             </div>
           </section>
 
-          <section className="rap-home-latest mt-8" aria-labelledby="latest">
-            <div className="rap-home-section-heading"><span data-tone="blue"><Ic n="zap" s={20} /></span><div><h2 id="latest">Latest remote jobs</h2><p>Fresh openings from verified listings</p></div></div>
-            {latest.unavailable ? (
-              <form method="get" action="/" role="alert">
-                We couldn’t load the latest jobs.{" "}
-                <button className="text-brand underline min-h-11" type="submit">
-                  Try again
-                </button>
-              </form>
-            ) : (
-              <JobList jobs={latest.jobs.slice(0, 6)} />
-            )}
-            <Link href="/remote-jobs" className="rap-home-see-all mt-4">
-              See all{!latest.unavailable && latest.total != null && !latest.capped ? ` ${fmt(latest.total)}` : ""} remote jobs <Ic n="right" s={16} />
-            </Link>
-          </section>
-
           {stats?.top_companies?.length ? (
             <section className="rap-home-companies" aria-labelledby="hiring-companies">
               <div className="rap-home-section-heading"><span data-tone="green"><Ic n="building" s={20} /></span><div><h2 id="hiring-companies">Companies hiring now</h2><p>Employers with live roles in the job listings</p></div></div>
@@ -272,9 +254,8 @@ export default async function Home() {
           <section className="rap-home-guides" aria-labelledby="home-guides">
             <div className="rap-home-section-heading"><span data-tone="purple"><Ic n="file" s={20} /></span><div><h2 id="home-guides">Practical remote work guides</h2><p>Clear advice backed by current job listing data</p></div></div>
             <div className="rap-home-guide-grid">
-              {GUIDES.slice(0, 3).map((guide, i) => (
+              {GUIDES.slice(0, 3).map((guide) => (
                 <Link key={guide.slug} href={`/guides/${guide.slug}`} className="rap-home-guide-card rap-home-guide-visual">
-                  <GuideCoverArt variant={i} />
                   <div className="rap-home-guide-body">
                     <b>{guide.title}</b>
                     <p>{guide.description}</p>
@@ -283,15 +264,6 @@ export default async function Home() {
                 </Link>
               ))}
             </div>
-          </section>
-
-          <section className="rap-home-steps" aria-labelledby="home-steps">
-            <div className="rap-home-section-heading"><span data-tone="blue"><Ic n="spark" s={20} /></span><div><h2 id="home-steps">A simpler way to move work forward</h2><p>One account for finding work and working together</p></div></div>
-            <ol className="rap-home-step-grid">
-              <li><span className="rap-home-step-art"><StepIllustration step={1} /></span><small>Step 1</small><h3>Find your next opportunity</h3><p>Search live remote roles, compare details and save jobs to revisit.</p></li>
-              <li><span className="rap-home-step-art"><StepIllustration step={2} /></span><small>Step 2</small><h3>Meet your people</h3><p>Build professional connections and find the right people for the work.</p></li>
-              <li><span className="rap-home-step-art"><StepIllustration step={3} /></span><small>Step 3</small><h3>Get work done together</h3><p>Use shared projects, files, documents and conversations with your team.</p></li>
-            </ol>
           </section>
 
           <section className="mt-6" aria-labelledby="pillars">
@@ -316,21 +288,6 @@ export default async function Home() {
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section className="rap-pub-band mt-6" aria-labelledby="band">
-            <div className="rap-pub-band-copy">
-              <h2 id="band" className="text-2xl font-bold">
-                Your remote workday, in one account
-              </h2>
-              <p className="mt-3">
-                Apply for jobs, message the people you work with, sign contracts and run the project on boards and in
-                documents, without switching tools.
-              </p>
-              <a href="#register" className="rap-pub-cta mt-6">
-                Join Remote AI Platform
-              </a>
-            </div>
           </section>
 
           <details className="mt-6 border-t border-slate-200 pt-6">

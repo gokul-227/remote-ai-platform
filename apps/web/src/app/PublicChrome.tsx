@@ -29,7 +29,6 @@ export function BrandLockup({ size = 36, variant = "compact" }: { size?: number;
 export const MAIN_SECTIONS: [string, string, string][] = [
   ["Remote jobs", "/remote-jobs", "briefcase"],
   ["Work from home", "/work-from-home-jobs", "home"],
-  ["By country", "/remote-jobs/in", "globe"],
   ["Companies", "/remote-jobs/at", "building"],
   ["People", "/people", "users"],
   ["Guides", "/guides", "file"],
@@ -75,7 +74,7 @@ export function PublicFooter() {
           <span className="rap-pub-footer-logo">
             <BrandLockup size={42} variant="primary" />
           </span>
-          <p className="mt-3 text-sm text-white/80">Connect. Find work. Get work done.</p>
+          <p className="mt-3 text-sm text-slate-600">Connect. Find work. Get work done.</p>
         </div>
         <nav aria-label="Find work">
           <h2 className="mb-3 text-sm font-semibold text-navy">Find work</h2>

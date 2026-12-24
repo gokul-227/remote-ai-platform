@@ -160,10 +160,8 @@ it("clears the visible search fields with empty-result filters", async () => {
   expect(window.location.hash).toBe("#jobs");
 });
 
-it("opens the contract collection and restores dismissed jobs", async () => {
+it("restores dismissed jobs", async () => {
   render(<Jobs />);
-  await userEvent.click(screen.getByRole("button", { name: "Contract" }));
-  expect(request.params.job_type).toEqual(["contract"]);
   await userEvent.click(screen.getByRole("button", { name: "Dismiss Frontend Engineer" }));
   expect(screen.queryByRole("button", { name: "Save Frontend Engineer" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: /Show dismissed jobs/ }));

@@ -18,15 +18,6 @@ export function savedFilters(params: Search["params"]) {
   );
 }
 type Match = { job: ApiJob; status: string; overall_score: number; matching_skills: string[]; skill_score: number };
-const collections: [string, Filters][] = [
-  ["Easy Apply", { apply: "platform" }],
-  ["Remote", { workplace: ["remote"] }],
-  ["Contract", { job_type: ["contract"] }],
-  ["Part-time", { job_type: ["part-time"] }],
-  ["Entry level", { seniority: ["entry"] }],
-  ["Salary listed", { has_salary: "true" }],
-  ["Visa sponsorship", { visa_sponsorship: "true" }],
-];
 
 export function JobDiscovery({
   member,
@@ -55,16 +46,6 @@ export function JobDiscovery({
   );
   return (
     <div className="job-discovery">
-      <section>
-        <h2>Job collections</h2>
-        <div className="job-collections">
-          {collections.map(([label, f]) => (
-            <button key={label} onClick={() => change(f)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
       {member && (
         <div className="job-discovery-cards">
           <section>

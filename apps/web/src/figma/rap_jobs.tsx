@@ -360,16 +360,6 @@ export function Jobs() {
         onClose={() => setPanelOpen(false)}
         onSave={engineer ? () => saveSearch() : undefined}
       />
-      {!Object.keys(apiParams).length && !mobileDetail && page === 0 && (
-        <JobDiscovery
-          member={engineer}
-          change={setFilters}
-          recent={recent.data ?? []}
-          loading={recent.loading}
-          error={!!recent.error}
-          retry={recent.reload}
-        />
-      )}
       {!!recent.error && !!Object.keys(apiParams).length && (
         <button className="rap-link-btn" onClick={recent.reload}>
           Couldn’t load job alerts. Retry
@@ -473,7 +463,7 @@ export function Jobs() {
                           Easy Apply
                         </span>
                       )}
-                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Posted recently</span>}
+                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Actively recruiting</span>}
                     </span>
                   </span>
                 </button>
@@ -568,7 +558,7 @@ export function Jobs() {
                 sel.loc,
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
-                activelyRecruiting(sel.raw) && "Posted recently",
+                activelyRecruiting(sel.raw) && "Actively recruiting",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -721,6 +711,16 @@ export function Jobs() {
           </section>
         )}
       </div>
+      {!Object.keys(apiParams).length && !mobileDetail && page === 0 && (
+        <JobDiscovery
+          member={engineer}
+          change={setFilters}
+          recent={recent.data ?? []}
+          loading={recent.loading}
+          error={!!recent.error}
+          retry={recent.reload}
+        />
+      )}
       <Modal open={apply && !!sel} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
         <div className="mb-4">
           <Bar v={((step + 1) / steps.length) * 100} c="bg-brand" />
