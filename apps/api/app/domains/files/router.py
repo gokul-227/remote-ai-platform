@@ -56,6 +56,7 @@ from app.domains.files.access import (
     principals_for,
     role_for_link,
 )
+from app.domains.files.image_meta import strip_metadata
 from app.domains.files.models import (
     KIND_FILE,
     KIND_FOLDER,
@@ -749,6 +750,8 @@ async def _store_version(
 ) -> FileVersion:
     version = node.current_version + 1
     key = _key(node.id, version, node.name)
+    # Images can become public (profile photo, cover, post images): drop EXIF/GPS.
+    data = strip_metadata(data, mime)
     await get_storage().upload_file(_bucket(), key, data, content_type=mime)
     fv = FileVersion(
         node_id=node.id,
