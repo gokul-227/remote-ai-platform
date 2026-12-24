@@ -52,6 +52,7 @@ async def test_brevo_sends_with_sender_and_returns_message_id(monkeypatch):
     assert cap["json"]["to"] == [{"email": "a@example.org"}]
     assert cap["json"]["sender"]["email"] == settings.EMAIL_FROM_ADDRESS
     assert cap["json"]["headers"]["X-Idempotency-Key"] == "k1"
+    assert cap["json"]["textContent"] == "x"
 
 
 @pytest.mark.asyncio
@@ -81,3 +82,22 @@ def test_brevo_requires_key(monkeypatch):
     monkeypatch.setattr(settings, "BREVO_API_KEY", None)
     with pytest.raises(RuntimeError):
         service.BrevoEmailProvider()
+
+
+def test_plain_text_alternative_keeps_words_and_links():
+    from app.services.email.outbox import render_email
+
+    settings_url = settings.FRONTEND_URL
+    try:
+        settings.FRONTEND_URL = "https://remoteaiplatform.com"
+        html = render_email("New match &amp; more", "A <b>role</b> fits you.", "#jobs")
+    finally:
+        settings.FRONTEND_URL = settings_url
+    text = service.plain_text(html)
+    # Markup is gone; what users typed is shown literally, as in the HTML part.
+    assert "<td" not in text
+    assert "<a " not in text
+    assert text.startswith("New match &amp; more\n\nA <b>role</b> fits you.")
+    assert "A <b>role</b> fits you." in text
+    assert "Open Remote AI Platform (https://remoteaiplatform.com/#jobs)" in text
+    assert text.endswith(f"Write to {settings.SUPPORT_EMAIL}.")

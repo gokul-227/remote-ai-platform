@@ -59,7 +59,7 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 | --- | --- |
 | Job listings | Search jobs; hide or restore; delete permanently. The reason is kept in the audit log |
 | Job sources | Recent import runs per source: fetched, new, updated, duration, errors |
-| Background processing | Worker and scheduler heartbeats, dead letters (retry), undispatched outbox events, recent runs (a failed Beat housekeeping task appears as a FAILED run). Per import source: enable or disable, change the cron schedule (UTC), confirm or withdraw permission, validate company boards, import now |
+| Background processing | Worker and scheduler heartbeats, dead letters (retry), undispatched outbox events, recent runs (a failed Beat housekeeping task appears as a FAILED run), emails given up in the last 7 days and emails waiting to be sent. Per import source: enable or disable, change the cron schedule (UTC), confirm or withdraw permission, validate company boards, import now |
 | Contracts | Filter and inspect contracts (client, professional, rate, status) for support cases |
 
 ### Delivery Operations

@@ -23,6 +23,24 @@ def _recipient_domain(to: str) -> str:
     return to.rsplit("@", 1)[-1].lower() if "@" in to else "invalid"
 
 
+def plain_text(html: str) -> str:
+    """Text alternative for an HTML message: mail without one scores worse with
+    spam filters and is unreadable in text-only clients. Links keep their URL."""
+    import html as html_lib
+    import re
+
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", html)
+    text = re.sub(
+        r'(?is)<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>',
+        lambda m: m[2] if m[1].startswith("mailto:") else f"{m[2]} ({m[1]})",
+        text,
+    )
+    text = re.sub(r"(?i)<br\s*/?>|</(p|h[1-6]|tr|div|li)>", "\n", text)
+    text = html_lib.unescape(re.sub(r"<[^>]+>", "", text))
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return "\n\n".join(line for line in lines if line)
+
+
 RESEND_API_URL = "https://api.resend.com/emails"
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
@@ -80,6 +98,7 @@ class ResendEmailProvider:
                         "to": [to],
                         "subject": subject,
                         "html": html,
+                        "text": plain_text(html),
                     },
                 )
         except httpx.HTTPError as e:
@@ -120,6 +139,7 @@ class BrevoEmailProvider:
             "to": [{"email": to}],
             "subject": subject,
             "htmlContent": html,
+            "textContent": plain_text(html),
         }
         if idempotency_key:
             # Brevo has no idempotency header; the key travels as a custom header

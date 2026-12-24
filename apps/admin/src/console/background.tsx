@@ -34,6 +34,8 @@ interface Overview {
   runs_by_status: Record<string, number>;
   dead_letters_open: number;
   undispatched_outbox: number;
+  emails_pending?: number;
+  emails_failed_7d?: number;
   liveness: Record<string, { count: number; fresh: number; newest_age_seconds: number | null }>;
   dispatch_disabled: boolean;
 }
@@ -212,6 +214,16 @@ export function Background({ writable }: { writable: boolean }) {
               </span>
               <strong>{fmt(overview.data.undispatched_outbox)}</strong>
               <span className="kpi-hint">Waiting to be sent to the queue</span>
+            </div>
+            <div className={`card kpi metric accent-${overview.data.emails_failed_7d ? "red" : "green"}`}>
+              <span className="kpi-label">
+                <Ic n="alert" s={16} />
+                Emails given up (7 days)
+              </span>
+              <strong className={overview.data.emails_failed_7d ? "error" : undefined}>
+                {fmt(overview.data.emails_failed_7d ?? 0)}
+              </strong>
+              <span className="kpi-hint">{fmt(overview.data.emails_pending ?? 0)} waiting to be sent</span>
             </div>
           </div>
           {runChartRows.some((r) => r.value > 0) && (

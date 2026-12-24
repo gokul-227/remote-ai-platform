@@ -27713,6 +27713,14 @@ components:
         undispatched_outbox:
           type: integer
           title: Undispatched Outbox
+        emails_pending:
+          type: integer
+          title: Emails Pending
+          default: 0
+        emails_failed_7d:
+          type: integer
+          title: Emails Failed 7D
+          default: 0
         liveness:
           additionalProperties:
             additionalProperties: true

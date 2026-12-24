@@ -122,6 +122,46 @@ async def test_rejected_message_is_dead_at_once(email_on):
 
 
 @pytest.mark.asyncio
+async def test_given_up_email_alerts_once_and_is_counted_for_staff(email_on, monkeypatch, client):
+    from conftest import TestingSessionLocal
+    from test_background_tasks import _staff_headers
+
+    from app.services import slack
+
+    posts: list[str] = []
+    claimed: set[str] = set()
+
+    async def fake_claim(key: str, ttl: int = 3600) -> bool:
+        if key in claimed:
+            return False
+        claimed.add(key)
+        return True
+
+    async def fake_post(channel: str, text: str, **_: object) -> bool:
+        posts.append(channel)
+        return True
+
+    monkeypatch.setattr(slack, "claim", fake_claim)
+    monkeypatch.setattr(slack, "post", fake_post)
+    email_on.send_email.return_value = EmailResult(sent=False, error="HTTP 422", retryable=False)
+    async with TestingSessionLocal() as db:
+        user = await _user(db)
+        for key in ("dead-1", "dead-2"):
+            await outbox.enqueue_email(db, user.id, key, "x", "S", "h")
+        await db.commit()
+        assert (await outbox.dispatch_due(db))["dead"] == 2
+        email_on.send_email.return_value = EmailResult(sent=False, error="HTTP 503")
+        await outbox.enqueue_email(db, user.id, "waiting", "x", "S", "h")
+        await db.commit()
+    assert posts == ["errors"]
+    overview = (
+        await client.get("/api/v1/admin/background/overview", headers=await _staff_headers())
+    ).json()
+    assert overview["emails_failed_7d"] == 2
+    assert overview["emails_pending"] == 1
+
+
+@pytest.mark.asyncio
 async def test_inactive_recipient_is_cancelled_not_sent(email_on):
     from conftest import TestingSessionLocal
 

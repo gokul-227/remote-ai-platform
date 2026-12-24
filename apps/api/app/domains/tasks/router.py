@@ -94,6 +94,9 @@ class OverviewOut(BaseModel):
     runs_by_status: dict[str, int]
     dead_letters_open: int
     undispatched_outbox: int
+    # Email outbox: waiting to be sent, and given up after every attempt (last 7 days).
+    emails_pending: int = 0
+    emails_failed_7d: int = 0
     liveness: dict[str, dict[str, Any]]
     dispatch_disabled: bool
 
@@ -127,10 +130,32 @@ async def overview(
             )
         ).scalar_one()
     )
+    from datetime import UTC, datetime, timedelta
+
+    from app.domains.notifications.models import EmailOutbox
+
+    emails = {
+        s: int(c)
+        for s, c in (
+            await db.execute(
+                select(EmailOutbox.status, func.count())
+                .where(
+                    (EmailOutbox.status == "PENDING")
+                    | (
+                        (EmailOutbox.status == "DEAD")
+                        & (EmailOutbox.created_at >= datetime.now(UTC) - timedelta(days=7))
+                    )
+                )
+                .group_by(EmailOutbox.status)
+            )
+        ).all()
+    }
     return OverviewOut(
         runs_by_status=by_status,
         dead_letters_open=dead,
         undispatched_outbox=undispatched,
+        emails_pending=emails.get("PENDING", 0),
+        emails_failed_7d=emails.get("DEAD", 0),
         liveness=await TaskService(db).liveness(),
         dispatch_disabled=settings.TASKS_DISPATCH_DISABLED,
     )
