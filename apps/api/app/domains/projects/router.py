@@ -531,7 +531,9 @@ async def get_reputation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    reviews = (
+    from app.domains.trust.eligibility import counting_review_ids
+
+    received = (
         (
             await db.execute(
                 select(ProjectReview)
@@ -542,6 +544,10 @@ async def get_reputation(
         .scalars()
         .all()
     )
+    # Averages, counts and the score use contract-linked reviews only (OD-1); the rest
+    # are still listed, flagged as not counting.
+    counting = await counting_review_ids(db, received)
+    reviews = [review for review in received if review.id in counting]
     tasks = (
         (await db.execute(select(ProjectTask).where(ProjectTask.assigned_user_id == user_id)))
         .scalars()
@@ -551,7 +557,7 @@ async def get_reputation(
     average = round(sum(review.rating for review in reviews) / len(reviews), 2) if reviews else None
     factors = []
     if average is not None:
-        factors.append(f"Average rating {average}/5 from {len(reviews)} project review(s)")
+        factors.append(f"Average rating {average}/5 from {len(reviews)} contract-linked review(s)")
     if tasks:
         factors.append(f"Completed {completed} of {len(tasks)} assigned task(s)")
     return {
@@ -563,13 +569,17 @@ async def get_reputation(
         "factors": factors,
         # Ratings and comments are public reputation; which project and who reviewed are only
         # shown to the person reviewed (other members could otherwise map private projects).
-        "reviews": [_reputation_review(review, own=user_id == current_user.id) for review in reviews],
+        "reviews": [
+            _reputation_review(review, own=user_id == current_user.id, counts=review.id in counting)
+            for review in received
+        ],
     }
 
 
-def _reputation_review(review: ProjectReview, *, own: bool) -> dict[str, Any]:
+def _reputation_review(review: ProjectReview, *, own: bool, counts: bool) -> dict[str, Any]:
     item: dict[str, Any] = {
         "id": review.id,
+        "counts_toward_trust": counts,
         "reviewee_id": review.reviewee_id,
         "rating": review.rating,
         "comment": review.comment,
@@ -710,7 +720,9 @@ async def update_project_status(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    project = await require_project_access(project_id, current_user, db)
+    # The client organisation decides when its project is active, completed or cancelled;
+    # members (including the professionals doing the work) cannot mark it COMPLETED.
+    project = await require_project_owner(project_id, current_user, db)
     if data.status not in PROJECT_STATUSES:
         raise HTTPException(status_code=422, detail="Invalid project status")
     project.status = data.status
@@ -1153,7 +1165,10 @@ async def create_project_review(
         f"{current_user.full_name} left you a {review.rating}/5 project review.",
         "project_review",
     )
-    return review
+    from app.domains.trust.eligibility import counting_review_ids
+
+    counts = review.id in await counting_review_ids(db, [review])
+    return ProjectReviewOut.model_validate(review).model_copy(update={"counts_toward_trust": counts})
 
 
 @router.get("/{project_id}/reviews", response_model=list[ProjectReviewOut])
@@ -1162,8 +1177,10 @@ async def list_project_reviews(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.domains.trust.eligibility import counting_review_ids
+
     await require_project_access(project_id, current_user, db)
-    return (
+    reviews = (
         (
             await db.execute(
                 select(ProjectReview)
@@ -1174,6 +1191,13 @@ async def list_project_reviews(
         .scalars()
         .all()
     )
+    counting = await counting_review_ids(db, reviews)
+    return [
+        ProjectReviewOut.model_validate(review).model_copy(
+            update={"counts_toward_trust": review.id in counting}
+        )
+        for review in reviews
+    ]
 
 
 @router.post(

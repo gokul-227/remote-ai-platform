@@ -1,4 +1,5 @@
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
+import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
@@ -446,6 +447,7 @@ export function EngineerDetail() {
                   <Stars v={r.rating} />
                   <p className="mt-1 text-sm text-slate-700">{r.comment}</p>
                   <p className="text-xs text-slate-500">{displayName(r.reviewer)}</p>
+                  <ReviewTrustNote review={r} />
                 </div>
               ))
             ) : (
@@ -1318,7 +1320,7 @@ export function Workspace() {
         [
           "Client rating",
           repQ.data?.average_rating != null ? repQ.data.average_rating.toFixed(1) : "—",
-          `${repQ.data?.rating_count ?? 0} reviews`,
+          `${repQ.data?.rating_count ?? 0} contract-linked reviews`,
         ],
       ]
     : [

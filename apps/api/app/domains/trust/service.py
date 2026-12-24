@@ -3,7 +3,7 @@ Trust & Reputation calculation service.
 
 Calculates multi-factor explainable trust score (0-100) based on:
 1. Profile Completeness & Identity Verifications (up to 30 pts)
-2. Project Review Ratings Average (up to 35 pts)
+2. Project Review Ratings Average (up to 35 pts; contract-linked reviews only, see eligibility.py)
 3. Task/Contract Execution & Completion Rate (up to 25 pts)
 4. Platform Tenure & Activity (up to 10 pts)
 """
@@ -19,6 +19,7 @@ from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
 from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import ProjectReview
+from app.domains.trust.eligibility import counting_review_ids
 from app.domains.trust.models import UserTrustScore, UserVerification
 
 
@@ -72,7 +73,10 @@ class TrustService:
         reviews_res = await db.execute(
             select(ProjectReview).where(ProjectReview.reviewee_id == user_id)
         )
-        reviews = reviews_res.scalars().all()
+        received = reviews_res.scalars().all()
+        # Only reviews backed by a signed contract or a platform hire count (OD-1).
+        counting = await counting_review_ids(db, received)
+        reviews = [r for r in received if r.id in counting]
 
         rating_avg = 0.0
         review_pts = 0.0
@@ -85,7 +89,7 @@ class TrustService:
                     "category": "Peer Reviews",
                     "points": review_pts,
                     "max": 35,
-                    "detail": f"{rating_avg} / 5.0 rating average across {len(reviews)} review(s)",
+                    "detail": f"{rating_avg} / 5.0 rating average across {len(reviews)} contract-linked review(s)",
                 }
             )
         else:
@@ -94,7 +98,7 @@ class TrustService:
                     "category": "Peer Reviews",
                     "points": 0,
                     "max": 35,
-                    "detail": "No peer reviews submitted yet",
+                    "detail": "No contract-linked peer reviews yet",
                 }
             )
 

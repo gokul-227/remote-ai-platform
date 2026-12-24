@@ -87,5 +87,7 @@ class ProjectReviewResponse(BaseModel):
     rating: int
     comment: str
     created_at: datetime
+    # False: not linked to a signed contract or platform hire, so not in the trust score.
+    counts_toward_trust: bool = False
 
     model_config = {"from_attributes": True}
