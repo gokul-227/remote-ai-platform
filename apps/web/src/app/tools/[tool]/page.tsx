@@ -41,19 +41,12 @@ export default async function Page(props: Props) {
         }}
       />
       <PublicWithRail here={t.path} extra={<ToolsCard current={t.slug} />}>
-        <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blue-900 to-indigo-700 p-6 text-white">
+        <div className="rap-v4-card flex items-center gap-4 rounded-lg bg-surface p-6 shadow-sm">
           <div>
-            <p className="mb-2 text-sm font-bold tracking-wider text-cyan-100">CAREER TOOLS · NO LOGIN</p>
+            <p className="mb-1 text-sm font-semibold text-slate-600">Career tools · no sign-in needed</p>
             <h1 className="text-3xl font-bold">{t.title}</h1>
             <p className="mt-3">{t.description}</p>
           </div>
-          <svg aria-hidden="true" viewBox="0 0 120 120" className="hidden w-32 shrink-0 sm:block">
-            <circle cx="60" cy="60" r="58" fill="#534bd0" />
-            <rect x="22" y="16" width="72" height="88" rx="12" fill="white" transform="rotate(-8 60 60)" />
-            <path d="M37 45l39-6M40 60l27-4M42 75l16-2" stroke="#2261da" strokeWidth="7" strokeLinecap="round" />
-            <circle cx="86" cy="81" r="25" fill="#62efd1" />
-            <path d="M74 81l8 8 15-17" stroke="#17396d" strokeWidth="6" fill="none" />
-          </svg>
         </div>
         <div className="my-5 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
           {t.slug === "salary-explorer" ? (

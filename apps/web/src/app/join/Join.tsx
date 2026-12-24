@@ -15,7 +15,7 @@ export function Join() {
       <a
         href={user ? "/#network" : "/#register/invite"}
         onClick={() => rememberInvite(user ? "" : window.location.search)}
-        className="mt-4 inline-block rounded-full bg-white px-5 py-3 font-semibold text-blue-800"
+        className="mt-4 inline-block rounded-md bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover"
       >
         {user ? "Open my network" : "Create a free account"}
       </a>

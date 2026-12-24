@@ -1086,7 +1086,7 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-li-cover bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-accent" />
+            <div className="rap-li-cover" />
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rap-li-avatar self-start rounded-full border-4 border-surface bg-surface">
@@ -1701,7 +1701,7 @@ export function Company() {
       <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="h-40 bg-gradient-to-r from-[var(--rap-primary-pressed)] via-brand to-cyan-500" />
+            <div className="rap-company-cover h-40" />
             <div className="px-6 pb-2">
               <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />

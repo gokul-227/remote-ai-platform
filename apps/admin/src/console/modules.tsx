@@ -33,7 +33,7 @@ import {
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
 import { Ic } from "./icons";
-import { DashboardHeroArt, Monogram } from "./illustrations";
+import { Monogram } from "./illustrations";
 
 /* ---------------- Overview ---------------- */
 
@@ -90,30 +90,22 @@ export function Overview() {
   );
   return (
     <Section title="Operations overview">
-      <div className="dashboard-welcome">
-        <div className="welcome-copy">
-          <span className="welcome-eyebrow">REMOTE AI PLATFORM</span>
-          <h2>Good to see you</h2>
-          <p>Here is the latest view of your platform operations.</p>
-          <div className="welcome-actions">
-            {(
-              [
-                ["users", "users", "users", "Users"],
-                ["support", "tickets", "inbox", "Support"],
-                ["moderation", "reports", "shield", "Trust & Safety"],
-                ["health", "status", "zap", "System status"],
-              ] as const
-            )
-              .filter(([area]) => can(area))
-              .map(([area, href, icon, label]) => (
-                <a className="welcome-chip" href={`#${href}`} key={area}>
-                  <Ic n={icon} s={15} /> {label}
-                </a>
-              ))}
-          </div>
-        </div>
-        <DashboardHeroArt />
-      </div>
+      <nav className="dashboard-quick" aria-label="Quick links">
+        {(
+          [
+            ["users", "users", "users", "Users"],
+            ["support", "tickets", "inbox", "Support"],
+            ["moderation", "reports", "shield", "Trust & Safety"],
+            ["health", "status", "zap", "System status"],
+          ] as const
+        )
+          .filter(([area]) => can(area))
+          .map(([area, href, icon, label]) => (
+            <a className="welcome-chip" href={`#${href}`} key={area}>
+              <Ic n={icon} s={15} /> {label}
+            </a>
+          ))}
+      </nav>
       {can("kpis") && <KpiCards q={kpis} />}
       <h3 className="section-label">Queues</h3>
       <div className="queue-grid">

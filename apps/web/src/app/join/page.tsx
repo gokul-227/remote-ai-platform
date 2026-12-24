@@ -24,7 +24,7 @@ export default function Page() {
         }}
       />
       <PublicWithRail here="/join" extra={<ToolsCard />}>
-      <section className="rounded-3xl bg-gradient-to-br from-blue-900 to-indigo-700 p-8 text-white">
+      <section className="rap-v4-card rounded-lg bg-surface p-6 shadow-sm">
         <h1 className="mb-4 text-3xl font-bold">{title}</h1>
         <p>{description}</p>
         <Join />

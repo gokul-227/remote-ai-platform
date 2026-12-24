@@ -1,0 +1,133 @@
+/* v4 layer for the staff console (docs/design-v4/DESIGN_SYSTEM.md): the same tokens as the
+   member app, flat surfaces, one brand accent, no illustrations or gradients. Imported last. */
+:root {
+  --rap-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --brand-tint: #e7f0fe;
+  --brand-text: #165fd6;
+}
+:root[data-theme="dark"] {
+  --brand-tint: #263951;
+  --brand-text: #6ea8ff;
+}
+body {
+  font-family: var(--rap-font-sans);
+  font-size: 15px;
+  line-height: 20px;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Illustrations are decoration: hidden everywhere. */
+.hero-art,
+.empty-art,
+.signin-art,
+.art-float,
+.art-float-slow,
+.art-float-fast {
+  display: none !important;
+}
+
+/* Sign-in: brand panel is one solid colour, the form card is the focus. */
+.auth-hero {
+  background: var(--brand);
+}
+
+/* Top section tabs: one accent, Facebook underline, no coloured discs. */
+.top-tab:nth-child(n),
+:root[data-theme="dark"] .top-tab:nth-child(n) {
+  --tab-accent: var(--brand);
+  color: var(--muted);
+}
+.top-tab::before {
+  display: none;
+}
+.top-tab[aria-current="true"] > svg,
+:root[data-theme="dark"] .top-tab[aria-current="true"] > svg {
+  color: var(--brand);
+}
+.top-tab[aria-current="true"] {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+
+/* Page header: plain card with title and description, small tinted icon. */
+.page-head {
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+}
+.page-head-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--brand-tint);
+  color: var(--brand-text);
+  box-shadow: none;
+}
+
+/* KPI and queue cards: flat, numbers first, no rainbow top/left bars or hover lift. */
+.kpi,
+.queue,
+.card-accented {
+  border-top: 0;
+  border-left: 0;
+  background: var(--panel);
+}
+a:is(.kpi, .queue):hover {
+  background: var(--hover);
+  transform: none;
+  box-shadow: var(--card-shadow);
+}
+.queue .nav-icon,
+.kpi .nav-icon,
+.kpi-label .nav-icon {
+  color: var(--brand-text);
+  background: var(--brand-tint);
+}
+.card {
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+}
+
+/* Dashboard quick links replace the welcome banner. */
+.dashboard-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.dashboard-quick .welcome-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.dashboard-quick .welcome-chip:hover {
+  background: var(--hover);
+}
+
+/* Rail selection: brand tint and brand text, the same in every section. */
+.nav-item[aria-current="page"],
+.nav-section.current > .nav-head {
+  background: var(--brand-tint);
+  color: var(--brand-text);
+}
+.nav-item[aria-current="page"] .nav-icon,
+.nav-section.current > .nav-head .nav-icon {
+  background: var(--brand);
+  color: #fff;
+}
