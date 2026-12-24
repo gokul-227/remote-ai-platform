@@ -112,6 +112,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return response
 
 
+# Two years, subdomains, preload-list eligible. The API is the only layer that
+# sets it (the edge Caddy does not), so each header is sent once.
+HSTS_VALUE = "max-age=63072000; includeSubDomains; preload"
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
     Baseline security headers on every API response.
@@ -140,6 +145,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # it only takes effect once a browser actually loads the API over
         # https, which is exactly when it should.
         response.headers.setdefault(
-            "Strict-Transport-Security", "max-age=63072000; includeSubDomains"
+            "Strict-Transport-Security", HSTS_VALUE
         )
         return response

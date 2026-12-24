@@ -56,7 +56,19 @@ async def test_security_headers_present_on_normal_response():
         assert response.headers["X-Frame-Options"] == "DENY"
         assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
         assert "camera=()" in response.headers["Permissions-Policy"]
-        assert "max-age=" in response.headers["Strict-Transport-Security"]
+        assert response.headers["Strict-Transport-Security"] == (
+            "max-age=63072000; includeSubDomains; preload"
+        )
+
+
+def test_edge_does_not_repeat_api_security_headers():
+    """The API sets HSTS/nosniff itself; the edge must not add a second copy."""
+    from pathlib import Path
+
+    caddyfile = Path(__file__).resolve().parents[3] / "infra" / "docker" / "Caddyfile"
+    api_block = caddyfile.read_text().split("{$API_HOST:api.remoteaiplatform.com}", 1)[1]
+    assert "Strict-Transport-Security" not in api_block
+    assert "X-Content-Type-Options" not in api_block
 
 
 @pytest.mark.asyncio

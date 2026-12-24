@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { connectSrc } from "./src/lib/connectSrc";
 import { deployEnvProblems, isIndexable } from "./src/lib/deployEnv";
 
 // A deployed build with a missing or local public env would
@@ -10,22 +11,6 @@ if (envProblems.length) {
   throw new Error(`Refusing to build for ${process.env.NEXT_PUBLIC_DEPLOY_ENV}: ${envProblems.join("; ")}`);
 }
 
-// API_URL/SUPABASE_URL vary per environment -- baked in at
-// build time via NEXT_PUBLIC_* the same way the rest of the app consumes
-// them, so the CSP's connect-src matches whichever backend this build
-// actually talks to instead of hardcoding one environment's URL.
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
-// Browser error reports go to the Sentry ingest host named in the DSN; without
-// it in connect-src the browser silently blocks every report.
-const sentryOrigin = (() => {
-  try {
-    return process.env.NEXT_PUBLIC_SENTRY_DSN ? new URL(process.env.NEXT_PUBLIC_SENTRY_DSN).origin : "";
-  } catch {
-    return "";
-  }
-})();
-
 // unsafe-inline on script-src is a known, deliberate relaxation: Next.js's
 // own inline hydration scripts need it. The app itself renders no inline
 // scripts or HTML strings (no dangerouslySetInnerHTML), and user-supplied
@@ -34,10 +19,7 @@ const sentryOrigin = (() => {
 const csp = [
   "default-src 'self'",
   // Web Push needs no extra origin: the browser talks to its push service itself.
-  `connect-src 'self' https://api.github.com ${apiUrl} ${supabaseUrl} ${sentryOrigin}`.replace(
-    /\s+/g,
-    " ",
-  ),
+  connectSrc(process.env),
   "worker-src 'self'",
   // Organisations link logos hosted anywhere; images can't run code, so any
   // HTTPS source is allowed (plain HTTP and other schemes are not).
