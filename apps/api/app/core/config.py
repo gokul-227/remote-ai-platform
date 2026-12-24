@@ -178,6 +178,10 @@ class Settings(BaseSettings):
     INVITE_SIGNING_KEY: str = ""
     # Contact invitations a member may send per rolling 24 hours.
     CONTACT_INVITES_PER_DAY: int = 25
+    # Anti-spam caps per member per rolling 24 hours: connection requests sent, and
+    # conversations messaged where the other person has never replied.
+    CONNECTION_REQUESTS_PER_DAY: int = 100
+    COLD_CONVERSATIONS_PER_DAY: int = 50
     WORKOS_API_URL: str = "https://api.workos.com"
     # Social sign-in providers configured in the WorkOS dashboard (comma list, "*" = all).
     WORKOS_OAUTH_PROVIDERS: str = "*"

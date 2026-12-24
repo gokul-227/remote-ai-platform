@@ -3,7 +3,7 @@ import json
 import time
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import redis.asyncio as aioredis
@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.config import settings
 from app.core.database import AsyncSessionFactory, get_db
@@ -225,6 +226,17 @@ async def send_connection(
     )
     if existing:
         raise HTTPException(status_code=409, detail="Connection already exists")
+    sent_today = await db.scalar(
+        select(func.count()).select_from(Connection).where(
+            Connection.sender_id == current_user.id,
+            Connection.created_at >= datetime.now(UTC) - timedelta(days=1),
+        )
+    )
+    if (sent_today or 0) >= settings.CONNECTION_REQUESTS_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail="You've sent a lot of connection requests today. Try again tomorrow.",
+        )
     connection = Connection(
         sender_id=current_user.id,
         receiver_id=data.receiver_id,
@@ -466,6 +478,40 @@ async def message_history(
     return [_message_out(m, files) for m in messages]
 
 
+async def _limit_cold_conversations(
+    db: AsyncSession, me: uuid.UUID, other: uuid.UUID, conversation_id: uuid.UUID
+) -> None:
+    """Cap how many people who never replied a member can message per 24 hours."""
+    replied = await db.scalar(
+        select(Message.id).where(Message.conversation_id == conversation_id, Message.sender_id == other).limit(1)
+    )
+    if replied is not None:
+        return
+    since = datetime.now(UTC) - timedelta(days=1)
+    already = await db.scalar(
+        select(Message.id).where(
+            Message.conversation_id == conversation_id, Message.sender_id == me, Message.created_at >= since
+        ).limit(1)
+    )
+    if already is not None:
+        return  # continuing a conversation already counted today
+    reply = aliased(Message)
+    cold = await db.scalar(
+        select(func.count(func.distinct(Message.conversation_id))).where(
+            Message.sender_id == me,
+            Message.created_at >= since,
+            ~select(reply.id)
+            .where(reply.conversation_id == Message.conversation_id, reply.sender_id != me)
+            .exists(),
+        )
+    )
+    if (cold or 0) >= settings.COLD_CONVERSATIONS_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail="You've messaged many people who haven't replied yet today. Try again tomorrow.",
+        )
+
+
 @router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED, response_model=MessageOut)
 async def send_message(
     conversation_id: uuid.UUID,
@@ -481,6 +527,7 @@ async def send_message(
     )
     if await _blocked_between(db, current_user.id, other):
         raise _BLOCKED
+    await _limit_cold_conversations(db, current_user.id, other, conversation.id)
     attachment_ids = list(dict.fromkeys(data.attachment_ids))
     files = await accessible_files(db, set(attachment_ids), current_user)
     if len(files) != len(attachment_ids):
