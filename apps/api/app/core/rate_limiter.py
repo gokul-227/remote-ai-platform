@@ -176,6 +176,13 @@ async def check_rate_limit(
         return True, 9999, 0
 
     max_requests, window_seconds = tier
+    return await check_bucket(bucket, identifier, max_requests, window_seconds)
+
+
+async def check_bucket(
+    bucket: str, identifier: str, max_requests: int, window_seconds: int
+) -> tuple[bool, int, int]:
+    """Sliding-window limit on a named bucket (also used for per-account limits)."""
     now = time.time()
     key = settings.redis_key(f"ratelimit:{bucket}:{identifier}")
 
