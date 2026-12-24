@@ -257,6 +257,10 @@ async def get_engineer_by_id(
         return service.to_response(profile).model_copy(
             update={"connection_count": await _connection_count(db, profile.user_id)}
         )
+    # A suspended member's profile is hidden everywhere else (directory, sitemap,
+    # previews, cover image); a direct link must not keep serving it either.
+    if profile.user is None or not profile.user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
     # A hidden profile answers 404 (not 403) so its existence isn't revealed,
     # except to a company the engineer chose to apply to.
     if not profile.is_public and not (

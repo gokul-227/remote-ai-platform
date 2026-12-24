@@ -257,9 +257,13 @@ async def unfollow_company(
 async def get_company_by_id(
     company_id: uuid.UUID,
     service: CompanyService = Depends(get_company_service),
+    db: AsyncSession = Depends(get_db),
 ) -> CompanyProfileResponse:
     """Get public company profile by ID. Personal workspaces are private."""
     company = await service.get_by_id(company_id)
-    if company.is_personal:
+    owner = await db.get(User, company.user_id)
+    # Personal workspaces are private; a suspended owner's page is hidden like
+    # it is in the directory, sitemap and link previews.
+    if company.is_personal or owner is None or not owner.is_active:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
     return CompanyProfileResponse.model_validate(company)
