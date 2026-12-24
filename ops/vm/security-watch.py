@@ -7,7 +7,8 @@
                             backup age, disk, certificate expiry, pending OS security updates.
 
 Env (/opt/rap/github-watch.env): SLACK_BOT_TOKEN, SLACK_CHANNEL_SECURITY, GITHUB_WATCH_TOKEN,
-GITHUB_OWNER; optional TRUSTED_SSH_PREFIXES (comma list, default "79.222.").
+GITHUB_OWNER; TRUSTED_SSH_PREFIXES (comma list of the owner's address prefixes; kept only in that
+file, never in the repo -- when unset, every SSH login is reported).
 """
 import datetime as dt
 import hashlib
@@ -19,10 +20,12 @@ import sys
 import urllib.request
 
 STATE = "/var/lib/rap-github-watch/security-state.json"
-TRUSTED = [p.strip() for p in os.environ.get("TRUSTED_SSH_PREFIXES", "79.222.").split(",") if p.strip()]
+TRUSTED = [p.strip() for p in os.environ.get("TRUSTED_SSH_PREFIXES", "").split(",") if p.strip()]
 WATCH_FILES = ["/home/opc/.ssh/authorized_keys", "/root/.ssh/authorized_keys", "/etc/passwd",
                "/etc/sudoers", "/etc/ssh/sshd_config"] + \
-    [os.path.join("/etc/sudoers.d", f) for f in sorted(os.listdir("/etc/sudoers.d"))]
+    [os.path.join("/etc/sudoers.d", f) for f in sorted(os.listdir("/etc/sudoers.d"))] + \
+    [os.path.join(d, f) for d in ("/etc/ssh/sshd_config.d", "/etc/fail2ban/jail.d") if os.path.isdir(d)
+     for f in sorted(os.listdir(d))]
 TOKEN_EXPIRY = {"GitHub watch token (rap-security-watch)": "2027-02-25"}
 
 
