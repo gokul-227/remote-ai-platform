@@ -419,6 +419,28 @@ async def test_staff_send_skips_unknown_addresses(client: AsyncClient, workos):
 
 
 @pytest.mark.asyncio
+async def test_staff_send_unknown_address_waits_like_a_real_send(
+    client: AsyncClient, workos, monkeypatch
+):
+    """No timing oracle: skipping an unknown address still takes send-like time."""
+    from app.domains.auth import workos_router
+
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(workos_router.asyncio, "sleep", fake_sleep)
+    res = await client.post(
+        "/api/v1/auth/workos/magic-auth/send",
+        json={"email": "nobody@example.com", "existing_only": True},
+    )
+    assert res.status_code == 204
+    assert len(waits) == 1
+    assert 0.3 <= waits[0] <= 0.7
+
+
+@pytest.mark.asyncio
 async def test_send_code_refusal_is_not_revealed_but_outage_is(client: AsyncClient, workos):
     workos.fail_status = 422
     assert (
