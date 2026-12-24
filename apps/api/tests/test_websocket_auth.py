@@ -254,3 +254,29 @@ async def test_network_ws_send_applies_the_same_rules_as_http(client: AsyncClien
     await websocket_messages(ws, conversation_id, token=token_a)
     assert await count() == 1
     assert any(frame.get("type") == "error" and frame.get("status") == 403 for frame in ws.sent)
+
+
+@pytest.mark.asyncio
+async def test_notification_ws_closes_after_sessions_are_revoked(client: AsyncClient, monkeypatch):
+    """An open stream ends once the account signs out everywhere."""
+    import asyncio
+    from datetime import UTC, datetime
+
+    import app.domains.notifications.router as notifications_router
+    from app.domains.auth.models import User
+
+    monkeypatch.setattr(notifications_router, "WS_SESSION_RECHECK_S", 0.05)
+    token, user_id = await register(client, "ws-notif-revoke@example.com")
+
+    class IdleWebSocket(FakeWebSocket):
+        async def receive_text(self):
+            async with TestingSessionLocal() as db:
+                user = await db.get(User, uuid.UUID(user_id))
+                user.sessions_revoked_at = datetime.now(UTC)
+                await db.commit()
+            await asyncio.sleep(3600)
+
+    ws = IdleWebSocket()
+    await asyncio.wait_for(notification_websocket(ws, uuid.UUID(user_id), token=token), timeout=5)
+    assert ws.accepted is True
+    assert ws.closed_with == 4401
