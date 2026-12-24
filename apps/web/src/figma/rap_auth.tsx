@@ -381,7 +381,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                 </form>
                 {join && (
                   <p className="mt-3 text-center text-xs text-slate-500">
-                    Your profile is public by default. You can hide it in Settings &gt; Privacy.
+                    You choose whether your profile appears in the public directory. Change it any time in Settings &gt; Privacy.
                   </p>
                 )}
                 {!recovery && (
