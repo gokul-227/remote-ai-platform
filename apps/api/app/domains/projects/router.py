@@ -88,7 +88,7 @@ class ProjectCreate(BaseModel):
     description: str = Field(min_length=1)
     technologies: list[str] = Field(default_factory=list)
     timeline: str | None = None
-    budget: float | None = Field(default=None, ge=0)
+    budget: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     company_id: uuid.UUID | None = None
     member_ids: list[uuid.UUID] = Field(default_factory=list)
 
@@ -130,7 +130,7 @@ class MilestoneCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     position: int = Field(default=0, ge=0)
-    amount: float | None = Field(default=None, ge=0)
+    amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     due_date: datetime | None = None
     contract_milestone_id: uuid.UUID | None = None
 
@@ -171,7 +171,7 @@ class TaskCreate(BaseModel):
     item_type: ItemType = "TASK"
     labels: list[str] = Field(default_factory=list)
     deadline: datetime | None = None
-    estimated_hours: float | None = Field(default=None, ge=0)
+    estimated_hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     story_points: int | None = Field(default=None, ge=0, le=100)
     # Create straight into an open sprint or board column.
     sprint_id: uuid.UUID | None = None

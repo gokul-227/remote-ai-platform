@@ -83,8 +83,8 @@ def job_search_query(
         pattern="^(24h|3d|7d|30d|90d|day|week|month|any)$",
         description="Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any",
     ),
-    min_salary: float | None = Query(None, ge=0),
-    max_salary: float | None = Query(None, ge=0),
+    min_salary: float | None = Query(None, ge=0, allow_inf_nan=False),
+    max_salary: float | None = Query(None, ge=0, allow_inf_nan=False),
     salary_currency: str | None = Query(
         None,
         pattern="^[A-Za-z]{3}$",
@@ -135,6 +135,7 @@ def job_search_query(
     min_salary_yearly: float | None = Query(
         None,
         ge=0,
+        allow_inf_nan=False,
         description="Annualised pay at least this, in salary_currency (default USD); never converted",
     ),
     benefits: list[str] | None = Query(None, description=", ".join(BENEFITS)),

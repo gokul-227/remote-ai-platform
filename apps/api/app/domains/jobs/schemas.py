@@ -25,8 +25,8 @@ class JobPostBase(BaseModel):
     # "unspecified" / None when the source doesn't say; never guessed.
     job_type: str = "unspecified"
     experience_level: str | None = None
-    budget_min: float | None = Field(default=None, ge=0)
-    budget_max: float | None = Field(default=None, ge=0)
+    budget_min: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    budget_max: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     timeline: str | None = None
     remote_preference: str | None = None
     salary_min: float | None = None

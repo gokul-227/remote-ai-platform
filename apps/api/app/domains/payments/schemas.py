@@ -65,5 +65,5 @@ class DirectEscrowCreate(BaseModel):
     project_id: uuid.UUID
     task_id: uuid.UUID | None = None
     payee_id: uuid.UUID
-    amount: float = Field(gt=0)
+    amount: float = Field(gt=0, allow_inf_nan=False)
     currency: str = Field(default="USD", max_length=3)
