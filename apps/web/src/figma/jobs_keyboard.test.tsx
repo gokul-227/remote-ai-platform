@@ -183,3 +183,29 @@ it("keeps the Remote heading and suppresses sampled Easy Apply counts", () => {
   expect(screen.queryByText(/Easy Apply \(1\)/)).toBeNull();
   window.location.hash = "";
 });
+
+it("offers refresh when the unfiltered feed is empty", async () => {
+  request.empty = true;
+  render(<Jobs />);
+  await userEvent.click(screen.getByRole("button", { name: "Refresh jobs" }));
+  expect(request.reload).toHaveBeenCalledOnce();
+});
+
+it("recovers from an expired results page without clearing the search", async () => {
+  window.history.replaceState(null, "", "#jobs?query=SQL");
+  const view = render(<Jobs />);
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  request.empty = true;
+  view.rerender(<Jobs />);
+  await userEvent.click(screen.getByRole("button", { name: "Back to first page" }));
+  expect(request.params).toMatchObject({ query: "SQL", skip: 0 });
+});
+
+it("can restore the whole page after dismissing every result", async () => {
+  render(<Jobs />);
+  for (const button of screen.getAllByRole("button", { name: /^Dismiss .*Engineer$/ })) {
+    await userEvent.click(button);
+  }
+  await userEvent.click(screen.getByRole("button", { name: "Restore jobs" }));
+  expect(screen.getAllByRole("button", { name: /^Dismiss .*Engineer$/ })).toHaveLength(jobs.length);
+});

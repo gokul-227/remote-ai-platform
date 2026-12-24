@@ -296,6 +296,34 @@ export function Jobs() {
     }
   };
   const m = matchQ.data;
+  const dismissedPage = !list.length && jobs.some((job) => hidden.includes(job.id));
+  const empty = dismissedPage
+    ? {
+        title: "You dismissed the jobs on this page.",
+        body: "Restore dismissed jobs to review them again.",
+        action: "Restore jobs",
+        run: () => setHidden([]),
+      }
+    : page > 0
+      ? {
+          title: "This page has no jobs left.",
+          body: "Return to the first page with your current search and filters.",
+          action: "Back to first page",
+          run: () => setPage(0),
+        }
+      : Object.keys(apiParams).length
+        ? {
+            title: "No jobs match your filters.",
+            body: "Try changing your search or clear the filters to see more roles.",
+            action: "Clear all filters",
+            run: () => setFilters({}),
+          }
+        : {
+            title: "No jobs available right now.",
+            body: "Refresh to check for new listings.",
+            action: "Refresh jobs",
+            run: jobsQ.reload,
+          };
   return (
     <div className="rap-jobs-page">
       <div className="rap-member-heading">
@@ -365,7 +393,7 @@ export function Jobs() {
           Couldn’t load job alerts. Retry
         </button>
       )}
-      {!!hidden.length && (
+      {!!hidden.length && !dismissedPage && (
         <button className="rap-link-btn" onClick={() => setHidden([])}>
           Show dismissed jobs ({hidden.length})
         </button>
@@ -401,17 +429,15 @@ export function Jobs() {
             </div>
           )}
           <PaidPlacements />
-          {!jobsQ.loading && !jobsQ.error && list.length === 0 && !hidden.length && (
+          {!jobsQ.loading && !jobsQ.error && list.length === 0 && (
             <FriendlyEmpty
-              title="No jobs match your filters."
-              body="Try changing your search or clear the filters to see more roles."
+              title={empty.title}
+              body={empty.body}
               icon="search"
               action={
-                Object.keys(apiParams).length > 0 ? (
-                  <button className="rap-link-btn" onClick={() => setFilters({})}>
-                    Clear all filters
-                  </button>
-                ) : undefined
+                <button className="rap-link-btn" onClick={empty.run}>
+                  {empty.action}
+                </button>
               }
             />
           )}
@@ -494,7 +520,7 @@ export function Jobs() {
               </div>
             ))}
           </div>
-          {total > PAGE && (
+          {total > PAGE && page * PAGE < total && (
             <div className="rap-jobs-pager">
               <span>
                 {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} of {totalLabel}
