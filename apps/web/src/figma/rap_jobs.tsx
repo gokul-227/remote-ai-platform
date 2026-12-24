@@ -1077,7 +1077,7 @@ export function Profile() {
   };
   return (
     <div className="rap-li-profile">
-      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
         <main className="min-w-0 space-y-3">
           <OpenToOpportunitiesBanner
             open={p.is_open_to_work === true}
@@ -1698,7 +1698,7 @@ export function Company() {
   );
   return (
     <div className="bg-slate-100 py-5">
-      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
             <div className="rap-company-cover h-40" />

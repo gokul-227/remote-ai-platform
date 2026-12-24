@@ -1019,3 +1019,16 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
     display: none;
   }
 }
+
+/* Top-bar section tabs at 901-1200px: the old "hide the tab labels" rule also matched the icon's
+   span, leaving only the active underline. Keep the icon; narrower tabs give the search pill room. */
+@media (max-width: 1200px) {
+  .rap-primary button .rap-tab-icon {
+    display: inline-grid;
+  }
+}
+@media (max-width: 1279px) {
+  .rap-app .rap-primary {
+    max-width: 480px;
+  }
+}
