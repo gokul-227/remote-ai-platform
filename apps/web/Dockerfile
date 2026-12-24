@@ -20,13 +20,17 @@ COPY apps/admin/package.json ./apps/admin/package.json
 COPY tests/e2e/package.json ./tests/e2e/package.json
 # The npm bundled with node:22 hard-fails `npm ci` on unsupported-platform
 # optional dependencies; the pinned npm (same as CI) skips them correctly.
-RUN npm install -g npm@12.1.0 && npm ci --workspace web --include-workspace-root --no-audit --no-fund
+RUN npm install -g npm@12.1.0 && npm ci --workspace web --include-workspace-root --no-audit --no-fund \
+    && mkdir -p apps/web/node_modules
 
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
 COPY apps/web ./apps/web
+# npm may install a workspace's dependencies under apps/web/node_modules instead of hoisting them
+# (it depends on the lockfile), so carry that folder over too.
+COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY apps/api/app/domains/payments/plans.json ./apps/api/app/domains/payments/plans.json
 COPY shared/plans.ts ./shared/plans.ts
 WORKDIR /app/apps/web
