@@ -148,7 +148,8 @@ Ultra once the hiring paywall is on (see "Paid hiring").
   candidate search.
 - **Sponsored jobs**: campaign per job with daily budget and max CPC; `POST
   /billing/placements/sponsored/{id}/click` charges a click unless it is a bot user agent, the advertiser,
-  a repeat by the same visitor that day (keyed hash, no IP stored) or over the daily budget; the campaign
+  a repeat by the same visitor that day (keyed hash, no IP stored; a visitor is the signed-in member, else
+  the client IP the proxy recorded, never a client-set header such as the user agent) or over the daily budget; the campaign
   stops (`exhausted`) when the balance can't pay a click.
 - **Messaging credits**: spent with `POST /billing/messages/spend`; Celery Beat `billing.refund_unanswered_messages`
   (daily 05:10 UTC) returns credits after 14 days without a reply (also runnable from the console API).

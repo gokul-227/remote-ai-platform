@@ -587,12 +587,15 @@ async def test_sponsored_clicks_filter_bots_duplicates_and_budget(client, billin
     assert shown[0]["job"]["id"] == str(job)
     click = lambda ua, ip="1.1.1.1", h=None: client.post(  # noqa: E731
         f"/api/v1/billing/placements/sponsored/{cid}/click",
-        headers={"user-agent": ua, "cf-connecting-ip": ip, **(h or {})},
+        headers={"user-agent": ua, "x-forwarded-for": f"9.9.9.9, {ip}", **(h or {})},
     )
     assert (await click("Googlebot/2.1")).json()["reason"] == "bot"
     assert (await click("Mozilla/5.0", h=hdr(employer))).json()["reason"] == "own"
     assert (await click("Mozilla/5.0")).json() == {"charged": True, "cost_cents": 50}
     assert (await click("Mozilla/5.0")).json()["reason"] == "duplicate"
+    # Headers the client controls do not make a new visitor.
+    assert (await click("Mozilla/5.0 (rotated)")).json()["reason"] == "duplicate"
+    assert (await click("Mozilla/5.0", h={"cf-connecting-ip": "8.8.8.8"})).json()["reason"] == "duplicate"
     assert (await click("Mozilla/5.0", "2.2.2.2")).json()["charged"] is True
     assert (await click("Mozilla/5.0", "3.3.3.3")).json()["reason"] == "daily_budget"
     async with TestingSessionLocal() as db:
