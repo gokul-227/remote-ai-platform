@@ -24307,12 +24307,14 @@ components:
       properties:
         content:
           type: string
+          maxLength: 10000
           minLength: 1
           title: Content
         media_urls:
           items:
             type: string
           type: array
+          maxItems: 10
           title: Media Urls
       type: object
       required:

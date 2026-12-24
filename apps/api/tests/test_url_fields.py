@@ -35,3 +35,15 @@ def test_http_links_pass_and_bare_domains_get_https():
     assert EngineerProfileUpdate(github_url="  http://github.com/x ").github_url == "http://github.com/x"
     assert CompanyProfileUpdate(website="").website is None
     assert CompanyProfileUpdate(website=None).website is None
+
+
+def test_group_post_media_must_be_http_links():
+    from app.domains.groups.schemas import GroupPostCreate
+
+    ok = GroupPostCreate(content="hi", media_urls=["https://example.com/a.png", "example.com/b.png"])
+    assert ok.media_urls == ["https://example.com/a.png", "https://example.com/b.png"]
+    for bad in ("javascript:alert(1)", "data:text/html,x"):
+        with pytest.raises(ValidationError):
+            GroupPostCreate(content="hi", media_urls=[bad])
+    with pytest.raises(ValidationError):
+        GroupPostCreate(content="hi", media_urls=[f"https://example.com/{i}" for i in range(11)])
