@@ -167,7 +167,6 @@
 .rap-public .rap-home-vivid .rap-pub-stats dt { color: rgb(255 255 255 / .75); }
 .rap-public .rap-home-vivid > div:last-child { padding: 20px; border: 1px solid rgb(255 255 255 / .32); border-radius: 16px; background: rgb(255 255 255 / .13); }
 .rap-public .rap-home-vivid > div:last-child p { color: rgb(255 255 255 / .85); }
-.rap-public .rap-home-art { display: block; width: min(100%, 340px); height: auto; margin: -4px auto 12px; }
 .rap-il-float { transform-box: fill-box; transform-origin: center; animation: rap-globe-drift 5.2s ease-in-out infinite; }
 .rap-il-float-slow { transform-box: fill-box; transform-origin: center; animation: rap-globe-drift 6.4s ease-in-out infinite reverse; }
 .rap-il-float-alt { transform-box: fill-box; transform-origin: center; animation: rap-globe-drift 4.6s ease-in-out infinite; }
@@ -387,7 +386,6 @@
 .rap-public .rap-pub-pillar:nth-child(5n) { border-top-color: #f02849; }
 @media (max-width: 760px) {
   .rap-public .rap-home-vivid { grid-template-columns: 1fr; gap: 16px; padding: 22px; }
-  .rap-public .rap-home-art { width: min(100%, 220px); }
   .rap-public .rap-home-discovery-grids { grid-template-columns: 1fr; }
   .rap-public .rap-home-company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rap-public .rap-home-guide-grid { grid-template-columns: 1fr; }
@@ -525,7 +523,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rap-public .rap-home-art > circle { animation: none; }
   .rap-public :is(a, button, .rap-pub-pillar) {
     transition: none;
   }

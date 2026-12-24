@@ -171,11 +171,11 @@ export default async function Home() {
               {latest.unavailable ? (
                 <form method="get" action="/" role="alert" className="p-4 text-sm text-slate-600">
                   We couldn’t load the latest jobs.{" "}
-                  <button className="min-h-11 font-semibold text-brand underline" type="submit">
+                  <button className="min-h-11 font-semibold text-link underline" type="submit">
                     Try again
                   </button>{" "}
                   or{" "}
-                  <Link className="font-semibold text-brand underline" href="/remote-jobs">
+                  <Link className="font-semibold text-link underline" href="/remote-jobs">
                     browse remote jobs
                   </Link>
                   .
@@ -183,7 +183,7 @@ export default async function Home() {
               ) : !latest.jobs.length ? (
                 <p className="p-4 text-sm text-slate-600">
                   No jobs are listed yet.{" "}
-                  <Link className="font-semibold text-brand underline" href="/remote-jobs">
+                  <Link className="font-semibold text-link underline" href="/remote-jobs">
                     Browse remote jobs
                   </Link>
                 </p>
@@ -264,7 +264,7 @@ export default async function Home() {
                   <span className="rap-pub-pillar-icon" data-tone={p.tone} aria-hidden>
                     <Ic n={p.icon} s={22} />
                   </span>
-                  <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-brand">{p.name}</p>
+                  <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-link">{p.name}</p>
                   <h3 className="mt-1 font-bold">{p.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{p.text}</p>
                   <a className="rap-pillar-link" href={p.href}>
@@ -276,7 +276,7 @@ export default async function Home() {
           </section>
 
           <details className="mt-6 border-t border-slate-200 pt-6">
-            <summary className="cursor-pointer font-semibold text-brand">Explore jobs by role and country</summary>
+            <summary className="cursor-pointer font-semibold text-link">Explore jobs by role and country</summary>
             <section className="mt-6">
               <h2 className="text-2xl font-bold">Remote jobs by role</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
@@ -304,13 +304,13 @@ export default async function Home() {
                   </li>
                 ))}
               </ul>
-              <Link href="/remote-jobs/in" className="mt-5 inline-block font-semibold text-brand underline">
+              <Link href="/remote-jobs/in" className="mt-5 inline-block font-semibold text-link underline">
                 All countries and regions →
               </Link>
             </section>
           </details>
           <details className="mt-8 border-t border-slate-200 pt-6">
-            <summary className="cursor-pointer font-semibold text-brand">Questions about finding remote work</summary>
+            <summary className="cursor-pointer font-semibold text-link">Questions about finding remote work</summary>
             <FaqSection faqs={faqs} title="Remote jobs: common questions" />
           </details>
         </main>
