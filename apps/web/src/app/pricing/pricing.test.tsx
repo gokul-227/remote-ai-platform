@@ -131,6 +131,19 @@ describe("pricing page", () => {
     }
   });
 
+  it("keeps one page heading whether billing is on or off", async () => {
+    for (const enabled of [false, true]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog(enabled) }));
+      try {
+        const { unmount } = render(await Page());
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+        unmount();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
   it("formats euro prices", () => {
     expect(formatPrice(4900)).toBe("€49");
     expect(formatPrice(50)).toBe("€0.50");

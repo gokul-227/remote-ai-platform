@@ -59,7 +59,7 @@ function Item({ item, enabled, tone }: { item: CatalogItem; enabled: boolean; to
 
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
-  if (!catalog.enabled) return <LaunchPlans offline={!catalog.items.length} />;
+  if (!catalog.enabled) return <LaunchPlans offline={!catalog.items.length} underHero />;
   return (
     <article className="rap-pricing">
       <section className="rap-pub-hero rap-price-hero">
