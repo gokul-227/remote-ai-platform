@@ -64,7 +64,7 @@ features:
     step: 5
     personas: [professional, organisation]
     screens: [applications]
-    api: [applications]
+    api: [applications, applications.drafts]
     uses: [resend]
   - id: messaging
     icon: concepts/messages-square

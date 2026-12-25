@@ -106,6 +106,7 @@ components:
     - admin.staff
     - analytics
     - analytics.views
+    - applications.drafts
     - applications
     - assistant
     - auth.mfa

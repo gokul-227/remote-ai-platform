@@ -36,6 +36,7 @@ from app.domains.admin.sentry_webhook import router as sentry_webhook_router
 from app.domains.admin.staff_router import router as admin_staff_router
 from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
+from app.domains.applications.drafts import router as application_drafts_router
 from app.domains.applications.router import router as applications_router
 from app.domains.assistant.router import router as assistant_router
 from app.domains.auth.mfa import router as mfa_router
@@ -345,6 +346,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_router, prefix=prefix)
     app.include_router(job_ats_router, prefix=prefix)
     app.include_router(tailoring_router, prefix=prefix)
+    app.include_router(application_drafts_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
     app.include_router(admin_staff_router, prefix=prefix)

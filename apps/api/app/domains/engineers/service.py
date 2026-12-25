@@ -281,7 +281,11 @@ class EngineerService:
         await self.repo.db.flush()
         # The request commits before sending the response. A failed commit discards its tasks.
         if background is not None and previous and _resume_object_key(previous) != filename:
-            background.add_task(self.storage.delete_file, settings.MINIO_BUCKET_RESUMES, _resume_object_key(previous))
+            background.add_task(
+                self.storage.delete_file,
+                settings.MINIO_BUCKET_RESUMES,
+                _resume_object_key(previous),
+            )
         # Deliberately don't log the object key (nor any resume_url derived
         # from it): the key embeds an unguessable secret token (see
         # build_private_resume_object_name) that is the only thing standing
@@ -399,8 +403,12 @@ def apply_parsed_resume(profile: EngineerProfile, parsed_data: dict[str, Any]) -
             if not isinstance(row, dict):
                 continue
             if key == "experience":
-                row = {**row, "start_date": row.get("start_date") or "", "end_date": row.get("end_date"),
-                       "technologies": row.get("technologies") or []}
+                row = {
+                    **row,
+                    "start_date": row.get("start_date") or "",
+                    "end_date": row.get("end_date"),
+                    "technologies": row.get("technologies") or [],
+                }
             try:
                 entry = schema.model_validate(row).model_dump()
             except ValidationError:
@@ -436,7 +444,9 @@ async def parse_resume_job(db: AsyncSession, user_id: uuid.UUID, token: str) -> 
     if effective_parse_status(profile) == "processing":
         key = _resume_object_key(profile.resume_url)
         suffix = ".docx" if key.lower().endswith(".docx") else ".pdf"
-        data = await get_storage().read_file(settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES)
+        data = await get_storage().read_file(
+            settings.MINIO_BUCKET_RESUMES, key, settings.MAX_RESUME_SIZE_BYTES
+        )
         user = await db.get(User, user_id)
         # Attribute token use to the uploader. The parser reserves against the platform cap.
         set_ai_actor(user_id, db, unlimited=user is not None and user.role == UserRole.ADMIN)

@@ -28,3 +28,16 @@ CV_TAILORING = register(
     '"index": <experience entry number, only for experience>, "suggested": "<new text>", '
     '"reason": "<one short sentence: why this helps for this job>"}]} with at most 8 suggestions.',
 )
+
+COVER_LETTER = register(
+    "cover_letter",
+    "1",
+    "You draft a short cover note from a professional to an employer for one job. You receive the "
+    "member's profile and a job posting. "
+    + UNTRUSTED_RULE
+    + " Write in the member's first person, plain and specific: why this job, and two or three facts "
+    "from the profile that fit it. Hard rules: use only facts in the profile; never add an employer, "
+    "date, number, metric, certificate or skill the profile does not have; if the job asks for a skill "
+    "the profile lacks, do not claim it; no greeting placeholders such as [Name]; at most 1500 "
+    'characters. Return only JSON: {"text": "<the cover note>"}.',
+)

@@ -98,20 +98,31 @@ class EngineerRepository:
         limit: int = 20,
         directory: EngineerSearchQuery | None = None,
     ) -> Sequence[EngineerProfile]:
-        stmt = self.matching_profiles(query, skills, min_years_exp, primary_role, location, is_open_to_work, directory)
+        stmt = self.matching_profiles(
+            query, skills, min_years_exp, primary_role, location, is_open_to_work, directory
+        )
         if directory and directory.sort == "rate":
             stmt = stmt.order_by(func.nullif(EngineerProfile.hourly_rate, 0).asc().nulls_last())
         elif directory and directory.sort == "experience":
             stmt = stmt.order_by(EngineerProfile.years_of_experience.desc())
         # id breaks ties so consecutive pages never overlap or skip profiles.
-        stmt = stmt.order_by(EngineerProfile.updated_at.desc(), EngineerProfile.id.desc()).offset(skip).limit(limit)
+        stmt = (
+            stmt.order_by(EngineerProfile.updated_at.desc(), EngineerProfile.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         result = await self.db.execute(stmt)
         return result.scalars().all()
 
     @staticmethod
     def matching_profiles(
-        query: str | None, skills: list[str] | None, min_years_exp: int | None,
-        primary_role: str | None, location: str | None, is_open_to_work: bool | None, directory: EngineerSearchQuery | None,
+        query: str | None,
+        skills: list[str] | None,
+        min_years_exp: int | None,
+        primary_role: str | None,
+        location: str | None,
+        is_open_to_work: bool | None,
+        directory: EngineerSearchQuery | None,
     ):
         stmt = (
             select(EngineerProfile)
@@ -135,14 +146,20 @@ class EngineerRepository:
                         stmt = stmt.where(rate < (60 if start == 30 else 100))
             if directory.levels:
                 years = EngineerProfile.years_of_experience
-                bands = {"Entry": years < 3, "Intermediate": years.between(3, 7), "Expert": years >= 8}
+                bands = {
+                    "Entry": years < 3,
+                    "Intermediate": years.between(3, 7),
+                    "Expert": years >= 8,
+                }
                 stmt = stmt.where(or_(*(bands[key] for key in directory.levels.split(","))))
             if directory.timezone_region:
                 region = directory.timezone_region
-                stmt = stmt.where(or_(
-                    EngineerProfile.timezone == region,
-                    EngineerProfile.timezone.startswith(region + "/", autoescape=True),
-                ))
+                stmt = stmt.where(
+                    or_(
+                        EngineerProfile.timezone == region,
+                        EngineerProfile.timezone.startswith(region + "/", autoescape=True),
+                    )
+                )
             if directory.available_now:
                 stmt = stmt.where(
                     EngineerProfile.is_open_to_work.is_(True),
@@ -190,7 +207,14 @@ class EngineerRepository:
 
     async def count_profiles(self, params: EngineerSearchQuery) -> int:
         stmt = self.matching_profiles(
-            params.query, params.skills, params.min_years_exp, params.primary_role,
-            params.location, params.is_open_to_work, params,
+            params.query,
+            params.skills,
+            params.min_years_exp,
+            params.primary_role,
+            params.location,
+            params.is_open_to_work,
+            params,
         )
-        return int(await self.db.scalar(stmt.with_only_columns(func.count(EngineerProfile.id))) or 0)
+        return int(
+            await self.db.scalar(stmt.with_only_columns(func.count(EngineerProfile.id))) or 0
+        )

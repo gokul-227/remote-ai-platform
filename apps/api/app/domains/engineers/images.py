@@ -56,14 +56,20 @@ async def check_own_image(db: AsyncSession, file_id: uuid.UUID, user_id: uuid.UU
         )
 
 
-async def redirect_to(db: AsyncSession, file_id: uuid.UUID | None, owner_id: uuid.UUID) -> RedirectResponse:
+async def redirect_to(
+    db: AsyncSession, file_id: uuid.UUID | None, owner_id: uuid.UUID
+) -> RedirectResponse:
     node = await db.get(FileNode, file_id) if file_id else None
     url = (
-        generate_presigned_url(settings.FILES_BUCKET, node.object_key, expires_hours=IMAGE_TTL / 3600)
+        generate_presigned_url(
+            settings.FILES_BUCKET, node.object_key, expires_hours=IMAGE_TTL / 3600
+        )
         if node is not None and usable(node, owner_id) and node.object_key
         else None
     )
     if not url:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
     # Cache the redirect for less than the signed link lives.
-    return RedirectResponse(url, status_code=status.HTTP_302_FOUND, headers={"Cache-Control": "public, max-age=240"})
+    return RedirectResponse(
+        url, status_code=status.HTTP_302_FOUND, headers={"Cache-Control": "public, max-age=240"}
+    )

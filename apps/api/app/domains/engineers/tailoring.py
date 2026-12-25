@@ -62,14 +62,14 @@ class TailorReport(BaseModel):
     dropped: int  # suggestions removed because they added facts the profile does not have
 
 
-async def _job(db: AsyncSession, job_id: uuid.UUID, user: User) -> JobPost:
+async def load_job(db: AsyncSession, job_id: uuid.UUID, user: User) -> JobPost:
     job = await db.get(JobPost, job_id)
     if job is None or job.is_deleted or (not job.is_active and user.role != UserRole.ADMIN):
         raise HTTPException(404, "Job post not found")
     return job
 
 
-async def _profile(db: AsyncSession, user: User) -> EngineerProfile:
+async def load_profile(db: AsyncSession, user: User) -> EngineerProfile:
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user.id))
     if profile is None or not (profile.headline or profile.bio or profile.experience):
         raise HTTPException(
@@ -194,8 +194,8 @@ async def tailor_for_job(
     job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> TailorReport:
     """Suggest rewrites of my profile for this job. One AI call; nothing changes until I accept."""
-    job = await _job(db, job_id, user)
-    profile = await _profile(db, user)
+    job = await load_job(db, job_id, user)
+    profile = await load_profile(db, user)
     template = ai_prompts.CV_TAILORING
     response = await AIService().run(template, build_prompt(profile, job))
     suggestions, dropped = screen(response.data, profile, job)
@@ -256,7 +256,7 @@ async def apply_suggestion(
     applied = list(payload.get("applied", []))
     if any(a.get("id") == suggestion_id for a in applied):
         raise HTTPException(409, "You already accepted this suggestion.")
-    profile = await _profile(db, user)
+    profile = await load_profile(db, user)
     field, index = suggestion["field"], suggestion.get("index")
     if _current(profile, field, index) != suggestion["original"]:
         raise HTTPException(

@@ -1,3 +1,4 @@
+import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog, navTone } from "./rap_shell";
@@ -859,6 +860,7 @@ export function JobDetail() {
             className={cx(inputCls, "h-auto py-2")}
             placeholder="Why you are a strong fit"
           />
+          <CoverDraftButton jobId={String(j.id)} hasText={!!cover.trim()} onDraft={setCover} />
         </Field>
         <p className="mt-2 text-xs text-slate-500">The company can see your profile details and application.</p>
         <div className="mt-5 flex justify-end gap-2">

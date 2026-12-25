@@ -69,6 +69,10 @@ Select **Save** on a job. Saved jobs are listed in **Jobs › Saved jobs** and i
   2. **Resume**: your profile resume is used. Optionally attach up to 3 files from Files.
   3. **Additional questions**: answer the employer's screening questions, if any.
   4. **Review**: check your cover note, answers and attachments, then **Submit application**.
+  **Draft with AI** under the cover note writes a draft from your profile and the job (one AI call from your
+  weekly allowance; it asks before replacing text you wrote). The draft only fills the box: edit it, and nothing
+  is sent until you submit. If the draft mentions a number or one of the job's skills that your profile does not
+  have, it says so under the box so you can fix it (`POST /api/v1/applications/jobs/{id}/draft`).
 - **Apply on original site** opens the external board. Imported jobs without an application link must be
   applied for on the original board.
 

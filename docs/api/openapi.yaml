@@ -3457,6 +3457,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/draft:
+    post:
+      tags:
+      - Applications
+      summary: Draft Cover Note
+      description: Draft my cover note for this job. One AI call; the draft is never sent automatically.
+      operationId: draft_cover_note_api_v1_applications_jobs__job_id__draft_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverDraft'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/search:
     get:
       tags:
@@ -21891,6 +21921,25 @@ components:
       required:
       - count
       title: CountOut
+    CoverDraft:
+      properties:
+        text:
+          type: string
+          title: Text
+        prompt_version:
+          type: string
+          title: Prompt Version
+        check:
+          items:
+            type: string
+          type: array
+          title: Check
+      type: object
+      required:
+      - text
+      - prompt_version
+      - check
+      title: CoverDraft
     CreatedOut:
       properties:
         created:

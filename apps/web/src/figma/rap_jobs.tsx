@@ -1,3 +1,4 @@
+import { CoverDraftButton } from "./CoverDraft";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
 import { ProfileHistory } from "./ProfileHistory";
 import { MemberLinks } from "./MemberLinks";
@@ -809,6 +810,7 @@ export function Jobs() {
                 className={cx(inputCls, "h-auto py-2")}
                 placeholder="Why you are a strong fit"
               />
+              <CoverDraftButton jobId={String(sel.id)} hasText={!!note.trim()} onDraft={setNote} />
             </Field>
           </div>
         )}

@@ -39,7 +39,7 @@ export function TailorCvCard({ jobId }: { jobId: string }) {
     let live = true;
     api
       .get<TailorReport>(base)
-      .then((res) => live && setReport(res.data))
+      .then((res) => live && Array.isArray(res.data?.suggestions) && setReport(res.data))
       .catch(() => undefined); // none yet
     return () => {
       live = false;

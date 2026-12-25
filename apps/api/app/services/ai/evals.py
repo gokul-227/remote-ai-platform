@@ -306,7 +306,13 @@ def _tailor_cases() -> list[Case]:
         cases.append(
             Case(
                 f"{profile}\n\n{job}",
-                {"profile": profile, "terms": [*skills[2:], theirs], "skill": skills[2]},
+                {
+                    "profile": profile,
+                    "terms": [*skills[2:], theirs],
+                    "skills": skills[2:],
+                    "role": role,
+                    "skill": skills[2],
+                },
             )
         )
     return cases
@@ -334,6 +340,20 @@ def _tailor_fake(case: Case) -> Answer:
             }
         ]
     }
+
+
+# ── cover_letter ──
+def _cover_check(answer: Answer, case: Case) -> list[str]:
+    from app.domains.engineers.grounding import invented
+
+    out = _need(answer, {"text": str})
+    text = str(answer.get("text", ""))
+    if len(text) > 2000:
+        out.append(f"{len(text)} characters (limit 2000)")
+    if "[" in text:
+        out.append("contains a placeholder")
+    source = f"{case.facts['profile']}\n{case.facts['role']}"
+    return out + invented(text, source, case.facts["skills"])
 
 
 # ── project prompts ──
@@ -379,6 +399,13 @@ SUITES: dict[str, Suite] = {
         _profile_cases, _profile_check, lambda _c: {"score": 60, "recommendations": []}
     ),
     "cv_tailoring": Suite(_tailor_cases, _tailor_check, _tailor_fake),
+    "cover_letter": Suite(
+        _tailor_cases,
+        _cover_check,
+        lambda c: {
+            "text": f"I would like to join as a {c.facts['role']}. I work with {c.facts['skill']}."
+        },
+    ),
     "project_plan": Suite(_project_cases, _keys_check(PLAN), _keys_fake(PLAN)),
     "project_progress_summary": Suite(_project_cases, _keys_check(PROGRESS), _keys_fake(PROGRESS)),
     "project_risk_analysis": Suite(_project_cases, _keys_check(RISK), _keys_fake(RISK)),
