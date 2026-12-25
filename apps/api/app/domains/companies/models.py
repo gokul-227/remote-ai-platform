@@ -71,6 +71,12 @@ class CompanyProfile(Base):
     )
     # Employer branding (paid, shown only while entitled): an http(s) video link.
     cover_video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Domain verification (RAP-F-047): the domain whose control was proven (DNS TXT record or a link
+    # emailed to an address at it). The badge shows only while it is the website's domain.
+    verified_domain: Mapped[str | None] = mapped_column(String(253), nullable=True)
+    domain_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -171,6 +177,35 @@ class CompanyFollow(Base):
         nullable=False,
         index=True,
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class CompanyDomainCheck(Base):
+    """One attempt to prove control of a domain (RAP-F-047). DNS: the TXT value to publish at
+    `_rap-verify.<domain>` (public by design). Email: only the SHA-256 of the emailed link's
+    token. Single use; expires."""
+
+    __tablename__ = "company_domain_checks"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("company_profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    domain: Mapped[str] = mapped_column(String(253), nullable=False)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)  # dns | email
+    dns_value: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

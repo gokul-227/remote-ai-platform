@@ -59,6 +59,11 @@ celery_app.conf.update(
             "schedule": crontab(hour=5, minute=40),
         },
         "prune-runs": {"task": "tasks.prune_runs", "schedule": crontab(hour=4, minute=5)},
+        # RAP-F-008: idempotent; fills cents for rows written before 110_money_cents (no-op after).
+        "backfill-money-cents": {
+            "task": "contracts.backfill_money_cents",
+            "schedule": crontab(hour=5, minute=50),
+        },
         "send-digests": {"task": "notifications.send_digests", "schedule": 300.0},
         "sweep-file-trash": {"task": "files.sweep_trash", "schedule": crontab(hour=4, minute=30)},
         "daily-import-summary": {
@@ -71,6 +76,11 @@ celery_app.conf.update(
         },
         "check-backups": {"task": "ops.check_backups", "schedule": crontab(hour=8, minute=0)},
         "job-alerts": {"task": "jobs.send_alerts", "schedule": crontab(minute=40)},
+        "risk-flags": {"task": "moderation.risk_flags", "schedule": crontab(minute=25)},
+        "application-follow-ups": {
+            "task": "applications.follow_up_reminders",
+            "schedule": crontab(hour=9, minute=15),
+        },
         "refresh-catalogue-stats": {
             "task": "jobs.refresh_catalogue_stats",
             "schedule": settings.JOB_STATS_REFRESH_MINUTES * 60.0,

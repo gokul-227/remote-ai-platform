@@ -11,7 +11,7 @@ import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 
 const plan = (slug: string, price_cents: number, billing_interval: string) => ({
   slug,
-  name: slug === "pro_monthly" ? "Pro" : slug,
+  name: slug === "launch_plus_monthly" ? "Plus" : slug,
   description: "Unlimited job applications and more AI calls.",
   audience: "member",
   mode: "subscription",
@@ -37,9 +37,12 @@ beforeEach(() => {
           currency: "eur",
           prices_include_vat: true,
           items: [
-            plan("pro_monthly", 900, "month"),
-            { ...plan("pro_max_monthly", 2900, "month"), name: "Pro Max" },
-            { ...plan("ultra_monthly", 9900, "month"), name: "Ultra" },
+            plan("launch_plus_monthly", 299, "month"),
+            { ...plan("launch_pro_monthly", 699, "month"), name: "Pro" },
+            { ...plan("launch_max_monthly", 1299, "month"), name: "Max" },
+            { ...plan("launch_ultra_monthly", 1999, "month"), name: "Ultra" },
+            // A retired plan the catalogue no longer sells is never offered.
+            { ...plan("pro_max_monthly", 2900, "month"), name: "Pro Max", is_active: false },
           ],
         },
       };
@@ -48,6 +51,9 @@ beforeEach(() => {
         data: {
           enabled: mocks.enabled,
           entitlements: mocks.premium ? [{ id: "e", key: "premium_badge", quantity: 1 }] : [],
+          subscriptions: mocks.premium
+            ? [{ id: "s", plan: "launch_pro_monthly", plan_name: "Pro", status: "active" }]
+            : [],
         },
       };
     return { data: null };
@@ -69,17 +75,20 @@ describe("upgrade sheet", () => {
     expect(screen.queryByTestId("upgrade-sheet")).toBeNull();
     fire("APPLICATION_LIMIT");
     expect(await screen.findByText("You've used this week's free applications")).toBeInTheDocument();
-    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€9 / month");
+    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€2.99 / month");
     expect(screen.queryByText(/year|trial/)).toBeNull();
     expect(mocks.post).toHaveBeenCalledWith("/analytics/events", {
       event_name: "upgrade_prompt_shown",
       properties: { source: "APPLICATION_LIMIT" },
     });
-    const ctas = screen.getAllByRole("button", { name: "Get Pro" });
+    const ctas = screen.getAllByRole("button", { name: "Get Plus" });
     expect(ctas).toHaveLength(1);
     fireEvent.click(ctas[0]);
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "pro_monthly", subject_id: undefined }),
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", {
+        plan: "launch_plus_monthly",
+        subject_id: undefined,
+      }),
     );
     expect(mocks.post).toHaveBeenCalledWith(
       "/analytics/events",
@@ -94,21 +103,24 @@ describe("upgrade sheet", () => {
     expect(await screen.findByText("You've used this week's free AI call")).toBeInTheDocument();
   });
 
-  it("offers Pro Max when hiring needs a plan", async () => {
+  it("offers Max when hiring needs a plan", async () => {
     render(<UpgradeSheet />);
     fire("HIRE_REQUIRED");
-    expect(await screen.findByText("Hiring needs Pro Max or Ultra")).toBeInTheDocument();
-    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€29 / month");
-    fireEvent.click(screen.getByRole("button", { name: "Get Pro Max" }));
+    expect(await screen.findByText("Hiring needs Max or Ultra")).toBeInTheDocument();
+    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€12.99 / month");
+    fireEvent.click(screen.getByRole("button", { name: "Get Max" }));
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", { plan: "pro_max_monthly", subject_id: undefined }),
+      expect(mocks.post).toHaveBeenCalledWith("/billing/checkout", {
+        plan: "launch_max_monthly",
+        subject_id: undefined,
+      }),
     );
   });
 
   it.each(["HIRE_PRO_REQUIRED", "JOB_LIMIT"])("offers Ultra for %s", async (reason) => {
     render(<UpgradeSheet />);
     fire(reason);
-    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€99 / month");
+    expect(await screen.findByTestId("upgrade-price")).toHaveTextContent("€19.99 / month");
     expect(screen.getByRole("button", { name: "Get Ultra" })).toBeInTheDocument();
   });
 
@@ -137,10 +149,10 @@ describe("premium entry", () => {
     expect(await screen.findByTestId("try-premium")).toHaveAttribute("href", "/upgrade");
   });
 
-  it("shows the Pro badge to paying members", async () => {
+  it("shows the plan's badge to paying members", async () => {
     mocks.premium = true;
     render(<PremiumEntry where="account_menu" />);
-    expect(await screen.findByTestId("premium-badge")).toHaveTextContent("Pro");
+    expect(await screen.findByTestId("premium-badge")).toHaveTextContent(/^Pro$/);
     mocks.premium = false;
   });
 

@@ -239,7 +239,7 @@ export const TERMS: Section[] = [
   {
     h: "Paid services",
     body: [
-      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services as three monthly subscription plans: Pro, Pro Max and Ultra. Subscriptions to earlier plans (Plus, Freelancer, Hire and Hire Pro) continue until they are cancelled, and one-off purchases and credits bought before 12 December 2026 (for example Featured jobs, job packs, messaging, proposal and AI credits, Apply packs and sponsored-job balance) keep working until they expire, but none of these are sold any more. Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need a paid plan (no weekly limit while subscribed). Resume import does not use a weekly AI call. Other AI features (the assistant, profile reviews and cover letters) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need a paid plan (12 a week). Calls that fail because our AI providers are unavailable are not counted.",
+      "Remote AI Platform (the trading name of the seller shown on your receipt) offers optional paid services as four subscription plans, paid monthly or yearly: Plus, Pro, Max and Ultra, and a Business plan by agreement. While billing is off (during launch) every plan is free and nothing is charged. Subscriptions to earlier plans (Pro, Pro Max and Ultra from 14 December 2026; Plus, Freelancer, Hire and Hire Pro before that) continue until they are cancelled, and one-off purchases and credits bought before 12 December 2026 (for example Featured jobs, job packs, messaging, proposal and AI credits, Apply packs and sponsored-job balance) keep working until they expire, but none of these are sold any more. Current prices and what each includes are on our pricing page. Searching and viewing jobs is never paid. Job applications: the first 30 in any rolling 7 days are free; more need a paid plan (no weekly limit while subscribed). Resume import does not use a weekly AI call. Other AI features (the assistant, profile reviews and cover letters) are a paid feature: each member gets 1 free AI call in any rolling 7 days; more need a paid plan (how many depends on the plan, as shown on our pricing page). Calls that fail because our AI providers are unavailable are not counted.",
       [
         "Prices are in euros and are the final amount you pay, including any VAT that applies; the pricing page and checkout show the amount before you pay. Payments are handled by our payment processor, and you receive a receipt or invoice by email; subscription invoices can also be downloaded in Settings > Billing.",
         "Subscriptions renew automatically at the end of each billing period at the price shown when you subscribed, until you cancel. You can cancel at any time in Settings > Billing; cancelling stops the next renewal and you keep access until the end of the period you paid for. We will tell you before any price change applies to your subscription, and you can cancel before it does.",
@@ -434,7 +434,7 @@ export const EMPLOYER_TERMS: Section[] = [
   {
     h: "Paid features for employers",
     body: [
-      "Featured jobs, Urgent badges, sponsored jobs, social and newsletter boosts, job credits, messaging credits, candidate database access, team seats, employer branding and the Pro Max and Ultra subscriptions are optional. The Paid services section of our Terms of Service (billing, renewals, cancellation, refunds and VAT) applies to them.",
+      "Featured jobs, Urgent badges, sponsored jobs, social and newsletter boosts, job credits, messaging credits, candidate database access, team seats, employer branding and the Max and Ultra subscriptions are optional. The Paid services section of our Terms of Service (billing, renewals, cancellation, refunds and VAT) applies to them.",
       [
         'Paid placements are advertising and are always labelled "Featured", "Urgent" or "Sponsored". They never change the order of organic results, and a paid job must meet every job post requirement above.',
         "Sponsored jobs are charged per click from your prepaid balance, up to your daily budget and maximum cost per click. We count a click once per visitor per day and do not charge for clicks we identify as automated or for your own clicks. When your balance runs out the job stops being sponsored.",
@@ -585,7 +585,11 @@ export const LEGAL_PAGES: { href: string; title: string; summary: string }[] = [
     summary: "Our accessibility goals, known limitations and how to get help.",
   },
   { href: "/trust", title: "Trust and Security", summary: "How we protect your account and how to stay safe." },
-  { href: "/impressum", title: "Contact and legal notice", summary: "Who runs Remote AI Platform and how to reach us." },
+  {
+    href: "/impressum",
+    title: "Contact and legal notice",
+    summary: "Who runs Remote AI Platform and how to reach us.",
+  },
 ];
 
 export const COOKIES: Section[] = [

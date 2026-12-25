@@ -107,9 +107,10 @@ describe("billing gate", () => {
     expect(await screen.findByText(/Paid plans are free/)).toBeInTheDocument();
     const cards = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(cards).toHaveLength(6);
-    expect(cards[0]).toMatch(/Free€0/);
-    expect(cards[1]).toMatch(/^PlusFree during launch€2.99/);
-    expect(cards[2]).toMatch(/^Current planProFree during launch€6.99/);
+    expect(cards[0]).toMatch(/^FreeFree/);
+    expect(cards[1]).toMatch(/^PlusFree during launchFree now/);
+    expect(cards[2]).toMatch(/^Current planProFree during launchFree now/);
+    expect(cards.join(" ")).not.toMatch(/€[1-9]/);
     expect(screen.getAllByText("Free during launch")).toHaveLength(5);
     expect(screen.queryByText(/Opening checkout/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();

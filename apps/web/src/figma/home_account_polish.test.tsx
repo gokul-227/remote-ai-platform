@@ -2,11 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const get = vi.fn();
 const patch = vi.fn();
+const put = vi.fn(async (..._args: unknown[]) => ({ data: {} }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: (...a: unknown[]) => get(...a),
     post: vi.fn(),
-    put: vi.fn(),
+    put: (...a: unknown[]) => put(...a),
     patch: (...a: unknown[]) => patch(...a),
   },
   extractErrorMessage: () => "Request failed",
@@ -136,4 +137,18 @@ it("continues people search from the unified results without repeating the first
   expect(get).toHaveBeenLastCalledWith("/engineers/search", { params: { query: "design", skip: 1, limit: 100 } });
   expect(screen.queryByText("Load more profiles")).toBeNull();
   sessionStorage.clear();
+});
+
+it("saves the follow-up reminder choice with the notification settings", async () => {
+  get.mockReset().mockResolvedValue({
+    data: { categories: {}, digest_minutes: 15, configured: true, follow_up_days: 7 },
+    headers: {},
+  });
+  render(<NotificationPreferences />);
+  const select = await screen.findByLabelText("Follow-up reminders");
+  expect(select).toHaveValue("7");
+  fireEvent.change(select, { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save notification settings" }));
+  expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
+  expect(put).toHaveBeenCalledWith("/notifications/preferences", expect.objectContaining({ follow_up_days: 0 }));
 });

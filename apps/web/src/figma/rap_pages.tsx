@@ -1,3 +1,5 @@
+import { DomainVerificationCard } from "./DomainVerification";
+import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
@@ -12,6 +14,8 @@ import { OrganisationAudit } from "./OrganisationAudit";
 import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
 import { JobHeading, JobBody } from "./JobHeading";
+import { AtsCheckCard } from "./AtsCheck";
+import { TailorCvCard } from "./TailorCv";
 import { JobSource } from "@/components/JobSource";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -762,6 +766,8 @@ export function JobDetail() {
           </Card>
         </div>
         <div className="space-y-4">
+          {eng && !owner && !j.expired_at && <AtsCheckCard jobId={String(j.id || id)} />}
+          {eng && !owner && !j.expired_at && <TailorCvCard jobId={String(j.id || id)} />}
           {eng && !owner && (
             <Card c="rounded-xl" p="p-5">
               <h3 className="mb-3 font-bold">How you match</h3>
@@ -857,6 +863,7 @@ export function JobDetail() {
             className={cx(inputCls, "h-auto py-2")}
             placeholder="Why you are a strong fit"
           />
+          <CoverDraftButton jobId={String(j.id)} hasText={!!cover.trim()} onDraft={setCover} />
         </Field>
         <p className="mt-2 text-xs text-slate-500">The company can see your profile details and application.</p>
         <div className="mt-5 flex justify-end gap-2">
@@ -2189,6 +2196,7 @@ export function CoProfile() {
           </Btn>
         </Card>
       )}
+      {exists && <DomainVerificationCard />}
       <OrgInvitations />
       {orgId && <OrgTeam orgId={orgId} />}
     </Wrap>

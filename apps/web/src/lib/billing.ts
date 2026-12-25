@@ -77,4 +77,4 @@ export async function fetchCatalog(): Promise<Catalog> {
   }
 }
 
-export { amount, plans, features, labels, price, contact } from "../../../../shared/plans";
+export { amount, plans, features, labels, price, contact, slug } from "../../../../shared/plans";

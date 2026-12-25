@@ -41,7 +41,13 @@ def _client():
 def _archives(s3, bucket: str, prefix: str) -> list[str]:
     keys: list[str] = []
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
-        keys += [o["Key"] for o in page.get("Contents", []) if o["Key"].endswith(SUFFIX)]
+        # Direct children only: archives under a nested prefix (pre-migrate/ inside an empty
+        # ARCHIVE_PREFIX) are kept and pruned by their own run, never counted here.
+        keys += [
+            o["Key"]
+            for o in page.get("Contents", [])
+            if o["Key"].endswith(SUFFIX) and "/" not in o["Key"][len(prefix) :]
+        ]
     return sorted(keys)  # names embed a UTC timestamp, so lexical order is time order
 
 

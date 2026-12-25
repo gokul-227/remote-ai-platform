@@ -5,7 +5,7 @@ Pydantic schemas for Company domain.
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.schemas import HttpUrlIn
 
@@ -47,11 +47,25 @@ class CompanyProfileResponse(CompanyProfileBase):
     id: uuid.UUID
     user_id: uuid.UUID
     is_verified: bool
+    # RAP-F-047: the domain whose control was proven, shown only while it is the website's domain.
+    verified_domain: str | None = None
+    domain_verified_at: datetime | None = None
     # Directory listings only: follower count, and whether the viewer follows the page.
     follower_count: int | None = None
     is_following: bool | None = None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def _badge_only_for_the_website(self) -> "CompanyProfileResponse":
+        from app.domains.companies.domain_verification import normalise_domain
+
+        site = normalise_domain(self.website or "")
+        verified = self.verified_domain
+        if not verified or not site or not (site == verified or site.endswith(f".{verified}")):
+            self.verified_domain = None
+            self.domain_verified_at = None
+        return self
 
 
 class CompanyFollowState(BaseModel):

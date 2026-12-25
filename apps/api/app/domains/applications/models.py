@@ -39,6 +39,8 @@ class JobApplication(Base):
     decline_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     # Set when the professional revised their proposal before review.
     revised_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When the member was reminded to follow up on an unanswered application (RAP-F-033; once).
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -77,6 +77,8 @@ features:
   api:
   - domain: engineers
     prefix: /api/v1/engineers
+  - domain: engineers.tailoring
+    prefix: /api/v1/engineers/me/tailor
   - domain: endorsements
     prefix: /api/v1/endorsements
   - domain: analytics.views
@@ -110,6 +112,8 @@ features:
     label: Company page
   api:
   - domain: jobs
+    prefix: /api/v1/jobs
+  - domain: jobs.ats
     prefix: /api/v1/jobs
   - domain: jobs.preferences
     prefix: /api/v1/jobs/preferences
@@ -172,6 +176,8 @@ features:
   api:
   - domain: companies
     prefix: /api/v1/companies
+  - domain: companies.domain_verification
+    prefix: /api/v1/companies
   - domain: companies.members
     prefix: /api/v1/organisations
   uses:
@@ -190,6 +196,10 @@ features:
     label: My applications
   api:
   - domain: applications
+    prefix: /api/v1/applications
+  - domain: applications.drafts
+    prefix: /api/v1/applications
+  - domain: applications.interview_prep
     prefix: /api/v1/applications
   uses:
   - id: resend
@@ -527,6 +537,10 @@ api:
     prefix: /analytics
   - domain: analytics.views
     prefix: /analytics
+  - domain: applications.drafts
+    prefix: /applications
+  - domain: applications.interview_prep
+    prefix: /applications
   - domain: applications
     prefix: /applications
   - domain: assistant
@@ -547,6 +561,8 @@ api:
     prefix: /browser
   - domain: channels
     prefix: /channels
+  - domain: companies.domain_verification
+    prefix: /companies
   - domain: companies.members
     prefix: /organisations
   - domain: companies
@@ -561,6 +577,8 @@ api:
     prefix: /endorsements
   - domain: engineers
     prefix: /engineers
+  - domain: engineers.tailoring
+    prefix: /engineers/me/tailor
   - domain: events
     prefix: /events
   - domain: files
@@ -569,6 +587,8 @@ api:
     prefix: /github
   - domain: groups
     prefix: /groups
+  - domain: jobs.ats
+    prefix: /jobs
   - domain: jobs.preferences
     prefix: /jobs/preferences
   - domain: jobs

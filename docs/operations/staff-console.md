@@ -55,6 +55,7 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 | Screen | What it does |
 | --- | --- |
 | Review queue | Open reports. **Act** applies the decision for the target (hide a job, suspend a user, remove a post); **Dismiss** closes it with no action |
+| Review queue › Risk flags | Signals raised every hour by rules (worker task `moderation.risk_flags`): one member sending many connection requests (`RISK_CONNECTIONS_PER_DAY`, 50) or writing in many conversations (`RISK_DM_CONVERSATIONS_PER_DAY`, 30) in 24 hours, an item reported by several members in 7 days (`RISK_REPORTERS`, 3), a new account sharing links (`RISK_NEW_ACCOUNT_LINKS`), a new public post using a scam phrase (`RISK_BLOCKED_TERMS`). Each flag says why. A flag never acts on its own: decide with the usual tools, then **Mark reviewed** or **Dismiss** (audit row `admin.risk_flag.decision`). A dismissed flag is not raised again for 30 days. Message text is never shown or stored; message rules only count |
 | Moderation history | Past decisions with who decided, when and the note |
 | Restricted accounts | Suspended accounts, with the same actions as User directory |
 

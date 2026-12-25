@@ -383,6 +383,17 @@ def backfill_display_names() -> dict[str, Any]:
     return runtime.run(go())
 
 
+@shared_task(name="contracts.backfill_money_cents")
+def backfill_money_cents() -> dict[str, Any]:
+    async def go() -> dict[str, Any]:
+        from app.domains.contracts.money import backfill_money_cents as fill
+
+        async with runtime.session_factory()() as db:
+            return await fill(db)
+
+    return runtime.run(go())
+
+
 # ── outbox and notifications ────────────────────────────────────────────────
 
 
@@ -639,6 +650,32 @@ def refresh_catalogue_stats() -> dict[str, Any]:
 def send_job_alerts() -> dict[str, Any]:
     async def go() -> dict[str, Any]:
         from app.domains.jobs.saved_searches import send_job_alerts as _send
+
+        async with runtime.session_factory()() as db:
+            return await _send(db)
+
+    return runtime.run(go())
+
+
+@shared_task(name="moderation.risk_flags")
+def compute_risk_flags() -> dict[str, Any]:
+    """RAP-F-029: add rule-based risk flags to the staff review queue."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.admin.risk_rules import compute_risk_flags as _compute
+
+        async with runtime.session_factory()() as db:
+            return await _compute(db)
+
+    return runtime.run(go())
+
+
+@shared_task(name="applications.follow_up_reminders")
+def send_follow_up_reminders() -> dict[str, Any]:
+    """RAP-F-033: remind members once about applications with no reply."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.applications.reminders import send_follow_up_reminders as _send
 
         async with runtime.session_factory()() as db:
             return await _send(db)

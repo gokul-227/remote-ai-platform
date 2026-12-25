@@ -12,9 +12,11 @@ test("pricing is public HTML with free launch plans while billing is off", async
     await expect(page.getByRole("heading", { name: plan, exact: true })).toBeVisible();
   }
   await expect(page.getByText("Free during launch", { exact: true })).toHaveCount(5);
-  await expect(page.getByText("€2.99/mo")).toBeVisible();
+  // Every plan is free during launch: no price is shown while billing is off.
+  await expect(page.getByText("Free now").first()).toBeVisible();
+  await expect(page.getByText(/€2\.99/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^(Buy|Choose|Subscribe)/ })).toHaveCount(0);
-  await expect(page.getByText(/final amount you pay/)).toBeVisible();
+  await expect(page.getByText(/Prices will be shown here before paid plans go on sale/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Paid services/ })).toHaveAttribute("href", "/terms#paid-services");
   await context.close();
 });
@@ -24,7 +26,7 @@ test("checkout and portal do not exist while billing is off", async ({ page, req
   const token = await tokenOf(page);
   const headers = { Authorization: `Bearer ${token}` };
   expect(
-    (await request.post(`${API}/api/v1/billing/checkout`, { headers, data: { plan: "pro_monthly" } })).status(),
+    (await request.post(`${API}/api/v1/billing/checkout`, { headers, data: { plan: "launch_pro_monthly" } })).status(),
   ).toBe(404);
   expect((await request.post(`${API}/api/v1/billing/portal`, { headers })).status()).toBe(404);
   await page.goto("/#billing");
@@ -36,12 +38,12 @@ test("checkout and portal do not exist while billing is off", async ({ page, req
 test("with billing on (mocked API), the Billing tab sends the member to Stripe Checkout", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Billing On", email: unique("billing-on") });
   const item = {
-    slug: "pro_monthly",
+    slug: "launch_pro_monthly",
     name: "Pro",
     description: "More AI",
     audience: "member",
     mode: "subscription",
-    price_cents: 900,
+    price_cents: 699,
     currency: "eur",
     billing_interval: "month",
     duration_days: null,
@@ -59,8 +61,8 @@ test("with billing on (mocked API), the Billing tab sends the member to Stripe C
   await page.route("https://checkout.stripe.test/**", (r) =>
     r.fulfill({ body: "<h1>Stripe Checkout (mock)</h1>", contentType: "text/html" }),
   );
-  await page.goto("/#billing?plan=pro_monthly");
-  await expect(page.getByText("€9 / month")).toBeVisible();
+  await page.goto("/#billing?plan=launch_pro_monthly");
+  await expect(page.getByText("€6.99 / month")).toBeVisible();
   await page.getByRole("button", { name: "Choose Pro" }).click();
   await expect(page.getByRole("heading", { name: "Stripe Checkout (mock)" })).toBeVisible();
 });

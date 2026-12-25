@@ -29,6 +29,11 @@ from app.domains.jobs.schemas import PAGING, JobSearchQuery
 router = APIRouter(prefix="/jobs/saved-searches", tags=["Saved Job Searches"])
 
 MAX_SAVED_SEARCHES = 25
+# Match alerts: the score floor (the same floor recommendations use) and the default.
+MIN_RECOMMENDATION = 50
+DEFAULT_MIN_SCORE = 70
+MATCH_POOL = 300  # newest jobs scored per match alert run
+MATCH_SHOWN = 3  # jobs named in the alert
 FREQUENCIES = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
 
 
@@ -67,7 +72,7 @@ async def list_saved_searches(
 ) -> list[SavedJobSearch]:
     rows = await db.scalars(
         select(SavedJobSearch)
-        .where(SavedJobSearch.user_id == user.id)
+        .where(SavedJobSearch.user_id == user.id, SavedJobSearch.kind.is_distinct_from("matches"))
         .order_by(SavedJobSearch.created_at.desc())
     )
     return list(rows.all())
@@ -80,7 +85,11 @@ async def create_saved_search(
     db: AsyncSession = Depends(get_db),
 ) -> SavedJobSearch:
     existing = (
-        await db.scalars(select(SavedJobSearch.id).where(SavedJobSearch.user_id == user.id))
+        await db.scalars(
+            select(SavedJobSearch.id).where(
+                SavedJobSearch.user_id == user.id, SavedJobSearch.kind.is_distinct_from("matches")
+            )
+        )
     ).all()
     if len(existing) >= MAX_SAVED_SEARCHES:
         raise HTTPException(status_code=409, detail=f"Up to {MAX_SAVED_SEARCHES} saved searches")
@@ -99,9 +108,64 @@ async def create_saved_search(
     return row
 
 
+class MatchAlertIn(BaseModel):
+    alerts: bool = True
+    frequency: str = Field(default="daily", pattern="^(daily|weekly)$")
+    min_score: int = Field(default=DEFAULT_MIN_SCORE, ge=MIN_RECOMMENDATION, le=100)
+
+
+class MatchAlertOut(MatchAlertIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    last_notified_at: datetime | None = None
+    created_at: datetime
+
+
+async def _match_alert(db: AsyncSession, user: User) -> SavedJobSearch | None:
+    return await db.scalar(
+        select(SavedJobSearch)
+        .where(SavedJobSearch.user_id == user.id, SavedJobSearch.kind == "matches")
+        .order_by(SavedJobSearch.created_at)
+        .limit(1)
+    )
+
+
+@router.get("/match-alert", response_model=MatchAlertOut)
+async def get_match_alert(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> SavedJobSearch:
+    """My alert for new jobs that match my profile above a score (RAP-F-032)."""
+    row = await _match_alert(db, user)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No match alert yet")
+    return row
+
+
+@router.put("/match-alert", response_model=MatchAlertOut)
+async def set_match_alert(
+    body: MatchAlertIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> SavedJobSearch:
+    """Turn my match alert on or off, or change its score and frequency."""
+    row = await _match_alert(db, user)
+    if row is None:
+        row = SavedJobSearch(
+            user_id=user.id,
+            name="Jobs that match my profile",
+            params={},
+            kind="matches",
+            # Alerts cover jobs posted after turning the alert on.
+            last_notified_at=datetime.now(UTC),
+        )
+        db.add(row)
+    row.alerts, row.frequency, row.min_score = body.alerts, body.frequency, body.min_score
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
 async def _own(db: AsyncSession, user: User, search_id: uuid.UUID) -> SavedJobSearch:
     row = await db.get(SavedJobSearch, search_id)
-    if row is None or row.user_id != user.id:
+    if row is None or row.user_id != user.id or row.kind == "matches":
         raise HTTPException(status_code=404, detail="Saved search not found")
     return row
 
@@ -142,6 +206,72 @@ def search_link(params: dict[str, Any]) -> str:
     return "#jobs" + (f"?{urlencode(pairs)}" if pairs else "")
 
 
+async def _send_match_alert(
+    db: AsyncSession, repo: JobRepository, row: SavedJobSearch, since: datetime, now: datetime
+) -> int:
+    """New jobs since `since` that score at least `min_score` for the member's profile, best
+    first; the newest MATCH_POOL jobs are scored (pure arithmetic, nothing stored). Jobs the member
+    dismissed or applied to are left out. Returns 1 when an alert was sent."""
+    from app.domains.applications.models import JobApplication
+    from app.domains.engineers.models import EngineerProfile
+    from app.domains.matching.models import JobMatch
+    from app.domains.matching.service import MatchingService
+    from app.services.notifications.service import notify_user
+
+    profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == row.user_id))
+    if profile is None:
+        return 0
+    jobs = await repo.search(limit=MATCH_POOL, sort="recent", posted_since=since)
+    if not jobs:
+        return 0
+    ids = [job.id for job in jobs]
+    skip = set(
+        (
+            await db.scalars(
+                select(JobMatch.job_id).where(
+                    JobMatch.engineer_id == profile.id,
+                    JobMatch.status == "dismissed",
+                    JobMatch.job_id.in_(ids),
+                )
+            )
+        ).all()
+    ) | set(
+        (
+            await db.scalars(
+                select(JobApplication.job_id).where(
+                    JobApplication.user_id == row.user_id, JobApplication.job_id.in_(ids)
+                )
+            )
+        ).all()
+    )
+    floor = row.min_score or DEFAULT_MIN_SCORE
+    scored = sorted(
+        (
+            (MatchingService.score(profile, job)["overall_score"], job)
+            for job in jobs
+            if job.id not in skip
+        ),
+        key=lambda pair: (-pair[0], str(pair[1].id)),
+    )
+    top = [(score, job) for score, job in scored if score >= floor]
+    if not top:
+        return 0
+    n = len(top)
+    named = "; ".join(
+        f"{job.title} at {job.company_name} ({round(score)}%)" for score, job in top[:MATCH_SHOWN]
+    )
+    await notify_user(
+        db,
+        row.user_id,
+        f"{n} new job{'s match' if n != 1 else ' matches'} your profile at {floor}% or more",
+        f"Best matches: {named}.",
+        kind="job_alert",
+        email_event_key=f"job_alert:{row.id}:{now:%Y%m%d%H}",
+        email_link="#jobs",
+    )
+    return 1
+
+
 ALERT_BATCH = 500
 ALERT_MAX_PER_RUN = 20000
 
@@ -167,7 +297,8 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
             (SavedJobSearch.frequency == name) & (last_ts <= now - every)
             for name, every in FREQUENCIES.items()
         ],
-        SavedJobSearch.frequency.not_in(list(FREQUENCIES)) & (last_ts <= now - FREQUENCIES["daily"]),
+        SavedJobSearch.frequency.not_in(list(FREQUENCIES))
+        & (last_ts <= now - FREQUENCIES["daily"]),
     )
     while checked < ALERT_MAX_PER_RUN:
         rows = (
@@ -186,6 +317,9 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
                 since = since.replace(tzinfo=UTC)
             checked += 1
             row.last_notified_at = now  # also for rows with stale filters: never re-picked hourly
+            if row.kind == "matches":
+                sent += await _send_match_alert(db, repo, row, since, now)
+                continue
             try:
                 filters = JobSearchQuery.model_validate(row.params).filters()
             except ValidationError:

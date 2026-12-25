@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { formatPrice, priceLabel, type Catalog, type CatalogItem } from "@/lib/billing";
 import Page from "./page";
@@ -21,15 +21,17 @@ const plan = (
   audience: CatalogItem["audience"],
 ): CatalogItem => ({ ...base, slug, name, price_cents, billing_interval, audience, mode: "subscription" });
 const items: CatalogItem[] = [
-  plan("ultra_monthly", "Ultra", 9900, "month", "employer"),
-  plan("pro_monthly", "Pro", 900, "month", "member"),
-  plan("pro_max_monthly", "Pro Max", 2900, "month", "employer"),
+  plan("launch_ultra_monthly", "Ultra", 1999, "month", "employer"),
+  plan("launch_plus_monthly", "Plus", 299, "month", "member"),
+  plan("launch_plus_yearly", "Plus", 2990, "year", "member"),
+  plan("launch_pro_monthly", "Pro", 699, "month", "member"),
+  plan("launch_max_monthly", "Max", 1299, "month", "employer"),
 ];
 const catalog = (enabled: boolean): Catalog => ({ enabled, currency: "eur", prices_include_vat: true, items });
 
 describe("pricing page", () => {
-  it("shows launch prices and offers nothing to buy while billing is off", () => {
-    render(<PricingView catalog={catalog(false)} />);
+  it("shows the launch plans without prices and offers nothing to buy while billing is off", () => {
+    const { container } = render(<PricingView catalog={catalog(false)} />);
     expect(screen.getByRole("status")).toHaveTextContent("Paid plans are free while we launch");
     expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
     expect(screen.getAllByText("Free during launch")).toHaveLength(5);
@@ -38,34 +40,37 @@ describe("pricing page", () => {
       "mailto:contact@remoteaiplatform.com",
     );
     const cards = within(screen.getByRole("list", { name: "Plans" }));
-    for (const amount of ["€0", "€2.99/mo", "€6.99/mo", "€12.99/mo", "€19.99/mo"])
-      expect(cards.getByText(amount)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
-    for (const amount of ["€0", "€29.90/yr", "€69.90/yr", "€129.90/yr", "€199.90/yr"])
-      expect(cards.getByText(amount)).toBeInTheDocument();
+    expect(cards.getAllByText("Free now")).toHaveLength(4);
+    // Prices live in configuration and are never shown while billing is off.
+    expect(container.textContent).not.toMatch(/€\s?\d|\/mo\b|\/yr\b|2 months free/);
+    expect(screen.queryByRole("button", { name: "Yearly" })).toBeNull();
     expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/1.*1.*1.*2.*5.*25/);
-    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
-    expect(cards.getByText("€6.99/mo")).toBeInTheDocument();
   });
 
-  it("shows Free and the three paid plans, cheapest first, linked to checkout when billing is on", () => {
+  it("shows Free and the paid launch plans, cheapest first, linked to checkout when billing is on", () => {
     render(<PricingView catalog={{ ...catalog(true), tax_calculated: true }} />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/VAT is worked out at checkout/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Free" })).toBeInTheDocument();
     const cards = within(screen.getByRole("list", { name: "Paid plans" })).getAllByRole("listitem");
     expect(cards.map((c) => c.dataset.testid)).toEqual([
-      "plan-pro_monthly",
-      "plan-pro_max_monthly",
-      "plan-ultra_monthly",
+      "plan-launch_plus_monthly",
+      "plan-launch_pro_monthly",
+      "plan-launch_max_monthly",
+      "plan-launch_ultra_monthly",
     ]);
-    const max = screen.getByTestId("plan-pro_max_monthly");
+    const max = screen.getByTestId("plan-launch_max_monthly");
     expect(max).toHaveTextContent("Hiring starts here");
-    expect(within(max).getByRole("link", { name: "Choose Pro Max" })).toHaveAttribute(
+    expect(within(max).getByRole("link", { name: "Choose Max" })).toHaveAttribute(
       "href",
-      "/#billing?plan=pro_max_monthly",
+      "/#billing?plan=launch_max_monthly",
     );
-    expect(screen.queryByText(/yearly|free trial/i)).toBeNull();
+    expect(screen.getByTestId("plan-launch_plus_monthly")).toHaveTextContent("€2.99 / monthor €29.90 / year");
+    expect(screen.getByRole("link", { name: "contact us" })).toHaveAttribute(
+      "href",
+      "mailto:contact@remoteaiplatform.com",
+    );
+    expect(screen.queryByText(/free trial|Pro Max/i)).toBeNull();
   });
 
   it("is honest: free core features, VAT note, labelled placements and terms links", () => {
@@ -80,7 +85,7 @@ describe("pricing page", () => {
   it("handles an unreachable catalogue", () => {
     render(<PricingView catalog={{ enabled: false, currency: "eur", prices_include_vat: true, items: [] }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Live billing details are unavailable");
-    expect(screen.getByText("€2.99/mo")).toBeInTheDocument();
+    expect(screen.getAllByText("Free now")).toHaveLength(4);
     expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
   });
 
@@ -105,25 +110,30 @@ describe("pricing page", () => {
     expect(screen.getByText(/2 GB of files/)).toBeInTheDocument();
   });
 
-  it("publishes euro offers without inventing a Business price", async () => {
+  it("publishes no offers while billing is off", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    try {
+      const page = await Page();
+      expect(page.props.children[0]).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("publishes euro offers from the catalogue checkout charges while billing is on", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog(true) }));
     try {
       const page = await Page();
       const script = page.props.children[0];
       expect(script.props.type).toBe("application/ld+json");
       const data = JSON.parse(script.props.dangerouslySetInnerHTML.__html);
       expect(data["@type"]).toBe("Product");
-      expect(data.offers).toHaveLength(9);
       expect(data.offers.map((offer: { price: string }) => offer.price)).toEqual([
-        "0.00",
+        "19.99",
         "2.99",
         "29.90",
         "6.99",
-        "69.90",
         "12.99",
-        "129.90",
-        "19.99",
-        "199.90",
       ]);
       for (const offer of data.offers) expect(offer.priceCurrency).toBe("EUR");
     } finally {

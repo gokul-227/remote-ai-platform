@@ -1,4 +1,4 @@
-"""The product catalogue, as data (four plans since D-37).
+"""The product catalogue, as data (the launch price list since OD-RAP-01; four plans in D-37).
 
 This list seeds the `plans` table once (migration 078_billing_catalog) and is
 what `scripts/stripe_sync_catalog.py` creates in Stripe. After seeding, the
@@ -16,6 +16,8 @@ urgent, profile boost) or when unused credits expire (12 months).
 """
 
 from typing import Any, NotRequired, TypedDict, cast
+
+from app.domains.payments import plans as _launch
 
 
 class CatalogItem(TypedDict):
@@ -615,7 +617,106 @@ _ITEMS: tuple[CatalogItem, ...] = (
     },
 )
 
-PLAN_SLUGS = frozenset({"pro_monthly", "pro_max_monthly", "ultra_monthly"})
+# ── The launch price list (owner decision OD-RAP-01, 2026-12-19) ─────────────
+# Free, Plus €2.99, Pro €6.99, Max €12.99, Ultra €19.99 and Business (contact us), monthly or
+# yearly (ten times the monthly price). Names, prices and limits come from one file,
+# app/domains/payments/plans.json, which the pricing pages also read (shared/plans.ts): the
+# items below are generated from it, so the pricing page and checkout can never disagree.
+# Free and Business are no rows: Free is what a member has without a plan, Business is agreed
+# by contact. The D-37 plans (Pro €9, Pro Max €29, Ultra €99) are retired like D-20 before them.
+
+LAUNCH_SOURCE = _launch.PLANS
+
+
+def launch_slug(name: str, yearly: bool) -> str:
+    """`launch_plus_monthly` / `launch_plus_yearly`: never reuses a retired plan's slug."""
+    return f"launch_{name.lower()}_{'yearly' if yearly else 'monthly'}"
+
+
+def launch_grants(plan: _launch.Plan) -> dict[str, Any]:
+    """What a launch plan gives, derived from its limits in plans.json.
+
+    Every paid plan: more AI (its daily tokens over Free's), unlimited applications, profile
+    insights, the plan badge and its storage. Pro and up add the freelancer benefits of the D-37
+    Pro; Max adds hiring as the D-37 Pro Max did (3 active jobs) and Ultra as the D-37 Ultra did
+    (25 active jobs and talent search). Plans with more than one seat in plans.json add that many
+    team seats to the free ones.
+    """
+    free = LAUNCH_SOURCE["Free"].limits
+    limits = plan.limits
+    grants: dict[str, Any] = {
+        "ai_allowance_multiplier": max(1, limits["ai_tokens_daily"] // free["ai_tokens_daily"]),
+        "unlimited_applications": True,
+        "profile_insights": True,
+        "premium_badge": True,
+        "storage_quota_mb": limits["storage_gb"] * GB,
+    }
+    if plan.name in ("Pro", "Max", "Ultra"):
+        grants |= {"priority_applicant": True, "promoted_profile": True, "proposals_monthly": 80}
+    if plan.name == "Max":
+        grants |= {
+            "applicant_pipeline": True,
+            "employer_branding": True,
+            "active_jobs_limit": PRO_MAX_GRANTS["active_jobs_limit"],
+            "messaging_credits_monthly": PRO_MAX_GRANTS["messaging_credits_monthly"],
+        }
+    if plan.name == "Ultra":
+        grants |= {
+            k: v for k, v in ULTRA_GRANTS.items() if k not in PRO_GRANTS and k != "team_seats"
+        }
+    if limits["team_seats"] > 1:
+        # As in D-37 (Pro Max adds 2, Ultra 5): seats on top of the free ones (BILLING_FREE_TEAM_SEATS).
+        grants["team_seats"] = limits["team_seats"]
+    return grants
+
+
+def _launch_description(plan: _launch.Plan) -> str:
+    """What the plan gives (its grants), in words; the planned limits are on the pricing page."""
+    seats = plan.limits["team_seats"]
+    files = f"{plan.limits['storage_gb']} GB of files"
+    team = "" if seats == 1 else f", {seats} extra team seats"
+    text = {
+        "Plus": "More AI each day than Free, unlimited job applications, profile insights, a plan badge",
+        "Pro": "Everything in Plus with more AI, a priority applicant flag employers can see, a promoted "
+        "freelancer profile, 80 proposals a month",
+        "Max": "Everything in Pro with more AI, plus hiring: up to 3 active jobs and freelance projects, "
+        "an applicant pipeline, a branded company page, 10 messages a month to people you are not "
+        "connected with",
+        "Ultra": "Everything in Max with more AI, plus up to 25 active jobs, Featured and Urgent badges, "
+        "talent search, 50 messages a month, one social and newsletter boost of a job a month, "
+        "priority support",
+    }[plan.name]
+    return f"{text}{team} and {files}."
+
+
+def _launch_items() -> tuple[CatalogItem, ...]:
+    items: list[CatalogItem] = []
+    paid = [p for p in LAUNCH_SOURCE.values() if p.monthly_cents]
+    for rank, plan in enumerate(paid):
+        for yearly in (False, True):
+            assert plan.monthly_cents is not None
+            items.append(
+                {
+                    "slug": launch_slug(plan.name, yearly),
+                    "name": plan.name,
+                    "description": _launch_description(plan),
+                    "audience": "employer" if plan.name in ("Max", "Ultra") else "member",
+                    "mode": "subscription",
+                    "price_cents": plan.monthly_cents * (10 if yearly else 1),
+                    "billing_interval": "year" if yearly else "month",
+                    "duration_days": None,
+                    "target": None,
+                    "sort_order": 1 + rank * 2 + int(yearly),
+                    "grants": launch_grants(plan),
+                }
+            )
+    return tuple(items)
+
+
+LAUNCH_ITEMS = _launch_items()
+PLAN_SLUGS = frozenset(item["slug"] for item in LAUNCH_ITEMS)
+# The D-37 plans, retired by OD-RAP-01 (still served for earlier subscriptions, never sold).
+D37_PLAN_SLUGS = frozenset({"pro_monthly", "pro_max_monthly", "ultra_monthly"})
 # The D-20 plans, retired by D-37 (still served for earlier subscriptions, never sold).
 D20_PLAN_SLUGS = frozenset(
     {
@@ -630,7 +731,7 @@ D20_PLAN_SLUGS = frozenset(
     }
 )
 # Everything else is retired (D-20, D-37): kept so earlier purchases keep working, never sold.
-CATALOG: tuple[CatalogItem, ...] = tuple(
+CATALOG: tuple[CatalogItem, ...] = LAUNCH_ITEMS + tuple(
     item if item["slug"] in PLAN_SLUGS else cast(CatalogItem, {**item, "enabled": False})
     for item in _ITEMS
 )

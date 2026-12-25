@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +11,7 @@ from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.schemas import OrmOut
-from app.domains.admin.models import ModerationReport
+from app.domains.admin.models import ModerationReport, RiskFlag
 from app.domains.admin.people import name_of, people
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_current_user, require_role
@@ -69,7 +69,7 @@ def _uuid(value: str) -> uuid.UUID | None:
 
 
 async def _targets(
-    db: AsyncSession, reports: Sequence[ModerationReport]
+    db: AsyncSession, reports: Sequence[ModerationReport] | Sequence[RiskFlag]
 ) -> dict[tuple[str, str], tuple[str, str | None]]:
     """(type, id) -> (label, detail) for the reported items that still exist."""
     ids: dict[str, set[uuid.UUID]] = {"JOB": set(), "USER": set(), "POST": set()}
@@ -155,9 +155,14 @@ async def list_reports(
     for r in reports:
         item = StaffModerationReportOut.model_validate(r)
         reporter = who.get(r.reporter_id)
-        item.reporter_name, item.reporter_email = name_of(reporter), reporter.email if reporter else None
+        item.reporter_name, item.reporter_email = (
+            name_of(reporter),
+            reporter.email if reporter else None,
+        )
         item.reviewed_by_name = name_of(who.get(r.reviewed_by_id)) if r.reviewed_by_id else None
-        item.target_label, item.target_detail = targets.get((r.target_type, r.target_id), (None, None))
+        item.target_label, item.target_detail = targets.get(
+            (r.target_type, r.target_id), (None, None)
+        )
         out.append(item)
     return out
 
@@ -248,3 +253,86 @@ async def decide_report(
     await db.commit()
     await db.refresh(report)
     return report
+
+
+# ── Risk flags (RAP-F-029): automatic signals for review; never an automatic action ──
+
+
+class RiskFlagOut(OrmOut):
+    id: uuid.UUID
+    target_type: str
+    target_id: str
+    rule: str
+    reason: str
+    score: int | None = None
+    status: str
+    note: str | None = None
+    reviewed_by_id: uuid.UUID | None = None
+    created_at: datetime
+    resolved_at: datetime | None = None
+    target_label: str | None = None
+    target_detail: str | None = None
+    reviewed_by_name: str | None = None
+
+
+class RiskFlagDecision(BaseModel):
+    status: str = Field(pattern="^(REVIEWED|DISMISSED)$")
+    note: str | None = Field(default=None, max_length=5000)
+
+
+@router.get("/risk-flags", response_model=list[RiskFlagOut])
+async def list_risk_flags(
+    status_filter: str = Query("OPEN", alias="status", pattern="^(OPEN|DECIDED|ALL)$"),
+    limit: int = Query(200, ge=1, le=500),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(RiskFlag).order_by(RiskFlag.created_at.desc(), RiskFlag.id).limit(limit)
+    if status_filter == "OPEN":
+        stmt = stmt.where(RiskFlag.status == "OPEN")
+    elif status_filter == "DECIDED":
+        stmt = stmt.where(RiskFlag.status != "OPEN")
+    flags = (await db.scalars(stmt)).all()
+    # Reuse the report target labels (job title, member name, start of the post).
+    labels = await _targets(db, flags)
+    who = await people(db, [f.reviewed_by_id for f in flags if f.reviewed_by_id])
+    out = []
+    for f in flags:
+        item = RiskFlagOut.model_validate(f)
+        item.target_label, item.target_detail = labels.get(
+            (f.target_type, f.target_id), (None, None)
+        )
+        item.reviewed_by_name = name_of(who.get(f.reviewed_by_id)) if f.reviewed_by_id else None
+        out.append(item)
+    return out
+
+
+@router.patch("/risk-flags/{flag_id}", response_model=RiskFlagOut)
+async def decide_risk_flag(
+    flag_id: uuid.UUID,
+    data: RiskFlagDecision,
+    request: Request,
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Close a flag. Any action on the member, job or post is taken separately with the usual tools."""
+    flag = await db.get(RiskFlag, flag_id)
+    if flag is None:
+        raise HTTPException(status_code=404, detail="Risk flag not found")
+    if flag.status != "OPEN":
+        raise HTTPException(status_code=409, detail="This flag is already closed")
+    flag.status, flag.note = data.status, data.note
+    flag.reviewed_by_id, flag.resolved_at = current_user.id, datetime.now(UTC)
+    await record_audit_event(
+        db,
+        "admin.risk_flag.decision",
+        flag.target_type.lower(),
+        flag.target_id,
+        current_user.id,
+        current_user.role.value,
+        {"flag_id": str(flag.id), "rule": flag.rule, "status": flag.status, "reason": data.note},
+        request,
+    )
+    await db.commit()
+    await db.refresh(flag)
+    return RiskFlagOut.model_validate(flag)

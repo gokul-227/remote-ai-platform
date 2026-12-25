@@ -2,8 +2,11 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.core.config import settings
 
 
 class ContractMilestoneCreate(BaseModel):
@@ -26,6 +29,15 @@ class ContractMilestoneResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _exact_amount(cls, data: Any) -> Any:
+        """With MONEY_READ_CENTS, the amount comes from the exact cents column (RAP-F-008)."""
+        cents = getattr(data, "amount_cents", None)
+        if not settings.MONEY_READ_CENTS or isinstance(data, dict) or cents is None:
+            return data
+        return {**{name: getattr(data, name, None) for name in cls.model_fields}, "amount": cents / 100}
 
 
 class ContractCreate(BaseModel):

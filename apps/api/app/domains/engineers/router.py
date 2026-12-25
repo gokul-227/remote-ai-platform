@@ -95,8 +95,12 @@ async def create_my_profile(
 
     # Serialize POSTs on the account row, which exists even when the profile does
     # not. A second setup tab must check its precondition after the first commits.
-    await service.repo.db.scalar(select(User.id).where(User.id == current_user.id).with_for_update())
-    existed = await service.repo.db.scalar(select(EngineerProfile.id).where(EngineerProfile.user_id == current_user.id))
+    await service.repo.db.scalar(
+        select(User.id).where(User.id == current_user.id).with_for_update()
+    )
+    existed = await service.repo.db.scalar(
+        select(EngineerProfile.id).where(EngineerProfile.user_id == current_user.id)
+    )
     if existed is not None and request.headers.get("if-none-match", "").strip() == "*":
         raise HTTPException(
             status_code=status.HTTP_412_PRECONDITION_FAILED,
@@ -139,7 +143,9 @@ async def set_my_cover(
     """Choose one of your own uploaded images as your profile cover, or remove it."""
     profile = await service.get_by_user_id(current_user.id)
     if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Create your profile first.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Create your profile first."
+        )
     if data.file_id is not None:
         await check_own_image(db, data.file_id, current_user.id)
     profile.cover_file_id = data.file_id
@@ -154,7 +160,9 @@ async def set_my_cover(
     status_code=status.HTTP_302_FOUND,
     summary="A public profile's cover image (redirects to a short-lived signed link)",
 )
-async def profile_cover(profile_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+async def profile_cover(
+    profile_id: uuid.UUID, db: AsyncSession = Depends(get_db)
+) -> RedirectResponse:
     """No sign-in: served only while the profile is public and its owner active."""
     profile = await db.get(EngineerProfile, profile_id)
     owner = await db.get(User, profile.user_id) if profile else None
@@ -182,7 +190,9 @@ async def upload_resume(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported content type"
         )
     try:
-        resume_url, parse_status = await service.upload_resume(current_user.id, file, background=background)
+        resume_url, parse_status = await service.upload_resume(
+            current_user.id, file, background=background
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return ResumeUploadResponse(
@@ -200,13 +210,17 @@ async def search_engineers(
     min_years_exp: int | None = Query(None, ge=0),
     primary_role: str | None = Query(None),
     location: str | None = Query(None),
-    is_open_to_work: bool | None = Query(None, description="Only members open to opportunities (opt-in)"),
+    is_open_to_work: bool | None = Query(
+        None, description="Only members open to opportunities (opt-in)"
+    ),
     sort: Literal["recent", "rate", "experience"] = Query("recent"),
     timezone_region: str | None = Query(None, max_length=50),
     max_rate: float | None = Query(None, gt=0, allow_inf_nan=False),
     available_now: bool = Query(False),
     rate_band: Literal["listed", "30", "60", "100"] | None = Query(None),
-    levels: str | None = Query(None, pattern=r"^(Entry|Intermediate|Expert)(,(Entry|Intermediate|Expert)){0,2}$"),
+    levels: str | None = Query(
+        None, pattern=r"^(Entry|Intermediate|Expert)(,(Entry|Intermediate|Expert)){0,2}$"
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     service: EngineerService = Depends(get_engineer_service),
@@ -250,7 +264,9 @@ async def get_engineer_by_id(
     """
     profile = await service.get_by_id(profile_id)
     if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found"
+        )
     is_owner_or_admin = current_user is not None and (
         current_user.id == profile.user_id
         or await staff_bypass(db, current_user, "engineer_profile", profile.id)
@@ -266,9 +282,12 @@ async def get_engineer_by_id(
     # A hidden profile answers 404 (not 403) so its existence isn't revealed,
     # except to a company the engineer chose to apply to.
     if not profile.is_public and not (
-        current_user is not None and await _engineer_applied_to_company(db, profile.user_id, current_user.id)
+        current_user is not None
+        and await _engineer_applied_to_company(db, profile.user_id, current_user.id)
     ):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found"
+        )
     return EngineerPublicProfileResponse.model_validate(profile).model_copy(
         update={"connection_count": await _connection_count(db, profile.user_id)}
     )

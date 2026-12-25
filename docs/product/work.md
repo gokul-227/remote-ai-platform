@@ -17,6 +17,13 @@ Agree how you will be paid in the signed contract.
 2. Choose hourly or fixed-price terms. Enter your rate, estimated duration and cover letter. Answer any required questions and attach up to three of your files. The client sees your terms and duration in the proposal note.
 3. Select **Send proposal**.
 
+**Draft with AI** at the top of the form writes a cover letter from your profile and the project (one AI call
+from your weekly allowance; it asks before replacing text you wrote) and suggests terms: your profile's hourly
+rate, or the middle of the client's budget for a fixed-price project, with a note saying where the number came
+from. The letter states no price or duration; you set those. Everything stays editable and nothing is sent
+until you select **Send proposal**. If the letter mentions a number or a project skill your profile does not
+have, the form says so (`POST /api/v1/applications/jobs/{id}/proposal-draft`).
+
 Free accounts get a monthly number of proposals; beyond that a proposal uses a proposal credit (see
 [plans and limits](account.md#plans-and-limits)).
 

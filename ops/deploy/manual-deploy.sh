@@ -64,9 +64,12 @@ build api apps/api apps/api/Dockerfile production
 echo "== shipping images to the VM"
 docker save "$REGISTRY-web:$SHA" "$REGISTRY-admin:$SHA" "$REGISTRY-api:$SHA" \
   | gzip -1 | ssh -i "$KEY" "$TARGET" 'gunzip | docker load' | tail -4
-ssh -i "$KEY" "$TARGET" 'mkdir -p /opt/rap/repo/infra/docker/postgres'
+ssh -i "$KEY" "$TARGET" 'mkdir -p /opt/rap/repo/infra/docker/postgres /opt/rap/repo/ops/backup/vm'
 scp -q -i "$KEY" infra/docker/docker-compose.prod.yml infra/docker/Caddyfile infra/docker/deploy.sh "$TARGET:/opt/rap/repo/infra/docker/"
 scp -q -i "$KEY" infra/docker/postgres/postgresql.conf infra/docker/postgres/01-extensions.sql "$TARGET:/opt/rap/repo/infra/docker/postgres/"
+# deploy.sh takes an encrypted database backup with these before migrating (RAP-F-007).
+scp -q -i "$KEY" ops/backup/backup.sh ops/backup/dumpcounts.py ops/backup/objects.py ops/backup/report.py ops/backup/restore.sh "$TARGET:/opt/rap/repo/ops/backup/"
+scp -q -i "$KEY" ops/backup/vm/pre-migrate.sh ops/backup/vm/offsite.py ops/backup/vm/rap-backup.sh "$TARGET:/opt/rap/repo/ops/backup/vm/"
 echo "== deploying $SHA"
 # Run detached on the VM: a dropped SSH session must never stop deploy.sh halfway
 # (that once left the app containers created but not started). Then follow its log.

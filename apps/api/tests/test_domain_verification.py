@@ -1,0 +1,159 @@
+"""RAP-F-047: company domain verification by DNS TXT record or an emailed single-use link."""
+
+import re
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from conftest import TestingSessionLocal
+from httpx import AsyncClient
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.domains.companies import domain_verification as dv
+from app.domains.companies.models import CompanyDomainCheck
+from app.domains.notifications.models import EmailOutbox
+
+URL = "/api/v1/companies/me/verify-domain"
+
+
+def test_domains_are_normalised_and_shared_ones_refused():
+    assert dv.normalise_domain("https://www.Example.com/jobs?x=1") == "example.com"
+    assert dv.normalise_domain("careers.example.co.uk") == "careers.example.co.uk"
+    assert dv.normalise_domain("bücher.de") == "xn--bcher-kva.de"
+    for bad in ("", "localhost", "http://10.0.0.1", "exa mple.com", "-bad.com"):
+        assert dv.normalise_domain(bad) is None, bad
+    assert dv.is_shared("gmail.com")
+    assert dv.is_shared("acme.github.io")
+    assert not dv.is_shared("acme.com")
+
+
+async def _org(client: AsyncClient, token: str, website: str | None = "https://www.acme-example.com") -> dict:
+    me = {"Authorization": f"Bearer {token}"}
+    res = await client.post("/api/v1/companies/me", headers=me, json={"name": "Acme", "website": website})
+    assert res.status_code == 201, res.text
+    return me
+
+
+@pytest.mark.asyncio
+async def test_dns_record_verifies_and_shows_the_badge(client: AsyncClient, company_token, monkeypatch):
+    me = await _org(client, company_token)
+    started = (await client.post(URL, headers=me, json={"method": "dns"})).json()
+    pending = started["pending"]
+    assert pending["record_name"] == "_rap-verify.acme-example.com"
+    assert pending["record_value"].startswith("rap-verify=")
+    assert started["verified_domain"] is None
+
+    published: list[str] = []
+
+    async def fake_lookup(name: str) -> list[str]:
+        assert name == "_rap-verify.acme-example.com"
+        return published
+
+    monkeypatch.setattr(dv, "lookup_txt", fake_lookup)
+    missing = await client.post(f"{URL}/check", headers=me)
+    assert missing.status_code == 409
+    published.extend(["v=spf1 -all", pending["record_value"]])
+    done = await client.post(f"{URL}/check", headers=me)
+    assert done.status_code == 200, done.text
+    assert done.json()["verified_domain"] == "acme-example.com"
+    assert done.json()["pending"] is None
+
+    page = (await client.get("/api/v1/companies/me", headers=me)).json()
+    assert page["verified_domain"] == "acme-example.com"
+    # Moving the website to another domain hides the badge.
+    await client.put("/api/v1/companies/me", headers=me, json={"website": "https://other-example.org"})
+    assert (await client.get("/api/v1/companies/me", headers=me)).json()["verified_domain"] is None
+    assert (await client.get(URL, headers=me)).json()["verified_domain"] is None
+
+
+@pytest.mark.asyncio
+async def test_email_link_is_single_use_and_expires(client: AsyncClient, company_token, monkeypatch):
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
+    monkeypatch.setattr(settings, "FRONTEND_URL", "https://app.example.com")
+    me = await _org(client, company_token)
+    bad = await client.post(URL, headers=me, json={"method": "email", "email_name": "bad name@x"})
+    assert bad.status_code == 422
+    started = await client.post(URL, headers=me, json={"method": "email", "email_name": "Admin"})
+    assert started.json()["pending"]["email"] == "admin@acme-example.com"
+    async with TestingSessionLocal() as db:
+        mail = await db.scalar(select(EmailOutbox).where(EmailOutbox.kind == "domain_verification"))
+        assert mail.to_address == "admin@acme-example.com"
+        token = re.search(r"verify_domain=([\w-]+)", mail.html).group(1)
+        check = await db.scalar(select(CompanyDomainCheck))
+        assert check.token_hash != token  # only the hash is stored
+
+    confirm = "/api/v1/companies/verify-domain/confirm"
+    assert (await client.post(confirm, headers=me, json={"token": "x" * 40})).status_code == 410
+    ok = await client.post(confirm, headers=me, json={"token": token})
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["verified_domain"] == "acme-example.com"
+    assert (await client.post(confirm, headers=me, json={"token": token})).status_code == 410  # used
+
+    # An expired link does nothing.
+    await client.delete(URL, headers=me)
+    await client.post(URL, headers=me, json={"method": "email", "email_name": "hr"})
+    async with TestingSessionLocal() as db:
+        mails = (await db.scalars(select(EmailOutbox).where(EmailOutbox.kind == "domain_verification"))).all()
+        token2 = re.search(r"verify_domain=([\w-]+)", mails[-1].html).group(1)
+        for row in (await db.scalars(select(CompanyDomainCheck))).all():
+            row.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        await db.commit()
+    assert (await client.post(confirm, headers=me, json={"token": token2})).status_code == 410
+    assert (await client.get(URL, headers=me)).json()["verified_domain"] is None
+
+
+@pytest.mark.asyncio
+async def test_email_method_needs_email_set_up(client: AsyncClient, company_token, monkeypatch):
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "none")
+    me = await _org(client, company_token)
+    assert (await client.get(URL, headers=me)).json()["email_available"] is False
+    res = await client.post(URL, headers=me, json={"method": "email", "email_name": "admin"})
+    assert res.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_refuses_without_website_shared_domains_and_non_managers(
+    client: AsyncClient, company_token, engineer_token
+):
+    me = await _org(client, company_token, website=None)
+    assert (await client.post(URL, headers=me, json={"method": "dns"})).status_code == 422
+    await client.put("/api/v1/companies/me", headers=me, json={"website": "https://acme.github.io"})
+    shared = await client.post(URL, headers=me, json={"method": "dns"})
+    assert shared.status_code == 422
+    assert "shared" in shared.text
+    other = {"Authorization": f"Bearer {engineer_token}"}
+    assert (await client.post(URL, headers=other, json={"method": "dns"})).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_attempts_are_limited_per_day(client: AsyncClient, company_token):
+    me = await _org(client, company_token)
+    for _ in range(dv.MAX_CHECKS_PER_DAY):
+        assert (await client.post(URL, headers=me, json={"method": "dns"})).status_code == 200
+    assert (await client.post(URL, headers=me, json={"method": "dns"})).status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_outbox_sends_to_the_given_address_only_for_an_active_requester(db, test_user, monkeypatch):
+    from app.services.email import outbox
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
+    sent: list[str] = []
+
+    class Fake:
+        async def send_email(self, to, subject, html, idempotency_key=None):
+            sent.append(to)
+            return type("R", (), {"sent": True, "provider_message_id": "m", "retryable": False, "error": None})()
+
+    monkeypatch.setattr(outbox, "get_email_provider", lambda: Fake())
+    await outbox.enqueue_email(db, test_user.id, "k1", "domain_verification", "s", "<p>x</p>", to_address="admin@acme-example.com")
+    await outbox.enqueue_email(db, test_user.id, "k2", "job_alert", "s", "<p>x</p>")
+    await db.commit()
+    await outbox.dispatch_due(db)
+    assert sorted(sent) == ["admin@acme-example.com", test_user.email]
+
+    test_user.is_active = False
+    await outbox.enqueue_email(db, test_user.id, "k3", "domain_verification", "s", "<p>x</p>", to_address="hr@acme-example.com")
+    await db.commit()
+    await outbox.dispatch_due(db)
+    assert "hr@acme-example.com" not in sent

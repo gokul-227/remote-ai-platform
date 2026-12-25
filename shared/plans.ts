@@ -28,3 +28,8 @@ export function price(plan: LaunchPlan, yearly: boolean) {
   if (!cents) return "€0";
   return "€" + amount(cents, yearly) + (yearly ? "/yr" : "/mo");
 }
+
+/** The checkout slug of a launch plan (the API builds the same in billing/catalog.py `launch_slug`). */
+export function slug(plan: Pick<LaunchPlan, "name">, yearly: boolean) {
+  return `launch_${plan.name.toLowerCase()}_${yearly ? "yearly" : "monthly"}`;
+}

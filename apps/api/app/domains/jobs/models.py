@@ -211,6 +211,12 @@ class SavedJobSearch(Base):
     )
     alerts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     frequency: Mapped[str] = mapped_column(String(10), nullable=False, default="daily")
+    # "filters": new jobs matching `params`; "matches": new jobs scoring at least `min_score`
+    # for the member's profile (RAP-F-032, one per member).
+    kind: Mapped[str | None] = mapped_column(
+        String(10), nullable=True, default="filters", server_default="filters"
+    )
+    min_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_notified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

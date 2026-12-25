@@ -1,5 +1,6 @@
 """Four plans (owner decision D-37): Free, Pro €9, Pro Max €29 and Ultra €99, monthly only, no
-trials, no add-on packs. Earlier plans are retired but keep working; the benefits are enforced."""
+trials, no add-on packs. Retired by the launch price list (OD-RAP-01, test_launch_catalogue.py)
+but still defined, so their subscribers keep the benefits, which stay enforced."""
 
 import importlib.util
 from pathlib import Path
@@ -10,7 +11,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.domains.billing import grants, service
-from app.domains.billing.catalog import CATALOG, D20_PLAN_SLUGS, PLAN_SLUGS
+from app.domains.billing.catalog import CATALOG, D20_PLAN_SLUGS, D37_PLAN_SLUGS, PLAN_SLUGS
 from app.domains.billing.models import Plan, Subscription
 from app.domains.companies.models import CompanyProfile
 from app.domains.support.models import SupportTicket
@@ -35,9 +36,11 @@ def _migration():
     return module
 
 
-def test_exactly_three_paid_plans_monthly_without_trials_or_packs():
-    sellable = {c["slug"]: c for c in CATALOG if c.get("enabled", True)}
-    assert set(sellable) == PLAN_SLUGS == {"pro_monthly", "pro_max_monthly", "ultra_monthly"}
+def test_d37_plans_keep_their_benefits_but_are_retired():
+    on_sale = {c["slug"] for c in CATALOG if c.get("enabled", True)}
+    assert not D37_PLAN_SLUGS & on_sale
+    sellable = {c["slug"]: c for c in CATALOG if c["slug"] in D37_PLAN_SLUGS}
+    assert set(sellable) == D37_PLAN_SLUGS == {"pro_monthly", "pro_max_monthly", "ultra_monthly"}
     assert [sellable[s]["price_cents"] for s in ("pro_monthly", "pro_max_monthly", "ultra_monthly")] == [900, 2900, 9900]
     assert [sellable[s]["name"] for s in ("pro_monthly", "pro_max_monthly", "ultra_monthly")] == ["Pro", "Pro Max", "Ultra"]
     for item in sellable.values():
@@ -66,7 +69,7 @@ def test_exactly_three_paid_plans_monthly_without_trials_or_packs():
     assert "priority_support" not in pro_max
     # D-20 plans are retired but still defined, so their subscribers keep their benefits.
     assert D20_PLAN_SLUGS <= {c["slug"] for c in CATALOG}
-    assert not D20_PLAN_SLUGS & set(sellable)
+    assert not D20_PLAN_SLUGS & on_sale
 
 
 def test_migration_freezes_the_catalogue_values():
@@ -75,7 +78,7 @@ def test_migration_freezes_the_catalogue_values():
     assert len(m.revision) <= 32
     assert m.down_revision == "099_resume_parse_job"
     catalog = {c["slug"]: c for c in CATALOG}
-    assert {p["slug"] for p in m.PLANS} == PLAN_SLUGS
+    assert {p["slug"] for p in m.PLANS} == D37_PLAN_SLUGS
     for p in m.PLANS:
         c = catalog[p["slug"]]
         assert (p["name"], p["price_cents"], p["billing_interval"], p["grants"]) == (
@@ -85,16 +88,16 @@ def test_migration_freezes_the_catalogue_values():
 
 
 @pytest.mark.asyncio
-async def test_catalogue_offers_only_the_three_paid_plans(client, billing_on, fake_stripe):  # noqa: F811
+async def test_catalogue_offers_only_the_launch_plans(client, billing_on, fake_stripe):  # noqa: F811
     await seed_catalog(sell_retired=False)
     items = (await client.get("/api/v1/billing/catalog")).json()["items"]
     assert {i["slug"] for i in items} == PLAN_SLUGS
     member = await make_user()
-    for retired in ("hire", "plus_monthly", "ai_pack_5", "proposal_pack_20"):
+    for retired in ("hire", "plus_monthly", "ai_pack_5", "proposal_pack_20", *D37_PLAN_SLUGS):
         res = await client.post("/api/v1/billing/checkout", headers=hdr(member), json={"plan": retired})
         assert res.status_code == 404, retired
-    purchase = await checkout(client, member, "pro_monthly")
-    assert purchase.plan_slug == "pro_monthly"
+    purchase = await checkout(client, member, "launch_pro_monthly")
+    assert purchase.plan_slug == "launch_pro_monthly"
 
 
 async def _subscribe(user, slug: str) -> None:
@@ -124,7 +127,7 @@ async def test_pro_max_unlocks_hiring_with_three_active_jobs(client, billing_on,
     await _organisation(client, owner)
     blocked = await client.post("/api/v1/jobs", headers=hdr(owner), json=_job_body())
     assert blocked.status_code == 402
-    assert "Pro Max" in blocked.text
+    assert "Max or Ultra" in blocked.text
     await _subscribe(owner, "pro_max_monthly")
     ids = []
     for i in range(3):
@@ -197,11 +200,12 @@ async def test_stripe_sync_dry_run_describes_only_the_three_new_prices(billing_o
     assert await stripe_sync.run(dry_run=True, webhook_url=None) == 0
     out = capsys.readouterr().out
     assert writes == []
-    would = sorted(line.split()[2] for line in out.splitlines() if line.endswith("month)") and "would be created" in line)
-    assert would == ["rap_pro_max_monthly", "rap_pro_monthly", "rap_ultra_monthly"]
-    assert "price for rap_pro_max_monthly would be created (2900 eur month)" in out
+    would = sorted(line.split()[2] for line in out.splitlines() if line.endswith(")") and "would be created" in line)
+    assert would == sorted(f"rap_{slug}" for slug in PLAN_SLUGS)
+    assert "price for rap_launch_max_monthly would be created (1299 eur month)" in out
+    assert "price for rap_launch_max_yearly would be created (12990 eur year)" in out
     created = [line for line in out.splitlines() if "would be created" in line]
-    assert len(created) == 3
+    assert len(created) == 8
 
 
 @pytest.mark.asyncio
@@ -218,5 +222,5 @@ async def test_existing_subscriber_must_change_plan_in_portal(client, billing_on
         sub = await db.scalar(select(Subscription).where(Subscription.user_id == member.id))
         sub.status = "canceled"
         await db.commit()
-    await checkout(client, member, "ultra_monthly")
+    await checkout(client, member, "launch_ultra_monthly")
     assert len(fake_stripe.named("checkout")) == 1

@@ -14,8 +14,18 @@ small, tested changes; never commit secrets (see [secrets-and-config](../operati
   act. Staff endpoints require `ADMIN`; every staff mutation writes `audit_events` with a reason.
 - AI calls go through LiteLLM only and reserve then settle quota (`services/ai/metering.py`). Assistant
   tools declare their kind; consequential writes need user confirmation.
+- Every AI prompt is registered with a key and version (`register()` in `services/ai/prompts.py`) and sent
+  with `AIService.run(template, text)`, so `ai_usage_logs` records which prompt version answered. Changing a
+  prompt's text means raising its version and updating `tests/test_prompt_registry.py`. Each prompt has an
+  evaluation set of at least 20 synthetic cases in `services/ai/evals.py` that checks shape and grounding
+  (no invented employers, skills or tools; unsafe code never approved). CI runs it with a reference model;
+  `python -m app.services.ai.evals [key ...]` scores the live model (needs AI keys; pass mark 90%).
 - Contract and milestone state changes only via `app/domains/contracts/lifecycle.py`. Money movement stays
   behind `MARKETPLACE_PAYMENTS_ENABLED`.
+- Contract rates and milestone amounts are also stored exactly in cents (`rate_amount_cents`, `amount_cents`;
+  migration `110_money_cents`). ORM writes keep both equal (`to_cents`, half up); the daily worker task
+  `contracts.backfill_money_cents` fills older rows; responses read the cents only with `MONEY_READ_CENTS=true`
+  (same JSON numbers). Write amounts through the ORM, or set both columns. The float columns stay.
 - User-supplied links must be http(s) (`HttpUrlIn` server-side, `safeHref` client-side).
 - New user-linked tables must be classified in the data export (`auth/export.py`); a test fails otherwise.
 - Background work is a Celery task recorded in `task_runs`; never rely on Redis as the record.

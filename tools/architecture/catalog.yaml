@@ -320,6 +320,7 @@ ignore:
     - email-validator
     - pyjwt
     - httpx
+    - dnspython        # public DNS TXT lookups for company domain verification
     - litellm          # drawn as the API -> AI providers edge
     - pypdf
     - python-docx

@@ -14,7 +14,8 @@
 # Exit codes: 2 target is the source, 3 version mismatch, 4 target not empty,
 #             5 confirmation missing/wrong, 6 archive checksum, 7 verification mismatch.
 set -euo pipefail
-: "${BACKUP_FILE:?}" "${BACKUP_PASSPHRASE:?}" "${TARGET_DATABASE_URL:?}" "${S3_ENDPOINT:?}" "${S3_BUCKETS:?}"
+: "${BACKUP_FILE:?}" "${BACKUP_PASSPHRASE:?}" "${TARGET_DATABASE_URL:?}"
+# S3_* are checked once the manifest is read: a database-only archive (pre-migration) needs none.
 PYTHON="${PYTHON:-python3}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
@@ -56,6 +57,8 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in
 ( cd "$work/backup" && if command -v sha256sum >/dev/null; then sha256sum --quiet -c SHA256SUMS; else shasum -a 256 --quiet -c SHA256SUMS; fi )
 echo "checksums: ok ($(wc -l < "$work/backup/SHA256SUMS" | tr -d ' ') files)"
 sed 's/^/manifest: /' "$work/backup/MANIFEST"
+DB_ONLY="$(sed -n 's/^database_only=//p' "$work/backup/MANIFEST")"
+[ "$DB_ONLY" = "true" ] || : "${S3_ENDPOINT:?}" "${S3_BUCKETS:?}"
 
 # 2. Target is not the source, and is empty.
 target_id="$(db_identity "$TARGET_DATABASE_URL")"
@@ -71,7 +74,7 @@ if [ "$tables" != "0" ]; then
   echo "refusing: target database has $tables table(s) in public; restore only into an empty database" >&2; exit 4
 fi
 echo "target database: empty"
-"$PYTHON" "$HERE/objects.py" preflight
+[ "$DB_ONLY" = "true" ] || "$PYTHON" "$HERE/objects.py" preflight
 
 dump_major="$(sed -n 's/^dump_client_major=//p' "$work/backup/MANIFEST")"
 target_major="$(server_major "$TARGET_DATABASE_URL")"
@@ -124,6 +127,15 @@ if ! cmp -s "$work/expected.tsv" "$work/got.tsv"; then
   exit 7
 fi
 echo "row counts: ok ($(wc -l < "$work/expected.tsv" | tr -d ' ') tables)"
+
+# A database-only archive (the pre-migration backup) has no objects: they stay where they are.
+if [ "$DB_ONLY" = "true" ]; then
+  echo "objects: skipped (database-only backup; stored files are not part of it)"
+  echo "restore verified in $(( $(date +%s) - start ))s"
+  REPORT_TARGET_LABEL="${RESTORE_TARGET_LABEL:-separate empty database}" REPORT_TABLES="$(wc -l < "$work/expected.tsv" | tr -d ' ')" \
+    "$PYTHON" "$HERE/report.py" restore_verify success "$BACKUP_FILE" || true
+  exit 0
+fi
 
 # 5. Objects: upload with metadata, download again, compare checksums.
 uploaded="$("$PYTHON" "$HERE/objects.py" upload "$work/backup/objects")"

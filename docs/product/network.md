@@ -72,11 +72,19 @@ Open their profile and select **Block**. Blocks are private.
 
 Open **Network › My company page** and fill in the organization name, industry, size, location, website,
 logo address and description. You need a company page before you post a job. Owners can invite team
-members from the company page; extra seats beyond the free allowance come with Pro Max (2) and Ultra (5).
+members from the company page; extra seats beyond the free allowance come with Max (2) and Ultra (5).
 Owners and admins can open **View team activity** for a history of invitations, role changes and removals,
 and of company page edits, jobs posted or closed and contract offers sent by team members.
 
-With Pro Max or Ultra you can also add a cover video and testimonials.
+With Max or Ultra you can also add a cover video and testimonials.
+
+**Domain verification**: the owner or an admin can show that the organization controls its website's domain.
+Under **Domain verification** on the company page settings, either add the shown TXT record at your DNS provider
+(name `_rap-verify.<your domain>`) and select **Check now**, or email a single-use link to an address at the
+domain (open it within 24 hours while signed in as the owner or an admin; offered only when email is set up).
+The company page then shows **Domain verified** with the domain. It says only that you control that domain,
+nothing else about the organization, and it disappears if the website moves to another domain. Free-mail and
+shared-hosting domains (such as gmail.com or github.io) cannot be verified; at most five attempts a day.
 
 ## Profile and directory views
 

@@ -19,12 +19,18 @@ vi.mock("@/figma/rap_billing", () => ({ startCheckout: mocks.checkout, setPendin
 import { UpgradeView } from "./UpgradeView";
 import { JobSignupBenefits } from "@/components/JobSignupBenefits";
 
-const item = (slug: string, name: string, price_cents: number, billing_interval: CatalogItem["billing_interval"]) =>
+const item = (
+  slug: string,
+  name: string,
+  price_cents: number,
+  billing_interval: CatalogItem["billing_interval"],
+  entitlements: Record<string, unknown> = {},
+) =>
   ({
     slug,
     name,
     description: "x",
-    audience: slug === "pro_monthly" ? "member" : "employer",
+    audience: slug.includes("plus") || slug.includes("pro") ? "member" : "employer",
     mode: "subscription",
     price_cents,
     currency: "eur",
@@ -33,16 +39,47 @@ const item = (slug: string, name: string, price_cents: number, billing_interval:
     target: null,
     trial_days: null,
     is_active: true,
-    entitlements: {},
+    entitlements,
   }) as CatalogItem;
+const member = {
+  ai_allowance_multiplier: 2,
+  unlimited_applications: true,
+  profile_insights: true,
+  storage_quota_mb: 5120,
+};
+const pro = {
+  ...member,
+  ai_allowance_multiplier: 5,
+  proposals_monthly: 80,
+  promoted_profile: true,
+  storage_quota_mb: 10240,
+};
+const max = {
+  ...pro,
+  ai_allowance_multiplier: 10,
+  applicant_pipeline: true,
+  active_jobs_limit: 3,
+  team_seats: 1,
+  storage_quota_mb: 25600,
+};
+const ultra = {
+  ...max,
+  ai_allowance_multiplier: 20,
+  active_jobs_limit: 25,
+  team_seats: 4,
+  candidate_search: true,
+  storage_quota_mb: 51200,
+};
 const catalog: Catalog = {
   enabled: true,
   currency: "eur",
   prices_include_vat: true,
   items: [
-    item("pro_monthly", "Pro", 900, "month"),
-    item("pro_max_monthly", "Pro Max", 2900, "month"),
-    item("ultra_monthly", "Ultra", 9900, "month"),
+    item("launch_plus_monthly", "Plus", 299, "month", member),
+    item("launch_plus_yearly", "Plus", 2990, "year", member),
+    item("launch_pro_monthly", "Pro", 699, "month", pro),
+    item("launch_max_monthly", "Max", 1299, "month", max),
+    item("launch_ultra_monthly", "Ultra", 1999, "month", ultra),
   ],
   limits: {
     free_applications_weekly: 12,
@@ -64,21 +101,25 @@ beforeEach(() => {
 });
 
 describe("compare plans", () => {
-  it("prices the three paid plans from the catalogue and allowances from the API", () => {
+  it("prices the launch plans from the catalogue and what they include from their grants", () => {
     render(<UpgradeView catalog={catalog} />);
-    expect(screen.getByTestId("col-pro")).toHaveTextContent("€9 / month");
-    expect(screen.getByTestId("col-pro_max")).toHaveTextContent("€29 / month");
-    expect(screen.getByTestId("col-ultra")).toHaveTextContent("€99 / month");
-    expect(screen.queryByText(/year|trial/i)).toBeNull();
-    expect(screen.getByRole("row", { name: /Proposals/ })).toHaveTextContent("7 a month");
-    expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/2.*5/);
-    expect(screen.getByRole("row", { name: /Post jobs/ })).toHaveTextContent(/Up to 3 active.*Up to 25 active/);
-    expect(screen.getByRole("row", { name: /Files in Workspace/ })).toHaveTextContent(/2 GB.*10 GB.*10 GB.*50 GB/);
-    expect(screen.getByRole("row", { name: /Talent search/ })).toHaveTextContent(/No.*No.*No.*Yes/);
+    expect(screen.getByTestId("col-plus")).toHaveTextContent("€2.99 / month");
+    expect(screen.getByTestId("col-pro")).toHaveTextContent("€6.99 / month");
+    expect(screen.getByTestId("col-max")).toHaveTextContent("€12.99 / month");
+    expect(screen.getByTestId("col-ultra")).toHaveTextContent("€19.99 / month");
+    expect(screen.queryByText(/trial|Pro Max/i)).toBeNull();
+    expect(screen.getByRole("row", { name: /Proposals/ })).toHaveTextContent(/7 a month.*7 a month.*80 a month/);
+    expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/1.*No.*No.*2.*5/);
+    expect(screen.getByRole("row", { name: /Post jobs/ })).toHaveTextContent(/No.*No.*Up to 3 active.*Up to 25 active/);
+    expect(screen.getByRole("row", { name: /Files in Workspace/ })).toHaveTextContent(
+      /2 GB.*5 GB.*10 GB.*25 GB.*50 GB/,
+    );
+    expect(screen.getByRole("row", { name: /Talent search/ })).toHaveTextContent(/No.*No.*No.*No.*Yes/);
     const apps = screen.getByRole("row", { name: /Job applications/ });
-    expect(apps).toHaveTextContent("12 a week");
-    expect(screen.getByRole("row", { name: /AI calls/ })).toHaveTextContent("2 a week");
-    expect(screen.getByRole("row", { name: /AI calls/ })).toHaveTextContent("10 a week");
+    expect(apps).toHaveTextContent(/12 a week.*No weekly limit/);
+    expect(screen.getByRole("row", { name: /AI calls/ })).toHaveTextContent(
+      /2 a week.*4 a week.*10 a week.*20 a week.*40 a week/,
+    );
   });
 
   it("uses number-free wording when the API's limits are missing", () => {
@@ -89,11 +130,11 @@ describe("compare plans", () => {
   it("starts Stripe checkout straight away for a signed-in member", async () => {
     mocks.user = { id: "m" };
     render(<UpgradeView catalog={catalog} />);
-    fireEvent.click(screen.getByTestId("choose-pro_monthly"));
-    await waitFor(() => expect(mocks.checkout).toHaveBeenCalledWith("pro_monthly"));
+    fireEvent.click(screen.getByTestId("choose-launch_pro_monthly"));
+    await waitFor(() => expect(mocks.checkout).toHaveBeenCalledWith("launch_pro_monthly"));
     expect(mocks.post).toHaveBeenCalledWith("/analytics/events", {
       event_name: "upgrade_clicked",
-      properties: { source: "upgrade_page", plan: "pro_monthly" },
+      properties: { source: "upgrade_page", plan: "launch_pro_monthly" },
     });
     expect(mocks.post).toHaveBeenCalledWith(
       "/analytics/events",
@@ -106,8 +147,8 @@ describe("compare plans", () => {
     const assign = vi.fn();
     Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
     render(<UpgradeView catalog={catalog} />);
-    fireEvent.click(screen.getByTestId("choose-pro_max_monthly"));
-    expect(mocks.pending).toHaveBeenCalledWith("pro_max_monthly");
+    fireEvent.click(screen.getByTestId("choose-launch_max_monthly"));
+    expect(mocks.pending).toHaveBeenCalledWith("launch_max_monthly");
     expect(mocks.remember).toHaveBeenCalledWith("billing");
     expect(assign).toHaveBeenCalledWith("/#register");
     expect(mocks.checkout).not.toHaveBeenCalled();
@@ -117,7 +158,7 @@ describe("compare plans", () => {
     mocks.user = { id: "m" };
     mocks.checkout.mockRejectedValueOnce(new Error("offline"));
     render(<UpgradeView catalog={catalog} />);
-    const button = screen.getByTestId("choose-pro_monthly");
+    const button = screen.getByTestId("choose-launch_pro_monthly");
     fireEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was charged");
     expect(button).toBeEnabled();
@@ -127,7 +168,7 @@ describe("compare plans", () => {
 
   it("offers nothing to buy while billing is off", () => {
     render(<UpgradeView catalog={{ ...catalog, enabled: false }} />);
-    expect(screen.queryByTestId("choose-pro_monthly")).toBeNull();
+    expect(screen.queryByTestId("choose-launch_pro_monthly")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Nothing can be bought");
   });
 });

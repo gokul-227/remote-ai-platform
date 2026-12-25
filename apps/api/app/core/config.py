@@ -547,6 +547,22 @@ class Settings(BaseSettings):
     # the product owner deliberately enables it. Refunds of existing holds
     # stay available regardless so no funds are ever stranded.
     MARKETPLACE_PAYMENTS_ENABLED: bool = False
+    # RAP-F-008: contract rates and milestone amounts are also stored exactly in cents. Off: responses
+    # read the original float columns; on: they read the cents columns (same JSON numbers).
+    MONEY_READ_CENTS: bool = False
+
+    # RAP-F-029: rule-based risk flags for the staff review queue (never an automatic action).
+    RISK_CONNECTIONS_PER_DAY: int = 50  # connection requests one member sends in 24 hours
+    RISK_DM_CONVERSATIONS_PER_DAY: int = 30  # conversations one member writes in, 24 hours
+    RISK_REPORTERS: int = 3  # distinct members reporting the same item within 7 days
+    RISK_NEW_ACCOUNT_DAYS: int = 3
+    RISK_NEW_ACCOUNT_LINKS: int = 3  # posts or messages with links from a new account, 24 hours
+    # Phrases common in scams; matched case-insensitively in new public posts.
+    RISK_BLOCKED_TERMS: str = (
+        "western union,moneygram,gift card,wire the fee,registration fee,training fee,"
+        "pay for your equipment,crypto investment,double your money,contact me on telegram,"
+        "whatsapp me for the job"
+    )
 
     # ── Billing (paid features, Stripe Checkout) ──────────────────────────────
     # Separate from marketplace money movement. Off: pricing shows "coming

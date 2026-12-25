@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
@@ -28,7 +29,7 @@ from app.domains.contracts.lifecycle import (
     ensure_terms_editable,
     party_of,
 )
-from app.domains.contracts.models import MILESTONE_ORDER, Contract, ContractMilestone
+from app.domains.contracts.models import MILESTONE_ORDER, Contract, ContractMilestone, from_cents
 from app.domains.contracts.schemas import (
     ContractCreate,
     ContractMilestoneCreate,
@@ -69,7 +70,11 @@ def _build_contract_response(
         title=contract.title,
         scope_description=contract.scope_description,
         rate_type=contract.rate_type,
-        rate_amount=contract.rate_amount,
+        rate_amount=(
+            from_cents(contract.rate_amount_cents, contract.rate_amount)
+            if settings.MONEY_READ_CENTS
+            else contract.rate_amount
+        ),
         currency=contract.currency,
         status=contract.status,
         terms=contract.terms,

@@ -53,6 +53,9 @@ class EmailOutbox(Base):
     kind: Mapped[str] = mapped_column(String(50), nullable=False)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     html: Mapped[str] = mapped_column(Text, nullable=False)
+    # Another address than the account's, for proof-of-control emails (domain verification,
+    # RAP-F-047); NULL sends to the account's email.
+    to_address: Mapped[str | None] = mapped_column(String(320), nullable=True)
     # PENDING -> SENT, or PENDING (retry with backoff) -> DEAD after the last
     # attempt; CANCELLED when the recipient has no usable address.
     status: Mapped[str] = mapped_column(String(20), default="PENDING", nullable=False)
@@ -84,6 +87,8 @@ NOTIFICATION_CATEGORIES = (
     "system",
 )
 EMAIL_MODES = ("immediate", "digest", "off")
+FOLLOW_UP_DEFAULT_DAYS = 7
+FOLLOW_UP_CHOICES = (0, 3, 5, 7, 14)
 
 
 class NotificationPreference(Base):
@@ -99,6 +104,9 @@ class NotificationPreference(Base):
         JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict
     )
     digest_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=15)
+    # Days without an employer reply before a follow-up reminder (RAP-F-033): NULL is the default
+    # (FOLLOW_UP_DEFAULT_DAYS), 0 is never.
+    follow_up_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

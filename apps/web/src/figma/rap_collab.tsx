@@ -472,7 +472,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
           AI answers can be wrong. Each message uses one of your weekly AI calls.{" "}
           {turns.some((t) => t.role === "assistant" && /AI call|AI credits|allowance/i.test(t.text)) && (
             <>
-              <UpgradeLink text="Upgrade to Pro" plan="pro_monthly" />
+              <UpgradeLink text="Upgrade to Plus" plan="launch_plus_monthly" />
             </>
           )}
         </p>

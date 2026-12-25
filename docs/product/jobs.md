@@ -25,6 +25,12 @@ the posting and job board. Active filters appear as chips you can remove.
 
 Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**.
 
+A **match alert** (under **Recommended for you**) tells you, daily or weekly, about new jobs that match your
+profile at a score you choose (60% to 90% or more). Each alert counts the new jobs above that score and names
+the best three; jobs you dismissed or already applied to are left out, and a job is never in two alerts. It
+goes through your notification settings for job alerts, like saved-search alerts; **Turn off** stops it
+(`GET`/`PUT /api/v1/jobs/saved-searches/match-alert`).
+
 ### Job preferences
 
 **Jobs › Job preferences** (or **Set preferences** above the results) stores the job titles, locations,
@@ -37,6 +43,20 @@ match** explains your match score from your skills, experience, role, time zone,
 remote preference, with an adjustment for posting language. Complete your profile to get a score. Imported jobs show their source board.
 
 Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organization posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
+
+**Check my CV for this job** (on a job page, once your CV is uploaded on your profile) reads your own CV and
+scores it 0-100 for this job: whether applicant tracking systems can read its text (a scanned PDF is flagged),
+whether it has Summary, Experience, Education and Skills sections and contact details, its length, and which of
+the job's skills it mentions. It lists concrete fixes, such as a skill that is on your profile but missing from
+your CV. It is free, uses no AI and stores nothing (`POST /api/v1/jobs/{id}/ats-check`).
+
+**Tailor my profile for this job** (on a job page) asks the AI for clearer wording of your headline, summary and
+experience descriptions for that job, using only what your profile already says. It is one AI call from your
+weekly allowance. Suggestions are shown next to your current text; nothing changes until you accept one, and you
+accept them one at a time. The server drops any suggestion that adds a number, date, employer or skill your
+profile does not have, and tells you how many it left out; the job's text is passed to the AI as untrusted data.
+The last suggestions for a job are kept so you can come back to them, with a log of which ones you accepted
+(`POST`/`GET /api/v1/engineers/me/tailor/{job_id}`, `POST /api/v1/engineers/me/tailor/reports/{id}/apply/{n}`).
 
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
@@ -55,6 +75,10 @@ Select **Save** on a job. Saved jobs are listed in **Jobs › Saved jobs** and i
   2. **Resume**: your profile resume is used. Optionally attach up to 3 files from Files.
   3. **Additional questions**: answer the employer's screening questions, if any.
   4. **Review**: check your cover note, answers and attachments, then **Submit application**.
+  **Draft with AI** under the cover note writes a draft from your profile and the job (one AI call from your
+  weekly allowance; it asks before replacing text you wrote). The draft only fills the box: edit it, and nothing
+  is sent until you submit. If the draft mentions a number or one of the job's skills that your profile does not
+  have, it says so under the box so you can fix it (`POST /api/v1/applications/jobs/{id}/draft`).
 - **Apply on original site** opens the external board. Imported jobs without an application link must be
   applied for on the original board.
 
@@ -69,9 +93,20 @@ Free accounts can send a limited number of applications per rolling 7 days; see
 - read your cover note, and **edit your proposal** until the employer starts reviewing it;
 - **withdraw** the application;
 - **decline an invitation** to apply, with a reason shared with the organization.
+- **prepare for the interview** (in **View details**): the AI lists 8 to 10 likely questions for the job, why
+  each is likely, an answer outline built from your profile, and preparation tips. It is one AI call from your
+  weekly allowance and is saved, so it is still there when you come back. An outline that mentions a number or
+  a job skill your profile does not have is marked **Check**
+  (`POST`/`GET /api/v1/applications/{id}/interview-prep`).
 
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.
+
+**Follow-up reminders**: when an employer has not reviewed or answered an Easy Apply application after 7 days,
+you get one reminder to follow up (once per application; never after the employer has responded). Choose 3, 5,
+7 or 14 days, or never, in **Settings › Notifications**; the reminder arrives in the app, by email or by push
+according to your settings for **Applications and invitations** (daily worker task
+`applications.follow_up_reminders`).
 
 **Career insights** (Jobs › Career insights) summarises your matches, applications and current work.
 

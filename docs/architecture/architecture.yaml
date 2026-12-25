@@ -106,6 +106,8 @@ components:
     - admin.staff
     - analytics
     - analytics.views
+    - applications.drafts
+    - applications.interview_prep
     - applications
     - assistant
     - auth.mfa
@@ -116,6 +118,7 @@ components:
     - browser.library
     - browser
     - channels
+    - companies.domain_verification
     - companies.members
     - companies
     - contracts
@@ -123,10 +126,12 @@ components:
     - documents
     - endorsements
     - engineers
+    - engineers.tailoring
     - events
     - files
     - github
     - groups
+    - jobs.ats
     - jobs.preferences
     - jobs
     - jobs.saved_searches

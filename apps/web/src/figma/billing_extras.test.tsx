@@ -42,7 +42,7 @@ describe("billing extras", () => {
     render(<MessageCreditNote participants={["me", "them"]} conversationId="c1" />);
     expect(await screen.findByTestId("message-credit-note")).toHaveTextContent("0 left");
     expect(mocks.get.mock.calls[0][0]).toContain("recipient_id=them");
-    expect(screen.getByRole("link", { name: "More messages with Pro Max or Ultra" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "More messages with Max or Ultra" })).toBeInTheDocument();
   });
 
   it("composer says nothing when no credit is needed", async () => {
@@ -55,7 +55,7 @@ describe("billing extras", () => {
   it("team seats prompt an upgrade when full", async () => {
     render(<SeatsNote orgId="o1" />);
     expect(await screen.findByTestId("seats-note")).toHaveTextContent("3 of 3 used");
-    expect(screen.getByRole("link", { name: "More seats with Pro Max or Ultra" })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: "More seats with Max or Ultra" })).toHaveAttribute("href", "/pricing");
   });
 
   it("referral box applies a code and shows the share link", async () => {
