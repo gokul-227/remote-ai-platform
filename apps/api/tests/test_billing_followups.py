@@ -273,9 +273,9 @@ async def test_worker_tasks_run_when_billing_is_on(billing_on, monkeypatch):
 @pytest.mark.asyncio
 async def test_new_profiles_are_not_open_to_opportunities_by_default(client: AsyncClient):
     member = await make_user()
-    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Designer"})
+    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Designer", "is_public": True})
     assert created.status_code == 201
     assert created.json()["is_open_to_work"] is False
-    # Still listed in the member directory: the opt-in only governs candidate search and matching.
+    # A public profile is listed in the member directory: open-to-work only governs candidate search and matching.
     listed = (await client.get("/api/v1/engineers")).json()
     assert created.json()["id"] in [p["id"] for p in listed]

@@ -45,3 +45,23 @@ async def test_conditional_setup_rejects_stale_manual_and_resume_posts(client: A
     assert legacy.status_code == 201
     assert legacy.json()["headline"] == "Legacy"
     assert legacy.json()["skills"] == []
+
+
+@pytest.mark.asyncio
+async def test_new_profiles_are_private_unless_the_member_opts_in(client: AsyncClient, auth_headers):
+    url = "/api/v1/engineers/me"
+    created = await client.post(url, headers=auth_headers, json={"headline": "Quiet", "skills": []})
+    assert created.status_code == 201
+    assert created.json()["is_public"] is False
+    # Saving again without the field keeps the member's choice, both ways.
+    await client.put(url, headers=auth_headers, json={"is_public": True})
+    again = await client.post(url, headers=auth_headers, json={"headline": "Still listed", "skills": []})
+    assert again.json()["is_public"] is True
+
+
+def test_profile_visibility_column_defaults_to_private():
+    from app.domains.engineers.models import EngineerProfile
+
+    column = EngineerProfile.__table__.c.is_public
+    assert column.default.arg is False
+    assert str(column.server_default.arg) == "false"

@@ -70,7 +70,9 @@ class EngineerProfileBase(BaseModel):
     experience: list[ExperienceItem] = []
     projects: Sequence[ProjectItem] = []
     education: list[EducationItem] = []
-    is_public: bool = True
+    # Private by default (owner decision 2026-12-25): a member joins the public
+    # directory only by choosing to.
+    is_public: bool = False
     is_open_to_work: bool = False
 
 

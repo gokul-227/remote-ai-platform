@@ -155,7 +155,12 @@ class EngineerService:
     ) -> EngineerProfile:
         existing = await self.repo.get_by_user_id(user_id)
         if existing:
-            update_data = EngineerProfileUpdate(**data.model_dump())
+            values = data.model_dump()
+            # Saving the profile without the visibility field keeps the
+            # member's current choice rather than resetting it to the default.
+            if "is_public" not in data.model_fields_set:
+                values.pop("is_public", None)
+            update_data = EngineerProfileUpdate(**values)
             profile = await self.repo.update(existing, update_data)
         else:
             profile = await self.repo.create(user_id, data)
