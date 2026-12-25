@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Brand";
 import { Ic } from "@/figma/icons";
 import { OPERATOR } from "@/figma/legal_content";
+import { STATUS_PAGE_URL } from "@/lib/statusPage";
 import type { ReactNode } from "react";
 import { PubAuth } from "./PubAuth";
 
@@ -217,6 +218,11 @@ export function PublicFooter() {
               <Link className={linkClass} href="/status">
                 Service status
               </Link>
+            </li>
+            <li>
+              <a className={linkClass} href={STATUS_PAGE_URL} rel="noopener">
+                Status
+              </a>
             </li>
             <li>
               <a className={linkClass} href={`mailto:${OPERATOR.contactEmail}`}>

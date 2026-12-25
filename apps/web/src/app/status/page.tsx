@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicFrame } from "../PublicChrome";
 import { API_URL } from "@/lib/site";
+import { STATUS_PAGE_URL } from "@/lib/statusPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -42,6 +43,13 @@ export default async function StatusPage() {
           </li>
         ))}
       </ul>
+      <p className="mt-4 text-sm text-slate-600">
+        Uptime history and incidents:{" "}
+        <a className="font-semibold text-sky-800 underline" href={STATUS_PAGE_URL} rel="noopener">
+          status page
+        </a>
+        .
+      </p>
     </PublicFrame>
   );
 }
