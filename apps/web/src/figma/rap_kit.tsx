@@ -90,15 +90,20 @@ export function Lg({ name, s = 48, r = 8 }: { name: string; s?: number; r?: numb
         AV_TONES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AV_TONES.length],
       )}
       style={{ width: s, height: s, borderRadius: Math.max(Math.min(r, 12), 8), fontSize: s * 0.34 }}
+      // Decorative like Av: the letters are drawn by CSS so labelled buttons keep a matching name (WCAG 2.5.3).
+      aria-hidden="true"
     >
       {name.trim() ? (
-        name
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((w) => w[0])
-          .join("")
-          .toUpperCase()
+        <span
+          className="rap-av-ini"
+          data-ini={name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()}
+        />
       ) : (
         <Ic n="building" s={Math.round(s * 0.45)} />
       )}

@@ -112,7 +112,7 @@ it("puts posting first, then a job strip that arrow keys and the next button mov
   );
   render(<Feed />);
   const composer = screen.getByRole("button", { name: /on your mind/ });
-  const card = await screen.findByRole("button", { name: title + " at Acme" });
+  const card = await screen.findByRole("button", { name: title + " Acme" });
   expect(composer.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   card.focus();
   fireEvent.keyDown(card, { key: "ArrowRight" });

@@ -42,7 +42,6 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
           key={j.id}
           className="rap-story"
           data-tone={toneFor(j.id)}
-          aria-label={`${j.title} at ${j.company_name || "a company"}`}
           onClick={() => {
             localStorage.setItem("rap-selected-job", j.id);
             goRoute("jobs");
@@ -52,7 +51,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
             <Lg name={j.company_name || "?"} s={36} />
           </span>
           <span className="rap-story-text">
-            <b>{j.title}</b>
+            <b>{j.title}</b>{" "}
             <span>{j.company_name || j.location || "Remote"}</span>
           </span>
         </button>
