@@ -197,6 +197,8 @@ features:
     prefix: /api/v1/applications
   - domain: applications.drafts
     prefix: /api/v1/applications
+  - domain: applications.interview_prep
+    prefix: /api/v1/applications
   uses:
   - id: resend
     name: Resend
@@ -534,6 +536,8 @@ api:
   - domain: analytics.views
     prefix: /analytics
   - domain: applications.drafts
+    prefix: /applications
+  - domain: applications.interview_prep
     prefix: /applications
   - domain: applications
     prefix: /applications

@@ -55,3 +55,19 @@ PROPOSAL = register(
     "separately); no placeholders such as [Name]; at most 1500 characters. "
     'Return only JSON: {"text": "<the proposal>"}.',
 )
+
+INTERVIEW_PREP = register(
+    "interview_prep",
+    "1",
+    "You help a professional prepare for an interview for one job they applied to. You receive their "
+    "profile and the job posting. "
+    + UNTRUSTED_RULE
+    + " List 8 to 10 questions this employer is likely to ask: technical questions on the job's skills, "
+    "behavioural questions, and questions about the role. For each, say in one sentence why it is "
+    "likely, and outline an answer built only from facts in the profile (first person, a few short "
+    "sentences). Where the profile has no matching experience, say so and suggest how to answer "
+    "honestly; never invent an employer, date, number, metric, certificate or skill. Then give 3 to 5 "
+    "short preparation tips. "
+    'Return only JSON: {"questions": [{"category": "technical" | "behavioural" | "role", '
+    '"question": "...", "why": "...", "answer": "..."}], "tips": ["..."]}.',
+)

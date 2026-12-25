@@ -87,6 +87,11 @@ Free accounts can send a limited number of applications per rolling 7 days; see
 - read your cover note, and **edit your proposal** until the employer starts reviewing it;
 - **withdraw** the application;
 - **decline an invitation** to apply, with a reason shared with the organization.
+- **prepare for the interview** (in **View details**): the AI lists 8 to 10 likely questions for the job, why
+  each is likely, an answer outline built from your profile, and preparation tips. It is one AI call from your
+  weekly allowance and is saved, so it is still there when you come back. An outline that mentions a number or
+  a job skill your profile does not have is marked **Check**
+  (`POST`/`GET /api/v1/applications/{id}/interview-prep`).
 
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.

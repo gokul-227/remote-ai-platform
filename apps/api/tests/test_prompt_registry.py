@@ -16,6 +16,7 @@ FROZEN = {
     "cover_letter": ("1", "ec49410991a4"),
     "cv_tailoring": ("1", "3887f5716e41"),
     "freelance_proposal": ("1", "c80a6431165c"),
+    "interview_prep": ("1", "c31f72634956"),
     "job_enricher": ("1", "ec269b1d2bbd"),
     "profile_improvement": ("v1", "fa0118cef1dd"),
     "project_documentation": ("1", "940dffcf53ef"),

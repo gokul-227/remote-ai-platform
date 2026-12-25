@@ -107,6 +107,7 @@ components:
     - analytics
     - analytics.views
     - applications.drafts
+    - applications.interview_prep
     - applications
     - assistant
     - auth.mfa

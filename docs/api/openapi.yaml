@@ -3519,6 +3519,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/interview-prep:
+    post:
+      tags:
+      - Applications
+      summary: Prepare
+      description: |-
+        Prepare for the interview for this application: likely questions, answer outlines from my
+        profile, tips. One AI call; saved so I can come back to it.
+      operationId: prepare_api_v1_applications__application_id__interview_prep_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewPrep'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Applications
+      summary: Latest
+      operationId: latest_api_v1_applications__application_id__interview_prep_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewPrep'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/search:
     get:
       tags:
@@ -25108,6 +25168,47 @@ components:
       - reason
       - version
       title: IncidentPatch
+    InterviewPrep:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        job_title:
+          type: string
+          title: Job Title
+        prompt_version:
+          type: string
+          title: Prompt Version
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        questions:
+          items:
+            $ref: '#/components/schemas/PrepQuestion'
+          type: array
+          title: Questions
+        tips:
+          items:
+            type: string
+          type: array
+          title: Tips
+      type: object
+      required:
+      - id
+      - application_id
+      - job_title
+      - prompt_version
+      - questions
+      - tips
+      title: InterviewPrep
     InvitableContactOut:
       properties:
         email:
@@ -28604,6 +28705,37 @@ components:
       - digest_minutes
       - configured
       title: PreferencesOut
+    PrepQuestion:
+      properties:
+        category:
+          type: string
+          enum:
+          - technical
+          - behavioural
+          - role
+          title: Category
+        question:
+          type: string
+          title: Question
+        why:
+          type: string
+          title: Why
+        answer:
+          type: string
+          title: Answer
+        check:
+          items:
+            type: string
+          type: array
+          title: Check
+      type: object
+      required:
+      - category
+      - question
+      - why
+      - answer
+      - check
+      title: PrepQuestion
     PresenceIn:
       properties:
         cursor:

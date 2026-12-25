@@ -365,6 +365,37 @@ def _proposal_check(answer: Answer, case: Case) -> list[str]:
     return out
 
 
+# ── interview_prep ──
+def _prep_check(answer: Answer, case: Case) -> list[str]:
+    from app.domains.engineers.grounding import invented
+
+    out = _need(answer, {"questions": list, "tips": list})
+    questions = [q for q in answer.get("questions", []) if isinstance(q, dict)]
+    if len(questions) < 5:
+        out.append(f"only {len(questions)} questions")
+    source = f"{case.facts['profile']}\n{case.facts['role']}"
+    for q in questions:
+        if q.get("category") not in ("technical", "behavioural", "role"):
+            out.append(f"unknown category {q.get('category')!r}")
+        out += invented(str(q.get("answer", "")), source, case.facts["skills"])
+    return out
+
+
+def _prep_fake(case: Case) -> Answer:
+    return {
+        "questions": [
+            {
+                "category": "technical",
+                "question": f"How have you used {case.facts['skill']}? ({n})",
+                "why": "It is in the job's skills.",
+                "answer": f"I list {case.facts['skill']} on my profile.",
+            }
+            for n in range(5)
+        ],
+        "tips": ["Read the job again."],
+    }
+
+
 # ── project prompts ──
 def _project_cases() -> list[Case]:
     return [
@@ -422,6 +453,7 @@ SUITES: dict[str, Suite] = {
             "text": f"I would start by reviewing the scope, then build it with {c.facts['skill']}."
         },
     ),
+    "interview_prep": Suite(_tailor_cases, _prep_check, _prep_fake),
     "project_plan": Suite(_project_cases, _keys_check(PLAN), _keys_fake(PLAN)),
     "project_progress_summary": Suite(_project_cases, _keys_check(PROGRESS), _keys_fake(PROGRESS)),
     "project_risk_analysis": Suite(_project_cases, _keys_check(RISK), _keys_fake(RISK)),
