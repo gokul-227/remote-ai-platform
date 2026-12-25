@@ -111,6 +111,8 @@ features:
   api:
   - domain: jobs
     prefix: /api/v1/jobs
+  - domain: jobs.ats
+    prefix: /api/v1/jobs
   - domain: jobs.preferences
     prefix: /api/v1/jobs/preferences
   - domain: jobs.saved_searches
@@ -498,7 +500,7 @@ web:
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
   screens: 70
 api:
-  technology: FastAPI 0.142 · Docker
+  technology: FastAPI 0.168 · Docker
   provider: Render web service
   domains:
   - domain: health
@@ -569,6 +571,8 @@ api:
     prefix: /github
   - domain: groups
     prefix: /groups
+  - domain: jobs.ats
+    prefix: /jobs
   - domain: jobs.preferences
     prefix: /jobs/preferences
   - domain: jobs
@@ -707,7 +711,7 @@ infrastructure:
     status: active
   - id: api
     name: Backend API
-    technology: FastAPI 0.142 · Docker
+    technology: FastAPI 0.168 · Docker
     icon: fastapi
     group: render
     status: active

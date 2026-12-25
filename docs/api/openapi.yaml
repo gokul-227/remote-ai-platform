@@ -3333,6 +3333,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}/ats-check:
+    post:
+      tags:
+      - Jobs
+      summary: Ats Check
+      description: Check the signed-in member's own CV against this job. Free; no AI call; nothing stored.
+      operationId: ats_check_api_v1_jobs__job_id__ats_check_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AtsCheck'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/search:
     get:
       tags:
@@ -19401,6 +19431,55 @@ components:
       required:
       - status
       title: ApplicationStatusUpdate
+    AtsCheck:
+      properties:
+        score:
+          type: integer
+          title: Score
+        readable:
+          type: boolean
+          title: Readable
+        file_format:
+          type: string
+          title: File Format
+        word_count:
+          type: integer
+          title: Word Count
+        sections:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Sections
+        has_contact:
+          type: boolean
+          title: Has Contact
+        matched_skills:
+          items:
+            type: string
+          type: array
+          title: Matched Skills
+        missing_skills:
+          items:
+            type: string
+          type: array
+          title: Missing Skills
+        fixes:
+          items:
+            type: string
+          type: array
+          title: Fixes
+      type: object
+      required:
+      - score
+      - readable
+      - file_format
+      - word_count
+      - sections
+      - has_contact
+      - matched_skills
+      - missing_skills
+      - fixes
+      title: AtsCheck
     AttachmentLinkOut:
       properties:
         url:
@@ -19734,6 +19813,7 @@ components:
           title: Supersedes Id
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object
@@ -19762,6 +19842,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
         parent_id:
@@ -19790,6 +19871,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object
@@ -19800,6 +19882,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object

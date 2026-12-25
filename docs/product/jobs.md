@@ -38,6 +38,12 @@ remote preference, with an adjustment for posting language. Complete your profil
 
 Open a job page to see the company, role, terms and description. **How you match** shows which skills match and which are missing from your profile when a match is available. **Similar jobs** lists up to three other roles with a shared skill. On phones, the available apply and save buttons stay above the bottom navigation. On a job your own organization posted, you see **View applicants** and **Manage posting** instead of the apply buttons.
 
+**Check my CV for this job** (on a job page, once your CV is uploaded on your profile) reads your own CV and
+scores it 0-100 for this job: whether applicant tracking systems can read its text (a scanned PDF is flagged),
+whether it has Summary, Experience, Education and Skills sections and contact details, its length, and which of
+the job's skills it mentions. It lists concrete fixes, such as a skill that is on your profile but missing from
+your CV. It is free, uses no AI and stores nothing (`POST /api/v1/jobs/{id}/ats-check`).
+
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
 In **Recommended jobs**, **Not relevant** hides a match. Staff see only totals per score band (shown,
