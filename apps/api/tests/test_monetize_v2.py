@@ -339,11 +339,11 @@ def test_billing_smoke_reports_missing_prices_and_webhook_problems(monkeypatch, 
     from app.scripts import billing_smoke
 
     monkeypatch.setattr(settings, "STRIPE_SECRET_KEY", "sk_test_x")
-    _install_read_only_stripe(monkeypatch, drop="ultra_monthly", webhook_status="disabled",
+    _install_read_only_stripe(monkeypatch, drop="launch_ultra_monthly", webhook_status="disabled",
                               events=["checkout.session.completed"])
     assert billing_smoke.main(["--from-catalog"]) == 1
     out = capsys.readouterr().out
-    assert "rap_ultra_monthly has no active price" in out
+    assert "rap_launch_ultra_monthly has no active price" in out
     assert "is disabled" in out
     assert "charge.refunded" in out
 

@@ -1,6 +1,6 @@
 import { LaunchPlans } from "../pricing/LaunchPlans";
 import Link from "next/link";
-import { priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
+import { contact, priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
 
 const gb = (mb: number) => `${Math.round(mb / 1024)} GB`;
 
@@ -8,7 +8,7 @@ const gb = (mb: number) => `${Math.round(mb / 1024)} GB`;
 export function freeFeatures(l?: CatalogLimits | null): string[] {
   return [
     "Search and view every job, with AI matches and job alerts",
-    `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (Pro: no limit)`,
+    `${l ? `${l.free_applications_weekly} job applications a week` : "A weekly allowance of job applications"} (paid plans: no limit)`,
     "Your profile, messaging with your connections, groups and events",
     l
       ? `${l.free_ai_calls_weekly} AI call${l.free_ai_calls_weekly === 1 ? "" : "s"} a week for the assistant, profile reviews and cover letters (Pro: ${l.premium_ai_calls_weekly} a week)`
@@ -22,14 +22,25 @@ export function freeFeatures(l?: CatalogLimits | null): string[] {
   ];
 }
 
-/** Who each paid plan is for (D-37); hiring starts at Pro Max. */
+/** Who each paid launch plan is for (OD-RAP-01); hiring starts at Max. */
 const FOR: Record<string, string> = {
-  pro_monthly: "For professionals and freelancers",
-  pro_max_monthly: "Hiring starts here",
-  ultra_monthly: "For teams hiring at scale",
+  launch_plus_monthly: "For job seekers",
+  launch_pro_monthly: "For professionals and freelancers",
+  launch_max_monthly: "Hiring starts here",
+  launch_ultra_monthly: "For teams hiring at scale",
 };
 
-function Item({ item, enabled, tone }: { item: CatalogItem; enabled: boolean; tone: number }) {
+function Item({
+  item,
+  yearly,
+  enabled,
+  tone,
+}: {
+  item: CatalogItem;
+  yearly?: CatalogItem;
+  enabled: boolean;
+  tone: number;
+}) {
   const available = enabled && item.is_active;
   return (
     <li className="rap-plan" data-tone={tone} data-testid={`plan-${item.slug}`}>
@@ -37,6 +48,7 @@ function Item({ item, enabled, tone }: { item: CatalogItem; enabled: boolean; to
         {FOR[item.slug] && <p className="rap-plan-for">{FOR[item.slug]}</p>}
         <h3>{item.name}</h3>
         <p className="rap-plan-price">{priceLabel(item)}</p>
+        {yearly && <p className="text-sm">or {priceLabel(yearly)}</p>}
       </div>
       <div className="rap-plan-body">
         <p className="flex-1 text-sm text-slate-700">{item.description}</p>
@@ -67,13 +79,13 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
           <h1 className="text-3xl font-bold sm:text-4xl">Pricing</h1>
           <p className="mt-3 max-w-2xl text-[17px]">
             Searching and viewing jobs is free, and so are your first{" "}
-            {catalog.limits?.free_applications_weekly ?? "few"} applications each week. Pro, Pro Max and Ultra add
-            capacity, visibility and hiring on top of a free product you can use without paying. Monthly, cancel any
-            time.
+            {catalog.limits?.free_applications_weekly ?? "few"} applications each week. Plus, Pro, Max and Ultra add
+            capacity, visibility and hiring on top of a free product you can use without paying. Monthly, or yearly for
+            the price of ten months; cancel any time.
           </p>
           <p className="mt-2">
             <Link className="rap-price-compare" href="/upgrade">
-              Compare Free, Pro, Pro Max and Ultra
+              Compare Free, Plus, Pro, Max and Ultra
             </Link>
           </p>
         </div>
@@ -105,12 +117,23 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
       {catalog.items.length === 0 ? (
         <p className="mt-8 text-sm text-slate-600">Prices are not available right now. Please check back later.</p>
       ) : (
-        <ul className="rap-plan-row mt-6 grid gap-4 md:grid-cols-3" aria-label="Paid plans">
+        <ul className="rap-plan-row mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Paid plans">
           {catalog.items
             .filter((i) => i.mode === "subscription" && i.billing_interval === "month")
             .sort((a, b) => a.price_cents - b.price_cents)
             .map((item, i) => (
-              <Item key={item.slug} item={item} enabled={catalog.enabled} tone={i} />
+              <Item
+                key={item.slug}
+                item={item}
+                yearly={catalog.items.find(
+                  (y) =>
+                    y.is_active &&
+                    y.billing_interval === "year" &&
+                    y.slug === item.slug.replace(/_monthly$/, "_yearly"),
+                )}
+                enabled={catalog.enabled}
+                tone={i}
+              />
             ))}
         </ul>
       )}
@@ -122,6 +145,13 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
             ? "Prices are in euros and include VAT where it applies. VAT is worked out at checkout from your billing address; businesses can add a VAT number."
             : "Prices are in euros and are the final amount you pay, including any VAT that applies."}{" "}
           Payments are handled by our payment processor.
+        </p>
+        <p>
+          Business, for larger teams:{" "}
+          <a className="text-link underline" href={contact}>
+            contact us
+          </a>
+          .
         </p>
         <p>
           Featured, Sponsored and Promoted placements are always labelled as paid. They never change the order of

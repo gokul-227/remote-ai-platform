@@ -20,12 +20,12 @@ Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 | `STRIPE_WEBHOOK_SECRET` | unset | Signing secret of the endpoint below. Without it the webhook answers 404. |
 | `STRIPE_PUBLISHABLE_KEY` | unset | Not needed by Checkout (hosted page); kept for later client-side use. |
 | `STRIPE_TAX_ENABLED` | `false` | Off: checkout requests no tax (no `automatic_tax`, no tax-id collection, no retry, no Slack warning); prices are final gross amounts and invoices carry no VAT line. On: Stripe Tax with the fallback described below. |
-| `HIRING_PAYWALL_ENABLED` | `false` | Takes effect only with `BILLING_ENABLED`: when both are true, employer-side hiring needs the organisation's Pro Max or Ultra plan (see "Paid hiring" below). Off until the billing go-live sets it (D-34). |
+| `HIRING_PAYWALL_ENABLED` | `false` | Takes effect only with `BILLING_ENABLED`: when both are true, employer-side hiring needs the organisation's Max or Ultra plan (or a retired Pro Max) (see "Paid hiring" below). Off until the billing go-live sets it (D-34). |
 | `BILLING_FREE_TEAM_SEATS` | 3 | Organisation members (besides the owner) included free; Extra team seat adds one each. |
 | `BILLING_REFERRAL_MAX_ATTEMPTS` | 8 | Retries of a failed referral credit before it stops and alerts. |
 | `BILLING_FREE_PROPOSALS_MONTHLY` | 20 | Free proposals on freelance projects per month. |
 | `BILLING_FREE_APPLICATIONS_WEEKLY` | 30 | Free job applications per rolling 7 days; beyond it a paid plan (or an earlier Plus or Freelancer subscription), or Apply pack credits bought earlier (402 with `upgrade_url`). |
-| `AI_FREE_CALLS_PER_WEEK` | 1 | Free AI calls per rolling 7 days (any AI action); paid plans x12 (Pro, Pro Max, Ultra; earlier Plus and Freelancer x5), then AI credits bought earlier (402 with `upgrade_url`). Applies even with billing off. |
+| `AI_FREE_CALLS_PER_WEEK` | 1 | Free AI calls per rolling 7 days (any AI action); paid plans multiply it (Plus x2, Pro x5, Max x10, Ultra x20; retired D-37 plans x12, earlier Plus and Freelancer x5), then AI credits bought earlier (402 with `upgrade_url`). Applies even with billing off. |
 | `BILLING_SPONSORED_DEFAULT_CPC_CENTS` | 50 | Default max cost per click for sponsored jobs. |
 | `BILLING_REFERRAL_CREDIT_CENTS` | 1000 | Give/get referral credit (Stripe customer balance). |
 | `BILLING_MESSAGE_REFUND_DAYS` | 14 | A messaging credit comes back if there is no reply in this many days. |
@@ -42,16 +42,29 @@ truth: staff change prices and availability in the console (Billing & Revenue > 
 creates a new tax-inclusive Stripe Price at once when Stripe is configured (otherwise the sync script does);
 existing subscribers keep their price until it is changed in Stripe.
 
-**Four plans (owner decision D-37, 14 Dec 2026): Free, Pro, Pro Max and Ultra.** Only the three paid plans
-are sold, monthly only, with no trial and no add-on packs. Migration `100_four_plans` added their rows
-(values frozen in the migration, the same as `catalog.py`) and retired the five-plan set of D-20.
+**The launch price list (owner decision OD-RAP-01, 19 Dec 2026): Free, Plus, Pro, Max, Ultra and Business.**
+One file holds the names, prices and planned limits: `apps/api/app/domains/payments/plans.json`. The
+pricing pages read it (`shared/plans.ts`), and `catalog.py` builds the sellable rows from it (`LAUNCH_ITEMS`,
+slugs `launch_<plan>_monthly` / `launch_<plan>_yearly`; yearly is ten times the monthly price). Migration
+`109_launch_plans` added the eight rows (values frozen in the migration; `tests/test_launch_catalogue.py`
+fails if they drift from plans.json) and retired the D-37 plans (Pro €9, Pro Max €29, Ultra €99). Staff
+cannot change a launch plan's name or price in the console (409: change plans.json and add a migration);
+availability and wording stay editable. Free is no row; Business is agreed by contact
+(contact@remoteaiplatform.com). No trial, no add-on packs. While `BILLING_ENABLED` is off no price is shown
+to members anywhere: every plan is free during launch and no feature is blocked behind a plan.
 
-| Plan | Slug | Price (EUR, final amount) | Grants |
+| Plan | Slugs | Price (EUR, final amount) | Grants |
 |---|---|---|---|
 | Free | (none) | 0 | See below; files up to `FILES_USER_QUOTA_MB` (2 GB) |
-| Pro | `pro_monthly` | 9 / month | 12x weekly AI calls (`ai_allowance_multiplier`, about 50 a month), unlimited job applications, profile insights, Pro badge (`premium_badge`), priority applicant flag, promoted freelancer profile (public profiles only, labelled "Promoted"), 80 proposals a month, 10 GB of files (`storage_quota_mb`) |
-| Pro Max | `pro_max_monthly` | 29 / month | Everything in Pro, applicant pipeline (`applicant_pipeline`: post jobs and freelance projects, applicants with AI match scores), up to 3 active direct jobs (`active_jobs_limit`), branded company page (`employer_branding`), 2 extra team seats, 10 messages a month to people you are not connected with |
-| Ultra | `ultra_monthly` | 99 / month | Everything in Pro Max, up to 25 active jobs, Featured and Urgent on any own job (`featured_eligible_posts`, `urgent_eligible_posts`), talent search (`candidate_search`), 5 extra team seats, 50 messages a month, 1 social and newsletter boost of a job a month, priority support (`priority_support`: new support tickets open as high severity), 50 GB of files |
+| Plus | `launch_plus_monthly`, `launch_plus_yearly` | 2.99 / month, 29.90 / year | 2x weekly AI calls (`ai_allowance_multiplier`), unlimited job applications, profile insights, plan badge (`premium_badge`), 5 GB of files (`storage_quota_mb`) |
+| Pro | `launch_pro_monthly`, `launch_pro_yearly` | 6.99 / month, 69.90 / year | Everything in Plus, 5x AI calls, priority applicant flag, promoted freelancer profile (labelled "Promoted"), 80 proposals a month, 10 GB of files |
+| Max | `launch_max_monthly`, `launch_max_yearly` | 12.99 / month, 129.90 / year | Everything in Pro, 10x AI calls, applicant pipeline (`applicant_pipeline`), up to 3 active direct jobs (`active_jobs_limit`), branded company page (`employer_branding`), 2 extra team seats, 10 messages a month to people you are not connected with, 25 GB of files |
+| Ultra | `launch_ultra_monthly`, `launch_ultra_yearly` | 19.99 / month, 199.90 / year | Everything in Max, 20x AI calls, up to 25 active jobs, Featured and Urgent on any own job, talent search (`candidate_search`), 5 extra team seats, 50 messages a month, 1 social and newsletter boost a month, priority support, 50 GB of files |
+| Business | (none) | Contact us | By agreement |
+
+The AI multiplier is the plan's daily AI tokens in plans.json over Free's; storage and seats come from the
+same file; the hiring grants follow D-37 (Max as Pro Max, Ultra as Ultra). The retired D-37 rows keep their
+grants for anyone subscribed to them.
 
 Extra team seats are on top of `BILLING_FREE_TEAM_SEATS`. Plan benefits that act on one job:
 `POST /billing/jobs/{id}/feature`, `POST /billing/jobs/{id}/urgent` (30 days, renewable while subscribed)
@@ -61,40 +74,46 @@ a direct job is posted or reopened, only while the hiring paywall is on (402 `JO
 frees a slot. A plan without `active_jobs_limit` (the retired Hire plans) has no limit.
 
 **Retired items** (`is_active = false`; rows kept so earlier purchases and subscriptions keep working, not
-listed by `/billing/catalog`, refused by checkout): the D-20 plans `plus_monthly`, `plus_yearly`,
+listed by `/billing/catalog`, refused by checkout): the D-37 plans `pro_monthly`, `pro_max_monthly`,
+`ultra_monthly`; the D-20 plans `plus_monthly`, `plus_yearly`,
 `freelancer_monthly`, `freelancer_yearly`, `hire`, `hire_yearly`, `hire_pro`, `hire_pro_yearly`; and,
 retired earlier, `featured_job`, `job_pack_5`, `job_pack_10`, `urgent_badge`, `social_boost`,
 `sponsored_topup_50/100/250`, `candidate_database`, `messaging_pack_10/50`, `extra_seat`,
 `employer_branding`, `premium_monthly`, `premium_yearly`, `freelancer_plus`, `proposal_pack_20/80`,
 `profile_boost`, `ai_pack_5/10/25`, `apply_pack_20`; `verified_badge` was never sold. Their grant logic
 stays (subscriptions, credits, sponsored balance and boosts already bought are honoured). Rollback:
-`alembic downgrade 099_resume_parse_job` re-activates the D-20 plans and removes the new rows unless a
+`alembic downgrade 108_milestone_position` re-activates the D-37 plans and removes the launch rows unless a
 subscription or purchase refers to them.
 
 ### Stripe Prices the owner must create
 
-No Stripe object has been created or changed for the four plans. When going live, `stripe_sync` (go-live
+No Stripe object has been created or changed for the launch plans. When going live, `stripe_sync` (go-live
 step 6) creates one product and one tax-inclusive price per active plan, looked up by `rap_<slug>`; it
 skips retired plans:
 
 | Lookup key | Amount | Interval |
 |---|---|---|
-| `rap_pro_monthly` | €9.00 | month |
-| `rap_pro_max_monthly` | €29.00 | month |
-| `rap_ultra_monthly` | €99.00 | month |
+| `rap_launch_plus_monthly` | €2.99 | month |
+| `rap_launch_plus_yearly` | €29.90 | year |
+| `rap_launch_pro_monthly` | €6.99 | month |
+| `rap_launch_pro_yearly` | €69.90 | year |
+| `rap_launch_max_monthly` | €12.99 | month |
+| `rap_launch_max_yearly` | €129.90 | year |
+| `rap_launch_ultra_monthly` | €19.99 | month |
+| `rap_launch_ultra_yearly` | €199.90 | year |
 
-All three are new. Products of retired items can stay in Stripe (archive them in the dashboard if you
-like); nothing sells them. In the Customer Portal (step 3), allow switching only between these three prices.
+All eight are new. Products of retired items can stay in Stripe (archive them in the dashboard if you
+like); nothing sells them. In the Customer Portal (step 3), allow switching only between these eight prices.
 
 Free (owner decision, Nov 2026, replacing the earlier "applying is never paid" rule): job search and
 viewing, 30 job applications a week, profiles, messaging connections, the member directory
-("People you may know"), 1 AI call a week, 20 freelance proposals a month and 2 GB of files. Posting jobs needs Pro Max or
+("People you may know"), 1 AI call a week, 20 freelance proposals a month and 2 GB of files. Posting jobs needs Max or
 Ultra once the hiring paywall is on (see "Paid hiring").
 
 - **AI is paid.** Every AI action (assistant, AI resume parsing and review, cover letters drafted by the
   assistant, quality checks) uses one call of `AI_FREE_CALLS_PER_WEEK` (rolling 7 days, counted in
-  `ai_usage_logs.billing_source = 'weekly'`). Paid plans multiply it by 12 (`ai_allowance_multiplier`; earlier
-  Plus and Freelancer subscriptions by 5).
+  `ai_usage_logs.billing_source = 'weekly'`). Paid plans multiply it (`ai_allowance_multiplier`: Plus 2, Pro 5,
+  Max 10, Ultra 20; the retired D-37 plans 12, earlier Plus and Freelancer subscriptions 5).
   Beyond it a call runs only if AI credit tokens bought earlier cover the reservation, and its real tokens are taken from
   the packs (`billing_source = 'pack'`). Otherwise the API answers **402** `{detail, code:
   "AI_ALLOWANCE_USED", upgrade_url: "/pricing?feature=ai"}`. Calls that fail on every provider are not
@@ -110,11 +129,11 @@ Ultra once the hiring paywall is on (see "Paid hiring").
 - **Upgrade prompts (web).** The API client (`apps/web/src/lib/api.ts`) turns a 402 with code
   `APPLICATION_LIMIT`, `AI_ALLOWANCE_USED`, `HIRE_REQUIRED`, `HIRE_PRO_REQUIRED`, `JOB_LIMIT` or `NO_SEAT`
   into a `rap:upgrade` window event; the shell's upgrade sheet (`apps/web/src/figma/rap_upgrade.tsx`) shows
-  the matching plan (Pro for allowances, Pro Max for hiring, Ultra for talent search and the job limit)
+  the matching plan (Plus for allowances, Max for hiring, Ultra for talent search and the job limit)
   with its price from `/billing/catalog` and one "Get <plan>" button (`POST /billing/checkout`), or
-  "Coming soon" while billing is off. Free members see "Try Pro" in the account menu and profile card,
-  paying members a Pro badge. Plan links elsewhere (`UpgradeLink`) read "(coming soon)" and go nowhere
-  while billing is off. `/upgrade` compares Free, Pro, Pro Max and Ultra at catalogue prices; `/pricing`
+  "Free during launch" while billing is off. Free members see "Upgrade" in the account menu and profile card,
+  paying members a badge with their plan's name. Plan links elsewhere (`UpgradeLink`) read "(coming soon)" and go nowhere
+  while billing is off. `/upgrade` compares Free, Plus, Pro, Max and Ultra at catalogue prices (rows from each plan's grants); `/pricing`
   and Settings > Billing show Free and one card per paid plan with "Choose <plan>" (or "Coming soon");
   plan buttons start Stripe checkout directly (signed-out visitors sign up first: the plan is kept in
   `sessionStorage` and Settings > Billing starts that checkout once after sign-up and the existing onboarding return step). `/billing/catalog`
@@ -158,7 +177,7 @@ Ultra once the hiring paywall is on (see "Paid hiring").
   retried by Celery Beat `billing.retry_referral_credits` (every 10 minutes, exponential backoff capped at a
   day, up to `BILLING_REFERRAL_MAX_ATTEMPTS`, then a Slack alert).
 - **Team seats**: while billing is on, inviting to an organisation beyond `BILLING_FREE_TEAM_SEATS` plus the
-  owner's extra team seats (Pro Max 2, Ultra 5; earlier Hire and Hire Pro plans and Extra seats bought earlier still count) is refused (402) with an upgrade prompt; `GET /organisations/{id}/seats` drives the
+  owner's extra team seats (Max 2, Ultra 5; retired Pro Max 2; earlier Hire and Hire Pro plans and Extra seats bought earlier still count) is refused (402) with an upgrade prompt; `GET /organisations/{id}/seats` drives the
   "Team seats: used of included" note on the team screen. Pending invites count; re-inviting does not.
 - **Employer branding**: with the entitlement, Settings > Billing has an editor for an http(s) cover video
   link and testimonials (`/billing/branding/me...`); the company page shows them only while entitled.
@@ -183,10 +202,10 @@ tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED
 
 - **Free, as on LinkedIn:** finding and applying to jobs, freelancing (proposals, contracts once signed),
   browsing people and the network, messaging.
-- **Pro Max or Ultra (`applicant_pipeline`):** posting and editing jobs, the organisation's job list, applicants and
+- **Max or Ultra (`applicant_pipeline`; also the retired Pro Max):** posting and editing jobs, the organisation's job list, applicants and
   their status, inviting candidates, matching candidates to a job, contract offers and task offers.
   Closing a job (`is_active=false`) and cancelling an invitation stay free.
-- **Ultra (`candidate_search`):** searching all candidates. Active direct jobs are limited to 3 on Pro Max
+- **Ultra (`candidate_search`):** searching all candidates. Active direct jobs are limited to 3 on Max
   and 25 on Ultra (`active_jobs_limit`, 402 `JOB_LIMIT`).
 - **Who uses the plan:** the owner pays; the owner, admins and recruiters use it within the organisation's
   seats. Members beyond the seats (latest joiners first) get 402 `NO_SEAT`. Featuring, urgent badges and
@@ -195,7 +214,7 @@ tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED
   answer 404 to everyone outside the organisation and take no new applications. They come back as soon
   as the plan is bought. Imported jobs are never affected.
 - **Errors:** 402 with `code` `HIRE_REQUIRED`, `HIRE_PRO_REQUIRED`, `JOB_LIMIT` or `NO_SEAT`; the web app
-  opens the upgrade sheet (`apps/web/src/figma/rap_upgrade.tsx`), which offers Pro Max or Ultra, or for
+  opens the upgrade sheet (`apps/web/src/figma/rap_upgrade.tsx`), which offers Max or Ultra, or for
   `NO_SEAT` points to the owner.
 
 ## Owner go-live checklist
@@ -209,29 +228,29 @@ tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED
    rule (Kleinunternehmer, §19 UStG) applies, invoices need a note that no VAT is charged; that would be a
    future toggle adding the note to Checkout invoices (not built yet).
 3. Customer Portal: Settings > Billing > Customer portal: allow cancel (at period end), plan switching
-   between the three prices `rap_pro_monthly`, `rap_pro_max_monthly` and `rap_ultra_monthly`, payment
+   between the eight `rap_launch_*` prices above, payment
    method updates and invoice history; add the privacy and terms links; save. Until it is saved the app's
    "Manage billing" button fails in live mode.
 4. Infisical (project secrets, production environment): `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`,
    `STRIPE_WEBHOOK_SECRET`, and `BILLING_ENABLED=true` when you are ready. Keep `PAYMENT_PROVIDER=sandbox`
    and `MARKETPLACE_PAYMENTS_ENABLED=false`. Render `/opt/rap/.env` (`ops/vm/render-env.sh`).
-5. Deploy, run `alembic upgrade head` (seeds the catalogue; `100_four_plans` adds the three plans).
+5. Deploy, run `alembic upgrade head` (seeds the catalogue; `109_launch_plans` adds the eight launch rows).
 6. Products and webhook: on the VM, with the production env loaded and `BILLING_ENABLED=true`, run
-   `python -m app.scripts.stripe_sync --dry-run` (it should list exactly the three new prices above), then
+   `python -m app.scripts.stripe_sync --dry-run` (it should list exactly the eight new prices above), then
    `python -m app.scripts.stripe_sync`. It creates
    products `rap_<slug>`, tax-inclusive prices with lookup key `rap_<slug>`, and the webhook endpoint
    `https://api.remoteaiplatform.com/api/v1/payments/webhooks/stripe` with the needed events. It prints ids
    only. If it created the endpoint, reveal its signing secret in the Stripe dashboard, put it in Infisical
    as `STRIPE_WEBHOOK_SECRET`, re-render the env and restart the API.
-7. Flip `BILLING_ENABLED=true` (if not already) and restart. Check `/pricing` shows "Choose Pro", "Choose
-   Pro Max" and "Choose Ultra". Turn on `HIRING_PAYWALL_ENABLED` in the same release only if the owner
+7. Flip `BILLING_ENABLED=true` (if not already) and restart. Check `/pricing` shows "Choose Plus", "Choose
+   Pro", "Choose Max" and "Choose Ultra" at the plans.json prices. Turn on `HIRING_PAYWALL_ENABLED` in the same release only if the owner
    decides so (D-27, D-34).
 8. Read-only check (never charges): `python -m app.scripts.billing_smoke` (or `--from-catalog` without a
    database). It lists `rap_*` products, checks every active plan's lookup key resolves to a price with the
    right amount and interval, and that the webhook endpoint is enabled with the billing events. Exit 0 = OK.
-   On 23 Nov 2026 it passed for the earlier catalogue. After migration `100_four_plans` it reports the three
-   new plan prices missing until `stripe_sync` runs (see the table above).
-9. Smoke test with a real card on the cheapest plan (Pro, €9; there is no trial), check
+   On 23 Nov 2026 it passed for the earlier catalogue. After migration `109_launch_plans` it reports the eight
+   launch prices missing until `stripe_sync` runs (see the table above).
+9. Smoke test with a real card on the cheapest plan (Plus, €2.99; there is no trial), check
    Settings > Billing and the console (Purchases, Revenue), then refund it from the console.
 10. Turn on Stripe emails for successful payments and refunds (Settings > Customer emails).
 

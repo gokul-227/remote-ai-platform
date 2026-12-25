@@ -22,6 +22,7 @@ from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants, placements
+from app.domains.billing.catalog import PLAN_SLUGS
 from app.domains.billing.models import Entitlement, Invoice, Plan, Purchase, Subscription
 from app.domains.billing.router import EntitlementOut, PlanOut
 from app.services.billing import stripe_gateway as gateway
@@ -254,6 +255,15 @@ async def edit_plan(
     plan = await db.scalar(select(Plan).where(Plan.slug == slug))
     if plan is None or plan.mode == "free":
         raise HTTPException(404, "Plan not found")
+    if plan.slug in PLAN_SLUGS and (
+        (data.price_cents is not None and data.price_cents != plan.price_cents)
+        or (data.name is not None and data.name != plan.name)
+    ):
+        # The launch price list has one source (plans.json, also read by the pricing pages):
+        # a console edit here would make checkout charge what the pricing page does not show.
+        raise HTTPException(
+            409, "This plan's name and price come from the launch price list (plans.json); change them there"
+        )
     before = {"price_cents": plan.price_cents, "name": plan.name, "is_active": plan.is_active}
     if data.name is not None:
         plan.name = data.name

@@ -153,7 +153,7 @@ export function UpgradeLink({ text = "See plans", plan }: { text?: string; plan?
   );
 }
 
-/** The paid plans (D-37), cheapest first; Free is shown beside them. */
+/** The paid launch plans (monthly), cheapest first; Free is shown beside them. */
 export function paidPlans(items: CatalogItem[]): CatalogItem[] {
   return items
     .filter((i) => i.is_active && i.mode === "subscription" && i.billing_interval === "month")
@@ -245,7 +245,7 @@ export function ApplicationsLeft() {
       {a.remaining === 0 && (
         <>
           {" · "}
-          <UpgradeLink text="Pro: no limit" plan="pro_monthly" />
+          <UpgradeLink text="Plus: no limit" plan="launch_plus_monthly" />
         </>
       )}
     </p>

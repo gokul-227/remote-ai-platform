@@ -629,11 +629,11 @@ export function BillingPrices({ writable }: { writable: boolean }) {
           </table>
         )}
       </div>
-      <h3>Legacy payment products</h3>
+      <h3>Payment products</h3>
       <p className="muted" role="note">
-        Stored Stripe products from before the launch plans. Nothing is sold while billing is off, and these prices are
-        not shown to members. Align them with the launch plans in Stripe and here together before billing is switched
-        on.
+        Stored Stripe products. The launch plans (launch_…) take their name and price from the launch price list
+        (plans.json), the same list the pricing pages show, so their price is changed there, not here. Nothing is sold
+        while billing is off, and no price is shown to members until it is switched on.
       </p>
       <State
         loading={list.loading && !list.data}
@@ -666,6 +666,8 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                       style={{ width: 110, textAlign: "right" }}
                       aria-label={`Price for ${p.name}`}
                       className="input"
+                      readOnly={p.slug.startsWith("launch_")}
+                      title={p.slug.startsWith("launch_") ? "Set in the launch price list (plans.json)" : undefined}
                       inputMode="decimal"
                       aria-invalid={edits[p.slug] !== undefined && !validPrice(edits[p.slug])}
                       value={edits[p.slug] ?? (p.price_cents / 100).toFixed(2)}
@@ -681,6 +683,7 @@ export function BillingPrices({ writable }: { writable: boolean }) {
                         className="btn"
                         disabled={
                           !writable ||
+                          p.slug.startsWith("launch_") ||
                           !validPrice(edits[p.slug]) ||
                           Math.round(Number(edits[p.slug]) * 100) === p.price_cents
                         }

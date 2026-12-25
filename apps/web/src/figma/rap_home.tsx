@@ -2298,7 +2298,7 @@ export function PostJob() {
               </p>
               <p className="mt-2 text-sm text-slate-600">
                 Want more visibility? Ultra lets you feature it or mark it Urgent (always labelled).{" "}
-                <UpgradeLink text="See Ultra" plan="ultra_monthly" />
+                <UpgradeLink text="See Ultra" plan="launch_ultra_monthly" />
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Btn v="primary" icon="users" onClick={() => visit("candidates")}>

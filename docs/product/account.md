@@ -53,23 +53,23 @@ The following controls apply only when billing is enabled.
 - **Refer a friend**: share your referral code; you both get a credit after the first payment.
 - Paid placements (featured, urgent, sponsored, promoted) are always labelled to other members.
 
-Prices are set by staff and shown at checkout. Contract amounts between members are never charged
+Prices come from the one launch price list ([pricing](pricing.md)) and are shown only once billing is on. Contract amounts between members are never charged
 through the platform.
 
-### Legacy payment products
+### Allowances and what paid plans add
 
-These defaults describe the existing payment products. The launch comparison uses the [new catalogue](pricing.md).
+These are the allowances while billing is on (with billing off nothing needs a paid plan). Plans and prices: [pricing](pricing.md).
 
 | What                                                                    | Free                                         | With paid options                      |
 | ----------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------- |
 | Job search, profiles, matches, messaging connections, groups and events | Free                                         |                                        |
 | Job applications                                                        | 30 per rolling 7 days                        | Every paid plan removes the limit      |
-| Freelance proposals                                                     | 20 per month                                 | 80 a month on every paid plan          |
-| AI calls                                                                | 1 per rolling 7 days                         | 12 a week on every paid plan           |
-| Files in Workspace                                                      | 2 GB                                         | Pro and Pro Max 10 GB, Ultra 50 GB     |
-| Posting jobs and reviewing applicants                                   | Free until the hiring paywall is switched on | Pro Max (3 active jobs) and Ultra (25) |
-| Messaging someone you are not connected with                            | Uses a messaging credit                      | Pro Max includes 10 a month, Ultra 50  |
-| Team seats on a company page                                            | 3 besides the owner                          | Pro Max adds 2, Ultra 5                |
+| Freelance proposals                                                     | 20 per month                                 | 80 a month from Pro                    |
+| AI calls                                                                | 1 per rolling 7 days                         | Plus 2, Pro 5, Max 10, Ultra 20 a week |
+| Files in Workspace                                                      | 2 GB                                         | Plus 5 GB, Pro 10, Max 25, Ultra 50    |
+| Posting jobs and reviewing applicants                                   | Free until the hiring paywall is switched on | Max (3 active jobs) and Ultra (25)     |
+| Messaging someone you are not connected with                            | Uses a messaging credit                      | Max includes 10 a month, Ultra 50      |
+| Team seats on a company page                                            | 3 besides the owner                          | Max adds 2, Ultra 5                    |
 
 Existing subscriptions and previously bought packs, credits and boosts keep their original terms.
 

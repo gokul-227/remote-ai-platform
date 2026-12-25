@@ -1929,7 +1929,7 @@ function ProposalCredits() {
         <button className="text-link" onClick={() => goRoute("billing")}>
           View details
         </button>
-        <UpgradeLink text="More proposals with Pro" plan="pro_monthly" />
+        <UpgradeLink text="More proposals with Pro" plan="launch_pro_monthly" />
       </div>
     </Card>
   );

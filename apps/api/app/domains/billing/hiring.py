@@ -1,9 +1,9 @@
-"""Paid hiring (D-24…D-26, plans per D-37): employer-side hiring needs Pro Max or Ultra.
+"""Paid hiring (D-24…D-26; plans per OD-RAP-01, earlier D-37): employer-side hiring needs Max or Ultra.
 
 Like LinkedIn, finding work, applying, freelancing, browsing people and the network stay free.
 Posting and managing jobs, seeing applicants, inviting candidates, matching candidates to a job and
 sending contract or task offers need the organisation's Hire plan (`applicant_pipeline`); searching
-all candidates needs Ultra (`candidate_search`). Pro Max allows 3 active job posts, Ultra 25 (`active_jobs_limit`). Contracts already signed are never blocked.
+all candidates needs Ultra (`candidate_search`). Max allows 3 active job posts, Ultra 25 (`active_jobs_limit`). Contracts already signed are never blocked.
 
 The paywall is on only while billing is on (D-25): `BILLING_ENABLED` and `HIRING_PAYWALL_ENABLED`.
 Off, every function here allows everything, so hiring works exactly as before.
@@ -24,13 +24,13 @@ from app.core.exceptions import PaymentRequired
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants
 
-HIRE = "applicant_pipeline"  # Pro Max and Ultra (and the retired Hire and Hire Pro)
+HIRE = "applicant_pipeline"  # Max and Ultra (and the retired Pro Max, Hire and Hire Pro)
 HIRE_PRO = "candidate_search"  # Ultra (and the retired Hire Pro)
-JOB_LIMIT = "active_jobs_limit"  # Pro Max 3, Ultra 25
+JOB_LIMIT = "active_jobs_limit"  # Max 3, Ultra 25
 UPGRADE_PATH = "/pricing?feature=hiring"
 
 PLAN_REQUIRED = (
-    "Hiring on Remote AI Platform needs Pro Max or Ultra for your organisation: posting jobs, "
+    "Hiring on Remote AI Platform needs Max or Ultra for your organisation: posting jobs, "
     "reviewing applicants and sending offers. Choose a plan on the Pricing page."
 )
 PRO_REQUIRED = "Searching all candidates is part of Ultra. Choose Ultra on the Pricing page."

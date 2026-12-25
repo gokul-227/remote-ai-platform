@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { plans, features, labels, price, contact } from "@/lib/billing";
+import { plans, features, labels, contact } from "@/lib/billing";
 import { useAuth } from "@/lib/auth";
 import { TrackedLink } from "@/components/TrackedLink";
 
 const faq = "Paid plans are free while we launch. We will tell you before any charge.";
 
+/**
+ * The launch plans while billing is off (the only state this view is shown in). Every plan is free
+ * during launch (OD-RAP-02), so no price is shown: prices appear only once billing is switched on,
+ * from the same price list (plans.json) checkout charges.
+ */
 export function LaunchPlans({
   account = false,
   compare = false,
@@ -20,7 +24,6 @@ export function LaunchPlans({
   offline?: boolean;
 }) {
   const { user } = useAuth();
-  const [yearly, setYearly] = useState(false);
   if (!plans.length) return <p role="alert">Plans are unavailable. Please try again later.</p>;
   const Heading = account ? "h2" : "h1";
   return (
@@ -29,17 +32,9 @@ export function LaunchPlans({
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
       <p role="status">{faq} Nothing can be bought or charged now.</p>
       <p>
-        These are planned prices and limits. During launch, only existing usage limits apply. Prices are in euros and
-        are the final amount you pay, including any VAT that applies.
+        These are planned limits. During launch, only existing usage limits apply and no feature needs a paid plan.
+        Prices will be shown here before paid plans go on sale.
       </p>
-      <div className="launch-period" role="group" aria-label="Price period">
-        {[false, true].map((value) => (
-          <button key={String(value)} type="button" aria-pressed={yearly === value} onClick={() => setYearly(value)}>
-            {value ? "Yearly" : "Monthly"}
-          </button>
-        ))}
-        <span>Get 2 months free with yearly plans.</span>
-      </div>
       <ul className="launch-grid" aria-label="Plans" aria-live="polite">
         {plans.map((plan) => (
           <li key={plan.name} aria-current={current === plan.name ? "true" : undefined}>
@@ -48,7 +43,15 @@ export function LaunchPlans({
               <h3>{plan.name}</h3>
               {plan.monthly_cents !== 0 && <span>Free during launch</span>}
             </div>
-            <strong>{plan.monthly_cents === null ? <a href={contact}>Contact us</a> : price(plan, yearly)}</strong>
+            <strong>
+              {plan.monthly_cents === null ? (
+                <a href={contact}>Contact us</a>
+              ) : plan.monthly_cents ? (
+                "Free now"
+              ) : (
+                "Free"
+              )}
+            </strong>
             <p>{plan.limits.applications_daily} applications a day</p>
             <p>{plan.limits.resume_rewrites_monthly} AI resume rewrites a month</p>
             <p>
@@ -107,8 +110,11 @@ export function LaunchPlans({
               <p>{faq}</p>
             </details>
             <details>
-              <summary>How does yearly pricing work?</summary>
-              <p>You pay for 10 months and get 12 months. All prices are in euros.</p>
+              <summary>What will paid plans cost?</summary>
+              <p>
+                Prices will be shown here, in euros, before paid plans go on sale. Paying yearly will cost the same as
+                ten months.
+              </p>
             </details>
             <details>
               <summary>Can I use as much AI as I want?</summary>
