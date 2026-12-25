@@ -204,3 +204,32 @@ it("lists risk flags with their reasons and closes one without acting on the ite
   );
   expect(api).not.toHaveBeenCalledWith(expect.stringMatching(/^\/moderation\/reports\//), expect.anything());
 });
+it("names the job outcome on job scam flags", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.startsWith("/moderation/risk-flags")
+      ? [
+          {
+            id: "j",
+            target_type: "JOB",
+            target_id: "job",
+            rule: "job_scam",
+            reason: "Scam score 60: asks applicants to pay. Hidden until reviewed.",
+            status: "OPEN",
+            created_at: now,
+            target_label: "Data entry",
+          },
+        ]
+      : [],
+  }));
+  render(<Moderation writable />);
+  fireEvent.click(await screen.findByRole("button", { name: /Risk flags/ }));
+  expect(await screen.findByRole("button", { name: "Confirmed: keep hidden" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Not a scam: show job" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/moderation/risk-flags/j", {
+      method: "PATCH",
+      json: expect.objectContaining({ status: "DISMISSED" }),
+    }),
+  );
+});

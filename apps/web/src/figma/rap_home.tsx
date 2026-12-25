@@ -2983,6 +2983,13 @@ export function Candidates() {
   );
 }
 
+// RAP-F-046: a posting held by the scam check, or taken down after review; only staff can publish it.
+const REVIEW_LABEL: Record<string, string> = { HELD: "Under review", REMOVED: "Removed after review" };
+const REVIEW_NOTE: Record<string, string> = {
+  HELD: "Our team is checking this posting before it is shown; it moves to Open once approved.",
+  REMOVED: "Our team reviewed this posting and it will not be shown. Contact support if you think this is a mistake.",
+};
+
 export function CoJobs() {
   // Live: the company's real postings with applicant counts; pause / reactivate.
   const jobs = useApi<any[]>("/jobs/company", { limit: 100 });
@@ -3070,9 +3077,18 @@ export function CoJobs() {
             <tbody>
               {visible.map((r: any) => (
                 <tr key={r.id} className="border-t border-slate-100">
-                  <td className="px-4 py-3 font-semibold">{r.title}</td>
+                  <td className="px-4 py-3 font-semibold">
+                    {r.title}
+                    {r.risk_status && (
+                      <p className="mt-1 max-w-sm text-xs font-normal text-slate-600">{REVIEW_NOTE[r.risk_status]}</p>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
-                    <Tag t={group(r) === "Open" ? "green" : group(r) === "Paused" ? "amber" : "gray"}>{group(r)}</Tag>
+                    {r.risk_status ? (
+                      <Tag t={r.risk_status === "HELD" ? "amber" : "gray"}>{REVIEW_LABEL[r.risk_status]}</Tag>
+                    ) : (
+                      <Tag t={group(r) === "Open" ? "green" : group(r) === "Paused" ? "amber" : "gray"}>{group(r)}</Tag>
+                    )}
                   </td>
                   <td className="px-4 py-3">{applicants(r)}</td>
                   <td className="px-4 py-3">{!hasCounts ? "—" : count(r.id, ["SHORTLISTED", "ACCEPTED"])}</td>
@@ -3081,9 +3097,11 @@ export function CoJobs() {
                       <Btn v="gray" sm onClick={() => visit("jobdetail/" + encodeURIComponent(r.id))}>
                         View
                       </Btn>
-                      <Btn v="outline" sm onClick={() => toggle(r)}>
-                        {r.is_active ? "Pause" : "Reactivate"}
-                      </Btn>
+                      {!r.risk_status && (
+                        <Btn v="outline" sm onClick={() => toggle(r)}>
+                          {r.is_active ? "Pause" : "Reactivate"}
+                        </Btn>
+                      )}
                     </span>
                   </td>
                 </tr>

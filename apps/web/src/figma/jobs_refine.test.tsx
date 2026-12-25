@@ -127,6 +127,21 @@ it("separates paused and expired jobs and uses the posting's applicant count", a
   expect(screen.getByText("Closed role")).toBeInTheDocument();
   expect(screen.queryByText("Paused role")).not.toBeInTheDocument();
 });
+it("shows a posting held by the scam check as under review, without a publish button", async () => {
+  get.mockImplementation((p: string) =>
+    ok(
+      p === "/jobs/company"
+        ? [{ id: "held", title: "Held role", is_active: false, risk_status: "HELD", applicant_count: 0 }]
+        : [],
+    ),
+  );
+  render(<CoJobs />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Paused" }));
+  expect(screen.getByText("Held role")).toBeInTheDocument();
+  expect(screen.getByText("Under review")).toBeInTheDocument();
+  expect(screen.getByText(/checking this posting before it is shown/)).toBeInTheDocument();
+  expect(screen.queryByText("Reactivate")).not.toBeInTheDocument();
+});
 it("navigates applicants with arrow keys and displays submitted answers separately", async () => {
   get.mockImplementation(() =>
     ok(

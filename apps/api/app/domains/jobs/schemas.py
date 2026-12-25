@@ -156,6 +156,14 @@ class JobPostResponse(JobPostBase, JobFilterFields):
     applicant_count: int = 0
     # Paid, always-labelled placements on this job: "featured", "urgent".
     promotions: list[str] = []
+    # RAP-F-046: HELD (hidden until our team reviews it) or REMOVED (taken down after review). Such
+    # jobs are visible only to their organisation and staff; a cleared job shows nothing here.
+    risk_status: str | None = None
+
+    @field_validator("risk_status")
+    @classmethod
+    def _only_review_states(cls, v: str | None) -> str | None:
+        return v if v in {"HELD", "REMOVED"} else None
 
 
 class JobSearchQuery(BaseModel):

@@ -128,6 +128,14 @@ class JobPost(Base):
     # Version of derive.py rules applied; the backfill task re-derives older rows.
     derived_version: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
 
+    # RAP-F-046 scam score (jobs/scam.py): 0-100, the rules that matched, and the review state
+    # (HELD: hidden until staff decide; CLEARED: staff said not a scam; REMOVED: staff confirmed).
+    risk_score: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    risk_reasons: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
+    )
+    risk_status: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Imported jobs: when a sync last saw it, and when it expired for not being
