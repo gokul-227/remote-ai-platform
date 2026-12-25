@@ -5,10 +5,14 @@ cover note box in Easy Apply, where the member edits it, and nothing is sent unt
 application themselves. The job text is passed as marked, untrusted data; the server also lists anything
 in the draft that the profile does not support, so the member can check it before sending.
 
-    POST /applications/jobs/{job_id}/draft
+    POST /applications/jobs/{job_id}/draft            cover note (RAP-F-037)
+    POST /applications/jobs/{job_id}/proposal-draft   freelance proposal and suggested terms (RAP-F-038)
+
+Suggested terms are rules, not AI: the member's own profile rate, or the middle of the client's budget.
 """
 
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -19,7 +23,10 @@ from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.engineers import ai_prompts
 from app.domains.engineers.grounding import invented, profile_text
+from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.tailoring import build_prompt, load_job, load_profile
+from app.domains.jobs.models import JobPost
+from app.services.ai.prompts import PromptTemplate
 from app.services.ai.service import AIService
 
 router = APIRouter(prefix="/applications", tags=["Applications"])
@@ -47,14 +54,64 @@ def trim(text: str, limit: int = MAX_DRAFT) -> str:
     return cut.strip()
 
 
-@router.post("/jobs/{job_id}/draft", response_model=CoverDraft)
-async def draft_cover_note(
-    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> CoverDraft:
-    """Draft my cover note for this job. One AI call; the draft is never sent automatically."""
-    job = await load_job(db, job_id, user)
-    profile = await load_profile(db, user)
-    template = ai_prompts.COVER_LETTER
+class Terms(BaseModel):
+    """Suggested terms for the proposal form (USD, like the form). `amount` is None when there is no
+    basis for one; `basis` always says where the number comes from."""
+
+    kind: Literal["hourly", "fixed"]
+    amount: float | None
+    basis: str
+
+
+class ProposalDraft(CoverDraft):
+    terms: Terms
+
+
+FREELANCE_TYPES = {"freelance", "contract"}
+
+
+def _usd(value: float) -> str:
+    return f"${value:,.0f}" if value == int(value) else f"${value:,.2f}"
+
+
+def suggest_terms(job: JobPost, profile: EngineerProfile) -> Terms:
+    fixed = (job.salary_period or "").lower() == "project"
+    low, high = job.salary_min, job.salary_max
+    budget = [v for v in (low, high) if v and v > 0]
+    usd = (job.currency or "USD").upper() == "USD"
+    if fixed:
+        if budget and usd:
+            amount = round(sum(budget) / len(budget), 2)
+            span = " to ".join(_usd(v) for v in dict.fromkeys(budget))
+            return Terms(
+                kind="fixed", amount=amount, basis=f"The middle of the client's budget ({span})."
+            )
+        if budget:
+            return Terms(
+                kind="fixed",
+                amount=None,
+                basis=f"The client's budget is in {job.currency}; set your price in USD.",
+            )
+        return Terms(
+            kind="fixed", amount=None, basis="The client gave no budget; set your own price."
+        )
+    if profile.hourly_rate and profile.hourly_rate > 0:
+        return Terms(
+            kind="hourly",
+            amount=float(profile.hourly_rate),
+            basis="Your hourly rate from your profile.",
+        )
+    if budget and usd and (job.salary_period or "").lower() == "hour":
+        amount = round(sum(budget) / len(budget), 2)
+        return Terms(kind="hourly", amount=amount, basis="The middle of the client's hourly range.")
+    return Terms(
+        kind="hourly", amount=None, basis="Add an hourly rate to your profile to have it filled in."
+    )
+
+
+async def _draft(
+    template: PromptTemplate, job: JobPost, profile: EngineerProfile
+) -> tuple[str, list[str]]:
     response = await AIService().run(template, build_prompt(profile, job))
     text = response.data.get("text") if isinstance(response.data, dict) else None
     if not isinstance(text, str) or not text.strip():
@@ -62,6 +119,36 @@ async def draft_cover_note(
     text = trim(text)
     # Numbers in the job itself (e.g. its title) are fine to repeat; skills the member lacks are not.
     source = f"{profile_text(profile)}\n{job.title}"
-    return CoverDraft(
-        text=text, prompt_version=template.version, check=invented(text, source, job.skills or [])
+    return text, invented(text, source, job.skills or [])
+
+
+@router.post("/jobs/{job_id}/draft", response_model=CoverDraft)
+async def draft_cover_note(
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> CoverDraft:
+    """Draft my cover note for this job. One AI call; the draft is never sent automatically."""
+    job = await load_job(db, job_id, user)
+    profile = await load_profile(db, user)
+    text, check = await _draft(ai_prompts.COVER_LETTER, job, profile)
+    return CoverDraft(text=text, prompt_version=ai_prompts.COVER_LETTER.version, check=check)
+
+
+@router.post("/jobs/{job_id}/proposal-draft", response_model=ProposalDraft)
+async def draft_proposal(
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> ProposalDraft:
+    """Draft my proposal for this freelance project, with suggested terms. One AI call; never sent
+    automatically."""
+    job = await load_job(db, job_id, user)
+    if (job.job_type or "").lower() not in FREELANCE_TYPES:
+        raise HTTPException(
+            409, "Proposals are for freelance projects. Use the cover note draft instead."
+        )
+    profile = await load_profile(db, user)
+    text, check = await _draft(ai_prompts.PROPOSAL, job, profile)
+    return ProposalDraft(
+        text=text,
+        prompt_version=ai_prompts.PROPOSAL.version,
+        check=check,
+        terms=suggest_terms(job, profile),
     )

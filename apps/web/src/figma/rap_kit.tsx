@@ -115,9 +115,12 @@ export function Btn({
   full,
   disabled,
   c = "",
+  type,
   "aria-label": ariaLabel,
 }: {
   children?: ReactNode;
+  /** "button" inside a form so a click does not submit it; unset keeps the browser default. */
+  type?: "button" | "submit";
   "aria-label"?: string;
   v?: string;
   sm?: boolean;
@@ -144,6 +147,7 @@ export function Btn({
   };
   return (
     <button
+      type={type}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
@@ -199,7 +203,9 @@ export function Tag({ children, t, v }: { children: ReactNode; t?: string; v?: s
  */
 export function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   const dismiss = useRef(onDismiss);
-  useEffect(() => { dismiss.current = onDismiss; }, [onDismiss]);
+  useEffect(() => {
+    dismiss.current = onDismiss;
+  }, [onDismiss]);
   useEffect(() => {
     if (!text) return;
     const timeout = window.setTimeout(() => dismiss.current(), 5000);

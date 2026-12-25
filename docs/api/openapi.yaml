@@ -3487,6 +3487,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/proposal-draft:
+    post:
+      tags:
+      - Applications
+      summary: Draft Proposal
+      description: |-
+        Draft my proposal for this freelance project, with suggested terms. One AI call; never sent
+        automatically.
+      operationId: draft_proposal_api_v1_applications_jobs__job_id__proposal_draft_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDraft'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/search:
     get:
       tags:
@@ -29323,6 +29355,28 @@ components:
           title: Created At
       type: object
       title: ProjectTaskOut
+    ProposalDraft:
+      properties:
+        text:
+          type: string
+          title: Text
+        prompt_version:
+          type: string
+          title: Prompt Version
+        check:
+          items:
+            type: string
+          type: array
+          title: Check
+        terms:
+          $ref: '#/components/schemas/Terms'
+      type: object
+      required:
+      - text
+      - prompt_version
+      - check
+      - terms
+      title: ProposalDraft
     ProposalRevision:
       properties:
         cover_note:
@@ -32445,6 +32499,31 @@ components:
       - total
       - has_more
       title: TeamAuditPage
+    Terms:
+      properties:
+        kind:
+          type: string
+          enum:
+          - hourly
+          - fixed
+          title: Kind
+        amount:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Amount
+        basis:
+          type: string
+          title: Basis
+      type: object
+      required:
+      - kind
+      - amount
+      - basis
+      title: Terms
+      description: |-
+        Suggested terms for the proposal form (USD, like the form). `amount` is None when there is no
+        basis for one; `basis` always says where the number comes from.
     TestimonialIn:
       properties:
         author_name:

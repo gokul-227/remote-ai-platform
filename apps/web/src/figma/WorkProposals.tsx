@@ -132,6 +132,29 @@ export function ProposalForm({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftNote, setDraftNote] = useState<{ basis: string; check: string[] } | null>(null);
+  // RAP-F-038: one AI call drafts the letter; the terms are a rule-based suggestion. Both stay editable.
+  async function draft() {
+    if (cover.trim() && !window.confirm("Replace your cover letter with an AI draft?")) return;
+    setDrafting(true);
+    setError("");
+    try {
+      const res = await api.post<{
+        text: string;
+        check: string[];
+        terms: { kind: "hourly" | "fixed"; amount: number | null; basis: string };
+      }>(`/applications/jobs/${encodeURIComponent(String(job.id))}/proposal-draft`);
+      setCover(res.data.text.slice(0, 1900));
+      setFixed(res.data.terms.kind === "fixed");
+      if (res.data.terms.amount != null) setBid(res.data.terms.amount);
+      setDraftNote({ basis: res.data.terms.basis, check: res.data.check });
+    } catch (e) {
+      setError(extractErrorMessage(e, "We couldn't draft your proposal."));
+    } finally {
+      setDrafting(false);
+    }
+  }
   const files = useApi<{ id: string; kind: string; name: string }[]>("/files", {
     view: "mine",
     sort: "updated",
@@ -174,6 +197,20 @@ export function ProposalForm({
         }}
       >
         <h2>{job.title}</h2>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Btn type="button" sm v="outline" disabled={drafting} onClick={() => void draft()}>
+            {drafting ? "Drafting…" : "Draft with AI"}
+          </Btn>
+          <span className="text-slate-500">Uses one AI call. Fills the form; edit anything before you send.</span>
+        </div>
+        {draftNote && (
+          <div role="status" className="text-sm">
+            <p>Suggested terms: {draftNote.basis}</p>
+            {!!draftNote.check.length && (
+              <p className="text-amber-800">Check before sending: the draft {draftNote.check.join("; ")}.</p>
+            )}
+          </div>
+        )}
         <Field label="Terms">
           <select
             className={inputCls}

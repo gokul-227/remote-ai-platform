@@ -126,3 +126,26 @@ it("submits fixed terms, screening answers and selected files through applicatio
   });
   expect(sent).toHaveBeenCalledOnce();
 });
+
+it("drafts the proposal and suggests terms, all editable and nothing sent", async () => {
+  const { ProposalForm } = await import("./WorkProposals");
+  const api = (await import("@/lib/api")).default;
+  vi.mocked(api.post).mockImplementationOnce(async () => ({
+    data: {
+      text: "I would start with the data model.",
+      prompt_version: "1",
+      check: ["adds the number 10"],
+      terms: { kind: "fixed", amount: 500, basis: "The middle of the client's budget ($400 to $600)." },
+    },
+  }));
+  const sent = vi.fn();
+  const user = userEvent.setup();
+  render(<ProposalForm job={{ ...job }} rate={40} close={vi.fn()} sent={sent} />);
+  await user.click(screen.getByRole("button", { name: "Draft with AI" }));
+  expect(api.post).toHaveBeenLastCalledWith("/applications/jobs/j1/proposal-draft");
+  expect(await screen.findByDisplayValue("I would start with the data model.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Fixed price (USD)")).toHaveValue(500);
+  expect(screen.getByRole("status")).toHaveTextContent("Suggested terms: The middle of the client's budget");
+  expect(screen.getByRole("status")).toHaveTextContent("Check before sending: the draft adds the number 10.");
+  expect(sent).not.toHaveBeenCalled();
+});

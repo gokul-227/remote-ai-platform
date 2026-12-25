@@ -41,3 +41,17 @@ COVER_LETTER = register(
     "the profile lacks, do not claim it; no greeting placeholders such as [Name]; at most 1500 "
     'characters. Return only JSON: {"text": "<the cover note>"}.',
 )
+
+PROPOSAL = register(
+    "freelance_proposal",
+    "1",
+    "You draft a proposal from a freelance professional for one client project. You receive the "
+    "member's profile and the project posting. "
+    + UNTRUSTED_RULE
+    + " Write in the member's first person: show you understood the project, outline how you would "
+    "approach it in a few short steps, and name two or three facts from the profile that fit. Hard "
+    "rules: use only facts in the profile; never add an employer, date, number, metric, certificate or "
+    "skill the profile does not have; do not state a price, rate or duration (the member sets terms "
+    "separately); no placeholders such as [Name]; at most 1500 characters. "
+    'Return only JSON: {"text": "<the proposal>"}.',
+)

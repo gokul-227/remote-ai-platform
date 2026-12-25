@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.llm_client import LLMClient
-from app.domains.applications.drafts import trim
+from app.domains.applications.drafts import suggest_terms, trim
 from app.domains.applications.models import JobApplication
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
@@ -127,3 +127,70 @@ def test_trim_cuts_at_a_paragraph_or_sentence():
     assert len(out) <= 2000
     assert out.endswith(".")
     assert trim("  short  ") == "short"
+
+
+# ── RAP-F-038: freelance proposal draft with suggested terms ──
+
+
+def _project(**kw) -> JobPost:
+    base = {
+        "title": "Build a dashboard",
+        "slug": f"dash-{uuid.uuid4().hex[:6]}",
+        "description": "A small analytics dashboard.",
+        "company_name": "Quillworks",
+        "source": "DIRECT",
+        "job_type": "freelance",
+        "skills": ["Python"],
+    }
+    return JobPost(**(base | kw))
+
+
+def test_terms_come_from_the_budget_or_the_profile_rate():
+    profile = EngineerProfile(user_id=uuid.uuid4(), hourly_rate=55.0)
+    fixed = suggest_terms(_project(salary_period="project", salary_min=400, salary_max=600), profile)
+    assert fixed.model_dump() == {
+        "kind": "fixed",
+        "amount": 500.0,
+        "basis": "The middle of the client's budget ($400 to $600).",
+    }
+    assert suggest_terms(_project(salary_period="project", salary_max=800), profile).amount == 800.0
+    euro = suggest_terms(_project(salary_period="project", salary_max=800, currency="EUR"), profile)
+    assert euro.amount is None
+    assert "in EUR" in euro.basis
+    assert suggest_terms(_project(salary_period="project"), profile).amount is None
+    hourly = suggest_terms(_project(salary_period="hour", salary_min=30, salary_max=40), profile)
+    assert (hourly.kind, hourly.amount) == ("hourly", 55.0)
+    no_rate = EngineerProfile(user_id=uuid.uuid4())
+    assert suggest_terms(_project(salary_period="hour", salary_min=30, salary_max=40), no_rate).amount == 35.0
+    assert suggest_terms(_project(), no_rate).amount is None
+
+
+@pytest.mark.asyncio
+async def test_proposal_draft_fills_text_and_terms_and_sends_nothing(
+    client: AsyncClient, test_user: User, auth_headers, db: AsyncSession, monkeypatch
+):
+    db.add(EngineerProfile(user_id=test_user.id, headline="Python developer", skills=["Python"], hourly_rate=50))
+    project = _project(salary_period="hour")
+    db.add(project)
+    await db.commit()
+    calls = _model_says(monkeypatch, {"text": "I would build it in Python."})
+    res = await client.post(f"/api/v1/applications/jobs/{project.id}/proposal-draft", headers=auth_headers)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["text"] == "I would build it in Python."
+    assert body["terms"] == {"kind": "hourly", "amount": 50.0, "basis": "Your hourly rate from your profile."}
+    assert "do not state a price" in calls[0][1]
+    assert (await db.scalars(select(JobApplication))).all() == []
+    usage = (await db.scalars(select(AIUsageLog).where(AIUsageLog.user_id == test_user.id))).all()
+    assert [u.prompt_key for u in usage] == ["freelance_proposal"]
+
+
+@pytest.mark.asyncio
+async def test_proposal_draft_is_only_for_freelance_projects(
+    client: AsyncClient, test_user: User, auth_headers, db: AsyncSession, monkeypatch
+):
+    job_id = await _setup(db, test_user)  # a full-time job
+    calls = _model_says(monkeypatch, {"text": "x"})
+    res = await client.post(f"/api/v1/applications/jobs/{job_id}/proposal-draft", headers=auth_headers)
+    assert res.status_code == 409
+    assert calls == []

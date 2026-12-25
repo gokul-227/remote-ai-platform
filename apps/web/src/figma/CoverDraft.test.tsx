@@ -53,3 +53,16 @@ describe("Draft with AI", () => {
     confirm.mockRestore();
   });
 });
+
+it("does not submit the application form it sits in", async () => {
+  mocks.post.mockResolvedValue({ data: { text: "Draft", prompt_version: "1", check: [] } });
+  const submit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <Form />
+    </form>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+  expect(await screen.findByDisplayValue("Draft")).toBeInTheDocument();
+  expect(submit).not.toHaveBeenCalled();
+});

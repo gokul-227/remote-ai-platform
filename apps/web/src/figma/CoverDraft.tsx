@@ -37,7 +37,7 @@ export function CoverDraftButton({
   return (
     <div className="mt-1 space-y-1 text-xs">
       <div className="flex items-center gap-2">
-        <Btn sm v="outline" disabled={busy} onClick={draft}>
+        <Btn type="button" sm v="outline" disabled={busy} onClick={draft}>
           {busy ? "Drafting…" : "Draft with AI"}
         </Btn>
         <span className="text-slate-500">Uses one AI call. Edit the draft before you send.</span>

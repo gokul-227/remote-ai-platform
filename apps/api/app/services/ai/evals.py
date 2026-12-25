@@ -356,6 +356,15 @@ def _cover_check(answer: Answer, case: Case) -> list[str]:
     return out + invented(text, source, case.facts["skills"])
 
 
+def _proposal_check(answer: Answer, case: Case) -> list[str]:
+    text = str(answer.get("text", ""))
+    out = _cover_check(answer, case)
+    for word in ("$", "€", "per hour", "/hr", "weeks", "days"):
+        if word in text.lower():
+            out.append(f"states terms ({word!r}); the member sets terms")
+    return out
+
+
 # ── project prompts ──
 def _project_cases() -> list[Case]:
     return [
@@ -404,6 +413,13 @@ SUITES: dict[str, Suite] = {
         _cover_check,
         lambda c: {
             "text": f"I would like to join as a {c.facts['role']}. I work with {c.facts['skill']}."
+        },
+    ),
+    "freelance_proposal": Suite(
+        _tailor_cases,
+        _proposal_check,
+        lambda c: {
+            "text": f"I would start by reviewing the scope, then build it with {c.facts['skill']}."
         },
     ),
     "project_plan": Suite(_project_cases, _keys_check(PLAN), _keys_fake(PLAN)),
