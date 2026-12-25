@@ -84,7 +84,13 @@ def render_email(title: str, body: str, link_path: str | None = None) -> str:
 
 
 async def enqueue_email(
-    db: AsyncSession, user_id: uuid.UUID, event_key: str, kind: str, subject: str, html: str
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    event_key: str,
+    kind: str,
+    subject: str,
+    html: str,
+    to_address: str | None = None,
 ) -> bool:
     """Add an email intent in the caller's transaction. Returns False when
     email is disabled or this event was already enqueued (idempotent)."""
@@ -98,7 +104,15 @@ async def enqueue_email(
         from sqlalchemy.dialects.sqlite import insert  # type: ignore[assignment]
     stmt = (
         insert(EmailOutbox)
-        .values(id=uuid.uuid4(), event_key=event_key, user_id=user_id, kind=kind, subject=subject[:255], html=html)
+        .values(
+            id=uuid.uuid4(),
+            event_key=event_key,
+            user_id=user_id,
+            kind=kind,
+            subject=subject[:255],
+            html=html,
+            to_address=to_address,
+        )
         .on_conflict_do_nothing(index_elements=["event_key"])
     )
     result = await db.execute(stmt)
@@ -141,12 +155,19 @@ async def dispatch_due(db: AsyncSession, limit: int = 20) -> dict[str, int]:
         return counts
     provider = get_email_provider()
     for row in await _lease(db, limit):
-        email = await db.scalar(select(User.email).where(User.id == row.user_id, User.is_active.is_(True)))
+        # The requesting account must still be active, also for an email to another address.
+        email = await db.scalar(
+            select(User.email).where(User.id == row.user_id, User.is_active.is_(True))
+        )
+        if email and row.to_address:
+            email = row.to_address
         if not email:
             row.status, row.last_error = "CANCELLED", "no active recipient"
             counts["cancelled"] += 1
         else:
-            result = await provider.send_email(email, row.subject, row.html, idempotency_key=row.event_key)
+            result = await provider.send_email(
+                email, row.subject, row.html, idempotency_key=row.event_key
+            )
             if result.sent:
                 row.status, row.sent_at = "SENT", datetime.now(UTC)
                 row.provider_message_id = (result.provider_message_id or "")[:100] or None
@@ -155,7 +176,12 @@ async def dispatch_due(db: AsyncSession, limit: int = 20) -> dict[str, int]:
             elif not result.retryable or row.attempts >= MAX_ATTEMPTS:
                 row.status, row.last_error = "DEAD", (result.error or "failed")[:100]
                 counts["dead"] += 1
-                logger.error("Email delivery gave up", kind=row.kind, attempts=row.attempts, error=row.last_error)
+                logger.error(
+                    "Email delivery gave up",
+                    kind=row.kind,
+                    attempts=row.attempts,
+                    error=row.last_error,
+                )
             else:
                 row.last_error = (result.error or "failed")[:100]
                 row.next_attempt_at = datetime.now(UTC) + _backoff(row.attempts)

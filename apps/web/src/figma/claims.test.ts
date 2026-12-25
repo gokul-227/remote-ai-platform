@@ -27,6 +27,8 @@ const banned: [RegExp, string][] = [
   // Applying opens a form (note, screening questions); imported jobs apply on the source site.
   [/one-click appl/i, "claims one-click applications"],
   [/monthly AI allowance/i, "AI is one free call a week, not a monthly allowance"],
+  // RAP-F-047: a domain check proves control of a domain, not who the organization is.
+  [/verified (company|employer|business|organi[sz]ation)/i, "claims more than domain control"],
 ];
 
 describe("product copy", () => {

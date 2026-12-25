@@ -1641,6 +1641,14 @@ export function Company() {
       <p className="mt-2 whitespace-pre-line text-[15px] leading-6 text-slate-700">
         {c.description || "This company hasn’t added a description yet."}
       </p>
+      {c.verified_domain && (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <Tag v="green">Domain verified</Tag>
+          <span>
+            Controls <b>{c.verified_domain}</b>
+          </span>
+        </p>
+      )}
       <div className="mt-3">
         <ShareButtons
           url={`${window.location.origin}/companies/${c.id}`}

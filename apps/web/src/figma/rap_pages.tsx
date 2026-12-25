@@ -1,3 +1,4 @@
+import { DomainVerificationCard } from "./DomainVerification";
 import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { SeatsNote } from "./rap_billing_extras";
@@ -2193,6 +2194,7 @@ export function CoProfile() {
           </Btn>
         </Card>
       )}
+      {exists && <DomainVerificationCard />}
       <OrgInvitations />
       {orgId && <OrgTeam orgId={orgId} />}
     </Wrap>

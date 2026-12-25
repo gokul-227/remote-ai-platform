@@ -53,6 +53,9 @@ class EmailOutbox(Base):
     kind: Mapped[str] = mapped_column(String(50), nullable=False)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     html: Mapped[str] = mapped_column(Text, nullable=False)
+    # Another address than the account's, for proof-of-control emails (domain verification,
+    # RAP-F-047); NULL sends to the account's email.
+    to_address: Mapped[str | None] = mapped_column(String(320), nullable=True)
     # PENDING -> SENT, or PENDING (retry with backoff) -> DEAD after the last
     # attempt; CANCELLED when the recipient has no usable address.
     status: Mapped[str] = mapped_column(String(20), default="PENDING", nullable=False)

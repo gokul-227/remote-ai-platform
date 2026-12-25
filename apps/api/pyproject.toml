@@ -39,6 +39,8 @@ dependencies = [
     # Auth & Security
     "pyjwt[crypto]==2.15.1",
     "httpx>=0.28.0",
+    # Company domain verification looks up DNS TXT records (already installed by email-validator).
+    "dnspython>=2.6",
 
     # Background tasks (worker/scheduler: app/worker)
     "celery[redis]==5.7.0",

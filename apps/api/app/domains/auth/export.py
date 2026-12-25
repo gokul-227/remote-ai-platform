@@ -161,10 +161,18 @@ SOURCES: tuple[Source, ...] = (
     Source("job_posts", ("company_id",), scope="company_profile"),
     Source("projects", ("company_id",), scope="company_profile"),
     Source("company_testimonials", ("company_id",), scope="company_profile"),
+    # Domain verification attempts for the organisation (RAP-F-047); the emailed token's hash is not.
+    Source(
+        "company_domain_checks", ("company_id",), scope="company_profile", drop=frozenset({"token_hash"})
+    ),
 )
 
 # User/profile-linked columns deliberately not used to select rows.
 EXCLUDED: dict[tuple[str, str], str] = {
+    (
+        "company_domain_checks",
+        "created_by",
+    ): "exported with the organisation's checks (company_id)",
     ("incidents", "assignee_id"): "Internal operations assigned to staff, not member data",
     ("incidents", "created_by"): "Internal operations authored by staff, not member data",
     (

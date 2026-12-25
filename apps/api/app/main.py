@@ -50,6 +50,7 @@ from app.domains.billing.router import router as billing_router
 from app.domains.browser.library import router as browser_library_router
 from app.domains.browser.router import router as browser_router
 from app.domains.channels.router import router as channels_router
+from app.domains.companies.domain_verification import router as domain_verification_router
 from app.domains.companies.members_router import router as organisation_members_router
 from app.domains.companies.router import router as companies_router
 from app.domains.contracts.router import router as contracts_router
@@ -349,6 +350,7 @@ def create_app() -> FastAPI:
     app.include_router(tailoring_router, prefix=prefix)
     app.include_router(application_drafts_router, prefix=prefix)
     app.include_router(interview_prep_router, prefix=prefix)
+    app.include_router(domain_verification_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
     app.include_router(admin_staff_router, prefix=prefix)
