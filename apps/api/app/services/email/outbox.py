@@ -71,7 +71,9 @@ def render_email(title: str, body: str, link_path: str | None = None) -> str:
             f'<tr><td style="padding:0 0 16px">{logo}</td></tr>',
             '<tr><td style="background:#ffffff;border:1px solid #e4e6eb;border-radius:12px;padding:28px">',
             f'<h2 style="margin:0 0 12px;font-size:20px;font-weight:600;color:{_NAVY}">{html_lib.escape(title)}</h2>',
-            f'<p style="margin:0;font-size:15px;line-height:1.5">{html_lib.escape(body)}</p>',
+            # Line breaks survive (digests list one notification per line); each line escaped.
+            f'<p style="margin:0;font-size:15px;line-height:1.5">'
+            f'{"<br>".join(html_lib.escape(line) for line in body.splitlines())}</p>',
             button,
             "</td></tr>",
             f'<tr><td style="padding:16px 4px;font-size:12px;color:{_MUTED}">You receive this because of '

@@ -196,3 +196,33 @@ async def test_disabled_email_preserves_digest_for_recovery(monkeypatch):
         mail = await db.scalar(select(EmailOutbox).where(EmailOutbox.user_id == u.id))
         assert "&lt;b&gt;Untrusted&lt;/b&gt;" in mail.html
         assert "&lt;ul&gt;" not in mail.html
+
+
+@pytest.mark.asyncio
+async def test_digest_lists_one_notification_per_line(monkeypatch):
+    """A digest joins items with newlines; HTML collapses them, so each item
+    must end up on its own line (and still be escaped)."""
+    from app.core.config import settings
+    from app.services.email.service import plain_text
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "resend")
+    u = await _user("digest-lines@example.com")
+    async with TestingSessionLocal() as db:
+        for n, title in enumerate(["New message from Ana", "<i>Contract</i> signed"]):
+            db.add(
+                NotificationDigestItem(
+                    user_id=u.id,
+                    kind="message",
+                    title=title,
+                    body="Open to read",
+                    created_at=datetime.now(UTC) - timedelta(hours=1, minutes=n),
+                )
+            )
+        await db.commit()
+        assert (await build_digests(db))["emails"] == 1
+        mail = await db.scalar(select(EmailOutbox).where(EmailOutbox.user_id == u.id))
+    assert "Open to read<br>" in mail.html
+    assert "&lt;i&gt;Contract&lt;/i&gt; signed" in mail.html
+    lines = plain_text(mail.html).splitlines()
+    assert any(line.endswith("New message from Ana — Open to read") for line in lines)
+    assert "<i>Contract</i> signed — Open to read" in lines
