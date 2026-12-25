@@ -1,4 +1,5 @@
 import { InterviewPrepPanel } from "./InterviewPrep";
+import { MockInterviewPanel } from "./MockInterview";
 import { ReferralCard } from "./ReferralCard";
 import { JobHeading, JobBody } from "./JobHeading";
 import { MemberListSetting } from "./MemberListing";
@@ -574,6 +575,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             <h3 className="mt-5">Your cover note</h3>
             <p className="my-3 text-slate-600">{selected.note || "No cover note attached."}</p>
             {selected.status !== "WITHDRAWN" && <InterviewPrepPanel applicationId={String(selected.id)} />}
+            {selected.status !== "WITHDRAWN" && <MockInterviewPanel applicationId={String(selected.id)} />}
             <p className="rounded-lg bg-brand-soft p-3 text-sm">
               You will receive a notification when the company updates your application.
             </p>

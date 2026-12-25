@@ -564,6 +564,10 @@ class Settings(BaseSettings):
         "whatsapp me for the job"
     )
 
+    # RAP-F-043: text mock interviews. Each AI call still comes from the member's allowance.
+    MOCK_INTERVIEW_TOKEN_CAP: int = 40_000  # tokens one practice session may use
+    MOCK_INTERVIEWS_PER_DAY: int = 5  # new practice sessions per member per 24 hours
+
     # RAP-F-046: scam score for jobs (imported and posted). A score at RISK_JOB_FLAG_SCORE adds a staff
     # flag; at RISK_JOB_HOLD_SCORE the job is also hidden until staff decide. Off: nothing is scored.
     JOB_SCAM_SCREENING: bool = True

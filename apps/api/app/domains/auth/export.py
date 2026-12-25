@@ -73,6 +73,9 @@ SOURCES: tuple[Source, ...] = (
     Source("job_matches", ("engineer_id",), scope="engineer_profile"),
     Source("ai_usage_logs", ("user_id",)),
     Source("ai_reports", ("user_id",)),
+    # Practice interviews (RAP-F-043): questions, the member's answers and the feedback.
+    Source("mock_interviews", ("user_id",)),
+    Source("mock_interview_turns", ("user_id",)),
     Source("assistant_actions", ("user_id",)),
     Source("posts", ("author_id",)),
     Source("post_comments", ("author_id",)),

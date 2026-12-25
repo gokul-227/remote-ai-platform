@@ -3622,6 +3622,146 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice:
+    get:
+      tags:
+      - Applications
+      summary: My Sessions
+      operationId: my_sessions_api_v1_interviews_practice_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SessionItem'
+                type: array
+                title: Response My Sessions Api V1 Interviews Practice Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Applications
+      summary: Start
+      operationId: start_api_v1_interviews_practice_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/interviews/practice/{interview_id}:
+    get:
+      tags:
+      - Applications
+      summary: Get Session
+      operationId: get_session_api_v1_interviews_practice__interview_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice/{interview_id}/answer:
+    post:
+      tags:
+      - Applications
+      summary: Answer
+      description: |-
+        Answer the current question; the feedback comes back with the session. The last answer also
+        brings the summary. If the AI call fails nothing is saved, so the same answer can be sent again.
+      operationId: answer_api_v1_interviews_practice__interview_id__answer_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice/{interview_id}/end:
+    post:
+      tags:
+      - Applications
+      summary: End
+      operationId: end_api_v1_interviews_practice__interview_id__end_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -19713,6 +19853,17 @@ components:
       required:
       - active
       title: AnnouncementPatch
+    AnswerIn:
+      properties:
+        answer:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Answer
+      type: object
+      required:
+      - answer
+      title: AnswerIn
     ApiSyncLogResponse:
       properties:
         id:
@@ -24425,6 +24576,27 @@ components:
       - id
       - enabled
       title: FeedToggledOut
+    Feedback:
+      properties:
+        good:
+          items:
+            type: string
+          type: array
+          title: Good
+          default: []
+        improve:
+          items:
+            type: string
+          type: array
+          title: Improve
+          default: []
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+      type: object
+      title: Feedback
     FileCommentIn:
       properties:
         body:
@@ -31327,6 +31499,103 @@ components:
       - service
       - status
       title: ServiceHealthStatus
+    SessionItem:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        question_count:
+          type: integer
+          title: Question Count
+        answered:
+          type: integer
+          title: Answered
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - role
+      - status
+      - question_count
+      - answered
+      title: SessionItem
+    SessionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        question_count:
+          type: integer
+          title: Question Count
+        answered:
+          type: integer
+          title: Answered
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        summary:
+          anyOf:
+          - $ref: '#/components/schemas/Summary'
+          - type: 'null'
+        turns:
+          items:
+            $ref: '#/components/schemas/TurnOut'
+          type: array
+          title: Turns
+          default: []
+      type: object
+      required:
+      - id
+      - role
+      - status
+      - question_count
+      - answered
+      title: SessionOut
     SessionRevoke:
       properties:
         reason:
@@ -32249,6 +32518,29 @@ components:
       required:
       - method
       title: StartCheck
+    StartIn:
+      properties:
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 2
+          - type: 'null'
+          title: Role
+        questions:
+          type: integer
+          maximum: 8.0
+          minimum: 3.0
+          title: Questions
+          default: 5
+      type: object
+      title: StartIn
     StatusOut:
       properties:
         enabled:
@@ -32649,6 +32941,31 @@ components:
       - id
       - display_name
       title: SuggestionOut
+    Summary:
+      properties:
+        overall:
+          type: string
+          title: Overall
+          default: ''
+        strengths:
+          items:
+            type: string
+          type: array
+          title: Strengths
+          default: []
+        improve:
+          items:
+            type: string
+          type: array
+          title: Improve
+          default: []
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+      type: object
+      title: Summary
     SystemHealthDetailResponse:
       properties:
         overall_status:
@@ -33510,6 +33827,36 @@ components:
       - verified_skills_count
       - updated_at
       title: TrustScoreResponse
+    TurnOut:
+      properties:
+        position:
+          type: integer
+          title: Position
+        category:
+          type: string
+          enum:
+          - technical
+          - behavioural
+          - role
+          title: Category
+        question:
+          type: string
+          title: Question
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        feedback:
+          anyOf:
+          - $ref: '#/components/schemas/Feedback'
+          - type: 'null'
+      type: object
+      required:
+      - position
+      - category
+      - question
+      title: TurnOut
     TypingOut:
       properties:
         typing:

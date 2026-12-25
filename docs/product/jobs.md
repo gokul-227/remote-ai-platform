@@ -98,6 +98,12 @@ Free accounts can send a limited number of applications per rolling 7 days; see
   weekly allowance and is saved, so it is still there when you come back. An outline that mentions a number or
   a job skill your profile does not have is marked **Check**
   (`POST`/`GET /api/v1/applications/{id}/interview-prep`).
+- **practise the interview** (in **View details**): choose 3, 5 or 8 questions; the AI asks them one at a time,
+  you answer in writing and get feedback on each answer (what worked, what to improve, a score from 1 to 5),
+  then a summary. A session counts as one AI call of your weekly allowance; the feedback and summary calls are
+  platform calls, capped per session (`MOCK_INTERVIEW_TOKEN_CAP`, question count + 2 calls) and per day
+  (`MOCK_INTERVIEWS_PER_DAY` new sessions). Answers are kept for you only (and in your data export), never
+  logged. An unfinished session resumes where you left it (`/api/v1/interviews/practice/*`).
 
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.

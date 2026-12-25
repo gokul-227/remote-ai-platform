@@ -108,6 +108,7 @@ components:
     - analytics.views
     - applications.drafts
     - applications.interview_prep
+    - applications.mock_interview
     - applications
     - assistant
     - auth.mfa
