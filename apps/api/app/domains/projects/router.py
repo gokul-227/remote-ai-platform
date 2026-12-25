@@ -21,6 +21,7 @@ from app.domains.contracts.models import Contract, ContractMilestone
 from app.domains.engineers.models import EngineerProfile
 from app.domains.marketplace.models import AIReport, ProjectTask
 from app.domains.network.router import user_summaries
+from app.domains.projects import ai_prompts
 from app.domains.projects.models import (
     Milestone,
     PaymentTransaction,
@@ -70,6 +71,7 @@ from app.domains.projects.schemas import (
     WorkLedgerEntryOut,
     WorkSubmissionOut,
 )
+from app.services.ai.prompts import PromptTemplate
 from app.services.ai.service import AIService
 from app.services.notifications import notify_user
 from app.services.payments import get_payment_provider
@@ -1968,9 +1970,9 @@ async def generate_project_plan(
 ):
     project = await require_project_access(project_id, current_user, db)
     project.status = "PLANNING"
-    response = await AIService().analyze(
+    response = await AIService().run(
+        ai_prompts.PROJECT_PLAN,
         f"Project title: {project.title}\nDescription: {project.description}\nTechnologies: {project.technologies}\nTimeline: {project.timeline}",
-        "Create a project delivery plan. Return JSON with milestones (array of objects with title, description, position), tasks (array of objects with title, description, milestone, required_skills, priority, estimated_hours), timeline, dependencies, and summary.",
     )
     plan = response.data
     if not plan:
@@ -2071,9 +2073,9 @@ async def create_ai_report(
     db: AsyncSession,
     report_type: str,
     prompt: str,
-    system_prompt: str,
+    template: PromptTemplate,
 ) -> AIReport:
-    response = await AIService().analyze(prompt, system_prompt)
+    response = await AIService().run(template, prompt)
     if not response.data:
         raise HTTPException(status_code=503, detail="AI provider is not configured")
     report = AIReport(
@@ -2107,7 +2109,7 @@ async def generate_progress_summary(
         db,
         "PROGRESS_SUMMARY",
         f"Project: {project.title}\nTasks: {[{'title': t.title, 'status': t.status, 'deadline': str(t.deadline)} for t in tasks]}",
-        "Summarize project progress. Return JSON with summary, completed_tasks, pending_tasks, delayed_tasks, and recommendations.",
+        ai_prompts.PROGRESS_SUMMARY,
     )
     return report
 
@@ -2130,7 +2132,7 @@ async def generate_risk_analysis(
         db,
         "RISK_ANALYSIS",
         f"Project: {project.title}\nTasks: {[{'title': t.title, 'status': t.status, 'deadline': str(t.deadline)} for t in tasks]}",
-        "Analyze delivery risks. Return JSON with risk_level, reason, delayed_tasks, blocked_tasks, and recommendations.",
+        ai_prompts.RISK_ANALYSIS,
     )
     return report
 
@@ -2148,7 +2150,7 @@ async def generate_documentation(
         db,
         "DOCUMENTATION",
         f"Project: {project.title}\nDescription: {project.description}\nTechnologies: {project.technologies}",
-        "Generate concise technical documentation. Return JSON with summary, architecture, setup, and release_notes.",
+        ai_prompts.DOCUMENTATION,
     )
     return report
 

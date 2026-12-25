@@ -9,6 +9,7 @@ from typing import Any
 
 from app.core.logging import get_logger
 from app.services.ai import AIService
+from app.services.ai.prompts import register
 
 logger = get_logger("agents.quality_engine")
 
@@ -87,6 +88,10 @@ Return ONLY valid JSON without markdown wrapping.
 """
 
 
+QUALITY_PROMPT = register("quality_review", "1", QUALITY_SYSTEM_PROMPT)
+CODE_REVIEW_PROMPT = register("code_review", "1", CODE_REVIEW_SYSTEM_PROMPT)
+
+
 class QualityEngineAgent:
     """AI-powered work quality evaluation engine."""
 
@@ -117,7 +122,7 @@ class QualityEngineAgent:
         )
 
         try:
-            result = (await self.ai.analyze(prompt, system_prompt=QUALITY_SYSTEM_PROMPT)).data
+            result = (await self.ai.run(QUALITY_PROMPT, prompt)).data
         except Exception as exc:
             logger.warning("Quality engine LLM call failed, returning fallback", error=str(exc))
             return self._fallback_report(task_title)
@@ -157,7 +162,7 @@ class QualityEngineAgent:
         )
 
         try:
-            result = (await self.ai.analyze(prompt, system_prompt=CODE_REVIEW_SYSTEM_PROMPT)).data
+            result = (await self.ai.run(CODE_REVIEW_PROMPT, prompt)).data
         except Exception as exc:
             logger.warning("Code review LLM call failed, returning fallback", error=str(exc))
             return self._fallback_code_review()

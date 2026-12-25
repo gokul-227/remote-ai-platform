@@ -195,7 +195,7 @@ class TestQualityEngineAgent:
 
         call_count = 0
 
-        async def mock_analyze(prompt, system_prompt=None):
+        async def mock_analyze(prompt, system_prompt=None, **_logged):
             nonlocal call_count
             call_count += 1
             result = MagicMock()

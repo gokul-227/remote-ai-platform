@@ -6,6 +6,7 @@ from typing import Any
 
 from app.core.logging import get_logger
 from app.services.ai import AIService
+from app.services.ai.prompts import register
 
 logger = get_logger("agents.resume_parser")
 
@@ -56,6 +57,9 @@ Return ONLY valid JSON without markdown wrapping.
 """
 
 
+PROMPT = register("resume_parser", "1", SYSTEM_PROMPT)
+
+
 class ResumeParserAgent:
     def __init__(self, model_name: str | None = None):
         self.ai = AIService(model=model_name, bill_user=False)
@@ -63,9 +67,7 @@ class ResumeParserAgent:
     async def parse_resume_text(self, resume_text: str) -> dict[str, Any]:
         """Parse raw resume text into structured profile dictionary."""
         prompt = f"Extract structured profile data from the following resume text:\n\n{resume_text[:4000]}"
-        response = await self.ai.analyze(
-            prompt, system_prompt=SYSTEM_PROMPT, prompt_key="resume_parser", prompt_version="1"
-        )
+        response = await self.ai.run(PROMPT, prompt)
         result = response.data
 
         # Ensure default keys exist. Missing values stay empty rather than

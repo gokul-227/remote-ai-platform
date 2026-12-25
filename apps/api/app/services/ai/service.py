@@ -16,7 +16,7 @@ from app.services.ai.metering import (
     reserve_ai_tokens,
     settle_ai_tokens,
 )
-from app.services.ai.prompts import get_prompt
+from app.services.ai.prompts import PromptTemplate, get_prompt
 from app.services.ai.schemas import AIResponse
 
 
@@ -83,14 +83,14 @@ class AIService:
             data=raw,
         )
 
-    async def improve_profile(self, profile_text: str) -> AIResponse:
-        template = get_prompt("profile_improvement")
+    async def run(self, template: PromptTemplate, prompt: str) -> AIResponse:
+        """Send a registered prompt (app/services/ai/prompts.py); the call is logged with its key and version."""
         return await self.analyze(
-            profile_text,
-            template.content,
-            prompt_key=template.key,
-            prompt_version=template.version,
+            prompt, template.content, prompt_key=template.key, prompt_version=template.version
         )
+
+    async def improve_profile(self, profile_text: str) -> AIResponse:
+        return await self.run(get_prompt("profile_improvement"), profile_text)
 
     async def _settle(self, reservation: uuid.UUID, started: float) -> None:
         usage = self.client.last_usage
