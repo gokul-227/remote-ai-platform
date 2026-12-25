@@ -4,6 +4,7 @@ import { parseFilters, type Filters } from "@/lib/jobFilters";
 import { goRoute, useApi, type ApiJob } from "./live";
 import { Btn, Modal, inputCls } from "./rap_kit";
 import { ShareButtons } from "./ShareButtons";
+import { MatchAlertControl } from "./MatchAlert";
 
 export type Search = {
   id: string;
@@ -75,6 +76,7 @@ export function JobDiscovery({
             ) : (
               <button onClick={() => goRoute("profile")}>No matches yet. Update your skills</button>
             )}
+            <MatchAlertControl />
           </section>
           {!!skills.length && (
             <section>

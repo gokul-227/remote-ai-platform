@@ -1716,6 +1716,49 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/jobs/saved-searches/match-alert:
+    get:
+      tags:
+      - Saved Job Searches
+      summary: Get Match Alert
+      description: My alert for new jobs that match my profile above a score (RAP-F-032).
+      operationId: get_match_alert_api_v1_jobs_saved_searches_match_alert_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchAlertOut'
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Saved Job Searches
+      summary: Set Match Alert
+      description: Turn my match alert on or off, or change its score and frequency.
+      operationId: set_match_alert_api_v1_jobs_saved_searches_match_alert_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchAlertIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchAlertOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/jobs/saved-searches/{search_id}:
     patch:
       tags:
@@ -26795,6 +26838,61 @@ components:
           default: false
       type: object
       title: LogoutIn
+    MatchAlertIn:
+      properties:
+        alerts:
+          type: boolean
+          title: Alerts
+          default: true
+        frequency:
+          type: string
+          pattern: ^(daily|weekly)$
+          title: Frequency
+          default: daily
+        min_score:
+          type: integer
+          maximum: 100.0
+          minimum: 50.0
+          title: Min Score
+          default: 70
+      type: object
+      title: MatchAlertIn
+    MatchAlertOut:
+      properties:
+        alerts:
+          type: boolean
+          title: Alerts
+          default: true
+        frequency:
+          type: string
+          pattern: ^(daily|weekly)$
+          title: Frequency
+          default: daily
+        min_score:
+          type: integer
+          maximum: 100.0
+          minimum: 50.0
+          title: Min Score
+          default: 70
+        id:
+          type: string
+          format: uuid
+          title: Id
+        last_notified_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Notified At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - created_at
+      title: MatchAlertOut
     MatchQualityBand:
       properties:
         band:

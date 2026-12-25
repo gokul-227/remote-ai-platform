@@ -25,6 +25,12 @@ the posting and job board. Active filters appear as chips you can remove.
 
 Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**.
 
+A **match alert** (under **Recommended for you**) tells you, daily or weekly, about new jobs that match your
+profile at a score you choose (60% to 90% or more). Each alert counts the new jobs above that score and names
+the best three; jobs you dismissed or already applied to are left out, and a job is never in two alerts. It
+goes through your notification settings for job alerts, like saved-search alerts; **Turn off** stops it
+(`GET`/`PUT /api/v1/jobs/saved-searches/match-alert`).
+
 ### Job preferences
 
 **Jobs › Job preferences** (or **Set preferences** above the results) stores the job titles, locations,
