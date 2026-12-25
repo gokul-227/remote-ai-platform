@@ -118,6 +118,7 @@ components:
     - browser.library
     - browser
     - channels
+    - companies.domain_verification
     - companies.members
     - companies
     - contracts

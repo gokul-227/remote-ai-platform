@@ -176,6 +176,8 @@ features:
   api:
   - domain: companies
     prefix: /api/v1/companies
+  - domain: companies.domain_verification
+    prefix: /api/v1/companies
   - domain: companies.members
     prefix: /api/v1/organisations
   uses:
@@ -559,6 +561,8 @@ api:
     prefix: /browser
   - domain: channels
     prefix: /channels
+  - domain: companies.domain_verification
+    prefix: /companies
   - domain: companies.members
     prefix: /organisations
   - domain: companies

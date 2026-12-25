@@ -3622,6 +3622,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/verify-domain:
+    get:
+      tags:
+      - Company Profiles
+      summary: Domain Status
+      operationId: domain_status_api_v1_companies_me_verify_domain_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Company Profiles
+      summary: Start Check
+      description: Start proving control of the website's domain. A new check replaces a pending one.
+      operationId: start_check_api_v1_companies_me_verify_domain_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartCheck'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Company Profiles
+      summary: Remove Verification
+      operationId: remove_verification_api_v1_companies_me_verify_domain_delete
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/verify-domain/check:
+    post:
+      tags:
+      - Company Profiles
+      summary: Check Dns
+      description: Look up the DNS TXT record of the pending check now.
+      operationId: check_dns_api_v1_companies_me_verify_domain_check_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/verify-domain/confirm:
+    post:
+      tags:
+      - Company Profiles
+      summary: Confirm Email
+      description: 'Open the emailed link: single use, before it expires, by the organization''s owner or an admin.'
+      operationId: confirm_email_api_v1_companies_verify_domain_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/search:
     get:
       tags:
@@ -21309,6 +21409,17 @@ components:
         is_verified:
           type: boolean
           title: Is Verified
+        verified_domain:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Verified Domain
+        domain_verified_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Domain Verified At
         follower_count:
           anyOf:
           - type: integer
@@ -21483,6 +21594,17 @@ components:
       - id
       - name
       title: CompanySummary
+    ConfirmIn:
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          minLength: 20
+          title: Token
+      type: object
+      required:
+      - token
+      title: ConfirmIn
     ConnectedOut:
       properties:
         connected:
@@ -22698,6 +22820,39 @@ components:
       - domain
       - purged
       title: DomainBlockedOut
+    DomainStatus:
+      properties:
+        website_domain:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Website Domain
+        verified_domain:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Verified Domain
+        domain_verified_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Domain Verified At
+        pending:
+          anyOf:
+          - $ref: '#/components/schemas/PendingCheck'
+          - type: 'null'
+        email_available:
+          type: boolean
+          title: Email Available
+      type: object
+      required:
+      - website_domain
+      - verified_domain
+      - domain_verified_at
+      - pending
+      - email_available
+      title: DomainStatus
     DownloadIn:
       properties:
         file_id:
@@ -28421,6 +28576,39 @@ components:
       - args
       - expires_at
       title: PendingAction
+    PendingCheck:
+      properties:
+        method:
+          type: string
+          title: Method
+        domain:
+          type: string
+          title: Domain
+        record_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Record Name
+        record_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Record Value
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+      type: object
+      required:
+      - method
+      - domain
+      - expires_at
+      title: PendingCheck
     PlacementJob:
       properties:
         label:
@@ -31804,6 +31992,24 @@ components:
       - created_at
       title: StaffVerificationResponse
       description: 'The staff queue: who asked and who decided, so nobody has to look ids up.'
+    StartCheck:
+      properties:
+        method:
+          type: string
+          enum:
+          - dns
+          - email
+          title: Method
+        email_name:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Email Name
+      type: object
+      required:
+      - method
+      title: StartCheck
     StatusOut:
       properties:
         enabled:
