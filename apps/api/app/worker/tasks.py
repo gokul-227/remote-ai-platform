@@ -657,6 +657,19 @@ def send_job_alerts() -> dict[str, Any]:
     return runtime.run(go())
 
 
+@shared_task(name="moderation.risk_flags")
+def compute_risk_flags() -> dict[str, Any]:
+    """RAP-F-029: add rule-based risk flags to the staff review queue."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.admin.risk_rules import compute_risk_flags as _compute
+
+        async with runtime.session_factory()() as db:
+            return await _compute(db)
+
+    return runtime.run(go())
+
+
 @shared_task(name="applications.follow_up_reminders")
 def send_follow_up_reminders() -> dict[str, Any]:
     """RAP-F-033: remind members once about applications with no reply."""

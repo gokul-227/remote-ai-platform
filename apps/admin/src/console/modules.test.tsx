@@ -173,3 +173,34 @@ it("keeps background imports blocked without source permission", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Actions for example" }));
   expect((screen.getByRole("button", { name: "Import now" }) as HTMLButtonElement).disabled).toBe(true);
 });
+it("lists risk flags with their reasons and closes one without acting on the item", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.startsWith("/moderation/risk-flags")
+      ? [
+          {
+            id: "f",
+            target_type: "POST",
+            target_id: "post",
+            rule: "blocked_terms",
+            reason: "Uses a phrase common in scams: “gift card”.",
+            status: "OPEN",
+            created_at: now,
+            target_label: "Send a gift card",
+          },
+        ]
+      : [],
+  }));
+  render(<Moderation writable />);
+  fireEvent.click(await screen.findByRole("button", { name: /Risk flags/ }));
+  expect(await screen.findByText("Uses a phrase common in scams: “gift card”.")).toBeTruthy();
+  expect(screen.getByText("Send a gift card")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mark reviewed" }));
+  await confirm();
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/moderation/risk-flags/f", {
+      method: "PATCH",
+      json: { status: "REVIEWED", note: "Reviewed by staff" },
+    }),
+  );
+  expect(api).not.toHaveBeenCalledWith(expect.stringMatching(/^\/moderation\/reports\//), expect.anything());
+});

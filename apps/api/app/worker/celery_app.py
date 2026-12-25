@@ -76,6 +76,7 @@ celery_app.conf.update(
         },
         "check-backups": {"task": "ops.check_backups", "schedule": crontab(hour=8, minute=0)},
         "job-alerts": {"task": "jobs.send_alerts", "schedule": crontab(minute=40)},
+        "risk-flags": {"task": "moderation.risk_flags", "schedule": crontab(minute=25)},
         "application-follow-ups": {
             "task": "applications.follow_up_reminders",
             "schedule": crontab(hour=9, minute=15),

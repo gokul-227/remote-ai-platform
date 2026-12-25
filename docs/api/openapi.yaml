@@ -5503,6 +5503,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/moderation/risk-flags:
+    get:
+      tags:
+      - Moderation
+      summary: List Risk Flags
+      operationId: list_risk_flags_api_v1_moderation_risk_flags_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(OPEN|DECIDED|ALL)$
+          default: OPEN
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RiskFlagOut'
+                title: Response List Risk Flags Api V1 Moderation Risk Flags Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/moderation/risk-flags/{flag_id}:
+    patch:
+      tags:
+      - Moderation
+      summary: Decide Risk Flag
+      description: Close a flag. Any action on the member, job or post is taken separately with the usual tools.
+      operationId: decide_risk_flag_api_v1_moderation_risk_flags__flag_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: flag_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Flag Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskFlagDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskFlagOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/saved-jobs:
     get:
       tags:
@@ -30716,6 +30794,94 @@ components:
       - full_name
       - role
       title: ReviewerSummary
+    RiskFlagDecision:
+      properties:
+        status:
+          type: string
+          pattern: ^(REVIEWED|DISMISSED)$
+          title: Status
+        note:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - status
+      title: RiskFlagDecision
+    RiskFlagOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        target_type:
+          type: string
+          title: Target Type
+        target_id:
+          type: string
+          title: Target Id
+        rule:
+          type: string
+          title: Rule
+        reason:
+          type: string
+          title: Reason
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+        status:
+          type: string
+          title: Status
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        reviewed_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewed By Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+        target_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Label
+        target_detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Detail
+        reviewed_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By Name
+      type: object
+      required:
+      - id
+      - target_type
+      - target_id
+      - rule
+      - reason
+      - status
+      - created_at
+      title: RiskFlagOut
     RoleIn:
       properties:
         role:

@@ -1075,9 +1075,110 @@ interface Report {
 
 const DECISION_FOR: Record<string, string> = { JOB: "HIDE_JOB", USER: "SUSPEND_USER", POST: "REMOVE_POST" };
 
+interface RiskFlag {
+  id: string;
+  target_type: string;
+  target_id: string;
+  rule: string;
+  reason: string;
+  status: string;
+  created_at: string;
+  target_label?: string | null;
+  target_detail?: string | null;
+}
+
+/** RAP-F-029: automatic signals to look at. Closing a flag changes nothing else; act with the usual tools. */
+function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]>>; writable: boolean }) {
+  const [pending, setPending] = useState<{ f: RiskFlag; status: "REVIEWED" | "DISMISSED" } | null>(null);
+  const rows = q.data ?? [];
+  return (
+    <>
+      <p className="muted">
+        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). A
+        flag never acts on its own: open the item, decide with the usual tools, then close the flag.
+      </p>
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        empty={!q.loading && !q.error && rows.length === 0}
+        retry={q.reload}
+        emptyTitle="No open risk flags"
+        emptyHint="Rules run every hour; new flags land here."
+        emptyIcon="shield"
+      />
+      {!!rows.length && (
+        <div className="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Rule</th>
+                <th>Why</th>
+                <th>Raised</th>
+                <th className="actions">Close</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <strong title={f.target_id}>{f.target_label ?? `${human(f.target_type)} no longer exists`}</strong>
+                    <div className="muted">
+                      {human(f.target_type)}
+                      {f.target_detail ? ` · ${f.target_detail}` : ""}
+                    </div>
+                  </td>
+                  <td>{human(f.rule)}</td>
+                  <td className="cell-text">{f.reason}</td>
+                  <td className="time">
+                    <At iso={f.created_at} />
+                  </td>
+                  <td className="actions">
+                    <div className="row">
+                      <button
+                        className="btn"
+                        disabled={!writable}
+                        onClick={() => setPending({ f, status: "REVIEWED" })}
+                      >
+                        Mark reviewed
+                      </button>
+                      <button
+                        className="btn"
+                        disabled={!writable}
+                        onClick={() => setPending({ f, status: "DISMISSED" })}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pending && (
+        <ReasonDialog
+          title={pending.status === "REVIEWED" ? "Mark flag reviewed" : "Dismiss flag"}
+          onCancel={() => setPending(null)}
+          onConfirm={async (note) => {
+            await api(`/moderation/risk-flags/${pending.f.id}`, {
+              method: "PATCH",
+              json: { status: pending.status, note },
+            });
+            setPending(null);
+            q.reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function Moderation({ writable, history = false }: { writable: boolean; history?: boolean }) {
   const q = useLoad<Report[]>("/moderation/reports");
-  const [show, setShow] = useState<"open" | "decided" | "all">(history ? "decided" : "open");
+  const [show, setShow] = useState<"open" | "decided" | "all" | "flags">(history ? "decided" : "open");
+  const flags = useLoad<RiskFlag[]>(history ? null : "/moderation/risk-flags");
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
   const all = q.data ?? [];
   const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
@@ -1100,12 +1201,17 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
             ["open", "Open", q.data ? openCount : null],
             ["decided", "Decided", q.data ? all.length - openCount : null],
             ["all", "All", q.data ? all.length : null],
+            ...(history
+              ? []
+              : [["flags", "Risk flags", flags.data ? flags.data.length : null] as ["flags", string, number | null]]),
           ]}
         />
         <span className="muted toolbar-count" aria-live="polite">
           {rows.length.toLocaleString()} shown
         </span>
       </div>
+      {show === "flags" && <RiskFlagList q={flags} writable={writable} />}
+      {show !== "flags" && (
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -1125,7 +1231,8 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
         }
         emptyIcon="flag"
       />
-      {!!rows.length && (
+      )}
+      {show !== "flags" && !!rows.length && (
         <div className="card">
           <table>
             <thead>
