@@ -205,11 +205,14 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Host vm\n  StrictHostKeyChecking yes\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/vm\n  ServerAliveInterval 30\n' \
             "$VM_HOST" "$VM_USER" > ~/.ssh/config
-      - name: Ship the compose files
+      - name: Ship the compose files and the backup scripts
         run: |
-          ssh vm 'mkdir -p /opt/rap/repo/infra/docker/postgres'
+          ssh vm 'mkdir -p /opt/rap/repo/infra/docker/postgres /opt/rap/repo/ops/backup/vm'
           scp infra/docker/docker-compose.prod.yml infra/docker/Caddyfile infra/docker/deploy.sh vm:/opt/rap/repo/infra/docker/
           scp infra/docker/postgres/postgresql.conf infra/docker/postgres/01-extensions.sql vm:/opt/rap/repo/infra/docker/postgres/
+          # deploy.sh takes an encrypted database backup with these before migrating (RAP-F-007).
+          scp ops/backup/backup.sh ops/backup/dumpcounts.py ops/backup/objects.py ops/backup/report.py ops/backup/restore.sh vm:/opt/rap/repo/ops/backup/
+          scp ops/backup/vm/pre-migrate.sh ops/backup/vm/offsite.py ops/backup/vm/rap-backup.sh vm:/opt/rap/repo/ops/backup/vm/
       - name: Log the VM in to GHCR (read-only, this job's token)
         env:
           GH_TOKEN: ${{ github.token }}

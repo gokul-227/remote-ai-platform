@@ -9,6 +9,10 @@
 # previous set is kept in $STATE_DIR/previous.env. Database migrations run
 # forward only (alembic upgrade head) and are NOT reverted on rollback, so
 # migrations must stay backward compatible with the previous release.
+# Before migrating, an encrypted database backup goes to Object Storage
+# (ops/backup/vm/pre-migrate.sh); if it fails, nothing is migrated and the
+# deploy rolls back. PRE_MIGRATE_BACKUP=skip in the env file skips it (emergency
+# only; the deploy log says so).
 #
 # postgres/redis are never recreated here (--no-deps): a deploy only swaps the
 # application containers. caddy (public 80/443) starts only when the env file
@@ -20,13 +24,14 @@ ENV_FILE=${RAP_ENV_FILE:-/opt/rap/.env}
 STATE_DIR=${RAP_STATE_DIR:-/opt/rap/state}
 REGISTRY=${RAP_REGISTRY:-ghcr.io/gokul-227/remote-ai-platform}
 APP_SERVICES=(api worker scheduler web admin)
+PRE_MIGRATE=${RAP_PRE_MIGRATE_BACKUP:-/opt/rap/repo/ops/backup/vm/pre-migrate.sh}
 mkdir -p "$STATE_DIR"
 
 ROLLBACK_OVERRIDE=""
 compose() {
   local extra=()
   [ -z "$ROLLBACK_OVERRIDE" ] || extra=(-f "$ROLLBACK_OVERRIDE")
-  docker compose --env-file "$ENV_FILE" -f docker-compose.prod.yml "${extra[@]}" "$@"
+  docker compose --env-file "$ENV_FILE" -f docker-compose.prod.yml ${extra[@]+"${extra[@]}"} "$@"
 }
 prepare_rollback() {
   ROLLBACK_OVERRIDE="$STATE_DIR/rollback-compose.yml"
@@ -46,6 +51,16 @@ set_tag() {
   env_set RAP_IMAGE "$REGISTRY-api:$1" || return $?
   env_set WEB_IMAGE "$REGISTRY-web:$1" || return $?
   env_set ADMIN_IMAGE "$REGISTRY-admin:$1" || return $?
+}
+pre_migrate_backup() { # sha: encrypted database backup before any migration, or fail
+  if [ "$(env_get PRE_MIGRATE_BACKUP)" = "skip" ]; then
+    echo "WARNING: pre-migrate backup skipped (PRE_MIGRATE_BACKUP=skip)" >&2
+    return 0
+  fi
+  echo "pre-migrate backup: starting"
+  local run=("$PRE_MIGRATE" "$1")
+  [ "$(id -u)" = 0 ] || run=(sudo -n "${run[@]}")
+  "${run[@]}" || { echo "pre-migrate backup FAILED: not migrating" >&2; return 1; }
 }
 current_tag() { local img; img=$(env_get WEB_IMAGE); [[ "$img" == *:* ]] && echo "${img##*:}" || true; }
 
@@ -108,6 +123,7 @@ roll_out() {
   fi
   # Public query caches have an independent eviction policy from the broker.
   compose up -d --no-deps job-cache || return $?
+  pre_migrate_backup "$sha" || return $?
   compose run --rm --no-deps api alembic upgrade head || return $?
   # Edge before the swap, so its connection retries already cover this release.
   if [ "$(env_get EDGE_ENABLED)" = "true" ]; then

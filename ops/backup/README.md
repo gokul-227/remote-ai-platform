@@ -73,7 +73,8 @@ covers resumes, assets, files and deliverables.
 `ops/backup/vm/` holds the VM setup: `rap-backup.sh` (runs `backup.sh` against the local PostgreSQL
 container over the `rap-prod_internal` network with `PG_IMAGE=postgres:17 PG_DOCKER_NETWORK=rap-prod_internal`,
 then `offsite.py` copies the archive to the private Oracle Object Storage bucket `example-backups` and keeps
-the newest 14), `rap-backup.service` / `rap-backup.timer` (02:30 UTC) and `backup.env.example` (names of
+the newest 14), `pre-migrate.sh` (the database-only backup `infra/docker/deploy.sh` takes before every
+migration: `BACKUP_DB_ONLY=1`, prefix `pre-migrate/`, newest 10 kept), `rap-backup.service` / `rap-backup.timer` (02:30 UTC) and `backup.env.example` (names of
 `/opt/rap/backup.env`, root-only). With `PG_IMAGE`, every client call is `docker run -i`, which reads
 stdin: never call `pg` inside a `while read` loop without `</dev/null`.
 

@@ -2,11 +2,15 @@
 # Encrypted backup of the app database (public schema) and object storage.
 #
 # Env: SOURCE_DATABASE_URL (postgresql://... ; not the +asyncpg form), S3_ENDPOINT,
-#      S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKETS, BACKUP_PASSPHRASE, OUT_DIR, PYTHON (optional)
+#      S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKETS, BACKUP_PASSPHRASE, OUT_DIR, PYTHON (optional),
+#      BACKUP_DB_ONLY=1 (optional: the database only, no object storage; the pre-migration
+#      backup in vm/pre-migrate.sh, since migrations never change stored files)
 # Output: $OUT_DIR/remote-ai-platform-<UTC time>.tar.enc and a .sha256 next to it.
 # Never prints credentials. Store the archive outside the providers it backs up.
 set -euo pipefail
-: "${SOURCE_DATABASE_URL:?}" "${S3_ENDPOINT:?}" "${S3_BUCKETS:?}" "${BACKUP_PASSPHRASE:?}" "${OUT_DIR:?}"
+DB_ONLY="${BACKUP_DB_ONLY:-0}"
+: "${SOURCE_DATABASE_URL:?}" "${BACKUP_PASSPHRASE:?}" "${OUT_DIR:?}"
+[ "$DB_ONLY" = 1 ] || : "${S3_ENDPOINT:?}" "${S3_BUCKETS:?}"
 PYTHON="${PYTHON:-python3}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
@@ -38,16 +42,23 @@ pg pg_dump --format=custom --no-owner --no-privileges --schema=public \
   --file="$work/backup/db.dump" "$SOURCE_DATABASE_URL"
 pg pg_restore --data-only --file=- "$work/backup/db.dump" | "$PYTHON" "$HERE/dumpcounts.py" > "$work/backup/row-counts.tsv"
 objects_listed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-objects="$("$PYTHON" "$HERE/objects.py" download "$work/backup/objects")"
+if [ "$DB_ONLY" = 1 ]; then
+  objects=0
+  includes="public schema (tables, data, RLS policies), extension list; database only (no object storage)"
+else
+  objects="$("$PYTHON" "$HERE/objects.py" download "$work/backup/objects")"
+  includes="public schema (tables, data, RLS policies), extension list; object bytes + content type/metadata"
+fi
 # A public-schema dump omits CREATE EXTENSION, yet indexes and defaults use them
 # (pg_trgm for search). Record name and schema so restore.sh can recreate them.
 pg psql "$SOURCE_DATABASE_URL" -Atc \
   "SELECT e.extname || ' ' || n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname <> 'plpgsql' ORDER BY 1" \
   > "$work/backup/extensions.txt"
 ( cd "$work/backup" && find . -type f ! -name SHA256SUMS | sort | while read -r f; do sha "$f"; done > SHA256SUMS )
-printf 'created_at=%s\ndump_started_at=%s\nobjects_listed_at=%s\ntables=%s\nobjects=%s\nsource_server_major=%s\ndump_client_major=%s\nincludes=public schema (tables, data, RLS policies), extension list; object bytes + content type/metadata\nexcludes=Supabase Auth users and sessions, grants/roles, storage bucket policies, provider configuration\n' \
+printf 'created_at=%s\ndump_started_at=%s\nobjects_listed_at=%s\ntables=%s\nobjects=%s\nsource_server_major=%s\ndump_client_major=%s\ndatabase_only=%s\nincludes=%s\nexcludes=Supabase Auth users and sessions, grants/roles, storage bucket policies, provider configuration\n' \
   "$stamp" "$dump_started_at" "$objects_listed_at" \
   "$(wc -l < "$work/backup/row-counts.tsv" | tr -d ' ')" "$objects" "$(server_major "$SOURCE_DATABASE_URL")" "$(client_major pg_dump)" \
+  "$([ "$DB_ONLY" = 1 ] && echo true || echo false)" "$includes" \
   > "$work/backup/MANIFEST"
 
 archive="$OUT_DIR/remote-ai-platform-$stamp.tar.enc"

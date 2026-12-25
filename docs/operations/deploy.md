@@ -8,7 +8,8 @@ Production deploys from the `prod` branch only. There is no dev environment; `de
 2. **Build:** web, admin, api and caddy images per architecture on native runners
    (`ubuntu-24.04`, `ubuntu-24.04-arm`), merged into multi-arch manifests tagged `<sha>` and `prod` in GHCR.
 3. **Deploy job** (GitHub environment `production`): copies `docker-compose.prod.yml`, `Caddyfile`,
-   `deploy.sh` and the postgres config to `/opt/rap/repo/infra/docker/` on the VM, logs the VM in to GHCR
+   `deploy.sh` and the postgres config to `/opt/rap/repo/infra/docker/` and the backup scripts to
+   `/opt/rap/repo/ops/backup/` on the VM, logs the VM in to GHCR
    with the job token (logged out afterwards) and runs `infra/docker/deploy.sh <sha>`.
 4. `deploy-notify.yml` posts start / success / failure to Slack `#deploys`.
 
@@ -18,14 +19,20 @@ A manual `workflow_dispatch` builds any branch but deploys only the tip of `prod
 
 1. Saves current image tags to `/opt/rap/state/previous.env`.
 2. Rewrites `RAP_IMAGE`, `WEB_IMAGE`, `ADMIN_IMAGE` in `/opt/rap/.env` to `<sha>`; `compose pull`.
-3. `compose run --rm --no-deps api alembic upgrade head` (forward only).
-4. Reloads Caddy (only when `EDGE_ENABLED=true`), then replaces the API and after it the web server.
+3. **Backup before migrating:** `sudo -n /opt/rap/repo/ops/backup/vm/pre-migrate.sh <sha>` takes an
+   encrypted database dump (same passphrase and encryption as the nightly backup, database only) and copies
+   it to Object Storage under `pre-migrate/` (newest 10 kept). The log shows `pre-migrate backup id:
+   pre-migrate/remote-ai-platform-<UTC time>.tar.enc sha256 <checksum>`. If the backup fails, nothing is
+   migrated and the deploy rolls back. `PRE_MIGRATE_BACKUP=skip` in `/opt/rap/.env` skips it (emergency
+   only; the log prints a warning). Restore one with [backups-restore](backups-restore.md).
+4. `compose run --rm --no-deps api alembic upgrade head` (forward only).
+5. Reloads Caddy (only when `EDGE_ENABLED=true`), then replaces the API and after it the web server.
    For each one, a spare container of the new image (`rap-spare-api`, `rap-spare-web`) answers under the
    same network name while compose recreates the real one. Caddy holds a request for up to 20 s when a
    connection fails. Worker, scheduler and admin follow. Postgres and Redis are never recreated.
-5. **Health gate** (up to ~150 s): `127.0.0.1:3000/api/version` reports `<sha>`, `/` and `/robots.txt`
+6. **Health gate** (up to ~150 s): `127.0.0.1:3000/api/version` reports `<sha>`, `/` and `/robots.txt`
    return 200, the admin console answers on `127.0.0.1:3002`, API `/health/ready` returns 200.
-6. Gate failure → automatic [rollback](rollback.md) to the previous tags; the job fails.
+7. Gate failure → automatic [rollback](rollback.md) to the previous tags; the job fails.
 
 
 Set RAP_REGISTRY to the approved image prefix in the private deployment environment and on the manual build host. It must match the prefix produced by CI. Verify this before deploying or rolling back.

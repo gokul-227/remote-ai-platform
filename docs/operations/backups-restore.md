@@ -26,6 +26,18 @@ policies, provider settings. Recreate those from configuration.
 
 Check on the VM: `systemctl list-timers rap-backup.timer` and `journalctl -u rap-backup.service -n 50`.
 
+## Backup before every migration
+
+Every deploy runs `ops/backup/vm/pre-migrate.sh` before `alembic upgrade head` ([deploy](deploy.md)): a
+database-only archive (`BACKUP_DB_ONLY=1`; migrations never change stored files) with the same encryption
+and passphrase, uploaded to the same bucket under `pre-migrate/` (`PRE_MIGRATE_PREFIX`), newest 10 kept
+(`PRE_MIGRATE_KEEP`), the newest 2 locally in `/var/backups/rap/pre-migrate`. A failed backup stops the
+deploy before any migration. The nightly prune counts only archives directly under its own prefix, so
+pre-migration archives never push nightly ones out. Run it by hand before any manual migration:
+`sudo /opt/rap/repo/ops/backup/vm/pre-migrate.sh manual`. To undo a bad migration, restore that archive
+(the manifest says `database_only=true`; `restore.sh` then needs no `S3_*` settings and skips the object
+checks) by the production restore steps below.
+
 ## Restore drill (monthly, and after any schema or provider change)
 
 1. Fetch: `python ops/backup/vm/offsite.py fetch <archive> <dir>`.
