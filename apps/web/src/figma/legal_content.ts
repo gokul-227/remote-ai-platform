@@ -14,7 +14,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "18 December 2026";
+export const LAST_UPDATED = "25 December 2026";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
@@ -110,6 +110,13 @@ export const PRIVACY: Section[] = [
       "We keep account, profile and content data until you delete it or your account. You can download a copy of your data at any time in Settings > Privacy. When you delete your account in Settings > Privacy, your profile, resume, applications, messages you sent and other content are deleted promptly, and your sign-in account is removed.",
       `If you have signed contracts or payment records with another member, we cannot delete those records on request because the other party relies on them. In that case ${write} and we will close your account, keep only those records and delete the rest.`,
       "To stop an old session from recreating a deleted account, we keep a one-way code derived from your sign-in identifier. It contains no name or email address.",
+      "Messages are kept until you delete them or your account.",
+      [
+        "Notifications: deleted automatically after 6 months.",
+        "Security and sign-in records for your account: deleted automatically after 1 year.",
+        "Reports of unsafe content and the moderation decisions on them: deleted automatically 2 years after the report is resolved.",
+        "Records of actions our staff take: deleted automatically after 3 years.",
+      ],
       "Logs, error reports and backups are kept only as long as needed for security, troubleshooting and recovery, and then deleted or overwritten on a rolling basis.",
     ],
   },

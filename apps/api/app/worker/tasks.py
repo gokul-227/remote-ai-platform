@@ -495,6 +495,19 @@ def prune_runs() -> dict[str, Any]:
     return runtime.run(go())
 
 
+@shared_task(name="retention.purge_expired")
+def purge_expired_records() -> dict[str, Any]:
+    """Nightly: delete records past their retention period (app/services/retention)."""
+
+    async def go() -> dict[str, Any]:
+        from app.services.retention import purge_expired
+
+        async with runtime.session_factory()() as db:
+            return await purge_expired(db)
+
+    return runtime.run(go())
+
+
 @shared_task(name="notifications.send_digests")
 def send_digests() -> dict[str, Any]:
     async def go() -> dict[str, Any]:

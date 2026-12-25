@@ -25,4 +25,14 @@ describe("legal pages", () => {
     expect(text).toMatch(/Payments are not processed through Remote AI Platform/);
     expect(text).not.toMatch(/escrow/i);
   });
+
+  it("states the retention periods the clean-up job enforces", () => {
+    const text = JSON.stringify(PRIVACY.find((s) => s.h === "Data retention"));
+    // apps/api/app/core/config.py RETENTION_*_DAYS and docs/operations/data-retention.md
+    expect(text).toMatch(/Notifications: deleted automatically after 6 months/);
+    expect(text).toMatch(/sign-in records for your account: deleted automatically after 1 year/);
+    expect(text).toMatch(/2 years after the report is resolved/);
+    expect(text).toMatch(/staff take: deleted automatically after 3 years/);
+    expect(text).toMatch(/Messages are kept until you delete them or your account/);
+  });
 });
