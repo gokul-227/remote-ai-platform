@@ -59,6 +59,11 @@ celery_app.conf.update(
             "schedule": crontab(hour=5, minute=40),
         },
         "prune-runs": {"task": "tasks.prune_runs", "schedule": crontab(hour=4, minute=5)},
+        # RAP-F-008: idempotent; fills cents for rows written before 110_money_cents (no-op after).
+        "backfill-money-cents": {
+            "task": "contracts.backfill_money_cents",
+            "schedule": crontab(hour=5, minute=50),
+        },
         "send-digests": {"task": "notifications.send_digests", "schedule": 300.0},
         "sweep-file-trash": {"task": "files.sweep_trash", "schedule": crontab(hour=4, minute=30)},
         "daily-import-summary": {

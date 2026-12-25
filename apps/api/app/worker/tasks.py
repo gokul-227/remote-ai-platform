@@ -383,6 +383,17 @@ def backfill_display_names() -> dict[str, Any]:
     return runtime.run(go())
 
 
+@shared_task(name="contracts.backfill_money_cents")
+def backfill_money_cents() -> dict[str, Any]:
+    async def go() -> dict[str, Any]:
+        from app.domains.contracts.money import backfill_money_cents as fill
+
+        async with runtime.session_factory()() as db:
+            return await fill(db)
+
+    return runtime.run(go())
+
+
 # ── outbox and notifications ────────────────────────────────────────────────
 
 

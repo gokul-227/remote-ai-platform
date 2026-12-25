@@ -543,6 +543,9 @@ class Settings(BaseSettings):
     # the product owner deliberately enables it. Refunds of existing holds
     # stay available regardless so no funds are ever stranded.
     MARKETPLACE_PAYMENTS_ENABLED: bool = False
+    # RAP-F-008: contract rates and milestone amounts are also stored exactly in cents. Off: responses
+    # read the original float columns; on: they read the cents columns (same JSON numbers).
+    MONEY_READ_CENTS: bool = False
 
     # ── Billing (paid features, Stripe Checkout) ──────────────────────────────
     # Separate from marketplace money movement. Off: pricing shows "coming

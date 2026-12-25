@@ -16,6 +16,10 @@ small, tested changes; never commit secrets (see [secrets-and-config](../operati
   tools declare their kind; consequential writes need user confirmation.
 - Contract and milestone state changes only via `app/domains/contracts/lifecycle.py`. Money movement stays
   behind `MARKETPLACE_PAYMENTS_ENABLED`.
+- Contract rates and milestone amounts are also stored exactly in cents (`rate_amount_cents`, `amount_cents`;
+  migration `110_money_cents`). ORM writes keep both equal (`to_cents`, half up); the daily worker task
+  `contracts.backfill_money_cents` fills older rows; responses read the cents only with `MONEY_READ_CENTS=true`
+  (same JSON numbers). Write amounts through the ORM, or set both columns. The float columns stay.
 - User-supplied links must be http(s) (`HttpUrlIn` server-side, `safeHref` client-side).
 - New user-linked tables must be classified in the data export (`auth/export.py`); a test fails otherwise.
 - Background work is a Celery task recorded in `task_runs`; never rely on Redis as the record.
