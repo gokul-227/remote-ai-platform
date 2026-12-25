@@ -5,7 +5,7 @@ the older ones from their floats with the same rounding (`to_cents`). Until a ro
 back to the float, so the task can run at any time and as often as needed.
 """
 
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +36,7 @@ async def backfill_money_cents(db: AsyncSession, batch: int = 500) -> dict[str, 
                 await db.execute(
                     update(model)
                     .where(model.id == row_id, cents.is_(None))
-                    .values({cents.key: to_cents(float(amount))})
+                    .values({cents.key: to_cents(cast(float, amount))})
                     .execution_options(synchronize_session=False)
                 )
             await db.commit()
