@@ -3363,6 +3363,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/engineers/me/tailor/{job_id}:
+    post:
+      tags:
+      - Engineers
+      summary: Tailor For Job
+      description: Suggest rewrites of my profile for this job. One AI call; nothing changes until I accept.
+      operationId: tailor_for_job_api_v1_engineers_me_tailor__job_id__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailorReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Engineers
+      summary: Latest For Job
+      operationId: latest_for_job_api_v1_engineers_me_tailor__job_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailorReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/engineers/me/tailor/reports/{report_id}/apply/{suggestion_id}:
+    post:
+      tags:
+      - Engineers
+      summary: Apply Suggestion
+      description: 'Accept one suggestion: write it to my profile and log the change on the suggestion set.'
+      operationId: apply_suggestion_api_v1_engineers_me_tailor_reports__report_id__apply__suggestion_id__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      - name: suggestion_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Suggestion Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailorReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/search:
     get:
       tags:
@@ -31788,6 +31882,83 @@ components:
       - services
       - timestamp
       title: SystemHealthDetailResponse
+    TailorReport:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        job_title:
+          type: string
+          title: Job Title
+        prompt_version:
+          type: string
+          title: Prompt Version
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        suggestions:
+          items:
+            $ref: '#/components/schemas/TailorSuggestion'
+          type: array
+          title: Suggestions
+        dropped:
+          type: integer
+          title: Dropped
+      type: object
+      required:
+      - id
+      - job_id
+      - job_title
+      - prompt_version
+      - suggestions
+      - dropped
+      title: TailorReport
+    TailorSuggestion:
+      properties:
+        id:
+          type: integer
+          title: Id
+        field:
+          type: string
+          title: Field
+        index:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Index
+        label:
+          type: string
+          title: Label
+        original:
+          type: string
+          title: Original
+        suggested:
+          type: string
+          title: Suggested
+        reason:
+          type: string
+          title: Reason
+        applied:
+          type: boolean
+          title: Applied
+          default: false
+      type: object
+      required:
+      - id
+      - field
+      - label
+      - original
+      - suggested
+      - reason
+      title: TailorSuggestion
     TaskAssignmentOfferOut:
       properties:
         id:

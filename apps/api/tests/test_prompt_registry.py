@@ -13,6 +13,7 @@ from app.services.ai.prompts import all_prompts, get_prompt
 FROZEN = {
     "assistant": ("1", "491dca6e2966"),
     "code_review": ("1", "a6d7d018c8b9"),
+    "cv_tailoring": ("1", "3887f5716e41"),
     "job_enricher": ("1", "ec269b1d2bbd"),
     "profile_improvement": ("v1", "fa0118cef1dd"),
     "project_documentation": ("1", "940dffcf53ef"),

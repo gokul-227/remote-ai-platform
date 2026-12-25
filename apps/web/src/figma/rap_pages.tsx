@@ -12,6 +12,7 @@ import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
 import { JobHeading, JobBody } from "./JobHeading";
 import { AtsCheckCard } from "./AtsCheck";
+import { TailorCvCard } from "./TailorCv";
 import { JobSource } from "@/components/JobSource";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -762,6 +763,7 @@ export function JobDetail() {
         </div>
         <div className="space-y-4">
           {eng && !owner && !j.expired_at && <AtsCheckCard jobId={String(j.id || id)} />}
+          {eng && !owner && !j.expired_at && <TailorCvCard jobId={String(j.id || id)} />}
           {eng && !owner && (
             <Card c="rounded-xl" p="p-5">
               <h3 className="mb-3 font-bold">How you match</h3>

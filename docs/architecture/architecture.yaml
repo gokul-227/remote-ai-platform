@@ -123,6 +123,7 @@ components:
     - documents
     - endorsements
     - engineers
+    - engineers.tailoring
     - events
     - files
     - github

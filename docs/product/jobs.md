@@ -44,6 +44,14 @@ whether it has Summary, Experience, Education and Skills sections and contact de
 the job's skills it mentions. It lists concrete fixes, such as a skill that is on your profile but missing from
 your CV. It is free, uses no AI and stores nothing (`POST /api/v1/jobs/{id}/ats-check`).
 
+**Tailor my profile for this job** (on a job page) asks the AI for clearer wording of your headline, summary and
+experience descriptions for that job, using only what your profile already says. It is one AI call from your
+weekly allowance. Suggestions are shown next to your current text; nothing changes until you accept one, and you
+accept them one at a time. The server drops any suggestion that adds a number, date, employer or skill your
+profile does not have, and tells you how many it left out; the job's text is passed to the AI as untrusted data.
+The last suggestions for a job are kept so you can come back to them, with a log of which ones you accepted
+(`POST`/`GET /api/v1/engineers/me/tailor/{job_id}`, `POST /api/v1/engineers/me/tailor/reports/{id}/apply/{n}`).
+
 Use **Share or report** in the search detail panel to share a link or report a listing. Dismiss hides a result temporarily. **Show dismissed jobs** brings hidden results back.
 
 In **Recommended jobs**, **Not relevant** hides a match. Staff see only totals per score band (shown,

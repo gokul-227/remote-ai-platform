@@ -33,7 +33,7 @@ features:
     step: 2
     personas: [professional, organisation]
     screens: [profile, dash, engineer, engineers]
-    api: [engineers, endorsements, analytics.views]
+    api: [engineers, engineers.tailoring, endorsements, analytics.views]
     uses: [storage, ai-providers]
   - id: discovery
     icon: concepts/search

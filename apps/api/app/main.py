@@ -55,6 +55,7 @@ from app.domains.deliverables.router import router as deliverables_router
 from app.domains.documents.router import router as documents_router
 from app.domains.endorsements.router import router as endorsements_router
 from app.domains.engineers.router import router as engineers_router
+from app.domains.engineers.tailoring import router as tailoring_router
 from app.domains.events.router import router as events_router
 from app.domains.files.router import router as files_router
 from app.domains.github.router import router as github_router
@@ -343,6 +344,7 @@ def create_app() -> FastAPI:
     app.include_router(saved_job_searches_router, prefix=prefix)
     app.include_router(jobs_router, prefix=prefix)
     app.include_router(job_ats_router, prefix=prefix)
+    app.include_router(tailoring_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
     app.include_router(admin_staff_router, prefix=prefix)
