@@ -68,13 +68,21 @@ async def test_connect_flow_and_isolation(client: AsyncClient, db: AsyncSession,
     assert q["scope"] == ["repo"]
     assert q["redirect_uri"] == ["http://testserver/api/v1/github/callback"]
 
-    # A forged or replayed state never connects anyone.
-    bad = await client.get("/api/v1/github/callback", params={"code": "x", "state": "forged"})
-    assert bad.headers["location"].endswith("github=expired")
-    ok = await client.get("/api/v1/github/callback", params={"code": "c", "state": q["state"][0]})
-    assert ok.headers["location"] == "https://app.example/#settings?github=connected"
-    replay = await client.get("/api/v1/github/callback", params={"code": "c", "state": q["state"][0]})
-    assert replay.headers["location"].endswith("github=expired")
+    # The callback only hands the code back to the app; it connects nobody.
+    back = await client.get("/api/v1/github/callback", params={"code": "c", "state": q["state"][0]})
+    assert back.headers["location"].startswith("https://app.example/#settings?github=confirm&")
+    assert (await client.get("/api/v1/github/status", headers=h)).json()["connected"] is False
+
+    # A forged state, or another member's state, never connects anyone.
+    bad = await client.post("/api/v1/github/complete", json={"code": "x", "state": "forged"}, headers=h)
+    assert bad.json() == {"result": "expired"}
+    stolen = await client.post("/api/v1/github/complete", json={"code": "c", "state": q["state"][0]}, headers=other)
+    assert stolen.json() == {"result": "expired"}
+    assert (await client.get("/api/v1/github/status", headers=other)).json()["connected"] is False
+    ok = await client.post("/api/v1/github/complete", json={"code": "c", "state": q["state"][0]}, headers=h)
+    assert ok.json() == {"result": "connected"}
+    replay = await client.post("/api/v1/github/complete", json={"code": "c", "state": q["state"][0]}, headers=h)
+    assert replay.json() == {"result": "expired"}
 
     status_ = (await client.get("/api/v1/github/status", headers=h)).json()
     assert status_ == {"configured": True, "connected": True, "login": "octo", "private_access": True}
@@ -97,7 +105,7 @@ async def test_relay_reads_only_repository_paths_with_the_members_token(client: 
     h = await _user(client)
     assert (await client.get("/api/v1/github/relay", params={"path": "user/repos"}, headers=h)).status_code == 409
     state = parse_qs(urlsplit((await client.post("/api/v1/github/connect", headers=h)).json()["authorize_url"]).query)["state"][0]
-    await client.get("/api/v1/github/callback", params={"code": "c", "state": state})
+    await client.post("/api/v1/github/complete", json={"code": "c", "state": state}, headers=h)
     ok = await client.get("/api/v1/github/relay", params={"path": "user/repos", "per_page": "5", "token": "x"}, headers=h)
     assert ok.status_code == 200
     assert ok.json()[0]["full_name"] == "octo/app"

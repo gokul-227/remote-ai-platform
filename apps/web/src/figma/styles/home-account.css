@@ -45,7 +45,7 @@
 .rap-search-hit .rap-search-sub {
   overflow-wrap: anywhere;
 }
-/* Security stat tiles: shrink long values ("Email code / SSO") on narrow phones. */
+/* Security stat tiles: shrink long values ("Email code or account provider") on narrow phones. */
 .rap-sec-stat {
   font-size: clamp(1.125rem, 4.5vw, 1.5rem);
   line-height: 1.25;

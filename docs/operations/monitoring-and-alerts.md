@@ -97,11 +97,27 @@ Renew the token before it expires (GitHub → Settings → Developer settings �
 
 `ops/vm/security-watch.py` (env `/opt/rap/github-watch.env`):
 - `rap-security-ssh.timer` (every 5 min): Slack #security on SSH logins from outside the home ranges
-  (`TRUSTED_SSH_PREFIXES`, default `79.222.`), 50+ failed logins from one address, and any change to
-  `authorized_keys`, `/etc/passwd`, sudoers or `sshd_config`.
+  (`TRUSTED_SSH_PREFIXES` in the env file only, never in the repo; unset means every login is reported),
+  50+ failed logins from one address, and any change to `authorized_keys`, `/etc/passwd`, sudoers,
+  `sshd_config`, `sshd_config.d/*` or `fail2ban/jail.d/*`.
 - `rap-security-weekly.timer` (Mondays 08:00 Berlin): failed/successful SSH logins, open Dependabot alerts,
   watch-token expiry, last backup, disk, TLS certificate days left, pending OS security updates.
 Uptime Kuma already checks web/API/admin every 60 s with certificate-expiry alerts to #alerts-critical.
+
+## VM SSH hardening (applied 2026-12-24)
+
+Baseline on the production VM, on top of key-only SSH. Re-apply it when the VM is rebuilt.
+
+- `/etc/ssh/sshd_config.d/00-hardening.conf` (the `00-` prefix makes it win over later drop-ins):
+  `PermitRootLogin no`, `MaxAuthTries 3`, `GSSAPIAuthentication no`, `PasswordAuthentication no`,
+  `KbdInteractiveAuthentication no`. Check with `sudo sshd -t` before reloading `sshd`, and keep a
+  second session open until a new login works.
+- fail2ban: packages `fail2ban-server`, `fail2ban-firewalld` and `fail2ban-selinux`, installed from
+  the `ol9_developer_EPEL` repository enabled only for that install (`dnf --enablerepo=ol9_developer_EPEL`;
+  the repository stays disabled afterwards). Jail `/etc/fail2ban/jail.d/sshd.local`: `[sshd]` with
+  `enabled = true`, `backend = systemd`, `maxretry = 5`, `findtime = 10m`, `bantime = 1h`.
+  Status: `sudo fail2ban-client status sshd`; lift a ban: `sudo fail2ban-client set sshd unbanip <address>`.
+- The SSH watch above still reports logins, failures and any change to `sshd_config`.
 
 ## Error tracking: Sentry (sentry.io)
 

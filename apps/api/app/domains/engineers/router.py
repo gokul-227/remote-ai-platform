@@ -26,6 +26,7 @@ from app.core.security import ALLOWED_RESUME_TYPES
 from app.domains.applications.models import JobApplication
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import staff_bypass
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.images import check_own_image, redirect_to
 from app.domains.engineers.models import EngineerProfile
@@ -251,12 +252,17 @@ async def get_engineer_by_id(
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
     is_owner_or_admin = current_user is not None and (
-        current_user.id == profile.user_id or current_user.role == UserRole.ADMIN
+        current_user.id == profile.user_id
+        or await staff_bypass(db, current_user, "engineer_profile", profile.id)
     )
     if is_owner_or_admin:
         return service.to_response(profile).model_copy(
             update={"connection_count": await _connection_count(db, profile.user_id)}
         )
+    # A suspended member's profile is hidden everywhere else (directory, sitemap,
+    # previews, cover image); a direct link must not keep serving it either.
+    if profile.user is None or not profile.user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
     # A hidden profile answers 404 (not 403) so its existence isn't revealed,
     # except to a company the engineer chose to apply to.
     if not profile.is_public and not (

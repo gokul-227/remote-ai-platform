@@ -16,11 +16,13 @@ from app.core.database import get_db
 from app.domains.admin.people import name_of, people
 from app.domains.auth.dependencies import get_current_user, get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.companies.models import CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.router import _engineer_applied_to_company
 from app.domains.projects.models import ProjectMember, ProjectReview
 from app.domains.projects.router import require_project_access
+from app.domains.trust.eligibility import counting_review_ids
 from app.domains.trust.models import UserVerification
 from app.domains.trust.schemas import (
     ProjectReviewResponse,
@@ -57,7 +59,7 @@ async def _visible_user_or_404(db: AsyncSession, user_id: uuid.UUID, viewer: Use
     """
     target = await db.get(User, user_id)
     if target is not None:
-        if viewer is not None and (viewer.id == target.id or viewer.role == UserRole.ADMIN):
+        if viewer is not None and (viewer.id == target.id or acts_as_admin(viewer)):
             return target
         if not target.is_active:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -106,6 +108,7 @@ async def get_user_reviews(
         .limit(limit)
     )
     reviews = result.scalars().all()
+    counting = await counting_review_ids(db, reviews)
 
     # Enrich reviewer info
     reviewer_ids = list({r.reviewer_id for r in reviews})
@@ -124,6 +127,7 @@ async def get_user_reviews(
             rating=r.rating,
             comment=r.comment,
             created_at=r.created_at,
+            counts_toward_trust=r.id in counting,
         )
         for r in reviews
     ]
@@ -229,6 +233,7 @@ async def submit_review(
         rating=review.rating,
         comment=review.comment,
         created_at=review.created_at,
+        counts_toward_trust=review.id in await counting_review_ids(db, [review]),
     )
 
 
@@ -286,7 +291,7 @@ async def get_verifications(
     """The person themselves and admins see every request with staff notes;
     everyone else sees verified badges only."""
     await _visible_user_or_404(db, user_id, current_user)
-    full = current_user is not None and (current_user.id == user_id or current_user.role == UserRole.ADMIN)
+    full = current_user is not None and (current_user.id == user_id or acts_as_admin(current_user))
     query = select(UserVerification).where(UserVerification.user_id == user_id)
     if not full:
         query = query.where(UserVerification.status == "VERIFIED")

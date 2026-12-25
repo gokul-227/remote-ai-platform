@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.schemas import HttpUrlIn, HttpUrlListIn
+
 # ── Group ────────────────────────────────────────────────────────────────────
 
 
@@ -32,8 +34,8 @@ class GroupUpdate(BaseModel):
     category: str | None = None
     tags: list[str] | None = None
     is_private: bool | None = None
-    avatar_url: str | None = None
-    banner_url: str | None = None
+    avatar_url: HttpUrlIn = None
+    banner_url: HttpUrlIn = None
 
 
 class GroupMemberSummary(BaseModel):
@@ -108,8 +110,8 @@ class MemberRoleUpdate(BaseModel):
 
 
 class GroupPostCreate(BaseModel):
-    content: str = Field(..., min_length=1)
-    media_urls: list[str] = Field(default_factory=list)
+    content: str = Field(..., min_length=1, max_length=10_000)
+    media_urls: HttpUrlListIn = Field(default_factory=list, max_length=10)
 
 
 class GroupPostResponse(BaseModel):

@@ -1,4 +1,5 @@
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
+import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
 import { catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
@@ -446,6 +447,7 @@ export function EngineerDetail() {
                   <Stars v={r.rating} />
                   <p className="mt-1 text-sm text-slate-700">{r.comment}</p>
                   <p className="text-xs text-slate-500">{displayName(r.reviewer)}</p>
+                  <ReviewTrustNote review={r} />
                 </div>
               ))
             ) : (
@@ -1318,7 +1320,7 @@ export function Workspace() {
         [
           "Client rating",
           repQ.data?.average_rating != null ? repQ.data.average_rating.toFixed(1) : "—",
-          `${repQ.data?.rating_count ?? 0} reviews`,
+          `${repQ.data?.rating_count ?? 0} contract-linked reviews`,
         ],
       ]
     : [
@@ -1591,7 +1593,7 @@ export function Security() {
           ["Trust score", trust.data ? `${Math.round(trust.data.overall_score)} / 100` : "—", "shieldcheck"],
           ["Verifications", `${verified} of ${TYPES.length}`, "check"],
           ["Reviews", String(trust.data?.review_count ?? 0), "star"],
-          ["Sign-in", "Email code / SSO", "lock"],
+          ["Sign-in", "Email code or account provider", "lock"],
         ].map((x: any) => (
           <Card key={x[0]} c="rap-kpi min-w-0 rounded-xl" p="p-4">
             <div className="flex items-center justify-between gap-2 text-slate-500">
@@ -1697,7 +1699,7 @@ export function Security() {
               ],
               ["Audit logging", "Sensitive admin actions are recorded.", "history"],
               ["Verified profiles", "Request identity and skill verification above.", "shieldcheck"],
-              ["Passwordless sign-in", "Email codes and SSO — no password to leak.", "lock"],
+              ["Passwordless sign-in", "Email codes or a trusted account provider — no password to leak.", "lock"],
             ].map((x: any) => (
               <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">

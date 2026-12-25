@@ -19,13 +19,14 @@ from typing import Any
 
 from fastapi import HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from sqlalchemy import select
+from sqlalchemy import literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.domains.applications.models import JobApplication
 from app.domains.applications.router import ApplicationCreate, apply_to_job
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.channels.router import MessageIn, my_channels, post_message
 from app.domains.companies.models import CompanyProfile
 from app.domains.contracts.models import Contract
@@ -227,7 +228,7 @@ async def _my_tasks(_: BaseModel, user: User, db: AsyncSession) -> dict[str, Any
             # Assignment history is not an access grant after membership removal.
             (Project.id.in_(select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)))
             | (Project.company_id.in_(select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)))
-            | (user.role == UserRole.ADMIN),
+            | literal(acts_as_admin(user)),
         )
         .order_by(ProjectTask.deadline.is_(None), ProjectTask.deadline).limit(10)
     )

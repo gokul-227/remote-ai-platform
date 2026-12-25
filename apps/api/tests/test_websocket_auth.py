@@ -201,3 +201,82 @@ async def test_websockets_are_closed_while_realtime_is_off(client: AsyncClient, 
         await endpoint(ws, target, token=token)
         assert ws.closed_with == 1008
         assert not ws.accepted
+
+
+class ScriptedWebSocket(FakeWebSocket):
+    """Delivers the given frames, then disconnects."""
+
+    def __init__(self, frames: list[str]):
+        super().__init__()
+        self.frames = list(frames)
+
+    async def receive_text(self):
+        if not self.frames:
+            raise WebSocketDisconnect()
+        return self.frames.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_network_ws_send_applies_the_same_rules_as_http(client: AsyncClient):
+    """A socket opened before a block must not keep delivering messages."""
+    import json
+
+    from sqlalchemy import func, select
+
+    from app.domains.network.models import Message
+
+    token_a, _ = await register(client, "ws-send-a@example.com")
+    token_b, user_b_id = await register(client, "ws-send-b@example.com")
+    conv = await client.post(
+        "/api/v1/conversations",
+        headers={"Authorization": f"Bearer {token_a}"},
+        json={"participant_id": user_b_id},
+    )
+    conversation_id = uuid.UUID(conv.json()["id"])
+
+    async def count() -> int:
+        async with TestingSessionLocal() as db:
+            return await db.scalar(
+                select(func.count()).select_from(Message).where(Message.conversation_id == conversation_id)
+            )
+
+    ws = ScriptedWebSocket([json.dumps({"content": "hello"})])
+    await websocket_messages(ws, conversation_id, token=token_a)
+    assert await count() == 1
+
+    user_a_id = (await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_a}"})).json()["id"]
+    blocked = await client.post(
+        "/api/v1/blocks", headers={"Authorization": f"Bearer {token_b}"}, json={"user_id": user_a_id}
+    )
+    assert blocked.status_code in (200, 201), blocked.text
+
+    ws = ScriptedWebSocket([json.dumps({"content": "still here"}), "not json"])
+    await websocket_messages(ws, conversation_id, token=token_a)
+    assert await count() == 1
+    assert any(frame.get("type") == "error" and frame.get("status") == 403 for frame in ws.sent)
+
+
+@pytest.mark.asyncio
+async def test_notification_ws_closes_after_sessions_are_revoked(client: AsyncClient, monkeypatch):
+    """An open stream ends once the account signs out everywhere."""
+    import asyncio
+    from datetime import UTC, datetime
+
+    import app.domains.notifications.router as notifications_router
+    from app.domains.auth.models import User
+
+    monkeypatch.setattr(notifications_router, "WS_SESSION_RECHECK_S", 0.05)
+    token, user_id = await register(client, "ws-notif-revoke@example.com")
+
+    class IdleWebSocket(FakeWebSocket):
+        async def receive_text(self):
+            async with TestingSessionLocal() as db:
+                user = await db.get(User, uuid.UUID(user_id))
+                user.sessions_revoked_at = datetime.now(UTC)
+                await db.commit()
+            await asyncio.sleep(3600)
+
+    ws = IdleWebSocket()
+    await asyncio.wait_for(notification_websocket(ws, uuid.UUID(user_id), token=token), timeout=5)
+    assert ws.accepted is True
+    assert ws.closed_with == 4401

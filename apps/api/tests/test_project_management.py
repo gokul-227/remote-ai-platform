@@ -271,12 +271,15 @@ async def test_work_submission_review_revision_and_ai_quality_check(client: Asyn
     assert duplicate.status_code == 409
     reputation = await client.get(f"/api/v1/projects/reputation/{payee_id}", headers=company_headers)
     assert reputation.status_code == 200
-    assert reputation.json()["trust_score"] == 80
+    # A task offer is not a contract or a platform hire, so the review is listed but not scored.
+    assert reputation.json()["trust_score"] is None
+    assert reputation.json()["rating_count"] == 0
     assert reputation.json()["completion_rate"] == 100
     # Another member sees the public reputation (rating, comment) but not which project or who wrote it.
     [public_review] = reputation.json()["reviews"]
     assert public_review["rating"] == 4
     assert public_review["comment"] == "Delivered the agreed API."
+    assert public_review["counts_toward_trust"] is False
     assert "project_id" not in public_review
     assert "reviewer_id" not in public_review
     own = await client.get(f"/api/v1/projects/reputation/{payee_id}", headers=engineer_headers)

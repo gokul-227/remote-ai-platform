@@ -1,8 +1,9 @@
 import asyncio
 import json
+import time
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import redis.asyncio as aioredis
@@ -10,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.config import settings
 from app.core.database import AsyncSessionFactory, get_db
@@ -224,6 +226,17 @@ async def send_connection(
     )
     if existing:
         raise HTTPException(status_code=409, detail="Connection already exists")
+    sent_today = await db.scalar(
+        select(func.count()).select_from(Connection).where(
+            Connection.sender_id == current_user.id,
+            Connection.created_at >= datetime.now(UTC) - timedelta(days=1),
+        )
+    )
+    if (sent_today or 0) >= settings.CONNECTION_REQUESTS_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail="You've sent a lot of connection requests today. Try again tomorrow.",
+        )
     connection = Connection(
         sender_id=current_user.id,
         receiver_id=data.receiver_id,
@@ -465,6 +478,40 @@ async def message_history(
     return [_message_out(m, files) for m in messages]
 
 
+async def _limit_cold_conversations(
+    db: AsyncSession, me: uuid.UUID, other: uuid.UUID, conversation_id: uuid.UUID
+) -> None:
+    """Cap how many people who never replied a member can message per 24 hours."""
+    replied = await db.scalar(
+        select(Message.id).where(Message.conversation_id == conversation_id, Message.sender_id == other).limit(1)
+    )
+    if replied is not None:
+        return
+    since = datetime.now(UTC) - timedelta(days=1)
+    already = await db.scalar(
+        select(Message.id).where(
+            Message.conversation_id == conversation_id, Message.sender_id == me, Message.created_at >= since
+        ).limit(1)
+    )
+    if already is not None:
+        return  # continuing a conversation already counted today
+    reply = aliased(Message)
+    cold = await db.scalar(
+        select(func.count(func.distinct(Message.conversation_id))).where(
+            Message.sender_id == me,
+            Message.created_at >= since,
+            ~select(reply.id)
+            .where(reply.conversation_id == Message.conversation_id, reply.sender_id != me)
+            .exists(),
+        )
+    )
+    if (cold or 0) >= settings.COLD_CONVERSATIONS_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail="You've messaged many people who haven't replied yet today. Try again tomorrow.",
+        )
+
+
 @router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED, response_model=MessageOut)
 async def send_message(
     conversation_id: uuid.UUID,
@@ -480,6 +527,7 @@ async def send_message(
     )
     if await _blocked_between(db, current_user.id, other):
         raise _BLOCKED
+    await _limit_cold_conversations(db, current_user.id, other, conversation.id)
     attachment_ids = list(dict.fromkeys(data.attachment_ids))
     files = await accessible_files(db, set(attachment_ids), current_user)
     if len(files) != len(attachment_ids):
@@ -667,6 +715,8 @@ manager = ConnectionManager()
 
 
 MAX_WS_MESSAGE_LENGTH = 10_000  # matches MessageCreate.content's REST-path limit
+WS_SENDS_PER_WINDOW = 20  # messages one socket may send per window
+WS_SEND_WINDOW_S = 10.0
 
 
 @router.websocket("/messages/ws/{conversation_id}")
@@ -684,6 +734,8 @@ async def websocket_messages(
         except Exception:
             await websocket.close(code=4401)
             return
+        revoked_at_connect = user.sessions_revoked_at
+        sent_at: list[float] = []
         await manager.connect(conversation_id, websocket)
         try:
             while True:
@@ -696,40 +748,39 @@ async def websocket_messages(
                     # server/DB.
                     await websocket.close(code=1009)
                     return
-                data = json.loads(raw)
-                content = str(data.get("content", "")).strip()[:MAX_WS_MESSAGE_LENGTH]
+                try:
+                    data = json.loads(raw)
+                except ValueError:
+                    continue
+                content = str(data.get("content", "") if isinstance(data, dict) else "").strip()
                 if not content:
                     continue
-                message = Message(
-                    conversation_id=conversation_id,
-                    sender_id=user.id,
-                    content=content,
-                )
-                db.add(message)
-                conversation = await db.get(Conversation, conversation_id)
-                if conversation is not None:
-                    recipient = (
-                        conversation.participant_two_id
-                        if user.id == conversation.participant_one_id
-                        else conversation.participant_one_id
+                # A socket outlives the checks made when it opened: re-read the
+                # sender and send through the same handler as the HTTP route, so a
+                # block, a suspension or a revoked session applies to every message
+                # (and billing, analytics and the broadcast stay in one place).
+                await db.refresh(user)
+                if not user.is_active or user.sessions_revoked_at != revoked_at_connect:
+                    await websocket.close(code=4401)
+                    return
+                now = time.monotonic()
+                sent_at[:] = [t for t in sent_at if t > now - WS_SEND_WINDOW_S]
+                if len(sent_at) >= WS_SENDS_PER_WINDOW:
+                    await websocket.send_json({"type": "error", "status": 429, "detail": "Slow down"})
+                    continue
+                sent_at.append(now)
+                try:
+                    await send_message(
+                        conversation_id,
+                        MessageCreate(content=content[:MAX_WS_MESSAGE_LENGTH]),
+                        current_user=user,
+                        db=db,
                     )
-                    await notify(
-                        db,
-                        recipient,
-                        "New message",
-                        f"{user.full_name} sent you a message.",
-                        "message",
-                    )
+                except HTTPException as exc:
+                    await db.rollback()
+                    await websocket.send_json({"type": "error", "status": exc.status_code, "detail": exc.detail})
+                    continue
                 await db.commit()
-                await db.refresh(message)
-                broadcast_payload = {
-                    "id": str(message.id),
-                    "conversation_id": str(conversation_id),
-                    "sender_id": str(user.id),
-                    "content": content,
-                    "created_at": message.created_at.isoformat(),
-                }
-                await manager.broadcast(conversation_id, broadcast_payload)
         except WebSocketDisconnect:
             manager.disconnect(conversation_id, websocket)
 

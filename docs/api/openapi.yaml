@@ -14445,6 +14445,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/github/complete:
+    post:
+      tags:
+      - GitHub
+      summary: Github Complete
+      description: Exchange the code for a token for the signed-in member who started the flow.
+      operationId: github_complete_api_v1_github_complete_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/github/connection:
     delete:
       tags:
@@ -19734,6 +19762,7 @@ components:
           title: Supersedes Id
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object
@@ -19762,6 +19791,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
         parent_id:
@@ -19790,6 +19820,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object
@@ -19800,6 +19831,7 @@ components:
       properties:
         file:
           type: string
+          format: binary
           contentMediaType: application/octet-stream
           title: File
       type: object
@@ -21141,6 +21173,36 @@ components:
       - id
       - name
       title: CompanySummary
+    CompleteIn:
+      properties:
+        code:
+          type: string
+          maxLength: 256
+          minLength: 1
+          title: Code
+        state:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: State
+      type: object
+      required:
+      - code
+      - state
+      title: CompleteIn
+    CompleteOut:
+      properties:
+        result:
+          type: string
+          enum:
+          - connected
+          - expired
+          - failed
+          title: Result
+      type: object
+      required:
+      - result
+      title: CompleteOut
     ConnectedOut:
       properties:
         connected:
@@ -24245,12 +24307,14 @@ components:
       properties:
         content:
           type: string
+          maxLength: 10000
           minLength: 1
           title: Content
         media_urls:
           items:
             type: string
           type: array
+          maxItems: 10
           title: Media Urls
       type: object
       required:
@@ -28918,6 +28982,10 @@ components:
             format: date-time
           - type: 'null'
           title: Created At
+        counts_toward_trust:
+          type: boolean
+          title: Counts Toward Trust
+          default: false
       type: object
       title: ProjectReviewOut
     ProjectReviewResponse:
@@ -28952,6 +29020,10 @@ components:
           type: string
           format: date-time
           title: Created At
+        counts_toward_trust:
+          type: boolean
+          title: Counts Toward Trust
+          default: false
       type: object
       required:
       - id

@@ -55,3 +55,32 @@ async def test_stranger_can_read_public_post(client: AsyncClient):
 
     resp = await client.get(f"/api/v1/social/posts/{post_id}", headers={"Authorization": stranger_auth})
     assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_blocks_apply_to_posts_and_authors_moderate_comments(client: AsyncClient):
+    author_id, author_auth = await _register(client, "block-post-author@example.com")
+    pest_id, pest_auth = await _register(client, "block-post-pest@example.com")
+    _, other_auth = await _register(client, "block-post-other@example.com")
+    author, pest, other = ({"Authorization": a} for a in (author_auth, pest_auth, other_auth))
+
+    post_id = (
+        await client.post("/api/v1/social/posts", json={"content": "Hello world", "visibility": "PUBLIC"}, headers=author)
+    ).json()["id"]
+    comment = await client.post(f"/api/v1/social/posts/{post_id}/comments", json={"content": "rude"}, headers=pest)
+    assert comment.status_code == 201
+    comment_id = comment.json()["id"]
+
+    # Someone else cannot delete it; the post's author can.
+    assert (await client.delete(f"/api/v1/social/posts/{post_id}/comments/{comment_id}", headers=other)).status_code == 403
+    assert (await client.delete(f"/api/v1/social/posts/{post_id}/comments/{comment_id}", headers=author)).status_code == 204
+
+    blocked = await client.post("/api/v1/blocks", json={"user_id": pest_id}, headers=author)
+    assert blocked.status_code in (200, 201), blocked.text
+    assert (await client.get(f"/api/v1/social/posts/{post_id}", headers=pest)).status_code == 404
+    assert (await client.post(f"/api/v1/social/posts/{post_id}/like", headers=pest)).status_code == 404
+    assert (
+        await client.post(f"/api/v1/social/posts/{post_id}/comments", json={"content": "again"}, headers=pest)
+    ).status_code == 404
+    # Everyone else is unaffected.
+    assert (await client.get(f"/api/v1/social/posts/{post_id}", headers=other)).status_code == 200

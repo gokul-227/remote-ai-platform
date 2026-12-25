@@ -16,6 +16,7 @@ from app.core.database import get_db
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.billing.hiring import require_hiring, require_job_slot
 from app.domains.companies.access import resolve_company_for
 from app.domains.companies.models import HIRING_ROLES, CompanyProfile
@@ -83,8 +84,8 @@ def job_search_query(
         pattern="^(24h|3d|7d|30d|90d|day|week|month|any)$",
         description="Date posted: 24h|day, 7d|week, 30d|month, 3d, 90d, any",
     ),
-    min_salary: float | None = Query(None, ge=0),
-    max_salary: float | None = Query(None, ge=0),
+    min_salary: float | None = Query(None, ge=0, allow_inf_nan=False),
+    max_salary: float | None = Query(None, ge=0, allow_inf_nan=False),
     salary_currency: str | None = Query(
         None,
         pattern="^[A-Za-z]{3}$",
@@ -135,6 +136,7 @@ def job_search_query(
     min_salary_yearly: float | None = Query(
         None,
         ge=0,
+        allow_inf_nan=False,
         description="Annualised pay at least this, in salary_currency (default USD); never converted",
     ),
     benefits: list[str] | None = Query(None, description=", ".join(BENEFITS)),
@@ -476,7 +478,7 @@ async def list_company_jobs(
     allow_missing: bool = False,
 ) -> list[JobPostResponse] | Response:
     company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
-    if not company and current_user.role != UserRole.ADMIN:
+    if not company and not acts_as_admin(current_user):
         if allow_missing:
             return Response(status_code=status.HTTP_204_NO_CONTENT)
         raise HTTPException(status_code=404, detail="Create your organisation profile first")
@@ -546,7 +548,7 @@ async def get_job_by_id(
     """
     job_read_headers(response)
     job = await service.get_by_id(job_id)
-    is_admin = current_user is not None and current_user.role == UserRole.ADMIN
+    is_admin = current_user is not None and acts_as_admin(current_user)
     if job.is_deleted and not is_admin:
         raise HTTPException(status_code=404, detail="Job post not found")
     from app.domains.billing.hiring import job_paused
@@ -579,7 +581,7 @@ async def update_job(
 ) -> JobPostResponse:
     """Update a job post (publish/unpublish, edit fields). COMPANY can only edit its own jobs."""
     existing = await service.get_by_id(job_id)
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         if existing.company_id is None:
             raise HTTPException(
                 status_code=403, detail="Aggregated jobs cannot be edited by a company"
@@ -612,7 +614,7 @@ async def create_job(
     service: JobService = Depends(get_job_service),
 ) -> JobPostResponse:
     """Post a new job (any member with an organisation profile, or an admin)."""
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
         if not company:
             raise HTTPException(status_code=404, detail="Company profile required")

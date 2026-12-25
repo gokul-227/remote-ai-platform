@@ -95,6 +95,17 @@ def _http_url(value: object) -> str | None:
 HttpUrlIn = Annotated[str | None, BeforeValidator(_http_url)]
 
 
+def _http_url_list(value: object) -> object:
+    """Each item must be an http(s) link (normalised as in HttpUrlIn); blank items are dropped."""
+    if not isinstance(value, list):
+        return value
+    return [url for url in (_http_url(v) for v in value) if url]
+
+
+# A list of http(s) links, for request schemas only (see HttpUrlIn).
+HttpUrlListIn = Annotated[list[str], BeforeValidator(_http_url_list)]
+
+
 def unique_skills(values: list[str] | None) -> list[str] | None:
     """Drop blank and repeated skills (case-insensitive), keeping the first spelling and order."""
     if values is None:

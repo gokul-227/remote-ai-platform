@@ -121,7 +121,11 @@ async def _groups(db: AsyncSession, user: User | None, pattern: str, limit: int)
     visible = [Group.is_private.is_(False)]
     if user is not None:
         visible.append(
-            Group.id.in_(select(GroupMembership.group_id).where(GroupMembership.user_id == user.id))
+            Group.id.in_(
+                select(GroupMembership.group_id).where(
+                    GroupMembership.user_id == user.id, GroupMembership.status == "active"
+                )
+            )
         )
     rows = (
         (
@@ -158,7 +162,9 @@ async def _events(db: AsyncSession, user: User | None, pattern: str, limit: int)
     if user is not None:
         visible.append(
             Event.group_id.in_(
-                select(GroupMembership.group_id).where(GroupMembership.user_id == user.id)
+                select(GroupMembership.group_id).where(
+                    GroupMembership.user_id == user.id, GroupMembership.status == "active"
+                )
             )
         )
     rows = (
@@ -252,6 +258,7 @@ async def _documents(db: AsyncSession, user: User, pattern: str, limit: int) -> 
             await db.execute(
                 select(Document)
                 .where(
+                    Document.is_deleted.is_(False),
                     or_(
                         Document.owner_id == user.id,
                         Document.id.in_(shared_ids),
@@ -329,8 +336,10 @@ async def global_search(
         (
             await db.execute(
                 select(CompanyProfile)
+                .join(User, User.id == CompanyProfile.user_id)
                 .where(
                     CompanyProfile.is_personal.is_(False),
+                    User.is_active.is_(True),
                     or_(
                         CompanyProfile.name.ilike(pattern, escape="\\"),
                         CompanyProfile.industry.ilike(pattern, escape="\\"),

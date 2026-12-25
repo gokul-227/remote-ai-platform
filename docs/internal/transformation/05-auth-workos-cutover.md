@@ -15,7 +15,7 @@ Owner decision: after cut-over WorkOS is the **only** sign-in provider and Supab
   - sign-out: `logout`, which revokes this WorkOS session, or every session with "sign out everywhere"
   - `config`
   - The redirect URI must be `<a CORS origin>/auth/callback`.
-  - Code sending and verifying use the "sensitive" rate-limit tier.
+  - Code sending and verifying use the "sensitive" rate-limit tier per client address, plus a per-email budget (5 sends and 10 checks per 15 minutes) so rotating addresses cannot flood one inbox or guess its code.
 - **Staff console.** It sends codes only to addresses that already have an account (`existing_only`), the same as Supabase's `shouldCreateUser: false`.
 - **Account deletion.** It writes a provider-separated tombstone for the Supabase subject and for each linked identity, deletes the app data, and then erases the WorkOS user (`DELETE /user_management/users/{id}`) and the Supabase user (while one exists). The existing `retry_pending_erasures` job retries failed erasures. Migration `069_deleted_identity_provider` adds `deleted_identities.provider`.
 - **The migration tool** is `apps/api/app/ops/migrate_users_to_workos.py`.

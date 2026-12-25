@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.quality_engine import QualityEngineAgent
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.schemas import HttpUrlListIn
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin, staff_bypass
 from app.domains.billing.hiring import require_hiring_for
 from app.domains.companies.models import CompanyProfile
 from app.domains.contracts.lifecycle import ensure_milestone_transition, party_of
@@ -88,7 +90,7 @@ class ProjectCreate(BaseModel):
     description: str = Field(min_length=1)
     technologies: list[str] = Field(default_factory=list)
     timeline: str | None = None
-    budget: float | None = Field(default=None, ge=0)
+    budget: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     company_id: uuid.UUID | None = None
     member_ids: list[uuid.UUID] = Field(default_factory=list)
 
@@ -130,7 +132,7 @@ class MilestoneCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     position: int = Field(default=0, ge=0)
-    amount: float | None = Field(default=None, ge=0)
+    amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     due_date: datetime | None = None
     contract_milestone_id: uuid.UUID | None = None
 
@@ -171,7 +173,7 @@ class TaskCreate(BaseModel):
     item_type: ItemType = "TASK"
     labels: list[str] = Field(default_factory=list)
     deadline: datetime | None = None
-    estimated_hours: float | None = Field(default=None, ge=0)
+    estimated_hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     story_points: int | None = Field(default=None, ge=0, le=100)
     # Create straight into an open sprint or board column.
     sprint_id: uuid.UUID | None = None
@@ -222,7 +224,7 @@ class TaskOfferResponse(BaseModel):
 
 class WorkSubmissionCreate(BaseModel):
     summary: str = Field(min_length=1, max_length=20000)
-    artifact_urls: list[str] = Field(default_factory=list, max_length=20)
+    artifact_urls: HttpUrlListIn = Field(default_factory=list, max_length=20)
 
 
 class WorkSubmissionReview(BaseModel):
@@ -273,7 +275,7 @@ async def _owns_project(db: AsyncSession, user: User, project: Project) -> bool:
 def accessible_project_ids(user: User):
     """SQL equivalent of can_access for collections, before pagination."""
     query = select(Project.id).where(Project.is_deleted.is_(False))
-    if user.role != UserRole.ADMIN:
+    if not acts_as_admin(user):
         owned = select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)
         joined = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
         query = query.where(Project.company_id.in_(owned) | Project.id.in_(joined))
@@ -283,18 +285,17 @@ def accessible_project_ids(user: User):
 async def can_access(project: Project, user: User, db: AsyncSession) -> bool:
     if project.is_deleted:
         return False
-    if user.role == UserRole.ADMIN:
-        return True
     company = await db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == user.id))
     if company and company.id == project.company_id:
         return True
-    return bool(
-        await db.scalar(
-            select(ProjectMember).where(
-                ProjectMember.project_id == project.id, ProjectMember.user_id == user.id
-            )
+    if await db.scalar(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project.id, ProjectMember.user_id == user.id
         )
-    )
+    ):
+        return True
+    # Staff reach a member's project only with a global staff role, and it is audited (OD-2).
+    return await staff_bypass(db, user, "project", project.id)
 
 
 async def require_project_access(project_id: uuid.UUID, user: User, db: AsyncSession) -> Project:
@@ -310,7 +311,7 @@ async def require_project_owner(project_id: uuid.UUID, user: User, db: AsyncSess
     """Client-side actions (approve, void, pay, offer, plan): the owning organisation or an admin only.
     Project members such as the assigned professional get 403 here."""
     project = await require_project_access(project_id, user, db)
-    if user.role != UserRole.ADMIN and not await _owns_project(db, user, project):
+    if not acts_as_admin(user) and not await _owns_project(db, user, project):
         raise HTTPException(status_code=403, detail="Only the client organisation can do this")
     return project
 
@@ -336,7 +337,7 @@ async def list_projects(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
 ):
-    if current_user.role == UserRole.ADMIN:
+    if acts_as_admin(current_user):
         query = select(Project).order_by(Project.created_at.desc())
     else:
         # Projects the member's organisation owns, plus projects they're a member of.
@@ -388,13 +389,48 @@ async def create_project(
     )
     db.add(project)
     await db.flush()
-    for member_id in data.member_ids:
+    from app.domains.meetings.router import may_invite
+
+    for member_id in dict.fromkeys(data.member_ids):
+        if member_id == current_user.id:
+            continue
+        member = await db.get(User, member_id)
+        # Same rule as channels and meetings: only active people you are connected
+        # with (and who have not blocked you) can be added without their consent.
+        if member is None or not member.is_active or not (
+            await may_invite(db, current_user.id, member_id, None)
+            or await _contract_between(db, current_user.id, member_id)
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="You can only add people you are connected with or have a contract with",
+            )
         db.add(ProjectMember(project_id=project.id, user_id=member_id))
     await record_activity(db, project.id, current_user.id, "PROJECT_CREATED")
     await emit_analytics_event(
         db, "project_created", current_user.id, {"project_id": str(project.id)}
     )
     return project
+
+
+async def _contract_between(db: AsyncSession, me: uuid.UUID, other: uuid.UUID) -> bool:
+    """A live or completed contract between the two people is a working relationship."""
+    from app.domains.contracts.models import Contract
+    from app.domains.network.router import _blocked_between
+
+    if await _blocked_between(db, me, other):
+        return False
+    found = await db.scalar(
+        select(Contract.id).where(
+            Contract.is_deleted.is_(False),
+            Contract.status != "TERMINATED",
+            or_(
+                (Contract.client_id == me) & (Contract.worker_id == other),
+                (Contract.client_id == other) & (Contract.worker_id == me),
+            ),
+        ).limit(1)
+    )
+    return found is not None
 
 
 @router.get("/task-offers", response_model=list[TaskOfferWithProjectOut])
@@ -495,7 +531,9 @@ async def get_reputation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    reviews = (
+    from app.domains.trust.eligibility import counting_review_ids
+
+    received = (
         (
             await db.execute(
                 select(ProjectReview)
@@ -506,6 +544,10 @@ async def get_reputation(
         .scalars()
         .all()
     )
+    # Averages, counts and the score use contract-linked reviews only (OD-1); the rest
+    # are still listed, flagged as not counting.
+    counting = await counting_review_ids(db, received)
+    reviews = [review for review in received if review.id in counting]
     tasks = (
         (await db.execute(select(ProjectTask).where(ProjectTask.assigned_user_id == user_id)))
         .scalars()
@@ -515,7 +557,7 @@ async def get_reputation(
     average = round(sum(review.rating for review in reviews) / len(reviews), 2) if reviews else None
     factors = []
     if average is not None:
-        factors.append(f"Average rating {average}/5 from {len(reviews)} project review(s)")
+        factors.append(f"Average rating {average}/5 from {len(reviews)} contract-linked review(s)")
     if tasks:
         factors.append(f"Completed {completed} of {len(tasks)} assigned task(s)")
     return {
@@ -527,13 +569,17 @@ async def get_reputation(
         "factors": factors,
         # Ratings and comments are public reputation; which project and who reviewed are only
         # shown to the person reviewed (other members could otherwise map private projects).
-        "reviews": [_reputation_review(review, own=user_id == current_user.id) for review in reviews],
+        "reviews": [
+            _reputation_review(review, own=user_id == current_user.id, counts=review.id in counting)
+            for review in received
+        ],
     }
 
 
-def _reputation_review(review: ProjectReview, *, own: bool) -> dict[str, Any]:
+def _reputation_review(review: ProjectReview, *, own: bool, counts: bool) -> dict[str, Any]:
     item: dict[str, Any] = {
         "id": review.id,
+        "counts_toward_trust": counts,
         "reviewee_id": review.reviewee_id,
         "rating": review.rating,
         "comment": review.comment,
@@ -641,7 +687,7 @@ async def project_detail(
         # assignees and commenters, keyed by user id.
         "people": {str(k): v for k, v in (await user_summaries(db, people_ids)).items()},
         "member_ids": list(members),
-        "can_delete": current_user.role == UserRole.ADMIN or current_user.id == owner_id,
+        "can_delete": acts_as_admin(current_user) or current_user.id == owner_id,
         "plan": latest_plan.payload if latest_plan else None,
     }
 
@@ -674,7 +720,9 @@ async def update_project_status(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    project = await require_project_access(project_id, current_user, db)
+    # The client organisation decides when its project is active, completed or cancelled;
+    # members (including the professionals doing the work) cannot mark it COMPLETED.
+    project = await require_project_owner(project_id, current_user, db)
     if data.status not in PROJECT_STATUSES:
         raise HTTPException(status_code=422, detail="Invalid project status")
     project.status = data.status
@@ -808,7 +856,7 @@ async def update_milestone_status(
     if (
         milestone.contract_milestone_id
         and data.status in {"DONE", "COMPLETED"}
-        and current_user.role != UserRole.ADMIN
+        and not acts_as_admin(current_user)
         and not await _owns_project(db, current_user, project)
     ):
         raise HTTPException(
@@ -1117,7 +1165,10 @@ async def create_project_review(
         f"{current_user.full_name} left you a {review.rating}/5 project review.",
         "project_review",
     )
-    return review
+    from app.domains.trust.eligibility import counting_review_ids
+
+    counts = review.id in await counting_review_ids(db, [review])
+    return ProjectReviewOut.model_validate(review).model_copy(update={"counts_toward_trust": counts})
 
 
 @router.get("/{project_id}/reviews", response_model=list[ProjectReviewOut])
@@ -1126,8 +1177,10 @@ async def list_project_reviews(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.domains.trust.eligibility import counting_review_ids
+
     await require_project_access(project_id, current_user, db)
-    return (
+    reviews = (
         (
             await db.execute(
                 select(ProjectReview)
@@ -1138,6 +1191,13 @@ async def list_project_reviews(
         .scalars()
         .all()
     )
+    counting = await counting_review_ids(db, reviews)
+    return [
+        ProjectReviewOut.model_validate(review).model_copy(
+            update={"counts_toward_trust": review.id in counting}
+        )
+        for review in reviews
+    ]
 
 
 @router.post(
@@ -1649,7 +1709,7 @@ async def update_task(
         raise HTTPException(
             status_code=409, detail="This work item was changed by someone else; reload and try again"
         )
-    owner = current_user.role == UserRole.ADMIN or await _owns_project(db, current_user, project)
+    owner = acts_as_admin(current_user) or await _owns_project(db, current_user, project)
     if "assigned_user_id" in updates and not owner:
         raise HTTPException(403, "Only the client can change task assignment")
     if updates.get("status") and updates["status"] != task.status:

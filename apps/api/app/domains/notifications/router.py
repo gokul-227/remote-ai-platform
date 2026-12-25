@@ -2,6 +2,8 @@
 Notifications Router — REST endpoints + WebSocket real-time delivery.
 """
 
+import asyncio
+import time
 import uuid
 
 from fastapi import (
@@ -273,6 +275,10 @@ async def mark_all_read(
 # ─── WebSocket Real-Time Delivery ─────────────────────────────────────────
 
 
+# How often an open notification stream re-checks that its session is still valid.
+WS_SESSION_RECHECK_S = 60.0
+
+
 @router.websocket("/ws/{user_id}")
 async def notification_websocket(
     websocket: WebSocket, user_id: uuid.UUID, token: str = Query(...)
@@ -301,6 +307,7 @@ async def notification_websocket(
             if user.id != user_id:
                 await websocket.close(code=4401)
                 return
+            revoked_at_connect = user.sessions_revoked_at
         except Exception:
             await websocket.close(code=4401)
             return
@@ -309,9 +316,22 @@ async def notification_websocket(
     try:
         # Send a welcome ping on connection
         await websocket.send_json({"type": "ping", "status": "connected"})
+        last_check = time.monotonic()
         while True:
-            # Wait for any client message (keepalive / read receipts)
-            await websocket.receive_text()
+            # Wait for any client message (keepalive / read receipts), but wake up
+            # regularly: a suspended account or "sign out everywhere" ends the stream.
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=WS_SESSION_RECHECK_S)
+            except TimeoutError:
+                pass
+            if time.monotonic() - last_check < WS_SESSION_RECHECK_S:
+                continue
+            last_check = time.monotonic()
+            async with AsyncSessionFactory() as db:
+                current = await db.get(User, user_id)
+                if current is None or not current.is_active or current.sessions_revoked_at != revoked_at_connect:
+                    await websocket.close(code=4401)
+                    return
     except WebSocketDisconnect:
         pass
     finally:

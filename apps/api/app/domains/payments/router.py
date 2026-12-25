@@ -19,6 +19,7 @@ from app.core.database import get_db
 from app.core.logging import get_logger
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.billing.service import BILLING_EVENTS
 from app.domains.billing.service import handle_event as handle_billing_event
 from app.domains.companies.models import CompanyProfile
@@ -204,7 +205,7 @@ async def create_escrow_payment(
     if not project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    if current_user.role != UserRole.ADMIN:
+    if not acts_as_admin(current_user):
         company = await db.scalar(
             select(CompanyProfile).where(CompanyProfile.user_id == current_user.id)
         )

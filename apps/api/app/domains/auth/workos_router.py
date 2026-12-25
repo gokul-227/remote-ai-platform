@@ -11,6 +11,7 @@ tells the web and admin apps which provider to use (AUTH_PRIMARY_PROVIDER).
 """
 
 import asyncio
+import hashlib
 import random
 from urllib.parse import urlparse
 
@@ -23,6 +24,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging import get_logger
+from app.core.rate_limiter import check_bucket
 from app.domains.auth import supabase_auth, workos_client
 from app.domains.auth.dependencies import security_scheme
 from app.domains.auth.repository import UserRepository
@@ -31,6 +33,23 @@ router = APIRouter(prefix="/auth/workos", tags=["Authentication"])
 logger = get_logger("auth.workos")
 
 CALLBACK_PATH = "/auth/callback"
+
+# Per-address budgets, on top of the per-IP limits: spreading requests over many
+# addresses must not allow emailing one person endlessly or guessing their code.
+CODE_WINDOW_S = 15 * 60
+CODE_SENDS_PER_EMAIL = 5
+CODE_VERIFIES_PER_EMAIL = 10
+
+
+async def _per_email_limit(kind: str, email: str, limit: int) -> None:
+    digest = hashlib.sha256(email.encode()).hexdigest()
+    allowed, _, retry_after = await check_bucket(f"workos-{kind}", digest, limit, CODE_WINDOW_S)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-in attempts for this email. Wait a few minutes and try again.",
+            headers={"Retry-After": str(retry_after or CODE_WINDOW_S)},
+        )
 
 
 class ProviderConfig(BaseModel):
@@ -134,6 +153,7 @@ async def send_code(
 ) -> None:
     """Email a one-time sign-in code. Same answer whether or not an account exists."""
     email = str(body.email).strip().lower()
+    await _per_email_limit("send", email, CODE_SENDS_PER_EMAIL)
     if body.existing_only and await UserRepository(db).get_by_email(email) is None:
         # Take about as long as a real send, so response time does not reveal
         # whether the address has an account.
@@ -151,10 +171,10 @@ async def send_code(
 
 @router.post("/magic-auth/verify", response_model=TokensOut)
 async def verify_code(body: VerifyIn, _: None = Depends(_require_workos)) -> TokensOut:
+    email = str(body.email).strip().lower()
+    await _per_email_limit("verify", email, CODE_VERIFIES_PER_EMAIL)
     try:
-        tokens = await workos_client.verify_magic_auth_code(
-            str(body.email).strip().lower(), body.code
-        )
+        tokens = await workos_client.verify_magic_auth_code(email, body.code)
     except workos_client.WorkOSError as exc:
         raise _code_error(exc) from exc
     return TokensOut(**tokens)

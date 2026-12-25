@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.models import CompanyProfile
+from app.domains.contracts.models import Contract
 from app.domains.projects.models import Project, ProjectMember
 
 
@@ -124,6 +125,18 @@ async def test_submit_project_review(client: AsyncClient, test_user: User, auth_
 
     # Worker must actually be a member of the project to be reviewable
     db.add(ProjectMember(project_id=project.id, user_id=uuid.UUID(worker_id)))
+    # Only reviews backed by a signed contract count toward the trust score.
+    db.add(
+        Contract(
+            project_id=project.id,
+            client_id=test_user.id,
+            worker_id=uuid.UUID(worker_id),
+            title="Trust Test Contract",
+            scope_description="Scope",
+            rate_amount=100,
+            status="COMPLETED",
+        )
+    )
     await db.flush()
 
     # Submit review
@@ -139,6 +152,7 @@ async def test_submit_project_review(client: AsyncClient, test_user: User, auth_
     )
     assert review_res.status_code == 201
     assert review_res.json()["rating"] == 5
+    assert review_res.json()["counts_toward_trust"] is True
 
     # Check reviewee trust score
     worker_score_res = await client.get(

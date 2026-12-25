@@ -24,7 +24,7 @@ from app.domains.auth.dependencies import get_current_user, get_optional_user, r
 from app.domains.auth.models import User, UserRole, display_name
 from app.domains.companies.access import followed_company_ids, member_company_ids, role_in
 from app.domains.companies.models import MANAGING_ROLES, CompanyProfile
-from app.domains.network.models import Connection
+from app.domains.network.models import Connection, UserBlock
 from app.domains.social.images import check_attachable, post_image_url, servable_image
 from app.domains.social.models import Post, PostComment, PostLike
 from app.domains.social.schemas import (
@@ -101,7 +101,21 @@ async def _get_visible_post_or_404(post_id: uuid.UUID, current_user_id: uuid.UUI
     visibility filter was bypassed. Returns 404 rather than 403 either way
     so a caller can't distinguish "doesn't exist" from "not visible to you"."""
     post = await _get_post_or_404(post_id, db)
-    if post.author_id == current_user_id or post.visibility == "PUBLIC":
+    if post.author_id == current_user_id:
+        return post
+    # A block in either direction hides the post from direct reads, reactions and
+    # comments, like messages and meetings (it does not say who blocked whom).
+    blocked = await db.scalar(
+        select(UserBlock.id).where(
+            or_(
+                (UserBlock.blocker_id == current_user_id) & (UserBlock.blocked_id == post.author_id),
+                (UserBlock.blocker_id == post.author_id) & (UserBlock.blocked_id == current_user_id),
+            )
+        ).limit(1)
+    )
+    if blocked is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+    if post.visibility == "PUBLIC":
         return post
     if post.visibility == "CONNECTIONS":
         connected = await db.scalar(
@@ -680,11 +694,17 @@ async def delete_comment(
     comment = await db.get(PostComment, comment_id)
     if not comment or comment.post_id != post_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
-    if comment.author_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="You can only delete your own comments"
-        )
     post = await _get_post_or_404(post_id, db)
+    if comment.author_id != current_user.id:
+        # The post's author (or the organisation's managers, for its page posts)
+        # may remove comments left on it.
+        try:
+            await _require_post_editor(post, current_user, db, "moderate comments on")
+        except HTTPException:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the comment's author or the post's author can delete this comment",
+            ) from None
     post.comment_count = max(0, post.comment_count - 1)
     await db.delete(comment)
 

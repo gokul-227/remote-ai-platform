@@ -7,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
-from app.domains.auth.models import User, UserRole
+from app.domains.auth.models import User
+from app.domains.auth.staff_access import acts_as_admin
 from app.domains.billing.hiring import paid_company_ids, paywall_on
 from app.domains.companies.models import CompanyProfile
 from app.domains.jobs.models import JobPost
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/saved-jobs", tags=["Saved Jobs"])
 
 def _visible(user: User):
     """Match job detail access, including moderation and organization ownership."""
-    if user.role == UserRole.ADMIN:
+    if acts_as_admin(user):
         return true()
     owned = select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)
     public: ColumnElement[bool] = JobPost.is_active.is_(True)

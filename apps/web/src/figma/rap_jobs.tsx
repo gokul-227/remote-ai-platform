@@ -1,4 +1,5 @@
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
+import { ReviewTrustNote } from "./review_trust_note";
 import { ProfileHistory } from "./ProfileHistory";
 import { MemberLinks } from "./MemberLinks";
 import { track } from "@/lib/analytics";
@@ -1311,6 +1312,7 @@ export function Profile() {
                   <p className="font-bold">{r.reviewer?.full_name || "Project partner"}</p>
                   <Stars v={r.rating} />
                   <p className="mt-1 text-sm text-slate-700">{r.comment}</p>
+                  <ReviewTrustNote review={r} />
                 </div>
               </div>
             ))}

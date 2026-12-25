@@ -610,3 +610,39 @@ def test_passkey_is_opt_in_only(monkeypatch):
     monkeypatch.setattr(settings, "WORKOS_OAUTH_PROVIDERS", "google,passkey")
     assert workos_client.enabled_providers() == ["google", "passkey"]
     assert workos_client.OAUTH_PROVIDERS["passkey"] == "authkit"
+
+
+@pytest.mark.asyncio
+async def test_codes_are_limited_per_email_across_addresses(client: AsyncClient, workos, monkeypatch):
+    """Rotating client addresses must not allow unlimited codes or guesses for one email."""
+    from app.domains.auth import workos_router
+
+    async def refuse(email: str, code: str):
+        raise workos_client.WorkOSError(400, "invalid_grant")
+
+    monkeypatch.setattr(workos_client, "verify_magic_auth_code", refuse)
+    target = {"email": "Victim@Example.com"}
+    for n in range(workos_router.CODE_SENDS_PER_EMAIL):
+        res = await client.post(
+            "/api/v1/auth/workos/magic-auth/send", json=target, headers={"X-Forwarded-For": f"203.0.113.{n}"}
+        )
+        assert res.status_code == 204
+    res = await client.post(
+        "/api/v1/auth/workos/magic-auth/send", json={"email": "victim@example.com"},
+        headers={"X-Forwarded-For": "198.51.100.7"},
+    )
+    assert res.status_code == 429
+    # Another address is unaffected.
+    assert (await client.post("/api/v1/auth/workos/magic-auth/send", json={"email": "other@example.com"})).status_code == 204
+
+    for n in range(workos_router.CODE_VERIFIES_PER_EMAIL):
+        res = await client.post(
+            "/api/v1/auth/workos/magic-auth/verify", json={**target, "code": f"{n:06d}"},
+            headers={"X-Forwarded-For": f"192.0.2.{n}"},
+        )
+        assert res.status_code == 400
+    res = await client.post(
+        "/api/v1/auth/workos/magic-auth/verify", json={**target, "code": "999999"},
+        headers={"X-Forwarded-For": "192.0.2.200"},
+    )
+    assert res.status_code == 429

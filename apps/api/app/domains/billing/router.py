@@ -413,8 +413,11 @@ async def sponsored_click(
 ) -> dict[str, Any]:
     if not settings.BILLING_ENABLED:
         return {"charged": False, "reason": "disabled"}
-    ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
-    visitor = str(viewer.id) if viewer else f"{ip}|{request.headers.get('user-agent', '')}"
+    from app.core.middleware import client_ip
+
+    # One charge per visitor, campaign and day. Anonymous visitors are their IP alone: a
+    # header the client controls (user agent, cf-connecting-ip) must not mint new visitors.
+    visitor = str(viewer.id) if viewer else f"ip:{client_ip(request)}"
     return await placements.record_click(
         db, campaign_id, visitor=visitor, user_agent=request.headers.get("user-agent"),
         viewer_id=viewer.id if viewer else None,

@@ -538,6 +538,8 @@ async def send_contact_invites(
     api = settings.API_URL.rstrip("/")
     join_url = f"{site}/#network?invite={token}"
     provider = get_email_provider()
+    # One line, never "None": the name goes into the subject and the body.
+    inviter_name = " ".join(display_name(current_user.full_name).split())
     for row in rows:
         if row.status != "PENDING" or not row.email:
             continue
@@ -545,8 +547,8 @@ async def send_contact_invites(
         try:
             result = await provider.send_email(
                 row.email,
-                f"{current_user.full_name} invited you to Remote AI Platform",
-                _invite_html(current_user.full_name, join_url, stop_url),
+                f"{inviter_name} invited you to Remote AI Platform",
+                _invite_html(inviter_name, join_url, stop_url),
                 idempotency_key=f"contact-invite:{row.id}",
             )
             sent = result.sent

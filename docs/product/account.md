@@ -80,7 +80,11 @@ Open **Account › Security & verification**.
 - **Verifications**: request identity, GitHub, LinkedIn or skill-assessment verification. Staff review
   each request.
 - **Active sessions**: where you are signed in.
-- **Trust score** and how it is calculated.
+- **Trust score** and how it is calculated. Only reviews between people who had a signed (or
+  completed) contract on that project, or a hire made through the platform, count toward it. Other
+  reviews stay visible, marked "Not linked to a contract on Remote AI Platform, so it doesn't count
+  toward the trust score." Only the organisation that owns a project can change its status (for
+  example mark it completed, which opens reviews).
 
 ## Privacy and data
 

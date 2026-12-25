@@ -125,6 +125,8 @@ class ProjectReviewOut(OrmOut):
     rating: int | None = None
     comment: str | None = None
     created_at: datetime | None = None
+    # False: not linked to a signed contract or platform hire, so not in the trust score.
+    counts_toward_trust: bool = False
 
 
 class ProjectActivityOut(OrmOut):
@@ -221,6 +223,7 @@ class ReputationReviewOut(BaseModel):
     rating: int
     comment: str | None = None
     created_at: datetime
+    counts_toward_trust: bool = False
     project_id: uuid.UUID | None = None
     reviewer_id: uuid.UUID | None = None
 

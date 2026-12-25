@@ -105,10 +105,8 @@
 
 {$API_HOST:api.remoteaiplatform.com} {
 	import common
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-	}
+	# Security headers (HSTS, nosniff, frame/referrer policy) come from the API's
+	# SecurityHeadersMiddleware only; adding them here too sent each one twice.
 	# Coarse per-client ceiling at the edge; the API keeps its own finer
 	# per-route limits (RATE_LIMIT_*). Health checks are exempt.
 	@limited not path /health/*

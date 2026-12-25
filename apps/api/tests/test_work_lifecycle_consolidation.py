@@ -29,6 +29,16 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+async def _connect(client: AsyncClient, a_token: str, b_token: str, b_id: str) -> None:
+    """Project members must be connections of the creator."""
+    sent = await client.post("/api/v1/connections", json={"receiver_id": b_id}, headers=_auth(a_token))
+    assert sent.status_code == 201, sent.text
+    accepted = await client.patch(
+        f"/api/v1/connections/{sent.json()['id']}", json={"status": "ACCEPTED"}, headers=_auth(b_token)
+    )
+    assert accepted.status_code == 200, accepted.text
+
+
 @pytest.mark.asyncio
 async def test_milestone_dual_synchronization(client: AsyncClient):
     """
@@ -165,6 +175,7 @@ async def test_work_submission_ledger_integration(client: AsyncClient):
     """Assert full work submission and ledger entry traceability."""
     company_token, _ = await _register(client, "COMPANY")
     engineer_token, engineer_id = await _register(client, "ENGINEER")
+    await _connect(client, company_token, engineer_token, engineer_id)
 
     await client.post(
         "/api/v1/companies/me",
@@ -234,6 +245,7 @@ async def test_ai_submission_review_integration(client: AsyncClient):
     """
     company_token, _ = await _register(client, "COMPANY")
     engineer_token, engineer_id = await _register(client, "ENGINEER")
+    await _connect(client, company_token, engineer_token, engineer_id)
 
     await client.post(
         "/api/v1/companies/me",

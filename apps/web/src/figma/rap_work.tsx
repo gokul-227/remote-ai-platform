@@ -1,4 +1,5 @@
 import { FreelancerReviews } from "./FreelancerReviews";
+import { ReviewTrustNote } from "./review_trust_note";
 import { ProposalForm, ProposalList, buckets } from "./WorkProposals";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { useEffect, useState } from "react";
@@ -1739,7 +1740,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                   repQ.data?.completion_rate != null ? `${repQ.data.completion_rate}%` : "—",
                   "check",
                 ],
-                ["Reviews", String(repQ.data?.rating_count ?? 0), "users"],
+                ["Contract-linked reviews", String(repQ.data?.rating_count ?? 0), "users"],
               ].map((k) => (
                 <Card key={k[0]} c="rap-kpi rounded-lg">
                   <div className="flex items-center justify-between text-slate-500">
@@ -1761,6 +1762,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
                     </span>
                   </div>
                   <p className="text-sm text-slate-600">{r.comment}</p>
+                  <ReviewTrustNote review={r} />
                   <p className="mt-1 text-xs text-slate-400">{new Date(r.created_at).toLocaleDateString()}</p>
                 </Card>
               ))}

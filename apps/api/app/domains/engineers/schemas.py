@@ -60,8 +60,8 @@ class EngineerProfileBase(BaseModel):
     previous_companies: list[str] = []
     employment_type: str | None = None
     available_hours: int | None = Field(None, ge=0, le=168)
-    hourly_rate: float | None = Field(None, ge=0)
-    desired_salary_min: float | None = Field(None, ge=0)
+    hourly_rate: float | None = Field(None, ge=0, allow_inf_nan=False)
+    desired_salary_min: float | None = Field(None, ge=0, allow_inf_nan=False)
     languages: list[str] = []
     github_url: str | None = None
     linkedin_url: str | None = None
@@ -113,8 +113,8 @@ class EngineerProfileUpdate(BaseModel):
     previous_companies: list[str] | None = None
     employment_type: str | None = None
     available_hours: int | None = Field(None, ge=0, le=168)
-    hourly_rate: float | None = Field(None, ge=0)
-    desired_salary_min: float | None = Field(None, ge=0)
+    hourly_rate: float | None = Field(None, ge=0, allow_inf_nan=False)
+    desired_salary_min: float | None = Field(None, ge=0, allow_inf_nan=False)
     languages: list[str] | None = None
     github_url: HttpUrlIn = None
     linkedin_url: HttpUrlIn = None

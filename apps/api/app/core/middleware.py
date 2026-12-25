@@ -59,6 +59,16 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         return response
 
 
+def client_ip(request: Request) -> str:
+    """The caller's IP as the proxy in front of the API recorded it: the last
+    X-Forwarded-For hop (appended by our proxy, not forgeable by the client),
+    else the socket peer. Never cf-connecting-ip or the first XFF entry."""
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    if forwarded_for:
+        return forwarded_for.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
     Tiered distributed sliding-window rate limiter with in-memory fallback.
@@ -81,13 +91,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # limit bucket on every request. x-forwarded-for's first entry is the
         # client-supplied one too, but Render's own edge appends the real
         # peer IP as the *last* hop, which a client can't forge.
-        forwarded_for = request.headers.get("x-forwarded-for", "")
-        client_ip = (
-            forwarded_for.split(",")[-1].strip()
-            if forwarded_for
-            else (request.client.host if request.client else "unknown")
-        )
-        identifier = client_ip
+        identifier = client_ip(request)
 
         is_allowed, remaining, retry_after = await check_rate_limit(
             identifier=identifier,
@@ -106,6 +110,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
         return response
+
+
+# Two years, subdomains, preload-list eligible. The API is the only layer that
+# sets it (the edge Caddy does not), so each header is sent once.
+HSTS_VALUE = "max-age=63072000; includeSubDomains; preload"
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -136,6 +145,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # it only takes effect once a browser actually loads the API over
         # https, which is exactly when it should.
         response.headers.setdefault(
-            "Strict-Transport-Security", "max-age=63072000; includeSubDomains"
+            "Strict-Transport-Security", HSTS_VALUE
         )
         return response

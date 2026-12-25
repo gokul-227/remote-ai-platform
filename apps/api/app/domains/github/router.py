@@ -1,8 +1,9 @@
 """
 GitHub domain FastAPI router — connect your own GitHub account and pick commits.
 
-OAuth web flow with a one-time state bound to the signed-in user. Only GitHub's
-fixed hosts are called. "public" access requests no scopes (public data only);
+OAuth web flow with a one-time state bound to the signed-in user; the code is
+exchanged only by that same member (POST /complete), never by the callback
+alone. Only GitHub's fixed hosts are called. "public" access requests no scopes (public data only);
 "private" requests `repo` so deliverables can reference private repositories.
 """
 
@@ -121,24 +122,49 @@ async def github_connect(
 
 
 @router.get("/callback", include_in_schema=False)
-async def github_callback(
-    request: Request, code: str | None = None, state: str | None = None, db: AsyncSession = Depends(get_db)
-) -> RedirectResponse:
-    """GitHub redirects the browser here; the state identifies (and authorises) the user."""
+async def github_callback(code: str | None = None, state: str | None = None) -> RedirectResponse:
+    """GitHub redirects the browser here. Nothing is connected yet: the state alone
+    does not prove that this browser belongs to the member who started the flow
+    (someone could send a victim their own authorise link). The app finishes with
+    POST /github/complete as the signed-in member, which must own the state."""
     if not code or not state:
         return RedirectResponse(_app_url("cancelled"))
-    pending = await db.get(GithubOAuthState, state)
-    if pending is None:
-        return RedirectResponse(_app_url("expired"))
+    if len(code) > 256 or len(state) > 128:
+        return RedirectResponse(_app_url("failed"))
+    # In the fragment: never sent to a server or in a Referer header.
+    return RedirectResponse(_app_url("confirm") + "&" + urlencode({"code": code, "state": state}))
+
+
+class CompleteIn(BaseModel):
+    code: str = Field(min_length=1, max_length=256)
+    state: str = Field(min_length=1, max_length=128)
+
+
+class CompleteOut(BaseModel):
+    result: Literal["connected", "expired", "failed"]
+
+
+@router.post("/complete", response_model=CompleteOut)
+async def github_complete(
+    payload: CompleteIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Exchange the code for a token for the signed-in member who started the flow."""
+    pending = await db.get(GithubOAuthState, payload.state)
+    if pending is None or pending.user_id != current_user.id:
+        # Another member's state (or none): never attach a token to anyone.
+        return {"result": "expired"}
     await db.delete(pending)
     expires = pending.expires_at if pending.expires_at.tzinfo else pending.expires_at.replace(tzinfo=UTC)
     if expires < datetime.now(UTC) or not (settings.GITHUB_CLIENT_ID and settings.GITHUB_CLIENT_SECRET):
         await db.commit()
-        return RedirectResponse(_app_url("expired"))
+        return {"result": "expired"}
     try:
         res = await _gh("POST", TOKEN, data={
             "client_id": settings.GITHUB_CLIENT_ID, "client_secret": settings.GITHUB_CLIENT_SECRET,
-            "code": code, "redirect_uri": _callback_url(request),
+            "code": payload.code, "redirect_uri": _callback_url(request),
         })
         token = res.json().get("access_token") if res.status_code == 200 else None
         scopes = res.json().get("scope", "") if res.status_code == 200 else ""
@@ -147,15 +173,15 @@ async def github_callback(
         token, me = None, None
     if not token or me is None or me.status_code != 200:
         await db.commit()
-        return RedirectResponse(_app_url("failed"))
+        return {"result": "failed"}
     login = str(me.json().get("login", ""))[:100]
-    conn = await db.scalar(select(GithubConnection).where(GithubConnection.user_id == pending.user_id))
+    conn = await db.scalar(select(GithubConnection).where(GithubConnection.user_id == current_user.id))
     if conn is None:
-        db.add(GithubConnection(user_id=pending.user_id, github_login=login, scopes=scopes, token_encrypted=encrypt(token)))
+        db.add(GithubConnection(user_id=current_user.id, github_login=login, scopes=scopes, token_encrypted=encrypt(token)))
     else:
         conn.github_login, conn.scopes, conn.token_encrypted = login, scopes, encrypt(token)
     await db.commit()
-    return RedirectResponse(_app_url("connected"))
+    return {"result": "connected"}
 
 
 async def _token(db: AsyncSession, user_id: uuid.UUID) -> str:
