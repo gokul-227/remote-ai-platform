@@ -55,6 +55,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_company_domain_checks_company_id", "company_domain_checks", ["company_id"])
     op.create_index("ix_company_domain_checks_token_hash", "company_domain_checks", ["token_hash"])
+    # DATA-03: every public table has row level security (the API connects as the owner role).
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("ALTER TABLE company_domain_checks ENABLE ROW LEVEL SECURITY")
 
 
 def downgrade() -> None:

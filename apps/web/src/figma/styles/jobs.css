@@ -73,7 +73,7 @@
   font-weight: 700;
   margin-bottom: 8px;
 }
-.job-discovery button,
+.job-discovery button:not(.match-alert button),
 .job-related button,
 .job-options summary {
   display: block;
@@ -101,7 +101,7 @@
   border-radius: 6px;
   background: var(--rap-primary-soft);
 }
-.job-discovery button:hover,
+.job-discovery button:not(.match-alert button):hover,
 .job-related button:hover,
 .job-options summary:hover {
   text-decoration: underline;
@@ -137,7 +137,7 @@
     flex: 0 0 78%;
     scroll-snap-align: start;
   }
-  .job-discovery button,
+  .job-discovery button:not(.match-alert button),
   .job-related button,
   .job-options summary,
   .rap-jobs-page .rap-icon-btn {

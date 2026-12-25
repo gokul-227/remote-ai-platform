@@ -43,6 +43,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_risk_flags_target_id", "risk_flags", ["target_id"])
     op.create_index("ix_risk_flags_status", "risk_flags", ["status"])
+    # DATA-03: every public table has row level security (the API connects as the owner role).
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("ALTER TABLE risk_flags ENABLE ROW LEVEL SECURITY")
 
 
 def downgrade() -> None:
