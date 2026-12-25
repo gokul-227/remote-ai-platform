@@ -24,6 +24,7 @@ class PreferencesOut(BaseModel):
     categories: dict[str, CategoryPrefOut]
     digest_minutes: int
     configured: bool
+    follow_up_days: int = 7  # remind after this many days without a reply; 0 = never
 
 
 class PushConfigOut(BaseModel):

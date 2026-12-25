@@ -657,6 +657,19 @@ def send_job_alerts() -> dict[str, Any]:
     return runtime.run(go())
 
 
+@shared_task(name="applications.follow_up_reminders")
+def send_follow_up_reminders() -> dict[str, Any]:
+    """RAP-F-033: remind members once about applications with no reply."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.applications.reminders import send_follow_up_reminders as _send
+
+        async with runtime.session_factory()() as db:
+            return await _send(db)
+
+    return runtime.run(go())
+
+
 async def refund_unanswered_messages_async() -> dict[str, Any]:
     from app.domains.billing.placements import refund_unanswered_messages as sweep
 

@@ -84,6 +84,8 @@ NOTIFICATION_CATEGORIES = (
     "system",
 )
 EMAIL_MODES = ("immediate", "digest", "off")
+FOLLOW_UP_DEFAULT_DAYS = 7
+FOLLOW_UP_CHOICES = (0, 3, 5, 7, 14)
 
 
 class NotificationPreference(Base):
@@ -99,6 +101,9 @@ class NotificationPreference(Base):
         JSON().with_variant(JSONB, "postgresql"), nullable=False, default=dict
     )
     digest_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=15)
+    # Days without an employer reply before a follow-up reminder (RAP-F-033): NULL is the default
+    # (FOLLOW_UP_DEFAULT_DAYS), 0 is never.
+    follow_up_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

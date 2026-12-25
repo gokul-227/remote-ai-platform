@@ -76,6 +76,10 @@ celery_app.conf.update(
         },
         "check-backups": {"task": "ops.check_backups", "schedule": crontab(hour=8, minute=0)},
         "job-alerts": {"task": "jobs.send_alerts", "schedule": crontab(minute=40)},
+        "application-follow-ups": {
+            "task": "applications.follow_up_reminders",
+            "schedule": crontab(hour=9, minute=15),
+        },
         "refresh-catalogue-stats": {
             "task": "jobs.refresh_catalogue_stats",
             "schedule": settings.JOB_STATS_REFRESH_MINUTES * 60.0,

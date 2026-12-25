@@ -28782,6 +28782,11 @@ components:
           minimum: 5.0
           title: Digest Minutes
           default: 15
+        follow_up_days:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Follow Up Days
       type: object
       title: PreferencesIn
     PreferencesOut:
@@ -28797,6 +28802,10 @@ components:
         configured:
           type: boolean
           title: Configured
+        follow_up_days:
+          type: integer
+          title: Follow Up Days
+          default: 7
       type: object
       required:
       - categories

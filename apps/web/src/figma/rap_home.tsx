@@ -3149,9 +3149,12 @@ const NOTIFY_CATEGORIES: [string, string][] = [
 type CatPref = { in_app: boolean; email: "immediate" | "digest" | "off"; push?: boolean };
 /** Live: /notifications/preferences. In-app on/off and email timing per category. */
 export function NotificationPreferences() {
-  const q = useApi<{ categories: Record<string, CatPref>; digest_minutes: number; configured: boolean }>(
-    "/notifications/preferences",
-  );
+  const q = useApi<{
+    categories: Record<string, CatPref>;
+    digest_minutes: number;
+    configured: boolean;
+    follow_up_days?: number;
+  }>("/notifications/preferences");
   const [edited, setEdited] = useState<Record<string, CatPref> | null>(null);
   const [digestEdited, setDigestEdited] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
@@ -3169,6 +3172,8 @@ export function NotificationPreferences() {
   const cats = edited ?? q.data?.categories ?? null;
   const digest = digestEdited ?? q.data?.digest_minutes ?? 15;
   const setDigest = (m: number) => setDigestEdited(m);
+  const [followUpEdited, setFollowUp] = useState<number | null>(null);
+  const followUp = followUpEdited ?? q.data?.follow_up_days ?? 7;
   if (!cats)
     return q.error ? (
       <div role="alert" className="space-y-3">
@@ -3190,7 +3195,11 @@ export function NotificationPreferences() {
     setBusy(true);
     setNotice("");
     try {
-      await api.put("/notifications/preferences", { categories: cats, digest_minutes: digest });
+      await api.put("/notifications/preferences", {
+        categories: cats,
+        digest_minutes: digest,
+        follow_up_days: followUp,
+      });
       setNotice("Notification settings saved.");
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn’t save notification settings."));
@@ -3259,6 +3268,22 @@ export function NotificationPreferences() {
           </div>
         ))}
       </div>
+      <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        Remind me to follow up on an application with no reply
+        <select
+          aria-label="Follow-up reminders"
+          value={followUp}
+          onChange={(e) => setFollowUp(Number(e.target.value))}
+          className="rounded border border-slate-300 bg-surface px-1"
+        >
+          {[3, 5, 7, 14].map((d) => (
+            <option key={d} value={d}>
+              after {d} days
+            </option>
+          ))}
+          <option value={0}>never</option>
+        </select>
+      </label>
       <PushToggle state={push} setState={setPush} />
       {notice && (
         <p role="status" className="mt-3 text-sm text-slate-700">

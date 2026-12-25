@@ -102,6 +102,12 @@ Free accounts can send a limited number of applications per rolling 7 days; see
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.
 
+**Follow-up reminders**: when an employer has not reviewed or answered an Easy Apply application after 7 days,
+you get one reminder to follow up (once per application; never after the employer has responded). Choose 3, 5,
+7 or 14 days, or never, in **Settings › Notifications**; the reminder arrives in the app, by email or by push
+according to your settings for **Applications and invitations** (daily worker task
+`applications.follow_up_reminders`).
+
 **Career insights** (Jobs › Career insights) summarises your matches, applications and current work.
 
 ## Hiring

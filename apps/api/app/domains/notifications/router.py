@@ -25,6 +25,8 @@ from app.core.ws_manager import ws_manager
 from app.domains.auth.dependencies import authenticate_bearer_token, get_current_user
 from app.domains.auth.models import User
 from app.domains.notifications.models import (
+    FOLLOW_UP_CHOICES,
+    FOLLOW_UP_DEFAULT_DAYS,
     NOTIFICATION_CATEGORIES,
     Notification,
     NotificationPreference,
@@ -83,6 +85,8 @@ class CategoryPrefIn(BaseModel):
 class PreferencesIn(BaseModel):
     categories: dict[str, CategoryPrefIn] = {}
     digest_minutes: int = Field(default=15, ge=5, le=1440)
+    # Left out: unchanged. One of FOLLOW_UP_CHOICES (0 = no follow-up reminders).
+    follow_up_days: int | None = None
 
 
 @router.get("/preferences", response_model=PreferencesOut, summary="Notification preferences")
@@ -94,6 +98,7 @@ async def get_preferences(
         "categories": normalise(pref.categories if pref else None),
         "digest_minutes": pref.digest_minutes if pref else 15,
         "configured": pref is not None,
+        "follow_up_days": _follow_up(pref),
     }
 
 
@@ -114,12 +119,25 @@ async def put_preferences(
         db.add(pref)
     pref.categories = normalise({k: v.model_dump() for k, v in body.categories.items()})
     pref.digest_minutes = body.digest_minutes
+    if body.follow_up_days is not None:
+        if body.follow_up_days not in FOLLOW_UP_CHOICES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"follow_up_days must be one of {', '.join(map(str, FOLLOW_UP_CHOICES))}",
+            )
+        pref.follow_up_days = body.follow_up_days
     await db.flush()
     return {
         "categories": pref.categories,
         "digest_minutes": pref.digest_minutes,
         "configured": True,
+        "follow_up_days": _follow_up(pref),
     }
+
+
+def _follow_up(pref: NotificationPreference | None) -> int:
+    days = pref.follow_up_days if pref else None
+    return FOLLOW_UP_DEFAULT_DAYS if days is None else days
 
 
 class PushKeysIn(BaseModel):
