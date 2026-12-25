@@ -3,6 +3,8 @@
 import pytest
 from httpx import AsyncClient
 
+from tests.org_invites import invitation_id
+
 
 async def _register(client: AsyncClient, email: str, role: str = "ENGINEER") -> tuple[str, dict[str, str]]:
     resp = await client.post(
@@ -91,8 +93,9 @@ async def test_company_posts_reach_members_feed_and_admins_can_post(client: Asyn
         json={"email": "cp-org-admin@example.com", "role": "admin"},
         headers=owner,
     )
-    assert invite.status_code in (200, 201), invite.text
-    accepted = await client.post(f"/api/v1/organisations/invitations/{invite.json()['id']}/accept", headers=member)
+    assert invite.status_code == 202, invite.text
+    invitation = await invitation_id(client, member, company_id)
+    accepted = await client.post(f"/api/v1/organisations/invitations/{invitation}/accept", headers=member)
     assert accepted.status_code == 200, accepted.text
 
     created = await client.post(

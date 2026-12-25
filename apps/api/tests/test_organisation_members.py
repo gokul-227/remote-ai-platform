@@ -4,6 +4,8 @@ removal, and the hiring endpoints honouring recruiter/admin roles."""
 import pytest
 from httpx import AsyncClient
 
+from tests.org_invites import invitation_id
+
 ORG = {
     "name": "Acme Remote",
     "industry": "Software",
@@ -42,8 +44,8 @@ async def test_team_audit_is_scoped_and_survives_member_removal(client: AsyncCli
         json={"email": "audit-member@acme.example.com", "role": "member"},
         headers=owner,
     )
-    assert invite.status_code == 201
-    member_id = invite.json()["id"]
+    assert invite.status_code == 202
+    member_id = await invitation_id(client, teammate, org_id)
     assert (await client.get(f"{base}/audit", headers=teammate)).status_code == 404
     assert (await client.get(f"{base}/audit", headers=outsider)).status_code == 404
     assert (await client.get(f"{base}/audit")).status_code in (401, 403)
@@ -97,14 +99,13 @@ async def test_owner_invites_recruiter_who_can_then_hire(client: AsyncClient):
         await client.get(f"/api/v1/organisations/{org_id}/members", headers=recruiter)
     ).status_code == 404
 
-    # Unknown email is not revealed; owner-only management.
-    assert (
-        await client.post(
-            f"/api/v1/organisations/{org_id}/members",
-            json={"email": "ghost@nowhere.example.com", "role": "recruiter"},
-            headers=owner,
-        )
-    ).status_code == 404
+    # Unknown email is not revealed: same answer as a real invitation; owner-only management.
+    ghost = await client.post(
+        f"/api/v1/organisations/{org_id}/members",
+        json={"email": "ghost@nowhere.example.com", "role": "recruiter"},
+        headers=owner,
+    )
+    assert ghost.status_code == 202
     assert (
         await client.post(
             f"/api/v1/organisations/{org_id}/members",
@@ -118,9 +119,9 @@ async def test_owner_invites_recruiter_who_can_then_hire(client: AsyncClient):
         json={"email": "recruiter@acme.example.com", "role": "recruiter"},
         headers=owner,
     )
-    assert invite.status_code == 201
-    member_id = invite.json()["id"]
-    assert invite.json()["status"] == "invited"
+    assert invite.status_code == 202
+    assert invite.json() == ghost.json()
+    member_id = await invitation_id(client, recruiter, org_id)
 
     # An invitation grants nothing until accepted.
     assert (await client.post("/api/v1/jobs", json=JOB, headers=recruiter)).status_code == 404
@@ -188,19 +189,19 @@ async def test_member_can_leave_and_invitee_can_decline(client: AsyncClient):
         json={"email": "person@acme.example.com", "role": "admin"},
         headers=owner,
     )
-    member_id = invite.json()["id"]
+    assert invite.status_code == 202
+    member_id = await invitation_id(client, person, org_id)
     assert (
         await client.post(f"/api/v1/organisations/invitations/{member_id}/decline", headers=person)
     ).status_code == 204
     assert (await client.get("/api/v1/organisations/memberships/me", headers=person)).json() == []
     # Re-invite, accept, then leave on their own.
-    member_id = (
-        await client.post(
-            f"/api/v1/organisations/{org_id}/members",
-            json={"email": "person@acme.example.com", "role": "admin"},
-            headers=owner,
-        )
-    ).json()["id"]
+    await client.post(
+        f"/api/v1/organisations/{org_id}/members",
+        json={"email": "person@acme.example.com", "role": "admin"},
+        headers=owner,
+    )
+    member_id = await invitation_id(client, person, org_id)
     await client.post(f"/api/v1/organisations/invitations/{member_id}/accept", headers=person)
     # An admin may invite others but cannot invite the owner.
     assert (
@@ -225,8 +226,8 @@ async def test_team_log_records_work_done_for_the_organisation(client: AsyncClie
     solo = await _signup(client, "work-solo@elsewhere.example.com")
     org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
     base = f"/api/v1/organisations/{org_id}"
-    invite = await client.post(f"{base}/members", json={"email": "work-recruiter@acme.example.com", "role": "recruiter"}, headers=owner)
-    await client.post(f"/api/v1/organisations/invitations/{invite.json()['id']}/accept", headers=recruiter)
+    await client.post(f"{base}/members", json={"email": "work-recruiter@acme.example.com", "role": "recruiter"}, headers=owner)
+    await client.post(f"/api/v1/organisations/invitations/{await invitation_id(client, recruiter, org_id)}/accept", headers=recruiter)
 
     job = await client.post("/api/v1/jobs", json=JOB, headers=recruiter)
     assert job.status_code == 201, job.text
@@ -288,3 +289,26 @@ async def test_hiring_summary_counts_open_jobs_and_new_applicants(client: AsyncC
     await client.post("/api/v1/companies/me", json=ORG, headers=other)
     theirs = (await client.get("/api/v1/companies/me/hiring-summary", headers=other)).json()
     assert (theirs["open_jobs"], theirs["new_applicants"]) == (0, 0)
+
+
+@pytest.mark.asyncio
+async def test_invites_answer_alike_and_are_capped_per_organisation(client: AsyncClient, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ORG_INVITES_PER_DAY", 3)
+    owner = await _signup(client, "cap-owner@acme.example.com", "COMPANY")
+    await _signup(client, "cap-real@acme.example.com")
+    org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
+    url = f"/api/v1/organisations/{org_id}/members"
+    real = await client.post(url, json={"email": "cap-real@acme.example.com"}, headers=owner)
+    ghost = await client.post(url, json={"email": "cap-ghost@nowhere.example.com"}, headers=owner)
+    assert (real.status_code, real.json()) == (ghost.status_code, ghost.json())
+    assert real.json() == {"detail": "If they have an account, they'll get an invitation."}
+    # Unknown addresses count toward the cap too, so probing is bounded.
+    assert (await client.post(url, json={"email": "cap-ghost2@nowhere.example.com"}, headers=owner)).status_code == 202
+    capped = await client.post(url, json={"email": "cap-ghost3@nowhere.example.com"}, headers=owner)
+    assert capped.status_code == 429
+    # The attempts never show up in the team history, and no email is stored.
+    history = (await client.get(f"/api/v1/organisations/{org_id}/audit", headers=owner)).json()
+    assert {e["action"] for e in history["events"]} == {"team.invited"}
+    assert "nowhere" not in str(history)

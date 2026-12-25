@@ -3,7 +3,8 @@ Organisation members and roles.
 
     GET    /organisations/memberships/me               organisations I belong to (and pending invitations)
     GET    /organisations/{company_id}/members         members (any active member or owner)
-    POST   /organisations/{company_id}/members         invite by email with a role (owner/admin)
+    POST   /organisations/{company_id}/members         invite by email with a role (owner/admin);
+                                                       same answer whether or not the email has an account
     PATCH  /organisations/{company_id}/members/{id}    change role (owner/admin; owner role is implicit)
     DELETE /organisations/{company_id}/members/{id}    remove or withdraw (owner/admin, or the member themself)
     POST   /organisations/invitations/{id}/accept      invited user accepts
@@ -14,7 +15,7 @@ profile's user and cannot be removed or demoted here.
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -22,6 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_event
+from app.core.config import settings
 from app.core.database import get_db
 from app.domains.admin.models import AuditEvent
 from app.domains.auth.dependencies import get_current_user
@@ -270,22 +272,63 @@ async def list_members(
     return out
 
 
-@router.post("/{company_id}/members", response_model=MemberOut, status_code=status.HTTP_201_CREATED)
+INVITE_ANSWER = "If they have an account, they'll get an invitation."
+
+
+class InviteOut(BaseModel):
+    detail: str = INVITE_ANSWER
+
+
+async def _limit_invites(db: AsyncSession, company: CompanyProfile, actor: User) -> None:
+    """Cap invitations per organisation per rolling 24 hours, counting every attempt."""
+    since = datetime.now(UTC) - timedelta(days=1)
+    sent = await db.scalar(
+        select(func.count())
+        .select_from(AuditEvent)
+        .where(
+            AuditEvent.resource_type == "organisation_team",
+            AuditEvent.resource_id == str(company.id),
+            AuditEvent.action == "team.invite_requested",
+            AuditEvent.created_at >= since,
+        )
+    )
+    if (sent or 0) >= settings.ORG_INVITES_PER_DAY:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Your organization has sent a lot of invitations today. Try again tomorrow.",
+        )
+    # Not part of the team history (TEAM_ACTIONS); no email address is stored.
+    await record_audit_event(
+        db,
+        "team.invite_requested",
+        "organisation_team",
+        str(company.id),
+        actor.id,
+        str(actor.role),
+        {"actor_name": actor.full_name or "Member"},
+    )
+
+
+@router.post("/{company_id}/members", response_model=InviteOut, status_code=status.HTTP_202_ACCEPTED)
 async def invite_member(
     company_id: uuid.UUID,
     body: InviteIn,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> MemberOut:
+) -> InviteOut:
+    """Invite a platform member by email.
+
+    The answer is the same whether or not the address has an account, so the
+    endpoint cannot be used to learn who is registered.
+    """
     company = await _company(db, company_id)
     await _require(db, company, user, MANAGING_ROLES)
+    await _limit_invites(db, company, user)
     target = await db.scalar(select(User).where(User.email == body.email.strip().lower()))
     if target is None or not target.is_active:
-        # Only existing members of the platform can be invited; never leak which emails exist.
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            "No active Remote AI Platform account with that email. Ask them to sign up first.",
-        )
+        # Same checks and answer as a real invitation: seats are checked as for a new invitee.
+        await require_seat(db, company)
+        return InviteOut()
     if target.id == company.user_id:
         raise HTTPException(status.HTTP_409_CONFLICT, "That person already owns this organisation")
     existing = await db.scalar(
@@ -324,7 +367,7 @@ async def invite_member(
     await db.flush()
     await db.refresh(member)
     await _audit_team(db, company.id, user, "team.invited", member, target)
-    return _member_out(member, target)
+    return InviteOut()
 
 
 @router.patch("/{company_id}/members/{member_id}", response_model=MemberOut)

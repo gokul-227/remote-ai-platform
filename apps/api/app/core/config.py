@@ -178,6 +178,8 @@ class Settings(BaseSettings):
     INVITE_SIGNING_KEY: str = ""
     # Contact invitations a member may send per rolling 24 hours.
     CONTACT_INVITES_PER_DAY: int = 25
+    # Organisation team invitations (every attempt) per organisation per rolling 24 hours.
+    ORG_INVITES_PER_DAY: int = 50
     # Anti-spam caps per member per rolling 24 hours: connection requests sent, and
     # conversations messaged where the other person has never replied.
     CONNECTION_REQUESTS_PER_DAY: int = 100
