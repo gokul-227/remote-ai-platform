@@ -1426,6 +1426,11 @@ paths:
       tags:
       - Organisation Members
       summary: Invite Member
+      description: |-
+        Invite a platform member by email.
+
+        The answer is the same whether or not the address has an account, so the
+        endpoint cannot be used to learn who is registered.
       operationId: invite_member_api_v1_organisations__company_id__members_post
       security:
       - HTTPBearer: []
@@ -1444,12 +1449,12 @@ paths:
             schema:
               $ref: '#/components/schemas/app__domains__companies__members_router__InviteIn'
       responses:
-        '201':
+        '202':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__InviteOut'
         '422':
           description: Validation Error
           content:
@@ -8194,7 +8199,7 @@ paths:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/InviteOut'
+                  $ref: '#/components/schemas/app__domains__network__schemas__InviteOut'
                 type: array
                 title: Response List Invites Api V1 Invites Get
       security:
@@ -22703,7 +22708,7 @@ components:
         is_public:
           type: boolean
           title: Is Public
-          default: true
+          default: false
         is_open_to_work:
           type: boolean
           title: Is Open To Work
@@ -22851,7 +22856,7 @@ components:
         is_public:
           type: boolean
           title: Is Public
-          default: true
+          default: false
         is_open_to_work:
           type: boolean
           title: Is Open To Work
@@ -23231,7 +23236,7 @@ components:
         is_public:
           type: boolean
           title: Is Public
-          default: true
+          default: false
         is_open_to_work:
           type: boolean
           title: Is Open To Work
@@ -24999,34 +25004,6 @@ components:
       - expires_at
       - max_uses
       title: InviteCreatedOut
-    InviteOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        uses:
-          type: integer
-          title: Uses
-        expires_at:
-          type: string
-          format: date-time
-          title: Expires At
-        revoked:
-          type: boolean
-          title: Revoked
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
-      required:
-      - id
-      - uses
-      - expires_at
-      - revoked
-      - created_at
-      title: InviteOut
     InviteResolveOut:
       properties:
         inviter:
@@ -33491,6 +33468,14 @@ components:
       required:
       - email
       title: InviteIn
+    app__domains__companies__members_router__InviteOut:
+      properties:
+        detail:
+          type: string
+          title: Detail
+          default: If they have an account, they'll get an invitation.
+      type: object
+      title: InviteOut
     app__domains__deliverables__schemas__DownloadLink:
       properties:
         url:
@@ -33784,6 +33769,34 @@ components:
       required:
       - url
       title: AuthorizeUrlOut
+    app__domains__network__schemas__InviteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        uses:
+          type: integer
+          title: Uses
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        revoked:
+          type: boolean
+          title: Revoked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - uses
+      - expires_at
+      - revoked
+      - created_at
+      title: InviteOut
     app__domains__network__schemas__MessageOut:
       properties:
         id:
