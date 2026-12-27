@@ -176,6 +176,17 @@ other, and never yourself. Everyone who can hire for the organisation shares its
 people are not told. Deleting an account removes that person's entries; their data export lists the entries about
 them (pool and tags) but not who added them (`/api/v1/companies/me/talent-pools`, RAP-F-056).
 
+### Candidate emails
+
+**Hiring overview → Candidate emails** holds the organisation's own text for three moments: an application is
+received, it moves on to interviews (its status becomes "shortlisted"), and it is not selected. Each is plain
+text with `{candidate_name}`, `{job_title}` and `{organisation}` (any other `{name}` is refused), off until
+saved. When one is on, the applicant gets that text in the app and by email instead of the generic "Application
+updated" message, once per application and moment; their own notification settings still apply, the email
+builder escapes every value, and the email outbox records each one sent. Without a template nothing changes. On
+a job's **Pipeline**, "Send your candidate emails for this job" turns them off for that job
+(`/api/v1/companies/me/hiring-emails`, `/api/v1/applications/jobs/{id}/status-emails`, RAP-F-057).
+
 ### Interviews
 
 On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the

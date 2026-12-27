@@ -116,6 +116,7 @@ components:
     - applications
     - applications.scorecards
     - applications.shortlist
+    - applications.status_emails
     - assistant
     - auth.mfa
     - auth

@@ -219,6 +219,8 @@ features:
     prefix: /api/v1/companies
   - domain: applications.shortlist
     prefix: /api/v1/applications
+  - domain: applications.status_emails
+    prefix: /api/v1/{applications,companies}
   uses:
   - id: resend
     name: Resend
@@ -575,6 +577,8 @@ api:
     prefix: /applications
   - domain: applications.shortlist
     prefix: /applications
+  - domain: applications.status_emails
+    prefix: /{applications,companies}
   - domain: assistant
     prefix: /assistant
   - domain: auth.mfa

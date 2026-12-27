@@ -4521,6 +4521,125 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/hiring-emails:
+    get:
+      tags:
+      - Applications
+      summary: List Templates
+      operationId: list_templates_api_v1_companies_me_hiring_emails_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TemplateOut'
+                type: array
+                title: Response List Templates Api V1 Companies Me Hiring Emails Get
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/hiring-emails/{event}:
+    put:
+      tags:
+      - Applications
+      summary: Save Template
+      operationId: save_template_api_v1_companies_me_hiring_emails__event__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          enum:
+          - received
+          - interview
+          - rejected
+          type: string
+          title: Event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/status-emails:
+    get:
+      tags:
+      - Applications
+      summary: Job Emails
+      operationId: job_emails_api_v1_applications_jobs__job_id__status_emails_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEmailsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Applications
+      summary: Set Job Emails
+      operationId: set_job_emails_api_v1_applications_jobs__job_id__status_emails_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobEmailsIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEmailsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -26920,6 +27039,29 @@ components:
       - state
       title: JobAvailability
       description: 'live | expired | gone: whether the public job page answers 200 or 410.'
+    JobEmailsIn:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: JobEmailsIn
+    JobEmailsOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - job_id
+      - enabled
+      title: JobEmailsOut
     JobEmployer:
       properties:
         slug:
@@ -34977,6 +35119,62 @@ components:
       - total
       - has_more
       title: TeamAuditPage
+    TemplateIn:
+      properties:
+        subject:
+          type: string
+          maxLength: 150
+          minLength: 1
+          title: Subject
+        body:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Body
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+      type: object
+      required:
+      - subject
+      - body
+      title: TemplateIn
+    TemplateOut:
+      properties:
+        event:
+          type: string
+          title: Event
+        label:
+          type: string
+          title: Label
+        subject:
+          type: string
+          title: Subject
+        body:
+          type: string
+          title: Body
+        enabled:
+          type: boolean
+          title: Enabled
+        saved:
+          type: boolean
+          title: Saved
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - event
+      - label
+      - subject
+      - body
+      - enabled
+      - saved
+      title: TemplateOut
     Terms:
       properties:
         kind:

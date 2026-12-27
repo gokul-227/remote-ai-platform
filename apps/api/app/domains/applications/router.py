@@ -260,6 +260,10 @@ async def apply_to_job(
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )
+    # RAP-F-057: the organisation's "application received" email, when it wrote one.
+    from app.domains.applications.status_emails import send_status_email
+
+    await send_status_email(db, application, job, "received")
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
@@ -550,20 +554,26 @@ async def update_application_status(
                 target = keys[1] if next_status == "REVIEWING" else keys[min(2, len(keys) - 3)]
             await record_move(db, application, job, target, current_user)
     application.status = next_status
-    await notify(
-        db,
-        application.user_id,
-        "Application updated",
-        f"Your application{f' for {job.title}' if job else ''} is now {next_status.lower()}.",
-        "application_update",
-        # Email only for a real change, not a repeated PATCH (MAIL-01).
-        email_event_key=(
-            f"application-status:{application.id}:{next_status}:{uuid.uuid4()}"
-            if next_status != current_status
-            else None
-        ),
-        email_link="#applications",
-    )
+    from app.domains.applications.status_emails import event_for_status, send_status_email
+
+    # RAP-F-057: the organisation's own text, when it wrote one, replaces the generic notification.
+    event = event_for_status(next_status) if next_status != current_status else None
+    sent = await send_status_email(db, application, job, event) if event and job else False
+    if not sent:
+        await notify(
+            db,
+            application.user_id,
+            "Application updated",
+            f"Your application{f' for {job.title}' if job else ''} is now {next_status.lower()}.",
+            "application_update",
+            # Email only for a real change, not a repeated PATCH (MAIL-01).
+            email_event_key=(
+                f"application-status:{application.id}:{next_status}:{uuid.uuid4()}"
+                if next_status != current_status
+                else None
+            ),
+            email_link="#applications",
+        )
     await db.flush()
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write

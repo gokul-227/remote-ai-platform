@@ -8,6 +8,7 @@ import { Btn } from "./rap_kit";
 import { ScheduleInterview } from "./Interviews";
 import { TeamAssessment } from "./Scorecards";
 import { ShortlistSummary } from "./ShortlistSummary";
+import { JobEmailsToggle } from "./HiringEmails";
 import { displayName } from "./live";
 
 type Stage = { key: string; label: string };
@@ -100,6 +101,7 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
         </p>
       )}
       {!data && !error && <p className="text-sm">Loading the pipeline…</p>}
+      {data && <JobEmailsToggle jobId={jobId} />}
       {data && data.cards.length >= 2 && <ShortlistSummary jobId={jobId} />}
       {data && (
         <div className="flex gap-3 overflow-x-auto pb-2">

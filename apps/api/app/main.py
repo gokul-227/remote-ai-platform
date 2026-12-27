@@ -47,6 +47,7 @@ from app.domains.applications.pipeline import router as pipeline_router
 from app.domains.applications.router import router as applications_router
 from app.domains.applications.scorecards import router as scorecards_router
 from app.domains.applications.shortlist import router as shortlist_router
+from app.domains.applications.status_emails import router as status_emails_router
 from app.domains.assistant.router import router as assistant_router
 from app.domains.auth.mfa import router as mfa_router
 
@@ -369,6 +370,7 @@ def create_app() -> FastAPI:
     app.include_router(hiring_analytics_router, prefix=prefix)
     app.include_router(shortlist_router, prefix=prefix)
     app.include_router(talent_pools_router, prefix=prefix)
+    app.include_router(status_emails_router, prefix=prefix)
     app.include_router(domain_verification_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)

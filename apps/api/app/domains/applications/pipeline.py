@@ -289,6 +289,12 @@ async def move(
     )
     if moved and forward and new_status:
         application.status = new_status
+        from app.domains.applications.status_emails import event_for_status, send_status_email
+
+        event = event_for_status(new_status)
+        if event and await send_status_email(db, application, job, event):
+            await db.commit()  # the organisation's own text replaced the generic one (RAP-F-057)
+            return MovedOut(application_id=application.id, stage=data.stage, status=application.status)
         await notify(
             db,
             application.user_id,

@@ -45,6 +45,7 @@ SOURCES: tuple[Source, ...] = (
     Source("talent_pool_members", ("user_id",), drop=frozenset({"added_by"})),
     # Pools of the organisation the member owns (its hiring records travel with the owner).
     Source("talent_pools", ("company_id",), scope="company_profile", drop=frozenset({"created_by"})),
+    Source("hiring_email_templates", ("company_id",), scope="company_profile", drop=frozenset({"updated_by"})),
     # Company pages the member follows.
     Source("company_follows", ("user_id",)),
     Source("user_skills", ("user_id",)),
@@ -176,6 +177,7 @@ SOURCES: tuple[Source, ...] = (
 
 # User/profile-linked columns deliberately not used to select rows.
 EXCLUDED: dict[tuple[str, str], str] = {
+    ("hiring_email_templates", "updated_by"): "templates edited as a recruiter are the organisation's records",
     ("talent_pools", "created_by"): "pools made as a recruiter are the organisation's hiring records",
     ("talent_pool_members", "added_by"): "people added as a recruiter are the organisation's hiring records",
     ("application_stage_events", "actor_id"): "pipeline moves made as a recruiter are the organisation's hiring records",

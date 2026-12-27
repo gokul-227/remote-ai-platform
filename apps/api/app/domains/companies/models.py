@@ -252,3 +252,26 @@ class TalentPoolMember(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class HiringEmailTemplate(Base):
+    """An organisation's text for one automatic candidate email (RAP-F-057): plain text with
+    {candidate_name}, {job_title} and {organisation}; escaped when the email is built."""
+
+    __tablename__ = "hiring_email_templates"
+    __table_args__ = (UniqueConstraint("company_id", "event", name="uq_hiring_email_event"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("company_profiles.id", ondelete="CASCADE"), index=True
+    )
+    event: Mapped[str] = mapped_column(String(20), nullable=False)  # received | interview | rejected
+    subject: Mapped[str] = mapped_column(String(150), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

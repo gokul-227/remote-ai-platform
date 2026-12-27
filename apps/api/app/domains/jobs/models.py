@@ -139,6 +139,8 @@ class JobPost(Base):
     stages: Mapped[list[dict[str, Any]] | None] = mapped_column(
         JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
     )
+    # RAP-F-057: False turns this job's automatic candidate emails off; None/True = on.
+    status_emails: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
