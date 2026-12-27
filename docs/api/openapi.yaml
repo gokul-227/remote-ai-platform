@@ -21663,6 +21663,10 @@ components:
           type: string
           format: uuid
           title: User Id
+        is_personal:
+          type: boolean
+          title: Is Personal
+          default: false
         is_verified:
           type: boolean
           title: Is Verified

@@ -1,3 +1,4 @@
+import { OrgSwitcher } from "../OrgSwitcher";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, displayName, safeHref } from "../live";
@@ -125,6 +126,7 @@ export function Candidates() {
         </>
       }
     >
+      <OrgSwitcher />
       {appsQ.data && (
         <>
           {appsQ.data.length === 100 && (

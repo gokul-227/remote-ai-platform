@@ -1,3 +1,4 @@
+import { OrgSwitcher } from "../OrgSwitcher";
 import { OrgSetup, needsOrganisation } from "../OrgSetup";
 import { useState } from "react";
 import { WorkFigures } from "../WorkFigures";
@@ -44,6 +45,7 @@ export function CoJobs() {
         </Btn>
       }
     >
+      <OrgSwitcher />
       {err && (
         <p role="alert" className="mb-3 text-sm text-red-600">
           {err}

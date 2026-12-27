@@ -1,3 +1,4 @@
+import { OrgSwitcher } from "../OrgSwitcher";
 import { MyAnalyticsCard } from "../Analytics";
 import { WorkFigures } from "../WorkFigures";
 import { useApi } from "../live";
@@ -21,6 +22,7 @@ export function CoDash() {
         </Btn>
       }
     >
+      <OrgSwitcher />
       {h && (
         <WorkFigures
           label="Hiring at a glance"

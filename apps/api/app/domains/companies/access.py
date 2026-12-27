@@ -6,14 +6,20 @@ user acting for, and may they do this?" in one place, so jobs, applications
 and the organisation page all agree. The profile owner always qualifies;
 other users qualify through an *active* `organisation_members` row whose
 role is in `roles`. Staff (ADMIN) are handled by the callers as before.
+
+A member of several organisations picks the one to act for (RAP-F-021, `X-Organisation-Id`,
+app/core/organisation_context.py); a choice they may not act for is refused with 403, never
+silently replaced by another organisation.
 """
 
 import uuid
 from collections.abc import Iterable
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.organisation_context import active_organisation
 from app.domains.auth.models import User
 from app.domains.companies.models import CompanyProfile, OrganisationMember
 
@@ -35,7 +41,17 @@ async def role_in(db: AsyncSession, company: CompanyProfile, user_id: uuid.UUID)
 async def resolve_company_for(
     db: AsyncSession, user: User, roles: Iterable[str] | None = None
 ) -> CompanyProfile | None:
-    """The organisation the user owns, else the first one where they hold one of `roles`."""
+    """The organisation the user chose (and may act for), else the one they own, else the first one
+    where they hold one of `roles`."""
+    chosen = active_organisation.get()
+    if chosen is not None:
+        company = await db.get(CompanyProfile, chosen)
+        role = await role_in(db, company, user.id) if company and not company.is_personal else None
+        if role is None or (roles is not None and role != "owner" and role not in set(roles)):
+            raise HTTPException(
+                403, "You can't do this for the chosen organisation. Switch organisation and try again."
+            )
+        return company
     # A personal workspace (private boards) is not an organization for hiring or the company page.
     owned = await db.scalar(
         select(CompanyProfile).where(CompanyProfile.user_id == user.id, CompanyProfile.is_personal.is_(False))

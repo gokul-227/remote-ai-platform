@@ -23,6 +23,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.health import router as health_router
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIDMiddleware, SecurityHeadersMiddleware
+from app.core.organisation_context import ActiveOrganisationMiddleware
 from app.domains.admin.backup_router import ops_router as backup_ops_router
 from app.domains.admin.backup_router import router as admin_backup_router
 from app.domains.admin.directory_router import router as admin_directory_router
@@ -318,6 +319,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIDMiddleware)
+    # RAP-F-021: the organisation a multi-organisation member chose for this request.
+    app.add_middleware(ActiveOrganisationMiddleware)
 
     # ── Exception handlers ────────────────────────────────────────────────────
     register_exception_handlers(app)

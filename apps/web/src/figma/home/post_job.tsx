@@ -1,3 +1,4 @@
+import { OrgSwitcher } from "../OrgSwitcher";
 import { JobHeading, JobBody } from "../JobHeading";
 import { OrgSetup } from "../OrgSetup";
 import { useState } from "react";
@@ -79,6 +80,7 @@ export function PostJob() {
       sub="Describe the role, set the budget and publish. Applicants are ranked by match score."
       w="max-w-none"
     >
+      <OrgSwitcher />
       <div className="hiring-guide">
         <Card c="hiring-steps" p="p-2">
           {steps.map((x, i) => (

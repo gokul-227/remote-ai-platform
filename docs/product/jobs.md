@@ -118,6 +118,14 @@ according to your settings for **Applications and invitations** (daily worker ta
 
 ## Hiring
 
+### Working for several organisations
+
+If you can hire for more than one organisation (owner, admin or recruiter), the hiring screens (overview,
+postings, applicants, post a job) show **Acting for** with a list of those organisations. The choice is kept in
+this browser and sent with every request (`X-Organisation-Id`, or `?organisation_id=`); the API checks that you
+still hold a hiring role there and refuses with 403 otherwise, never falling back to another organisation.
+Without a choice you act for the organisation you own, else your first membership (RAP-F-021).
+
 ### How to post a job
 
 You need a company page first ([network](network.md#how-to-set-up-your-company-page)).
