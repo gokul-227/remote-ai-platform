@@ -77,7 +77,7 @@ async def test_hire_pro_social_boost_once_a_month_joins_the_staff_queue(client, 
 async def test_freelancer_subscribers_are_promoted_while_public(client, billing_on, fake_stripe):  # noqa: F811
     await seed_catalog()
     member = await make_user()
-    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Translator"})
+    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Translator", "is_public": True})
     profile_id = created.json()["id"]
     assert profile_id not in (await client.get("/api/v1/billing/placements/profiles")).json()
     await _subscribe(member, "freelancer_monthly")

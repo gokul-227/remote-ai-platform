@@ -762,8 +762,8 @@ async def test_candidate_search_needs_entitlement_and_opt_in(client, billing_on)
 
     employer, open_, closed = await make_user(), await make_user(), await make_user()
     async with TestingSessionLocal() as db:
-        db.add(EngineerProfile(user_id=open_.id, headline="Python writer", is_open_to_work=True))
-        db.add(EngineerProfile(user_id=closed.id, headline="Python editor", is_open_to_work=False))
+        db.add(EngineerProfile(user_id=open_.id, headline="Python writer", is_open_to_work=True, is_public=True))
+        db.add(EngineerProfile(user_id=closed.id, headline="Python editor", is_open_to_work=False, is_public=True))
         await db.commit()
     assert (await client.get("/api/v1/billing/candidates", headers=hdr(employer))).status_code == 402
     async with TestingSessionLocal() as db:

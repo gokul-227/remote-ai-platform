@@ -96,7 +96,7 @@ async def test_public_engineer_profile_hides_resume_url_from_anonymous_callers(
 
     profile_res = await client.post(
         "/api/v1/engineers/me",
-        json={"headline": "Backend Engineer", "skills": ["Go"]},
+        json={"headline": "Backend Engineer", "skills": ["Go"], "is_public": True},
         headers=headers,
     )
     profile_id = profile_res.json()["id"]

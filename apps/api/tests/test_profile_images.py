@@ -36,7 +36,7 @@ async def test_cover_is_own_image_and_served_only_while_public(client: AsyncClie
 
     # No profile yet.
     assert (await client.put("/api/v1/engineers/me/cover", json={"file_id": image}, headers=me)).status_code == 404
-    profile = (await client.post("/api/v1/engineers/me", json={"headline": "Designer"}, headers=me)).json()
+    profile = (await client.post("/api/v1/engineers/me", json={"headline": "Designer", "is_public": True}, headers=me)).json()
     assert profile["cover_url"] is None
 
     for bad in (doc, theirs):
