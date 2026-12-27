@@ -205,6 +205,8 @@ features:
     prefix: /api/v1/interviews/practice
   - domain: applications.pipeline
     prefix: /api/v1/applications
+  - domain: applications.interviews
+    prefix: /api/v1/applications
   uses:
   - id: resend
     name: Resend
@@ -544,6 +546,8 @@ api:
   - domain: applications.drafts
     prefix: /applications
   - domain: applications.interview_prep
+    prefix: /applications
+  - domain: applications.interviews
     prefix: /applications
   - domain: applications.mock_interview
     prefix: /interviews/practice

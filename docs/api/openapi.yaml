@@ -3899,6 +3899,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/interviews:
+    post:
+      tags:
+      - Applications
+      summary: Schedule Interview
+      operationId: schedule_interview_api_v1_applications__application_id__interviews_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Applications
+      summary: List Interviews
+      operationId: list_interviews_api_v1_applications__application_id__interviews_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingResponse'
+                title: Response List Interviews Api V1 Applications  Application Id  Interviews Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -11398,6 +11464,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JoinLink'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/{meeting_id}/ics:
+    get:
+      tags:
+      - Meetings
+      summary: Meeting Calendar File
+      description: The meeting as an .ics file for any calendar app (RAP-F-051); organiser and invitees only.
+      operationId: meeting_calendar_file_api_v1_meetings__meeting_id__ics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
         '422':
           description: Validation Error
           content:
@@ -25822,6 +25917,45 @@ components:
       - reason
       - version
       title: IncidentPatch
+    InterviewIn:
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          type: string
+          format: date-time
+          title: Ends At
+        title:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Title
+        agenda:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Agenda
+        teammate_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 10
+          title: Teammate Ids
+        external_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: External Url
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      title: InterviewIn
     InterviewPrep:
       properties:
         id:
@@ -27688,6 +27822,12 @@ components:
             format: uuid
           - type: 'null'
           title: Contract Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
         title:
           type: string
           title: Title

@@ -92,6 +92,7 @@ class MeetingResponse(BaseModel):
     channel_id: uuid.UUID | None = None
     audio_only: bool = False
     contract_id: uuid.UUID | None
+    application_id: uuid.UUID | None = None
     title: str
     agenda: str | None
     starts_at: datetime

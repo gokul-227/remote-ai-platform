@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
+import { ScheduleInterview } from "./Interviews";
+import { displayName } from "./live";
 
 type Stage = { key: string; label: string };
 type CardT = { application_id: string; full_name: string | null; status: string; stage: string };
@@ -51,6 +53,8 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState<string | null>(null);
+  const [scheduled, setScheduled] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const url = `/applications/jobs/${encodeURIComponent(jobId)}/pipeline`;
 
@@ -110,19 +114,19 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
                 <ul className="space-y-2">
                   {cards.map((c) => (
                     <li key={c.application_id} className="rounded border border-slate-200 bg-white p-2 text-sm">
-                      <b>{c.full_name || "Candidate"}</b>
+                      <b>{displayName(c.full_name ?? "")}</b>
                       {!FINAL.has(c.stage) && c.status !== "INVITED" && (
                         <div className="mt-1 space-y-1">
                           <input
                             className="w-full rounded border border-slate-300 p-1 text-xs"
                             placeholder="Note (optional)"
-                            aria-label={`Note for ${c.full_name || "candidate"}`}
+                            aria-label={`Note for ${displayName(c.full_name ?? "")}`}
                             value={notes[c.application_id] ?? ""}
                             onChange={(e) => setNotes((n) => ({ ...n, [c.application_id]: e.target.value }))}
                           />
                           <select
                             className="w-full rounded border border-slate-300 p-1 text-xs"
-                            aria-label={`Move ${c.full_name || "candidate"} to`}
+                            aria-label={`Move ${displayName(c.full_name ?? "")} to`}
                             value=""
                             disabled={busy === c.application_id}
                             onChange={(e) => e.target.value && move(c, e.target.value)}
@@ -148,6 +152,31 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
                         History
                       </button>
                       {open === c.application_id && <History id={c.application_id} labels={labels} />}
+                      {!FINAL.has(c.stage) && c.status !== "INVITED" && (
+                        <button
+                          type="button"
+                          className="ml-3 mt-1 text-xs font-semibold text-link"
+                          aria-expanded={scheduling === c.application_id}
+                          onClick={() => setScheduling(scheduling === c.application_id ? null : c.application_id)}
+                        >
+                          Schedule interview
+                        </button>
+                      )}
+                      {scheduled[c.application_id] && (
+                        <p className="text-xs text-slate-600" role="status">
+                          Invitation sent for {new Date(scheduled[c.application_id]).toLocaleString()}
+                        </p>
+                      )}
+                      {scheduling === c.application_id && (
+                        <ScheduleInterview
+                          applicationId={c.application_id}
+                          name={displayName(c.full_name ?? "")}
+                          onDone={(m) => {
+                            setScheduled((x) => ({ ...x, [c.application_id]: m.starts_at }));
+                            setScheduling(null);
+                          }}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -158,7 +187,7 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
       )}
       {!!data?.closed.length && (
         <p className="mt-2 text-xs text-slate-600">
-          Withdrawn or cancelled: {data.closed.map((c) => c.full_name || "Candidate").join(", ")}
+          Withdrawn or cancelled: {data.closed.map((c) => displayName(c.full_name ?? "")).join(", ")}
         </p>
       )}
       <Btn type="button" sm v="outline" c="mt-2" onClick={load}>

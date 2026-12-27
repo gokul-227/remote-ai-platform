@@ -1,4 +1,5 @@
 import { InterviewPrepPanel } from "../InterviewPrep";
+import { InterviewList } from "../Interviews";
 import { MockInterviewPanel } from "../MockInterview";
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -212,6 +213,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             <span className={cx("rap-status-pill", statusTone(selected.status))}>{statusLabel(selected.status)}</span>
             <h3 className="mt-5">Your cover note</h3>
             <p className="my-3 text-slate-600">{selected.note || "No cover note attached."}</p>
+            <InterviewList applicationId={String(selected.id)} />
             {selected.status !== "WITHDRAWN" && <InterviewPrepPanel applicationId={String(selected.id)} />}
             {selected.status !== "WITHDRAWN" && <MockInterviewPanel applicationId={String(selected.id)} />}
             <p className="rounded-lg bg-brand-soft p-3 text-sm">

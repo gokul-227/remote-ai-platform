@@ -138,6 +138,7 @@ def _summary(m: Meeting, participants: list[ParticipantOut]) -> MeetingResponse:
         channel_id=m.channel_id,
         audio_only=m.audio_only,
         contract_id=m.contract_id,
+        application_id=m.application_id,
         title=m.title,
         agenda=m.agenda,
         starts_at=m.starts_at,
@@ -460,6 +461,25 @@ async def join_meeting(
         # own name; the fragment never reaches a server log.
         url = f"{url}#userInfo.displayName={quote(json.dumps(current_user.full_name[:60]))}"
     return JoinLink(url=url, provider=m.provider)
+
+
+@router.get("/{meeting_id}/ics")
+async def meeting_calendar_file(
+    meeting_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The meeting as an .ics file for any calendar app (RAP-F-051); organiser and invitees only."""
+    from app.core.config import settings
+    from app.domains.meetings.ics import meeting_ics
+
+    m, _ = await _visible_meeting(db, meeting_id, current_user)
+    body = meeting_ics(m, f"{settings.FRONTEND_URL.rstrip('/')}/#meetings")
+    return Response(
+        body,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="meeting-{m.id}.ics"', "Cache-Control": "no-store"},
+    )
 
 
 async def _organiser_meeting(db: AsyncSession, meeting_id: uuid.UUID, user: User) -> Meeting:

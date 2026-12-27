@@ -153,6 +153,17 @@ professional keeps seeing only the coarse status (Applied, In review, Interviewi
 moves forward and never back; stages, notes and history stay with the organisation. Withdrawn, cancelled and
 unanswered invitations cannot be moved; Hired and Rejected are final (RAP-F-050).
 
+### Interviews
+
+On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the
+candidate an invitation: an in-app notification and email linking to **Meetings**. The interview is a meeting
+linked to the application (`POST /api/v1/applications/{id}/interviews`), in a generated Jitsi Meet room unless an
+https link to another video tool is given; teammates who can hire for the organisation may be added. Interviews
+cannot be scheduled for withdrawn, cancelled, rejected or unanswered applications, or with an applicant who is
+blocked. The professional sees the interviews on the application in **Applications**, and both sides can
+download an `.ics` calendar file (`GET /api/v1/meetings/{id}/ics`) that links back to the app, never to the room
+itself (RAP-F-051).
+
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.

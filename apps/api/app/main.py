@@ -39,6 +39,7 @@ from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
 from app.domains.applications.drafts import router as application_drafts_router
 from app.domains.applications.interview_prep import router as interview_prep_router
+from app.domains.applications.interviews import router as interviews_router
 from app.domains.applications.mock_interview import router as mock_interview_router
 from app.domains.applications.pipeline import router as pipeline_router
 from app.domains.applications.router import router as applications_router
@@ -357,6 +358,7 @@ def create_app() -> FastAPI:
     app.include_router(interview_prep_router, prefix=prefix)
     app.include_router(mock_interview_router, prefix=prefix)
     app.include_router(pipeline_router, prefix=prefix)
+    app.include_router(interviews_router, prefix=prefix)
     app.include_router(domain_verification_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
