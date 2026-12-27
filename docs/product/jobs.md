@@ -166,6 +166,16 @@ shown, and the panel says how many were. The summary is the organisation's recor
 data export) and stays with the job (`/api/v1/applications/jobs/{id}/shortlist-summary`, prompt
 `shortlist_summary`, RAP-F-054).
 
+### Talent pools
+
+**Hiring → Talent pools** keeps the organisation's private lists of people to come back to. Create, rename and
+delete pools there; open one to see its people, filter by tag and remove someone. Add a person (with tags) from
+**Applicants** (the applicant's details) or from a professional's card in **Professionals**. A person can be
+added when they applied to one of your jobs or their profile is public, never when either of you has blocked the
+other, and never yourself. Everyone who can hire for the organisation shares its pools; nobody else sees them and
+people are not told. Deleting an account removes that person's entries; their data export lists the entries about
+them (pool and tags) but not who added them (`/api/v1/companies/me/talent-pools`, RAP-F-056).
+
 ### Interviews
 
 On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the

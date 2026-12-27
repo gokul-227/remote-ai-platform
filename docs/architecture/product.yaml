@@ -169,6 +169,8 @@ features:
     label: candidates
   - route: candidates
     label: Applicants
+  - route: pools
+    label: Talent pools
   - route: talent
     label: Find freelancers
   - route: coprofile
@@ -180,6 +182,8 @@ features:
     prefix: /api/v1/companies
   - domain: companies.members
     prefix: /api/v1/organisations
+  - domain: companies.talent_pools
+    prefix: /api/v1/companies/me/talent-pools
   uses:
   - id: storage
     name: Object storage
@@ -520,7 +524,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 70
+  screens: 71
 api:
   technology: FastAPI 0.168 · Docker
   provider: Render web service
@@ -595,6 +599,8 @@ api:
     prefix: /organisations
   - domain: companies
     prefix: /companies
+  - domain: companies.talent_pools
+    prefix: /companies/me/talent-pools
   - domain: contracts
     prefix: /contracts
   - domain: deliverables

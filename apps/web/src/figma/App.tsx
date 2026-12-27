@@ -33,6 +33,7 @@ const Onboarding = lazy(() => import("./home/onboarding").then((m) => ({ default
 const CoDash = lazy(() => import("./home/co_dash").then((m) => ({ default: m.CoDash })));
 const PostJob = lazy(() => import("./home/post_job").then((m) => ({ default: m.PostJob })));
 const Candidates = lazy(() => import("./home/candidates").then((m) => ({ default: m.Candidates })));
+const TalentPools = lazy(() => import("./TalentPools").then((m) => ({ default: m.TalentPools })));
 const CoJobs = lazy(() => import("./home/co_jobs").then((m) => ({ default: m.CoJobs })));
 const EngineerDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.EngineerDetail })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
@@ -158,6 +159,7 @@ export const REG: Record<string, any> = {
   codash: CoDash,
   postjob: PostJob,
   candidates: Candidates,
+  pools: TalentPools,
   cojobs: CoJobs,
   admin: AdminMoved,
   projects: () => <Projects initial="board" />,

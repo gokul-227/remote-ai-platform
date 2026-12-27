@@ -41,6 +41,10 @@ SOURCES: tuple[Source, ...] = (
     Source("engineer_profiles", ("user_id",)),
     Source("company_profiles", ("user_id",)),
     Source("organisation_members", ("user_id",)),
+    # RAP-F-056: talent pools an organisation put the member in (not who added them).
+    Source("talent_pool_members", ("user_id",), drop=frozenset({"added_by"})),
+    # Pools of the organisation the member owns (its hiring records travel with the owner).
+    Source("talent_pools", ("company_id",), scope="company_profile", drop=frozenset({"created_by"})),
     # Company pages the member follows.
     Source("company_follows", ("user_id",)),
     Source("user_skills", ("user_id",)),
@@ -172,6 +176,8 @@ SOURCES: tuple[Source, ...] = (
 
 # User/profile-linked columns deliberately not used to select rows.
 EXCLUDED: dict[tuple[str, str], str] = {
+    ("talent_pools", "created_by"): "pools made as a recruiter are the organisation's hiring records",
+    ("talent_pool_members", "added_by"): "people added as a recruiter are the organisation's hiring records",
     ("application_stage_events", "actor_id"): "pipeline moves made as a recruiter are the organisation's hiring records",
     ("interview_scorecards", "author_id"): "scorecards written as an interviewer are the organisation's hiring records",
     ("application_notes", "author_id"): "notes written as a recruiter are the organisation's hiring records",

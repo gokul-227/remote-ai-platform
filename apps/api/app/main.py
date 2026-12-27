@@ -61,6 +61,7 @@ from app.domains.channels.router import router as channels_router
 from app.domains.companies.domain_verification import router as domain_verification_router
 from app.domains.companies.members_router import router as organisation_members_router
 from app.domains.companies.router import router as companies_router
+from app.domains.companies.talent_pools import router as talent_pools_router
 from app.domains.contracts.router import router as contracts_router
 from app.domains.deliverables.router import router as deliverables_router
 from app.domains.documents.router import router as documents_router
@@ -367,6 +368,7 @@ def create_app() -> FastAPI:
     app.include_router(compare_router, prefix=prefix)
     app.include_router(hiring_analytics_router, prefix=prefix)
     app.include_router(shortlist_router, prefix=prefix)
+    app.include_router(talent_pools_router, prefix=prefix)
     app.include_router(domain_verification_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)

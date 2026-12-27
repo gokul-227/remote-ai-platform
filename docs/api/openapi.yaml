@@ -1414,7 +1414,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/MemberOut'
+                  $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
                 title: Response List Members Api V1 Organisations  Company Id  Members Get
         '422':
           description: Validation Error
@@ -1449,7 +1449,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
         '422':
           description: Validation Error
           content:
@@ -1491,7 +1491,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
         '422':
           description: Validation Error
           content:
@@ -1551,7 +1551,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
         '422':
           description: Validation Error
           content:
@@ -4272,6 +4272,249 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ShortlistSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools:
+    get:
+      tags:
+      - Company Profiles
+      summary: List Pools
+      operationId: list_pools_api_v1_companies_me_talent_pools_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PoolOut'
+                type: array
+                title: Response List Pools Api V1 Companies Me Talent Pools Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Company Profiles
+      summary: Create Pool
+      operationId: create_pool_api_v1_companies_me_talent_pools_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/talent-pools/{pool_id}:
+    patch:
+      tags:
+      - Company Profiles
+      summary: Rename Pool
+      operationId: rename_pool_api_v1_companies_me_talent_pools__pool_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Company Profiles
+      summary: Delete Pool
+      operationId: delete_pool_api_v1_companies_me_talent_pools__pool_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/{pool_id}/members:
+    get:
+      tags:
+      - Company Profiles
+      summary: List Members
+      operationId: list_members_api_v1_companies_me_talent_pools__pool_id__members_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/app__domains__companies__talent_pools__MemberOut'
+                title: Response List Members Api V1 Companies Me Talent Pools  Pool Id  Members Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/{pool_id}/members/{person_id}:
+    put:
+      tags:
+      - Company Profiles
+      summary: Put Member
+      operationId: put_member_api_v1_companies_me_talent_pools__pool_id__members__person_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__domains__companies__talent_pools__MemberIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonPool'
+                title: Response Put Member Api V1 Companies Me Talent Pools  Pool Id  Members  Person Id  Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Company Profiles
+      summary: Remove Member
+      operationId: remove_member_api_v1_companies_me_talent_pools__pool_id__members__person_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/people/{person_id}:
+    get:
+      tags:
+      - Company Profiles
+      summary: Pools Of Person
+      operationId: pools_of_person_api_v1_companies_me_talent_pools_people__person_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonPool'
+                title: Response Pools Of Person Api V1 Companies Me Talent Pools People  Person Id  Get
         '422':
           description: Validation Error
           content:
@@ -13237,7 +13480,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemberIn'
+              $ref: '#/components/schemas/app__domains__channels__router__MemberIn'
       responses:
         '201':
           description: Successful Response
@@ -28428,52 +28671,6 @@ components:
       - joined_at
       title: MemberCardOut
       description: 'A member as other signed-in members see them: never an email or contact detail.'
-    MemberIn:
-      properties:
-        user_id:
-          type: string
-          format: uuid
-          title: User Id
-      type: object
-      required:
-      - user_id
-      title: MemberIn
-    MemberOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        user_id:
-          type: string
-          format: uuid
-          title: User Id
-        role:
-          type: string
-          title: Role
-        status:
-          type: string
-          title: Status
-        full_name:
-          type: string
-          title: Full Name
-          default: ''
-        email:
-          type: string
-          title: Email
-          default: ''
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
-      required:
-      - id
-      - user_id
-      - role
-      - status
-      - created_at
-      title: MemberOut
     MemberRoleUpdate:
       properties:
         role:
@@ -29762,6 +29959,26 @@ components:
       - domain
       - expires_at
       title: PendingCheck
+    PersonPool:
+      properties:
+        pool_id:
+          type: string
+          format: uuid
+          title: Pool Id
+        name:
+          type: string
+          title: Name
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      type: object
+      required:
+      - pool_id
+      - name
+      - tags
+      title: PersonPool
     PipelineCard:
       properties:
         application_id:
@@ -30016,6 +30233,40 @@ components:
       - text
       - facts
       title: Point
+    PoolIn:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - name
+      title: PoolIn
+    PoolOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        members:
+          type: integer
+          title: Members
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - members
+      - created_at
+      title: PoolOut
     PostCreate:
       properties:
         content:
@@ -35960,6 +36211,16 @@ components:
       required:
       - code
       title: CodeIn
+    app__domains__channels__router__MemberIn:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+      type: object
+      required:
+      - user_id
+      title: MemberIn
     app__domains__channels__router__MessageOut:
       properties:
         id:
@@ -36082,6 +36343,104 @@ components:
       required:
       - email
       title: InviteIn
+    app__domains__companies__members_router__MemberOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        full_name:
+          type: string
+          title: Full Name
+          default: ''
+        email:
+          type: string
+          title: Email
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - user_id
+      - role
+      - status
+      - created_at
+      title: MemberOut
+    app__domains__companies__talent_pools__MemberIn:
+      properties:
+        tags:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          title: Tags
+      type: object
+      title: MemberIn
+    app__domains__companies__talent_pools__MemberOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        primary_role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Role
+        skills:
+          items:
+            type: string
+          type: array
+          title: Skills
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        added_at:
+          type: string
+          format: date-time
+          title: Added At
+      type: object
+      required:
+      - user_id
+      - engineer_profile_id
+      - full_name
+      - headline
+      - primary_role
+      - skills
+      - tags
+      - added_at
+      title: MemberOut
     app__domains__deliverables__schemas__DownloadLink:
       properties:
         url:

@@ -55,8 +55,8 @@ features:
     icon: concepts/building-2
     name: Organisation hiring
     personas: [organisation]
-    screens: [codash, cojobs, postjob, candidates, talent, coprofile]
-    api: [companies, companies.domain_verification, companies.members]
+    screens: [codash, cojobs, postjob, candidates, pools, talent, coprofile]
+    api: [companies, companies.domain_verification, companies.members, companies.talent_pools]
     uses: [storage]
   - id: applications
     icon: concepts/briefcase

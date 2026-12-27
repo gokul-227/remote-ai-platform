@@ -6,12 +6,14 @@ import { useApi, goRoute, isMember, displayName } from "../live";
 import { useAuth } from "@/lib/auth";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice } from "../rap_kit";
 import { visit, Page } from "./shared";
+import { AddToPool } from "../TalentPools";
 
 export function Engineers() {
   // Live: /engineers (or /engineers/search when searching); Connect and (for companies) Invite to a job are real.
   const { user } = useAuth();
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
+  const [pooling, setPooling] = useState<string | null>(null);
   const [avail, setAvail] = useState(false);
   const [tz, setTz] = useState("Any");
   const [maxRate, setMaxRate] = useState(0);
@@ -282,9 +284,15 @@ export function Engineers() {
                           Invite
                         </Btn>
                       )}
+                      {isMember(user) && (
+                        <Btn v="outline" sm onClick={() => setPooling(pooling === e.uid ? null : e.uid)}>
+                          {pooling === e.uid ? "Close pools" : "Pools"}
+                        </Btn>
+                      )}
                     </div>
                   </div>
                 </div>
+                {pooling === e.uid && <AddToPool userId={e.uid} name={e.n} />}
               </Card>
             ))}
             {!q1.loading && !!q1.error && !q1.data.length && (

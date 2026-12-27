@@ -55,7 +55,7 @@ async def test_erasing_a_member_with_rows_everywhere_keeps_the_other_members_dat
     from app.domains.applications.models import JobApplication
     from app.domains.auth import erasure
     from app.domains.auth.models import User, UserRole
-    from app.domains.companies.models import CompanyProfile
+    from app.domains.companies.models import CompanyProfile, TalentPool, TalentPoolMember
     from app.domains.documents.models import Document, DocumentShare
     from app.domains.engineers.models import EngineerProfile
     from app.domains.files.models import FileNode
@@ -91,6 +91,8 @@ async def test_erasing_a_member_with_rows_everywhere_keeps_the_other_members_dat
         await db.flush()
         doc = Document(owner_id=leaver.id, kind="DOC", title="Shared", content={})
         db.add(doc)
+        pool = TalentPool(company_id=company.id, name="Later", created_by=stayer.id)
+        db.add(pool)
         await db.flush()
         db.add_all([
             EngineerProfile(user_id=leaver.id, skills=["Go"]),
@@ -104,6 +106,7 @@ async def test_erasing_a_member_with_rows_everywhere_keeps_the_other_members_dat
             Notification(user_id=stayer.id, title="t", body="b", kind="system"),
             FileNode(owner_id=leaver.id, kind="folder", name="Mine"),
             DocumentShare(document_id=doc.id, user_id=stayer.id, role="VIEW"),
+            TalentPoolMember(pool_id=pool.id, user_id=leaver.id, added_by=stayer.id, tags=["Go"]),
         ])
         await db.commit()
         leaver_id, stayer_id, stayer_post_id = leaver.id, stayer.id, stayer_post.id
@@ -115,9 +118,12 @@ async def test_erasing_a_member_with_rows_everywhere_keeps_the_other_members_dat
         assert await db.get(User, leaver_id) is None
         assert await db.get(User, stayer_id) is not None
         assert await db.get(Post, stayer_post_id) is not None
+        # The organisation keeps its pool; only the leaver's entry goes (RAP-F-056).
+        assert await db.scalar(select(func.count()).select_from(TalentPool).where(TalentPool.company_id == company.id)) == 1
         assert await db.scalar(select(func.count()).select_from(Post).where(Post.author_id == leaver_id)) == 0
         assert await db.scalar(select(func.count()).select_from(CompanyProfile).where(CompanyProfile.user_id == stayer_id)) == 1
         assert await db.scalar(select(func.count()).select_from(Notification).where(Notification.user_id == stayer_id)) == 1
         for model, column in ((EngineerProfile, EngineerProfile.user_id), (JobApplication, JobApplication.user_id),
-                              (FileNode, FileNode.owner_id), (Notification, Notification.user_id)):
+                              (FileNode, FileNode.owner_id), (Notification, Notification.user_id),
+                              (TalentPoolMember, TalentPoolMember.user_id)):
             assert await db.scalar(select(func.count()).select_from(model).where(column == leaver_id)) == 0, model
