@@ -1,5 +1,6 @@
 import { JobPipeline } from "../JobPipeline";
 import { OrgSwitcher } from "../OrgSwitcher";
+import { BulkJobs } from "../BulkJobs";
 import { OrgSetup, needsOrganisation } from "../OrgSetup";
 import { useState } from "react";
 import { WorkFigures } from "../WorkFigures";
@@ -17,6 +18,7 @@ const REVIEW_NOTE: Record<string, string> = {
 export function CoJobs() {
   // Live: the company's real postings with applicant counts; pause / reactivate.
   const jobs = useApi<any[]>("/jobs/company", { limit: 100 });
+  const [bulk, setBulk] = useState(false);
   const apps = useApi<any[]>("/applications/company", { limit: 100 });
   const [err, setErr] = useState("");
   const count = (id: string, st?: string[]) =>
@@ -42,12 +44,18 @@ export function CoJobs() {
       title="Job postings"
       sub="Manage your roles and see how many people applied."
       act={
-        <Btn v="primary" icon="plus" onClick={() => visit("postjob")}>
-          Post a job
-        </Btn>
+        <span className="flex gap-2">
+          <Btn v="outline" onClick={() => setBulk(!bulk)}>
+            {bulk ? "Close CSV upload" : "Post from CSV"}
+          </Btn>
+          <Btn v="primary" icon="plus" onClick={() => visit("postjob")}>
+            Post a job
+          </Btn>
+        </span>
       }
     >
       <OrgSwitcher />
+      {bulk && <BulkJobs onPosted={jobs.reload} />}
       {err && (
         <p role="alert" className="mb-3 text-sm text-red-600">
           {err}

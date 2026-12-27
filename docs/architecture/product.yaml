@@ -115,6 +115,8 @@ features:
     prefix: /api/v1/jobs
   - domain: jobs.ats
     prefix: /api/v1/jobs
+  - domain: jobs.bulk
+    prefix: /api/v1/jobs
   - domain: jobs.preferences
     prefix: /api/v1/jobs/preferences
   - domain: jobs.saved_searches
@@ -630,6 +632,8 @@ api:
   - domain: groups
     prefix: /groups
   - domain: jobs.ats
+    prefix: /jobs
+  - domain: jobs.bulk
     prefix: /jobs
   - domain: jobs.preferences
     prefix: /jobs/preferences

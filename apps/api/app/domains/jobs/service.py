@@ -154,11 +154,20 @@ class JobService:
             raise NotFoundError("Job post not found")
         return job
 
-    async def create_job(self, data: JobPostCreate) -> JobPost:
+    async def create_job(self, data: JobPostCreate, *, enrich: bool = True) -> JobPost:
+        """Create a job. `enrich=False` (bulk posting, RAP-F-059) skips the AI analysis: one AI call
+        per row of a large file would spend the free tier; the job is valid without it."""
         if not data.company_name:
             raise ValueError("company_name is required to create a job post")
         data = data.model_copy(update=derive_for_create(data))
         job = await self.repo.create(data)
+        if not enrich:
+            from app.domains.jobs.scam import screen_jobs
+
+            await screen_jobs(self.repo.db, [job])
+            await self.repo.db.flush()
+            await self.repo.db.refresh(job)
+            return job
         try:
             analysis = await JobEnricherAgent().enrich_job(job.title, job.description)
             job.ai_analysis = {

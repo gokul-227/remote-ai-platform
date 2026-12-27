@@ -75,6 +75,7 @@ from app.domains.files.router import router as files_router
 from app.domains.github.router import router as github_router
 from app.domains.groups.router import router as groups_router
 from app.domains.jobs.ats import router as job_ats_router
+from app.domains.jobs.bulk import router as jobs_bulk_router
 from app.domains.jobs.list_cache import PublishJobChangesMiddleware
 from app.domains.jobs.preferences_router import router as job_preferences_router
 from app.domains.jobs.router import router as jobs_router
@@ -358,6 +359,7 @@ def create_app() -> FastAPI:
     app.include_router(organisation_members_router, prefix=prefix)
     app.include_router(job_preferences_router, prefix=prefix)
     app.include_router(saved_job_searches_router, prefix=prefix)
+    app.include_router(jobs_bulk_router, prefix=prefix)  # before /jobs/{job_id} routes
     app.include_router(jobs_router, prefix=prefix)
     app.include_router(job_ats_router, prefix=prefix)
     app.include_router(tailoring_router, prefix=prefix)

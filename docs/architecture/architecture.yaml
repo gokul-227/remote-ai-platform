@@ -142,6 +142,7 @@ components:
     - github
     - groups
     - jobs.ats
+    - jobs.bulk
     - jobs.preferences
     - jobs
     - jobs.saved_searches

@@ -200,6 +200,19 @@ delete). On a job's **Pipeline**, **Use for this job** copies a form's questions
 later does not change it; once someone has applied, a job's questions stay as they are
 (`/api/v1/companies/me/application-forms`, `POST /api/v1/applications/jobs/{id}/form`, RAP-F-058).
 
+### Posting several jobs from a CSV file
+
+In **Job postings**, **Post from CSV** takes a file of up to 200 rows and 512 KB (a template can be downloaded
+there). The header names the columns: `title` and `description` are required; `job_type`, `experience_level`,
+`location`, `salary_min`, `salary_max`, `salary_period`, `currency` and `skills` (separated by `;`) are optional,
+and any other column is listed as ignored. Choosing the file checks every row with the same rules as posting one
+job and shows each row's problems; **Post N jobs** then posts the valid rows. A cell that starts with `=`, `+`,
+`@`, a tab or a carriage return is refused (it would run as a formula if the data were opened in a
+spreadsheet again). While billing is on, posting stops at the plan's active job limit and the rows beyond it
+are reported, not posted. Rows are posted inline, each on its own (one failing row never undoes the others),
+without the per-job AI analysis, and every posted job goes through the scam screen like any other
+(`POST /api/v1/jobs/bulk`, RAP-F-059).
+
 ### Interviews
 
 On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the

@@ -1818,6 +1818,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/bulk:
+    post:
+      tags:
+      - Jobs
+      summary: Bulk Post
+      operationId: bulk_post_api_v1_jobs_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/jobs:
     get:
       tags:
@@ -21666,6 +21693,49 @@ components:
       required:
       - enabled
       title: BrandingOut
+    BulkIn:
+      properties:
+        csv:
+          type: string
+          minLength: 1
+          title: Csv
+        publish:
+          type: boolean
+          title: Publish
+          default: false
+      type: object
+      required:
+      - csv
+      title: BulkIn
+    BulkOut:
+      properties:
+        published:
+          type: integer
+          title: Published
+        valid:
+          type: integer
+          title: Valid
+        invalid:
+          type: integer
+          title: Invalid
+        ignored_columns:
+          items:
+            type: string
+          type: array
+          title: Ignored Columns
+        rows:
+          items:
+            $ref: '#/components/schemas/RowResult'
+          type: array
+          title: Rows
+      type: object
+      required:
+      - published
+      - valid
+      - invalid
+      - ignored_columns
+      - rows
+      title: BulkOut
     BurndownOut:
       properties:
         sprint_id:
@@ -32675,6 +32745,36 @@ components:
       - roles
       - reason
       title: RolesIn
+    RowResult:
+      properties:
+        row:
+          type: integer
+          title: Row
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        ok:
+          type: boolean
+          title: Ok
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+        job_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Id
+      type: object
+      required:
+      - row
+      - title
+      - ok
+      - errors
+      title: RowResult
     RsvpIn:
       properties:
         status:
