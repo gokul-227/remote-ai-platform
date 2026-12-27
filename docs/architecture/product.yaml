@@ -211,6 +211,8 @@ features:
     prefix: /api/v1/applications
   - domain: applications.compare
     prefix: /api/v1/applications
+  - domain: applications.analytics
+    prefix: /api/v1/companies
   uses:
   - id: resend
     name: Resend
@@ -547,6 +549,8 @@ api:
     prefix: /analytics
   - domain: analytics.views
     prefix: /analytics
+  - domain: applications.analytics
+    prefix: /companies
   - domain: applications.compare
     prefix: /applications
   - domain: applications.drafts

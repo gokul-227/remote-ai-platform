@@ -1,6 +1,7 @@
 import { OrgSwitcher } from "../OrgSwitcher";
 import { MyAnalyticsCard } from "../Analytics";
 import { WorkFigures } from "../WorkFigures";
+import { HiringAnalytics } from "../HiringAnalytics";
 import { useApi } from "../live";
 import { Ic, Btn, Card } from "../rap_kit";
 import { visit, Page } from "./shared";
@@ -48,6 +49,7 @@ export function CoDash() {
       <div className="mb-4">
         <MyAnalyticsCard focus="jobs" />
       </div>
+      {h?.organisation && <HiringAnalytics />}
       <div className="grid gap-4 md:grid-cols-3">
         {[
           ["Job postings", "cojobs", "briefcase", "Manage active and paused roles.", 0],

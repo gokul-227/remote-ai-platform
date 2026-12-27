@@ -4181,6 +4181,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/hiring-analytics:
+    get:
+      tags:
+      - Company Profiles
+      summary: Hiring Analytics
+      operationId: hiring_analytics_api_v1_companies_me_hiring_analytics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+          title: Days
+      - name: job_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiringAnalytics'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -25334,6 +25374,27 @@ components:
       - reason
       - fulfilment_status
       title: FulfilIn
+    FunnelStage:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        current:
+          type: integer
+          title: Current
+        reached:
+          type: integer
+          title: Reached
+      type: object
+      required:
+      - key
+      - label
+      - current
+      - reached
+      title: FunnelStage
     FunnelSummaryRow:
       properties:
         event_name:
@@ -25899,6 +25960,58 @@ components:
           default: Hidden by staff
       type: object
       title: HideIn
+    HiringAnalytics:
+      properties:
+        days:
+          type: integer
+          title: Days
+        since:
+          type: string
+          format: date-time
+          title: Since
+        job_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Job Id
+        totals:
+          $ref: '#/components/schemas/Totals'
+        funnel:
+          items:
+            $ref: '#/components/schemas/FunnelStage'
+          type: array
+          title: Funnel
+        time_to_stage:
+          items:
+            $ref: '#/components/schemas/StageTime'
+          type: array
+          title: Time To Stage
+        sources:
+          items:
+            $ref: '#/components/schemas/Source'
+          type: array
+          title: Sources
+        jobs:
+          items:
+            $ref: '#/components/schemas/JobStats'
+          type: array
+          title: Jobs
+        truncated:
+          type: boolean
+          title: Truncated
+      type: object
+      required:
+      - days
+      - since
+      - job_id
+      - totals
+      - funnel
+      - time_to_stage
+      - sources
+      - jobs
+      - truncated
+      title: HiringAnalytics
     HiringOrganisation:
       properties:
         id:
@@ -27477,6 +27590,33 @@ components:
       - views_30_days
       - applicants
       title: JobStat
+    JobStats:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        title:
+          type: string
+          title: Title
+        is_active:
+          type: boolean
+          title: Is Active
+        totals:
+          $ref: '#/components/schemas/Totals'
+        median_days_to_hire:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median Days To Hire
+      type: object
+      required:
+      - job_id
+      - title
+      - is_active
+      - totals
+      - median_days_to_hire
+      title: JobStats
     JobStatusUpdate:
       properties:
         is_active:
@@ -32651,6 +32791,23 @@ components:
       - purchase_id
       - remaining_this_month
       title: SocialBoostOut
+    Source:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - key
+      - label
+      - count
+      title: Source
     SourceOut:
       properties:
         name:
@@ -33378,6 +33535,29 @@ components:
       - key
       - label
       title: StageIn
+    StageTime:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        median_days:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median Days
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - key
+      - label
+      - median_days
+      - count
+      title: StageTime
     StagesIn:
       properties:
         working:
@@ -34640,6 +34820,30 @@ components:
       required:
       - topics
       title: TopicsOut
+    Totals:
+      properties:
+        applications:
+          type: integer
+          title: Applications
+          default: 0
+        active:
+          type: integer
+          title: Active
+          default: 0
+        hired:
+          type: integer
+          title: Hired
+          default: 0
+        rejected:
+          type: integer
+          title: Rejected
+          default: 0
+        closed:
+          type: integer
+          title: Closed
+          default: 0
+      type: object
+      title: Totals
     TrendDayOut:
       properties:
         day:
