@@ -112,6 +112,7 @@ components:
     - applications.mock_interview
     - applications.pipeline
     - applications
+    - applications.scorecards
     - assistant
     - auth.mfa
     - auth

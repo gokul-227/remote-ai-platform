@@ -164,6 +164,16 @@ blocked. The professional sees the interviews on the application in **Applicatio
 download an `.ics` calendar file (`GET /api/v1/meetings/{id}/ics`) that links back to the app, never to the room
 itself (RAP-F-051).
 
+### Scorecards and team notes
+
+**Scorecards and notes** on a pipeline card lists the application's interviews. Each teammate who can hire for
+the organisation keeps one scorecard per interview: criteria rated 1 to 5 (by default skills for the role,
+communication, problem solving and collaboration), a recommendation (strong yes to strong no) and notes; saving
+again replaces it, and only its author removes it. Teammates also leave notes on the application, which only the
+author removes. The whole team sees every scorecard and note; the professional sees none of them, and a member
+who applies to their own organisation's job is refused them too. They are the organisation's hiring records:
+they are not part of the author's data export, and they go when the application is deleted (RAP-F-052).
+
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.

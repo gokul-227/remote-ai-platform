@@ -3965,6 +3965,188 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/scorecards:
+    get:
+      tags:
+      - Applications
+      summary: List Scorecards
+      operationId: list_scorecards_api_v1_applications__application_id__scorecards_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScorecardOut'
+                title: Response List Scorecards Api V1 Applications  Application Id  Scorecards Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/interviews/{meeting_id}/scorecard:
+    put:
+      tags:
+      - Applications
+      summary: Save Scorecard
+      operationId: save_scorecard_api_v1_applications_interviews__meeting_id__scorecard_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScorecardIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScorecardOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Applications
+      summary: Delete Scorecard
+      operationId: delete_scorecard_api_v1_applications_interviews__meeting_id__scorecard_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/notes:
+    get:
+      tags:
+      - Applications
+      summary: List Notes
+      operationId: list_notes_api_v1_applications__application_id__notes_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NoteOut'
+                title: Response List Notes Api V1 Applications  Application Id  Notes Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Applications
+      summary: Add Note
+      operationId: add_note_api_v1_applications__application_id__notes_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/notes/{note_id}:
+    delete:
+      tags:
+      - Applications
+      summary: Delete Note
+      operationId: delete_note_api_v1_applications_notes__note_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Note Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -28855,6 +29037,53 @@ components:
           default: false
       type: object
       title: NodePatch
+    NoteIn:
+      properties:
+        body:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Body
+      type: object
+      required:
+      - body
+      title: NoteIn
+    NoteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        mine:
+          type: boolean
+          title: Mine
+        body:
+          type: string
+          title: Body
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - author_id
+      - author_name
+      - mine
+      - body
+      - created_at
+      title: NoteOut
     NotificationOut:
       properties:
         id:
@@ -30783,6 +31012,23 @@ components:
       - limit_bytes
       - max_upload_bytes
       title: QuotaOut
+    Rating:
+      properties:
+        criterion:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Criterion
+        score:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Score
+      type: object
+      required:
+      - criterion
+      - score
+      title: Rating
     ReactionIn:
       properties:
         reaction:
@@ -31720,6 +31966,99 @@ components:
           title: Frequency
       type: object
       title: SavedSearchPatch
+    ScorecardIn:
+      properties:
+        ratings:
+          items:
+            $ref: '#/components/schemas/Rating'
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Ratings
+        recommendation:
+          anyOf:
+          - type: string
+            enum:
+            - strong_yes
+            - 'yes'
+            - 'no'
+            - strong_no
+          - type: 'null'
+          title: Recommendation
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - ratings
+      title: ScorecardIn
+    ScorecardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        meeting_id:
+          type: string
+          format: uuid
+          title: Meeting Id
+        meeting_title:
+          type: string
+          title: Meeting Title
+        meeting_starts_at:
+          type: string
+          format: date-time
+          title: Meeting Starts At
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        mine:
+          type: boolean
+          title: Mine
+        ratings:
+          items:
+            $ref: '#/components/schemas/Rating'
+          type: array
+          title: Ratings
+        recommendation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recommendation
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - meeting_id
+      - meeting_title
+      - meeting_starts_at
+      - author_id
+      - author_name
+      - mine
+      - ratings
+      - recommendation
+      - notes
+      - updated_at
+      title: ScorecardOut
     ScreeningAnswer:
       properties:
         question_id:

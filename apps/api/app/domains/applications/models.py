@@ -70,7 +70,9 @@ class MockInterview(Base):
     )
     role: Mapped[str] = mapped_column(String(255), nullable=False)
     question_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    status: Mapped[str] = mapped_column(String(12), default="ACTIVE", nullable=False)  # ACTIVE|COMPLETED|ENDED
+    status: Mapped[str] = mapped_column(
+        String(12), default="ACTIVE", nullable=False
+    )  # ACTIVE|COMPLETED|ENDED
     tokens_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     ai_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     # {"overall": str, "strengths": [str], "improve": [str], "score": 1-5} once completed.
@@ -125,6 +127,57 @@ class ApplicationStageEvent(Base):
     from_stage: Mapped[str | None] = mapped_column(String(24), nullable=True)
     to_stage: Mapped[str] = mapped_column(String(24), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class InterviewScorecard(Base):
+    """One hiring teammate's scorecard for one interview (RAP-F-052): criteria rated 1-5, a
+    recommendation and notes. The organisation's record; never shown to the professional."""
+
+    __tablename__ = "interview_scorecards"
+    __table_args__ = (
+        UniqueConstraint("meeting_id", "author_id", name="uq_interview_scorecard_author"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # [{"criterion": "Communication", "score": 4}, ...]
+    ratings: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False
+    )
+    recommendation: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class ApplicationNote(Base):
+    """A hiring teammate's note on an application (RAP-F-052). Private to the organisation."""
+
+    __tablename__ = "application_notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

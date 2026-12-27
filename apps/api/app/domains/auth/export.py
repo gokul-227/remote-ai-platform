@@ -173,6 +173,8 @@ SOURCES: tuple[Source, ...] = (
 # User/profile-linked columns deliberately not used to select rows.
 EXCLUDED: dict[tuple[str, str], str] = {
     ("application_stage_events", "actor_id"): "pipeline moves made as a recruiter are the organisation's hiring records",
+    ("interview_scorecards", "author_id"): "scorecards written as an interviewer are the organisation's hiring records",
+    ("application_notes", "author_id"): "notes written as a recruiter are the organisation's hiring records",
     ("risk_flags", "reviewed_by_id"): "flags the user reviewed as staff are internal moderation records",
     (
         "company_domain_checks",

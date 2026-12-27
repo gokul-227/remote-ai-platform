@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
 import { ScheduleInterview } from "./Interviews";
+import { TeamAssessment } from "./Scorecards";
 import { displayName } from "./live";
 
 type Stage = { key: string; label: string };
@@ -55,6 +56,7 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
   const [open, setOpen] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<Record<string, string>>({});
+  const [assessing, setAssessing] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const url = `/applications/jobs/${encodeURIComponent(jobId)}/pipeline`;
 
@@ -162,6 +164,15 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
                           Schedule interview
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className="ml-3 mt-1 text-xs font-semibold text-link"
+                        aria-expanded={assessing === c.application_id}
+                        onClick={() => setAssessing(assessing === c.application_id ? null : c.application_id)}
+                      >
+                        Scorecards and notes
+                      </button>
+                      {assessing === c.application_id && <TeamAssessment applicationId={c.application_id} />}
                       {scheduled[c.application_id] && (
                         <p className="text-xs text-slate-600" role="status">
                           Invitation sent for {new Date(scheduled[c.application_id]).toLocaleString()}
