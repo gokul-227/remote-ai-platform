@@ -4147,6 +4147,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/compare:
+    get:
+      tags:
+      - Applications
+      summary: Compare Applications
+      operationId: compare_applications_api_v1_applications_compare_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+          description: 2 to 4 application ids, comma separated
+          title: Ids
+        description: 2 to 4 application ids, comma separated
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComparedApplication'
+                title: Response Compare Applications Api V1 Applications Compare Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -22274,6 +22308,47 @@ components:
       - id
       - name
       title: CompanySummary
+    ComparedApplication:
+      properties:
+        application:
+          $ref: '#/components/schemas/ApplicationOut'
+        job:
+          $ref: '#/components/schemas/JobPostResponse'
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+        candidate:
+          $ref: '#/components/schemas/CompanyCandidateOut'
+        match:
+          anyOf:
+          - $ref: '#/components/schemas/CompanyMatchOut'
+          - type: 'null'
+        scorecards:
+          items:
+            $ref: '#/components/schemas/ScorecardOut'
+          type: array
+          title: Scorecards
+        averages:
+          items:
+            $ref: '#/components/schemas/CriterionAverage'
+          type: array
+          title: Averages
+        recommendations:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Recommendations
+      type: object
+      required:
+      - application
+      - job
+      - candidate
+      - scorecards
+      - averages
+      - recommendations
+      title: ComparedApplication
     CompleteIn:
       properties:
         code:
@@ -22916,6 +22991,23 @@ components:
       required:
       - created
       title: CreatedOut
+    CriterionAverage:
+      properties:
+        criterion:
+          type: string
+          title: Criterion
+        average:
+          type: number
+          title: Average
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - criterion
+      - average
+      - count
+      title: CriterionAverage
     CurrencyBalance:
       properties:
         currency:

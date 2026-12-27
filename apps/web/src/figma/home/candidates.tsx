@@ -1,4 +1,5 @@
 import { OrgSwitcher } from "../OrgSwitcher";
+import { CompareCandidates, MAX_COMPARE } from "../CompareCandidates";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, displayName, safeHref } from "../live";
@@ -84,6 +85,10 @@ export function Candidates() {
   const [saved, setSaved] = useState<string[]>([]);
   const toggleSaved = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const [savedOnly, setSavedOnly] = useState(false);
+  const [compare, setCompare] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const toggleCompare = (id: string) =>
+    setCompare((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids));
   const move = (id: string) => {
     const c = list.find((x: any) => x.id === id);
     if (!c) return;
@@ -228,6 +233,30 @@ export function Candidates() {
           />
         </div>
       )}
+      {compare.length > 0 && (
+        <p className="mt-3 flex items-center gap-3 text-sm" role="status">
+          {compare.length} of {MAX_COMPARE} selected to compare
+          <button
+            type="button"
+            className="font-semibold text-link disabled:text-slate-400"
+            disabled={compare.length < 2}
+            onClick={() => setComparing(true)}
+          >
+            Compare side by side
+          </button>
+          <button
+            type="button"
+            className="text-slate-600"
+            onClick={() => {
+              setCompare([]);
+              setComparing(false);
+            }}
+          >
+            Clear
+          </button>
+        </p>
+      )}
+      {comparing && compare.length >= 2 && <CompareCandidates ids={compare} onClose={() => setComparing(false)} />}
       {!!shown.length && (
         <div className="hiring-split">
           <Card c="hiring-list" p="p-2">
@@ -264,6 +293,15 @@ export function Candidates() {
                     </span>
                     {c.sc != null && <span className="font-semibold text-sm text-link">Match {c.sc}%</span>}
                   </span>
+                </button>
+                <button
+                  aria-label={"Compare " + c.n}
+                  aria-pressed={compare.includes(c.id)}
+                  disabled={!compare.includes(c.id) && compare.length >= MAX_COMPARE}
+                  onClick={() => toggleCompare(c.id)}
+                  className={"text-xs font-semibold " + (compare.includes(c.id) ? "text-link" : "text-slate-500")}
+                >
+                  Compare
                 </button>
                 <button
                   aria-label={"Save " + c.n}

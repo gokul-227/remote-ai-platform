@@ -209,6 +209,8 @@ features:
     prefix: /api/v1/applications
   - domain: applications.scorecards
     prefix: /api/v1/applications
+  - domain: applications.compare
+    prefix: /api/v1/applications
   uses:
   - id: resend
     name: Resend
@@ -545,6 +547,8 @@ api:
     prefix: /analytics
   - domain: analytics.views
     prefix: /analytics
+  - domain: applications.compare
+    prefix: /applications
   - domain: applications.drafts
     prefix: /applications
   - domain: applications.interview_prep

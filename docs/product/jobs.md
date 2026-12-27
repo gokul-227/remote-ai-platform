@@ -174,6 +174,14 @@ author removes. The whole team sees every scorecard and note; the professional s
 who applies to their own organisation's job is refused them too. They are the organisation's hiring records:
 they are not part of the author's data export, and they go when the application is deleted (RAP-F-052).
 
+### Comparing candidates
+
+In **Applicants**, **Compare** on two to four rows, then **Compare side by side**, shows them in columns: the
+job, the match and its breakdown, skills and missing skills, experience, location, rate, every screening answer,
+the team's scorecard average per criterion and the recommendations given. It is the same data as the list and the
+single view (`GET /api/v1/applications/compare?ids=`); if any of the applications is not your organisation's, or
+is your own, the whole comparison is refused (RAP-F-053).
+
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.

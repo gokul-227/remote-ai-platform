@@ -165,3 +165,28 @@ it("navigates applicants with arrow keys and displays submitted answers separate
   fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
   expect(screen.getByText("First answer")).toBeInTheDocument();
 });
+it("selects two to four applicants and compares them side by side", async () => {
+  const names = ["Ann", "Ben", "Cat", "Dan", "Eve"];
+  get.mockImplementation((p: string) =>
+    p === "/applications/compare"
+      ? ok([])
+      : ok(
+          names.map((name, i) => ({
+            application: { id: String(i), status: "SUBMITTED", answers: [] },
+            job: { title: "Role" },
+            candidate: { full_name: name },
+          })),
+        ),
+  );
+  render(<Candidates />);
+  expect(await screen.findByRole("button", { name: "Compare Ann" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Compare Ann" }));
+  expect(screen.getByRole("button", { name: "Compare side by side" })).toBeDisabled();
+  for (const n of ["Ben", "Cat", "Dan"]) fireEvent.click(screen.getByRole("button", { name: "Compare " + n }));
+  expect(screen.getByText("4 of 4 selected to compare")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Compare Eve" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Compare side by side" }));
+  expect(await screen.findByRole("heading", { name: "Compare candidates" })).toBeInTheDocument();
+  const ids = get.mock.calls.find((c) => c[0] === "/applications/compare")?.[1]?.params?.ids;
+  expect(ids?.split(",").sort()).toEqual(["0", "1", "2", "3"]);
+});

@@ -318,39 +318,8 @@ async def list_company_applications(
         .offset(skip)
         .limit(limit)
     )
-    from app.domains.applications.pipeline import effective_stage
-
     return [
-        {
-            "application": application,
-            "job": job,
-            "stage": effective_stage(application, job),
-            "candidate": {
-                "id": str(user.id),
-                "engineer_profile_id": str(profile.id) if profile else None,
-                "full_name": user.full_name,
-                "headline": profile.headline if profile else None,
-                "primary_role": profile.primary_role if profile else None,
-                "skills": profile.skills if profile else [],
-                "years_of_experience": profile.years_of_experience if profile else 0,
-                "location": profile.location if profile else None,
-                "hourly_rate": profile.hourly_rate if profile else None,
-            },
-            "match": (
-                {
-                    "overall_score": match.overall_score,
-                    "skill_score": match.skill_score,
-                    "experience_score": match.experience_score,
-                    "timezone_score": match.timezone_score,
-                    "availability_score": match.availability_score,
-                    "reasoning": match.reasoning,
-                    "matching_skills": match.matching_skills,
-                    "missing_skills": match.missing_skills,
-                }
-                if match
-                else None
-            ),
-        }
+        company_application_row(application, job, user, profile, match)
         for application, job, user, profile, match in result.all()
     ]
 
@@ -630,3 +599,45 @@ async def download_application_attachment(
     if not url:
         raise HTTPException(status_code=503, detail="Storage is unavailable")
     return {"url": url, "name": node.name, "expires_in": 900}
+
+
+def company_application_row(
+    application: JobApplication,
+    job: JobPost,
+    user: User,
+    profile: EngineerProfile | None,
+    match: JobMatch | None,
+) -> dict[str, Any]:
+    """One application as the hiring organisation sees it (the list and the comparison, RAP-F-053)."""
+    from app.domains.applications.pipeline import effective_stage
+
+    return {
+        "application": application,
+        "job": job,
+        "stage": effective_stage(application, job),
+        "candidate": {
+            "id": str(user.id),
+            "engineer_profile_id": str(profile.id) if profile else None,
+            "full_name": user.full_name,
+            "headline": profile.headline if profile else None,
+            "primary_role": profile.primary_role if profile else None,
+            "skills": profile.skills if profile else [],
+            "years_of_experience": profile.years_of_experience if profile else 0,
+            "location": profile.location if profile else None,
+            "hourly_rate": profile.hourly_rate if profile else None,
+        },
+        "match": (
+            {
+                "overall_score": match.overall_score,
+                "skill_score": match.skill_score,
+                "experience_score": match.experience_score,
+                "timezone_score": match.timezone_score,
+                "availability_score": match.availability_score,
+                "reasoning": match.reasoning,
+                "matching_skills": match.matching_skills,
+                "missing_skills": match.missing_skills,
+            }
+            if match
+            else None
+        ),
+    }
