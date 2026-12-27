@@ -153,6 +153,19 @@ professional keeps seeing only the coarse status (Applied, In review, Interviewi
 moves forward and never back; stages, notes and history stay with the organisation. Withdrawn, cancelled and
 unanswered invitations cannot be moved; Hired and Rejected are final (RAP-F-050).
 
+### Shortlist summary
+
+On the **Pipeline** board, **Summarise the shortlist** (one AI call from your allowance) summarises up to eight
+active applicants, highest match first: strengths and gaps for the job, each citing the facts it rests on, and a
+short neutral comparison that does not pick anyone. The model sees each applicant only as a label (C1, C2, ...)
+with facts from their skills, years of experience, primary role, match for this job, pipeline stage and the team's
+scorecard averages: never a name, email, location, cover note, screening answer or anything else the applicant
+wrote. A point that cites no listed fact, adds a number or skill the cited facts do not hold, or mentions a
+personal characteristic (age, gender, origin, religion, family, health and similar) is removed before it is
+shown, and the panel says how many were. The summary is the organisation's record (it is not in the requester's
+data export) and stays with the job (`/api/v1/applications/jobs/{id}/shortlist-summary`, prompt
+`shortlist_summary`, RAP-F-054).
+
 ### Interviews
 
 On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the

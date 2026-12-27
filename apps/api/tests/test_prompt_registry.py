@@ -28,6 +28,7 @@ FROZEN = {
     "project_risk_analysis": ("1", "9c0ad04dfaed"),
     "quality_review": ("1", "bc6e45c17250"),
     "resume_parser": ("1", "f77fe5a64cf7"),
+    "shortlist_summary": ("1", "ad3a17f37802"),
 }
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"

@@ -115,6 +115,7 @@ components:
     - applications.pipeline
     - applications
     - applications.scorecards
+    - applications.shortlist
     - assistant
     - auth.mfa
     - auth

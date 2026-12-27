@@ -4221,6 +4221,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/shortlist-summary:
+    post:
+      tags:
+      - Applications
+      summary: Summarise
+      operationId: summarise_api_v1_applications_jobs__job_id__shortlist_summary_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortlistSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Applications
+      summary: Latest Summary
+      operationId: latest_summary_api_v1_applications_jobs__job_id__shortlist_summary_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortlistSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -29944,6 +30001,21 @@ components:
       - total_matches
       - job_sources_breakdown
       title: PlatformStatsResponse
+    Point:
+      properties:
+        text:
+          type: string
+          title: Text
+        facts:
+          items:
+            type: string
+          type: array
+          title: Facts
+      type: object
+      required:
+      - text
+      - facts
+      title: Point
     PostCreate:
       properties:
         content:
@@ -32618,6 +32690,45 @@ components:
       - size
       - expires_in
       title: SharedFileOut
+    ShortlistSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        prompt_version:
+          type: string
+          title: Prompt Version
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        summary:
+          type: string
+          title: Summary
+        candidates:
+          items:
+            $ref: '#/components/schemas/SummaryCandidate'
+          type: array
+          title: Candidates
+        dropped:
+          type: integer
+          title: Dropped
+      type: object
+      required:
+      - id
+      - job_id
+      - prompt_version
+      - summary
+      - candidates
+      - dropped
+      title: ShortlistSummary
     SignalIn:
       properties:
         kind:
@@ -34037,6 +34148,50 @@ components:
           title: Score
       type: object
       title: Summary
+    SummaryCandidate:
+      properties:
+        label:
+          type: string
+          title: Label
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+        facts:
+          additionalProperties:
+            type: string
+          type: object
+          title: Facts
+        strengths:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          title: Strengths
+        gaps:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          title: Gaps
+      type: object
+      required:
+      - label
+      - application_id
+      - full_name
+      - stage
+      - facts
+      - strengths
+      - gaps
+      title: SummaryCandidate
     SystemHealthDetailResponse:
       properties:
         overall_status:

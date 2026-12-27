@@ -34,6 +34,7 @@ MODULES = (
     "app.domains.assistant.router",
     "app.domains.projects.ai_prompts",
     "app.domains.engineers.ai_prompts",
+    "app.domains.applications.shortlist",
 )
 
 
