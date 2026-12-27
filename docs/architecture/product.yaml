@@ -221,6 +221,8 @@ features:
     prefix: /api/v1/applications
   - domain: applications.status_emails
     prefix: /api/v1/{applications,companies}
+  - domain: applications.forms
+    prefix: /api/v1/{applications,companies}
   uses:
   - id: resend
     name: Resend
@@ -563,6 +565,8 @@ api:
     prefix: /applications
   - domain: applications.drafts
     prefix: /applications
+  - domain: applications.forms
+    prefix: /{applications,companies}
   - domain: applications.interview_prep
     prefix: /applications
   - domain: applications.interviews

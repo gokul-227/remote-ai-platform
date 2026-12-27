@@ -64,7 +64,7 @@ features:
     step: 5
     personas: [professional, organisation]
     screens: [applications]
-    api: [applications, applications.drafts, applications.interview_prep, applications.mock_interview, applications.pipeline, applications.interviews, applications.scorecards, applications.compare, applications.analytics, applications.shortlist, applications.status_emails]
+    api: [applications, applications.drafts, applications.interview_prep, applications.mock_interview, applications.pipeline, applications.interviews, applications.scorecards, applications.compare, applications.analytics, applications.shortlist, applications.status_emails, applications.forms]
     uses: [resend]
   - id: messaging
     icon: concepts/messages-square

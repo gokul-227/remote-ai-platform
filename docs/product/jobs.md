@@ -187,6 +187,19 @@ builder escapes every value, and the email outbox records each one sent. Without
 a job's **Pipeline**, "Send your candidate emails for this job" turns them off for that job
 (`/api/v1/companies/me/hiring-emails`, `/api/v1/applications/jobs/{id}/status-emails`, RAP-F-057).
 
+### Application forms
+
+A job asks up to five screening questions. Besides text, a question can be a **choice** (one of 2 to 10
+options), a **number** (optionally between a smallest and largest value), **yes or no**, or a **file** (one of
+the applicant's own files, at most two such questions; the file is checked like an attachment and the reviewer
+opens it with the other attachments). The server checks every answer against its type. Jobs posted before these
+types existed keep their text questions unchanged.
+
+**Hiring overview → Application forms** is the organisation's library of reusable question sets (build, edit,
+delete). On a job's **Pipeline**, **Use for this job** copies a form's questions into the job, so editing the form
+later does not change it; once someone has applied, a job's questions stay as they are
+(`/api/v1/companies/me/application-forms`, `POST /api/v1/applications/jobs/{id}/form`, RAP-F-058).
+
 ### Interviews
 
 On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the

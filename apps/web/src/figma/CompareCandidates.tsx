@@ -9,7 +9,7 @@ import { RECOMMENDATIONS } from "./Scorecards";
 
 export const MAX_COMPARE = 4;
 
-type Question = { id: string; question: string };
+type Question = { id: string; question: string; type?: string };
 type Row = {
   application: { id: string; answers?: { question_id: string; answer: string }[] };
   job: { title: string; screening_questions?: Question[] | null };
@@ -56,7 +56,8 @@ export function CompareCandidates({ ids, onClose }: { ids: string[]; onClose: ()
   const error = current?.error ?? null;
 
   const questions = new Map<string, string>();
-  for (const r of rows ?? []) for (const q of r.job.screening_questions ?? []) questions.set(q.id, q.question);
+  for (const r of rows ?? [])
+    for (const q of r.job.screening_questions ?? []) if (q.type !== "file") questions.set(q.id, q.question);
   const criteria = new Map<string, string>();
   for (const r of rows ?? []) for (const a of r.averages) if (!criteria.has(a.criterion.toLowerCase())) criteria.set(a.criterion.toLowerCase(), a.criterion);
   const line = (label: string, cell: (r: Row) => ReactNode) => (

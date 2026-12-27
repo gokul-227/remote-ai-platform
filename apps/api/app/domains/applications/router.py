@@ -143,10 +143,42 @@ ATTACHMENT_MIME_EXACT = {
 ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
 
+def _check_answer(q: dict[str, Any], text: str) -> str:
+    """One answer, by the question's type (RAP-F-058). Returns the stored text."""
+    kind = q.get("type") or "text"
+    label = q.get("question", "this question")
+    if kind == "choice":
+        options = {str(o).lower(): str(o) for o in q.get("options") or []}
+        if text.lower() not in options:
+            raise HTTPException(status_code=422, detail=f"Choose one of the options for: {label}")
+        return options[text.lower()]
+    if kind == "yes_no":
+        if text.lower() not in {"yes", "no"}:
+            raise HTTPException(status_code=422, detail=f"Answer yes or no: {label}")
+        return text.lower()
+    if kind == "number":
+        try:
+            value = float(text.replace(",", "."))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"Answer with a number: {label}") from None
+        if value != value or value in (float("inf"), float("-inf")):  # NaN or infinite
+            raise HTTPException(status_code=422, detail=f"Answer with a number: {label}")
+        low, high = q.get("min_value"), q.get("max_value")
+        if (low is not None and value < low) or (high is not None and value > high):
+            raise HTTPException(status_code=422, detail=f"The number is out of range for: {label}")
+        return text
+    if kind == "file":
+        try:
+            return str(uuid.UUID(text))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"Choose one of your files for: {label}") from None
+    return text
+
+
 def _validate_answers(
     questions: list[dict[str, Any]], answers: list[ScreeningAnswer]
 ) -> list[dict[str, str]]:
-    """Answers must match the job's questions; required ones can't be blank."""
+    """Answers must match the job's questions and their types; required ones can't be blank."""
     by_id = {str(q.get("id")): q for q in questions}
     given = {a.question_id: a.answer.strip() for a in answers}
     unknown = set(given) - set(by_id)
@@ -157,7 +189,16 @@ def _validate_answers(
     ]
     if missing:
         raise HTTPException(status_code=422, detail=f"Please answer: {missing[0]}")
-    return [{"question_id": qid, "answer": text} for qid, text in given.items() if text]
+    return [
+        {"question_id": qid, "answer": _check_answer(by_id[qid], text)}
+        for qid, text in given.items()
+        if text
+    ]
+
+
+def _file_answers(questions: list[dict[str, Any]], answers: list[dict[str, str]]) -> list[uuid.UUID]:
+    kinds = {str(q.get("id")): q.get("type") or "text" for q in questions}
+    return [uuid.UUID(a["answer"]) for a in answers if kinds.get(a["question_id"]) == "file"]
 
 
 async def _validate_attachments(
@@ -235,7 +276,9 @@ async def apply_to_job(
 
         await spend_application(db, current_user.id)
     answers = _validate_answers(job.screening_questions or [], data.answers)
-    attachments = await _validate_attachments(db, current_user.id, data.attachment_ids)
+    # Files given as answers are checked like attachments and shared the same way (RAP-F-058).
+    files = _file_answers(job.screening_questions or [], answers)
+    attachments = await _validate_attachments(db, current_user.id, [*data.attachment_ids, *files])
     application = JobApplication(
         user_id=current_user.id,
         job_id=job_id,

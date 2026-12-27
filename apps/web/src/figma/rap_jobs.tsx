@@ -1,4 +1,5 @@
 import { CoverDraftButton } from "./CoverDraft";
+import { ScreeningField, type ScreeningQ } from "./ScreeningField";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
 import { ReviewTrustNote } from "./review_trust_note";
 import { ProfileHistory } from "./ProfileHistory";
@@ -235,7 +236,7 @@ export function Jobs() {
     setAnswers({});
     setAttachIds([]);
   };
-  const questions: { id: string; question: string; required?: boolean }[] = sel?.raw?.screening_questions ?? [];
+  const questions: ScreeningQ[] = sel?.raw?.screening_questions ?? [];
   const missingRequired = questions.some((q) => q.required !== false && !(answers[q.id] ?? "").trim());
   const submit = async () => {
     if (!sel) return;
@@ -763,13 +764,12 @@ export function Jobs() {
           <div className="space-y-3">
             {questions.map((q) => (
               <Field key={q.id} label={`${q.question}${q.required === false ? " (optional)" : ""}`}>
-                <textarea
-                  rows={2}
-                  maxLength={2000}
+                <ScreeningField
+                  q={q}
                   value={answers[q.id] ?? ""}
-                  onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                  className={cx(inputCls, "h-auto py-2")}
-                  aria-required={q.required !== false}
+                  onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
+                  files={(myFilesQ.data ?? []).filter((f) => f.kind === "file").slice(0, 50)}
+                  className={cx(inputCls, q.type && q.type !== "text" ? "" : "h-auto py-2")}
                 />
               </Field>
             ))}

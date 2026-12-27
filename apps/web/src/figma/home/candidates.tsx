@@ -343,7 +343,11 @@ export function Candidates() {
                         {cur.questions.find((q: { id: string }) => q.id === a.question_id)?.question ||
                           "Question " + (i + 1)}
                       </strong>
-                      <p className="whitespace-pre-wrap">{a.answer}</p>
+                      <p className="whitespace-pre-wrap">
+                        {cur.questions.find((q: { id: string; type?: string }) => q.id === a.question_id)?.type === "file"
+                          ? "A file, in the attachments below"
+                          : a.answer}
+                      </p>
                     </div>
                   ))}
                   {cur.application.attachment_ids?.map((file: string, i: number) => (

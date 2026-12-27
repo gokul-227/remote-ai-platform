@@ -4640,6 +4640,147 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/application-forms:
+    get:
+      tags:
+      - Applications
+      summary: List Forms
+      operationId: list_forms_api_v1_companies_me_application_forms_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/FormOut'
+                type: array
+                title: Response List Forms Api V1 Companies Me Application Forms Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Applications
+      summary: Create Form
+      operationId: create_form_api_v1_companies_me_application_forms_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/application-forms/{form_id}:
+    put:
+      tags:
+      - Applications
+      summary: Update Form
+      operationId: update_form_api_v1_companies_me_application_forms__form_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: form_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Form Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Applications
+      summary: Delete Form
+      operationId: delete_form_api_v1_companies_me_application_forms__form_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: form_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Form Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/form:
+    post:
+      tags:
+      - Applications
+      summary: Attach Form
+      operationId: attach_form_api_v1_applications_jobs__job_id__form_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScreeningQuestion'
+                title: Response Attach Form Api V1 Applications Jobs  Job Id  Form Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -21003,6 +21144,16 @@ components:
       - missing_skills
       - fixes
       title: AtsCheck
+    AttachIn:
+      properties:
+        form_id:
+          type: string
+          format: uuid
+          title: Form Id
+      type: object
+      required:
+      - form_id
+      title: AttachIn
     AttachmentLinkOut:
       properties:
         url:
@@ -25776,6 +25927,49 @@ components:
       required:
       - name
       title: FolderIn
+    FormIn:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          minItems: 1
+          title: Questions
+      type: object
+      required:
+      - name
+      - questions
+      title: FormIn
+    FormOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          title: Questions
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - name
+      - questions
+      - updated_at
+      title: FormOut
     FulfilIn:
       properties:
         reason:
@@ -32789,12 +32983,42 @@ components:
           type: boolean
           title: Required
           default: true
+        type:
+          type: string
+          enum:
+          - text
+          - choice
+          - number
+          - yes_no
+          - file
+          title: Type
+          default: text
+        options:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          title: Options
+        min_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min Value
+        max_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max Value
       type: object
       required:
       - id
       - question
       title: ScreeningQuestion
-      description: A question the organisation asks every applicant (answered on apply).
+      description: |-
+        A question the organisation asks every applicant (answered on apply).
+
+        RAP-F-058 types: text (the default, as before), choice (one of 2-10 options), number (optionally
+        between min_value and max_value), yes_no, and file (one of the applicant's own files).
     SearchHit:
       properties:
         id:
