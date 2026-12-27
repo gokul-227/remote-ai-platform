@@ -12,6 +12,18 @@ type Membership = {
 };
 const HIRING = new Set(["owner", "admin", "recruiter"]);
 
+// Blocked storage (private mode) only loses the choice; the default organisation applies.
+function storage(op: "get" | "set" | "remove", value = ""): string | null {
+  try {
+    if (op === "get") return localStorage.getItem(ACTIVE_ORG_KEY);
+    if (op === "set") localStorage.setItem(ACTIVE_ORG_KEY, value);
+    else localStorage.removeItem(ACTIVE_ORG_KEY);
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 export function hiringOrganisations(rows: Membership[]): { id: string; name: string }[] {
   const seen = new Set<string>();
   return rows
@@ -31,10 +43,10 @@ export function OrgSwitcher({ reload = () => window.location.reload() }: { reloa
       .then((res) => {
         if (!live) return;
         const list = hiringOrganisations(Array.isArray(res.data) ? res.data : []);
-        const stored = localStorage.getItem(ACTIVE_ORG_KEY);
+        const stored = storage("get");
         // A choice the member can no longer act for is forgotten, so the default applies again.
         if (stored && !list.some((o) => o.id === stored)) {
-          localStorage.removeItem(ACTIVE_ORG_KEY);
+          storage("remove");
           if (list.length) reload();
           return;
         }
@@ -55,7 +67,7 @@ export function OrgSwitcher({ reload = () => window.location.reload() }: { reloa
         className="rounded border border-slate-300 p-1"
         value={active}
         onChange={(e) => {
-          localStorage.setItem(ACTIVE_ORG_KEY, e.target.value);
+          storage("set", e.target.value);
           setActive(e.target.value);
           reload();
         }}

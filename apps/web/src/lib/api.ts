@@ -90,7 +90,12 @@ api.interceptors.request.use(async (config) => {
   config.headers["X-Request-ID"] = generateRequestId();
   if (typeof window !== "undefined") {
     // RAP-F-021: the organisation a member of several organisations chose to act for.
-    const org = localStorage.getItem(ACTIVE_ORG_KEY);
+    let org: string | null = null;
+    try {
+      org = localStorage.getItem(ACTIVE_ORG_KEY);
+    } catch {
+      org = null; // storage blocked (private mode): act for the default organisation
+    }
     if (org && config.headers) config.headers["X-Organisation-Id"] = org;
     let token = readToken();
     // A stored token that has already expired (after time away) would make every first request
