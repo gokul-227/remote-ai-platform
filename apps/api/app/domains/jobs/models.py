@@ -135,6 +135,10 @@ class JobPost(Base):
         JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
     )
     risk_status: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # RAP-F-050: this job's hiring pipeline, [{"key": ..., "label": ...}]; None = the default stages.
+    stages: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
+    )
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

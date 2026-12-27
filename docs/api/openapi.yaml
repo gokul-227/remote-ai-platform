@@ -3762,6 +3762,143 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/pipeline:
+    get:
+      tags:
+      - Applications
+      summary: Pipeline
+      operationId: pipeline_api_v1_applications_jobs__job_id__pipeline_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/stages:
+    put:
+      tags:
+      - Applications
+      summary: Set Stages
+      description: |-
+        Set the working stages between Applied and Hired/Rejected. A stage that still holds
+        applications cannot be removed: move them first.
+      operationId: set_stages_api_v1_applications_jobs__job_id__stages_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StagesIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stage'
+                title: Response Set Stages Api V1 Applications Jobs  Job Id  Stages Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/stage:
+    patch:
+      tags:
+      - Applications
+      summary: Move
+      operationId: move_api_v1_applications__application_id__stage_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovedOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/stage-history:
+    get:
+      tags:
+      - Applications
+      summary: History
+      operationId: history_api_v1_applications__application_id__stage_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StageEventOut'
+                title: Response History Api V1 Applications  Application Id  Stage History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -21348,6 +21485,11 @@ components:
           $ref: '#/components/schemas/ApplicationOut'
         job:
           $ref: '#/components/schemas/JobPostResponse'
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
         candidate:
           $ref: '#/components/schemas/CompanyCandidateOut'
         match:
@@ -28129,6 +28271,40 @@ components:
           title: Resolved At
       type: object
       title: ModerationReportOut
+    MoveIn:
+      properties:
+        stage:
+          type: string
+          maxLength: 24
+          title: Stage
+        note:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - stage
+      title: MoveIn
+    MovedOut:
+      properties:
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        stage:
+          type: string
+          title: Stage
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - application_id
+      - stage
+      - status
+      title: MovedOut
     MuteIn:
       properties:
         muted:
@@ -28928,6 +29104,68 @@ components:
       - domain
       - expires_at
       title: PendingCheck
+    PipelineCard:
+      properties:
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        status:
+          type: string
+          title: Status
+        stage:
+          type: string
+          title: Stage
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - application_id
+      - user_id
+      - full_name
+      - status
+      - stage
+      - created_at
+      title: PipelineCard
+    PipelineOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        stages:
+          items:
+            $ref: '#/components/schemas/Stage'
+          type: array
+          title: Stages
+        cards:
+          items:
+            $ref: '#/components/schemas/PipelineCard'
+          type: array
+          title: Cards
+        closed:
+          items:
+            $ref: '#/components/schemas/PipelineCard'
+          type: array
+          title: Closed
+      type: object
+      required:
+      - job_id
+      - stages
+      - cards
+      - closed
+      title: PipelineOut
     PlacementJob:
       properties:
         label:
@@ -32504,6 +32742,84 @@ components:
       - created_at
       title: StaffVerificationResponse
       description: 'The staff queue: who asked and who decided, so nobody has to look ids up.'
+    Stage:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+      type: object
+      required:
+      - key
+      - label
+      title: Stage
+    StageEventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        from_stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Stage
+        to_stage:
+          type: string
+          title: To Stage
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - from_stage
+      - to_stage
+      - note
+      - created_at
+      title: StageEventOut
+    StageIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,23}$
+          title: Key
+        label:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Label
+      type: object
+      required:
+      - key
+      - label
+      title: StageIn
+    StagesIn:
+      properties:
+        working:
+          items:
+            $ref: '#/components/schemas/StageIn'
+          type: array
+          maxItems: 8
+          minItems: 1
+          title: Working
+      type: object
+      required:
+      - working
+      title: StagesIn
     StartCheck:
       properties:
         method:

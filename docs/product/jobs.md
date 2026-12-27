@@ -142,6 +142,17 @@ Open **Jobs › Post a job**. The preview updates as you enter the job. Select a
 
 Open **Jobs › Job postings**. **Open** shows active postings, **Paused** shows inactive postings and **Closed** shows expired postings. Check applicant and shortlist counts, open a job with **View**, or use **Pause** and **Reactivate** to change whether a job accepts applications. Reactivating does not clear an expiry.
 
+### Hiring pipeline
+
+In **Job postings**, **Pipeline** opens a board for that job with a column per stage: Applied, then the
+organisation's working stages (by default Screening, Interview, Offer), then Hired and Rejected. Move a candidate
+with **Move to…** and an optional note; **History** lists every move, who made it and the note. Existing
+applications appear in the stage their status maps to. A job can have its own working stages
+(`PUT /api/v1/applications/jobs/{id}/stages`); a stage that still holds candidates cannot be removed. The
+professional keeps seeing only the coarse status (Applied, In review, Interviewing, Accepted, Not selected), which
+moves forward and never back; stages, notes and history stay with the organisation. Withdrawn, cancelled and
+unanswered invitations cannot be moved; Hired and Rejected are final (RAP-F-050).
+
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.

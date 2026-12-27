@@ -41,6 +41,9 @@ class JobApplication(Base):
     revised_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # When the member was reminded to follow up on an unanswered application (RAP-F-033; once).
     reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The organisation's pipeline stage (RAP-F-050, applications/pipeline.py); the professional sees
+    # only `status`. None on rows from before migration 117: derived from the status on read.
+    stage: Mapped[str | None] = mapped_column(String(24), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -104,3 +107,24 @@ class MockInterviewTurn(Base):
         JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True
     )
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ApplicationStageEvent(Base):
+    """One move of an application through the organisation's pipeline (RAP-F-050). Kept for the
+    organisation's history; never shown to the professional."""
+
+    __tablename__ = "application_stage_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    from_stage: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    to_stage: Mapped[str] = mapped_column(String(24), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

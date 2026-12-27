@@ -58,6 +58,8 @@ class CompanyMatchOut(BaseModel):
 class CompanyApplicationOut(BaseModel):
     application: ApplicationOut
     job: JobPostResponse
+    # RAP-F-050: the organisation's pipeline stage (the professional sees only application.status).
+    stage: str | None = None
     candidate: CompanyCandidateOut
     match: CompanyMatchOut | None = None
 

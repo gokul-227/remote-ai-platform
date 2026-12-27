@@ -318,10 +318,13 @@ async def list_company_applications(
         .offset(skip)
         .limit(limit)
     )
+    from app.domains.applications.pipeline import effective_stage
+
     return [
         {
             "application": application,
             "job": job,
+            "stage": effective_stage(application, job),
             "candidate": {
                 "id": str(user.id),
                 "engineer_profile_id": str(profile.id) if profile else None,
@@ -567,6 +570,16 @@ async def update_application_status(
             status_code=409,
             detail=f"Cannot move application from {current_status} to {next_status}",
         )
+    if job is not None and next_status != current_status:
+        # RAP-F-050: keep the pipeline and its history in step with a status change.
+        from app.domains.applications.pipeline import STAGE_OF_STATUS, record_move, stages_for
+
+        target = STAGE_OF_STATUS.get(next_status)
+        keys = [s.key for s in stages_for(job)]
+        if target is not None:
+            if target not in keys:
+                target = keys[1] if next_status == "REVIEWING" else keys[min(2, len(keys) - 3)]
+            await record_move(db, application, job, target, current_user)
     application.status = next_status
     await notify(
         db,
