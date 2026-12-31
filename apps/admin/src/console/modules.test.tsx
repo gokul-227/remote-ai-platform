@@ -204,6 +204,8 @@ it("lists risk flags with their reasons and closes one without acting on the ite
   );
   expect(api).not.toHaveBeenCalledWith(expect.stringMatching(/^\/moderation\/reports\//), expect.anything());
 
+});
+
 it("shows emails given up and waiting in background processing", async () => {
   api.mockImplementation(async (path: string) => ({
     data: path.endsWith("/overview")
