@@ -31085,6 +31085,12 @@ components:
             format: date-time
           - type: 'null'
           title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
       type: object
       required:
       - title
