@@ -14,6 +14,13 @@ import { fetchLandingJobs, topicFilter, topicHeading } from "@/lib/landing";
 import { JobList } from "../../remote-jobs/JobList";
 import { JobSource } from "@/components/JobSource";
 
+function indexableJob(job: import("@/lib/site").PublicJob) {
+  return !job.expired_at && permitsGoogleJobs(job.source) &&
+    !!job.title.trim() && !!job.company_name.trim() &&
+    (job.description?.trim().length ?? 0) >= 40 &&
+    !!job.posted_at && Date.parse(job.posted_at) <= Date.now();
+}
+
 const employerSlug = (name: string) =>
   name
     .toLowerCase()
@@ -44,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: `/jobs/${job.id}` },
     // A listing its source no longer shows stays reachable but isn't promoted.
-    robots: job.expired_at || !permitsGoogleJobs(job.source) ? { index: false, follow: true } : undefined,
+    robots: !indexableJob(job) ? { index: false, follow: true } : undefined,
     ...socialMetadata({ title, description, path: `/jobs/${job.id}`, type: "article" }),
   };
 }
@@ -73,7 +80,7 @@ export default async function JobPage({ params }: Props) {
   const related = others(sameTopic.jobs.filter((j) => !employerJobs.some((e) => e.id === j.id)));
   return (
     <PublicFrame wide>
-      {!job.expired_at && permitsGoogleJobs(job.source) && jobPostingJsonLd(job, site) && (
+      {indexableJob(job) && jobPostingJsonLd(job, site) && (
         <JsonLd data={jobPostingJsonLd(job, site)!} />
       )}
       <JsonLd data={breadcrumbJsonLd(site, trail)} />

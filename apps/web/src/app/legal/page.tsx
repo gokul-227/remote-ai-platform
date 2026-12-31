@@ -1,15 +1,16 @@
+import { publicMetadata } from "@/lib/share";
 import { PublicContact } from "../PublicContact";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicFrame } from "../PublicChrome";
 import { LAST_UPDATED, LEGAL_PAGES } from "@/figma/legal_content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "Legal | Remote AI Platform",
   description:
     "Terms, privacy, cookie, community, employer, copyright, security and accessibility policies for Remote AI Platform.",
-  alternates: { canonical: "/legal" },
-};
+  path: "/legal",
+});
 
 export default function Page() {
   return (

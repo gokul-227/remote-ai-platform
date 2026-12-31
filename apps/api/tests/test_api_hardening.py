@@ -25,6 +25,7 @@ async def test_docs_endpoints_are_public_in_development():
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         for path in ("/docs", "/redoc", "/openapi.json"):
             response = await client.get(path)
+            assert response.headers["X-Robots-Tag"] == "noindex, nofollow"
             assert response.status_code == 200, path
 
 

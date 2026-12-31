@@ -151,7 +151,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
         # Starlette's server error handler runs outside CORSMiddleware.
         origin = request.headers.get("origin")
-        headers = {"Vary": "Origin"}
+        headers = {"Vary": "Origin", "X-Robots-Tag": "noindex, nofollow"}
         if origin and "*" in settings.CORS_ORIGINS:
             headers["Access-Control-Allow-Origin"] = "*"
         elif origin and origin in settings.CORS_ORIGINS:

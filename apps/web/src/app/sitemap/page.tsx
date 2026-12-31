@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/share";
 import { communityLinks } from "@/lib/publicPages";
 import { connection } from "next/server";
 import type { Metadata } from "next";
@@ -13,12 +14,12 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "Site map: every remote job category, location and employer | Remote AI Platform",
   description:
     "Every remote job category, location, role and skill combination, employer page and guide on Remote AI Platform, in one place.",
-  alternates: { canonical: "/sitemap" },
-};
+  path: "/sitemap",
+});
 
 const trail: [string, string][] = [
   ["Remote AI Platform", "/"],

@@ -107,6 +107,19 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      ...["jobs", "people", "companies", "groups"].map((route) => ({
+        source: "/" + route,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+      ...[
+        "admin", "staff", "api", "docs", "redoc", "openapi.json", "auth", "app", "dashboard",
+        "login", "signup", "register", "contacts", "invite", "upgrade", "saved", "engineer", "profile",
+        "workspace", "company", "messages", "payments", "contracts", "projects", "feed", "network",
+        "notifications", "engineers", "professionals", "freelancers", "quality", "settings", "search", "onboarding", "jobs/new",
+      ].map((route) => ({
+        source: "/" + route + "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 
 const FigmaApp = dynamic(() => import("@/figma/App"), { ssr: false });
@@ -19,7 +19,16 @@ const serverRoute = () => false;
 
 /** Preserve hash links and member sessions while serving useful public HTML. */
 export function AppEntry({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const routed = useSyncExternalStore(subscribe, hasRoute, serverRoute);
+  useEffect(() => {
+    const redirect = () => {
+      if (!loading && !user && /^#(help|terms|privacy|impressum)$/.test(location.hash))
+        location.replace("/" + location.hash.slice(1));
+    };
+    redirect();
+    window.addEventListener("hashchange", redirect);
+    return () => window.removeEventListener("hashchange", redirect);
+  }, [loading, user]);
   return routed || user ? <FigmaApp /> : children;
 }

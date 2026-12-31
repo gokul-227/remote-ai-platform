@@ -115,6 +115,7 @@ export function staticSitemap(): string {
       "/work-from-home-jobs",
       "/sitemap",
       "/join",
+      "/help", "/about", "/contact", "/pricing",
       "/tools/resume-checker",
       "/tools/salary-explorer",
       "/tools/job-keywords",

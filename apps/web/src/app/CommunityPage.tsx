@@ -13,7 +13,11 @@ export async function communityMetadata(kind: Kind, id: string) {
   const path = "/" + kind + "/" + id;
   const title = data.title + " | Remote AI Platform";
   const description = summary(data.description || "Explore " + data.title + " on Remote AI Platform.");
-  return { title, description, alternates: { canonical: path }, ...socialMetadata({ title, description, path }) };
+  const eligible = kind !== "events" || (
+    data.title.trim() && (data.description?.trim().length ?? 0) >= 40 &&
+    Date.parse(data.ends_at || data.starts_at || "") > Date.now()
+  );
+  return { title, description, ...(!eligible && { robots: { index: false } }), alternates: { canonical: path }, ...socialMetadata({ title, description, path }) };
 }
 
 export async function CommunityPage({ kind, id }: { kind: Kind; id: string }) {
