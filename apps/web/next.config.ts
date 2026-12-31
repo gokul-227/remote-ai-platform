@@ -59,13 +59,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     return [
-      { source: "/login", destination: "/#login", permanent: false },
-      { source: "/signup", destination: "/#register", permanent: false },
-      { source: "/register", destination: "/#register", permanent: false },
+      { source: "/login", destination: "/#login", statusCode: 301 },
+      { source: "/signup", destination: "/#register", statusCode: 301 },
+      { source: "/register", destination: "/#register", statusCode: 301 },
       // The member app lives at "/" (hash routes); common guesses land there instead of a 404.
-      { source: "/app", destination: "/", permanent: false },
-      { source: "/app/:path*", destination: "/", permanent: false },
-      { source: "/dashboard", destination: "/", permanent: false },
+      { source: "/app", destination: "/", statusCode: 301 },
+      { source: "/app/:path*", destination: "/", statusCode: 301 },
+      { source: "/dashboard", destination: "/", statusCode: 301 },
     ];
   },
   // The edge proxy (Caddy) compresses with zstd/gzip; compressing again in
