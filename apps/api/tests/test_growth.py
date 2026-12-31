@@ -69,6 +69,9 @@ async def seed(db: AsyncSession, tag: str = "") -> dict[str, uuid.UUID]:
         AnalyticsEvent(event_name="feature_used", user_id=b.id, properties={"feature": "documents"}, created_at=at(4)),
         AnalyticsEvent(event_name="feature_used", user_id=b.id, properties={"feature": "meetings"}, created_at=at(4)),
         AnalyticsEvent(event_name="search_performed", user_id=None, properties={}, created_at=at(4)),
+        # Staff activity never counts.
+        AnalyticsEvent(event_name="returning_session", user_id=staff.id, properties={}, created_at=at(5)),
+        AnalyticsEvent(event_name="feature_used", user_id=staff.id, properties={"feature": "documents"}, created_at=at(5)),
     ]
     db.add_all(events)
     db.add(SupportTicket(requester_id=a.id, subject="Help", category="BUG", severity="NORMAL", sla_due_at=at(2), created_at=at(1)))
@@ -110,7 +113,9 @@ async def test_growth_empty_database_shows_no_numbers(db: AsyncSession):
     assert g.cohorts == []
     assert g.events_recorded_since is None
     assert all(s.count == 0 for s in g.funnel)
-    assert g.top_features == [] and g.signup_sources == [] and g.support_weekly == []
+    assert g.top_features == []
+    assert g.signup_sources == []
+    assert g.support_weekly == []
 
 
 @pytest.mark.asyncio
@@ -125,7 +130,8 @@ async def test_growth_endpoint_is_staff_only(client: AsyncClient, test_user: Use
     resp = await client.get("/api/v1/admin/growth?days=30", headers={"Authorization": f"Bearer {token_for(test_user)}"})
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["days"] == 30 and len(body["signups_daily"]) == 30
+    assert body["days"] == 30
+    assert len(body["signups_daily"]) == 30
     assert (await client.get("/api/v1/admin/growth?days=5000", headers={"Authorization": f"Bearer {token_for(test_user)}"})).status_code == 422
 
 

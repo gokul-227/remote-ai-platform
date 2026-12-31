@@ -22,7 +22,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -140,6 +140,9 @@ async def compute_growth(db: AsyncSession, days: int, now: datetime | None = Non
     earliest_day = min(since_day, cohort_start_day)
     earliest = datetime.combine(earliest_day, time.min, tzinfo=UTC)
 
+    staff_ids = select(User.id).where(User.role == UserRole.ADMIN)
+    not_staff = or_(AnalyticsEvent.user_id.is_(None), AnalyticsEvent.user_id.not_in(staff_ids))
+
     # Members who signed up since the earliest day any panel needs (staff excluded).
     members = (
         await db.execute(
@@ -176,6 +179,7 @@ async def compute_growth(db: AsyncSession, days: int, now: datetime | None = Non
             select(AnalyticsEvent.user_id, AnalyticsEvent.created_at).where(
                 AnalyticsEvent.event_name == "returning_session",
                 AnalyticsEvent.user_id.is_not(None),
+                AnalyticsEvent.user_id.not_in(staff_ids),
                 AnalyticsEvent.created_at >= earliest,
             )
         )
@@ -214,7 +218,7 @@ async def compute_growth(db: AsyncSession, days: int, now: datetime | None = Non
         key = AnalyticsEvent.properties[prop].as_string()
         q = (
             select(key, func.count(AnalyticsEvent.id))
-            .where(AnalyticsEvent.event_name == event, AnalyticsEvent.created_at >= since)
+            .where(AnalyticsEvent.event_name == event, AnalyticsEvent.created_at >= since, not_staff)
             .group_by(key)
             .order_by(func.count(AnalyticsEvent.id).desc())
             .limit(limit)
@@ -226,7 +230,7 @@ async def compute_growth(db: AsyncSession, days: int, now: datetime | None = Non
         return int(
             await db.scalar(
                 select(func.count(AnalyticsEvent.id)).where(
-                    AnalyticsEvent.event_name == event, AnalyticsEvent.created_at >= since
+                    AnalyticsEvent.event_name == event, AnalyticsEvent.created_at >= since, not_staff
                 )
             )
             or 0
