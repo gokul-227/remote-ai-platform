@@ -57,17 +57,6 @@ const nextConfig: NextConfig = {
   // Trace from the monorepo root so hoisted workspace dependencies are copied.
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
-  async redirects() {
-    return [
-      { source: "/login", destination: "/#login", statusCode: 301 },
-      { source: "/signup", destination: "/#register", statusCode: 301 },
-      { source: "/register", destination: "/#register", statusCode: 301 },
-      // The member app lives at "/" (hash routes); common guesses land there instead of a 404.
-      { source: "/app", destination: "/", statusCode: 301 },
-      { source: "/app/:path*", destination: "/", statusCode: 301 },
-      { source: "/dashboard", destination: "/", statusCode: 301 },
-    ];
-  },
   // The edge proxy (Caddy) compresses with zstd/gzip; compressing again in
   // Node would only spend server CPU.
   compress: false,
