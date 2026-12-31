@@ -35,6 +35,14 @@ describe("Organisation switcher", () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it("fetches memberships once when used without a reload prop (no refetch loop)", async () => {
+    mocks.get.mockResolvedValue({ data: [m("a", "Alpha", "owner"), m("b", "Beta")] });
+    render(<OrgSwitcher />);
+    await screen.findByLabelText("Acting for");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mocks.get).toHaveBeenCalledTimes(1);
+  });
+
   it("is hidden for one organisation and forgets a choice that is no longer allowed", async () => {
     localStorage.setItem("rap-active-org", "gone");
     mocks.get.mockResolvedValue({ data: [m("a", "Alpha", "owner")] });

@@ -2,7 +2,7 @@
 
 // Organisation switcher for members who can hire for more than one organisation (RAP-F-021). The choice
 // is kept in this browser and sent with every request (X-Organisation-Id); the API checks membership.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { ACTIVE_ORG_KEY } from "@/lib/api";
 
 type Membership = {
@@ -32,9 +32,17 @@ export function hiringOrganisations(rows: Membership[]): { id: string; name: str
     .filter((o) => !seen.has(o.id) && !!seen.add(o.id));
 }
 
-export function OrgSwitcher({ reload = () => window.location.reload() }: { reload?: () => void }) {
+const reloadPage = () => window.location.reload();
+
+export function OrgSwitcher({ reload = reloadPage }: { reload?: () => void }) {
   const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
   const [active, setActive] = useState<string>("");
+  // Read through a ref: an inline reload prop would otherwise re-run the effect after every render
+  // and fetch memberships in a loop.
+  const reloadRef = useRef(reload);
+  useEffect(() => {
+    reloadRef.current = reload;
+  }, [reload]);
 
   useEffect(() => {
     let live = true;
@@ -47,7 +55,7 @@ export function OrgSwitcher({ reload = () => window.location.reload() }: { reloa
         // A choice the member can no longer act for is forgotten, so the default applies again.
         if (stored && !list.some((o) => o.id === stored)) {
           storage("remove");
-          if (list.length) reload();
+          if (list.length) reloadRef.current();
           return;
         }
         setOrgs(list);
@@ -57,7 +65,7 @@ export function OrgSwitcher({ reload = () => window.location.reload() }: { reloa
     return () => {
       live = false;
     };
-  }, [reload]);
+  }, []);
 
   if (orgs.length < 2) return null;
   return (
