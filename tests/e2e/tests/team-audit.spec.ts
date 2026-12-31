@@ -17,8 +17,14 @@ test("company owners can review team activity after a member has been removed", 
     expect(company.status()).toBe(201);
     const orgId = (await company.json()).id;
     const invite = await apiAs(request, page, "post", `/organisations/${orgId}/members`, { email, role: "member" });
-    expect(invite.status()).toBe(201);
-    const memberId = (await invite.json()).id;
+    // Invites answer 202 the same way whether or not the email has an account (OD-6), so the
+    // invitation id comes from the invitee's own memberships.
+    expect(invite.status()).toBe(202);
+    const mine = await (await apiAs(request, memberPage, "get", "/organisations/memberships/me")).json();
+    const memberId = mine.find(
+      (m: { status: string; organisation: { id: string } }) =>
+        m.status === "invited" && String(m.organisation.id) === String(orgId),
+    ).membership_id;
     expect(
       (await apiAs(request, memberPage, "post", `/organisations/invitations/${memberId}/accept`)).ok(),
     ).toBeTruthy();

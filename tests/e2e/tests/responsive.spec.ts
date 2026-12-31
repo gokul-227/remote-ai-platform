@@ -90,7 +90,8 @@ async function check(page: Page, routes: string[], opts: { prefix?: string; axe?
     for (const route of routes) {
       await page.setViewportSize({ width, height });
       await page.goto(`${opts.prefix ?? "/#"}${route}`);
-      await page.waitForLoadState("networkidle");
+      // Named per step so a screen that never settles is identified in the report.
+      await test.step(`${route}@${width}`, () => page.waitForLoadState("networkidle"));
       const over = await overflow(page);
       if (over > 1) problems.push(`${route}@${width}: scrolls horizontally by ${over}px`);
       if (opts.axe && AXE_WIDTHS.has(width)) {
