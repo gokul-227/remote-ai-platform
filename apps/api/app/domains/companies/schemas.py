@@ -46,6 +46,8 @@ class CompanyProfileResponse(CompanyProfileBase):
 
     id: uuid.UUID
     user_id: uuid.UUID
+    # A member's private workspace (boards), not an organisation for hiring (RAP-F-021 switcher).
+    is_personal: bool = False
     is_verified: bool
     # RAP-F-047: the domain whose control was proven, shown only while it is the website's domain.
     verified_domain: str | None = None

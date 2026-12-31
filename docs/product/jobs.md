@@ -98,6 +98,12 @@ Free accounts can send a limited number of applications per rolling 7 days; see
   weekly allowance and is saved, so it is still there when you come back. An outline that mentions a number or
   a job skill your profile does not have is marked **Check**
   (`POST`/`GET /api/v1/applications/{id}/interview-prep`).
+- **practise the interview** (in **View details**): choose 3, 5 or 8 questions; the AI asks them one at a time,
+  you answer in writing and get feedback on each answer (what worked, what to improve, a score from 1 to 5),
+  then a summary. A session counts as one AI call of your weekly allowance; the feedback and summary calls are
+  platform calls, capped per session (`MOCK_INTERVIEW_TOKEN_CAP`, question count + 2 calls) and per day
+  (`MOCK_INTERVIEWS_PER_DAY` new sessions). Answers are kept for you only (and in your data export), never
+  logged. An unfinished session resumes where you left it (`/api/v1/interviews/practice/*`).
 
 Status reflects activity recorded on the platform. For external applications, the platform does not know
 what happens after you leave.
@@ -111,6 +117,14 @@ according to your settings for **Applications and invitations** (daily worker ta
 **Career insights** (Jobs › Career insights) summarises your matches, applications and current work.
 
 ## Hiring
+
+### Working for several organisations
+
+If you can hire for more than one organisation (owner, admin or recruiter), the hiring screens (overview,
+postings, applicants, post a job) show **Acting for** with a list of those organisations. The choice is kept in
+this browser and sent with every request (`X-Organisation-Id`, or `?organisation_id=`); the API checks that you
+still hold a hiring role there and refuses with 403 otherwise, never falling back to another organisation.
+Without a choice you act for the organisation you own, else your first membership (RAP-F-021).
 
 ### How to post a job
 
@@ -127,6 +141,115 @@ Open **Jobs › Post a job**. The preview updates as you enter the job. Select a
 ### How to manage postings
 
 Open **Jobs › Job postings**. **Open** shows active postings, **Paused** shows inactive postings and **Closed** shows expired postings. Check applicant and shortlist counts, open a job with **View**, or use **Pause** and **Reactivate** to change whether a job accepts applications. Reactivating does not clear an expiry.
+
+### Hiring pipeline
+
+In **Job postings**, **Pipeline** opens a board for that job with a column per stage: Applied, then the
+organisation's working stages (by default Screening, Interview, Offer), then Hired and Rejected. Move a candidate
+with **Move to…** and an optional note; **History** lists every move, who made it and the note. Existing
+applications appear in the stage their status maps to. A job can have its own working stages
+(`PUT /api/v1/applications/jobs/{id}/stages`); a stage that still holds candidates cannot be removed. The
+professional keeps seeing only the coarse status (Applied, In review, Interviewing, Accepted, Not selected), which
+moves forward and never back; stages, notes and history stay with the organisation. Withdrawn, cancelled and
+unanswered invitations cannot be moved; Hired and Rejected are final (RAP-F-050).
+
+### Shortlist summary
+
+On the **Pipeline** board, **Summarise the shortlist** (one AI call from your allowance) summarises up to eight
+active applicants, highest match first: strengths and gaps for the job, each citing the facts it rests on, and a
+short neutral comparison that does not pick anyone. The model sees each applicant only as a label (C1, C2, ...)
+with facts from their skills, years of experience, primary role, match for this job, pipeline stage and the team's
+scorecard averages: never a name, email, location, cover note, screening answer or anything else the applicant
+wrote. A point that cites no listed fact, adds a number or skill the cited facts do not hold, or mentions a
+personal characteristic (age, gender, origin, religion, family, health and similar) is removed before it is
+shown, and the panel says how many were. The summary is the organisation's record (it is not in the requester's
+data export) and stays with the job (`/api/v1/applications/jobs/{id}/shortlist-summary`, prompt
+`shortlist_summary`, RAP-F-054).
+
+### Talent pools
+
+**Hiring → Talent pools** keeps the organisation's private lists of people to come back to. Create, rename and
+delete pools there; open one to see its people, filter by tag and remove someone. Add a person (with tags) from
+**Applicants** (the applicant's details) or from a professional's card in **Professionals**. A person can be
+added when they applied to one of your jobs or their profile is public, never when either of you has blocked the
+other, and never yourself. Everyone who can hire for the organisation shares its pools; nobody else sees them and
+people are not told. Deleting an account removes that person's entries; their data export lists the entries about
+them (pool and tags) but not who added them (`/api/v1/companies/me/talent-pools`, RAP-F-056).
+
+### Candidate emails
+
+**Hiring overview → Candidate emails** holds the organisation's own text for three moments: an application is
+received, it moves on to interviews (its status becomes "shortlisted"), and it is not selected. Each is plain
+text with `{candidate_name}`, `{job_title}` and `{organisation}` (any other `{name}` is refused), off until
+saved. When one is on, the applicant gets that text in the app and by email instead of the generic "Application
+updated" message, once per application and moment; their own notification settings still apply, the email
+builder escapes every value, and the email outbox records each one sent. Without a template nothing changes. On
+a job's **Pipeline**, "Send your candidate emails for this job" turns them off for that job
+(`/api/v1/companies/me/hiring-emails`, `/api/v1/applications/jobs/{id}/status-emails`, RAP-F-057).
+
+### Application forms
+
+A job asks up to five screening questions. Besides text, a question can be a **choice** (one of 2 to 10
+options), a **number** (optionally between a smallest and largest value), **yes or no**, or a **file** (one of
+the applicant's own files, at most two such questions; the file is checked like an attachment and the reviewer
+opens it with the other attachments). The server checks every answer against its type. Jobs posted before these
+types existed keep their text questions unchanged.
+
+**Hiring overview → Application forms** is the organisation's library of reusable question sets (build, edit,
+delete). On a job's **Pipeline**, **Use for this job** copies a form's questions into the job, so editing the form
+later does not change it; once someone has applied, a job's questions stay as they are
+(`/api/v1/companies/me/application-forms`, `POST /api/v1/applications/jobs/{id}/form`, RAP-F-058).
+
+### Posting several jobs from a CSV file
+
+In **Job postings**, **Post from CSV** takes a file of up to 200 rows and 512 KB (a template can be downloaded
+there). The header names the columns: `title` and `description` are required; `job_type`, `experience_level`,
+`location`, `salary_min`, `salary_max`, `salary_period`, `currency` and `skills` (separated by `;`) are optional,
+and any other column is listed as ignored. Choosing the file checks every row with the same rules as posting one
+job and shows each row's problems; **Post N jobs** then posts the valid rows. A cell that starts with `=`, `+`,
+`@`, a tab or a carriage return is refused (it would run as a formula if the data were opened in a
+spreadsheet again). While billing is on, posting stops at the plan's active job limit and the rows beyond it
+are reported, not posted. Rows are posted inline, each on its own (one failing row never undoes the others),
+without the per-job AI analysis, and every posted job goes through the scam screen like any other
+(`POST /api/v1/jobs/bulk`, RAP-F-059).
+
+### Interviews
+
+On a pipeline card, **Schedule interview** picks a date, time and length (and an optional agenda) and sends the
+candidate an invitation: an in-app notification and email linking to **Meetings**. The interview is a meeting
+linked to the application (`POST /api/v1/applications/{id}/interviews`), in a generated Jitsi Meet room unless an
+https link to another video tool is given; teammates who can hire for the organisation may be added. Interviews
+cannot be scheduled for withdrawn, cancelled, rejected or unanswered applications, or with an applicant who is
+blocked. The professional sees the interviews on the application in **Applications**, and both sides can
+download an `.ics` calendar file (`GET /api/v1/meetings/{id}/ics`) that links back to the app, never to the room
+itself (RAP-F-051).
+
+### Scorecards and team notes
+
+**Scorecards and notes** on a pipeline card lists the application's interviews. Each teammate who can hire for
+the organisation keeps one scorecard per interview: criteria rated 1 to 5 (by default skills for the role,
+communication, problem solving and collaboration), a recommendation (strong yes to strong no) and notes; saving
+again replaces it, and only its author removes it. Teammates also leave notes on the application, which only the
+author removes. The whole team sees every scorecard and note; the professional sees none of them, and a member
+who applies to their own organisation's job is refused them too. They are the organisation's hiring records:
+they are not part of the author's data export, and they go when the application is deleted (RAP-F-052).
+
+### Comparing candidates
+
+In **Applicants**, **Compare** on two to four rows, then **Compare side by side**, shows them in columns: the
+job, the match and its breakdown, skills and missing skills, experience, location, rate, every screening answer,
+the team's scorecard average per criterion and the recommendations given. It is the same data as the list and the
+single view (`GET /api/v1/applications/compare?ids=`); if any of the applications is not your organisation's, or
+is your own, the whole comparison is refused (RAP-F-053).
+
+### Hiring analytics
+
+**Hiring overview** shows **Hiring analytics** for the organisation you act for, over applications from the last
+30, 90 or 365 days: totals (in progress, hired, not selected, withdrawn or cancelled), a funnel with how many
+applications reached each stage and how many are in it now, the median time from applying to each stage, where
+applicants came from (applied directly or invited by your team) and the same counts per job with the median time
+to hire (`GET /api/v1/companies/me/hiring-analytics?days=&job_id=`). It is built from the pipeline's own data, so a
+stage's "now" count equals its pipeline column; it holds counts only, never names (RAP-F-055).
 
 ### How to review applicants
 

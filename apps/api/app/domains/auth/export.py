@@ -41,6 +41,14 @@ SOURCES: tuple[Source, ...] = (
     Source("engineer_profiles", ("user_id",)),
     Source("company_profiles", ("user_id",)),
     Source("organisation_members", ("user_id",)),
+    # RAP-F-056: talent pools an organisation put the member in (not who added them).
+    Source("talent_pool_members", ("user_id",), drop=frozenset({"added_by"})),
+    # RAP-F-088: the feed exists and when it was used; never the token (only its hash is stored).
+    Source("calendar_feeds", ("user_id",), drop=frozenset({"token_hash"})),
+    # Pools of the organisation the member owns (its hiring records travel with the owner).
+    Source("talent_pools", ("company_id",), scope="company_profile", drop=frozenset({"created_by"})),
+    Source("hiring_email_templates", ("company_id",), scope="company_profile", drop=frozenset({"updated_by"})),
+    Source("application_forms", ("company_id",), scope="company_profile", drop=frozenset({"updated_by"})),
     # Company pages the member follows.
     Source("company_follows", ("user_id",)),
     Source("user_skills", ("user_id",)),
@@ -73,6 +81,9 @@ SOURCES: tuple[Source, ...] = (
     Source("job_matches", ("engineer_id",), scope="engineer_profile"),
     Source("ai_usage_logs", ("user_id",)),
     Source("ai_reports", ("user_id",)),
+    # Practice interviews (RAP-F-043): questions, the member's answers and the feedback.
+    Source("mock_interviews", ("user_id",)),
+    Source("mock_interview_turns", ("user_id",)),
     Source("assistant_actions", ("user_id",)),
     Source("posts", ("author_id",)),
     Source("post_comments", ("author_id",)),
@@ -169,6 +180,13 @@ SOURCES: tuple[Source, ...] = (
 
 # User/profile-linked columns deliberately not used to select rows.
 EXCLUDED: dict[tuple[str, str], str] = {
+    ("application_forms", "updated_by"): "forms edited as a recruiter are the organisation's records",
+    ("hiring_email_templates", "updated_by"): "templates edited as a recruiter are the organisation's records",
+    ("talent_pools", "created_by"): "pools made as a recruiter are the organisation's hiring records",
+    ("talent_pool_members", "added_by"): "people added as a recruiter are the organisation's hiring records",
+    ("application_stage_events", "actor_id"): "pipeline moves made as a recruiter are the organisation's hiring records",
+    ("interview_scorecards", "author_id"): "scorecards written as an interviewer are the organisation's hiring records",
+    ("application_notes", "author_id"): "notes written as a recruiter are the organisation's hiring records",
     ("risk_flags", "reviewed_by_id"): "flags the user reviewed as staff are internal moderation records",
     (
         "company_domain_checks",

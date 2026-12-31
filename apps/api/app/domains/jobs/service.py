@@ -154,11 +154,20 @@ class JobService:
             raise NotFoundError("Job post not found")
         return job
 
-    async def create_job(self, data: JobPostCreate) -> JobPost:
+    async def create_job(self, data: JobPostCreate, *, enrich: bool = True) -> JobPost:
+        """Create a job. `enrich=False` (bulk posting, RAP-F-059) skips the AI analysis: one AI call
+        per row of a large file would spend the free tier; the job is valid without it."""
         if not data.company_name:
             raise ValueError("company_name is required to create a job post")
         data = data.model_copy(update=derive_for_create(data))
         job = await self.repo.create(data)
+        if not enrich:
+            from app.domains.jobs.scam import screen_jobs
+
+            await screen_jobs(self.repo.db, [job])
+            await self.repo.db.flush()
+            await self.repo.db.refresh(job)
+            return job
         try:
             analysis = await JobEnricherAgent().enrich_job(job.title, job.description)
             job.ai_analysis = {
@@ -188,6 +197,9 @@ class JobService:
                 "status": "unavailable",
                 "error": "AI enrichment temporarily unavailable; please retry analysis later.",
             }
+        from app.domains.jobs.scam import screen_jobs
+
+        await screen_jobs(self.repo.db, [job])  # RAP-F-046: a high score holds it for review
         await self.repo.db.flush()
         await self.repo.db.refresh(job)
         return job
@@ -196,6 +208,12 @@ class JobService:
         job = await self.repo.update(job_id, data)
         if not job:
             raise NotFoundError("Job post not found")
+        changed = data.model_dump(exclude_unset=True).keys()
+        if changed & {"title", "description", "external_url", "salary_min", "salary_max"}:
+            from app.domains.jobs.scam import screen_jobs
+
+            if await screen_jobs(self.repo.db, [job]):
+                await self.repo.db.refresh(job)
         return job
 
     async def search_jobs(self, query: JobSearchQuery) -> Sequence[JobPost]:
@@ -413,6 +431,20 @@ class JobService:
                     )
                 await self.repo.db.commit()
                 await self._after_import(aggregator, fetched_jobs)
+                # RAP-F-046: score new jobs; a high score hides the job until staff review it.
+                try:
+                    from app.domains.jobs.scam import screen_job_ids
+
+                    held = await screen_job_ids(self.repo.db, source_new_ids)
+                except Exception as exc:  # screening must never break an import
+                    await self.repo.db.rollback()
+                    held = set()
+                    logger.warning(
+                        f"Scam screening failed for {aggregator.source_name}: {type(exc).__name__}"
+                    )
+                if held:
+                    logger.info(f"{aggregator.source_name}: {len(held)} new job(s) held for review")
+                    source_new_ids = [i for i in source_new_ids if i not in held]
                 if aggregator.source_name not in SEARCH_SYNDICATION_BLOCKED_SOURCES:
                     new_job_ids.extend(source_new_ids)
                 stats[aggregator.source_name] = inserted + updated

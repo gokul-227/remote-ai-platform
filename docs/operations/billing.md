@@ -7,6 +7,7 @@ Portal. This is separate from marketplace money movement (escrow, Connect payout
 Code: `apps/api/app/domains/billing/` (catalogue, models, grants, placements, service, routers),
 `apps/api/app/services/billing/stripe_gateway.py` (the only module that calls Stripe for billing),
 `apps/api/app/scripts/stripe_sync.py`, `apps/api/app/scripts/billing_smoke.py` (read-only production check),
+`apps/api/app/scripts/billing_rehearsal.py` (test-mode end-to-end rehearsal),
 migrations `078_billing_catalog` and `081_monetize_v2` (Apply pack, weekly AI calls). Web: `/pricing`
 (`apps/web/src/app/pricing`), Settings > Billing and `#billing` (`apps/web/src/figma/rap_billing.tsx`).
 Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
@@ -235,6 +236,14 @@ tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED
 4. Infisical (project secrets, production environment): `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`,
    `STRIPE_WEBHOOK_SECRET`, and `BILLING_ENABLED=true` when you are ready. Keep `PAYMENT_PROVIDER=sandbox`
    and `MARKETPLACE_PAYMENTS_ENABLED=false`. Render `/opt/rap/.env` (`ops/vm/render-env.sh`).
+   Before go-live, rehearse in Stripe TEST mode on a local stack (RAP-F-060): with `STRIPE_SECRET_KEY` set
+   to a test key, run `python -m app.scripts.stripe_sync` (test mode) and then
+   `python -m app.scripts.billing_rehearsal [--browser-checkout]`. It walks one Plus subscription through
+   checkout → payment (Stripe's test card) → signed webhook → entitlement → plan change to Pro → cancel →
+   refund → duplicate delivery, against this API's own webhook handler, and saves a PASS/FAIL checklist
+   (`billing-rehearsal-<date>.md`). It refuses live keys and `APP_ENV=production` (it writes a rehearsal
+   member to the database it is pointed at) and deletes its Stripe test customer at the end.
+   `--browser-checkout` prints the hosted Checkout URL and waits for you to pay with 4242 4242 4242 4242.
 5. Deploy, run `alembic upgrade head` (seeds the catalogue; `109_launch_plans` adds the eight launch rows).
 6. Products and webhook: on the VM, with the production env loaded and `BILLING_ENABLED=true`, run
    `python -m app.scripts.stripe_sync --dry-run` (it should list exactly the eight new prices above), then

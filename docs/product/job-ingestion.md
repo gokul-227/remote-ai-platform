@@ -42,3 +42,10 @@ notifications regardless of flags.
 
 Closed-job reconciliation via Jobicy/Himalayas status endpoints; employer permission review for ATS boards
 before Google Jobs syndication.
+
+## Scam screening (RAP-F-046)
+
+After each source saves, the new jobs are scored by explainable rules (`app/domains/jobs/scam.py`). A score of
+30 or more adds a staff flag; 60 or more also hides the job until staff decide in the staff console (Review
+queue › Risk flags). Held jobs are not sent to search engines. Screening never fails an import: an error is
+logged and the jobs stay as imported. See `docs/operations/staff-console.md` for the rules and thresholds.

@@ -204,7 +204,7 @@ async def test_company_applications_include_candidate_match_and_job_filter(clien
     [row] = (await client.get("/api/v1/applications/company", headers=company_headers)).json()
     assert row["match"] is None
     assert row["candidate"]["engineer_profile_id"] == profile_id
-    assert set(row) == {"application", "job", "candidate", "match"}
+    assert set(row) == {"application", "job", "candidate", "match", "stage"}
     # A-15: the job is the public JobPostResponse, not the raw row with internal columns.
     assert {"id", "title", "company_name"} <= set(row["job"])
     assert "dedup_key" not in row["job"]

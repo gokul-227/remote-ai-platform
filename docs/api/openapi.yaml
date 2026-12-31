@@ -1414,7 +1414,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/MemberOut'
+                  $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
                 title: Response List Members Api V1 Organisations  Company Id  Members Get
         '422':
           description: Validation Error
@@ -1496,7 +1496,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
         '422':
           description: Validation Error
           content:
@@ -1556,7 +1556,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemberOut'
+                $ref: '#/components/schemas/app__domains__companies__members_router__MemberOut'
         '422':
           description: Validation Error
           content:
@@ -1823,6 +1823,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/bulk:
+    post:
+      tags:
+      - Jobs
+      summary: Bulk Post
+      operationId: bulk_post_api_v1_jobs_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/jobs:
     get:
       tags:
@@ -3621,6 +3648,1229 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InterviewPrep'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice:
+    get:
+      tags:
+      - Applications
+      summary: My Sessions
+      operationId: my_sessions_api_v1_interviews_practice_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SessionItem'
+                type: array
+                title: Response My Sessions Api V1 Interviews Practice Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Applications
+      summary: Start
+      operationId: start_api_v1_interviews_practice_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/interviews/practice/{interview_id}:
+    get:
+      tags:
+      - Applications
+      summary: Get Session
+      operationId: get_session_api_v1_interviews_practice__interview_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice/{interview_id}/answer:
+    post:
+      tags:
+      - Applications
+      summary: Answer
+      description: |-
+        Answer the current question; the feedback comes back with the session. The last answer also
+        brings the summary. If the AI call fails nothing is saved, so the same answer can be sent again.
+      operationId: answer_api_v1_interviews_practice__interview_id__answer_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/interviews/practice/{interview_id}/end:
+    post:
+      tags:
+      - Applications
+      summary: End
+      operationId: end_api_v1_interviews_practice__interview_id__end_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: interview_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Interview Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/pipeline:
+    get:
+      tags:
+      - Applications
+      summary: Pipeline
+      operationId: pipeline_api_v1_applications_jobs__job_id__pipeline_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/stages:
+    put:
+      tags:
+      - Applications
+      summary: Set Stages
+      description: |-
+        Set the working stages between Applied and Hired/Rejected. A stage that still holds
+        applications cannot be removed: move them first.
+      operationId: set_stages_api_v1_applications_jobs__job_id__stages_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StagesIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stage'
+                title: Response Set Stages Api V1 Applications Jobs  Job Id  Stages Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/stage:
+    patch:
+      tags:
+      - Applications
+      summary: Move
+      operationId: move_api_v1_applications__application_id__stage_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovedOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/stage-history:
+    get:
+      tags:
+      - Applications
+      summary: History
+      operationId: history_api_v1_applications__application_id__stage_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StageEventOut'
+                title: Response History Api V1 Applications  Application Id  Stage History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/interviews:
+    post:
+      tags:
+      - Applications
+      summary: Schedule Interview
+      operationId: schedule_interview_api_v1_applications__application_id__interviews_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Applications
+      summary: List Interviews
+      operationId: list_interviews_api_v1_applications__application_id__interviews_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingResponse'
+                title: Response List Interviews Api V1 Applications  Application Id  Interviews Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/scorecards:
+    get:
+      tags:
+      - Applications
+      summary: List Scorecards
+      operationId: list_scorecards_api_v1_applications__application_id__scorecards_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScorecardOut'
+                title: Response List Scorecards Api V1 Applications  Application Id  Scorecards Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/interviews/{meeting_id}/scorecard:
+    put:
+      tags:
+      - Applications
+      summary: Save Scorecard
+      operationId: save_scorecard_api_v1_applications_interviews__meeting_id__scorecard_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScorecardIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScorecardOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Applications
+      summary: Delete Scorecard
+      operationId: delete_scorecard_api_v1_applications_interviews__meeting_id__scorecard_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/notes:
+    get:
+      tags:
+      - Applications
+      summary: List Notes
+      operationId: list_notes_api_v1_applications__application_id__notes_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NoteOut'
+                title: Response List Notes Api V1 Applications  Application Id  Notes Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Applications
+      summary: Add Note
+      operationId: add_note_api_v1_applications__application_id__notes_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/notes/{note_id}:
+    delete:
+      tags:
+      - Applications
+      summary: Delete Note
+      operationId: delete_note_api_v1_applications_notes__note_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Note Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/compare:
+    get:
+      tags:
+      - Applications
+      summary: Compare Applications
+      operationId: compare_applications_api_v1_applications_compare_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+          description: 2 to 4 application ids, comma separated
+          title: Ids
+        description: 2 to 4 application ids, comma separated
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComparedApplication'
+                title: Response Compare Applications Api V1 Applications Compare Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/hiring-analytics:
+    get:
+      tags:
+      - Company Profiles
+      summary: Hiring Analytics
+      operationId: hiring_analytics_api_v1_companies_me_hiring_analytics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+          title: Days
+      - name: job_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiringAnalytics'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/shortlist-summary:
+    post:
+      tags:
+      - Applications
+      summary: Summarise
+      operationId: summarise_api_v1_applications_jobs__job_id__shortlist_summary_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortlistSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Applications
+      summary: Latest Summary
+      operationId: latest_summary_api_v1_applications_jobs__job_id__shortlist_summary_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortlistSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools:
+    get:
+      tags:
+      - Company Profiles
+      summary: List Pools
+      operationId: list_pools_api_v1_companies_me_talent_pools_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PoolOut'
+                type: array
+                title: Response List Pools Api V1 Companies Me Talent Pools Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Company Profiles
+      summary: Create Pool
+      operationId: create_pool_api_v1_companies_me_talent_pools_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/talent-pools/{pool_id}:
+    patch:
+      tags:
+      - Company Profiles
+      summary: Rename Pool
+      operationId: rename_pool_api_v1_companies_me_talent_pools__pool_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Company Profiles
+      summary: Delete Pool
+      operationId: delete_pool_api_v1_companies_me_talent_pools__pool_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/{pool_id}/members:
+    get:
+      tags:
+      - Company Profiles
+      summary: List Members
+      operationId: list_members_api_v1_companies_me_talent_pools__pool_id__members_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/app__domains__companies__talent_pools__MemberOut'
+                title: Response List Members Api V1 Companies Me Talent Pools  Pool Id  Members Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/{pool_id}/members/{person_id}:
+    put:
+      tags:
+      - Company Profiles
+      summary: Put Member
+      operationId: put_member_api_v1_companies_me_talent_pools__pool_id__members__person_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__domains__companies__talent_pools__MemberIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonPool'
+                title: Response Put Member Api V1 Companies Me Talent Pools  Pool Id  Members  Person Id  Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Company Profiles
+      summary: Remove Member
+      operationId: remove_member_api_v1_companies_me_talent_pools__pool_id__members__person_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: pool_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Pool Id
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/talent-pools/people/{person_id}:
+    get:
+      tags:
+      - Company Profiles
+      summary: Pools Of Person
+      operationId: pools_of_person_api_v1_companies_me_talent_pools_people__person_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: person_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Person Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonPool'
+                title: Response Pools Of Person Api V1 Companies Me Talent Pools People  Person Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/hiring-emails:
+    get:
+      tags:
+      - Applications
+      summary: List Templates
+      operationId: list_templates_api_v1_companies_me_hiring_emails_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TemplateOut'
+                type: array
+                title: Response List Templates Api V1 Companies Me Hiring Emails Get
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/hiring-emails/{event}:
+    put:
+      tags:
+      - Applications
+      summary: Save Template
+      operationId: save_template_api_v1_companies_me_hiring_emails__event__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          enum:
+          - received
+          - interview
+          - rejected
+          type: string
+          title: Event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/status-emails:
+    get:
+      tags:
+      - Applications
+      summary: Job Emails
+      operationId: job_emails_api_v1_applications_jobs__job_id__status_emails_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEmailsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Applications
+      summary: Set Job Emails
+      operationId: set_job_emails_api_v1_applications_jobs__job_id__status_emails_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobEmailsIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEmailsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/companies/me/application-forms:
+    get:
+      tags:
+      - Applications
+      summary: List Forms
+      operationId: list_forms_api_v1_companies_me_application_forms_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/FormOut'
+                type: array
+                title: Response List Forms Api V1 Companies Me Application Forms Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Applications
+      summary: Create Form
+      operationId: create_form_api_v1_companies_me_application_forms_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/companies/me/application-forms/{form_id}:
+    put:
+      tags:
+      - Applications
+      summary: Update Form
+      operationId: update_form_api_v1_companies_me_application_forms__form_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: form_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Form Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Applications
+      summary: Delete Form
+      operationId: delete_form_api_v1_companies_me_application_forms__form_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: form_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Form Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/jobs/{job_id}/form:
+    post:
+      tags:
+      - Applications
+      summary: Attach Form
+      operationId: attach_form_api_v1_applications_jobs__job_id__form_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScreeningQuestion'
+                title: Response Attach Form Api V1 Applications Jobs  Job Id  Form Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/calendar/feed:
+    get:
+      tags:
+      - Meetings
+      summary: Feed Status
+      operationId: feed_status_api_v1_calendar_feed_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStatus'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Meetings
+      summary: Make Feed
+      operationId: make_feed_api_v1_calendar_feed_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedCreated'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Meetings
+      summary: Delete Feed
+      operationId: delete_feed_api_v1_calendar_feed_delete
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+  /api/v1/calendar/{token}.ics:
+    get:
+      tags:
+      - Meetings
+      summary: Calendar
+      operationId: calendar_api_v1_calendar__token__ics_get
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
         '422':
           description: Validation Error
           content:
@@ -11132,6 +12382,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/meetings/{meeting_id}/ics:
+    get:
+      tags:
+      - Meetings
+      summary: Meeting Calendar File
+      description: The meeting as an .ics file for any calendar app (RAP-F-051); organiser and invitees only.
+      operationId: meeting_calendar_file_api_v1_meetings__meeting_id__ics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: meeting_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Meeting Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/meetings/{meeting_id}/participants:
     post:
       tags:
@@ -12557,7 +13836,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemberIn'
+              $ref: '#/components/schemas/app__domains__channels__router__MemberIn'
       responses:
         '201':
           description: Successful Response
@@ -19718,6 +20997,17 @@ components:
       required:
       - active
       title: AnnouncementPatch
+    AnswerIn:
+      properties:
+        answer:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Answer
+      type: object
+      required:
+      - answer
+      title: AnswerIn
     ApiSyncLogResponse:
       properties:
         id:
@@ -19950,6 +21240,16 @@ components:
       - missing_skills
       - fixes
       title: AtsCheck
+    AttachIn:
+      properties:
+        form_id:
+          type: string
+          format: uuid
+          title: Form Id
+      type: object
+      required:
+      - form_id
+      title: AttachIn
     AttachmentLinkOut:
       properties:
         url:
@@ -20462,6 +21762,49 @@ components:
       required:
       - enabled
       title: BrandingOut
+    BulkIn:
+      properties:
+        csv:
+          type: string
+          minLength: 1
+          title: Csv
+        publish:
+          type: boolean
+          title: Publish
+          default: false
+      type: object
+      required:
+      - csv
+      title: BulkIn
+    BulkOut:
+      properties:
+        published:
+          type: integer
+          title: Published
+        valid:
+          type: integer
+          title: Valid
+        invalid:
+          type: integer
+          title: Invalid
+        ignored_columns:
+          items:
+            type: string
+          type: array
+          title: Ignored Columns
+        rows:
+          items:
+            $ref: '#/components/schemas/RowResult'
+          type: array
+          title: Rows
+      type: object
+      required:
+      - published
+      - valid
+      - invalid
+      - ignored_columns
+      - rows
+      title: BulkOut
     BurndownOut:
       properties:
         sprint_id:
@@ -21202,6 +22545,11 @@ components:
           $ref: '#/components/schemas/ApplicationOut'
         job:
           $ref: '#/components/schemas/JobPostResponse'
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
         candidate:
           $ref: '#/components/schemas/CompanyCandidateOut'
         match:
@@ -21517,6 +22865,10 @@ components:
           type: string
           format: uuid
           title: User Id
+        is_personal:
+          type: boolean
+          title: Is Personal
+          default: false
         is_verified:
           type: boolean
           title: Is Verified
@@ -21705,6 +23057,47 @@ components:
       - id
       - name
       title: CompanySummary
+    ComparedApplication:
+      properties:
+        application:
+          $ref: '#/components/schemas/ApplicationOut'
+        job:
+          $ref: '#/components/schemas/JobPostResponse'
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+        candidate:
+          $ref: '#/components/schemas/CompanyCandidateOut'
+        match:
+          anyOf:
+          - $ref: '#/components/schemas/CompanyMatchOut'
+          - type: 'null'
+        scorecards:
+          items:
+            $ref: '#/components/schemas/ScorecardOut'
+          type: array
+          title: Scorecards
+        averages:
+          items:
+            $ref: '#/components/schemas/CriterionAverage'
+          type: array
+          title: Averages
+        recommendations:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Recommendations
+      type: object
+      required:
+      - application
+      - job
+      - candidate
+      - scorecards
+      - averages
+      - recommendations
+      title: ComparedApplication
     CompleteIn:
       properties:
         code:
@@ -22347,6 +23740,23 @@ components:
       required:
       - created
       title: CreatedOut
+    CriterionAverage:
+      properties:
+        criterion:
+          type: string
+          title: Criterion
+        average:
+          type: number
+          title: Average
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - criterion
+      - average
+      - count
+      title: CriterionAverage
     CurrencyBalance:
       properties:
         currency:
@@ -24349,6 +25759,31 @@ components:
       required:
       - flags
       title: FeatureFlagsResponse
+    FeedCreated:
+      properties:
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - active
+      - url
+      title: FeedCreated
     FeedPatch:
       properties:
         enabled:
@@ -24416,6 +25851,27 @@ components:
       - feeds_enabled
       - retention_days
       title: FeedStatsOut
+    FeedStatus:
+      properties:
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+      type: object
+      required:
+      - active
+      title: FeedStatus
     FeedToggledOut:
       properties:
         id:
@@ -24430,6 +25886,27 @@ components:
       - id
       - enabled
       title: FeedToggledOut
+    Feedback:
+      properties:
+        good:
+          items:
+            type: string
+          type: array
+          title: Good
+          default: []
+        improve:
+          items:
+            type: string
+          type: array
+          title: Improve
+          default: []
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+      type: object
+      title: Feedback
     FileCommentIn:
       properties:
         body:
@@ -24635,6 +26112,49 @@ components:
       required:
       - name
       title: FolderIn
+    FormIn:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          minItems: 1
+          title: Questions
+      type: object
+      required:
+      - name
+      - questions
+      title: FormIn
+    FormOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        questions:
+          items:
+            $ref: '#/components/schemas/ScreeningQuestion'
+          type: array
+          title: Questions
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - name
+      - questions
+      - updated_at
+      title: FormOut
     FulfilIn:
       properties:
         reason:
@@ -24652,6 +26172,27 @@ components:
       - reason
       - fulfilment_status
       title: FulfilIn
+    FunnelStage:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        current:
+          type: integer
+          title: Current
+        reached:
+          type: integer
+          title: Reached
+      type: object
+      required:
+      - key
+      - label
+      - current
+      - reached
+      title: FunnelStage
     FunnelSummaryRow:
       properties:
         event_name:
@@ -25217,6 +26758,58 @@ components:
           default: Hidden by staff
       type: object
       title: HideIn
+    HiringAnalytics:
+      properties:
+        days:
+          type: integer
+          title: Days
+        since:
+          type: string
+          format: date-time
+          title: Since
+        job_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Job Id
+        totals:
+          $ref: '#/components/schemas/Totals'
+        funnel:
+          items:
+            $ref: '#/components/schemas/FunnelStage'
+          type: array
+          title: Funnel
+        time_to_stage:
+          items:
+            $ref: '#/components/schemas/StageTime'
+          type: array
+          title: Time To Stage
+        sources:
+          items:
+            $ref: '#/components/schemas/Source'
+          type: array
+          title: Sources
+        jobs:
+          items:
+            $ref: '#/components/schemas/JobStats'
+          type: array
+          title: Jobs
+        truncated:
+          type: boolean
+          title: Truncated
+      type: object
+      required:
+      - days
+      - since
+      - job_id
+      - totals
+      - funnel
+      - time_to_stage
+      - sources
+      - jobs
+      - truncated
+      title: HiringAnalytics
     HiringOrganisation:
       properties:
         id:
@@ -25509,6 +27102,45 @@ components:
       - reason
       - version
       title: IncidentPatch
+    InterviewIn:
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          type: string
+          format: date-time
+          title: Ends At
+        title:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Title
+        agenda:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Agenda
+        teammate_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 10
+          title: Teammate Ids
+        external_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: External Url
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      title: InterviewIn
     InterviewPrep:
       properties:
         id:
@@ -25758,6 +27390,29 @@ components:
       - state
       title: JobAvailability
       description: 'live | expired | gone: whether the public job page answers 200 or 410.'
+    JobEmailsIn:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: JobEmailsIn
+    JobEmailsOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - job_id
+      - enabled
+      title: JobEmailsOut
     JobEmployer:
       properties:
         slug:
@@ -26465,6 +28120,11 @@ components:
           type: array
           title: Promotions
           default: []
+        risk_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Risk Status
       type: object
       required:
       - title
@@ -26723,6 +28383,33 @@ components:
       - views_30_days
       - applicants
       title: JobStat
+    JobStats:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        title:
+          type: string
+          title: Title
+        is_active:
+          type: boolean
+          title: Is Active
+        totals:
+          $ref: '#/components/schemas/Totals'
+        median_days_to_hire:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median Days To Hire
+      type: object
+      required:
+      - job_id
+      - title
+      - is_active
+      - totals
+      - median_days_to_hire
+      title: JobStats
     JobStatusUpdate:
       properties:
         is_active:
@@ -27342,6 +29029,12 @@ components:
             format: uuid
           - type: 'null'
           title: Contract Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
         title:
           type: string
           title: Title
@@ -27471,52 +29164,6 @@ components:
       - joined_at
       title: MemberCardOut
       description: 'A member as other signed-in members see them: never an email or contact detail.'
-    MemberIn:
-      properties:
-        user_id:
-          type: string
-          format: uuid
-          title: User Id
-      type: object
-      required:
-      - user_id
-      title: MemberIn
-    MemberOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        user_id:
-          type: string
-          format: uuid
-          title: User Id
-        role:
-          type: string
-          title: Role
-        status:
-          type: string
-          title: Status
-        full_name:
-          type: string
-          title: Full Name
-          default: ''
-        email:
-          type: string
-          title: Email
-          default: ''
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
-      required:
-      - id
-      - user_id
-      - role
-      - status
-      - created_at
-      title: MemberOut
     MemberRoleUpdate:
       properties:
         role:
@@ -27925,6 +29572,40 @@ components:
           title: Resolved At
       type: object
       title: ModerationReportOut
+    MoveIn:
+      properties:
+        stage:
+          type: string
+          maxLength: 24
+          title: Stage
+        note:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - stage
+      title: MoveIn
+    MovedOut:
+      properties:
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        stage:
+          type: string
+          title: Stage
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - application_id
+      - stage
+      - status
+      title: MovedOut
     MuteIn:
       properties:
         muted:
@@ -28335,6 +30016,53 @@ components:
           default: false
       type: object
       title: NodePatch
+    NoteIn:
+      properties:
+        body:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Body
+      type: object
+      required:
+      - body
+      title: NoteIn
+    NoteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        mine:
+          type: boolean
+          title: Mine
+        body:
+          type: string
+          title: Body
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - author_id
+      - author_name
+      - mine
+      - body
+      - created_at
+      title: NoteOut
     NotificationOut:
       properties:
         id:
@@ -28732,6 +30460,88 @@ components:
       - domain
       - expires_at
       title: PendingCheck
+    PersonPool:
+      properties:
+        pool_id:
+          type: string
+          format: uuid
+          title: Pool Id
+        name:
+          type: string
+          title: Name
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      type: object
+      required:
+      - pool_id
+      - name
+      - tags
+      title: PersonPool
+    PipelineCard:
+      properties:
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        status:
+          type: string
+          title: Status
+        stage:
+          type: string
+          title: Stage
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - application_id
+      - user_id
+      - full_name
+      - status
+      - stage
+      - created_at
+      title: PipelineCard
+    PipelineOut:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        stages:
+          items:
+            $ref: '#/components/schemas/Stage'
+          type: array
+          title: Stages
+        cards:
+          items:
+            $ref: '#/components/schemas/PipelineCard'
+          type: array
+          title: Cards
+        closed:
+          items:
+            $ref: '#/components/schemas/PipelineCard'
+          type: array
+          title: Closed
+      type: object
+      required:
+      - job_id
+      - stages
+      - cards
+      - closed
+      title: PipelineOut
     PlacementJob:
       properties:
         label:
@@ -28909,6 +30719,55 @@ components:
       - total_matches
       - job_sources_breakdown
       title: PlatformStatsResponse
+    Point:
+      properties:
+        text:
+          type: string
+          title: Text
+        facts:
+          items:
+            type: string
+          type: array
+          title: Facts
+      type: object
+      required:
+      - text
+      - facts
+      title: Point
+    PoolIn:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - name
+      title: PoolIn
+    PoolOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        members:
+          type: integer
+          title: Members
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - members
+      - created_at
+      title: PoolOut
     PostCreate:
       properties:
         content:
@@ -30209,6 +32068,23 @@ components:
       - limit_bytes
       - max_upload_bytes
       title: QuotaOut
+    Rating:
+      properties:
+        criterion:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Criterion
+        score:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Score
+      type: object
+      required:
+      - criterion
+      - score
+      title: Rating
     ReactionIn:
       properties:
         reaction:
@@ -30964,6 +32840,36 @@ components:
       - roles
       - reason
       title: RolesIn
+    RowResult:
+      properties:
+        row:
+          type: integer
+          title: Row
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        ok:
+          type: boolean
+          title: Ok
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+        job_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Id
+      type: object
+      required:
+      - row
+      - title
+      - ok
+      - errors
+      title: RowResult
     RsvpIn:
       properties:
         status:
@@ -31146,6 +33052,99 @@ components:
           title: Frequency
       type: object
       title: SavedSearchPatch
+    ScorecardIn:
+      properties:
+        ratings:
+          items:
+            $ref: '#/components/schemas/Rating'
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Ratings
+        recommendation:
+          anyOf:
+          - type: string
+            enum:
+            - strong_yes
+            - 'yes'
+            - 'no'
+            - strong_no
+          - type: 'null'
+          title: Recommendation
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - ratings
+      title: ScorecardIn
+    ScorecardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        meeting_id:
+          type: string
+          format: uuid
+          title: Meeting Id
+        meeting_title:
+          type: string
+          title: Meeting Title
+        meeting_starts_at:
+          type: string
+          format: date-time
+          title: Meeting Starts At
+        author_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        mine:
+          type: boolean
+          title: Mine
+        ratings:
+          items:
+            $ref: '#/components/schemas/Rating'
+          type: array
+          title: Ratings
+        recommendation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recommendation
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - meeting_id
+      - meeting_title
+      - meeting_starts_at
+      - author_id
+      - author_name
+      - mine
+      - ratings
+      - recommendation
+      - notes
+      - updated_at
+      title: ScorecardOut
     ScreeningAnswer:
       properties:
         question_id:
@@ -31179,12 +33178,42 @@ components:
           type: boolean
           title: Required
           default: true
+        type:
+          type: string
+          enum:
+          - text
+          - choice
+          - number
+          - yes_no
+          - file
+          title: Type
+          default: text
+        options:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          title: Options
+        min_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min Value
+        max_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max Value
       type: object
       required:
       - id
       - question
       title: ScreeningQuestion
-      description: A question the organisation asks every applicant (answered on apply).
+      description: |-
+        A question the organisation asks every applicant (answered on apply).
+
+        RAP-F-058 types: text (the default, as before), choice (one of 2-10 options), number (optionally
+        between min_value and max_value), yes_no, and file (one of the applicant's own files).
     SearchHit:
       properties:
         id:
@@ -31307,6 +33336,103 @@ components:
       - service
       - status
       title: ServiceHealthStatus
+    SessionItem:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        question_count:
+          type: integer
+          title: Question Count
+        answered:
+          type: integer
+          title: Answered
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - role
+      - status
+      - question_count
+      - answered
+      title: SessionItem
+    SessionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        question_count:
+          type: integer
+          title: Question Count
+        answered:
+          type: integer
+          title: Answered
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+        summary:
+          anyOf:
+          - $ref: '#/components/schemas/Summary'
+          - type: 'null'
+        turns:
+          items:
+            $ref: '#/components/schemas/TurnOut'
+          type: array
+          title: Turns
+          default: []
+      type: object
+      required:
+      - id
+      - role
+      - status
+      - question_count
+      - answered
+      title: SessionOut
     SessionRevoke:
       properties:
         reason:
@@ -31376,6 +33502,45 @@ components:
       - size
       - expires_in
       title: SharedFileOut
+    ShortlistSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        prompt_version:
+          type: string
+          title: Prompt Version
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        summary:
+          type: string
+          title: Summary
+        candidates:
+          items:
+            $ref: '#/components/schemas/SummaryCandidate'
+          type: array
+          title: Candidates
+        dropped:
+          type: integer
+          title: Dropped
+      type: object
+      required:
+      - id
+      - job_id
+      - prompt_version
+      - summary
+      - candidates
+      - dropped
+      title: ShortlistSummary
     SignalIn:
       properties:
         kind:
@@ -31549,6 +33714,23 @@ components:
       - purchase_id
       - remaining_this_month
       title: SocialBoostOut
+    Source:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - key
+      - label
+      - count
+      title: Source
     SourceOut:
       properties:
         name:
@@ -32211,6 +34393,107 @@ components:
       - created_at
       title: StaffVerificationResponse
       description: 'The staff queue: who asked and who decided, so nobody has to look ids up.'
+    Stage:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+      type: object
+      required:
+      - key
+      - label
+      title: Stage
+    StageEventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        from_stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Stage
+        to_stage:
+          type: string
+          title: To Stage
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - from_stage
+      - to_stage
+      - note
+      - created_at
+      title: StageEventOut
+    StageIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,23}$
+          title: Key
+        label:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Label
+      type: object
+      required:
+      - key
+      - label
+      title: StageIn
+    StageTime:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        median_days:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median Days
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - key
+      - label
+      - median_days
+      - count
+      title: StageTime
+    StagesIn:
+      properties:
+        working:
+          items:
+            $ref: '#/components/schemas/StageIn'
+          type: array
+          maxItems: 8
+          minItems: 1
+          title: Working
+      type: object
+      required:
+      - working
+      title: StagesIn
     StartCheck:
       properties:
         method:
@@ -32229,6 +34512,29 @@ components:
       required:
       - method
       title: StartCheck
+    StartIn:
+      properties:
+        application_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Application Id
+        role:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 2
+          - type: 'null'
+          title: Role
+        questions:
+          type: integer
+          maximum: 8.0
+          minimum: 3.0
+          title: Questions
+          default: 5
+      type: object
+      title: StartIn
     StatusOut:
       properties:
         enabled:
@@ -32629,6 +34935,75 @@ components:
       - id
       - display_name
       title: SuggestionOut
+    Summary:
+      properties:
+        overall:
+          type: string
+          title: Overall
+          default: ''
+        strengths:
+          items:
+            type: string
+          type: array
+          title: Strengths
+          default: []
+        improve:
+          items:
+            type: string
+          type: array
+          title: Improve
+          default: []
+        score:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Score
+      type: object
+      title: Summary
+    SummaryCandidate:
+      properties:
+        label:
+          type: string
+          title: Label
+        application_id:
+          type: string
+          format: uuid
+          title: Application Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+        facts:
+          additionalProperties:
+            type: string
+          type: object
+          title: Facts
+        strengths:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          title: Strengths
+        gaps:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          title: Gaps
+      type: object
+      required:
+      - label
+      - application_id
+      - full_name
+      - stage
+      - facts
+      - strengths
+      - gaps
+      title: SummaryCandidate
     SystemHealthDetailResponse:
       properties:
         overall_status:
@@ -33163,6 +35538,62 @@ components:
       - total
       - has_more
       title: TeamAuditPage
+    TemplateIn:
+      properties:
+        subject:
+          type: string
+          maxLength: 150
+          minLength: 1
+          title: Subject
+        body:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Body
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+      type: object
+      required:
+      - subject
+      - body
+      title: TemplateIn
+    TemplateOut:
+      properties:
+        event:
+          type: string
+          title: Event
+        label:
+          type: string
+          title: Label
+        subject:
+          type: string
+          title: Subject
+        body:
+          type: string
+          title: Body
+        enabled:
+          type: boolean
+          title: Enabled
+        saved:
+          type: boolean
+          title: Saved
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - event
+      - label
+      - subject
+      - body
+      - enabled
+      - saved
+      title: TemplateOut
     Terms:
       properties:
         kind:
@@ -33412,6 +35843,30 @@ components:
       required:
       - topics
       title: TopicsOut
+    Totals:
+      properties:
+        applications:
+          type: integer
+          title: Applications
+          default: 0
+        active:
+          type: integer
+          title: Active
+          default: 0
+        hired:
+          type: integer
+          title: Hired
+          default: 0
+        rejected:
+          type: integer
+          title: Rejected
+          default: 0
+        closed:
+          type: integer
+          title: Closed
+          default: 0
+      type: object
+      title: Totals
     TrendDayOut:
       properties:
         day:
@@ -33490,6 +35945,36 @@ components:
       - verified_skills_count
       - updated_at
       title: TrustScoreResponse
+    TurnOut:
+      properties:
+        position:
+          type: integer
+          title: Position
+        category:
+          type: string
+          enum:
+          - technical
+          - behavioural
+          - role
+          title: Category
+        question:
+          type: string
+          title: Question
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        feedback:
+          anyOf:
+          - $ref: '#/components/schemas/Feedback'
+          - type: 'null'
+      type: object
+      required:
+      - position
+      - category
+      - question
+      title: TurnOut
     TypingOut:
       properties:
         typing:
@@ -34343,6 +36828,16 @@ components:
       required:
       - code
       title: CodeIn
+    app__domains__channels__router__MemberIn:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+      type: object
+      required:
+      - user_id
+      title: MemberIn
     app__domains__channels__router__MessageOut:
       properties:
         id:
@@ -34473,6 +36968,104 @@ components:
           default: If they have an account, they'll get an invitation.
       type: object
       title: InviteOut
+    app__domains__companies__members_router__MemberOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        role:
+          type: string
+          title: Role
+        status:
+          type: string
+          title: Status
+        full_name:
+          type: string
+          title: Full Name
+          default: ''
+        email:
+          type: string
+          title: Email
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - user_id
+      - role
+      - status
+      - created_at
+      title: MemberOut
+    app__domains__companies__talent_pools__MemberIn:
+      properties:
+        tags:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          title: Tags
+      type: object
+      title: MemberIn
+    app__domains__companies__talent_pools__MemberOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        engineer_profile_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Engineer Profile Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        primary_role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Role
+        skills:
+          items:
+            type: string
+          type: array
+          title: Skills
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        added_at:
+          type: string
+          format: date-time
+          title: Added At
+      type: object
+      required:
+      - user_id
+      - engineer_profile_id
+      - full_name
+      - headline
+      - primary_role
+      - skills
+      - tags
+      - added_at
+      title: MemberOut
     app__domains__deliverables__schemas__DownloadLink:
       properties:
         url:

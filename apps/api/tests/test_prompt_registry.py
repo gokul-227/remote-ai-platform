@@ -18,6 +18,9 @@ FROZEN = {
     "freelance_proposal": ("1", "c80a6431165c"),
     "interview_prep": ("1", "c31f72634956"),
     "job_enricher": ("1", "ec269b1d2bbd"),
+    "mock_interview_feedback": ("1", "5abca1108882"),
+    "mock_interview_questions": ("1", "bed49aa87df6"),
+    "mock_interview_summary": ("1", "02487935c26e"),
     "profile_improvement": ("v1", "fa0118cef1dd"),
     "project_documentation": ("1", "940dffcf53ef"),
     "project_plan": ("1", "bbadee63029d"),
@@ -25,6 +28,7 @@ FROZEN = {
     "project_risk_analysis": ("1", "9c0ad04dfaed"),
     "quality_review": ("1", "bc6e45c17250"),
     "resume_parser": ("1", "f77fe5a64cf7"),
+    "shortlist_summary": ("1", "ad3a17f37802"),
 }
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"

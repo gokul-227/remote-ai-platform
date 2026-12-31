@@ -103,6 +103,7 @@ export const catalog: Record<string, Area> = {
           ["codash", "Hiring overview", "chart"],
           ["cojobs", "Job postings", "briefcase"],
           ["candidates", "Applicants", "users"],
+          ["pools", "Talent pools", "bookmark"],
           ["ride", "Recommended talent", "target"],
         ],
       },

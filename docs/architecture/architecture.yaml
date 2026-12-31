@@ -106,9 +106,18 @@ components:
     - admin.staff
     - analytics
     - analytics.views
+    - applications.analytics
+    - applications.compare
     - applications.drafts
+    - applications.forms
     - applications.interview_prep
+    - applications.interviews
+    - applications.mock_interview
+    - applications.pipeline
     - applications
+    - applications.scorecards
+    - applications.shortlist
+    - applications.status_emails
     - assistant
     - auth.mfa
     - auth
@@ -121,6 +130,7 @@ components:
     - companies.domain_verification
     - companies.members
     - companies
+    - companies.talent_pools
     - contracts
     - deliverables
     - documents
@@ -132,10 +142,12 @@ components:
     - github
     - groups
     - jobs.ats
+    - jobs.bulk
     - jobs.preferences
     - jobs
     - jobs.saved_searches
     - matching
+    - meetings.calendar_feed
     - meetings
     - network.contacts
     - network.members

@@ -2,8 +2,8 @@
 
 from alembic import op
 
-revision = "116_retention_indexes"
-down_revision = "115_profile_private_default"
+revision = "126_retention_indexes"
+down_revision = "125_profile_private_default"
 branch_labels = None
 depends_on = None
 

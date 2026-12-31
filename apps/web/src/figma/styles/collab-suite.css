@@ -2005,3 +2005,26 @@ time.rap-slack-gutter {
   font-size: 12px;
   font-weight: 600;
 }
+
+/* RAP-F-088: private calendar feed under the meeting tiles. */
+.rap-mtg-feed {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--rap-text-2);
+}
+.rap-mtg-feed h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rap-text);
+}
+.rap-mtg-feed input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rap-border, #d0d5dd);
+  border-radius: 6px;
+  font: inherit;
+  color: var(--rap-text);
+  background: transparent;
+}

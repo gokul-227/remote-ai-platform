@@ -589,6 +589,12 @@ async def update_job(
         company = await resolve_company_for(service.repo.db, current_user, HIRING_ROLES)
         if not company or existing.company_id != company.id:
             raise HTTPException(status_code=403, detail="You can only edit your own company jobs")
+        if data.is_active and existing.risk_status in {"HELD", "REMOVED"}:
+            # RAP-F-046: only staff can publish a job held by the scam check.
+            raise HTTPException(
+                status_code=409,
+                detail="This job is being reviewed by our team and cannot be published yet",
+            )
         # Closing a job is always allowed; any other change is hiring and needs the plan.
         closing_only = data.model_dump(exclude_unset=True) == {"is_active": False}
         if not closing_only:
@@ -600,7 +606,7 @@ async def update_job(
         updated = await service.update_job(job_id, data)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if was_active and not updated.is_active:
+    if was_active and not updated.is_active and updated.risk_status != "HELD":
         await record_team_activity(
             service.repo.db, updated.company_id, current_user, JOB_CLOSED, updated.title, updated.id
         )

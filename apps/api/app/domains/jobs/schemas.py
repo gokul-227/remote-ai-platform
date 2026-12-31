@@ -4,9 +4,9 @@ Pydantic schemas for Job Post domain.
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.schemas import unique_skills
 
@@ -69,12 +69,40 @@ class JobFilterFields(BaseModel):
     derived_fields: list[str] | None = None
 
 
+QUESTION_TYPES = ("text", "choice", "number", "yes_no", "file")
+MAX_FILE_QUESTIONS = 2
+
+
 class ScreeningQuestion(BaseModel):
-    """A question the organisation asks every applicant (answered on apply)."""
+    """A question the organisation asks every applicant (answered on apply).
+
+    RAP-F-058 types: text (the default, as before), choice (one of 2-10 options), number (optionally
+    between min_value and max_value), yes_no, and file (one of the applicant's own files)."""
 
     id: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
     question: str = Field(min_length=3, max_length=300)
     required: bool = True
+    type: Literal["text", "choice", "number", "yes_no", "file"] = "text"
+    options: list[str] = Field(default_factory=list, max_length=10)
+    min_value: float | None = None
+    max_value: float | None = None
+
+    @model_validator(mode="after")
+    def _by_type(self) -> "ScreeningQuestion":
+        if self.type == "choice":
+            opts = [" ".join(o.split())[:80] for o in self.options]
+            if len(opts) < 2 or any(not o for o in opts):
+                raise ValueError("A choice question needs 2 to 10 options")
+            if len({o.lower() for o in opts}) != len(opts):
+                raise ValueError("Choice options must be different")
+            self.options = opts
+        elif self.options:
+            raise ValueError("Only choice questions have options")
+        if self.type != "number" and (self.min_value is not None or self.max_value is not None):
+            raise ValueError("Only number questions have a range")
+        if self.min_value is not None and self.max_value is not None and self.min_value > self.max_value:
+            raise ValueError("The smallest number is above the largest")
+        return self
 
 
 def _check_questions(v: list[ScreeningQuestion] | None) -> list[ScreeningQuestion] | None:
@@ -84,6 +112,8 @@ def _check_questions(v: list[ScreeningQuestion] | None) -> list[ScreeningQuestio
         raise ValueError("At most 5 screening questions")
     if len({q.id for q in v}) != len(v):
         raise ValueError("Screening question ids must be unique")
+    if sum(q.type == "file" for q in v) > MAX_FILE_QUESTIONS:
+        raise ValueError(f"At most {MAX_FILE_QUESTIONS} file questions")
     return v
 
 
@@ -156,6 +186,14 @@ class JobPostResponse(JobPostBase, JobFilterFields):
     applicant_count: int = 0
     # Paid, always-labelled placements on this job: "featured", "urgent".
     promotions: list[str] = []
+    # RAP-F-046: HELD (hidden until our team reviews it) or REMOVED (taken down after review). Such
+    # jobs are visible only to their organisation and staff; a cleared job shows nothing here.
+    risk_status: str | None = None
+
+    @field_validator("risk_status")
+    @classmethod
+    def _only_review_states(cls, v: str | None) -> str | None:
+        return v if v in {"HELD", "REMOVED"} else None
 
 
 class JobSearchQuery(BaseModel):

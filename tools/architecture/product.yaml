@@ -41,7 +41,7 @@ features:
     step: 3
     personas: [visitor, professional]
     screens: [jobs, jobdetail, saved, search, companies, company]
-    api: [jobs, jobs.ats, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
+    api: [jobs, jobs.ats, jobs.bulk, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
     uses: [job-boards, job-cache]
   - id: matching
     icon: concepts/sparkles
@@ -55,8 +55,8 @@ features:
     icon: concepts/building-2
     name: Organisation hiring
     personas: [organisation]
-    screens: [codash, cojobs, postjob, candidates, talent, coprofile]
-    api: [companies, companies.domain_verification, companies.members]
+    screens: [codash, cojobs, postjob, candidates, pools, talent, coprofile]
+    api: [companies, companies.domain_verification, companies.members, companies.talent_pools]
     uses: [storage]
   - id: applications
     icon: concepts/briefcase
@@ -64,7 +64,7 @@ features:
     step: 5
     personas: [professional, organisation]
     screens: [applications]
-    api: [applications, applications.drafts, applications.interview_prep]
+    api: [applications, applications.drafts, applications.interview_prep, applications.mock_interview, applications.pipeline, applications.interviews, applications.scorecards, applications.compare, applications.analytics, applications.shortlist, applications.status_emails, applications.forms]
     uses: [resend]
   - id: messaging
     icon: concepts/messages-square
@@ -72,7 +72,7 @@ features:
     step: 6
     personas: [professional, organisation]
     screens: [network, invitations, suggestions, member, messenger, channels, meetings, calls, notifications]
-    api: [network, network.members, network.contacts, notifications, meetings, channels]
+    api: [network, network.members, network.contacts, notifications, meetings, meetings.calendar_feed, channels]
     uses: [resend]
   - id: community
     icon: concepts/users

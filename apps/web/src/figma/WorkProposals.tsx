@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ScreeningField } from "./ScreeningField";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, goRoute, type ApiJob } from "./live";
 import { Btn, Card, Modal, Field, inputCls } from "./rap_kit";
@@ -262,12 +263,12 @@ export function ProposalForm({
         {questions.map((q) => (
           <label key={q.id}>
             {q.question}
-            <textarea
+            <ScreeningField
+              q={q}
               className={inputCls}
-              maxLength={2000}
-              required={q.required !== false}
               value={answers[q.id] ?? ""}
-              onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+              onChange={(v) => setAnswers({ ...answers, [q.id]: v })}
+              files={available}
             />
           </label>
         ))}

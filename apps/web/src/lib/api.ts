@@ -83,10 +83,20 @@ export function tokenExpiry(token: string): number | null {
   }
 }
 
+export const ACTIVE_ORG_KEY = "rap-active-org";
+
 // Interceptor to attach JWT token and a unique request trace ID
 api.interceptors.request.use(async (config) => {
   config.headers["X-Request-ID"] = generateRequestId();
   if (typeof window !== "undefined") {
+    // RAP-F-021: the organisation a member of several organisations chose to act for.
+    let org: string | null = null;
+    try {
+      org = localStorage.getItem(ACTIVE_ORG_KEY);
+    } catch {
+      org = null; // storage blocked (private mode): act for the default organisation
+    }
+    if (org && config.headers) config.headers["X-Organisation-Id"] = org;
     let token = readToken();
     // A stored token that has already expired (after time away) would make every first request
     // fail with 401 and retry; refresh once up front instead. Failure falls through to the 401 path.

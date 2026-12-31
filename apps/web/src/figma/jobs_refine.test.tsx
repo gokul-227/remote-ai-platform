@@ -127,6 +127,21 @@ it("separates paused and expired jobs and uses the posting's applicant count", a
   expect(screen.getByText("Closed role")).toBeInTheDocument();
   expect(screen.queryByText("Paused role")).not.toBeInTheDocument();
 });
+it("shows a posting held by the scam check as under review, without a publish button", async () => {
+  get.mockImplementation((p: string) =>
+    ok(
+      p === "/jobs/company"
+        ? [{ id: "held", title: "Held role", is_active: false, risk_status: "HELD", applicant_count: 0 }]
+        : [],
+    ),
+  );
+  render(<CoJobs />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Paused" }));
+  expect(screen.getByText("Held role")).toBeInTheDocument();
+  expect(screen.getByText("Under review")).toBeInTheDocument();
+  expect(screen.getByText(/checking this posting before it is shown/)).toBeInTheDocument();
+  expect(screen.queryByText("Reactivate")).not.toBeInTheDocument();
+});
 it("navigates applicants with arrow keys and displays submitted answers separately", async () => {
   get.mockImplementation(() =>
     ok(
@@ -149,4 +164,29 @@ it("navigates applicants with arrow keys and displays submitted answers separate
   expect(screen.getByRole("button", { name: /^Second/ })).toHaveFocus();
   fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
   expect(screen.getByText("First answer")).toBeInTheDocument();
+});
+it("selects two to four applicants and compares them side by side", async () => {
+  const names = ["Ann", "Ben", "Cat", "Dan", "Eve"];
+  get.mockImplementation((p: string) =>
+    p === "/applications/compare"
+      ? ok([])
+      : ok(
+          names.map((name, i) => ({
+            application: { id: String(i), status: "SUBMITTED", answers: [] },
+            job: { title: "Role" },
+            candidate: { full_name: name },
+          })),
+        ),
+  );
+  render(<Candidates />);
+  expect(await screen.findByRole("button", { name: "Compare Ann" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Compare Ann" }));
+  expect(screen.getByRole("button", { name: "Compare side by side" })).toBeDisabled();
+  for (const n of ["Ben", "Cat", "Dan"]) fireEvent.click(screen.getByRole("button", { name: "Compare " + n }));
+  expect(screen.getByText("4 of 4 selected to compare")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Compare Eve" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Compare side by side" }));
+  expect(await screen.findByRole("heading", { name: "Compare candidates" })).toBeInTheDocument();
+  const ids = get.mock.calls.find((c) => c[0] === "/applications/compare")?.[1]?.params?.ids;
+  expect(ids?.split(",").sort()).toEqual(["0", "1", "2", "3"]);
 });

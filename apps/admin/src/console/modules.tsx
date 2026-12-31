@@ -1095,7 +1095,8 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
     <>
       <p className="muted">
         Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). A
-        flag never acts on its own: open the item, decide with the usual tools, then close the flag.
+        flag never acts on its own: open the item, decide with the usual tools, then close the flag. Job scam flags
+        decide the job: a high score hid it until you choose to show it or keep it hidden.
       </p>
       <State
         loading={q.loading && !q.data}
@@ -1140,14 +1141,14 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
                         disabled={!writable}
                         onClick={() => setPending({ f, status: "REVIEWED" })}
                       >
-                        Mark reviewed
+                        {f.rule === "job_scam" ? "Confirmed: keep hidden" : "Mark reviewed"}
                       </button>
                       <button
                         className="btn"
                         disabled={!writable}
                         onClick={() => setPending({ f, status: "DISMISSED" })}
                       >
-                        Dismiss
+                        {f.rule === "job_scam" ? "Not a scam: show job" : "Dismiss"}
                       </button>
                     </div>
                   </td>
@@ -1159,7 +1160,15 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
       )}
       {pending && (
         <ReasonDialog
-          title={pending.status === "REVIEWED" ? "Mark flag reviewed" : "Dismiss flag"}
+          title={
+            pending.f.rule === "job_scam"
+              ? pending.status === "REVIEWED"
+                ? "Confirm scam: the job stays hidden"
+                : "Not a scam: show the job"
+              : pending.status === "REVIEWED"
+                ? "Mark flag reviewed"
+                : "Dismiss flag"
+          }
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
             await api(`/moderation/risk-flags/${pending.f.id}`, {

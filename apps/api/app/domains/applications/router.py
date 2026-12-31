@@ -143,10 +143,42 @@ ATTACHMENT_MIME_EXACT = {
 ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
 
+def _check_answer(q: dict[str, Any], text: str) -> str:
+    """One answer, by the question's type (RAP-F-058). Returns the stored text."""
+    kind = q.get("type") or "text"
+    label = q.get("question", "this question")
+    if kind == "choice":
+        options = {str(o).lower(): str(o) for o in q.get("options") or []}
+        if text.lower() not in options:
+            raise HTTPException(status_code=422, detail=f"Choose one of the options for: {label}")
+        return options[text.lower()]
+    if kind == "yes_no":
+        if text.lower() not in {"yes", "no"}:
+            raise HTTPException(status_code=422, detail=f"Answer yes or no: {label}")
+        return text.lower()
+    if kind == "number":
+        try:
+            value = float(text.replace(",", "."))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"Answer with a number: {label}") from None
+        if value != value or value in (float("inf"), float("-inf")):  # NaN or infinite
+            raise HTTPException(status_code=422, detail=f"Answer with a number: {label}")
+        low, high = q.get("min_value"), q.get("max_value")
+        if (low is not None and value < low) or (high is not None and value > high):
+            raise HTTPException(status_code=422, detail=f"The number is out of range for: {label}")
+        return text
+    if kind == "file":
+        try:
+            return str(uuid.UUID(text))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"Choose one of your files for: {label}") from None
+    return text
+
+
 def _validate_answers(
     questions: list[dict[str, Any]], answers: list[ScreeningAnswer]
 ) -> list[dict[str, str]]:
-    """Answers must match the job's questions; required ones can't be blank."""
+    """Answers must match the job's questions and their types; required ones can't be blank."""
     by_id = {str(q.get("id")): q for q in questions}
     given = {a.question_id: a.answer.strip() for a in answers}
     unknown = set(given) - set(by_id)
@@ -157,7 +189,16 @@ def _validate_answers(
     ]
     if missing:
         raise HTTPException(status_code=422, detail=f"Please answer: {missing[0]}")
-    return [{"question_id": qid, "answer": text} for qid, text in given.items() if text]
+    return [
+        {"question_id": qid, "answer": _check_answer(by_id[qid], text)}
+        for qid, text in given.items()
+        if text
+    ]
+
+
+def _file_answers(questions: list[dict[str, Any]], answers: list[dict[str, str]]) -> list[uuid.UUID]:
+    kinds = {str(q.get("id")): q.get("type") or "text" for q in questions}
+    return [uuid.UUID(a["answer"]) for a in answers if kinds.get(a["question_id"]) == "file"]
 
 
 async def _validate_attachments(
@@ -235,7 +276,9 @@ async def apply_to_job(
 
         await spend_application(db, current_user.id)
     answers = _validate_answers(job.screening_questions or [], data.answers)
-    attachments = await _validate_attachments(db, current_user.id, data.attachment_ids)
+    # Files given as answers are checked like attachments and shared the same way (RAP-F-058).
+    files = _file_answers(job.screening_questions or [], answers)
+    attachments = await _validate_attachments(db, current_user.id, [*data.attachment_ids, *files])
     application = JobApplication(
         user_id=current_user.id,
         job_id=job_id,
@@ -260,6 +303,10 @@ async def apply_to_job(
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )
+    # RAP-F-057: the organisation's "application received" email, when it wrote one.
+    from app.domains.applications.status_emails import send_status_email
+
+    await send_status_email(db, application, job, "received")
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
@@ -319,35 +366,7 @@ async def list_company_applications(
         .limit(limit)
     )
     return [
-        {
-            "application": application,
-            "job": job,
-            "candidate": {
-                "id": str(user.id),
-                "engineer_profile_id": str(profile.id) if profile else None,
-                "full_name": user.full_name,
-                "headline": profile.headline if profile else None,
-                "primary_role": profile.primary_role if profile else None,
-                "skills": profile.skills if profile else [],
-                "years_of_experience": profile.years_of_experience if profile else 0,
-                "location": profile.location if profile else None,
-                "hourly_rate": profile.hourly_rate if profile else None,
-            },
-            "match": (
-                {
-                    "overall_score": match.overall_score,
-                    "skill_score": match.skill_score,
-                    "experience_score": match.experience_score,
-                    "timezone_score": match.timezone_score,
-                    "availability_score": match.availability_score,
-                    "reasoning": match.reasoning,
-                    "matching_skills": match.matching_skills,
-                    "missing_skills": match.missing_skills,
-                }
-                if match
-                else None
-            ),
-        }
+        company_application_row(application, job, user, profile, match)
         for application, job, user, profile, match in result.all()
     ]
 
@@ -567,21 +586,37 @@ async def update_application_status(
             status_code=409,
             detail=f"Cannot move application from {current_status} to {next_status}",
         )
+    if job is not None and next_status != current_status:
+        # RAP-F-050: keep the pipeline and its history in step with a status change.
+        from app.domains.applications.pipeline import STAGE_OF_STATUS, record_move, stages_for
+
+        target = STAGE_OF_STATUS.get(next_status)
+        keys = [s.key for s in stages_for(job)]
+        if target is not None:
+            if target not in keys:
+                target = keys[1] if next_status == "REVIEWING" else keys[min(2, len(keys) - 3)]
+            await record_move(db, application, job, target, current_user)
     application.status = next_status
-    await notify(
-        db,
-        application.user_id,
-        "Application updated",
-        f"Your application{f' for {job.title}' if job else ''} is now {next_status.lower()}.",
-        "application_update",
-        # Email only for a real change, not a repeated PATCH (MAIL-01).
-        email_event_key=(
-            f"application-status:{application.id}:{next_status}:{uuid.uuid4()}"
-            if next_status != current_status
-            else None
-        ),
-        email_link="#applications",
-    )
+    from app.domains.applications.status_emails import event_for_status, send_status_email
+
+    # RAP-F-057: the organisation's own text, when it wrote one, replaces the generic notification.
+    event = event_for_status(next_status) if next_status != current_status else None
+    sent = await send_status_email(db, application, job, event) if event and job else False
+    if not sent:
+        await notify(
+            db,
+            application.user_id,
+            "Application updated",
+            f"Your application{f' for {job.title}' if job else ''} is now {next_status.lower()}.",
+            "application_update",
+            # Email only for a real change, not a repeated PATCH (MAIL-01).
+            email_event_key=(
+                f"application-status:{application.id}:{next_status}:{uuid.uuid4()}"
+                if next_status != current_status
+                else None
+            ),
+            email_link="#applications",
+        )
     await db.flush()
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
@@ -617,3 +652,45 @@ async def download_application_attachment(
     if not url:
         raise HTTPException(status_code=503, detail="Storage is unavailable")
     return {"url": url, "name": node.name, "expires_in": 900}
+
+
+def company_application_row(
+    application: JobApplication,
+    job: JobPost,
+    user: User,
+    profile: EngineerProfile | None,
+    match: JobMatch | None,
+) -> dict[str, Any]:
+    """One application as the hiring organisation sees it (the list and the comparison, RAP-F-053)."""
+    from app.domains.applications.pipeline import effective_stage
+
+    return {
+        "application": application,
+        "job": job,
+        "stage": effective_stage(application, job),
+        "candidate": {
+            "id": str(user.id),
+            "engineer_profile_id": str(profile.id) if profile else None,
+            "full_name": user.full_name,
+            "headline": profile.headline if profile else None,
+            "primary_role": profile.primary_role if profile else None,
+            "skills": profile.skills if profile else [],
+            "years_of_experience": profile.years_of_experience if profile else 0,
+            "location": profile.location if profile else None,
+            "hourly_rate": profile.hourly_rate if profile else None,
+        },
+        "match": (
+            {
+                "overall_score": match.overall_score,
+                "skill_score": match.skill_score,
+                "experience_score": match.experience_score,
+                "timezone_score": match.timezone_score,
+                "availability_score": match.availability_score,
+                "reasoning": match.reasoning,
+                "matching_skills": match.matching_skills,
+                "missing_skills": match.missing_skills,
+            }
+            if match
+            else None
+        ),
+    }

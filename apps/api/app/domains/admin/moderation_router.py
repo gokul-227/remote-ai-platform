@@ -307,6 +307,27 @@ async def list_risk_flags(
     return out
 
 
+async def _decide_scam_job(db: AsyncSession, flag: RiskFlag) -> str | None:
+    """RAP-F-046: a job scam flag decides the job too. Dismissed (not a scam): the job is cleared and,
+    if the check had hidden it, shown again. Reviewed (confirmed): the job is hidden and stays hidden."""
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.scam import CLEARED, HELD, REMOVED, SCAM_RULE
+
+    if flag.rule != SCAM_RULE or flag.target_type != "JOB":
+        return None
+    job_id = _uuid(flag.target_id)
+    job = await db.get(JobPost, job_id) if job_id else None
+    if job is None or job.is_deleted:
+        return None
+    if flag.status == "DISMISSED":
+        if job.risk_status == HELD:
+            job.is_active = True
+        job.risk_status = CLEARED
+        return "shown" if job.is_active else "cleared"
+    job.risk_status, job.is_active = REMOVED, False
+    return "hidden"
+
+
 @router.patch("/risk-flags/{flag_id}", response_model=RiskFlagOut)
 async def decide_risk_flag(
     flag_id: uuid.UUID,
@@ -323,6 +344,7 @@ async def decide_risk_flag(
         raise HTTPException(status_code=409, detail="This flag is already closed")
     flag.status, flag.note = data.status, data.note
     flag.reviewed_by_id, flag.resolved_at = current_user.id, datetime.now(UTC)
+    job_outcome = await _decide_scam_job(db, flag)
     await record_audit_event(
         db,
         "admin.risk_flag.decision",
@@ -330,7 +352,13 @@ async def decide_risk_flag(
         flag.target_id,
         current_user.id,
         current_user.role.value,
-        {"flag_id": str(flag.id), "rule": flag.rule, "status": flag.status, "reason": data.note},
+        {
+            "flag_id": str(flag.id),
+            "rule": flag.rule,
+            "status": flag.status,
+            "reason": data.note,
+            **({"job": job_outcome} if job_outcome else {}),
+        },
         request,
     )
     await db.commit()

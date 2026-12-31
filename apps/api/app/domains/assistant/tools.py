@@ -138,7 +138,7 @@ SCREENS: dict[str, str] = {
     # Jobs
     "jobs": "job search", "recs": "AI-matched jobs", "saved": "saved jobs", "applications": "applications",
     "onboarding": "job preferences", "dash": "career insights", "postjob": "post a job",
-    "cojobs": "manage job postings", "candidates": "applicants", "ride": "talent matching",
+    "cojobs": "manage job postings", "candidates": "applicants", "pools": "talent pools", "ride": "talent matching",
     # Freelancing
     "work": "browse freelance projects", "freelancework": "AI-matched freelance work",
     "taskmarket": "proposals and offers", "contracts": "contracts", "submissions": "deliverables",

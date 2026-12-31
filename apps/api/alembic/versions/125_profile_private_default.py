@@ -8,8 +8,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "115_profile_private_default"
-down_revision = "114_risk_flags"
+revision = "125_profile_private_default"
+down_revision = "124_calendar_feeds"
 branch_labels = None
 depends_on = None
 

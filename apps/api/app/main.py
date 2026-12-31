@@ -23,6 +23,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.health import router as health_router
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestIDMiddleware, SecurityHeadersMiddleware
+from app.core.organisation_context import ActiveOrganisationMiddleware
 from app.domains.admin.backup_router import ops_router as backup_ops_router
 from app.domains.admin.backup_router import router as admin_backup_router
 from app.domains.admin.directory_router import router as admin_directory_router
@@ -36,9 +37,18 @@ from app.domains.admin.sentry_webhook import router as sentry_webhook_router
 from app.domains.admin.staff_router import router as admin_staff_router
 from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
+from app.domains.applications.analytics import router as hiring_analytics_router
+from app.domains.applications.compare import router as compare_router
 from app.domains.applications.drafts import router as application_drafts_router
+from app.domains.applications.forms import router as application_forms_router
 from app.domains.applications.interview_prep import router as interview_prep_router
+from app.domains.applications.interviews import router as interviews_router
+from app.domains.applications.mock_interview import router as mock_interview_router
+from app.domains.applications.pipeline import router as pipeline_router
 from app.domains.applications.router import router as applications_router
+from app.domains.applications.scorecards import router as scorecards_router
+from app.domains.applications.shortlist import router as shortlist_router
+from app.domains.applications.status_emails import router as status_emails_router
 from app.domains.assistant.router import router as assistant_router
 from app.domains.auth.mfa import router as mfa_router
 
@@ -53,6 +63,7 @@ from app.domains.channels.router import router as channels_router
 from app.domains.companies.domain_verification import router as domain_verification_router
 from app.domains.companies.members_router import router as organisation_members_router
 from app.domains.companies.router import router as companies_router
+from app.domains.companies.talent_pools import router as talent_pools_router
 from app.domains.contracts.router import router as contracts_router
 from app.domains.deliverables.router import router as deliverables_router
 from app.domains.documents.router import router as documents_router
@@ -64,11 +75,13 @@ from app.domains.files.router import router as files_router
 from app.domains.github.router import router as github_router
 from app.domains.groups.router import router as groups_router
 from app.domains.jobs.ats import router as job_ats_router
+from app.domains.jobs.bulk import router as jobs_bulk_router
 from app.domains.jobs.list_cache import PublishJobChangesMiddleware
 from app.domains.jobs.preferences_router import router as job_preferences_router
 from app.domains.jobs.router import router as jobs_router
 from app.domains.jobs.saved_searches import router as saved_job_searches_router
 from app.domains.matching.router import router as matching_router
+from app.domains.meetings.calendar_feed import router as calendar_feed_router
 from app.domains.meetings.router import router as meetings_router
 from app.domains.network.contacts import router as contacts_router
 from app.domains.network.members import router as members_router
@@ -317,6 +330,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIDMiddleware)
+    # RAP-F-021: the organisation a multi-organisation member chose for this request.
+    app.add_middleware(ActiveOrganisationMiddleware)
 
     # ── Exception handlers ────────────────────────────────────────────────────
     register_exception_handlers(app)
@@ -345,11 +360,23 @@ def create_app() -> FastAPI:
     app.include_router(organisation_members_router, prefix=prefix)
     app.include_router(job_preferences_router, prefix=prefix)
     app.include_router(saved_job_searches_router, prefix=prefix)
+    app.include_router(jobs_bulk_router, prefix=prefix)  # before /jobs/{job_id} routes
     app.include_router(jobs_router, prefix=prefix)
     app.include_router(job_ats_router, prefix=prefix)
     app.include_router(tailoring_router, prefix=prefix)
     app.include_router(application_drafts_router, prefix=prefix)
     app.include_router(interview_prep_router, prefix=prefix)
+    app.include_router(mock_interview_router, prefix=prefix)
+    app.include_router(pipeline_router, prefix=prefix)
+    app.include_router(interviews_router, prefix=prefix)
+    app.include_router(scorecards_router, prefix=prefix)
+    app.include_router(compare_router, prefix=prefix)
+    app.include_router(hiring_analytics_router, prefix=prefix)
+    app.include_router(shortlist_router, prefix=prefix)
+    app.include_router(talent_pools_router, prefix=prefix)
+    app.include_router(status_emails_router, prefix=prefix)
+    app.include_router(application_forms_router, prefix=prefix)
+    app.include_router(calendar_feed_router, prefix=prefix)
     app.include_router(domain_verification_router, prefix=prefix)
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
