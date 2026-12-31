@@ -64,6 +64,10 @@ celery_app.conf.update(
             "task": "contracts.backfill_money_cents",
             "schedule": crontab(hour=5, minute=50),
         },
+        "purge-expired-records": {
+            "task": "retention.purge_expired",
+            "schedule": crontab(hour=4, minute=15),
+        },
         "send-digests": {"task": "notifications.send_digests", "schedule": 300.0},
         "sweep-file-trash": {"task": "files.sweep_trash", "schedule": crontab(hour=4, minute=30)},
         "daily-import-summary": {

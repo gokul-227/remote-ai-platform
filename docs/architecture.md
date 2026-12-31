@@ -57,7 +57,7 @@ Browser ──HTTPS──▶ Cloudflare (DNS + proxy, SSL Full (strict); no Work
 Beat runs exactly once (PostgreSQL advisory lock; a second Beat exits and compose restarts it). Schedule
 (`app/worker/celery_app.py`): `tick_schedule` every 60 s (enqueues imports from `job_sources`),
 `dispatch_outbox` 10 s, `requeue_stale` 5 min, `flush_email_outbox` 60 s, `send_digests` 5 min,
-`maintain_catalogue` 03:20 UTC, `prune_runs` 04:05, `files.sweep_trash` 04:30, `daily_import_summary`
+`maintain_catalogue` 03:20 UTC, `prune_runs` 04:05, `retention.purge_expired` 04:15 ([data retention](operations/data-retention.md)), `files.sweep_trash` 04:30, `daily_import_summary`
 07:00, `check_backups` 08:00, `cost_guard` every 6 h.
 
 Idempotency key per run (`import:<SOURCE>:<cron slot>` for imports). Retries back off 1 m / 5 m / 15 m /

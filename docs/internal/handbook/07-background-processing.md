@@ -12,6 +12,7 @@ Celery Beat ──every 60 s──▶ tasks.tick_schedule ──▶ job_sources 
             ──03:20 UTC───▶ jobs.maintain_catalogue_scheduled (retention, size budget)
             ──every 60 s──▶ notifications.flush_email_outbox_scheduled (email_outbox dispatch)
             ──04:05 UTC───▶ tasks.prune_runs (terminal runs older than TASK_RUN_RETENTION_DAYS=30)
+            ──04:15 UTC───▶ retention.purge_expired (reports 2 y, staff audit 3 y, security logs 1 y, notifications 6 mo)
 ```
 
 - **Redis is a transport.** The record of truth is `task_runs` (status QUEUED → STARTED → SUCCEEDED | RETRYING → … → DEAD).

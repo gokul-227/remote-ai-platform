@@ -164,7 +164,7 @@ async def test_task_offer_qualification_acceptance_and_reassignment(client: Asyn
         "email": "worker@example.com", "password": "secure-pass", "full_name": "Worker", "role": "ENGINEER",
     })
     engineer_headers = {"Authorization": f"Bearer {engineer_registration.json()['access_token']}"}
-    profile = await client.post("/api/v1/engineers/me", headers=engineer_headers, json={"headline": "Python worker", "skills": ["Python"], "is_open_to_work": True})
+    profile = await client.post("/api/v1/engineers/me", headers=engineer_headers, json={"headline": "Python worker", "skills": ["Python"], "is_open_to_work": True, "is_public": True})
     assert profile.status_code == 201
     profile_id = profile.json()["id"]
 
@@ -207,7 +207,7 @@ async def test_work_submission_review_revision_and_ai_quality_check(client: Asyn
     assert (await client.post("/api/v1/companies/me", headers=company_headers, json={"name": "Review Labs"})).status_code == 201
     engineer_registration = await client.post("/api/v1/auth/register", json={"email": "submitter@example.com", "password": "secure-pass", "full_name": "Submitter", "role": "ENGINEER"})
     engineer_headers = {"Authorization": f"Bearer {engineer_registration.json()['access_token']}"}
-    profile = await client.post("/api/v1/engineers/me", headers=engineer_headers, json={"skills": ["Python"], "is_open_to_work": True})
+    profile = await client.post("/api/v1/engineers/me", headers=engineer_headers, json={"skills": ["Python"], "is_open_to_work": True, "is_public": True})
     project = await client.post("/api/v1/projects", headers=company_headers, json={"title": "Review Flow", "description": "Submission review test"})
     project_id = project.json()["id"]
     task = await client.post("/api/v1/projects/tasks", headers=company_headers, json={"project_id": project_id, "title": "Deliver API", "required_skills": ["Python"]})

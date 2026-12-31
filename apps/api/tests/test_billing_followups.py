@@ -55,15 +55,19 @@ async def test_invites_beyond_seats_are_blocked_until_a_seat_is_added(client: As
     company = await make_company(owner)
     invite = lambda u: client.post(f"/api/v1/organisations/{company}/members", headers=hdr(owner),  # noqa: E731
                                    json={"email": u.email, "role": "member"})
-    assert (await invite(a)).status_code == 201
+    assert (await invite(a)).status_code == 202
     blocked = await invite(b)
     assert blocked.status_code == 402
     assert "Extra team seat" in blocked.json()["detail"]
-    assert (await invite(a)).status_code == 201  # re-inviting a pending invite uses no new seat
+    # An address without an account gets the same answer as a real one when seats are full.
+    ghost = await client.post(f"/api/v1/organisations/{company}/members", headers=hdr(owner),
+                              json={"email": "no-account-seat@example.com", "role": "member"})
+    assert (ghost.status_code, ghost.json()) == (blocked.status_code, blocked.json())
+    assert (await invite(a)).status_code == 202  # re-inviting a pending invite uses no new seat
     seats = (await client.get(f"/api/v1/organisations/{company}/seats", headers=hdr(owner))).json()
     assert seats == {"enforced": True, "used": 1, "free": 1, "paid": 0, "included": 1, "available": 0}
     await give(owner.id, "team_seats", 1)
-    assert (await invite(b)).status_code == 201
+    assert (await invite(b)).status_code == 202
 
 
 @pytest.mark.asyncio
@@ -73,7 +77,7 @@ async def test_seats_not_enforced_while_billing_is_off(client: AsyncClient, monk
     company = await make_company(owner)
     resp = await client.post(f"/api/v1/organisations/{company}/members", headers=hdr(owner),
                              json={"email": a.email, "role": "member"})
-    assert resp.status_code == 201
+    assert resp.status_code == 202
 
 
 # ── employer branding ───────────────────────────────────────────────────────
@@ -273,9 +277,9 @@ async def test_worker_tasks_run_when_billing_is_on(billing_on, monkeypatch):
 @pytest.mark.asyncio
 async def test_new_profiles_are_not_open_to_opportunities_by_default(client: AsyncClient):
     member = await make_user()
-    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Designer"})
+    created = await client.post("/api/v1/engineers/me", headers=hdr(member), json={"headline": "Designer", "is_public": True})
     assert created.status_code == 201
     assert created.json()["is_open_to_work"] is False
-    # Still listed in the member directory: the opt-in only governs candidate search and matching.
+    # A public profile is listed in the member directory: open-to-work only governs candidate search and matching.
     listed = (await client.get("/api/v1/engineers")).json()
     assert created.json()["id"] in [p["id"] for p in listed]

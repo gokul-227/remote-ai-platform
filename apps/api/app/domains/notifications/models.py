@@ -15,6 +15,8 @@ class Notification(Base):
         # Covers list_notifications(unread_only=True), unread_count(), and
         # mark_all_read(), which all filter on (user_id, is_read) together.
         Index("ix_notifications_user_id_is_read", "user_id", "is_read"),
+        # The nightly retention clean-up deletes by age (app/services/retention).
+        Index("ix_notifications_created_at", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

@@ -37,6 +37,7 @@ describe("public chrome", () => {
     const html = renderToStaticMarkup(<PublicFooter />);
     for (const href of ["/privacy", "/terms", "/trust", "/status", "/impressum", "mailto:"])
       expect(html).toContain(href);
+    expect(html).toContain('href="https://admin.remoteaiplatform.com/status"');
   });
   it("marks the current breadcrumb and escapes JSON-LD", () => {
     const html = renderToStaticMarkup(

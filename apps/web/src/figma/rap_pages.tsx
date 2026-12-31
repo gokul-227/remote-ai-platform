@@ -2272,7 +2272,10 @@ export function OrgTeam({ orgId }: { orgId: string }) {
     try {
       await api.post(`/organisations/${orgId}/members`, { email: email.trim(), role });
       setEmail("");
-      setMsg({ ok: true, text: "Invitation sent. They will see it on their organization page." });
+      setMsg({
+        ok: true,
+        text: "If they have an account, they’ll get an invitation. They can accept it on their organization page.",
+      });
       q.reload();
     } catch (e) {
       setMsg({ ok: false, text: extractErrorMessage(e, "Couldn’t send the invitation.") });

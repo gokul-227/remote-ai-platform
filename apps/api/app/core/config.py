@@ -178,6 +178,8 @@ class Settings(BaseSettings):
     INVITE_SIGNING_KEY: str = ""
     # Contact invitations a member may send per rolling 24 hours.
     CONTACT_INVITES_PER_DAY: int = 25
+    # Organisation team invitations (every attempt) per organisation per rolling 24 hours.
+    ORG_INVITES_PER_DAY: int = 50
     # Anti-spam caps per member per rolling 24 hours: connection requests sent, and
     # conversations messaged where the other person has never replied.
     CONNECTION_REQUESTS_PER_DAY: int = 100
@@ -528,6 +530,12 @@ class Settings(BaseSettings):
     TASKS_DISPATCH_DISABLED: bool = False  # record runs but never contact the broker
     WORKER_HEARTBEAT_STALE_SECONDS: int = 180
     TASK_RUN_RETENTION_DAYS: int = 30
+    # Data retention (owner decision 2026-12-25; app/services/retention). 0 turns a category off.
+    RETENTION_SAFETY_REPORT_DAYS: int = 730  # resolved safety reports and moderation records: 2 years
+    RETENTION_STAFF_AUDIT_DAYS: int = 1095  # staff audit logs: 3 years
+    RETENTION_SECURITY_LOG_DAYS: int = 365  # security and sign-in logs: 1 year
+    RETENTION_NOTIFICATION_DAYS: int = 183  # notifications: 6 months
+    RETENTION_BATCH_SIZE: int = 1000
 
     # ── Payments ──────────────────────────────────────────────────────────────
     # "sandbox" (default, no real payment network contact) or "stripe". Never

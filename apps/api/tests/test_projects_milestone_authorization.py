@@ -163,7 +163,7 @@ async def test_engineer_cannot_self_approve_a_contract_linked_milestone(client: 
         await client.post(
             "/api/v1/engineers/me",
             headers=worker_headers,
-            json={"headline": "Worker", "skills": [], "is_open_to_work": True},
+            json={"headline": "Worker", "skills": [], "is_open_to_work": True, "is_public": True},
         )
         offer = await client.post(
             f"/api/v1/projects/tasks/{task.json()['id']}/offers",

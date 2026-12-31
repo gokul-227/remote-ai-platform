@@ -9,6 +9,7 @@ import pytest
 
 
 async def _profile(db, skills, updated_ago_days=0, **kw):
+    kw.setdefault("is_public", True)
     from app.domains.auth.models import User, UserRole
     from app.domains.engineers.models import EngineerProfile
 
