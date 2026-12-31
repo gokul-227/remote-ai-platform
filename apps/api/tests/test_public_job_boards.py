@@ -190,7 +190,7 @@ async def test_import_announces_new_jobs_and_per_source_runs_skip_maintenance(
             return [
                 JobPostCreate(
                     title="Fake role",
-                    description="d",
+                    description="A remote role with enough detail to be announced to search engines.",
                     company_name="C",
                     external_id=f"fake_{uuid.uuid4().hex}",
                     source="FAKE",

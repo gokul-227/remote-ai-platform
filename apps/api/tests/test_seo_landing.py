@@ -16,7 +16,8 @@ async def _job(**kw) -> uuid.UUID:
 
     fields = {
         "title": "Python dev",
-        "description": "d",
+        # Search syndication needs a real description (>= 40 characters).
+        "description": "Build and maintain Python services for a remote product team.",
         "company_name": "Acme",
         "source": "ARBEITNOW",
     }
@@ -111,9 +112,11 @@ async def test_indexable_newest_first_skips_noindex_sources():
     newer = await _job(posted_at=now - timedelta(hours=1))
     blocked = await _job(source="REMOTIVE")
     stale = await _job(posted_at=now - timedelta(days=120))
+    thin = await _job(posted_at=now - timedelta(hours=2), description="Short.")
+    unnamed = await _job(posted_at=now - timedelta(hours=2), company_name="  ")
     async with TestingSessionLocal() as db:
         repo = JobRepository(db)
-        assert await repo.indexable_newest_first([older, blocked, newer, stale]) == [newer, older]
+        assert await repo.indexable_newest_first([older, blocked, newer, stale, thin, unnamed]) == [newer, older]
         assert await repo.syndicated([blocked, older]) == [older]
 
 

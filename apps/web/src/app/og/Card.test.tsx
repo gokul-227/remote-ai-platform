@@ -18,8 +18,9 @@ it("renders a PNG from public fields for all five resource types", async () => {
   for (const kind of ["jobs", "people", "companies", "groups", "events"]) {
     const path = "/" + kind + "/" + id;
     const meta = socialMetadata({ title: "Page", description: "Description", path });
-    expect(meta.openGraph.images[0].url).toBe("/og" + path);
-    expect(meta.twitter.images[0]).toBe("/og" + path);
+    // Share tags use the static build-time artwork only (no names or other personal data in previews).
+    expect(meta.openGraph.images[0].url).toBe("/opengraph-image.png");
+    expect(meta.twitter.images[0]).toBe("/twitter-image.png");
     const response = await card(kind, id);
     const bytes = new Uint8Array(await response.arrayBuffer());
     expect([...bytes.slice(0, 4)]).toEqual([137, 80, 78, 71]);
