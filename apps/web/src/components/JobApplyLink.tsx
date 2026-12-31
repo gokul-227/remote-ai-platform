@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { rememberReturnTo } from "@/figma/live";
+import { rememberReturnTo } from "@/lib/returnTo";
 
 export function JobApplyLink({ id }: { id: string }) {
   const { user } = useAuth();

@@ -1,5 +1,6 @@
 /** First-party funnel events (POST /analytics/events, stored in our own database; no third-party tracker). */
-import api from "./api";
+// The API client (Supabase + axios) is loaded on the first event, not with the page:
+// public pages that only render tracked links stay light for first-time visitors.
 
 export type FunnelEvent =
   | "cta_clicked"
@@ -10,11 +11,9 @@ export type FunnelEvent =
 
 /** Fire-and-forget: analytics never breaks the action it describes. */
 export function track(event: FunnelEvent, properties: Record<string, string | number | boolean> = {}): void {
-  try {
-    void api.post("/analytics/events", { event_name: event, properties }).catch(() => undefined);
-  } catch {
-    // ignore
-  }
+  void import("./api")
+    .then(({ default: api }) => api.post("/analytics/events", { event_name: event, properties }))
+    .catch(() => undefined);
 }
 
 /** Fired by the API client when a free allowance is used up (402 with a known code). */

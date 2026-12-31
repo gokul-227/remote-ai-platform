@@ -2019,7 +2019,13 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
               <p className="my-3 text-slate-500">
                 Your profile is saved. Discover roles and refine your profile at any time.
               </p>
-              <Btn onClick={() => visit(takeReturnTo("dash"))}>Go to my dashboard</Btn>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Btn onClick={() => visit(takeReturnTo("dash"))}>Go to my dashboard</Btn>
+                {/* The first useful result: jobs ranked against the profile just saved. */}
+                <Btn v="outline" onClick={() => visit("recs")}>
+                  See recommended jobs
+                </Btn>
+              </div>
             </div>
           )}
           {error && (

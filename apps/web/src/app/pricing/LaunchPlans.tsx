@@ -17,15 +17,18 @@ export function LaunchPlans({
   compare = false,
   current,
   offline = false,
+  underHero = false,
 }: {
   account?: boolean;
+  /** The page already has its h1 (the public pricing hero). */
+  underHero?: boolean;
   compare?: boolean;
   current?: string;
   offline?: boolean;
 }) {
   const { user } = useAuth();
   if (!plans.length) return <p role="alert">Plans are unavailable. Please try again later.</p>;
-  const Heading = account ? "h2" : "h1";
+  const Heading = account || underHero ? "h2" : "h1";
   return (
     <article className="launch-plans">
       <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>

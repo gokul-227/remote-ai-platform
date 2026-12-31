@@ -5,7 +5,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { PLACES, topicBySlug } from "@/lib/seo";
 import type { Snapshot } from "@/lib/landingSnapshot";
 import { ROLES } from "@/lib/landing";
-import { rememberReturnTo } from "@/figma/live";
+import { rememberReturnTo } from "@/lib/returnTo";
 import { useAuth } from "@/lib/auth";
 import { keywords, review } from "./checks";
 import { resumeText } from "./resume";

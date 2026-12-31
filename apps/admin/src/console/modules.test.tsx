@@ -203,4 +203,24 @@ it("lists risk flags with their reasons and closes one without acting on the ite
     }),
   );
   expect(api).not.toHaveBeenCalledWith(expect.stringMatching(/^\/moderation\/reports\//), expect.anything());
+
+it("shows emails given up and waiting in background processing", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.endsWith("/overview")
+      ? {
+          runs_by_status: {},
+          dead_letters_open: 0,
+          undispatched_outbox: 0,
+          emails_pending: 4,
+          emails_failed_7d: 2,
+          liveness: {},
+          dispatch_disabled: false,
+        }
+      : [],
+  }));
+  render(<Background writable />);
+  const card = (await screen.findByText("Emails given up (7 days)")).closest(".card") as HTMLElement;
+  expect(card.textContent).toContain("2");
+  expect(card.textContent).toContain("4 waiting to be sent");
+  expect(card.className).toContain("accent-red");
 });

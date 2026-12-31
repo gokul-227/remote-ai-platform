@@ -1,8 +1,10 @@
 # Remote AI Platform — FastAPI Dockerfile
 # Multi-stage build for development and production targets
 
-# ─── Base ─────────────────────────────────────────────────────────────────────
-FROM python:3.11-slim AS base
+# ─── Runtime base ─────────────────────────────────────────────────────────────
+# What the running service needs: curl (health checks). libmagic1 was in the
+# original base and is kept unchanged. No compilers: production builds from this.
+FROM python:3.11-slim AS runtime-base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -12,10 +14,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# ─── Base (build tools) ───────────────────────────────────────────────────────
+# Development, test and the production dependency build can compile a package
+# that ships no wheel for this platform.
+FROM runtime-base AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
@@ -54,12 +63,19 @@ CMD ["python", "-m", "pytest", "-v", "--cov=app", "--cov-report=term", "--cov-fa
 # render.yaml, which has no target-selection field) build whichever stage
 # is defined last. docker-compose.yml still targets each stage by name
 # explicitly, so local dev/test are unaffected by this ordering.
+# Dependencies are installed into a virtualenv with the build tools available,
+# then only the virtualenv is copied into the runtime image (no compilers there).
 FROM base AS production-deps
 
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
 COPY pyproject.toml ./
 RUN python -m pip install --upgrade pip==26.2 setuptools==84.1.0 hatchling && pip install -e "."
 
-FROM production-deps AS production
+FROM runtime-base AS production
+
+COPY --from=production-deps /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
 
 # CI supplies the immutable commit used to build this image.
 ARG GIT_SHA=unknown

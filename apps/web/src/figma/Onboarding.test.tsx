@@ -40,6 +40,13 @@ it("allows private setup without resume, headline or skills", async () => {
   );
 });
 
+it("offers recommended jobs as the next step once the profile is saved", async () => {
+  render(<Onboarding />);
+  await save();
+  fireEvent.click(screen.getByText("See recommended jobs"));
+  expect(mocks.goRoute).toHaveBeenCalledWith("recs");
+});
+
 it("requires a retry after a load error and updates existing fields without replacing the profile", async () => {
   mocks.user.has_professional_profile = true;
   mocks.api.get

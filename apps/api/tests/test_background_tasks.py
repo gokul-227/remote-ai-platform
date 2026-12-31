@@ -8,6 +8,7 @@ import pytest
 from auth_support import token_for
 from conftest import TestingSessionLocal
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.domains.auth.models import User, UserRole
 from app.domains.tasks.models import (
@@ -281,3 +282,77 @@ async def test_readiness_reports_worker_liveness(client: AsyncClient):
     services = ready.json()["services"]
     assert services["worker"]["status"] == "HEALTHY"
     assert services["scheduler"]["status"] == "UNKNOWN"
+
+
+@pytest.mark.asyncio
+async def test_failed_scheduled_task_is_recorded_and_alerted(monkeypatch):
+    """Beat housekeeping (digests, alerts, trash sweep) has no run row: a failure
+    must still show up as a FAILED run and one Slack alert per task per hour."""
+    from app.services import slack
+    from app.worker import runtime, tasks
+
+    monkeypatch.setattr(runtime, "session_factory", lambda: TestingSessionLocal)
+    posts: list[tuple[str, str]] = []
+    claimed: set[str] = set()
+
+    async def fake_claim(key: str, ttl: int = 3600) -> bool:
+        if key in claimed:
+            return False
+        claimed.add(key)
+        return True
+
+    async def fake_post(channel: str, text: str, **_: object) -> bool:
+        posts.append((channel, text))
+        return True
+
+    monkeypatch.setattr(slack, "claim", fake_claim)
+    monkeypatch.setattr(slack, "post", fake_post)
+
+    for task_id in ("t-1", "t-2"):
+        await tasks.record_scheduled_failure(
+            "notifications.send_digests", task_id, "OperationalError: boom"
+        )
+
+    async with TestingSessionLocal() as db:
+        runs = (
+            (
+                await db.execute(
+                    select(TaskRun).where(TaskRun.task_name == "notifications.send_digests")
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert len(runs) == 2
+    assert {r.status for r in runs} == {"FAILED"}
+    assert runs[0].error == "OperationalError: boom"
+    assert runs[0].finished_at is not None
+    assert posts == [("errors", ":warning: Scheduled task failed: notifications.send_digests")]
+
+
+def test_task_failure_hook_skips_runs_that_record_themselves(monkeypatch):
+    from app.worker import tasks
+
+    seen: list[tuple] = []
+
+    async def fake_record(*args: object) -> None:
+        seen.append(args)
+
+    monkeypatch.setattr(tasks, "record_scheduled_failure", fake_record)
+    tasks.on_task_failure("jobs.import_source", "x", {"run_id": "abc"}, RuntimeError("no"))
+    assert seen == []
+    tasks.on_task_failure("files.sweep_trash", "y", {}, RuntimeError("disk"))
+    assert seen == [("files.sweep_trash", "y", "RuntimeError: disk")]
+
+
+def test_celery_failure_signal_reaches_the_hook(monkeypatch):
+    from app.worker import celery_app as module
+    from app.worker import tasks
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(tasks, "on_task_failure", lambda *a: calls.append(a))
+    exc = ValueError("bad")
+    module.task_failure.send(
+        sender=module.celery_app.tasks["files.sweep_trash"], task_id="z", exception=exc, kwargs={}
+    )
+    assert calls == [("files.sweep_trash", "z", {}, exc)]

@@ -71,7 +71,9 @@ def render_email(title: str, body: str, link_path: str | None = None) -> str:
             f'<tr><td style="padding:0 0 16px">{logo}</td></tr>',
             '<tr><td style="background:#ffffff;border:1px solid #e4e6eb;border-radius:12px;padding:28px">',
             f'<h2 style="margin:0 0 12px;font-size:20px;font-weight:600;color:{_NAVY}">{html_lib.escape(title)}</h2>',
-            f'<p style="margin:0;font-size:15px;line-height:1.5">{html_lib.escape(body)}</p>',
+            # Line breaks survive (digests list one notification per line); each line escaped.
+            f'<p style="margin:0;font-size:15px;line-height:1.5">'
+            f'{"<br>".join(html_lib.escape(line) for line in body.splitlines())}</p>',
             button,
             "</td></tr>",
             f'<tr><td style="padding:16px 4px;font-size:12px;color:{_MUTED}">You receive this because of '
@@ -182,6 +184,7 @@ async def dispatch_due(db: AsyncSession, limit: int = 20) -> dict[str, int]:
                     attempts=row.attempts,
                     error=row.last_error,
                 )
+                await _alert_dead(row.kind, row.last_error)
             else:
                 row.last_error = (result.error or "failed")[:100]
                 row.next_attempt_at = datetime.now(UTC) + _backoff(row.attempts)
@@ -189,6 +192,25 @@ async def dispatch_due(db: AsyncSession, limit: int = 20) -> dict[str, int]:
         row.locked_until = None
         await db.commit()
     return counts
+
+
+async def _alert_dead(kind: str, error: str | None) -> None:
+    """One Slack alert per hour when emails are given up (the console counts them)."""
+    from app.services import slack
+
+    try:
+        if await slack.claim(f"email-dead:{datetime.now(UTC):%Y%m%d%H}", 3600):
+            await slack.post(
+                "errors",
+                ":email: An email was given up after every delivery attempt",
+                fields={
+                    "kind": kind,
+                    "error": error,
+                    "grouping": "one alert per hour; staff console > Background shows the count",
+                },
+            )
+    except Exception as exc:  # alerting never blocks delivery of the rest of the batch
+        logger.warning("Dead email alert failed", error=type(exc).__name__)
 
 
 DISPATCH_INTERVAL_SECONDS = 60

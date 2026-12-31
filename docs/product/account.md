@@ -19,6 +19,7 @@ If the app cannot check which sign-in options are available, you can still reque
 Choose **Start with your resume**, select a PDF or DOCX and choose **Import with AI**.
 Review the imported details before continuing. Import leaves your weekly AI allowance intact.
 Choose **Build it myself** for manual entry. **Set up later** takes you home.
+When the profile is saved, choose **Go to my dashboard** or **See recommended jobs**.
 
 ## Settings
 

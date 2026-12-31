@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { track, type FunnelEvent } from "@/lib/analytics";
-import { rememberReturnTo } from "@/figma/live";
+import { rememberReturnTo } from "@/lib/returnTo";
 
 /** A plain link that records a first-party funnel event on click (and, for sign-up links, where to return). */
 export function TrackedLink({
