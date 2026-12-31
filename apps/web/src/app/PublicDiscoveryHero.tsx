@@ -33,8 +33,8 @@ export function PublicDiscoveryHero({ title, eyebrow, description, stats, links 
         <dl className="rap-v4-pagehead-meta">
           {stats.map((s) => (
             <div key={s.label}>
-              <Ic n={s.icon} s={16} />
-              <dt>{s.label}</dt>
+              {/* The icon sits inside <dt>: a <dl> group may only hold <dt>/<dd> (axe definition-list). */}
+              <dt><Ic n={s.icon} s={16} />{s.label}</dt>
               <dd>{s.value}</dd>
             </div>
           ))}

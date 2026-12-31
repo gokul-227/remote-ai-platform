@@ -3,9 +3,10 @@ import { expect, test } from "@playwright/test";
 import { signUp, unique } from "./support";
 
 /** Automated WCAG 2.1 A/AA checks on public screens; serious and critical issues fail the build. */
-for (const route of ["#login", "#register", "#jobs", "#engineers", "#companies", "#privacy", "#terms", "#help"]) {
+// Signed-out visitors get the server-rendered legal and help pages (#privacy etc. redirect there).
+for (const route of ["#login", "#register", "#jobs", "#engineers", "#companies", "/privacy", "/terms", "/help"]) {
   test(`no serious accessibility violations on ${route}`, async ({ page }) => {
-    await page.goto(`/${route}`);
+    await page.goto(route.startsWith("/") ? route : `/${route}`);
     await page.waitForLoadState("networkidle");
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -29,4 +30,12 @@ test("the account menu is a keyboard-operable dialog", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
+});
+
+test("signed-out hash links to legal and help pages land on the public pages", async ({ page }) => {
+  for (const name of ["privacy", "terms", "help"]) {
+    await page.goto(`/#${name}`);
+    await page.waitForURL(new RegExp(`/${name}$`));
+    await expect(page.locator("h1")).toHaveCount(1);
+  }
 });

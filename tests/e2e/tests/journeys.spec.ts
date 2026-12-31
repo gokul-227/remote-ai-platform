@@ -239,8 +239,8 @@ test("signing out ends the session; signing out everywhere revokes other devices
 
 test("core screens fit a phone screen", async ({ browser }) => {
   const phone = await (await browser.newContext({ viewport: { width: 375, height: 800 } })).newPage();
-  for (const route of ["#login", "#register", "#jobs", `#jobdetail/${jobId}`, "#privacy"]) {
-    await phone.goto(`/${route}`);
+  for (const route of ["#login", "#register", "#jobs", `#jobdetail/${jobId}`, "/privacy"]) {
+    await phone.goto(route.startsWith("/") ? route : `/${route}`);
     await phone.waitForLoadState("networkidle");
     await expectNoHorizontalOverflow(phone);
   }

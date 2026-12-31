@@ -553,6 +553,11 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
   align-items: center;
   gap: 6px;
 }
+.rap-v4-pagehead-meta dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .rap-v4-pagehead-meta dt::after {
   content: ":";
 }

@@ -849,7 +849,7 @@
 .rap-public .rap-legal-index nav a{display:flex;min-height:38px;align-items:center;gap:8px;padding:5px 7px;border-radius:8px;color:#334155;font-size:13px;text-decoration:none}
 .rap-public .rap-legal-index nav a:hover{background:#f0f4fb;color:#0756d8}
 .rap-public .rap-legal-index nav a>span{display:grid;width:23px;height:23px;flex:none;place-items:center;border-radius:8px;color:white;background:#0866ff;font-size:11px;font-weight:800}
-.rap-public .rap-legal-index nav a>span[data-tone="1"]{background:#31a24c}.rap-public .rap-legal-index nav a>span[data-tone="2"]{background:#8b5cf6}.rap-public .rap-legal-index nav a>span[data-tone="3"]{background:#ff7a00}
+/* White numerals need >= 4.5:1 (WCAG AA small text). */.rap-public .rap-legal-index nav a>span[data-tone="1"]{background:#1a7f37}.rap-public .rap-legal-index nav a>span[data-tone="2"]{background:#6d28d9}.rap-public .rap-legal-index nav a>span[data-tone="3"]{background:#c2410c}
 .rap-public .rap-legal-contact{margin-top:14px;padding:12px;border-radius:10px;background:linear-gradient(130deg,#eaf2ff,#f1eaff);font-size:13px}.rap-public .rap-legal-contact p{margin:4px 0;color:#475569}
 .rap-public .rap-legal-related{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;font-weight:700}
 .rap-public .rap-legal-section{padding:18px;border:1px solid #e4e9f1;border-left:4px solid #0866ff;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgb(24 39 75 / .05);scroll-margin-top:16px}
