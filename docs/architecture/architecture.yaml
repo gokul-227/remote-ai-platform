@@ -147,6 +147,7 @@ components:
     - jobs
     - jobs.saved_searches
     - matching
+    - meetings.calendar_feed
     - meetings
     - network.contacts
     - network.members

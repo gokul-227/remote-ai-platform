@@ -72,7 +72,7 @@ features:
     step: 6
     personas: [professional, organisation]
     screens: [network, invitations, suggestions, member, messenger, channels, meetings, calls, notifications]
-    api: [network, network.members, network.contacts, notifications, meetings, channels]
+    api: [network, network.members, network.contacts, notifications, meetings, meetings.calendar_feed, channels]
     uses: [resend]
   - id: community
     icon: concepts/users

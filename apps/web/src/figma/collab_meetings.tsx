@@ -1,4 +1,5 @@
 import { MeetingAdmission } from "./MeetingAdmission";
+import { CalendarFeed } from "./CalendarFeed";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -175,6 +176,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
         <p className="rap-mtg-tip">
           <Ic n="share" s={16} /> To share your screen, start or join a video call and choose Share screen.
         </p>
+        {!calls && <CalendarFeed />}
       </aside>
       <div className="rap-mtg-list">
         {joining && (

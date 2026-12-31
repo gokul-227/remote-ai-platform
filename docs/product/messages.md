@@ -86,6 +86,16 @@ Once the meeting is joinable, hosts of meetings without a passcode or waiting ro
 Invitees accept or decline. Organisers can reschedule only one occurrence or this and following ones,
 cancel, and remove participants. With a waiting room, the host admits or denies each person.
 
+### Calendar feed
+
+**Calendar feed** on the Meetings page gives you one private link (`/api/v1/calendar/{token}.ics`) to subscribe to
+from any calendar app. It lists meetings you organise or were invited to and have not declined (interviews
+included) and community events you are going to, from 30 days ago to a year ahead (at most 500 entries), with
+times, titles, agendas and a link back to the app. It never contains the room link, participant names or email
+addresses, and private-group events drop out when you leave the group. The link is shown only when you make it
+(only a hash of it is stored); **Make a new link** stops the old one at once and **Turn off** removes the feed.
+API: `GET/POST/DELETE /api/v1/calendar/feed`. The data export lists the feed (when made, last read), never the link.
+
 ### Recordings
 
 The **Recordings library** lists audio or video files an organiser attached to a meeting. Upload the

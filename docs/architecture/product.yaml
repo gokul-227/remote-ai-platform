@@ -266,6 +266,8 @@ features:
     prefix: /api/v1/notifications
   - domain: meetings
     prefix: /api/v1/meetings
+  - domain: meetings.calendar_feed
+    prefix: /api/v1/calendar
   - domain: channels
     prefix: /api/v1/channels
   uses:
@@ -643,6 +645,8 @@ api:
     prefix: /jobs/saved-searches
   - domain: matching
     prefix: /matching
+  - domain: meetings.calendar_feed
+    prefix: /calendar
   - domain: meetings
     prefix: /meetings
   - domain: network.contacts

@@ -4808,6 +4808,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/calendar/feed:
+    get:
+      tags:
+      - Meetings
+      summary: Feed Status
+      operationId: feed_status_api_v1_calendar_feed_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStatus'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Meetings
+      summary: Make Feed
+      operationId: make_feed_api_v1_calendar_feed_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedCreated'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Meetings
+      summary: Delete Feed
+      operationId: delete_feed_api_v1_calendar_feed_delete
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+  /api/v1/calendar/{token}.ics:
+    get:
+      tags:
+      - Meetings
+      summary: Calendar
+      operationId: calendar_api_v1_calendar__token__ics_get
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/companies/me/verify-domain:
     get:
       tags:
@@ -25690,6 +25754,31 @@ components:
       required:
       - flags
       title: FeatureFlagsResponse
+    FeedCreated:
+      properties:
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - active
+      - url
+      title: FeedCreated
     FeedPatch:
       properties:
         enabled:
@@ -25757,6 +25846,27 @@ components:
       - feeds_enabled
       - retention_days
       title: FeedStatsOut
+    FeedStatus:
+      properties:
+        active:
+          type: boolean
+          title: Active
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+      type: object
+      required:
+      - active
+      title: FeedStatus
     FeedToggledOut:
       properties:
         id:

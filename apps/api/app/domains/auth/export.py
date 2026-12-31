@@ -43,6 +43,8 @@ SOURCES: tuple[Source, ...] = (
     Source("organisation_members", ("user_id",)),
     # RAP-F-056: talent pools an organisation put the member in (not who added them).
     Source("talent_pool_members", ("user_id",), drop=frozenset({"added_by"})),
+    # RAP-F-088: the feed exists and when it was used; never the token (only its hash is stored).
+    Source("calendar_feeds", ("user_id",), drop=frozenset({"token_hash"})),
     # Pools of the organisation the member owns (its hiring records travel with the owner).
     Source("talent_pools", ("company_id",), scope="company_profile", drop=frozenset({"created_by"})),
     Source("hiring_email_templates", ("company_id",), scope="company_profile", drop=frozenset({"updated_by"})),
