@@ -321,7 +321,10 @@ export default async function Home() {
           </details>
         </main>
         <PublicFooter />
-        <JsonLd data={[organizationJsonLd(site, OPERATOR.contactEmail), websiteJsonLd(site)]} />
+        <JsonLd data={[organizationJsonLd(site, OPERATOR.contactEmail), websiteJsonLd(site), {
+          "@context": "https://schema.org", "@type": "SoftwareApplication",
+          name: "Remote AI Platform", url: site, operatingSystem: "Web", applicationCategory: "BusinessApplication",
+        }]} />
       </div>
     </AppEntry>
   );

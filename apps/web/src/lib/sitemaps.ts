@@ -1,4 +1,3 @@
-import { requiresInventory } from "./seo";
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL, SITE_URL } from "./site";
 import { published, snapshot } from "./landingSnapshot";
@@ -69,7 +68,8 @@ export async function sitemapEntries(kind: SitemapKind, skip: number, signal?: A
 }
 
 export function sitemapIndex(counts: Counts, employers = 0): string {
-  const urls = [`${SITE_URL}/sitemaps/static/0.xml`, `${SITE_URL}/sitemaps/landing/0.xml`];
+  const urls = [`${SITE_URL}/sitemaps/static/0.xml`];
+  if (counts.jobs > 0) urls.push(`${SITE_URL}/sitemaps/landing/0.xml`);
   // Separate namespace prevents previously cached offset shards mixing with
   // the new immutable ranges. Every UUID belongs to exactly one of 256 shards.
   if (counts.jobs > 0)
@@ -115,6 +115,7 @@ export function staticSitemap(): string {
       "/work-from-home-jobs",
       "/sitemap",
       "/join",
+      "/help", "/about", "/contact", "/pricing",
       "/tools/resume-checker",
       "/tools/salary-explorer",
       "/tools/job-keywords",
@@ -163,13 +164,13 @@ export const LANDING_SITEMAP_BUDGET_MS = 8_000;
 /** /remote-jobs/<topic> and /remote-jobs/in/<place>: the hubs every combination hangs off. */
 export const isLandingHub = (path: string) => /^\/remote-jobs\/(in\/)?[a-z0-9-]+$/.test(path);
 
-/** Keep unknown hubs discoverable, but only publish confirmed combinations and salary groups. */
+/** Publish only confirmed inventory, including for single-topic hubs. */
 export async function landingSitemap(budgetMs = LANDING_SITEMAP_BUDGET_MS): Promise<string> {
   const data = await snapshot(AbortSignal.timeout(Math.max(1, budgetMs)));
   const urls = landingCandidates([])
     .filter(({ path }) => {
       const count = data?.counts[path];
-      return count === undefined ? isLandingHub(path) && !requiresInventory(path) : count >= MIN_INDEXABLE_JOBS;
+      return count !== undefined && count >= MIN_INDEXABLE_JOBS;
     })
     .map(({ path }) => ({ url: SITE_URL + path }));
   const roles = ROLES.filter((role) => published(data, role).length);

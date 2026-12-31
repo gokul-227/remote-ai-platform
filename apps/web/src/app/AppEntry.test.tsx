@@ -58,3 +58,17 @@ it("keeps the homepage skip link on public content", () => {
   });
   expect(screen.getByRole("main")).toHaveTextContent("Public jobs");
 });
+
+it("moves signed-out help links to the public HTML route only", () => {
+  const replace = vi.fn();
+  vi.stubGlobal("location", { hash: "#help", replace });
+  try {
+    const view = render(<AppEntry>Home</AppEntry>);
+    expect(replace).toHaveBeenCalledWith("/help");
+    auth.user = { id: "member" };
+    view.rerender(<AppEntry>Home</AppEntry>);
+    expect(replace).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

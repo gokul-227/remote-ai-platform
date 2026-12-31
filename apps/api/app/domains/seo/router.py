@@ -111,6 +111,17 @@ async def sitemap_entries(
 
 
 def _sitemap_query(kind: PublicKind) -> Select:
+    query = _visible_query(kind)
+    if kind == "events":
+        query = query.where(
+            func.coalesce(Event.ends_at, Event.starts_at) > func.now(),
+            func.length(func.trim(Event.title)) > 0,
+            func.length(func.trim(Event.description)) >= 40,
+        )
+    return query
+
+
+def _visible_query(kind: PublicKind) -> Select:
     if kind == "groups":
         return (
             public_group_ids().add_columns(Group.updated_at)
@@ -182,6 +193,7 @@ class Preview(BaseModel):
     subtitle: str | None = None
     description: str | None = None
     starts_at: datetime | None = None
+    ends_at: datetime | None = None
 
 
 @router.get("/preview/{kind}/{resource_id}")
@@ -192,7 +204,7 @@ async def preview(
 ) -> Preview:
     """An anonymous projection with the same visibility predicate as the sitemap."""
     stmt: Select
-    visible = _sitemap_query(kind).order_by(None)
+    visible = _visible_query(kind).order_by(None)
     if kind == "people":
         stmt = visible.where(EngineerProfile.id == resource_id).with_only_columns(
             User.full_name.label("title"), EngineerProfile.headline.label("subtitle")
@@ -203,7 +215,7 @@ async def preview(
         )
     elif kind == "events":
         stmt = visible.where(Event.id == resource_id).with_only_columns(
-            Event.title, Event.starts_at, Event.description
+            Event.title, Event.starts_at, Event.ends_at, Event.description
         )
     else:
         stmt = visible.where(Group.id == resource_id).with_only_columns(

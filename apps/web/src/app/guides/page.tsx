@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GUIDES } from "@/lib/guides";
@@ -9,12 +10,12 @@ import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "Remote work guides | Remote AI Platform",
   description:
     "Guides to finding remote work, remote pay by role and seniority, and location and time-zone rules, based on live job listings.",
-  alternates: { canonical: "/guides" },
-};
+  path: "/guides",
+});
 
 const trail: [string, string][] = [
   ["Remote AI Platform", "/"],

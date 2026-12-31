@@ -554,6 +554,10 @@ class JobRepository:
         return (
             JobPost.source.not_in(SEARCH_SYNDICATION_BLOCKED_SOURCES),
             JobPost.posted_at >= fresh,
+            JobPost.posted_at <= datetime.now(UTC),
+            func.length(func.trim(JobPost.title)) > 0,
+            func.length(func.trim(JobPost.company_name)) > 0,
+            func.length(func.trim(JobPost.description)) >= 40,
         )
 
     def _pg(self) -> bool:

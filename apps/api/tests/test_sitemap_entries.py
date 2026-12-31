@@ -16,7 +16,7 @@ async def _jobs(**overrides) -> list[uuid.UUID]:
     ids = []
     async with TestingSessionLocal() as db:
         for _ in range(overrides.pop("n", 1)):
-            job = JobPost(title="T", slug=f"t-{uuid.uuid4().hex[:8]}", description="private-ish body",
+            job = JobPost(title="T", slug=f"t-{uuid.uuid4().hex[:8]}", description="private-ish body about engineering collaboration tools and systems",
                           company_name="C", source="ARBEITNOW", **overrides)
             db.add(job)
             await db.flush()
@@ -70,8 +70,8 @@ async def test_sources_that_prohibit_search_syndication_are_not_in_sitemap(db):
     from app.domains.jobs.models import JobPost
     from app.domains.jobs.repository import JobRepository
 
-    db.add_all([JobPost(title="Restricted", slug=f"restricted-{uuid.uuid4().hex}", description="D", company_name="C", source=source) for source in ("REMOTIVE", "HIMALAYAS", "WORKINGNOMADS", "ADZUNA")])
-    db.add(JobPost(title="Public", slug=f"public-{uuid.uuid4().hex}", description="D", company_name="C", source="DIRECT"))
+    db.add_all([JobPost(title="Restricted", slug=f"restricted-{uuid.uuid4().hex}", description="Build and maintain remote collaboration tools for engineering teams.", company_name="C", source=source) for source in ("REMOTIVE", "HIMALAYAS", "WORKINGNOMADS", "ADZUNA")])
+    db.add(JobPost(title="Public", slug=f"public-{uuid.uuid4().hex}", description="Build and maintain remote collaboration tools for engineering teams.", company_name="C", source="DIRECT"))
     await db.commit()
     repo = JobRepository(db)
     rows = await repo.sitemap_entries(0, 5000)
@@ -104,7 +104,7 @@ async def test_job_list_filters_by_location_text(client: AsyncClient):
 
     async with TestingSessionLocal() as db:
         rows = [
-            JobPost(title="Platform role", slug=f"p-{uuid.uuid4().hex[:8]}", description="D",
+            JobPost(title="Platform role", slug=f"p-{uuid.uuid4().hex[:8]}", description="Build and maintain remote collaboration tools for engineering teams.",
                     company_name="C", source="ARBEITNOW", location=where)
             for where in ("Berlin, Germany", "Austin, USA")
         ]
@@ -128,7 +128,7 @@ async def test_uuid_buckets_cover_boundaries_and_stay_disjoint_after_inventory_c
     values = [0, (1 << 120) - 1, 1 << 120, (255 << 120), (1 << 128) - 1]
     for value in values:
         db.add(JobPost(id=uuid.UUID(int=value), title="Public", slug=f"bucket-{value}",
-                       description="D", company_name="C", source="DIRECT", posted_at=now))
+                       description="Build and maintain remote collaboration tools for engineering teams.", company_name="C", source="DIRECT", posted_at=now))
     await db.commit()
     repo = JobRepository(db)
     before = {b: {r[0] for r in await repo.sitemap_bucket(b)} for b in [0, 1, 255]}
@@ -136,7 +136,7 @@ async def test_uuid_buckets_cover_boundaries_and_stay_disjoint_after_inventory_c
     assert sum(map(len, before.values())) == len(values)
     # Backdated insertion and a changed posting date used to move offset boundaries.
     extra = uuid.UUID(int=(1 << 120) + 1)
-    db.add(JobPost(id=extra, title="Later", slug="bucket-extra", description="D", company_name="C",
+    db.add(JobPost(id=extra, title="Later", slug="bucket-extra", description="Build and maintain remote collaboration tools for engineering teams.", company_name="C",
                    source="DIRECT", posted_at=now - timedelta(days=1)))
     row = await db.get(JobPost, uuid.UUID(int=0))
     row.posted_at = now - timedelta(days=2)
@@ -155,3 +155,13 @@ async def test_bucket_endpoint_and_bounds(client: AsyncClient):
     assert str(ids[0]) in {r["id"] for r in response.json()}
     for invalid in [-1, 256]:
         assert (await client.get(f"/api/v1/jobs/sitemap-bucket?bucket={invalid}")).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_short_job_is_not_syndicated(db):
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+
+    db.add(JobPost(title="Public", slug="short-role", description="Apply now", company_name="C", source="DIRECT"))
+    await db.flush()
+    assert await JobRepository(db).sitemap_count() == 0

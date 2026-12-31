@@ -74,6 +74,7 @@
 }
 
 {$ADMIN_HOST:admin.remoteaiplatform.com} {
+	header >X-Robots-Tag "noindex, nofollow"
 	import common
 	# Public status page (Uptime Kuma, status page "rap"). Only the paths that page needs are proxied;
 	# the Kuma dashboard, login and socket are never reachable from here.
@@ -104,6 +105,7 @@
 }
 
 {$API_HOST:api.remoteaiplatform.com} {
+	header >X-Robots-Tag "noindex, nofollow"
 	import common
 	# Security headers (HSTS, nosniff, frame/referrer policy) come from the API's
 	# SecurityHeadersMiddleware only; adding them here too sent each one twice.

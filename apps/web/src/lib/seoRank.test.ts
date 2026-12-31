@@ -7,7 +7,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers });
 
 describe("landing sitemap", () => {
-  it("lists hubs when stats are unknown, combinations only when known big enough, and every employer", async () => {
+  it("omits hubs when stats are unknown, combinations only when known big enough, and every employer", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -27,8 +27,8 @@ describe("landing sitemap", () => {
       }),
     );
     const xml = await landingSitemap();
-    expect(xml).toContain("/remote-jobs/python</loc>"); // hub, unknown: kept
-    expect(xml).toContain("/remote-jobs/in/germany</loc>");
+    expect(xml).not.toContain("/remote-jobs/python</loc>");
+    expect(xml).not.toContain("/remote-jobs/in/germany</loc>");
     expect(xml).toContain("/remote-jobs/python/in/germany</loc>"); // known 12
     expect(xml).not.toContain("/remote-jobs/aws</loc>");
     expect(xml).not.toContain("/remote-jobs/in/estonia</loc>");
@@ -57,7 +57,7 @@ describe("landing sitemap", () => {
     const started = Date.now();
     const xml = await landingSitemap(20);
     expect(Date.now() - started).toBeLessThan(2000);
-    expect(xml).toContain("/remote-jobs/python</loc>");
+    expect(xml).not.toContain("/remote-jobs/python</loc>");
   });
 
   it("aborts the hung snapshot request at one deadline", async () => {
@@ -78,7 +78,7 @@ describe("landing sitemap", () => {
     expect(signals).toHaveLength(1);
     expect(new Set(signals).size).toBe(1);
     expect(signals.every((s) => s.aborted)).toBe(true);
-    expect(xml).toContain("/remote-jobs/python</loc>");
+    expect(xml).not.toContain("/remote-jobs/python</loc>");
     expect(xml).not.toContain("/remote-jobs/python/in/germany</loc>");
   });
 

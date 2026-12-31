@@ -7,7 +7,7 @@ export const labels = {
   groups: "Community",
   events: "Event",
 };
-type Preview = { title: string; subtitle?: string | null; description?: string | null; starts_at?: string | null };
+type Preview = { title: string; subtitle?: string | null; description?: string | null; starts_at?: string | null; ends_at?: string | null };
 export async function preview(kind: string, id: string): Promise<Preview | null> {
   if (!Object.hasOwn(labels, kind) || !/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return null;
   if (kind === "jobs") {

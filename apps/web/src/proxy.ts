@@ -13,6 +13,14 @@ const UUID = /^\/jobs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 export const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Job no longer available | Remote AI Platform</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#102A43"><h1>This job is no longer available</h1><p>The listing was removed or closed some time ago.</p><p><a href="/remote-jobs">Browse current remote jobs</a></p></body></html>`;
 
 export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (/^\/(?:login|signup|register|dashboard|app(?:\/.*)?)$/.test(pathname)) {
+    const hash = pathname === "/login" ? "#login" : ["/signup", "/register"].includes(pathname) ? "#register" : "";
+    return new NextResponse(null, {
+      status: 301,
+      headers: { Location: new URL("/" + search + hash, process.env.NEXT_PUBLIC_SITE_URL || request.url).href, "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
   const match = UUID.exec(request.nextUrl.pathname);
   if (!match) return NextResponse.next();
   try {
@@ -31,4 +39,4 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: "/jobs/:id" };
+export const config = { matcher: ["/jobs/:id", "/login", "/signup", "/register", "/dashboard", "/app/:path*"] };

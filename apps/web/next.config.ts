@@ -57,17 +57,6 @@ const nextConfig: NextConfig = {
   // Trace from the monorepo root so hoisted workspace dependencies are copied.
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
-  async redirects() {
-    return [
-      { source: "/login", destination: "/#login", permanent: false },
-      { source: "/signup", destination: "/#register", permanent: false },
-      { source: "/register", destination: "/#register", permanent: false },
-      // The member app lives at "/" (hash routes); common guesses land there instead of a 404.
-      { source: "/app", destination: "/", permanent: false },
-      { source: "/app/:path*", destination: "/", permanent: false },
-      { source: "/dashboard", destination: "/", permanent: false },
-    ];
-  },
   // The edge proxy (Caddy) compresses with zstd/gzip; compressing again in
   // Node would only spend server CPU.
   compress: false,
@@ -107,6 +96,19 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      ...["jobs", "people", "companies", "groups"].map((route) => ({
+        source: "/" + route,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+      ...[
+        "admin", "staff", "api", "docs", "redoc", "openapi.json", "auth", "app", "dashboard",
+        "login", "signup", "register", "contacts", "invite", "upgrade", "saved", "engineer", "profile",
+        "workspace", "company", "messages", "payments", "contracts", "projects", "feed", "network",
+        "notifications", "engineers", "professionals", "freelancers", "quality", "settings", "search", "onboarding", "jobs/new",
+      ].map((route) => ({
+        source: "/" + route + "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };

@@ -85,7 +85,7 @@ async def test_sitemap_counts_match_public_entry_visibility(client: AsyncClient)
             CompanyProfile(user_id=suspended.id, name="Suspended"),
         ])
         for flags in ({}, {"is_active": False}, {"is_deleted": True}, {"expired_at": datetime.now(UTC)}):
-            db.add(JobPost(title="Role", slug=uuid.uuid4().hex, description="D", company_name="C", source="DIRECT", **flags))
+            db.add(JobPost(title="Role", slug=uuid.uuid4().hex, description="Build and maintain remote collaboration tools for engineering teams.", company_name="C", source="DIRECT", **flags))
         await db.commit()
     response = await client.get("/api/v1/public/sitemap-counts")
     assert response.status_code == 200
@@ -101,7 +101,7 @@ async def test_sitemap_counts_match_public_entry_visibility(client: AsyncClient)
 
 @pytest.mark.asyncio
 async def test_public_previews_and_community_visibility(client: AsyncClient):
-    from datetime import UTC, datetime
+    from datetime import UTC, datetime, timedelta
 
     from app.domains.companies.models import CompanyProfile
     from app.domains.events.models import Event
@@ -116,7 +116,8 @@ async def test_public_previews_and_community_visibility(client: AsyncClient):
         db.add_all([company, *groups])
         await db.flush()
         events = [
-            Event(title=g.name, group_id=g.id, organizer_id=member.id, starts_at=datetime.now(UTC),
+            Event(title=g.name, group_id=g.id, organizer_id=member.id, starts_at=datetime.now(UTC) + timedelta(days=1),
+                  description="Review open source projects with the engineering community.",
                   online_url="https://example.org/private")
             for g in groups
         ]
@@ -126,7 +127,7 @@ async def test_public_previews_and_community_visibility(client: AsyncClient):
     for kind, obj in (("people", profile), ("companies", company), ("groups", groups[0]), ("events", events[0])):
         res = await client.get(f"{base}/preview/{kind}/{obj.id}")
         assert res.status_code == 200
-        assert set(res.json()) == {"title", "subtitle", "description", "starts_at"}
+        assert set(res.json()) == {"title", "subtitle", "description", "starts_at", "ends_at"}
         assert "private" not in res.text
     for kind, obj in (("people", hidden), ("people", disabled), ("groups", groups[1]), ("events", events[1])):
         assert (await client.get(f"{base}/preview/{kind}/{obj.id}")).status_code == 404
@@ -173,3 +174,23 @@ async def test_group_detail_only_offers_live_public_pages(client: AsyncClient, a
         assert detail.status_code == 200
         assert detail.json()["public_page"] is (group.slug == "available")
         assert detail.json()["public_page"] is (page.status_code == 200)
+
+@pytest.mark.asyncio
+async def test_event_inventory_preserves_direct_links(client: AsyncClient):
+    from datetime import UTC, datetime, timedelta
+
+    from app.domains.events.models import Event
+
+    organizer, _ = await _member()
+    now = datetime.now(UTC)
+    description = "Bring a project to discuss with other remote engineers."
+    async with TestingSessionLocal() as db:
+        events = [Event(title="Meetup", organizer_id=organizer.id,
+                        starts_at=now + timedelta(days=day), description=body)
+                  for day, body in [(-1, description), (1, "Short"), (1, description)]]
+        db.add_all(events)
+        await db.commit()
+    entries = await client.get("/api/v1/public/sitemap-entries?kind=events")
+    assert [row["id"] for row in entries.json()] == [str(events[-1].id)]
+    for event in events:
+        assert (await client.get(f"/api/v1/public/preview/events/{event.id}")).status_code == 200

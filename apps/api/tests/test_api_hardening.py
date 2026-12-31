@@ -25,6 +25,7 @@ async def test_docs_endpoints_are_public_in_development():
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         for path in ("/docs", "/redoc", "/openapi.json"):
             response = await client.get(path)
+            assert response.headers["X-Robots-Tag"] == "noindex, nofollow"
             assert response.status_code == 200, path
 
 
@@ -136,3 +137,12 @@ async def test_error_cors_only_for_allowed_origin(monkeypatch):
             assert result.status_code == 500
             assert "private" not in result.text
             assert result.headers.get("access-control-allow-origin") == (origin if origin in settings.CORS_ORIGINS else None)
+
+
+def test_edge_excludes_staff_status_and_api_before_upstream_dispatch():
+    from pathlib import Path
+
+    config = (Path(__file__).resolve().parents[3] / "infra/docker/Caddyfile").read_text()
+    for host in ("ADMIN_HOST", "API_HOST"):
+        block = config.split("{$" + host + ":", 1)[1].split("\n}", 1)[0]
+        assert 'header >X-Robots-Tag "noindex, nofollow"' in block
