@@ -258,3 +258,48 @@ async def test_provider_evidence(client, auth_headers, monkeypatch, provider, ki
     res = await client.post("/api/v1/trust/verifications", headers=auth_headers,
                             json={"verification_type": kind})
     assert res.json()["status"] == "VERIFIED"
+
+
+@pytest.mark.asyncio
+async def test_proof_expiry_and_staff_revocation(client, test_user, auth_headers, db, monkeypatch):
+    from dataclasses import replace
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.domains.auth import supabase_auth
+    from app.domains.trust.models import UserVerification
+
+    verify = supabase_auth.verify_access_token
+    monkeypatch.setattr(supabase_auth, "verify_access_token",
+                        lambda token: replace(verify(token), sign_in_provider="github"))
+    url = "/api/v1/trust/verifications"
+    data = {"verification_type": "GITHUB"}
+    first = await client.post(url, headers=auth_headers, json=data)
+    assert first.status_code == 201
+    badge = await db.scalar(select(UserVerification).where(UserVerification.user_id == test_user.id))
+    badge.verified_at = datetime.now(UTC) - timedelta(days=31)
+    await db.commit()
+    assert (await client.get(f"{url}/{test_user.id}", headers=auth_headers)).json() == []
+    renewed = await client.post(url, headers=auth_headers, json=data)
+    assert renewed.json()["id"] == first.json()["id"]
+    test_user.role = UserRole.ADMIN
+    await db.commit()
+    review = await client.patch(f"{url}/{badge.id}/review", headers=auth_headers,
+                                json={"status": "REJECTED", "verifier_notes": "Revoked"})
+    assert review.status_code == 200
+    assert (await client.post(url, headers=auth_headers, json=data)).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_mismatched_confirmed_email_refused(client, auth_headers, monkeypatch):
+    from dataclasses import replace
+
+    from app.domains.auth import supabase_auth
+
+    verify = supabase_auth.verify_access_token
+    monkeypatch.setattr(supabase_auth, "verify_access_token",
+                        lambda token: replace(verify(token), confirmed_email=True, email=None))
+    res = await client.post("/api/v1/trust/verifications", headers=auth_headers,
+                            json={"verification_type": "EMAIL"})
+    assert res.status_code == 409
