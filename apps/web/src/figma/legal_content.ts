@@ -19,7 +19,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "31 December 2026";
+export const LAST_UPDATED = "1 January 2027";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
@@ -104,6 +104,7 @@ export const PRIVACY: Section[] = [
         "A product analytics provider hosted in the EU, which receives only the event counts described under “Product analytics”",
         "Payment processing and tax calculation providers (only if you buy a paid feature)",
       ],
+      `You can ask for the current list of these companies, with what each one does, by email at ${OPERATOR.contactEmail}.`,
       "For legal reasons: when required by law or legal process, or to protect the rights, safety and property of our members, the public or Remote AI Platform.",
       "In a business transfer: if Remote AI Platform is involved in a merger, acquisition or sale of assets, your data may transfer as part of it, and this policy will continue to apply.",
       "We do not sell your personal data, and we do not share it with advertisers or for cross-context behavioural advertising. Job boards whose listings we show receive nothing about you; if you apply to an external job, you do so on that site under its own terms.",

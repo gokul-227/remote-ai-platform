@@ -140,3 +140,13 @@ it("tells an auditor that the console is read-only", async () => {
   render(<Console />);
   expect(await screen.findByText(/You have the Auditor role/)).toBeTruthy();
 });
+
+it("keeps an active search editable when a shorter list replaces the results", () => {
+  const onChange = vi.fn();
+  render(<FilterBar label="Search" value="profile" onChange={onChange} shown={1} total={2} noInput />);
+  const input = screen.getByRole("searchbox", { name: "Search" });
+  fireEvent.change(input, { target: { value: "profiles" } });
+  expect(onChange).toHaveBeenCalledWith("profiles");
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(onChange).toHaveBeenLastCalledWith("");
+});

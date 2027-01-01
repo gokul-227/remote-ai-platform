@@ -1,0 +1,733 @@
+{
+ "polozky": [
+  {
+   "portalId": 67217000,
+   "id": "VolneMisto/67217000",
+   "referencniCislo": "17768050758",
+   "azylant": false,
+   "cizinecMimoEu": true,
+   "datumVlozeni": "2026-12-20T00:00:00.000Z",
+   "datumZmeny": "2026-12-31T22:04:05.797Z",
+   "mesicniMzdaDo": 24900,
+   "mesicniMzdaOd": 24900,
+   "modraKarta": false,
+   "pocetHodinTydne": 40,
+   "pocetMist": 1,
+   "pozadovanaProfese": {
+    "cs": "Všeobecní administrativní pracovníci"
+   },
+   "statniSpravaSamosprava": false,
+   "terminUkonceniPracovnihoPomeru": null,
+   "terminZahajeniPracovnihoPomeru": "2025-12-29",
+   "souhlasAgenturyAgentura": false,
+   "souhlasAgenturyUzivatel": false,
+   "upresnujiciInformace": {
+    "cs": "Práce na plný úvazek ve skladu.\r\nKontakt: Jan Novák, jan.novak@example.com\r\nVolejte +420 777 123 456\r\nNástup ihned."
+   },
+   "urlAdresa": null,
+   "zamestnaneckaKarta": true,
+   "expirace": null,
+   "minPozadovaneVzdelani": {
+    "id": "VzdelaniDetailniKategorie/bezVzdel"
+   },
+   "smennost": {
+    "id": "Smennost/jednoSm"
+   },
+   "typMzdy": {
+    "id": "TypMzdy/mesic"
+   },
+   "zverejnovat": {
+    "id": "ZverejnovatVpm/ano"
+   },
+   "mistoVykonuPrace": {
+    "typMistaVykonuPrace": {
+     "id": "TypMistaVykonuPrace/adrprov"
+    },
+    "obec": null,
+    "okresy": null,
+    "adresaText": null,
+    "pracoviste": [
+     {
+      "email": null,
+      "nazev": "Sportovní a kolejní areál PVS s.r.o.",
+      "telefon": null,
+      "adresa": {
+       "cisloDomovni": 11,
+       "cisloOrientacni": "",
+       "dodatekAdresy": null,
+       "kodAdresnihoMista": 22598987,
+       "psc": "10400",
+       "typCislaDomovniho": {
+        "id": "TypStavebnihoObjektu/1"
+       },
+       "kraj": {
+        "id": "Kraj/19"
+       },
+       "okres": {
+        "id": "Okres/9999"
+       },
+       "obec": {
+        "id": "Obec/554782"
+       },
+       "mestskyObvodMestskaCast": {
+        "id": "MestskyObvodMestskaCast/538931"
+       },
+       "mestskyObvodVPraze": {
+        "id": "MestskyObvodVPraze/108"
+       },
+       "castObce": {
+        "id": "CastObce/490164"
+       },
+       "ulice": {
+        "nazev": "V Pitkovičkách"
+       }
+      }
+     }
+    ]
+   },
+   "zamestnavatel": {
+    "ico": "07523921",
+    "nazev": "Sportovní a kolejní areál PVS s.r.o."
+   },
+   "profeseCzIsco": {
+    "id": "CzIsco/41100"
+   },
+   "pracovnePravniVztahy": [
+    {
+     "id": "PracovnepravniVztah/plny"
+    }
+   ],
+   "vhodnostiPracovnihoMista": [
+    {
+     "id": "VhodnostProTypZamestnance/absol"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/zdravi"
+    }
+   ],
+   "kontaktniPracoviste": {
+    "id": "KontaktniPracoviste/ABA"
+   },
+   "vyhodyVolnehoMista": null,
+   "pozadovanaDovednost": [
+    {
+     "dovednost": {
+      "id": "Dovednost/9"
+     },
+     "popis": "B, C"
+    }
+   ],
+   "pozadovanaJazykovaZnalost": [
+    {
+     "urovenZnalosti": {
+      "id": "UrovenZnalostiJazyka/akt"
+     },
+     "jazyk": {
+      "id": "Jazyk/rusJ"
+     },
+     "popis": null
+    }
+   ],
+   "pozadovanePovolani": null,
+   "pozadovaneVzdelani": null
+  },
+  {
+   "portalId": 67315059,
+   "id": "VolneMisto/67315059",
+   "referencniCislo": "35243430787",
+   "azylant": false,
+   "cizinecMimoEu": false,
+   "datumVlozeni": "2026-12-21T00:00:00.000Z",
+   "datumZmeny": "2026-12-01T14:12:49.513Z",
+   "mesicniMzdaDo": 400,
+   "mesicniMzdaOd": 250,
+   "modraKarta": false,
+   "pocetHodinTydne": 20,
+   "pocetMist": 8,
+   "pozadovanaProfese": {
+    "cs": "Operátor / operátorka call centra (z domova)"
+   },
+   "statniSpravaSamosprava": false,
+   "terminUkonceniPracovnihoPomeru": null,
+   "terminZahajeniPracovnihoPomeru": "2026-12-01",
+   "souhlasAgenturyAgentura": false,
+   "souhlasAgenturyUzivatel": false,
+   "upresnujiciInformace": {
+    "cs": "Práce 100 % z domova (home office), celá ČR. Voláte stávajícím zákazníkům."
+   },
+   "urlAdresa": null,
+   "zamestnaneckaKarta": false,
+   "expirace": null,
+   "minPozadovaneVzdelani": {
+    "id": "VzdelaniDetailniKategorie/zaklPraktSkol"
+   },
+   "smennost": {
+    "id": "Smennost/pruznaPd"
+   },
+   "typMzdy": {
+    "id": "TypMzdy/hod"
+   },
+   "zverejnovat": {
+    "id": "ZverejnovatVpm/ano"
+   },
+   "mistoVykonuPrace": {
+    "typMistaVykonuPrace": {
+     "id": "TypMistaVykonuPrace/neurceno"
+    },
+    "obec": null,
+    "okresy": null,
+    "adresaText": null,
+    "pracoviste": null
+   },
+   "zamestnavatel": {
+    "ico": "05929491",
+    "nazev": "ELODY s.r.o."
+   },
+   "profeseCzIsco": {
+    "id": "CzIsco/42220"
+   },
+   "pracovnePravniVztahy": [
+    {
+     "id": "PracovnepravniVztah/zkraceny"
+    },
+    {
+     "id": "PracovnepravniVztah/dpc"
+    }
+   ],
+   "vhodnostiPracovnihoMista": [
+    {
+     "id": "VhodnostProTypZamestnance/zdravi"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/znevyhod"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/OZP2"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/absol"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/OZP3"
+    }
+   ],
+   "kontaktniPracoviste": {
+    "id": "KontaktniPracoviste/ABA"
+   },
+   "vyhodyVolnehoMista": null,
+   "pozadovanaDovednost": null,
+   "pozadovanaJazykovaZnalost": null,
+   "pozadovanePovolani": null,
+   "pozadovaneVzdelani": null
+  },
+  {
+   "portalId": 67320186,
+   "id": "VolneMisto/67320186",
+   "referencniCislo": "35140347723",
+   "azylant": false,
+   "cizinecMimoEu": true,
+   "datumVlozeni": "2026-12-22T00:00:00.000Z",
+   "datumZmeny": "2026-12-29T06:55:43.637Z",
+   "mesicniMzdaDo": 80000,
+   "mesicniMzdaOd": 60000,
+   "modraKarta": false,
+   "pocetHodinTydne": 40,
+   "pocetMist": 2,
+   "pozadovanaProfese": {
+    "cs": "Řídící pracovníci v oblasti informačních technologií a činností"
+   },
+   "statniSpravaSamosprava": false,
+   "terminUkonceniPracovnihoPomeru": null,
+   "terminZahajeniPracovnihoPomeru": "2027-01-01",
+   "souhlasAgenturyAgentura": false,
+   "souhlasAgenturyUzivatel": false,
+   "upresnujiciInformace": null,
+   "urlAdresa": null,
+   "zamestnaneckaKarta": true,
+   "expirace": null,
+   "minPozadovaneVzdelani": {
+    "id": "VzdelaniDetailniKategorie/bakal"
+   },
+   "smennost": {
+    "id": "Smennost/jednoSm"
+   },
+   "typMzdy": {
+    "id": "TypMzdy/mesic"
+   },
+   "zverejnovat": {
+    "id": "ZverejnovatVpm/anosp"
+   },
+   "mistoVykonuPrace": null,
+   "zamestnavatel": null,
+   "profeseCzIsco": {
+    "id": "CzIsco/13302"
+   },
+   "pracovnePravniVztahy": [
+    {
+     "id": "PracovnepravniVztah/plny"
+    }
+   ],
+   "vhodnostiPracovnihoMista": [
+    {
+     "id": "VhodnostProTypZamestnance/zdravi"
+    }
+   ],
+   "kontaktniPracoviste": {
+    "id": "KontaktniPracoviste/ABA"
+   },
+   "vyhodyVolnehoMista": [
+    {
+     "vyhoda": {
+      "id": "VyhodyVolnehoMista/dovol"
+     },
+     "popis": "5 extra days (25 total p/y)"
+    },
+    {
+     "vyhoda": {
+      "id": "VyhodyVolnehoMista/jine"
+     },
+     "popis": "3 paid sick-days per year"
+    }
+   ],
+   "pozadovanaDovednost": null,
+   "pozadovanaJazykovaZnalost": [
+    {
+     "urovenZnalosti": {
+      "id": "UrovenZnalostiJazyka/akt"
+     },
+     "jazyk": {
+      "id": "Jazyk/anJ"
+     },
+     "popis": "Fluent in english"
+    }
+   ],
+   "pozadovanePovolani": null,
+   "pozadovaneVzdelani": null
+  },
+  {
+   "portalId": 67216806,
+   "id": "VolneMisto/67216806",
+   "referencniCislo": "32367480794",
+   "azylant": false,
+   "cizinecMimoEu": true,
+   "datumVlozeni": "2026-12-23T00:00:00.000Z",
+   "datumZmeny": "2026-12-31T22:04:05.153Z",
+   "mesicniMzdaDo": null,
+   "mesicniMzdaOd": 30378,
+   "modraKarta": false,
+   "pocetHodinTydne": 40,
+   "pocetMist": 4,
+   "pozadovanaProfese": {
+    "cs": "Montér kovových konstrukcí"
+   },
+   "statniSpravaSamosprava": false,
+   "terminUkonceniPracovnihoPomeru": null,
+   "terminZahajeniPracovnihoPomeru": "2025-12-19",
+   "souhlasAgenturyAgentura": false,
+   "souhlasAgenturyUzivatel": false,
+   "upresnujiciInformace": {
+    "cs": "Montáže ocelových konstrukcí po celé ČR."
+   },
+   "urlAdresa": null,
+   "zamestnaneckaKarta": true,
+   "expirace": null,
+   "minPozadovaneVzdelani": {
+    "id": "VzdelaniDetailniKategorie/zaklPraktSkol"
+   },
+   "smennost": {
+    "id": "Smennost/pruznaPd"
+   },
+   "typMzdy": {
+    "id": "TypMzdy/mesic"
+   },
+   "zverejnovat": {
+    "id": "ZverejnovatVpm/ano"
+   },
+   "mistoVykonuPrace": {
+    "typMistaVykonuPrace": {
+     "id": "TypMistaVykonuPrace/celaCR"
+    },
+    "obec": null,
+    "okresy": [
+     {
+      "id": "Okres/3201"
+     },
+     {
+      "id": "Okres/3202"
+     },
+     {
+      "id": "Okres/3203"
+     },
+     {
+      "id": "Okres/3204"
+     },
+     {
+      "id": "Okres/3205"
+     },
+     {
+      "id": "Okres/3206"
+     },
+     {
+      "id": "Okres/3207"
+     },
+     {
+      "id": "Okres/3208"
+     },
+     {
+      "id": "Okres/3209"
+     },
+     {
+      "id": "Okres/3210"
+     },
+     {
+      "id": "Okres/3211"
+     },
+     {
+      "id": "Okres/3212"
+     },
+     {
+      "id": "Okres/3301"
+     },
+     {
+      "id": "Okres/3302"
+     },
+     {
+      "id": "Okres/3303"
+     },
+     {
+      "id": "Okres/3304"
+     },
+     {
+      "id": "Okres/3305"
+     },
+     {
+      "id": "Okres/3306"
+     },
+     {
+      "id": "Okres/3307"
+     },
+     {
+      "id": "Okres/3308"
+     },
+     {
+      "id": "Okres/3401"
+     },
+     {
+      "id": "Okres/3402"
+     },
+     {
+      "id": "Okres/3403"
+     },
+     {
+      "id": "Okres/3404"
+     },
+     {
+      "id": "Okres/3405"
+     },
+     {
+      "id": "Okres/3406"
+     },
+     {
+      "id": "Okres/3407"
+     },
+     {
+      "id": "Okres/3408"
+     },
+     {
+      "id": "Okres/3409"
+     },
+     {
+      "id": "Okres/3410"
+     },
+     {
+      "id": "Okres/3501"
+     },
+     {
+      "id": "Okres/3502"
+     },
+     {
+      "id": "Okres/3503"
+     },
+     {
+      "id": "Okres/3504"
+     },
+     {
+      "id": "Okres/3505"
+     },
+     {
+      "id": "Okres/3506"
+     },
+     {
+      "id": "Okres/3507"
+     },
+     {
+      "id": "Okres/3508"
+     },
+     {
+      "id": "Okres/3509"
+     },
+     {
+      "id": "Okres/3510"
+     },
+     {
+      "id": "Okres/3601"
+     },
+     {
+      "id": "Okres/3602"
+     },
+     {
+      "id": "Okres/3603"
+     },
+     {
+      "id": "Okres/3604"
+     },
+     {
+      "id": "Okres/3605"
+     },
+     {
+      "id": "Okres/3606"
+     },
+     {
+      "id": "Okres/3607"
+     },
+     {
+      "id": "Okres/3608"
+     },
+     {
+      "id": "Okres/3609"
+     },
+     {
+      "id": "Okres/3610"
+     },
+     {
+      "id": "Okres/3611"
+     },
+     {
+      "id": "Okres/3701"
+     },
+     {
+      "id": "Okres/3702"
+     },
+     {
+      "id": "Okres/3703"
+     },
+     {
+      "id": "Okres/3704"
+     },
+     {
+      "id": "Okres/3705"
+     },
+     {
+      "id": "Okres/3706"
+     },
+     {
+      "id": "Okres/3707"
+     },
+     {
+      "id": "Okres/3708"
+     },
+     {
+      "id": "Okres/3709"
+     },
+     {
+      "id": "Okres/3710"
+     },
+     {
+      "id": "Okres/3711"
+     },
+     {
+      "id": "Okres/3712"
+     },
+     {
+      "id": "Okres/3713"
+     },
+     {
+      "id": "Okres/3714"
+     },
+     {
+      "id": "Okres/3801"
+     },
+     {
+      "id": "Okres/3802"
+     },
+     {
+      "id": "Okres/3803"
+     },
+     {
+      "id": "Okres/3804"
+     },
+     {
+      "id": "Okres/3805"
+     },
+     {
+      "id": "Okres/3806"
+     },
+     {
+      "id": "Okres/3807"
+     },
+     {
+      "id": "Okres/3808"
+     },
+     {
+      "id": "Okres/3809"
+     },
+     {
+      "id": "Okres/3810"
+     },
+     {
+      "id": "Okres/3811"
+     },
+     {
+      "id": "Okres/9999"
+     }
+    ],
+    "adresaText": null,
+    "pracoviste": [
+     {
+      "email": null,
+      "nazev": "MPO montage s.r.o. - celá ČR",
+      "telefon": null,
+      "adresa": null
+     }
+    ]
+   },
+   "zamestnavatel": {
+    "ico": "03647048",
+    "nazev": "MPO montage s.r.o."
+   },
+   "profeseCzIsco": {
+    "id": "CzIsco/7214"
+   },
+   "pracovnePravniVztahy": [
+    {
+     "id": "PracovnepravniVztah/plny"
+    }
+   ],
+   "vhodnostiPracovnihoMista": [
+    {
+     "id": "VhodnostProTypZamestnance/zdravi"
+    }
+   ],
+   "kontaktniPracoviste": {
+    "id": "KontaktniPracoviste/CRA"
+   },
+   "vyhodyVolnehoMista": null,
+   "pozadovanaDovednost": null,
+   "pozadovanaJazykovaZnalost": null,
+   "pozadovanePovolani": null,
+   "pozadovaneVzdelani": null
+  },
+  {
+   "portalId": 67235099,
+   "id": "VolneMisto/67235099",
+   "referencniCislo": "32700200785",
+   "azylant": false,
+   "cizinecMimoEu": false,
+   "datumVlozeni": "2026-12-24T00:00:00.000Z",
+   "datumZmeny": "2026-12-02T13:37:53.907Z",
+   "mesicniMzdaDo": null,
+   "mesicniMzdaOd": 250,
+   "modraKarta": false,
+   "pocetHodinTydne": 20,
+   "pocetMist": 1,
+   "pozadovanaProfese": {
+    "cs": "Personalisté (20-30 hodin týdně) - OZP (m/ž)"
+   },
+   "statniSpravaSamosprava": false,
+   "terminUkonceniPracovnihoPomeru": null,
+   "terminZahajeniPracovnihoPomeru": "2026-12-02",
+   "souhlasAgenturyAgentura": false,
+   "souhlasAgenturyUzivatel": false,
+   "upresnujiciInformace": {
+    "cs": "Účetní agenda, možnost home office 2 dny v týdnu."
+   },
+   "urlAdresa": null,
+   "zamestnaneckaKarta": false,
+   "expirace": null,
+   "minPozadovaneVzdelani": {
+    "id": "VzdelaniDetailniKategorie/usoSMatVyuc"
+   },
+   "smennost": {
+    "id": "Smennost/jednoSm"
+   },
+   "typMzdy": {
+    "id": "TypMzdy/hod"
+   },
+   "zverejnovat": {
+    "id": "ZverejnovatVpm/ano"
+   },
+   "mistoVykonuPrace": {
+    "typMistaVykonuPrace": {
+     "id": "TypMistaVykonuPrace/adrprov"
+    },
+    "obec": null,
+    "okresy": null,
+    "adresaText": null,
+    "pracoviste": [
+     {
+      "email": null,
+      "nazev": "Scenario s.r.o.,",
+      "telefon": null,
+      "adresa": {
+       "cisloDomovni": 1435,
+       "cisloOrientacni": "86",
+       "dodatekAdresy": null,
+       "kodAdresnihoMista": 3186865,
+       "psc": "70300",
+       "typCislaDomovniho": {
+        "id": "TypStavebnihoObjektu/1"
+       },
+       "kraj": {
+        "id": "Kraj/132"
+       },
+       "okres": {
+        "id": "Okres/3807"
+       },
+       "obec": {
+        "id": "Obec/554821"
+       },
+       "mestskyObvodMestskaCast": {
+        "id": "MestskyObvodMestskaCast/545911"
+       },
+       "mestskyObvodVPraze": null,
+       "castObce": {
+        "id": "CastObce/413950"
+       },
+       "ulice": {
+        "nazev": "Pohraniční"
+       }
+      }
+     }
+    ]
+   },
+   "zamestnavatel": {
+    "ico": "29462177",
+    "nazev": "Scenario s.r.o."
+   },
+   "profeseCzIsco": {
+    "id": "CzIsco/44160"
+   },
+   "pracovnePravniVztahy": [
+    {
+     "id": "PracovnepravniVztah/zkraceny"
+    }
+   ],
+   "vhodnostiPracovnihoMista": [
+    {
+     "id": "VhodnostProTypZamestnance/OZP2"
+    },
+    {
+     "id": "VhodnostProTypZamestnance/OZP3"
+    }
+   ],
+   "kontaktniPracoviste": {
+    "id": "KontaktniPracoviste/OTA"
+   },
+   "vyhodyVolnehoMista": null,
+   "pozadovanaDovednost": null,
+   "pozadovanaJazykovaZnalost": null,
+   "pozadovanePovolani": null,
+   "pozadovaneVzdelani": null
+  }
+ ]
+}

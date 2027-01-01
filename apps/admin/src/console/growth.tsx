@@ -56,7 +56,7 @@ const ACTION_LABEL: Record<string, string> = {
 
 export const rate = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 1000) / 10}%`);
 const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 
 function Card({ title, icon, accent, children }: { title: string; icon: string; accent: string; children: React.ReactNode }) {
   return (

@@ -410,6 +410,11 @@ class Settings(BaseSettings):
         "headway,hopper,kayak,ledger,lemonade,mural,outschool,patreon,persona,poshmark,quora,replit,"
         "skydio,thumbtack,wealthsimple,webflow"
     )
+    # Extra tokens for Lever's EU region and Gem job boards (bundled lists in boards/).
+    LEVER_EU_BOARDS: str = ""
+    # apply.workable.com rate-limits hard (429 at 1 request/s): seconds between requests.
+    WORKABLE_REQUEST_INTERVAL_SECONDS: float = 5.0
+    GEM_BOARDS: str = ""
     SMARTRECRUITERS_COMPANIES: str = (
         "ServiceNow,Canva,justworks,palantir,splice,together,wise,workato"
     )
@@ -465,6 +470,16 @@ class Settings(BaseSettings):
         "https://remotefirstjobs.com/rss/jobs.rss"
     )
     GETONBOARD_MAX_PAGES: int = 50
+    # Czech Labour Office open data (MPSV, free reuse): one daily gzip JSON file,
+    # streamed; vacancies read per run (the position in the file is checkpointed).
+    UPCR_ENABLED: bool = True
+    UPCR_MAX_JOBS_PER_RUN: int = 5000
+    # Taiwan Jobs open data (Open Government Data License v1): one 3-digit postcode
+    # per request (368 per sweep), paced; the queue of postcodes is checkpointed.
+    TAIWANJOBS_ENABLED: bool = True
+    TAIWANJOBS_MAX_REQUESTS_PER_RUN: int = 100
+    TAIWANJOBS_MAX_JOBS_PER_RUN: int = 5000
+    TAIWANJOBS_REQUEST_INTERVAL_SECONDS: float = 2.0
     # Optional aggregators with free developer keys (Infisical); skipped when unset.
     ADZUNA_APP_ID: str | None = None
     ADZUNA_APP_KEY: str | None = None

@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
-import { AreasContext, State, errText, useCellLabels, useRailCounts } from "./kit";
+import { AreasContext, EmptyDestination, State, errText, useCellLabels, useHeadActionSpace, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { BrandLogo } from "./logo";
-import { RailShieldArt, SignInArt } from "./illustrations";
+import { PageHeadArt, RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
 import { OperationsInventory } from "./inventory";
@@ -365,10 +365,18 @@ export default function Console() {
   const [menu, setMenu] = useState(false);
   // Phones: the section's screen list folds behind a toggle above the page.
   const [sideOpen, setSideOpen] = useState(false);
+  const [explore, setExplore] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
+  useEffect(() => {
+    try {
+      setShowGuide(localStorage.getItem("rap-admin-guide") !== "dismissed");
+    } catch {}
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   useCellLabels(mainRef);
+  useHeadActionSpace(mainRef);
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (
@@ -425,6 +433,7 @@ export default function Console() {
     return () => window.removeEventListener("keydown", close);
   }, [menu, sideOpen]);
   const open = (k: string) => {
+    setExplore(false);
     setCollapsed(false);
     setMenuQ("");
     window.location.hash = k;
@@ -476,12 +485,19 @@ export default function Console() {
   }, [session]);
 
   // Optional two-step sign-in: a staff session that still needs its code sees only the code screen.
-  const [mfaNeeded, setMfaNeeded] = useState(false);
+  const [mfaNeeded, setMfaNeeded] = useState<boolean | null>(null);
   useEffect(() => {
     if (!me || me.role !== "ADMIN") return;
+    let live = true;
     api<{ enabled: boolean; session_verified: boolean }>("/auth/mfa/status")
-      .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
-      .catch(() => setMfaNeeded(false));
+      .then((r) => {
+        if (live) setMfaNeeded(Boolean(r.data.enabled && !r.data.session_verified));
+      })
+      .catch(() => { if (live) setMfaNeeded(false); });
+    return () => {
+      live = false;
+      setMfaNeeded(null);
+    };
   }, [me]);
   // What this member's staff roles cover. Until it is known (or if the API cannot say) nothing is hidden.
   const [areas, setAreas] = useState<string[] | null>(null);
@@ -492,7 +508,7 @@ export default function Console() {
     setAreas(null);
     setReadOnlyRole(false);
     setPermsReady(false);
-    if (!me || me.role !== "ADMIN" || mfaNeeded) return;
+    if (!me || me.role !== "ADMIN" || mfaNeeded !== false) return;
     let live = true;
     api<{ read_areas?: string[]; roles?: string[] }>("/admin/me/permissions")
       .then((r) => {
@@ -507,7 +523,7 @@ export default function Console() {
       live = false;
     };
   }, [me, mfaNeeded]);
-  const counts = useRailCounts(me?.role === "ADMIN" && !mfaNeeded && permsReady, screen, areas);
+  const counts = useRailCounts(me?.role === "ADMIN" && mfaNeeded === false && permsReady, screen, areas);
   useEffect(() => {
     const label = ALL.find((x) => x.key === screen)?.label;
     if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
@@ -522,6 +538,7 @@ export default function Console() {
   if (!me) return <Pending text="Checking access…" />;
   // Display gate only; every admin endpoint enforces the ADMIN role itself.
   if (me.role !== "ADMIN") return <Blocked text="This account does not have staff access." />;
+  if (mfaNeeded === null) return <Pending text="Checking access…" />;
   if (mfaNeeded) return <TwoStepGate onDone={() => setMfaNeeded(false)} />;
 
   const here = ALL.find((x) => x.key === screen) ?? ALL[0];
@@ -753,18 +770,27 @@ export default function Console() {
         <aside className={sideOpen ? "side open" : "side"}>
           <h2 className="side-title">Operations</h2>
           <nav id="console-side-nav" aria-label="Main navigation">
+            <button type="button" className="nav-head" aria-expanded={explore}
+              onClick={() => setExplore(!explore)}>
+              <span className="nav-icon"><Ic n="search" s={18} /></span>
+              <span className="nav-label">{explore ? "Show current section" : "Explore everything"}</span>
+            </button>
             {sections.map((sec) => {
               const current = sec.name === section.name;
+              const expanded = explore || (current && !collapsed);
               const multi = SECTIONS.find((s) => s.name === sec.name)!.groups.flatMap((g) => g.items).length > 1;
               return (
                 <div key={sec.name} className={`nav-section accent-${sec.accent}${current ? " current" : ""}`}>
                   <button
                     className="nav-head"
                     aria-current={current && screen === first(sec) ? "page" : undefined}
-                    aria-expanded={multi ? current && !collapsed : undefined}
+                    aria-expanded={multi ? expanded : undefined}
                     title={sec.blurb}
                     onClick={() => {
-                      if (current && multi) setCollapsed(!collapsed);
+                      if (current && multi) {
+                        setExplore(false);
+                        setCollapsed(expanded);
+                      }
                       else {
                         if (!multi) setSideOpen(false);
                         open(first(sec));
@@ -775,16 +801,14 @@ export default function Console() {
                       <Ic n={sec.icon} s={18} />
                     </span>
                     <span className="nav-label">{sec.name}</span>
-                    {(!current || collapsed) && sectionCount(sec) > 0 && (
+                    {!expanded && sectionCount(sec) > 0 && (
                       <span className="nav-count" aria-label={`${sectionCount(sec)} waiting`}>
                         {sectionCount(sec).toLocaleString()}
                       </span>
                     )}
                     {multi && <Ic n="chevronRight" s={15} />}
                   </button>
-                  {current &&
-                    multi &&
-                    !collapsed &&
+                  {expanded && multi &&
                     sec.groups.map((g) => (
                       <div key={g.label || sec.name} className="nav-group">
                         {g.label && <h2>{g.label}</h2>}
@@ -862,20 +886,35 @@ export default function Console() {
               </h1>
               <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
+            <PageHeadArt>
+              <Ic n={here.icon} s={22} />
+            </PageHeadArt>
           </div>
+          {showGuide && screen === "overview" && can(screen) && permsReady && (
+            <section className="card first-steps" aria-label="First steps">
+              <strong>First steps</strong>
+              <p>Start with the queues below. Choose a waiting item to review it, or use Explore everything in the main menu to find a task.</p>
+              <button type="button" className="btn" onClick={() => {
+                setShowGuide(false);
+                try { localStorage.setItem("rap-admin-guide", "dismissed"); } catch {}
+              }}>Dismiss tips</button>
+            </section>
+          )}
           <div className="page" key={screen} data-screen={screen}>
-            {!permsReady ? (
-              <State loading />
-            ) : can(screen) ? (
-              view[screen]
-            ) : (
-              <State
-                empty
-                emptyIcon="shield"
-                emptyTitle="Your staff role does not cover this screen"
-                emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
-              />
-            )}
+            <EmptyDestination.Provider value={ALL.find((item) => item.key !== screen && can(item.key)) ?? null}>
+              {!permsReady ? (
+                <State loading />
+              ) : can(screen) ? (
+                view[screen]
+              ) : (
+                <State
+                  empty
+                  emptyIcon="shield"
+                  emptyTitle="Your staff role does not cover this screen"
+                  emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
+                />
+              )}
+            </EmptyDestination.Provider>
           </div>
           <footer className="foot">
             <span>Remote AI Platform · Operations</span>
@@ -1037,15 +1076,27 @@ function SignIn({ ended }: { ended: boolean }) {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"send" | "verify" | null>(null);
+  const busy = pending !== null;
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (notice && !busy) codeInput.current?.focus();
+  }, [notice, busy]);
   const send = async () => {
+    setNotice("");
     setErr("");
     // Existing accounts only: the staff console never creates users.
     const error = await sendCode(email);
     if (error) setErr(error);
-    else setSent(true);
+    else {
+      setCode("");
+      setSent(true);
+      setNotice("Check your inbox and spam folder for the latest code.");
+    }
   };
   const verify = async () => {
+    setNotice("");
     setErr("");
     const error = await verifyCode(email, code);
     if (error) setErr(error);
@@ -1058,13 +1109,15 @@ function SignIn({ ended }: { ended: boolean }) {
         onSubmit={async (event) => {
           event.preventDefault();
           if (busy) return;
-          setBusy(true);
           try {
-            await (sent ? verify() : send());
+            const resend = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "resend";
+            const checking = sent && !resend;
+            setPending(checking ? "verify" : "send");
+            await (checking ? verify() : send());
           } catch {
             setErr("Sign-in failed. Please try again.");
           } finally {
-            setBusy(false);
+            setPending(null);
           }
         }}
       >
@@ -1074,7 +1127,8 @@ function SignIn({ ended }: { ended: boolean }) {
         </span>
         <h2>Staff sign in</h2>
         <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
-        {ended && !err && (
+        {notice && <p role="status">{notice}</p>}
+        {ended && !sent && !err && (
           <p className="notice-inline" role="status">
             Your session ended. Sign in again to continue.
           </p>
@@ -1095,6 +1149,7 @@ function SignIn({ ended }: { ended: boolean }) {
           <label>
             Code from the email
             <input
+              ref={codeInput}
               className="input"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -1113,7 +1168,7 @@ function SignIn({ ended }: { ended: boolean }) {
         <div>
           {sent ? (
             <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
-              {busy ? "Verifying…" : "Verify"}
+              {pending === "verify" ? "Verifying…" : "Verify"}
             </button>
           ) : (
             <button className="btn primary" type="submit" disabled={busy || !email.trim()}>
@@ -1126,12 +1181,18 @@ function SignIn({ ended }: { ended: boolean }) {
               type="button"
               disabled={busy}
               onClick={() => {
+                setNotice("");
                 setSent(false);
                 setCode("");
                 setErr("");
               }}
             >
               Change email
+            </button>
+          )}
+          {sent && (
+            <button type="submit" name="resend" formNoValidate className="btn" disabled={busy}>
+              {pending === "send" ? "Sending…" : "Resend code"}
             </button>
           )}
         </div>

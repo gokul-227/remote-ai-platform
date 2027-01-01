@@ -73,6 +73,10 @@ SOURCE_DEFAULT_CRON: dict[str, str] = {
     "JOOBLE": "0 6 * * *",
     "GETONBOARD": "45 */6 * * *",
     "REMOTE_RSS": "55 */4 * * *",
+    # One daily file, read UPCR_MAX_JOBS_PER_RUN vacancies at a time; 304 when unchanged.
+    "UPCR": "20 */2 * * *",
+    # About 100 postcode requests per run; a sweep of 368 takes four runs.
+    "TAIWANJOBS": "5 */3 * * *",
     # Large company lists rotate ATS_BOARDS_PER_RUN boards per run.
     "GREENHOUSE": "7 * * * *",
     "LEVER": "27 * * * *",

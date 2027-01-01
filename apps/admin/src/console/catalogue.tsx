@@ -106,6 +106,13 @@ export function ServiceCatalogue() {
                 </tr>
               </thead>
               <tbody>
+                {!sort.sorted.length && (
+                  <tr>
+                    <td colSpan={5} className="muted">
+                      No components are listed yet. The catalogue fills in from the API once services register.
+                    </td>
+                  </tr>
+                )}
                 {sort.sorted.map((c) => (
                   <tr key={c.id}>
                     <td>

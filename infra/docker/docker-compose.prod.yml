@@ -161,6 +161,8 @@ services:
     <<: *api-image
     # edge: imports, Slack alerts and AI providers need outbound internet.
     networks: [internal, edge]
+    # Visitors first: under load the web, API and database containers get the processor before this.
+    cpu_shares: 128
     command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "default,imports", "--concurrency", "2", "--max-tasks-per-child", "100", "--max-memory-per-child", "600000", "--loglevel", "INFO"]
     depends_on:
       redis:
@@ -177,9 +179,9 @@ services:
       start_period: 40s
     deploy:
       resources:
-        # 2 import processes on the 2 OCPU / 12 GB VM (Oracle's free size). Each is recycled past
-        # 600 MB (celery_app.py), so both fit the limit.
-        limits: { memory: 1536M, cpus: "1.0" }
+        # One big import (up to about 1.6 GB) plus one process for short tasks. At 1536M the
+        # container swapped all the time and slowed every site on the server (2027-01-01).
+        limits: { memory: 2500M, cpus: "0.75" }
 
   scheduler:
     <<: *api-image

@@ -27,15 +27,18 @@ from app.domains.jobs.aggregators.base import (
 from app.domains.jobs.aggregators.board_lists import BOARD_SOURCES
 from app.domains.jobs.aggregators.government import GOVERNMENT_AGGREGATORS
 from app.domains.jobs.aggregators.more_ats import ATS_AGGREGATORS
+from app.domains.jobs.aggregators.open_data import OPEN_DATA_AGGREGATORS
 from app.domains.jobs.aggregators.public_boards import (
     AdzunaAggregator,
     AshbyAggregator,
+    GemAggregator,
     GreenhouseAggregator,
     HackerNewsAggregator,
     HimalayasAggregator,
     JobicyAggregator,
     JoobleAggregator,
     LeverAggregator,
+    LeverEUAggregator,
     SmartRecruitersAggregator,
     WeWorkRemotelyAggregator,
     WorkableAggregator,
@@ -85,6 +88,8 @@ AGGREGATORS = (
     HackerNewsAggregator,
     GreenhouseAggregator,
     LeverAggregator,
+    LeverEUAggregator,
+    GemAggregator,
     AshbyAggregator,
     SmartRecruitersAggregator,
     WorkableAggregator,
@@ -94,6 +99,7 @@ AGGREGATORS = (
     *ATS_AGGREGATORS,
     *GOVERNMENT_AGGREGATORS,
     *REMOTE_FEED_AGGREGATORS,
+    *OPEN_DATA_AGGREGATORS,
 )
 
 

@@ -539,3 +539,74 @@ async def test_daily_summary_lists_sources(db, monkeypatch):
 def test_fixtures_are_valid_json():
     for p in FIX.glob("*.json"):
         json.loads(p.read_text())
+
+
+# ── Lever EU region and Gem job boards ───────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_lever_eu_reads_the_eu_api(net):
+    _, overrides = net
+    overrides["api.eu.lever.co/v0/postings/aavelabs"] = httpx.Response(
+        200,
+        json=[
+            {
+                "id": "p1",
+                "text": "Backend Engineer",
+                "hostedUrl": "https://jobs.eu.lever.co/aavelabs/p1",
+                "descriptionPlain": "Build things.",
+                "categories": {"location": "London", "commitment": "Full-time"},
+                "workplaceType": "remote",
+                "createdAt": 1766000000000,
+            }
+        ],
+    )
+    seen, _ = net
+    agg = pb.LeverEUAggregator()
+    agg.boards = ["aavelabs"]
+    jobs = await agg.fetch_jobs()
+    assert [j.external_id for j in jobs] == ["lever_eu_aavelabs_p1"]
+    assert jobs[0].is_remote is True
+    assert jobs[0].source == "LEVER_EU"
+    assert any(r.url.host == "api.eu.lever.co" for r in seen)
+
+
+@pytest.mark.asyncio
+async def test_gem_uses_the_structured_location_type(net):
+    _, overrides = net
+    overrides["api.gem.com/job_board/v0/gem/job_posts"] = httpx.Response(
+        200, content=fx("gem_gem.json"), headers={"content-type": "application/json"}
+    )
+    agg = pb.GemAggregator()
+    agg.boards = ["gem"]
+    jobs = {j.title: j for j in await agg.fetch_jobs()}
+    remote = jobs["Senior Software Engineer, Platform"]
+    assert remote.is_remote is True
+    assert remote.workplace_type == "remote"
+    assert remote.job_type == "contract"
+    assert remote.external_url == "https://jobs.gem.com/gem/remote1"
+    hybrid = jobs["Engineering Manager (AI Products)"]
+    assert hybrid.workplace_type == "hybrid"
+    assert hybrid.is_remote is False
+    # No structured value: unknown, and the word rule on title/location only.
+    assert jobs["Office Manager"].is_remote is None
+    assert ("ASHBY", "examplepartner") in agg.discovered
+
+
+def test_new_board_links_are_recognised():
+    from app.domains.jobs.aggregators.ats_links import board_from_url
+
+    assert board_from_url("https://jobs.eu.lever.co/asobostudio/1a94") == ("LEVER_EU", "asobostudio")
+    assert board_from_url("https://jobs.lever.co/acme/1") == ("LEVER", "acme")
+    assert board_from_url("https://jobs.gem.com/accelos/am9i") == ("GEM", "accelos")
+    assert board_from_url("https://api.gem.com/job_board/v0/bikky/job_posts/") == ("GEM", "bikky")
+    for s in ("LEVER_EU", "GEM"):
+        assert s in board_lists.BOARD_SOURCES
+
+
+def test_workable_is_paced_more_slowly(monkeypatch):
+    monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0.25)
+    assert pb.WorkableAggregator().request_interval() == settings.WORKABLE_REQUEST_INTERVAL_SECONDS
+    assert pb.GreenhouseAggregator().request_interval() == 0.25
+    monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0)
+    assert pb.WorkableAggregator().request_interval() == 0

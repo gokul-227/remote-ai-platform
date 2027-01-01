@@ -35,7 +35,16 @@ export function Trends() {
         </div>
         <span className="muted">Per day, UTC</span>
       </div>
-      <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
+      <State
+        loading={q.loading && !q.data}
+        error={q.error}
+        retry={q.reload}
+        empty={!q.loading && !q.error && !rows.length}
+        emptyIcon="list"
+        emptyTitle="No daily figures yet"
+        emptyHint="Sign-ups, new jobs, posts and AI calls are charted here per day once they happen."
+        action={<span />}
+      />
       {!!rows.length && (
         <div className="trend-grid">
           {TREND.map(([key, label, accent]) => {
@@ -353,14 +362,24 @@ export function DeployStatus({ compact }: { compact?: boolean }) {
   );
   const incomplete = q.data && !Array.isArray(q.data.containers);
   const healthyCount = q.data && !incomplete ? q.data.containers.filter((c) => c.status === "healthy").length : 0;
+  const none = !!q.data && !incomplete && q.data.containers.length === 0;
   const body = (
     <>
       <State
         loading={q.loading && !q.data}
         error={q.error || (incomplete ? "Container status is unavailable." : undefined)}
         retry={q.reload}
+        empty={none}
+        emptyIcon="layers"
+        emptyTitle="No containers reported"
+        emptyHint="The deploy check found no running containers. Check the server, then refresh this view."
+        action={
+          <button type="button" className="btn empty-action" onClick={q.reload}>
+            Refresh
+          </button>
+        }
       />
-      {q.data && !incomplete && (
+      {q.data && !incomplete && !none && (
         <div className="card">
           <div className={`status-banner ${q.data.healthy ? "good" : "bad"}`}>
             <span className="banner-icon" aria-hidden>

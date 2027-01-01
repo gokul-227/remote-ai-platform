@@ -168,7 +168,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
       )}
       {editing && confirm && (
         <ReasonDialog
-          title={`Set roles for ${editing.email} to ${draft.join(", ")}`}
+          title={`Set roles for ${editing.full_name || editing.email} (${editing.email}) to ${draft.map(human).join(", ")}`}
           onCancel={() => setConfirm(false)}
           onConfirm={async (reason) => {
             try {
