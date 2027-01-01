@@ -87,10 +87,11 @@ describe("Talent pools", () => {
     render(<TalentPools />);
     fireEvent.click(await screen.findByRole("button", { name: /Strong writers/ }));
     expect(await screen.findByText("Pia Public")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^Tag/), { target: { value: "B2B" } });
+    fireEvent.click(screen.getByRole("button", { name: "B2B" }));
     expect(screen.queryByText("Ann Applicant")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Pia Public" }));
     await waitFor(() => expect(mocks.del).toHaveBeenCalledWith("/companies/me/talent-pools/p1/members/u1"));
+    fireEvent.click(screen.getByRole("button", { name: "Talent pools" }));
     fireEvent.change(screen.getByLabelText("New pool"), { target: { value: " Editors " } });
     fireEvent.click(screen.getByRole("button", { name: "Create pool" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/companies/me/talent-pools", { name: "Editors" }));

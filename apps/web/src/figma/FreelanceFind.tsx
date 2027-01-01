@@ -18,12 +18,22 @@ import { useOutboundApply } from "./useOutboundApply";
 type Project = ApiJob & { timeline?: string | null; applicant_count?: number };
 const WORK_TYPES = ["contract", "freelance"];
 const isWork = (j: ApiJob) => WORK_TYPES.includes(String(j.job_type).toLowerCase());
+type Match = {
+  id: string;
+  status?: string;
+  overall_score: number;
+  job?: Project | null;
+  matching_skills?: string[];
+  missing_skills?: string[];
+  reasoning?: string | null;
+};
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export function Work() {
+/** `matched`: the same screen, showing only the projects matched to your profile (#freelancework). */
+export function Work({ matched = false }: { matched?: boolean }) {
   const { user } = useAuth();
   const member = isMember(user);
-  const [tab, setTab] = useState(() => initialWorkTab());
+  const [tab, setTab] = useState(() => (matched ? AI_TAB : initialWorkTab()));
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [where, setWhere] = useState("");
@@ -60,16 +70,34 @@ export function Work() {
       isWork(j) &&
       (!term || `${j.title} ${j.description ?? ""} ${j.company_name ?? ""}`.toLowerCase().includes(term.toLowerCase())),
   );
-  const source = tab === "Saved" ? savedQ : work;
-  const list = [...new Map((tab === "Saved" ? savedWork : (work.data ?? [])).map((j) => [j.id, j])).values()].sort(
-    (a, b) =>
-      tab === "Best matches"
-        ? (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1)
-        : tab === "Most recent"
-          ? +new Date(b.posted_at ?? 0) - +new Date(a.posted_at ?? 0)
-          : 0,
+  const matches = useApi<Match[]>(matched && member ? "/matching/recommendations" : null, {
+    limit: 50,
+    kind: "freelance",
+  });
+  const matchRows = (matches.data ?? []).filter((m) => m.job && m.status !== "dismissed");
+  for (const m of matchRows) score.set(m.job!.id, Math.round(m.overall_score));
+  const source = matched ? matches : tab === "Saved" ? savedQ : work;
+  const rows = matched ? matchRows.map((m) => m.job!) : tab === "Saved" ? savedWork : (work.data ?? []);
+  const list = [...new Map(rows.map((j) => [j.id, j])).values()].sort((a, b) =>
+    matched || tab === "Best matches"
+      ? (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1)
+      : tab === "Most recent"
+        ? +new Date(b.posted_at ?? 0) - +new Date(a.posted_at ?? 0)
+        : 0,
   );
   const cur = list.find((j) => j.id === openId);
+  const curMatch = matchRows.find((m) => m.job!.id === openId);
+  const noProfile = matched && (matches.error as { response?: { status?: number } } | null)?.response?.status === 404;
+  // "Not for me" hides the match and is the feedback that measures match quality (A-10).
+  const dismiss = async (id: string) => {
+    try {
+      await api.patch(`/matching/${id}/status`, { status: "dismissed" });
+      setOpenId(null);
+      matches.reload();
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "We couldn’t hide that match. Please try again."));
+    }
+  };
   const search = (text: string) => {
     setQ(text);
     setTerm(text.trim());
@@ -94,47 +122,52 @@ export function Work() {
     <div className="rap-gig">
       <header className="rap-gig-hero">
         <div>
-          <h1>Find projects</h1>
-          <p>Pick one. Send your price. Start.</p>
+          <h1>{matched ? "Best matches" : "Find projects"}</h1>
+          <p>{matched ? "Projects that fit your skills and price." : "Pick one. Send your price. Start."}</p>
         </div>
         <Art name="salary" className="rap-gig-art" />
-        <form
-          role="search"
-          className="rap-jobs-search-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setTerm(q.trim());
-            setFilters(withValue(filters, "location", where.trim() || undefined));
-          }}
-        >
-          <div className="rap-search-field">
-            <Ic n="search" s={18} />
-            <input
-              aria-label="Search for projects"
-              placeholder="Logo, app, translation…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          <div className="rap-search-field rap-search-where">
-            <Ic n="pin" s={18} />
-            <input
-              aria-label="Project location"
-              placeholder="Anywhere"
-              value={where}
-              onChange={(e) => setWhere(e.target.value)}
-            />
-          </div>
-          <button className="rap-pill-btn primary">Search</button>
-        </form>
-        {skills.length > 0 && (
-          <div className="rap-gig-skills" role="group" aria-label="Search by your skills">
-            {skills.map((s) => (
-              <button key={s} type="button" aria-pressed={term === s} onClick={() => search(term === s ? "" : s)}>
-                {s}
-              </button>
-            ))}
-          </div>
+        {!matched && (
+          <>
+            <form
+              role="search"
+              aria-label="Find projects"
+              className="rap-jobs-search-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setTerm(q.trim());
+                setFilters(withValue(filters, "location", where.trim() || undefined));
+              }}
+            >
+              <div className="rap-search-field">
+                <Ic n="search" s={18} />
+                <input
+                  aria-label="Search for projects"
+                  placeholder="Logo, app, translation…"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </div>
+              <div className="rap-search-field rap-search-where">
+                <Ic n="pin" s={18} />
+                <input
+                  aria-label="Project location"
+                  placeholder="Anywhere"
+                  value={where}
+                  onChange={(e) => setWhere(e.target.value)}
+                />
+              </div>
+              <button className="rap-pill-btn primary">Search</button>
+            </form>
+            {skills.length > 0 && (
+              <div className="rap-gig-skills" role="group" aria-label="Search by your skills">
+                {skills.map((s) => (
+                  <button key={s} type="button" aria-pressed={term === s} onClick={() => search(term === s ? "" : s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </header>
 
@@ -168,45 +201,73 @@ export function Work() {
       <section aria-label="Projects" aria-busy={source.loading} className="rap-gig-results">
         <WorkTabs
           items={[
-            { key: "Best matches", label: "For you" },
+            { key: "Best matches", label: "All" },
             { key: "Most recent", label: "New" },
             { key: "Saved", label: savedWork.length ? `Saved (${savedWork.length})` : "Saved" },
-            ...(member ? [{ key: AI_TAB, label: "AI matches" }] : []),
+            ...(member ? [{ key: AI_TAB, label: "Best matches" }] : []),
           ]}
           v={tab}
-          set={(t) => {
-            setTab(t);
-            setOpenId(null);
-          }}
+          set={
+            matched
+              ? undefined
+              : (t) => {
+                  setTab(t);
+                  setOpenId(null);
+                }
+          }
         />
-        <JobFilterChips
-          workOnly
-          value={filters}
-          onChange={(next) => {
-            setFilters(next);
-            setWhere(next.location ?? "");
-          }}
-          facets={facets.data?.facets}
-          open={panelOpen}
-          onOpen={setPanelOpen}
-        />
-        <JobFilterPanel
-          workOnly
-          value={filters}
-          onChange={(next) => {
-            setFilters(next);
-            setWhere(next.location ?? "");
-          }}
-          facets={facets.data?.facets}
-          total={facets.data?.total}
-          open={panelOpen}
-          onClose={() => setPanelOpen(false)}
-        />
+        {!matched && (
+          <>
+            <JobFilterChips
+              workOnly
+              value={filters}
+              onChange={(next) => {
+                setFilters(next);
+                setWhere(next.location ?? "");
+              }}
+              facets={facets.data?.facets}
+              open={panelOpen}
+              onOpen={setPanelOpen}
+            />
+            <JobFilterPanel
+              workOnly
+              value={filters}
+              onChange={(next) => {
+                setFilters(next);
+                setWhere(next.location ?? "");
+              }}
+              facets={facets.data?.facets}
+              total={facets.data?.total}
+              open={panelOpen}
+              onClose={() => setPanelOpen(false)}
+            />
+          </>
+        )}
         <p className="sr-only" role="status">
           {source.loading ? "Loading projects" : plural(list.length, "project")}
         </p>
         {source.loading && !source.data ? (
           <LoadingState text="Loading projects…" />
+        ) : noProfile || (matched && !list.length && !source.error) ? (
+          <EmptyState
+            icon="star"
+            title={noProfile ? "Create your profile first" : "No matches yet"}
+            text={
+              noProfile
+                ? "Then we can find projects that fit you."
+                : "Add skills to your profile. New projects that fit show up here."
+            }
+            action={
+              <Btn onClick={() => goRoute(noProfile ? "onboarding" : "profile")}>
+                {noProfile ? "Create my profile" : "Add skills"}
+              </Btn>
+            }
+            secondary={
+              <Btn v="gray" onClick={() => goRoute("work")}>
+                See all projects
+              </Btn>
+            }
+          />
         ) : source.error ? (
           <ErrorState title="We couldn’t load projects" onRetry={source.reload} />
         ) : list.length ? (
@@ -292,6 +353,36 @@ export function Work() {
                 <strong>Your match</strong>Skills, experience, rate and availability
               </span>
             </div>
+          )}
+          {curMatch && (
+            <section className="rap-gig-why">
+              {!!curMatch.matching_skills?.length && (
+                <ul aria-label="Skills you have">
+                  {curMatch.matching_skills.slice(0, 6).map((k) => (
+                    <li key={k} data-has>
+                      <Ic n="check" s={16} />
+                      {k}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!!curMatch.missing_skills?.length && (
+                <ul aria-label="Skills you could add">
+                  {curMatch.missing_skills.slice(0, 6).map((k) => (
+                    <li key={k}>
+                      <Ic n="plus" s={16} />
+                      {k}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {curMatch.reasoning && !/doesn.t state an experience level/i.test(curMatch.reasoning) && (
+                <p>{curMatch.reasoning}</p>
+              )}
+              <Btn v="gray" onClick={() => void dismiss(curMatch.id)}>
+                Not for me
+              </Btn>
+            </section>
           )}
           <section className="rap-job-about">
             <h3>The work</h3>

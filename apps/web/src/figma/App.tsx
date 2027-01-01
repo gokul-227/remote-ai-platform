@@ -57,14 +57,14 @@ const GroupDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.G
 const Projects = lazy(() => import("./rap_projects").then((m) => ({ default: m.Projects })));
 const TalentMatching = lazy(() => import("./rap_talent").then((m) => ({ default: m.TalentMatching })));
 const Work = lazy(() => import("./FreelanceFind").then((m) => ({ default: m.Work })));
-const Talent = lazy(() => import("./rap_work").then((m) => ({ default: m.Talent })));
+const Talent = lazy(() => import("./FreelanceHire").then((m) => ({ default: m.Talent })));
 const Contracts = lazy(() => import("./ContractPages").then((m) => ({ default: m.Contracts })));
-const Earnings = lazy(() => import("./rap_work").then((m) => ({ default: m.Earnings })));
-const CoPayments = lazy(() => import("./rap_work").then((m) => ({ default: m.CoPayments })));
+const Earnings = lazy(() => import("./FreelanceMoney").then((m) => ({ default: m.Earnings })));
+const CoPayments = lazy(() => import("./FreelanceMoney").then((m) => ({ default: m.CoPayments })));
 const Proposals = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Proposals })));
 const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Deliveries })));
 const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
-const WorkLedger = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.WorkLedger })));
+const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default: m.WorkLedger })));
 const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./rap_collab").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
@@ -162,7 +162,7 @@ export const REG: Record<string, any> = {
   channels: Channels,
   files: Files,
   sharedfile: () => <SharedFile token={readRoute().id} />,
-  freelancework: () => <Recs kind="freelance" />,
+  freelancework: () => <Work matched />,
   docs: () => <Office initial="DOC" />,
   sheets: () => <Office initial="SHEET" />,
   slides: () => <Office initial="SLIDES" />,
@@ -323,6 +323,13 @@ function App() {
   useEffect(() => {
     const f = () => withViewTransition(() => setLoc((from) => moveTo(readRoute(), from)));
     window.addEventListener("hashchange", f);
+    // A click between the first render and this listener would otherwise change the address but not the screen.
+    queueMicrotask(() =>
+      setLoc((from) => {
+        const now = readRoute();
+        return now.route === from.route && now.id === from.id ? from : moveTo(now, from);
+      }),
+    );
     return () => window.removeEventListener("hashchange", f);
   }, []);
   const go = (x: string) => {
