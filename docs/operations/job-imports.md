@@ -26,6 +26,7 @@ successful run:
 | JOBTECH | `{"windows", "sweep_started"}`: date windows still to read | every run (~450 requests) |
 | NAV | `{"page", "walk_started", "walk_done_at"}` | full walk once, then new pages; again every 7 days |
 | FRANCETRAVAIL | `{"since"}`; not moved when a run could not finish its window | — |
+| TAIWANJOBS | `{"queue", "sweep_started"}`: 3-digit postcodes still to read | 368 requests (one per postcode, 2 s apart), 100 per run |
 | UPCR | `{"etag", "skip", "sweep_started"}` while a daily file is being read; `{"done_etag"}` after it (next run sends If-None-Match) | one file, read 5,000 vacancies per run; a new file restarts from the top |
 
 When a sweep completes (Bundesagentur, JobTech, NAV walk), jobs of that source
@@ -41,8 +42,8 @@ clear the source's checkpoint cursor in the console (or set it to `{}`).
 1. loads the bundled `boards/*.txt` lists into `job_source_boards`;
 2. scans stored jobs created since the last run (`job_import_checkpoints`
    row `BOARD_DISCOVERY`, up to `JOB_BOARD_SCAN_ROWS_PER_RUN`) for links to
-   Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Personio,
-   Teamtailor, BambooHR and Breezy boards (every import also records the links
+   Greenhouse, Lever (and Lever's EU region), Gem, Ashby, SmartRecruiters,
+   Workable, Recruitee, Personio, Teamtailor, BambooHR and Breezy boards (every import also records the links
    it parses, before cleaning, so `href`s count);
 3. reads `JOB_BOARD_SEED_URLS` (optional public lists; robots.txt checked);
 4. validates up to `JOB_BOARD_VALIDATE_PER_RUN` pending candidates with one
@@ -55,7 +56,7 @@ clear the source's checkpoint cursor in the console (or set it to `{}`).
 
 Imports also count 404s per live board; three runs in a row retire it.
 
-None of the ten ATSes publishes a public sitemap or company directory (checked
+None of these ATSes publishes a public sitemap or company directory (checked
 Nov 2026), and the Common Crawl index disallows crawlers in its robots.txt, so
 neither is a discovery source. SmartRecruiters' API disallows non-LinkedIn
 agents in robots.txt, so its discovered boards are stored but not fetched.
@@ -97,6 +98,9 @@ SELECT source, origin, status, count(*), sum(job_count) FROM job_source_boards G
 
 Attribution: every listing links to the original posting. JobTech data is CC0;
 NAV and Bundesagentur listings link to arbeidsplassen.no / arbeitsagentur.de.
+Taiwan Jobs listings link to job.taiwanjobs.gov.tw and end with "Source: Workforce
+Development Agency, Ministry of Labor – Taiwan Jobs (open data)" (Open Government
+Data License v1 asks for this credit); contact lines are removed the same way.
 UPCR (Czech Labour Office) listings link to their page on up.gov.cz and end with
 "Source: MPSV / Úřad práce ČR (open data)"; lines of the description that hold
 contact details (names, e-mail, phone) are dropped before storage.

@@ -213,3 +213,100 @@ async def test_import_saves_vacancies_with_portal_links(db, upcr):
         "https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/67217000"
     }
     assert service.next_cursors["UPCR"] == {"done_etag": ETAG}
+
+
+# ── Taiwan Jobs (TAIWANJOBS) ─────────────────────────────────────────────────
+
+TW_FIX = Path(__file__).parent / "fixtures" / "jobs" / "taiwanjobs_100.xml"
+
+
+@pytest.fixture
+def tw(monkeypatch):
+    state = {"status": 200}
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if state["status"] != 200 and request.url.params.get("zipno") == "103":
+            return httpx.Response(state["status"])
+        return httpx.Response(200, content=TW_FIX.read_bytes(), headers={"content-type": "text/xml"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        od.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw)
+    )
+    monkeypatch.setattr(settings, "TAIWANJOBS_REQUEST_INTERVAL_SECONDS", 0)
+    monkeypatch.setattr("app.domains.jobs.aggregators.base._sleep", _no_sleep)
+    robots.clear_cache()
+    return state, seen
+
+
+async def _no_sleep(_s: float) -> None:
+    return None
+
+
+def test_taiwan_registered():
+    assert "TAIWANJOBS" in {a.source_name for a in AGGREGATORS}
+    assert len(od.TW_POSTCODES) == 368 and od.TW_POSTCODES[0] == "100"
+
+
+@pytest.mark.asyncio
+async def test_taiwan_maps_a_postcode_and_skips_closed_or_unlinked(tw):
+    agg = od.TaiwanJobsAggregator()
+    agg.cursor = {"queue": ["100"], "sweep_started": "2027-01-01T00:00:00+00:00"}
+    jobs = await agg.fetch_jobs(limit=100)
+    assert [j.external_id for j in jobs] == [
+        "taiwanjobs_14890113",
+        "taiwanjobs_900001",
+        "taiwanjobs_900002",
+    ]
+    first = jobs[0]
+    assert first.company_name == "有限責任高雄市退伍老兵勞務勞動合作社"
+    assert first.location == "台北市中正區, Taiwan" and first.country_code == "TW"
+    assert first.currency == "TWD" and first.salary_period == "month" and first.salary_min == 34000
+    assert first.job_type == "full-time"
+    assert first.external_url.endswith("HIRE_ID=14890113")
+    assert "王先生" not in first.description and "0912" not in first.description
+    assert "行政文書處理。" in first.description
+    assert "Taiwan Jobs (open data)" in first.description
+    remote, hybrid = jobs[1], jobs[2]
+    assert remote.is_remote is True and remote.workplace_type == "remote"
+    assert remote.job_type == "part-time" and remote.salary_period == "hour" and remote.salary_max is None
+    assert hybrid.workplace_type == "hybrid" and not hybrid.is_remote
+    # The last postcode of the queue was read: the sweep is complete.
+    assert agg.next_cursor == {} and agg.sweep_started is not None
+
+
+@pytest.mark.asyncio
+async def test_taiwan_sweep_is_checkpointed_and_paced(tw, monkeypatch):
+    _, seen = tw
+    monkeypatch.setattr(settings, "TAIWANJOBS_MAX_REQUESTS_PER_RUN", 2)
+    agg = od.TaiwanJobsAggregator()
+    await agg.fetch_jobs(limit=10000)
+    assert [r.url.params["zipno"] for r in seen if r.url.path != "/robots.txt"] == ["100", "103"]
+    assert agg.next_cursor["queue"][0] == "104" and len(agg.next_cursor["queue"]) == 366
+    assert agg.sweep_started is None
+
+
+@pytest.mark.asyncio
+async def test_taiwan_failed_postcode_keeps_jobs_and_resumes_there(tw):
+    state, _ = tw
+    state["status"] = 500
+    agg = od.TaiwanJobsAggregator()
+    jobs = await agg.fetch_jobs(limit=10000)
+    assert len(jobs) == 3 and agg.partial_error == "HTTP 500"
+    assert agg.next_cursor["queue"][0] == "103"
+    assert agg.sweep_started is None
+    first = od.TaiwanJobsAggregator()
+    first.cursor = {"queue": ["103"], "sweep_started": "2027-01-01T00:00:00+00:00"}
+    with pytest.raises(SourceFetchError):
+        await first.fetch_jobs()
+
+
+@pytest.mark.asyncio
+async def test_taiwan_off_switch(tw, monkeypatch):
+    monkeypatch.setattr(settings, "TAIWANJOBS_ENABLED", False)
+    with pytest.raises(SourceDisabledError):
+        await od.TaiwanJobsAggregator().fetch_jobs()

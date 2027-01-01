@@ -7,7 +7,7 @@ Where boards come from, all public and lawful:
   this task also scans stored jobs, resuming from a checkpoint;
 - the bundled seed lists (``aggregators/boards/*.txt``), loaded as before;
 - optional public lists of career-site URLs (``JOB_BOARD_SEED_URLS``).
-None of the ten ATSes publishes a sitemap or directory of company boards
+None of these ATSes publishes a sitemap or directory of company boards
 (checked Nov 2026), and the Common Crawl index disallows crawlers in its
 robots.txt, so neither is used.
 
@@ -52,6 +52,8 @@ DISCOVERABLE = tuple(
     for s in (
         "GREENHOUSE",
         "LEVER",
+        "LEVER_EU",
+        "GEM",
         "ASHBY",
         "SMARTRECRUITERS",
         "WORKABLE",
