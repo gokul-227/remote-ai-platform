@@ -465,6 +465,10 @@ class Settings(BaseSettings):
         "https://remotefirstjobs.com/rss/jobs.rss"
     )
     GETONBOARD_MAX_PAGES: int = 50
+    # Czech Labour Office open data (MPSV, free reuse): one daily gzip JSON file,
+    # streamed; vacancies read per run (the position in the file is checkpointed).
+    UPCR_ENABLED: bool = True
+    UPCR_MAX_JOBS_PER_RUN: int = 5000
     # Optional aggregators with free developer keys (Infisical); skipped when unset.
     ADZUNA_APP_ID: str | None = None
     ADZUNA_APP_KEY: str | None = None

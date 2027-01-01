@@ -24,6 +24,7 @@ rate limit, permission, company boards and board validation.
 | CAREERJET | aggregator, 10 locales | `CAREERJET_API_KEY` (affiliate) | `35 */6 * * *` | date-sorted pages | keep Careerjet tracking URL as the apply link |
 | USAJOBS | US federal | `USAJOBS_AUTH_KEY` + `USAJOBS_USER_AGENT` (key email) | `15 */6 * * *` | — | every open announcement (500 per page) |
 | GETONBOARD | Latin America tech board API | none | `45 */6 * * *` | newest-first pages | |
+| UPCR | Czech Republic, Úřad práce ČR vacancies (MPSV open data, free reuse) | `UPCR_ENABLED` (on), `UPCR_MAX_JOBS_PER_RUN` (5,000) | `20 */2 * * *` | position in the daily file (same ETag); 304 when unchanged | ~37k vacancies (Jan 2027), streamed gzip JSON; contact people are never stored; remote only when the text says fully remote |
 | REMOTE_RSS | NoDesk, Real Work From Anywhere, Remote First Jobs RSS (`REMOTE_RSS_FEEDS`) | none | `55 */4 * * *` | — | **starts paused** until each board's terms are confirmed |
 | REMOTIVE, REMOTEOK, ARBEITNOW, JOBICY, HIMALAYAS, WEWORKREMOTELY, THEMUSE, HACKERNEWS, WORKINGNOMADS | remote boards (existing) | as before | as before | — | unchanged |
 

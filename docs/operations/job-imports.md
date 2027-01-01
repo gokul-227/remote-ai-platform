@@ -26,6 +26,7 @@ successful run:
 | JOBTECH | `{"windows", "sweep_started"}`: date windows still to read | every run (~450 requests) |
 | NAV | `{"page", "walk_started", "walk_done_at"}` | full walk once, then new pages; again every 7 days |
 | FRANCETRAVAIL | `{"since"}`; not moved when a run could not finish its window | — |
+| UPCR | `{"etag", "skip", "sweep_started"}` while a daily file is being read; `{"done_etag"}` after it (next run sends If-None-Match) | one file, read 5,000 vacancies per run; a new file restarts from the top |
 
 When a sweep completes (Bundesagentur, JobTech, NAV walk), jobs of that source
 not seen since the sweep started (allowing `JOB_LAST_SEEN_REFRESH_HOURS`) are
@@ -96,6 +97,9 @@ SELECT source, origin, status, count(*), sum(job_count) FROM job_source_boards G
 
 Attribution: every listing links to the original posting. JobTech data is CC0;
 NAV and Bundesagentur listings link to arbeidsplassen.no / arbeitsagentur.de.
+UPCR (Czech Labour Office) listings link to their page on up.gov.cz and end with
+"Source: MPSV / Úřad práce ČR (open data)"; lines of the description that hold
+contact details (names, e-mail, phone) are dropped before storage.
 
 ## Bad records, rate limits and dropped connections
 
