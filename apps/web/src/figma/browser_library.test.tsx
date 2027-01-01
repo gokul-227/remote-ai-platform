@@ -64,7 +64,7 @@ it("toggles vertical tabs and remembers the choice; opens downloads", async () =
   expect(localStorage.getItem("rap-browser-vertical")).toBe("1");
   fireEvent.click(screen.getByLabelText("Downloads"));
   const panel = await screen.findByRole("complementary", { name: "Downloads" });
-  expect(await within(panel).findByText("No downloads yet.")).toBeTruthy();
+  expect(await within(panel).findByText("Nothing saved yet.")).toBeTruthy();
 });
 
 it("uses the reading list folder and never embeds a rejected address", async () => {

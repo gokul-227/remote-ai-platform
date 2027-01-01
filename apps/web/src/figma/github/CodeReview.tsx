@@ -1,11 +1,10 @@
-import { Photo } from "@/components/Photo";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { goRoute } from "../live";
-import { cx } from "../rap_kit";
+import { cx, TitleBand } from "../rap_kit";
 import { ago, parseRepo, useGh } from "./api";
 import { Oi } from "./icons";
-import { PullFiles } from "./review";
+import { PullFiles, ReviewPath } from "./review";
 
 /* Code review: a pull request from GitHub (its changed files, line comments and an AI review of the changes)
  * or a pasted snippet with an AI quality report. #quality/owner/name/number opens a pull request. */
@@ -55,60 +54,59 @@ export function CodeReview() {
   const [pull, setPull] = useState(readPull);
   const [mode, setMode] = useState<"pull" | "paste">("pull");
   useEffect(() => {
-    const f = () => setPull(readPull());
+    const f = () => {
+      const next = readPull();
+      setPull(next);
+      if (next) setMode("pull");
+    };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
+  const modes = (
+    <div role="tablist" aria-label="What to review" className="rap-cj-modes">
+      {(
+        [
+          ["pull", "Pull request", "pr"],
+          ["paste", "Paste code", "code"],
+        ] as const
+      ).map(([k, label, icon]) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={!pull && mode === k}
+          onClick={() => {
+            setMode(k);
+            if (pull) goRoute("quality");
+          }}
+        >
+          <Oi n={icon} s={18} />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <div className="rap-cr">
-      <header className="rap-cr-head rap-of-hero" data-kind="ALL">
-        <Photo name="prism" sizes="1300px" />
-        <span className="rap-cr-mark" aria-hidden>
-          <Oi n="pr" s={20} />
-        </span>
-        <div>
-          <h1>Code review</h1>
-          <p>Read changes line by line, or paste code.</p>
-        </div>
-        <div role="tablist" aria-label="Review" className="rap-cr-modes">
-          {(
-            [
-              ["pull", "Pull request", "pr"],
-              ["paste", "Paste code", "code"],
-            ] as const
-          ).map(([k, label, icon]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={mode === k}
-              onClick={() => {
-                setMode(k);
-                if (k === "paste" && pull) goRoute("quality");
-              }}
-            >
-              <Oi n={icon} s={15} />
-              {label}
-            </button>
-          ))}
-        </div>
-      </header>
-      {mode === "paste" ? (
-        <PasteReview />
-      ) : pull ? (
+    <div className="rap-cr rap-cj">
+      {pull && mode === "pull" ? (
         <PullReview key={`${pull.owner}/${pull.repo}/${pull.number}`} {...pull} />
       ) : (
-        <PickPull />
+        <>
+          <TitleBand title="Code review" tone="violet" art="tools" action={modes} />
+          {mode === "paste" ? <PasteReview /> : <PickPull />}
+        </>
       )}
     </div>
   );
 }
 
+type Listed = Pull & { user: { login: string; avatar_url?: string } };
+
 function PickPull() {
   const [addr, setAddr] = useState("");
   const [repo, setRepo] = useState("");
   const [msg, setMsg] = useState("");
-  const pulls = useGh<Pull[]>(repo ? `repos/${repo}/pulls` : null, { state: "open", per_page: 20 });
+  const pulls = useGh<Listed[]>(repo ? `repos/${repo}/pulls` : null, { state: "open", per_page: 20 });
   const open = (text: string) => {
     const r = parseRepo(text);
     if (r?.pull) {
@@ -117,110 +115,110 @@ function PickPull() {
     } else if (r) {
       setMsg("");
       setRepo(`${r.owner}/${r.repo}`);
-    } else setMsg("Paste a pull request address, such as https://github.com/owner/name/pull/12, or type owner/name.");
+    } else setMsg("Paste a pull request link, like github.com/owner/name/pull/12, or type owner/name.");
   };
   const past = recent();
   return (
-    <div className="rap-cr-pick">
-      <div className="rap-cr-work">
-        <section className="rap-gh-box rap-cr-start">
-          <h2>Review a pull request</h2>
-          <p>Paste its address from GitHub, or type a repository to see its open pull requests.</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              open(addr);
-            }}
-          >
-            <Oi n="search" s={16} />
-            <input
-              aria-label="Pull request or repository"
-              placeholder="https://github.com/owner/name/pull/12  or  owner/name"
-              value={addr}
-              onChange={(e) => setAddr(e.target.value)}
-            />
-            <button type="submit" className="rap-gh-btn is-primary">
-              Open
-            </button>
-          </form>
-          {msg && <p className="rap-gh-error">{msg}</p>}
-        </section>
-        {repo && (
-          <section className="rap-gh-box is-flush" aria-label={`Open pull requests in ${repo}`}>
-            <h2 className="rap-cr-listhead">Open pull requests in {repo}</h2>
-            {pulls.error && <p className="rap-gh-error">{pulls.error.message}</p>}
-            {pulls.loading && <p className="rap-gh-loading">Loading…</p>}
-            {pulls.data && !pulls.data.length && <p className="rap-gh-note">No open pull requests.</p>}
-            <ul className="rap-gh-rows">
-              {(pulls.data ?? []).map((p) => (
-                <li key={p.number}>
-                  <span className="rap-gh-sicon" data-state="open">
-                    <Oi n="pr" s={16} />
-                  </span>
-                  <div>
+    <div className="rap-cj-pick">
+      <form
+        className="rap-cj-find"
+        onSubmit={(e) => {
+          e.preventDefault();
+          open(addr);
+        }}
+      >
+        <label htmlFor="rap-cj-addr">Which pull request?</label>
+        <div>
+          <Oi n="search" s={20} />
+          <input
+            id="rap-cj-addr"
+            aria-label="Pull request or repository"
+            placeholder="Paste a link, or type owner/name"
+            value={addr}
+            onChange={(e) => setAddr(e.target.value)}
+          />
+          <button type="submit" disabled={!addr.trim()}>
+            Open
+          </button>
+        </div>
+        {msg && (
+          <p role="alert" className="rap-cj-err">
+            {msg}
+          </p>
+        )}
+      </form>
+      {repo && (
+        <section className="rap-cj-list" aria-label={`Open pull requests in ${repo}`}>
+          <h2>
+            Open in <span>{repo}</span>
+          </h2>
+          {pulls.error && (
+            <p role="alert" className="rap-cj-err">
+              {pulls.error.message} <button onClick={pulls.reload}>Try again</button>
+            </p>
+          )}
+          {pulls.loading && <p className="rap-gh-loading">Loading…</p>}
+          {pulls.data && !pulls.data.length && (
+            <p className="rap-cj-none">No open pull requests in {repo}. Try another repository.</p>
+          )}
+          <ul>
+            {(pulls.data ?? []).map((p) => (
+              <li key={p.number}>
+                <button type="button" onClick={() => goRoute(`quality/${repo}/${p.number}`)}>
+                  <PrFace login={p.user.login} src={p.user.avatar_url} />
+                  <span>
                     <b>{p.title}</b>
                     <small>
-                      #{p.number} opened {ago(p.created_at)} by {p.user.login}
+                      #{p.number} · {p.user.login} · {ago(p.created_at)}
                     </small>
-                  </div>
-                  <button type="button" className="rap-gh-btn" onClick={() => goRoute(`quality/${repo}/${p.number}`)}>
-                    Review
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <section className="rap-gh-box is-flush" aria-label="Recent reviews">
-          <h2 className="rap-cr-listhead">Recent reviews</h2>
-          {past.length ? (
-            <ul className="rap-gh-rows">
-              {past.map((k) => (
-                <li key={k}>
-                  <span className="rap-gh-sicon" data-state="open">
-                    <Oi n="pr" s={16} />
                   </span>
-                  <div>
-                    <b>{k.split("#")[0]}</b>
-                    <small>Pull request #{k.split("#")[1]}</small>
-                  </div>
-                  <button
-                    type="button"
-                    className="rap-gh-btn"
-                    onClick={() => goRoute(`quality/${k.split("#")[0]}/${k.split("#")[1]}`)}
-                  >
-                    Open
+                  <em>Review</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {past.length > 0 ? (
+        <section className="rap-cj-list" aria-label="Recent reviews">
+          <h2>Recent reviews</h2>
+          <ul>
+            {past.map((k) => {
+              const [name, n] = k.split("#");
+              return (
+                <li key={k}>
+                  <button type="button" onClick={() => goRoute(`quality/${name}/${n}`)}>
+                    <span className="rap-cj-prtile" aria-hidden>
+                      <Oi n="pr" s={20} />
+                    </span>
+                    <span>
+                      <b>{name}</b>
+                      <small>Pull request #{n}</small>
+                    </span>
+                    <em>Open</em>
                   </button>
                 </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="rap-cr-none">
-              <Oi n="pr" s={28} />
-              <b>No reviews yet</b>
-              <p>Pull requests you review appear here.</p>
-            </div>
-          )}
+              );
+            })}
+          </ul>
         </section>
-      </div>
-      <section className="rap-cr-how" aria-label="How it works">
-        {[
-          ["file", "See every change", "Each changed file as a diff, with the lines added and removed."],
-          ["comment", "Comment on lines", "Notes are saved in Remote AI for members who open the same pull request."],
-          [
-            "spark",
-            "AI review",
-            "The changed code is checked for bugs, security and clarity, and findings appear on their lines.",
-          ],
-        ].map(([icon, t, d]) => (
-          <div key={t}>
-            <Oi n={icon} s={20} />
-            <b>{t}</b>
-            <p>{d}</p>
-          </div>
-        ))}
-      </section>
+      ) : (
+        !repo && <ReviewPath />
+      )}
     </div>
+  );
+}
+
+function PrFace({ login, src }: { login: string; src?: string }) {
+  const safe =
+    src && /^https:\/\/avatars\.githubusercontent\.com\//.test(src) ? `${src}${src.includes("?") ? "&" : "?"}s=88` : "";
+  return safe ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="rap-cj-face" src={safe} alt="" width={44} height={44} referrerPolicy="no-referrer" />
+  ) : (
+    <span className="rap-cj-face" aria-hidden>
+      {login.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -244,12 +242,15 @@ function PullReview({ owner, repo, number }: { owner: string; repo: string; numb
   return (
     <div className="rap-cr-pull">
       <header className="rap-gh-itemhead">
-        <p className="rap-cr-repo">
-          <Oi n="repo" s={14} />
+        <nav className="rap-cr-repo" aria-label="Breadcrumb">
+          <button type="button" onClick={() => goRoute("quality")}>
+            <Oi n="pr" s={15} /> Code review
+          </button>
+          <span aria-hidden>/</span>
           <button type="button" onClick={() => goRoute(`repos/${owner}/${repo}`)}>
             {owner}/{repo}
           </button>
-        </p>
+        </nav>
         <h1>
           {p.title} <span>#{p.number}</span>
         </h1>
@@ -273,9 +274,6 @@ function PullReview({ owner, repo, number }: { owner: string; repo: string; numb
             <a className="rap-gh-btn" href={p.html_url} target="_blank" rel="noopener noreferrer">
               <Oi n="external" s={13} /> Open on GitHub
             </a>
-            <button type="button" className="rap-gh-btn" onClick={() => goRoute("quality")}>
-              Another pull request
-            </button>
           </span>
         </p>
       </header>
@@ -295,10 +293,11 @@ function PasteReview() {
   const [r, setR] = useState<any>(null);
   const [err, setErr] = useState("");
   const gutter = useRef<HTMLDivElement>(null);
+  const report = useRef<HTMLElement>(null);
   const lines = Math.max(1, code.split("\n").length);
   const start = async () => {
-    if (!code.trim() || !task.trim()) {
-      setErr("Describe the task and paste the code to review.");
+    if (!code.trim()) {
+      setErr("Paste the code to review first.");
       return;
     }
     setErr("");
@@ -311,6 +310,9 @@ function PasteReview() {
       });
       setR(res.data);
       setState("done");
+      // On phones the report sits below the editor: bring it into view.
+      if (window.matchMedia?.("(max-width: 900px)").matches)
+        requestAnimationFrame(() => report.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setErr(extractErrorMessage(e, "The AI review is unavailable right now. Please try again shortly."));
       setState(r ? "done" : "idle");
@@ -328,8 +330,8 @@ function PasteReview() {
       <section className="rap-cr-editor" aria-label="Code">
         <div className="rap-cr-tools">
           <input
-            aria-label="What should this code do?"
-            placeholder="What should this code do?"
+            aria-label="What should it do? (optional)"
+            placeholder="What should it do? (optional)"
             value={task}
             onChange={(e) => setTask(e.target.value)}
           />
@@ -341,14 +343,14 @@ function PasteReview() {
           <button
             type="button"
             className="rap-gh-btn is-primary"
-            disabled={state === "run"}
+            disabled={state === "run" || !code.trim()}
             onClick={() => void start()}
           >
             <Oi n="spark" s={14} />
             {state === "run" ? "Reviewing…" : "Run review"}
           </button>
         </div>
-        {err && (
+        {err && (r || !code.trim()) && (
           <p role="alert" className="rap-gh-error">
             {err}
           </p>
@@ -373,18 +375,27 @@ function PasteReview() {
           />
         </div>
       </section>
-      <section className="rap-cr-report" aria-label="Report">
+      <section ref={report} className="rap-cr-report" aria-label="Report">
         {state === "run" ? (
           <div className="rap-cr-empty">
             <span className="rap-cr-spin" aria-hidden />
             <b>Reviewing your code…</b>
             <p>Checking correctness, security and how easy it is to maintain.</p>
           </div>
+        ) : !r && err && code.trim() ? (
+          <div className="rap-cr-empty" role="alert">
+            <Oi n="spark" s={28} />
+            <b>The review didn’t run</b>
+            <p>{err} Your code is still here.</p>
+            <button type="button" className="rap-gh-btn is-primary" onClick={() => void start()}>
+              Try again
+            </button>
+          </div>
         ) : !r ? (
           <div className="rap-cr-empty">
             <Oi n="spark" s={28} />
-            <b>No review yet</b>
-            <p>Run a review to see scores, findings and suggested fixes.</p>
+            <b>Paste code, then Run review</b>
+            <p>You get a score, findings on their lines and suggested fixes.</p>
           </div>
         ) : (
           <>

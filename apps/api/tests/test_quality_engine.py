@@ -285,3 +285,41 @@ class TestQualityRouterEndpoints:
 
         assert result.overall_score == 88
         assert result.verdict == "approved"
+
+
+class TestCodeReviewEndpoint:
+    @pytest.mark.asyncio
+    async def test_unavailable_ai_is_a_503_not_a_made_up_score(self, client, auth_headers):
+        """When the AI fails, the member is told so instead of seeing a placeholder grade."""
+        from app.agents.quality_engine import QualityEngineAgent
+
+        agent = QualityEngineAgent()
+        with (
+            patch("app.domains.quality.router._get_agent", return_value=agent),
+            patch.object(agent.ai, "run", new_callable=AsyncMock, side_effect=RuntimeError("down")),
+        ):
+            res = await client.post(
+                "/api/v1/quality/review-code",
+                json={"code_snippet": "def add(a, b):\n    return a + b\n"},
+                headers=auth_headers,
+            )
+        assert res.status_code == 503
+        assert "unavailable" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_task_description_is_optional(self, client, auth_headers):
+        """Pasting code is enough: what it should do is an optional hint."""
+        from app.agents.quality_engine import QualityEngineAgent
+
+        agent = QualityEngineAgent()
+        answer = MagicMock(data={"overall_score": 91, "grade": "A-", "verdict": "approved", "summary": "Fine."})
+        run = AsyncMock(return_value=answer)
+        with patch("app.domains.quality.router._get_agent", return_value=agent), patch.object(agent.ai, "run", run):
+            res = await client.post(
+                "/api/v1/quality/review-code",
+                json={"code_snippet": "x = 1\n", "language": "python"},
+                headers=auth_headers,
+            )
+        assert res.status_code == 200
+        assert res.json()["overall_score"] == 91
+        assert "Not given" in run.call_args.args[1]

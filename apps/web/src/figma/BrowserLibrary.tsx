@@ -466,9 +466,8 @@ export function DownloadsPanel({ onClose, source }: { onClose: () => void; sourc
         <Btn sm icon="upload" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? "Saving…" : "Save a file to Files"}
         </Btn>
-        <p className="mt-2 text-xs text-slate-500">
-          Download from the page, then save the file here. It goes to your Files and is listed below
-          {source ? ` with ${hostOf(source)} as its source` : ""}.
+        <p className="mt-2 text-sm text-slate-600">
+          Downloaded something{source ? ` from ${hostOf(source)}` : ""}? Save it here and it goes to your Files.
         </p>
       </div>
       {err && (
@@ -479,7 +478,7 @@ export function DownloadsPanel({ onClose, source }: { onClose: () => void; sourc
       {d.error ? (
         <p className="px-3 text-sm text-slate-500">We couldn’t load your downloads.</p>
       ) : !d.data?.length ? (
-        <p className="px-3 text-sm text-slate-500">{d.loading ? "Loading…" : "No downloads yet."}</p>
+        <p className="px-3 text-sm text-slate-500">{d.loading ? "Loading…" : "Nothing saved yet."}</p>
       ) : (
         <ul className="rap-browser-list px-1">
           {d.data.map((x) => (
