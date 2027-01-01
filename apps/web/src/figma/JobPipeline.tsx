@@ -62,6 +62,7 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
   const [scheduled, setScheduled] = useState<Record<string, string>>({});
   const [assessing, setAssessing] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [moved, setMoved] = useState<string | null>(null);
   const url = `/applications/jobs/${encodeURIComponent(jobId)}/pipeline`;
 
   const load = useCallback(() => {
@@ -84,6 +85,8 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
         note: notes[card.application_id]?.trim() || null,
       });
       setNotes((n) => ({ ...n, [card.application_id]: "" }));
+      const to = data?.stages.find((t) => t.key === stage)?.label ?? stage;
+      setMoved(`${displayName(card.full_name ?? "")} moved to ${to}.`);
       load();
     } catch (e) {
       setError(extractErrorMessage(e, "We couldn’t move that candidate."));
@@ -121,6 +124,11 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
       {error && (
         <p role="alert" className="mb-2 text-sm text-red-700">
           {error}
+        </p>
+      )}
+      {moved && (
+        <p role="status" className="mb-2 rounded-lg bg-[var(--rap-success-soft)] px-3 py-2 text-sm font-semibold text-[var(--rap-success-text)]">
+          ✓ {moved}
         </p>
       )}
       {!data && !error && <p className="text-sm">Loading the pipeline…</p>}

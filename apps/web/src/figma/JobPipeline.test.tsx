@@ -55,6 +55,7 @@ describe("Job pipeline", () => {
     );
     const screening = await screen.findByRole("group", { name: "Screening stage" });
     await waitFor(() => expect(within(screening).getByText("Ada")).toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent("Ada moved to Screening.");
     fireEvent.click(within(screening).getByRole("button", { name: "History" }));
     expect(await screen.findByText(/Applied → Screening by Olu · “Good”/)).toBeInTheDocument();
   });
