@@ -1352,7 +1352,8 @@ export function Workspace() {
       ];
   return (
     <div className="rap-apps">
-      <header className="rap-apps-hero">
+      <header className="rap-apps-hero rap-head-tint" data-cat="amber">
+        <Art name="projects" className="rap-head-art" />
         <h1>Apps</h1>
         <p>
           {greeting()}

@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useState, type FormEvent } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -183,7 +184,7 @@ export function Events({ id }: { id?: string | null } = {}) {
     <div className="v2-page rap-community">
       {!id ? (
         <>
-          <header className="rap-discovery-hero">
+          <header className="rap-discovery-hero" data-cat="rose">
             <div className="rap-discovery-copy">
               <span className="rap-discovery-kicker">
                 <Ic n="calendar" s={15} /> Learn and connect
@@ -200,27 +201,7 @@ export function Events({ id }: { id?: string | null } = {}) {
               </div>
             </div>
             <div className="rap-discovery-art" aria-hidden="true">
-              <svg viewBox="0 0 220 160" role="img">
-                <defs>
-                  <linearGradient id="event-globe" x1="0" x2="1">
-                    <stop stopColor="#00a3a3" />
-                    <stop offset="1" stopColor="#31a24c" />
-                  </linearGradient>
-                </defs>
-                <circle cx="116" cy="78" r="58" fill="url(#event-globe)" />
-                <path
-                  d="M61 79h110M116 21c-22 19-30 75 0 114m0-114c22 19 30 75 0 114M71 48c26 15 64 15 90 0m-90 60c26-15 64-15 90 0"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="3"
-                  opacity=".8"
-                />
-                <rect x="18" y="96" width="42" height="42" rx="13" fill="#f02849" />
-                <path d="M18 108h42" stroke="white" strokeWidth="4" />
-                <circle cx="39" cy="122" r="8" fill="white" />
-                <circle cx="178" cy="28" r="12" fill="#f7b928" />
-                <circle cx="186" cy="130" r="8" fill="#8b5cf6" />
-              </svg>
+              <Art name="events" />
             </div>
             <Btn icon="plus" onClick={create}>
               {user ? "Create event" : "Sign up to host"}

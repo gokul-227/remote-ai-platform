@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { jobPlace } from "@/lib/workStyle";
 import { createPortal } from "react-dom";
@@ -340,8 +341,12 @@ export function Jobs() {
           };
   return (
     <div className="rap-jobs-page">
-      <div className="rap-member-heading">
-        <h1>Search jobs</h1>
+      <div className="rap-member-heading rap-head-visual rap-head-slim" data-cat="blue">
+        <div className="rap-head-copy">
+          <h1>Search jobs</h1>
+          <p>Remote, hybrid and on-site roles from employers and job boards, refreshed every few hours.</p>
+        </div>
+        <Art name="jobs" className="rap-head-art" />
       </div>
       {engineer && <PreferenceBar />}
       <div className="rap-jobs-search">

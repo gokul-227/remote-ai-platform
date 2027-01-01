@@ -451,14 +451,14 @@ details[open] > summary:not([data-plain])::after {
 }
 
 /* ---------- Tones: each category keeps its colour (replaces the single calm tone) ---------- */
-:is([data-tone="0"], [data-tone="blue"]) { --tone-soft: var(--rap-cat-blue-soft); --tone-fg: var(--rap-cat-blue-fg); }
-:is([data-tone="1"], [data-tone="orange"], [data-tone="amber"]) { --tone-soft: var(--rap-cat-amber-soft); --tone-fg: var(--rap-cat-amber-fg); }
-:is([data-tone="2"], [data-tone="purple"], [data-tone="violet"]) { --tone-soft: var(--rap-cat-violet-soft); --tone-fg: var(--rap-cat-violet-fg); }
-:is([data-tone="3"], [data-tone="green"], [data-tone="emerald"]) { --tone-soft: var(--rap-cat-emerald-soft); --tone-fg: var(--rap-cat-emerald-fg); }
-:is([data-tone="4"], [data-tone="pink"], [data-tone="rose"]) { --tone-soft: var(--rap-cat-rose-soft); --tone-fg: var(--rap-cat-rose-fg); }
-:is([data-tone="5"], [data-tone="teal"], [data-tone="cyan"]) { --tone-soft: var(--rap-cat-cyan-soft); --tone-fg: var(--rap-cat-cyan-fg); }
-[data-tone="6"] { --tone-soft: var(--rap-cat-emerald-soft); --tone-fg: var(--rap-cat-emerald-fg); }
-[data-tone="7"] { --tone-soft: var(--rap-cat-violet-soft); --tone-fg: var(--rap-cat-violet-fg); }
+:is([data-tone="0"], [data-tone="blue"]) { --tone-soft: var(--rap-cat-blue-soft); --tone-fg: var(--rap-cat-blue-fg); --tone-grad: var(--rap-cat-blue-grad); }
+:is([data-tone="1"], [data-tone="orange"], [data-tone="amber"]) { --tone-soft: var(--rap-cat-amber-soft); --tone-fg: var(--rap-cat-amber-fg); --tone-grad: var(--rap-cat-amber-grad); }
+:is([data-tone="2"], [data-tone="purple"], [data-tone="violet"]) { --tone-soft: var(--rap-cat-violet-soft); --tone-fg: var(--rap-cat-violet-fg); --tone-grad: var(--rap-cat-violet-grad); }
+:is([data-tone="3"], [data-tone="green"], [data-tone="emerald"]) { --tone-soft: var(--rap-cat-emerald-soft); --tone-fg: var(--rap-cat-emerald-fg); --tone-grad: var(--rap-cat-emerald-grad); }
+:is([data-tone="4"], [data-tone="pink"], [data-tone="rose"]) { --tone-soft: var(--rap-cat-rose-soft); --tone-fg: var(--rap-cat-rose-fg); --tone-grad: var(--rap-cat-rose-grad); }
+:is([data-tone="5"], [data-tone="teal"], [data-tone="cyan"]) { --tone-soft: var(--rap-cat-cyan-soft); --tone-fg: var(--rap-cat-cyan-fg); --tone-grad: var(--rap-cat-cyan-grad); }
+[data-tone="6"] { --tone-soft: var(--rap-cat-emerald-soft); --tone-fg: var(--rap-cat-emerald-fg); --tone-grad: var(--rap-cat-emerald-grad); }
+[data-tone="7"] { --tone-soft: var(--rap-cat-violet-soft); --tone-fg: var(--rap-cat-violet-fg); --tone-grad: var(--rap-cat-violet-grad); }
 .rap-public :is(.rap-home-section-heading, .rap-home-explore-tile, .rap-home-worktypes a, .rap-home-company-card, .rap-pub-pillar-icon, .rap-home-benefits li) > span[data-tone],
 .rap-public .rap-pub-pillar-icon[data-tone] {
   background: var(--tone-soft) !important;
@@ -762,3 +762,118 @@ details[open] > summary:not([data-plain])::after {
   .rap-auth-art { display: none; }
 }
 .rap-notfound-pic { display: block; width: min(300px, 80%); height: auto; margin: 0 auto; }
+
+/* ---------- In-app section heads (Groups, Events, Messages): tint, picture, kicker (replaces v4 "no gradients") ---------- */
+.rap-app .rap-discovery-hero,
+:root[data-theme="dark"] .rap-app .rap-discovery-hero,
+.rap-app .rap-messages-heading,
+:root[data-theme="dark"] .rap-app .rap-messages-heading {
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 220px) auto;
+  border: 1px solid var(--rap-border-subtle);
+  background: var(--rap-glow-head), var(--rap-gradient-head);
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-app .rap-discovery-art {
+  display: block !important;
+  align-self: stretch;
+  margin: -16px 0 -16px;
+}
+.rap-app .rap-discovery-art svg {
+  width: 100%;
+  height: 100%;
+  max-height: 150px;
+}
+.rap-app .rap-discovery-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-surface);
+  color: var(--cat-fg, var(--rap-primary-text));
+  font-size: var(--rap-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-app .rap-discovery-copy h1 { font-weight: 800; }
+.rap-app .rap-discovery-stats span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 3px 12px;
+  border-radius: var(--rap-radius-pill);
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-1);
+}
+@media (max-width: 700px) {
+  .rap-app .rap-discovery-hero {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .rap-app .rap-discovery-art {
+    margin: 0;
+  }
+  .rap-app .rap-discovery-hero > :is(button, .rap-button) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* ---------- Covers: colour instead of one flat block (a real photo still replaces it) ---------- */
+.rap-app .rap-main .rap-group-cover[data-tone],
+.rap-app .rap-main :is(.rap-group-cover, .rap-event-cover)[data-tone] {
+  background: radial-gradient(60% 90% at 85% 10%, #ffffff33, #ffffff00), var(--tone-grad, var(--rap-gradient-hero)) !important;
+  color: #ffffff;
+}
+.rap-member-cover,
+.rap-main[data-screen="profile"] .rap-li-cover,
+.rap-main[data-screen="company"] main > .rap-card:first-child > .h-40,
+.rap-netcard-cover,
+.rap-netcard:nth-child(n) .rap-netcard-cover,
+.rap-app .rap-main :is(.rap-netcard-cover, .rap-pymk-cover),
+.rap-app .rap-main :is(.rap-netcard-cover, .rap-pymk-cover)[data-tone],
+.rap-pymk-cover,
+.rap-company-cover,
+.rap-pw-cover,
+.rap-person-context-art {
+  background: var(--rap-glow-head), var(--rap-gradient-cover) !important;
+}
+.rap-app .rap-content .rap-head-visual.rap-head-slim,
+.rap-head-visual.rap-head-slim {
+  min-height: 92px;
+  padding: 16px 20px;
+}
+.rap-head-slim p {
+  margin-top: 4px;
+  color: var(--rap-text-2);
+  font-size: var(--rap-font-size-body-sm);
+}
+
+/* Tinted heads on working screens (notifications, apps, office, code review, search): colour in the head only. */
+.rap-app :is(.rap-head-tint, .rap-of-start > header, .rap-cr-head, .rap-search-head) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--rap-border-subtle);
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-glow-head), var(--rap-gradient-head) !important;
+  box-shadow: var(--rap-shadow-1);
+}
+.rap-app :is(.rap-of-start > header, .rap-cr-head, .rap-search-head) {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.rap-app .rap-head-tint > .rap-head-art { max-width: 24%; opacity: 0.95; }
+.rap-app .rap-head-tint > :not(.rap-head-art) { position: relative; z-index: 1; }
+.rap-app .rap-apps-hero.rap-head-tint { padding: 20px 24px; margin-bottom: 16px; }
+.rap-app .rap-apps-hero.rap-head-tint > :is(h1, p) { padding-right: min(26%, 200px); }
+.rap-app .rap-notif-head .rap-notif-row > div:first-child { padding-right: min(26%, 200px); }
+@media (max-width: 720px) {
+  .rap-app .rap-head-tint > .rap-head-art { height: 56px; top: 6px; max-width: none; }
+  .rap-app .rap-apps-hero.rap-head-tint > :is(h1, p),
+  .rap-app .rap-notif-head .rap-notif-row > div:first-child { padding-right: 88px; }
+}

@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { FreelancerReviews } from "./FreelancerReviews";
 import { ReviewTrustNote } from "./review_trust_note";
@@ -136,8 +137,12 @@ export function Work() {
   return (
     <div className="rap-work-page">
       <div className="rap-work-head">
-        <div className="rap-member-heading">
-          <h1>Find work</h1>
+        <div className="rap-member-heading rap-head-visual rap-head-slim" data-cat="amber">
+          <div className="rap-head-copy">
+            <h1>Find work</h1>
+            <p>Freelance projects you can send a proposal for, with contracts and milestones both sides can see.</p>
+          </div>
+          <Art name="work" className="rap-head-art" />
         </div>
         <form
           onSubmit={(e) => {

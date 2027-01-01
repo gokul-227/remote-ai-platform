@@ -48,12 +48,13 @@ export function Support() {
   );
   if (!user)
     return (
-      <Page title="Support tickets" sub="Sign in to contact support.">
+      <Page art="help" title="Support tickets" sub="Sign in to contact support.">
         <Empty icon="question" title="Sign in to open a ticket" text="Browse the help center for common questions." />
       </Page>
     );
   return (
     <Page
+      art="help"
       title="Support tickets"
       sub="Ask our team for help. We reply here and notify you."
       action={
@@ -545,6 +546,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
 export function Assistant({ go }: { go?: (r: string) => void }) {
   return (
     <Page
+      art="assistant"
       title="AI assistant"
       sub="Ask about your work. It acts only with your permissions and asks before changing anything."
     >
