@@ -566,7 +566,8 @@ async def test_lever_eu_reads_the_eu_api(net):
     agg.boards = ["aavelabs"]
     jobs = await agg.fetch_jobs()
     assert [j.external_id for j in jobs] == ["lever_eu_aavelabs_p1"]
-    assert jobs[0].is_remote is True and jobs[0].source == "LEVER_EU"
+    assert jobs[0].is_remote is True
+    assert jobs[0].source == "LEVER_EU"
     assert any(r.url.host == "api.eu.lever.co" for r in seen)
 
 
@@ -580,11 +581,13 @@ async def test_gem_uses_the_structured_location_type(net):
     agg.boards = ["gem"]
     jobs = {j.title: j for j in await agg.fetch_jobs()}
     remote = jobs["Senior Software Engineer, Platform"]
-    assert remote.is_remote is True and remote.workplace_type == "remote"
+    assert remote.is_remote is True
+    assert remote.workplace_type == "remote"
     assert remote.job_type == "contract"
     assert remote.external_url == "https://jobs.gem.com/gem/remote1"
     hybrid = jobs["Engineering Manager (AI Products)"]
-    assert hybrid.workplace_type == "hybrid" and hybrid.is_remote is False
+    assert hybrid.workplace_type == "hybrid"
+    assert hybrid.is_remote is False
     # No structured value: unknown, and the word rule on title/location only.
     assert jobs["Office Manager"].is_remote is None
     assert ("ASHBY", "examplepartner") in agg.discovered

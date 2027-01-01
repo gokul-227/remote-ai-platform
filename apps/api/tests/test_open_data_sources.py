@@ -69,8 +69,10 @@ async def test_maps_vacancies_and_skips_anonymous(upcr):
     assert first.company_name == "Sportovní a kolejní areál PVS s.r.o."
     assert first.location == "Praha, Czech Republic"
     assert first.country_code == "CZ"
-    assert first.currency == "CZK" and first.salary_period == "month"
-    assert first.salary_min and first.salary_max
+    assert first.currency == "CZK"
+    assert first.salary_period == "month"
+    assert first.salary_min
+    assert first.salary_max
     assert first.external_url == "https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/67217000"
     assert first.is_remote is False or first.is_remote is None
     assert "Source: MPSV / Úřad práce ČR" in first.description
@@ -80,7 +82,8 @@ async def test_maps_vacancies_and_skips_anonymous(upcr):
 async def test_contact_people_never_stored(upcr):
     jobs = await CzechLabourOfficeAggregator().fetch_jobs(limit=100)
     text = jobs[0].description
-    assert "Práce na plný úvazek ve skladu." in text and "Nástup ihned." in text
+    assert "Práce na plný úvazek ve skladu." in text
+    assert "Nástup ihned." in text
     for personal in ("Novák", "example.com", "@", "777"):
         assert personal not in text
 
@@ -95,15 +98,18 @@ def test_scrub_contacts():
 async def test_remote_only_when_the_posting_says_fully_remote(upcr):
     jobs = {j.title: j for j in await CzechLabourOfficeAggregator().fetch_jobs(limit=100)}
     call = jobs["Operátor / operátorka call centra (z domova)"]
-    assert call.is_remote is True and call.workplace_type == "remote"
+    assert call.is_remote is True
+    assert call.workplace_type == "remote"
     fitters = next(j for j in jobs.values() if j.company_name == "MPO montage s.r.o.")
     # Work at changing places across the country is not remote work.
     assert fitters.location == "Various locations, Czech Republic"
     assert not fitters.is_remote
     hybrid = next(j for j in jobs.values() if j.company_name == "Scenario s.r.o.")
-    assert hybrid.workplace_type == "hybrid" and not hybrid.is_remote
+    assert hybrid.workplace_type == "hybrid"
+    assert not hybrid.is_remote
     assert hybrid.job_type == "part-time"
-    assert hybrid.salary_period == "hour" and hybrid.salary_min == 250
+    assert hybrid.salary_period == "hour"
+    assert hybrid.salary_min == 250
 
 
 @pytest.mark.asyncio
@@ -127,7 +133,8 @@ async def test_cap_checkpoints_and_resumes_in_the_same_file(upcr, monkeypatch):
     a = CzechLabourOfficeAggregator()
     part1 = await a.fetch_jobs(limit=100)
     assert len(part1) == 2
-    assert a.next_cursor["etag"] == ETAG and a.next_cursor["skip"] == 2
+    assert a.next_cursor["etag"] == ETAG
+    assert a.next_cursor["skip"] == 2
     assert a.sweep_started is None
     b = CzechLabourOfficeAggregator()
     b.cursor = a.next_cursor
@@ -159,7 +166,8 @@ async def test_new_daily_file_restarts_from_the_top(upcr, monkeypatch):
     b.cursor = a.next_cursor
     jobs = await b.fetch_jobs(limit=100)
     assert jobs[0].external_id == "upcr_67217000"
-    assert b.next_cursor["etag"] == '"day-2"' and b.next_cursor["skip"] == 2
+    assert b.next_cursor["etag"] == '"day-2"'
+    assert b.next_cursor["skip"] == 2
 
 
 @pytest.mark.asyncio
@@ -249,7 +257,8 @@ async def _no_sleep(_s: float) -> None:
 
 def test_taiwan_registered():
     assert "TAIWANJOBS" in {a.source_name for a in AGGREGATORS}
-    assert len(od.TW_POSTCODES) == 368 and od.TW_POSTCODES[0] == "100"
+    assert len(od.TW_POSTCODES) == 368
+    assert od.TW_POSTCODES[0] == "100"
 
 
 @pytest.mark.asyncio
@@ -264,19 +273,28 @@ async def test_taiwan_maps_a_postcode_and_skips_closed_or_unlinked(tw):
     ]
     first = jobs[0]
     assert first.company_name == "有限責任高雄市退伍老兵勞務勞動合作社"
-    assert first.location == "台北市中正區, Taiwan" and first.country_code == "TW"
-    assert first.currency == "TWD" and first.salary_period == "month" and first.salary_min == 34000
+    assert first.location == "台北市中正區, Taiwan"
+    assert first.country_code == "TW"
+    assert first.currency == "TWD"
+    assert first.salary_period == "month"
+    assert first.salary_min == 34000
     assert first.job_type == "full-time"
     assert first.external_url.endswith("HIRE_ID=14890113")
-    assert "王先生" not in first.description and "0912" not in first.description
+    assert "王先生" not in first.description
+    assert "0912" not in first.description
     assert "行政文書處理。" in first.description
     assert "Taiwan Jobs (open data)" in first.description
     remote, hybrid = jobs[1], jobs[2]
-    assert remote.is_remote is True and remote.workplace_type == "remote"
-    assert remote.job_type == "part-time" and remote.salary_period == "hour" and remote.salary_max is None
-    assert hybrid.workplace_type == "hybrid" and not hybrid.is_remote
+    assert remote.is_remote is True
+    assert remote.workplace_type == "remote"
+    assert remote.job_type == "part-time"
+    assert remote.salary_period == "hour"
+    assert remote.salary_max is None
+    assert hybrid.workplace_type == "hybrid"
+    assert not hybrid.is_remote
     # The last postcode of the queue was read: the sweep is complete.
-    assert agg.next_cursor == {} and agg.sweep_started is not None
+    assert agg.next_cursor == {}
+    assert agg.sweep_started is not None
 
 
 @pytest.mark.asyncio
@@ -286,7 +304,8 @@ async def test_taiwan_sweep_is_checkpointed_and_paced(tw, monkeypatch):
     agg = od.TaiwanJobsAggregator()
     await agg.fetch_jobs(limit=10000)
     assert [r.url.params["zipno"] for r in seen if r.url.path != "/robots.txt"] == ["100", "103"]
-    assert agg.next_cursor["queue"][0] == "104" and len(agg.next_cursor["queue"]) == 366
+    assert agg.next_cursor["queue"][0] == "104"
+    assert len(agg.next_cursor["queue"]) == 366
     assert agg.sweep_started is None
 
 
@@ -296,7 +315,8 @@ async def test_taiwan_failed_postcode_keeps_jobs_and_resumes_there(tw):
     state["status"] = 500
     agg = od.TaiwanJobsAggregator()
     jobs = await agg.fetch_jobs(limit=10000)
-    assert len(jobs) == 3 and agg.partial_error == "HTTP 500"
+    assert len(jobs) == 3
+    assert agg.partial_error == "HTTP 500"
     assert agg.next_cursor["queue"][0] == "103"
     assert agg.sweep_started is None
     first = od.TaiwanJobsAggregator()
