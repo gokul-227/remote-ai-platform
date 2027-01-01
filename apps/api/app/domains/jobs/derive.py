@@ -324,8 +324,7 @@ _ISO = r"USD|EUR|GBP|CAD|AUD|CHF|INR|SEK|NOK|DKK|PLN|BRL|SGD|NZD|JPY|MXN"
 _AMOUNT = r"\d{1,3}(?:[.,\s]\d{3})+|\d+(?:\.\d+)?\s*[kK]?|\d+"
 _SALARY_RE = re.compile(
     rf"(?P<cur>(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))\s?(?P<lo>{_AMOUNT})"
-    rf"(?:\s*(?:-|–|—|to)\s*(?:(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))?\s?(?P<hi>{_AMOUNT}))?"
-    r"(?P<tail>[^.\n]{0,40})",
+    rf"(?:\s*(?:-|–|—|to)\s*(?:(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))?\s?(?P<hi>{_AMOUNT}))?",
     re.IGNORECASE,
 )
 
@@ -357,6 +356,17 @@ def _period(tail: str) -> str | None:
     return None
 
 
+_PAY = re.compile(
+    r"\b(salar(?:y|ies|io|ios|is)|salário|salaire|pay|paid|pays|compensation|wages?|rates?|"
+    r"ote|(?:grund)?gehalt|vergütung|stipendio|r[eé]mun[eé]ration|earnings|lohn)\b", re.I
+)
+_NON_PAY = re.compile(
+    r"\b(spend(?:s|ing)?|spent|budgets?|revenues?|funding|arr|mrr|manag(?:e[ds]?|ing)|"
+    r"rais(?:e[ds]?|ing)|bonuses|bonus|sign[ -]?(?:on|ing)|stipends?|allowances?|sales|"
+    r"investments?|turnover|costs?|expenses?|umsatz|presupuesto|dépenses)\b", re.I
+)
+
+
 def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
     """(min, max, currency, period) only for an explicit amount with a currency and
     a plausible range; `$5` or `401k` never counts."""
@@ -369,8 +379,14 @@ def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
             continue
         if hi < lo:
             lo, hi = hi, lo
-        period = _period(m.group("tail") or "")
-        if period is None:
+        # Keep context within one clause and stop before another amount.
+        before = re.split(r"[.;!?\n|]", m.string[max(0, m.start() - 80):m.start()])[-1]
+        tail = re.split(r"[.;!?\n|]|[$€£₹]|\d|\s+plus\b|\+", m.string[m.end():m.end() + 40], maxsplit=1)[0]
+        period = _period(tail)
+        context = f"{before} {tail}"
+        if period is None or _NON_PAY.search(context):
+            continue
+        if period != "hour" and (before.strip() or not m.group("hi")) and not _PAY.search(context):
             continue
         bounds = {"hour": (5, 1000), "day": (40, 5000), "week": (200, 20_000),
                   "month": (500, 100_000), "year": (10_000, 2_000_000)}[period]  # fmt: skip
