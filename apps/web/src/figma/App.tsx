@@ -43,7 +43,7 @@ const PersonPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.
 const Profile = lazy(() => import("./ProfilePage").then((m) => ({ default: m.Profile })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
 const ContractSign = lazy(() => import("./ContractPages").then((m) => ({ default: m.ContractSign })));
-const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
+const Workspace = lazy(() => import("./workplace/Workplace").then((m) => ({ default: m.Workspace })));
 const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
 const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
 const Security = lazy(() => import("./account/Security").then((m) => ({ default: m.Security })));
