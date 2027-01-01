@@ -20,19 +20,7 @@ const WORK = [
   "reviews",
   "copayments",
 ];
-const PEOPLE = [
-  "network",
-  "suggestions",
-  "invitations",
-  "companies",
-  "groups",
-  "events",
-  "notifications",
-  "calls",
-  "meetings",
-  "assistant",
-  "search",
-];
+const PEOPLE = ["companies", "groups", "events", "notifications", "calls", "meetings", "assistant", "search"];
 const ACCOUNT = ["settings", "notifysettings", "privacydata", "security", "billing", "apps", "help", "support"];
 
 export const SECTION_RAIL_ROUTES = new Set([...JOBS, ...WORK, ...PEOPLE, ...ACCOUNT]);
@@ -64,7 +52,7 @@ export function SectionRail({ route }: { route: string }) {
     );
   return (
     <>
-      {route !== "suggestions" && <PeopleRail />}
+      <PeopleRail />
       {route !== "events" && <EventsRail />}
       <JobsRail />
     </>
@@ -115,7 +103,9 @@ function AlertsRail() {
     <section aria-label="Your job alerts" className="rap-rail-card">
       <div className="rap-rail-head">
         <h3>Your job alerts</h3>
-        <button onClick={() => goRoute(rows.length ? "alerts" : "jobs")}>{rows.length ? "Manage" : "Search jobs"}</button>
+        <button onClick={() => goRoute(rows.length ? "alerts" : "jobs")}>
+          {rows.length ? "Manage" : "Search jobs"}
+        </button>
       </div>
       {rows.length ? (
         rows.map((s) => (
@@ -184,11 +174,7 @@ function AccountRail() {
         </span>
       </div>
       {items.map(([label, ok, to]) => (
-        <button
-          key={label}
-          className="rap-rail-row"
-          onClick={() => goRoute(to)}
-        >
+        <button key={label} className="rap-rail-row" onClick={() => goRoute(to)}>
           <span className={ok ? "rap-rail-icon done" : "rap-rail-icon"} aria-hidden="true">
             <Ic n={ok ? "check" : "plus"} s={18} />
           </span>

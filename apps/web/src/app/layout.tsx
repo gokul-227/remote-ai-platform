@@ -31,6 +31,7 @@ import "@/figma/styles/look.css";
 import "@/figma/styles/jobs-journey.css";
 import "@/figma/styles/hiring-journey.css";
 import "@/figma/styles/start-journey.css";
+import "@/figma/styles/people-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

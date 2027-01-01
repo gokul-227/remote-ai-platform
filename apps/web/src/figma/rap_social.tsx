@@ -384,7 +384,11 @@ export function Feed() {
           )}
           <p
             className="rap-post-body"
-            data-tone={p.content && p.content.length < 110 && !p.image_url && !p.link_url ? [...p.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 5 : undefined}
+            data-tone={
+              p.content && p.content.length < 110 && !p.image_url && !p.link_url
+                ? [...p.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 5
+                : undefined
+            }
           >
             {p.content}
           </p>
@@ -2043,29 +2047,6 @@ type CatchUpConnection = {
 };
 type CatchUpNotification = { id: string; kind: string; title: string; body?: string; created_at: string };
 
-/** Keep the existing network UI as children; private activity loads only on Catch up. */
-export function NetworkCatchUpTabs({ children }: { children: ReactNode }) {
-  const [tab, setTab] = useState("Grow");
-  return (
-    <div className="space-y-3">
-      <div className="mx-auto flex max-w-[1200px] gap-2 px-4" aria-label="Network views">
-        {["Grow", "Catch up"].map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={cx("rap-pill-tab", tab === t && "is-on")}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {tab === "Grow" ? children : <NetworkCatchUp />}
-    </div>
-  );
-}
-
 export function NetworkCatchUp() {
   const { user } = useAuth();
   const connections = useApi<CatchUpConnection[]>(user ? "/connections" : null, {
@@ -2095,7 +2076,7 @@ export function NetworkCatchUp() {
         id: `connection-${c.id}`,
         at: c.updated_at,
         title: `Connected with ${displayName(c.sender_id === user.id ? c.receiver : c.sender)}`,
-        body: "Connection record last updated",
+        body: "",
       })),
     ...(notifications.data ?? [])
       .filter((n) => n.kind.startsWith("connection"))
@@ -2110,16 +2091,13 @@ export function NetworkCatchUp() {
     .sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
   return (
     <Card>
-      <h2>Catch up with your network</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Recent connection records and notifications, ordered by their recorded timestamps.
-      </p>
+      <h2>Recent activity</h2>
       {(connections.loading || notifications.loading) && <p role="status">Loading network activity…</p>}
       {Boolean(connections.error || notifications.error) && (
         <p role="alert">Some network activity could not be loaded.</p>
       )}
       {!connections.loading && !notifications.loading && !connections.error && !notifications.error && !rows.length && (
-        <p className="mt-3">No connection activity to catch up on yet.</p>
+        <p className="mt-3">Nothing new yet. New connections and answers show up here.</p>
       )}
       <ul className="mt-3 space-y-3">
         {rows.map((r) => (
@@ -2130,7 +2108,6 @@ export function NetworkCatchUp() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-slate-500">Showing up to 200 connection records and 200 recent notifications.</p>
     </Card>
   );
 }

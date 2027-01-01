@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import ColumnElement, Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -91,7 +91,7 @@ async def _cards(db: AsyncSession, me: uuid.UUID, rows: list[Any]) -> list[Membe
 @router.get("", response_model=list[MemberCardOut], summary="Everyone on the platform (signed-in members only)")
 async def list_members(
     response: Response,
-    q: str | None = Query(None, max_length=100, description="Name, headline, role or location"),
+    q: str | None = Query(None, max_length=100, description="Name, headline, role, skill or location"),
     sort: Literal["suggested", "newest"] = "suggested",
     exclude_connected: bool = False,
     joined_before: datetime | None = Query(None, description="Keeps pages stable while new members join"),
@@ -113,6 +113,7 @@ async def list_members(
             func.lower(func.coalesce(column, "")).contains(term, autoescape=True)
             for column in (
                 User.full_name, EngineerProfile.headline, EngineerProfile.primary_role, EngineerProfile.location,
+                cast(EngineerProfile.skills, Text),
             )
         )))
     total = await db.scalar(select(func.count()).select_from(stmt.with_only_columns(User.id).subquery()))

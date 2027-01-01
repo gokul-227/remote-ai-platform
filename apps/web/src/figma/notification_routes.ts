@@ -29,6 +29,7 @@ const FEED: NotificationTarget = { route: "feed", icon: "bell", action: "" };
 export function notificationTarget(kind: string | null | undefined): NotificationTarget {
   const k = kind ?? "";
   if (EXACT[k]) return EXACT[k];
+  if (k === "connection_request") return { route: "invitations", icon: "users", action: "Answer" };
   if (k.startsWith("connection") || k === "network") return { route: "network", icon: "users", action: "View" };
   if (k.startsWith("application")) return { route: "applications", icon: "briefcase", action: "View application" };
   if (k.includes("contract")) return { route: "contracts", icon: "file", action: "Open contract" };

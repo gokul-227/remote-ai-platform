@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import type { MemberCard } from "./NetworkScreens";
+import type { MemberCard } from "./People";
 import { goRoute, safeHref, useApi, timeAgo, isMember } from "./live";
 import { Av, Card, Tabs } from "./rap_kit";
 import { ErrorState, LoadingState } from "./States";

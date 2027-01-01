@@ -16,9 +16,9 @@ import { withViewTransition } from "@/components/Motion";
 // Screens load when first opened: a visitor on the job list doesn't download
 // the admin console, project boards or workspace. Jobs, sign-in and the shell
 // stay in the first bundle.
-const MyNetwork = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.MyNetwork })));
-const PeopleYouMayKnow = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.PeopleYouMayKnowScreen })));
-const Invitations = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.InvitationsScreen })));
+const MyNetwork = lazy(() => import("./People").then((m) => ({ default: m.MyNetwork })));
+const Discover = lazy(() => import("./People").then((m) => ({ default: m.Discover })));
+const Invitations = lazy(() => import("./People").then((m) => ({ default: m.InvitationsScreen })));
 const MemberPage = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.MemberScreen })));
 const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
@@ -31,7 +31,6 @@ const Recs = lazy(() => import("./home/recs").then((m) => ({ default: m.Recs }))
 const Applications = lazy(() => import("./home/applications").then((m) => ({ default: m.Applications })));
 const Saved = lazy(() => import("./home/saved").then((m) => ({ default: m.Saved })));
 const JobAlerts = lazy(() => import("./home/alerts").then((m) => ({ default: m.JobAlerts })));
-const Engineers = lazy(() => import("./home/engineers").then((m) => ({ default: m.Engineers })));
 const Companies = lazy(() => import("./home/companies").then((m) => ({ default: m.Companies })));
 const Settings = lazy(() => import("./home/settings").then((m) => ({ default: m.Settings })));
 const Onboarding = lazy(() => import("./home/onboarding").then((m) => ({ default: m.Onboarding })));
@@ -165,7 +164,7 @@ export const REG: Record<string, any> = {
   sheets: () => <Office initial="SHEET" />,
   slides: () => <Office initial="SLIDES" />,
   invitations: Invitations,
-  suggestions: PeopleYouMayKnow,
+  suggestions: Discover,
   member: () => <MemberPage id={readRoute().id} />,
   calls: () => <Meetings calls />,
   backlog: () => <Projects initial="backlog" />,
@@ -197,7 +196,7 @@ export const REG: Record<string, any> = {
   applications: Applications,
   saved: Saved,
   alerts: JobAlerts,
-  engineers: Engineers,
+  engineers: Discover,
   companies: Companies,
   settings: Settings,
   onboarding: () => <Onboarding resume={window.location.hash === "#onboarding/resume"} />,

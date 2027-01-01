@@ -193,7 +193,7 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
             [
               ["Find work", "Your profile in two minutes, then jobs that fit.", "briefcase", () => setView("form")],
               ["Hire people", "Write the job once and see who matches.", "users", () => visit("postjob")],
-              ["Meet people", "Follow your field, join groups, work together.", "chat", () => visit("network")],
+              ["Meet people", "Follow your field, join groups, work together.", "chat", () => visit("suggestions")],
             ] as const
           ).map(([title, text, icon, go]) => (
             <button key={title} type="button" onClick={go}>

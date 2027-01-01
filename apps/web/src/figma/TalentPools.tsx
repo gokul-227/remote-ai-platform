@@ -4,7 +4,7 @@
 // AddToPool sits on applicant and profile views; TalentPools is the screen that manages them.
 import { useCallback, useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { Btn, Card } from "./rap_kit";
+import { Btn, Card, Ic } from "./rap_kit";
 import { displayName } from "./live";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { Page } from "./home/shared";
@@ -36,6 +36,8 @@ export function AddToPool({ userId, name }: { userId: string; name: string }) {
   const [tags, setTags] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [none, setNone] = useState(false);
+  const [fresh, setFresh] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
     Promise.all([api.get<Pool[]>(BASE), api.get<PersonPool[]>(`${BASE}/people/${encodeURIComponent(userId)}`)])
@@ -49,68 +51,91 @@ export function AddToPool({ userId, name }: { userId: string; name: string }) {
       live = false;
     };
   }, [userId]);
-  if (none) return <p className="mt-3 text-xs text-slate-600">Talent pools belong to an organisation you hire for.</p>;
-  if (!pools) return null;
-  const add = async () => {
-    if (!pick) return;
+  if (none) return <p className="mt-3 text-sm text-slate-600">Talent pools belong to an organisation you hire for.</p>;
+  if (!pools) return <p role="status">Loading your pools…</p>;
+  const put = async (pool: string) => {
+    const res = await api.put<PersonPool[]>(
+      `${BASE}/${encodeURIComponent(pool)}/members/${encodeURIComponent(userId)}`,
+      { tags: splitTags(tags) },
+    );
+    setMine(res.data);
+    setPick("");
+    setTags("");
+  };
+  const save = async () => {
+    if (busy || (!pick && !fresh.trim())) return;
     setError(null);
+    setBusy(true);
     try {
-      const res = await api.put<PersonPool[]>(
-        `${BASE}/${encodeURIComponent(pick)}/members/${encodeURIComponent(userId)}`,
-        { tags: splitTags(tags) },
-      );
-      setMine(res.data);
-      setPick("");
-      setTags("");
+      let pool = pick;
+      if (!pool) {
+        const made = (await api.post<Pool>(BASE, { name: fresh.trim() })).data;
+        setPools([...pools, made]);
+        setFresh("");
+        // Kept selected, so trying again after a failure does not make a second pool.
+        setPick(made.id);
+        pool = made.id;
+      }
+      await put(pool);
     } catch (e) {
       setError(extractErrorMessage(e, "We couldn’t add them to the pool."));
+    } finally {
+      setBusy(false);
     }
   };
+  const inPool = (id: string) => mine.find((m) => m.pool_id === id);
   return (
-    <div className="mt-3 text-sm" aria-label={`Talent pools for ${name}`} role="group">
-      <p className="font-semibold">Talent pools</p>
-      {mine.length > 0 ? (
-        <ul className="mt-1 space-y-0.5">
-          {mine.map((p) => (
-            <li key={p.pool_id}>
-              {p.name}
-              {!!p.tags?.length && <span className="text-slate-500"> · {p.tags.join(", ")}</span>}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-slate-600">Not in any of your pools.</p>
-      )}
-      {pools.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-600">Create a pool under Hiring → Talent pools to keep people for later.</p>
-      ) : (
-        <div className="mt-1 flex flex-wrap items-end gap-2">
-          <label className="text-xs">
-            Pool
-            <select className="block rounded border border-slate-300 p-1" value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Choose a pool…</option>
-              {pools.map((p) => (
-                <option key={p.id} value={p.id}>
+    <div className="rap-pool-add" aria-label={`Talent pools for ${name}`} role="group">
+      {pools.length > 0 && (
+        <div className="rap-pool-list">
+          {pools.map((p) => {
+            const at = inPool(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={pick === p.id}
+                onClick={() => {
+                  setPick(pick === p.id ? "" : p.id);
+                  setTags(at?.tags?.join(", ") ?? "");
+                }}
+              >
+                <Ic n={at ? "check" : "bookmark"} s={20} />
+                <span>
                   {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs">
-            Tags (comma separated)
-            <input className="block rounded border border-slate-300 p-1" value={tags} onChange={(e) => setTags(e.target.value)} />
-          </label>
-          <Btn type="button" sm v="outline" disabled={!pick} onClick={add}>
-            {mine.some((p) => p.pool_id === pick) ? "Update tags" : "Add to pool"}
-          </Btn>
+                  {at && <small>{["Saved here", ...(at.tags ?? [])].join(" · ")}</small>}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
+      {!pick && (
+        <label>
+          {pools.length ? "Or start a new pool" : "Name your first pool"}
+          <input
+            value={fresh}
+            maxLength={80}
+            placeholder="For example: Writers"
+            onChange={(e) => setFresh(e.target.value)}
+          />
+        </label>
+      )}
+      {(pick || fresh.trim()) && (
+        <label>
+          Tags, separated by commas (optional)
+          <input value={tags} placeholder="Senior, B2B" onChange={(e) => setTags(e.target.value)} />
+        </label>
+      )}
+      <Btn type="button" disabled={busy || (!pick && !fresh.trim())} onClick={save}>
+        {pick && inPool(pick) ? "Save tags" : "Save to pool"}
+      </Btn>
       {error && (
         <p role="alert" className="text-red-700">
           {error}
         </p>
       )}
-      <p className="mt-1 text-xs text-slate-500">Only your organisation sees its pools; people are not told.</p>
+      <small>Only your organisation sees this. {name} is not told.</small>
     </div>
   );
 }
@@ -145,7 +170,9 @@ function PoolMembers({ pool, onChange }: { pool: Pool; onChange: () => void }) {
           {error}
         </p>
       )}
-      {rows && rows.length === 0 && <p className="text-sm text-slate-600">Nobody here yet. Add people from Applicants or a profile.</p>}
+      {rows && rows.length === 0 && (
+        <p className="text-sm text-slate-600">Nobody here yet. Add people from Applicants or a profile.</p>
+      )}
       {tags.length > 0 && (
         <label className="text-sm">
           Tag{" "}
@@ -161,10 +188,15 @@ function PoolMembers({ pool, onChange }: { pool: Pool; onChange: () => void }) {
       )}
       <ul className="mt-2 space-y-2">
         {shown.map((m) => (
-          <li key={m.user_id} className="flex items-start justify-between gap-2 rounded border border-slate-200 p-2 text-sm">
+          <li
+            key={m.user_id}
+            className="flex items-start justify-between gap-2 rounded border border-slate-200 p-2 text-sm"
+          >
             <span>
               <b>{displayName(m.full_name ?? "")}</b>
-              <span className="block text-slate-600">{m.headline || m.primary_role || m.skills.slice(0, 4).join(", ")}</span>
+              <span className="block text-slate-600">
+                {m.headline || m.primary_role || m.skills.slice(0, 4).join(", ")}
+              </span>
               {m.tags.length > 0 && <span className="block text-xs text-slate-500">{m.tags.join(", ")}</span>}
             </span>
             <button type="button" className="text-xs font-semibold text-link" onClick={() => remove(m)}>

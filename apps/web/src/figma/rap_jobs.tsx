@@ -11,9 +11,7 @@ import { ReviewTrustNote } from "./review_trust_note";
 import { ProfileHistory } from "./ProfileHistory";
 import { MemberLinks } from "./MemberLinks";
 import { track } from "@/lib/analytics";
-import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
-import { ErrorState, LoadingState } from "./NetworkStates";
-import { FindGoogleContacts } from "./GoogleContacts";
+import { LoadingState } from "./NetworkStates";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -21,9 +19,8 @@ import { resumeParseMessage, waitForResumeParse } from "@/lib/resumeParse";
 import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { MyAnalyticsCard, useTrackView } from "./Analytics";
-import { NetworkPeople } from "./NetworkPeople";
 import { FriendlyEmpty } from "./FriendlyEmpty";
-import { CompanySocialTabs, NetworkCatchUpTabs } from "./rap_social";
+import { CompanySocialTabs } from "./rap_social";
 import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
 import {
   describe as describeFilters,
@@ -53,26 +50,8 @@ import {
   UNNAMED,
   splitRunInHeadings,
 } from "./live";
-import {
-  Ic,
-  Av,
-  Lg,
-  Btn,
-  Card,
-  Tag,
-  Tabs,
-  Modal,
-  Bar,
-  Stars,
-  cx,
-  Field,
-  inputCls,
-  RichText,
-  Notice,
-  PageHeader,
-} from "./rap_kit";
+import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, Bar, Stars, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
-const BL = "var(--rap-primary)";
 const LINK = "var(--rap-primary-text)";
 /**
  * The description as shown in "About the job": line breaks kept, common
@@ -745,7 +724,9 @@ export function Profile() {
         <div className="mx-auto grid max-w-[1128px] grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <main className="min-w-0 space-y-3">
             <Card p={false} c="overflow-hidden">
-              <div className="rap-li-cover"><Photo name="watercolour" sizes="1128px" /></div>
+              <div className="rap-li-cover">
+                <Photo name="watercolour" sizes="1128px" />
+              </div>
               <div className="px-6 pb-6">
                 <div className="-mt-16 mb-3">
                   <span className="inline-block rounded-full border-4 border-surface bg-surface">
@@ -926,7 +907,9 @@ export function Profile() {
             }
           />
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-li-cover"><Photo name="watercolour" sizes="1128px" /></div>
+            <div className="rap-li-cover">
+              <Photo name="watercolour" sizes="1128px" />
+            </div>
             <div className="relative px-6 pb-6">
               <div className="-mt-20 flex justify-between">
                 <div className="rap-li-avatar self-start rounded-full border-4 border-surface bg-surface">
@@ -1239,200 +1222,6 @@ export function Profile() {
   );
 }
 
-type NetworkView = "connections" | "invitations" | "suggestions";
-export function Network({ view = "connections" }: { view?: NetworkView } = {}) {
-  const header =
-    view === "connections" ? (
-      <PageHeader art="network" title="My network" sub="Your connections, invitations and the people you may know" />
-    ) : view === "suggestions" ? (
-      <PageHeader
-        art="network"
-        title="People you may know"
-        sub="Suggested from your skills, location, communities and shared connections"
-        actions={
-          <Btn v="gray" icon="search" onClick={() => goRoute("engineers")}>
-            Browse everyone
-          </Btn>
-        }
-      />
-    ) : (
-      <PageHeader art="network" title="Invitations" sub="Connection requests you have received and sent" />
-    );
-  return view === "connections" ? (
-    <>
-      {header}
-      <NetworkCatchUpTabs>
-        <NetworkContent view={view} />
-      </NetworkCatchUpTabs>
-    </>
-  ) : (
-    <>
-      {header}
-      <NetworkContent view={view} />
-    </>
-  );
-}
-
-function NetworkContent({ view }: { view: NetworkView }) {
-  // Live: real invitations, connections, suggestions (/connections, /engineers).
-  const { user } = useAuth();
-  const conns = useApi<any[]>(user ? "/connections" : null, { limit: 200 });
-  const [notice, setNotice] = useState("");
-  const [responding, setResponding] = useState<string | null>(null);
-  const all = conns.data ?? [];
-  const inv = all.filter((c: any) => c.status === "PENDING" && c.receiver_id === user?.id);
-  const accepted = all
-    .filter((c: any) => c.status === "ACCEPTED")
-    .map((c: any) => (c.sender_id === user?.id ? c.receiver : c.sender))
-    .filter((p: any, i: number, list: any[]) => p && list.findIndex((q: any) => q?.id === p.id) === i);
-  const pendingOut = new Set(
-    all.filter((c: any) => c.status === "PENDING" && c.sender_id === user?.id).map((c: any) => c.receiver_id),
-  );
-  const suggestionsQuery = useApi<any[]>(user ? "/engineers" : null, { limit: 12 });
-  // Anyone you're connected to, or who invited you, is not a suggestion.
-  const connectedIds = new Set<string>(
-    all
-      .filter((c: any) => c.status === "ACCEPTED" || (c.status === "PENDING" && c.receiver_id === user?.id))
-      .map((c: any) => (c.sender_id === user?.id ? c.receiver_id : c.sender_id)),
-  );
-  const respond = async (id: string, status: string) => {
-    if (responding) return;
-    setResponding(id);
-    try {
-      await api.patch(`/connections/${id}`, { status });
-      conns.reload();
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "Couldn't update that invitation."));
-    } finally {
-      setResponding(null);
-    }
-  };
-  const open = (id?: string | null) => {
-    if (!id) return;
-    goRoute(`engineer/${encodeURIComponent(String(id))}`);
-  };
-  return (
-    <div className="rap-network">
-      {/* One navigation per page (D-30): the section rail lists these screens, so the page no longer
-          repeats them in a "Manage my network" panel. */}
-      <div>
-        <section className="min-w-0 space-y-3">
-          <InviteBanner onNotice={setNotice} />
-          {!!conns.error && !conns.data && <ErrorState text="We couldn’t load your network." retry={conns.reload} />}
-          {conns.loading && !conns.data && <LoadingState text="Loading your network…" />}
-          {(view === "invitations" || (view === "connections" && inv.length > 0)) && (
-            <Card c="rounded-lg" p={false}>
-              <div className="flex items-center justify-between p-4">
-                <p className="font-bold">Invitations ({inv.length})</p>
-              </div>
-              {inv.map((c: any) => (
-                <div key={c.id} className="rap-invite-row">
-                  <Av name={displayName(c.sender)} s={64} />
-                  <div className="min-w-0 flex-1">
-                    <button onClick={() => open(c.sender?.engineer_profile_id)} className="font-bold hover:underline">
-                      {displayName(c.sender)}
-                    </button>
-                    <p className="text-sm text-slate-500">
-                      {c.sender?.headline ||
-                        (c.sender?.role === "COMPANY" ? "Hiring on Remote AI Platform" : "Remote AI Platform member")}
-                    </p>
-                  </div>
-                  <div className="rap-invite-actions">
-                    <Btn
-                      v="ghost"
-                      disabled={responding === c.id}
-                      aria-label={`Ignore invitation from ${displayName(c.sender)}`}
-                      onClick={() => respond(c.id, "REJECTED")}
-                    >
-                      Ignore
-                    </Btn>
-                    <Btn
-                      v="outline"
-                      disabled={responding === c.id}
-                      aria-label={`Accept invitation from ${displayName(c.sender)}`}
-                      onClick={() => respond(c.id, "ACCEPTED")}
-                    >
-                      Accept
-                    </Btn>
-                  </div>
-                </div>
-              ))}
-              {!inv.length && (
-                <div className="border-t border-slate-100 p-4">
-                  <FriendlyEmpty
-                    tone="purple"
-                    icon="users"
-                    title="You’re all caught up"
-                    body="New connection invitations will appear here. Meet professionals who share your interests and grow your network at your own pace."
-                    action={<Btn onClick={() => goRoute("suggestions")}>Discover professionals</Btn>}
-                  />
-                  <div className="border-t border-slate-100 pt-4">
-                    <h3 className="font-semibold">Make a meaningful introduction</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Start with colleagues and people you know, or join a community around the work you care about.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </Card>
-          )}
-          {view === "invitations" && <PeopleYouMayKnow onNotice={setNotice} />}
-          {view === "invitations" && pendingOut.size > 0 && (
-            <p className="text-sm text-slate-500">
-              You have {pendingOut.size} sent {pendingOut.size === 1 ? "invitation" : "invitations"} awaiting a
-              response.
-            </p>
-          )}
-          {view !== "invitations" && user && (
-            <NetworkPeople
-              full={view === "suggestions"}
-              exclude={connectedIds}
-              pendingOut={pendingOut}
-              onSent={conns.reload}
-              onNotice={setNotice}
-            />
-          )}
-          {view === "connections" && accepted.length > 0 && (
-            <Card c="rounded-lg" p={false}>
-              <p className="p-4 font-bold">Your connections ({accepted.length})</p>
-              {accepted.map((p: any) => (
-                <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-                  <Av name={displayName(p)} s={48} />
-                  <div className="min-w-0 flex-1">
-                    <button onClick={() => open(p.engineer_profile_id)} className="font-bold hover:underline">
-                      {displayName(p)}
-                    </button>
-                    {p.headline && <p className="truncate text-sm text-slate-500">{p.headline}</p>}
-                  </div>
-                  <Btn
-                    v="outline"
-                    sm
-                    icon="chat"
-                    aria-label={`Message ${displayName(p)}`}
-                    onClick={() => {
-                      sessionStorage.setItem("rap-contact-id", p.id);
-                      goRoute("messenger");
-                    }}
-                  >
-                    Message
-                  </Btn>
-                </div>
-              ))}
-            </Card>
-          )}
-          {user ? (
-            <Card c="overflow-hidden" p={false}>
-              <InviteLink onNotice={setNotice} />
-              <FindGoogleContacts onNotice={setNotice} />
-            </Card>
-          ) : null}
-        </section>
-      </div>
-      <Notice text={notice} onDismiss={() => setNotice("")} />
-    </div>
-  );
-}
-
 export function Company() {
   // Live: /companies/{id} and its real postings (/jobs/company/{id}).
   const [id] = useState(
@@ -1551,7 +1340,9 @@ export function Company() {
       <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <main className="min-w-0 space-y-3">
           <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-company-cover h-40"><Photo name={photoFor([c.industry, c.name].join(" "), c.name)} sizes="860px" /></div>
+            <div className="rap-company-cover h-40">
+              <Photo name={photoFor([c.industry, c.name].join(" "), c.name)} sizes="860px" />
+            </div>
             <div className="px-6 pb-2">
               <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
                 <Lg name={c.name} s={96} r={6} />

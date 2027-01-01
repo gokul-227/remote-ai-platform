@@ -48,7 +48,7 @@ vi.mock("./live", async (importOriginal) => {
 import { REG } from "./App";
 import { goRoute } from "./live";
 import { CoPayments, Earnings } from "./rap_work";
-import { Dashboard, Engineers } from "./rap_home";
+import { Dashboard } from "./rap_home";
 import { CodeReview } from "./github/CodeReview";
 import { GitHub } from "./github/GitHub";
 import { GroupDetail } from "./rap_pages";
@@ -305,34 +305,6 @@ describe("#sharedfile", () => {
     render(<SharedFile token="abc" />);
     expect(screen.getByRole("heading", { name: "brief.pdf" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("href", "https://files.example.com/x");
-  });
-});
-
-describe("#suggestions", () => {
-  it("shows loading, an error with retry, no matches and professionals", () => {
-    h.res["/engineers"] = loading;
-    const a = render(<Engineers />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-    a.unmount();
-
-    h.res["/engineers"] = { error: fail() };
-    const b = render(<Engineers />);
-    expect(screen.getByText("We couldn’t load professionals.")).toBeInTheDocument();
-    expect(screen.queryByText(/No professionals match/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(h.reload).toHaveBeenCalled();
-    b.unmount();
-
-    h.res["/engineers"] = { data: [] };
-    const c = render(<Engineers />);
-    expect(screen.getByText(/No professionals match these filters/)).toBeInTheDocument();
-    c.unmount();
-
-    h.res["/engineers"] = {
-      data: [{ id: "e1", user_id: "u1", full_name: "Robin Writer", headline: "Copywriter", skills: ["SEO"] }],
-    };
-    render(<Engineers />);
-    expect(screen.getByRole("button", { name: "Robin Writer" })).toBeInTheDocument();
   });
 });
 

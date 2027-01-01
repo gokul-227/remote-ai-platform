@@ -32,7 +32,7 @@ for (const width of [390, 1440]) {
     await registerHere(page);
     await expect(page).toHaveURL(/#onboarding\/resume$/);
     await expect(page.getByRole("button", { name: "Import with AI" })).toBeDisabled();
-    await page.getByRole("button", { name: "Set up later", exact: true }).click();
+    await page.getByRole("button", { name: "Look around first" }).click();
     await expect(page.getByRole("heading", { name: "Invite colleagues" })).toBeVisible();
     await page.getByRole("button", { name: "Share invite" }).click();
     await expect(page.getByText(/\/join\?ref=[\w-]{24}/)).toBeVisible();
@@ -44,7 +44,7 @@ for (const width of [390, 1440]) {
 test("invited account appears only after registration", async ({ page, browser, baseURL }) => {
   await page.goto("/#register");
   await registerHere(page);
-  await page.getByRole("button", { name: "Set up later", exact: true }).click();
+  await page.getByRole("button", { name: "Look around first" }).click();
   await page.goto("/#network");
   await expect(page.getByText("People you invited (0)")).toBeVisible();
   await page.getByRole("button", { name: "Share invite" }).click();

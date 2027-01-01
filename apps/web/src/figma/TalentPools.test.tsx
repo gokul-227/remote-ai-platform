@@ -11,15 +11,38 @@ import { AddToPool, TalentPools } from "./TalentPools";
 
 const pools = [{ id: "p1", name: "Strong writers", members: 2 }];
 const members = [
-  { user_id: "u1", full_name: "Pia Public", headline: "Writer", primary_role: null, skills: [], tags: ["B2B"], added_at: "x" },
-  { user_id: "u2", full_name: "Ann Applicant", headline: null, primary_role: "Editor", skills: [], tags: [], added_at: "x" },
+  {
+    user_id: "u1",
+    full_name: "Pia Public",
+    headline: "Writer",
+    primary_role: null,
+    skills: [],
+    tags: ["B2B"],
+    added_at: "x",
+  },
+  {
+    user_id: "u2",
+    full_name: "Ann Applicant",
+    headline: null,
+    primary_role: "Editor",
+    skills: [],
+    tags: [],
+    added_at: "x",
+  },
 ];
 
 beforeEach(() => {
   for (const m of Object.values(mocks)) m.mockReset();
   mocks.get.mockImplementation((url: string) =>
     Promise.resolve({
-      data: url === "/companies/me/talent-pools" ? pools : url.endsWith("/members") ? members : url.includes("/people/") ? [] : [],
+      data:
+        url === "/companies/me/talent-pools"
+          ? pools
+          : url.endsWith("/members")
+            ? members
+            : url.includes("/people/")
+              ? []
+              : [],
     }),
   );
 });
@@ -28,14 +51,28 @@ describe("Talent pools", () => {
   it("adds a person to a pool with tags from an applicant or profile view", async () => {
     mocks.put.mockResolvedValue({ data: [{ pool_id: "p1", name: "Strong writers", tags: ["B2B", "Senior"] }] });
     render(<AddToPool userId="u9" name="Ada" />);
-    expect(await screen.findByText("Not in any of your pools.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Pool"), { target: { value: "p1" } });
-    fireEvent.change(screen.getByLabelText("Tags (comma separated)"), { target: { value: " B2B, Senior ,," } });
-    fireEvent.click(screen.getByRole("button", { name: "Add to pool" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Strong writers" }));
+    fireEvent.change(screen.getByLabelText(/^Tags/), { target: { value: " B2B, Senior ,," } });
+    fireEvent.click(screen.getByRole("button", { name: "Save to pool" }));
     await waitFor(() =>
       expect(mocks.put).toHaveBeenCalledWith("/companies/me/talent-pools/p1/members/u9", { tags: ["B2B", "Senior"] }),
     );
-    expect(await screen.findByRole("listitem")).toHaveTextContent("Strong writers · B2B, Senior");
+    expect(await screen.findByText("Saved here · B2B · Senior")).toBeInTheDocument();
+  });
+
+  it("starts the first pool on the spot, and never makes it twice when saving fails", async () => {
+    mocks.get.mockResolvedValue({ data: [] });
+    mocks.post.mockResolvedValue({ data: { id: "p2", name: "Editors", members: 0 } });
+    mocks.put.mockRejectedValueOnce(new Error("down")).mockResolvedValue({
+      data: [{ pool_id: "p2", name: "Editors", tags: [] }],
+    });
+    render(<AddToPool userId="u9" name="Ada" />);
+    fireEvent.change(await screen.findByLabelText("Name your first pool"), { target: { value: " Editors " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save to pool" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save to pool" }));
+    expect(await screen.findByText("Saved here")).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledOnce();
   });
 
   it("explains pools need an organisation", async () => {

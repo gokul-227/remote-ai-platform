@@ -123,10 +123,9 @@ export const catalog: Record<string, Area> = {
       {
         label: "",
         items: [
-          ["network", "Connections", "users"],
-          ["suggestions", "People you may know", "plus"],
+          ["suggestions", "Discover", "search"],
           ["invitations", "Invitations", "inbox"],
-          ["engineers", "Find people", "search"],
+          ["network", "Connections", "users"],
           ["feed/social", "Feed", "list"],
         ],
       },
@@ -212,7 +211,9 @@ const aliases: Record<string, string> = {
   contracts: "agreements milestones",
   applications: "applications applied status interview",
   engineer: "profile",
-  engineers: "directory professionals people",
+  suggestions: "find people you may know directory professionals freelancers network",
+  invitations: "connection requests network",
+  network: "my network connections invite colleagues",
   groups: "groups community communities",
   messenger: "messages chat direct",
   notifysettings: "alerts preferences",
@@ -258,6 +259,7 @@ const HOME_OF: Record<string, string> = {
   jobdetail: "Jobs",
   postjob: "Jobs",
   engineer: "People",
+  engineers: "People",
   member: "People",
   company: "People",
   group: "People",
@@ -472,7 +474,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           ["feed", "Home", "home", "Home"],
           ["jobs", "Jobs", "briefcase", "Jobs"],
           ["workspace", "Work", "board", "Work"],
-          ["network", "People", "users", "People"],
+          ["suggestions", "People", "users", "People"],
           ["notifications", "Inbox", "inbox", "Inbox"],
         ];
   const tabBadge = (area: string) => (area === "Inbox" ? badges.notifications + badges.messages : 0);
@@ -881,7 +883,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             <>
               <div className="flex items-center justify-between">
                 <h3>Contacts</h3>
-                <button aria-label="Find people" onClick={() => go("network")}>
+                <button aria-label="Find people" onClick={() => go("suggestions")}>
                   <Ic n="search" s={18} />
                 </button>
               </div>

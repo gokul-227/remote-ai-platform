@@ -11,7 +11,8 @@ describe("notificationTarget", () => {
     expect(notificationTarget("organisation_invite").route).toBe("invitations");
     expect(notificationTarget("work_submission").route).toBe("submissions");
     expect(notificationTarget("task_offer_update").route).toBe("taskmarket");
-    expect(notificationTarget("connection_request").route).toBe("network");
+    expect(notificationTarget("connection_request").route).toBe("invitations");
+    expect(notificationTarget("connection_update").route).toBe("network");
     expect(notificationTarget("application_update").route).toBe("applications");
     expect(notificationTarget("contract_offer").route).toBe("contracts");
     expect(notificationTarget("payment_released").route).toBe("earnings");

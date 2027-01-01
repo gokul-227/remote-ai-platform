@@ -63,6 +63,9 @@ async def test_everyone_is_listed_from_sign_up_except_hidden_members(client: Asy
     card = (await client.get(f"{URL}/{private.id}", headers=_h(me))).json()
     assert (card["engineer_profile_id"], card["headline"], card["skills"]) == (None, None, [])
     assert (await client.get(URL, params={"q": "Hidden Profile headline"}, headers=_h(me))).json() == []
+    # A skill finds the people who show it, never a hidden profile.
+    skilled = (await client.get(URL, params={"q": "SQL"}, headers=_h(me))).json()
+    assert [p["full_name"] for p in skilled] == ["Full Profile"]
     tips = {p["full_name"]: p for p in (await client.get("/api/v1/connections/suggestions", headers=_h(me))).json()}
     assert (tips["Hidden Profile"]["engineer_profile_id"], tips["Hidden Profile"]["headline"]) == (None, None)
 
