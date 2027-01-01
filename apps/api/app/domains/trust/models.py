@@ -3,7 +3,7 @@ Trust & Reputation domain SQLAlchemy models — UserVerification, UserTrustScore
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, func
@@ -52,4 +52,13 @@ class UserTrustScore(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+def current_proof():
+    """Only account proofs need periodic renewal."""
+    return (
+        UserVerification.verification_type.notin_(("EMAIL", "GITHUB", "LINKEDIN"))
+        | (UserVerification.status != "VERIFIED")
+        | (UserVerification.verified_at > datetime.now(UTC) - timedelta(days=30))
     )

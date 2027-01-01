@@ -8,13 +8,17 @@ first sign-in, and erase the WorkOS user when its owner deletes their account.
 Tokens returned here are WorkOS's own; this app still never mints tokens.
 """
 
+import hashlib
 import re
 from typing import Any
 from urllib.parse import urlencode
 
 import httpx
 
+from app.core.cache import RedisCache
 from app.core.config import settings
+
+sign_in_proofs = RedisCache("workos-sign-in")
 
 # Sign-in options shown in the app, mapped to WorkOS AuthKit provider names.
 OAUTH_PROVIDERS = {
@@ -33,7 +37,6 @@ OAUTH_PROVIDERS = {
 def enabled_providers() -> list[str]:
     """Providers switched on in the WorkOS dashboard (WORKOS_OAUTH_PROVIDERS, comma
     list; "*" = all). Unconfigured providers are hidden instead of failing."""
-    from app.core.config import settings
 
     raw = (settings.WORKOS_OAUTH_PROVIDERS or "").strip()
     if raw == "*":
@@ -124,7 +127,12 @@ async def _authenticate(payload: dict[str, Any]) -> dict[str, Any]:
     }
     resp = await _request("POST", "/user_management/authenticate", json=body)
     _raise_for(resp)
-    return _tokens(resp.json())
+    result = resp.json()
+    method = result.get("authentication_method")
+    if payload.get("grant_type") == "authorization_code" and method in ("GitHubOAuth", "LinkedInOAuth"):
+        fingerprint = hashlib.sha256(result["access_token"].encode()).hexdigest()
+        await sign_in_proofs.set_json(fingerprint, method, ttl_seconds=900)
+    return _tokens(result)
 
 
 async def verify_magic_auth_code(email: str, code: str) -> dict[str, Any]:

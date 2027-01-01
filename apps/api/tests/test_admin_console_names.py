@@ -340,3 +340,20 @@ async def test_permissions_list_the_areas_a_role_may_open(client, db):
     areas = set((await client.get(f"{API}/admin/me/permissions", headers=headers)).json()["read_areas"])
     assert {"support", "users", "companies", "staff-directory"} <= areas
     assert not areas & {"billing", "staff-roles", "moderation", "background", "audit-events"}
+
+
+async def test_staff_company_proofs(client, db, test_user, auth_headers):
+    url = f"{API}/trust/company-proofs"
+    company = CompanyProfile(user_id=test_user.id, name="Sample", website="https://sample.example",
+                             verified_domain="sample.example", domain_method="file",
+                             domain_verified_at=datetime.now(UTC))
+    db.add(company)
+    await db.commit()
+    assert (await client.get(url, headers=auth_headers)).status_code == 403
+    target = f"{url}/{company.id}"
+    assert (await client.request("DELETE", target, json={"reason": "Owner request"}, headers=auth_headers)).status_code == 403
+    _, headers = await staff(client, db)
+    assert (await client.get(url, headers=headers)).json()[0]["method"] == "file"
+    assert (await client.request("DELETE", target, json={"reason": "Owner request"}, headers=headers)).status_code == 204
+    assert (await client.get(url, headers=headers)).json() == []
+    assert await last_audit(db, "company.domain.revoked")

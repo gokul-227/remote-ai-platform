@@ -5104,6 +5104,21 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/companies/me/verify-domain/join:
+    post:
+      tags:
+      - Company Profiles
+      summary: Request Invite
+      operationId: request_invite_api_v1_companies_me_verify_domain_join_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainStatus'
+      security:
+      - HTTPBearer: []
   /api/v1/search:
     get:
       tags:
@@ -17095,6 +17110,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/trust/company-proofs:
+    get:
+      tags:
+      - Trust & Reputation
+      summary: Company Proofs
+      operationId: company_proofs_api_v1_trust_company_proofs_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Company Proofs Api V1 Trust Company Proofs Get
+      security:
+      - HTTPBearer: []
+  /api/v1/trust/company-proofs/{company_id}:
+    delete:
+      tags:
+      - Trust & Reputation
+      summary: Revoke Company Proof
+      operationId: revoke_company_proof_api_v1_trust_company_proofs__company_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Body_revoke_company_proof_api_v1_trust_company_proofs__company_id__delete'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/payments/wallet:
     get:
       tags:
@@ -22162,6 +22227,17 @@ components:
       required:
       - confirm
       title: Body_delete_my_account_api_v1_auth_me_delete
+    Body_revoke_company_proof_api_v1_trust_company_proofs__company_id__delete:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: Body_revoke_company_proof_api_v1_trust_company_proofs__company_id__delete
     Body_stop_invites_api_v1_contacts_stop_post:
       properties:
         h:
@@ -23527,6 +23603,11 @@ components:
         is_verified:
           type: boolean
           title: Is Verified
+        domain_method:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Domain Method
         verified_domain:
           anyOf:
           - type: string
@@ -25002,6 +25083,11 @@ components:
           - type: string
           - type: 'null'
           title: Website Domain
+        domain_method:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Domain Method
         verified_domain:
           anyOf:
           - type: string
@@ -35476,6 +35562,7 @@ components:
           enum:
           - dns
           - email
+          - file
           title: Method
         email_name:
           anyOf:
@@ -37198,7 +37285,7 @@ components:
       properties:
         verification_type:
           type: string
-          pattern: ^(IDENTITY|GITHUB|LINKEDIN|SKILL_ASSESSMENT)$
+          pattern: ^(EMAIL|IDENTITY|GITHUB|LINKEDIN|SKILL_ASSESSMENT)$
           title: Verification Type
         verifier_notes:
           anyOf:

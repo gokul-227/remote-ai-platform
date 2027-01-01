@@ -42,6 +42,8 @@ class SupabaseIdentity:
     # The person's name as the provider holds it (Supabase user_metadata), so
     # new accounts show a real name instead of the "Member" placeholder.
     display_name: str | None = None
+    confirmed_email: bool = False
+    sign_in_provider: str | None = None
 
 
 def _refused(exc: Exception) -> HTTPException:
@@ -171,6 +173,9 @@ def verify_supabase_token(token: str) -> SupabaseIdentity:
         email=payload.get("email"),
         issued_at=payload.get("iat"),
         display_name=_metadata_name(payload),
+        confirmed_email=payload.get("email_verified") is True,
+        sign_in_provider=(payload.get("app_metadata") or {}).get("provider")
+        if isinstance(payload.get("app_metadata"), dict) else None,
         session_id=session_id,
     )
 
@@ -306,6 +311,8 @@ def verify_workos_token(token: str) -> SupabaseIdentity:
         email=email,
         issued_at=payload.get("iat"),
         provider="workos",
+        confirmed_email=payload.get("email_verified") is True,
+        sign_in_provider=payload.get("authentication_method"),
         # Only an explicit claim (custom JWT template) counts here; otherwise
         # the service asks the WorkOS API.
         email_verified=bool(email and payload.get("email_verified") is True),

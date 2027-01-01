@@ -20,7 +20,7 @@ from app.domains.engineers.models import EngineerProfile
 from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import ProjectReview
 from app.domains.trust.eligibility import counting_review_ids
-from app.domains.trust.models import UserTrustScore, UserVerification
+from app.domains.trust.models import UserTrustScore, UserVerification, current_proof
 
 
 class TrustService:
@@ -36,7 +36,7 @@ class TrustService:
         verifications_res = await db.execute(
             select(UserVerification).where(
                 UserVerification.user_id == user_id,
-                UserVerification.status == "VERIFIED",
+                UserVerification.status == "VERIFIED", current_proof(),
             )
         )
         verifications = verifications_res.scalars().all()

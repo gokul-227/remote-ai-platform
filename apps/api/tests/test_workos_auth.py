@@ -646,3 +646,22 @@ async def test_codes_are_limited_per_email_across_addresses(client: AsyncClient,
         headers={"X-Forwarded-For": "192.0.2.200"},
     )
     assert res.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_callback_keeps_only_supported_proof(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    import httpx
+
+    from app.domains.auth import workos_client as wc
+
+    save = AsyncMock()
+    monkeypatch.setattr(wc.sign_in_proofs, "set_json", save)
+    for method in ("unknown", "GitHubOAuth"):
+        response = httpx.Response(200, json={"authentication_method": method, "access_token": "fixture"})
+        monkeypatch.setattr(wc, "_request", AsyncMock(return_value=response))
+        assert "authentication_method" not in await wc.exchange_code("fixture")
+    save.assert_awaited_once()
+    assert save.call_args.args[1] == "GitHubOAuth"
+    assert "fixture" not in save.call_args.args[0]

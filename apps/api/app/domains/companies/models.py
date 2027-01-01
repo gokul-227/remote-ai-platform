@@ -73,6 +73,7 @@ class CompanyProfile(Base):
     cover_video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Domain verification (RAP-F-047): the domain whose control was proven (DNS TXT record or a link
     # emailed to an address at it). The badge shows only while it is the website's domain.
+    domain_method: Mapped[str | None] = mapped_column(String(10), nullable=True)
     verified_domain: Mapped[str | None] = mapped_column(String(253), nullable=True)
     domain_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

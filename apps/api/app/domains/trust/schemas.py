@@ -22,7 +22,7 @@ class TrustScoreResponse(BaseModel):
 
 
 class VerificationCreate(BaseModel):
-    verification_type: str = Field(pattern="^(IDENTITY|GITHUB|LINKEDIN|SKILL_ASSESSMENT)$")
+    verification_type: str = Field(pattern="^(EMAIL|IDENTITY|GITHUB|LINKEDIN|SKILL_ASSESSMENT)$")
     verifier_notes: str | None = None
 
 
