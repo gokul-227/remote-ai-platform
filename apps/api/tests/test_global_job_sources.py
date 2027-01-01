@@ -599,3 +599,11 @@ def test_new_board_links_are_recognised():
     assert board_from_url("https://api.gem.com/job_board/v0/bikky/job_posts/") == ("GEM", "bikky")
     for s in ("LEVER_EU", "GEM"):
         assert s in board_lists.BOARD_SOURCES
+
+
+def test_workable_is_paced_more_slowly(monkeypatch):
+    monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0.25)
+    assert pb.WorkableAggregator().request_interval() == settings.WORKABLE_REQUEST_INTERVAL_SECONDS
+    assert pb.GreenhouseAggregator().request_interval() == 0.25
+    monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0)
+    assert pb.WorkableAggregator().request_interval() == 0

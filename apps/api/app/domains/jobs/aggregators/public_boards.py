@@ -85,6 +85,12 @@ class _Board(BaseAggregator):
     # (offset, total) of this run's slice of a long board list (pick_boards).
     _rotation: tuple[int, int] | None = None
 
+    def request_interval(self) -> float:
+        """Seconds between two requests to this ATS: JOB_SOURCE_REQUEST_DELAY_SECONDS,
+        raised by a source that rate-limits more strictly (robots.txt Crawl-delay
+        still wins when larger). 0 turns pacing off (tests)."""
+        return settings.JOB_SOURCE_REQUEST_DELAY_SECONDS
+
     def board_tokens(self) -> list[str]:
         """This source's company boards: staff-managed rows when loaded, else the
         bundled data file + setting."""
@@ -176,7 +182,8 @@ class _Board(BaseAggregator):
         """Fetch boards concurrently; one bad board never fails the whole source."""
         # Few boards in memory at once (small instances), and a polite pause per request.
         sem = asyncio.Semaphore(max(1, settings.ATS_BOARD_CONCURRENCY))
-        limiter = robots.HostLimiter(settings.JOB_SOURCE_REQUEST_DELAY_SECONDS)
+        interval = self.request_interval()
+        limiter = robots.HostLimiter(interval)
         answered = blocked = 0
         reached: set[str] = set()
         rotation = self._rotation
@@ -198,7 +205,7 @@ class _Board(BaseAggregator):
                         if url and not await robots.allowed(client, url):
                             blocked += 1
                             return []
-                        if settings.JOB_SOURCE_REQUEST_DELAY_SECONDS > 0:
+                        if interval > 0:
                             # Per-ATS pacing (robots.txt Crawl-delay wins if larger).
                             await limiter.wait(url or f"https://{board}/")
                         result = await fetch(client, board)
@@ -422,6 +429,11 @@ class WorkableAggregator(_Board):
 
     source_name = "WORKABLE"
     board_url = "https://apply.workable.com/api/v1/widget/accounts/{board}"
+
+    def request_interval(self) -> float:
+        # apply.workable.com answers 429 at one request a second (checked 2027-01-01).
+        base = settings.JOB_SOURCE_REQUEST_DELAY_SECONDS
+        return max(base, settings.WORKABLE_REQUEST_INTERVAL_SECONDS) if base > 0 else 0.0
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
         async def fetch(client: httpx.AsyncClient, account: str) -> list[JobPostCreate]:

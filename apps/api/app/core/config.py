@@ -412,6 +412,8 @@ class Settings(BaseSettings):
     )
     # Extra tokens for Lever's EU region and Gem job boards (bundled lists in boards/).
     LEVER_EU_BOARDS: str = ""
+    # apply.workable.com rate-limits hard (429 at 1 request/s): seconds between requests.
+    WORKABLE_REQUEST_INTERVAL_SECONDS: float = 5.0
     GEM_BOARDS: str = ""
     SMARTRECRUITERS_COMPANIES: str = (
         "ServiceNow,Canva,justworks,palantir,splice,together,wise,workato"

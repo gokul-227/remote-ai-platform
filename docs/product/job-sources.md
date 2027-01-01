@@ -39,7 +39,9 @@ name and no posting URL, so a listing could not link to the job), EURES (no
 public API without a partner agreement), Switzerland's job-room.ch (robots.txt:
 "Do not crawl Job Adverts"), the Netherlands' UWV/werk.nl (no public jobs API), Finland's
 Työmarkkinatori (robots.txt disallows `/api/`), Pinpoint career sites (each
-company subdomain's robots.txt disallows everything).
+company subdomain's robots.txt disallows everything), Latvia's NVA open data
+(CC0, but ~800 public-sector vacancies with no employer name), the DevITjobs
+boards' XML feeds (no terms found that allow reuse).
 
 ## Coverage by region and language (from the code, Jan 2027)
 
@@ -109,6 +111,8 @@ Polish, Dutch (beyond Recruitee boards), Japanese, Korean.
   request per `JOB_SOURCE_REQUEST_DELAY_SECONDS` (0.25 s) per ATS (all company
   subdomains of one ATS share the limit); a robots.txt `Crawl-delay` (Lever's
   API asks for 1 s) wins when larger. Discovery validation uses 1 s per ATS.
+* Workable answers 429 at one request a second, so its boards are read one per
+  `WORKABLE_REQUEST_INTERVAL_SECONDS` (5 s); ~200 boards take ~17 minutes.
 * Government APIs are read sequentially, page by page, within each run's time budget.
 
 ## Retention and listings
