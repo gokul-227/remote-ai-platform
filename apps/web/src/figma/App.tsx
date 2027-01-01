@@ -11,6 +11,7 @@ import { ProfileView } from "./PeopleProfile";
 import { AuthFlow } from "./rap_auth";
 import { AppShell, catalog } from "./rap_shell";
 import { trackOnce } from "@/lib/analytics";
+import { withViewTransition } from "@/components/Motion";
 
 // Screens load when first opened: a visitor on the job list doesn't download
 // the admin console, project boards or workspace. Jobs, sign-in and the shell
@@ -322,13 +323,13 @@ function App() {
       rememberReturnTo(loc.route);
   }, [user, loading, loc.route]);
   useEffect(() => {
-    const f = () => setLoc((from) => moveTo(readRoute(), from));
+    const f = () => withViewTransition(() => setLoc((from) => moveTo(readRoute(), from)));
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
   const go = (x: string) => {
     goRoute(x);
-    setLoc((from) => moveTo(readRoute(), from));
+    withViewTransition(() => setLoc((from) => moveTo(readRoute(), from)));
     window.scrollTo(0, 0);
   };
   // Visitors land on public job discovery rather than a members-only home feed.
