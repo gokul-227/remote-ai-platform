@@ -1,0 +1,6 @@
+[Unit]
+Description=Slack alert for the failed unit %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/unit-failed.sh %i
