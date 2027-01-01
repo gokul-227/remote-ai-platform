@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
@@ -37,4 +39,11 @@ describe("Figma Make app", () => {
       expect(sessionStorage.getItem("rap-return-to")).toBe(route);
     },
   );
+
+  it("keys the signed-in banners apart, so React never sees two siblings with the same key", () => {
+    const src = readFileSync(join(__dirname, "App.tsx"), "utf8");
+    expect(src.match(/key=\{user\.id\}/g) ?? []).toHaveLength(0);
+    expect(src).toContain("key={`signup-${user.id}`}");
+    expect(src).toContain("key={`invite-${user.id}`}");
+  });
 });
