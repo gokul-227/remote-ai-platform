@@ -2784,11 +2784,21 @@ dl.facts dd {
   .card:has(> table) td[data-label=""]::before {
     display: none;
   }
+  /* Figures in header-less tables stay right-aligned at the end of their row. */
+  .card:has(> table) td.num:not([data-label]) {
+    justify-items: end;
+    text-align: right;
+  }
+  /* Bar charts inside phone cards span the card instead of collapsing to a sliver. */
+  .card:has(> table) td.funnel-bar-cell .bar-track {
+    justify-self: stretch;
+    display: block;
+  }
   /* The first cell is the card's title; the actions button sits in its top-right corner. */
   .card:has(> table) td > * {
     grid-column: 2;
   }
-  .card:has(> table) :is(td:first-child, td[data-label=""]) > * {
+  .card:has(> table) :is(td:first-child, td[data-label=""], td:not([data-label])) > * {
     grid-column: auto;
   }
   .card:has(> table) td:first-child {
