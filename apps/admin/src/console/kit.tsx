@@ -675,7 +675,7 @@ export function StaffPicker({
   defaultValue?: string | null;
   disabled?: boolean;
   /** Act on each choice (the control then resets); without it the select is a plain form field. */
-  onPick?: (id: string) => void;
+  onPick?: (id: string, label: string) => void;
 }) {
   const staff = useLoad<{ id: string; name: string; email: string }[]>("/admin/staff-directory");
   const rows = Array.isArray(staff.data) ? staff.data : [];
@@ -688,7 +688,7 @@ export function StaffPicker({
       name={name}
       disabled={disabled || !!staff.error}
       {...(onPick
-        ? { value: "", onChange: (e) => e.target.value && onPick(e.target.value) }
+        ? { value: "", onChange: (e) => e.target.value && onPick(e.target.value, e.target.selectedOptions[0].text) }
         : { defaultValue: defaultValue ?? "" })}
     >
       <option value="">{staff.error ? "Staff list unavailable" : onPick ? "Assign to…" : "Unassigned"}</option>

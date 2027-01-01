@@ -648,6 +648,7 @@ function TicketPanel({
   const setBody = internal ? setNote : setResponse;
   const [feedback, setFeedback] = useState("");
   const [sending, setSending] = useState(false);
+  const [assigneeLabel, setAssigneeLabel] = useState("");
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"thread" | "details">("thread");
@@ -720,7 +721,10 @@ function TicketPanel({
         >
           Assign to me
         </button>
-        <StaffPicker label="Assign to" disabled={!writable} onPick={(id) => setChange({ assignee_id: id })} />
+        <StaffPicker label="Assign to" disabled={!writable} onPick={(id, label) => {
+          setAssigneeLabel(label);
+          setChange({ assignee_id: id });
+        }} />
         {t.assignee_id && (
           <button className="btn" disabled={!writable} onClick={() => setChange({ unassign: true })}>
             Unassign
@@ -793,7 +797,7 @@ function TicketPanel({
               : typeof change.severity === "string" ? `Set severity to ${human(change.severity)}?`
               : change.unassign ? "Unassign ticket?"
               : change.assignee_id === meId ? "Assign ticket to yourself?"
-              : "Update ticket"
+              : `Assign ticket to ${assigneeLabel}?`
           }
           onCancel={() => setChange(null)}
           onConfirm={async (reason) => {
