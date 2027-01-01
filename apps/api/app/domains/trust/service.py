@@ -9,7 +9,7 @@ Calculates multi-factor explainable trust score (0-100) based on:
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -20,7 +20,45 @@ from app.domains.engineers.models import EngineerProfile
 from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import ProjectReview
 from app.domains.trust.eligibility import counting_review_ids
-from app.domains.trust.models import UserTrustScore, UserVerification, current_proof
+from app.domains.trust.models import (
+    ACCOUNT_CHECKS,
+    UserTrustScore,
+    UserVerification,
+    current_proof,
+)
+
+CHECK_WAIT_DAYS = 14
+
+
+async def close_unfinished_account_checks(db: AsyncSession) -> int:
+    """Close GitHub/LinkedIn requests nobody completed by signing in, and say how to retry.
+    The request is removed, not rejected, so the member can ask again at any time."""
+    from app.services.notifications import notify_user
+
+    rows = (
+        await db.scalars(
+            select(UserVerification)
+            .where(
+                UserVerification.verification_type.in_(ACCOUNT_CHECKS),
+                UserVerification.status.in_(("SELF_REPORTED", "PENDING")),
+                UserVerification.created_at < datetime.now(UTC) - timedelta(days=CHECK_WAIT_DAYS),
+            )
+            .limit(500)
+        )
+    ).all()
+    for row in rows:
+        name = "GitHub" if row.verification_type == "GITHUB" else "LinkedIn"
+        await notify_user(
+            db,
+            row.user_id,
+            f"{name} check closed",
+            f"We couldn't confirm your {name} account because you haven't signed in with it. "
+            "You can request a check again under Security.",
+            "verification_review",
+        )
+        await db.delete(row)
+    await db.flush()
+    return len(rows)
 
 
 class TrustService:

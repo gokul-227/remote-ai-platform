@@ -11,6 +11,7 @@ import { ExternalReading } from "./ExternalReading";
 import { Composer, MessageText } from "./Composer";
 import { JobsForYou, PeopleCarousel, PostSkeleton } from "./FeedCards";
 import { ForYouStream } from "./ForYouStream";
+import { FeedTopics } from "./FeedTopics";
 import { CompanyPosts } from "./CompanyPosts";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
 import { Fragment, useState, useEffect, useRef } from "react";
@@ -664,6 +665,7 @@ export function Feed() {
           )}
         </form>
       </div>
+      {user && filters && <FeedTopics onSaved={() => setStreamVersion((v) => v + 1)} />}
       {view === "foryou" ? (
         <ForYouStream key={`${user?.id ?? "guest"}:${streamVersion}`} renderPost={renderPost} />
       ) : view === "web" ? (

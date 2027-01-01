@@ -261,6 +261,61 @@ async def test_provider_evidence(client, auth_headers, monkeypatch, provider, ki
 
 
 @pytest.mark.asyncio
+async def test_waiting_account_check_completes_at_sign_in(client, test_user, auth_headers, db, monkeypatch):
+    from dataclasses import replace
+
+    from app.domains.auth import supabase_auth
+
+    url = "/api/v1/trust/verifications"
+    assert (await client.post(f"{url}/complete", headers=auth_headers)).json() == []
+    res = await client.post(url, headers=auth_headers, json={"verification_type": "GITHUB"})
+    assert res.json()["status"] == "SELF_REPORTED"
+
+    verify = supabase_auth.verify_access_token
+    monkeypatch.setattr(supabase_auth, "verify_access_token",
+                        lambda token: replace(verify(token), sign_in_provider="LinkedInOAuth"))
+    assert (await client.post(f"{url}/complete", headers=auth_headers)).json() == []  # other account
+    monkeypatch.setattr(supabase_auth, "verify_access_token",
+                        lambda token: replace(verify(token), sign_in_provider="GitHubOAuth"))
+    done = (await client.post(f"{url}/complete", headers=auth_headers)).json()
+    assert [(d["id"], d["status"]) for d in done] == [(res.json()["id"], "VERIFIED")]
+    assert (await client.post(f"{url}/complete", headers=auth_headers)).json() == []
+
+    # Staff keep the last word: a rejected check is not turned back on by signing in.
+    test_user.role = UserRole.ADMIN
+    await db.commit()
+    await client.patch(f"{url}/{res.json()['id']}/review", headers=auth_headers,
+                       json={"status": "REJECTED", "verifier_notes": "Revoked"})
+    assert (await client.post(f"{url}/complete", headers=auth_headers)).json() == []
+
+
+@pytest.mark.asyncio
+async def test_unfinished_account_checks_close_after_two_weeks(client, test_user, auth_headers, db):
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.domains.notifications.models import Notification
+    from app.domains.trust.models import UserVerification
+    from app.domains.trust.service import close_unfinished_account_checks
+
+    url = "/api/v1/trust/verifications"
+    for kind in ("GITHUB", "LINKEDIN", "IDENTITY"):
+        await client.post(url, headers=auth_headers, json={"verification_type": kind})
+    for row in (await db.scalars(select(UserVerification))).all():
+        if row.verification_type != "LINKEDIN":
+            row.created_at = datetime.now(UTC) - timedelta(days=15)
+    await db.commit()
+    assert await close_unfinished_account_checks(db) == 1
+    await db.commit()
+    left = (await db.scalars(select(UserVerification.verification_type))).all()
+    assert sorted(left) == ["IDENTITY", "LINKEDIN"]
+    note = await db.scalar(select(Notification).where(Notification.title == "GitHub check closed"))
+    assert note is not None
+    assert note.user_id == test_user.id
+
+
+@pytest.mark.asyncio
 async def test_proof_expiry_and_staff_revocation(client, test_user, auth_headers, db, monkeypatch):
     from dataclasses import replace
     from datetime import UTC, datetime, timedelta

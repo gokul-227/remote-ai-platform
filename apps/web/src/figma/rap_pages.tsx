@@ -37,6 +37,7 @@ import {
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
+import { enabledProviders } from "@/lib/workos";
 import {
   useApi,
   type ApiJob,
@@ -1528,19 +1529,33 @@ export function Security() {
   const ver = useApi<any[]>(user ? `/trust/verifications/${user.id}` : null);
   const [notice, setNotice] = useState("");
   const [find, setFind] = useState("");
+  const [methods, setMethods] = useState<string[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void enabledProviders().then((p) => live && setMethods(p));
+    return () => {
+      live = false;
+    };
+  }, []);
   const TYPES = [
     ["EMAIL", "Email", "Confirm your email with your sign-in provider, then request a check"],
     ["GITHUB", "GitHub", "Sign in with GitHub, then request a check"],
     ["LINKEDIN", "LinkedIn", "Sign in with LinkedIn, then request a check"],
     ["SKILL_ASSESSMENT", "Skill assessment", "Have your key skills assessed"],
-  ];
+  ].filter(
+    // A check that needs a sign-in method we don't offer could never finish.
+    ([k]) => !(k === "GITHUB" || k === "LINKEDIN") || !methods || (methods as string[]).includes(k.toLowerCase()),
+  );
   const proof = (t: string) => (ver.data ?? []).find((v: any) => v.verification_type === t);
   const request = async (t: string) => {
     try {
       const result = await api.post<{ status: string }>("/trust/verifications", { verification_type: t });
       ver.reload();
       trust.reload();
-      setNotice(result.data.status === "VERIFIED" ? "Check complete." : "Requested for staff review.");
+      setNotice(result.data.status === "VERIFIED" ? "Check complete."
+          : t === "GITHUB" || t === "LINKEDIN"
+            ? `Almost done: sign in with ${t === "GITHUB" ? "GitHub" : "LinkedIn"} once, and this check completes by itself.`
+            : "Requested for staff review.");
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't request that verification."));
     }
@@ -1652,6 +1667,8 @@ export function Security() {
                     <Tag v="green">
                       {l} confirmed {row.verified_at && new Date(row.verified_at).toLocaleDateString()}
                     </Tag>
+                  ) : st && st !== "REJECTED" && (k === "GITHUB" || k === "LINKEDIN") ? (
+                    <Tag v="blue">Sign in with {l} to finish</Tag>
                   ) : st && (st === "REJECTED" || k === "SKILL_ASSESSMENT") ? (
                     <Tag v="gray">{st === "REJECTED" ? "Contact support" : "Awaiting review"}</Tag>
                   ) : (

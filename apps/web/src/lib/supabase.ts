@@ -45,6 +45,19 @@ export async function fetchBackendUser(session: Pick<Session, "access_token">) {
   return res.data;
 }
 
+/** Confirms a GitHub or LinkedIn check the member asked for, now that they signed in with it.
+ * Sign-in must never wait long for this or fail because of it. */
+export async function completeAccountCheck(accessToken: string): Promise<void> {
+  try {
+    await axios.post(`${API_URL}/api/v1/trust/verifications/complete`, null, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 3000,
+    });
+  } catch {
+    // The request stays open; the next sign-in tries again.
+  }
+}
+
 interface PendingRegistration {
   // null: an OAuth sign-up, whose address is unknown until the provider
   // returns; applied only to an account created moments ago on this device.

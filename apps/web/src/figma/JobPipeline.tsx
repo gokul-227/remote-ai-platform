@@ -11,6 +11,7 @@ import { ShortlistSummary } from "./ShortlistSummary";
 import { JobEmailsToggle } from "./HiringEmails";
 import { UseFormOnJob } from "./ApplicationForms";
 import { displayName } from "./live";
+import { PipelineStages } from "./PipelineStages";
 
 type Stage = { key: string; label: string };
 type CardT = { application_id: string; full_name: string | null; status: string; stage: string };
@@ -90,6 +91,19 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
     setBusy(null);
   };
 
+  const withdrawInvitation = async (card: CardT) => {
+    if (!window.confirm(`Withdraw the invitation to ${displayName(card.full_name ?? "")}?`)) return;
+    setBusy(card.application_id);
+    setError(null);
+    try {
+      await api.post(`/applications/${encodeURIComponent(card.application_id)}/cancel-invitation`);
+      load();
+    } catch (e) {
+      setError(extractErrorMessage(e, "We couldn’t withdraw that invitation."));
+    }
+    setBusy(null);
+  };
+
   const labels = Object.fromEntries((data?.stages ?? []).map((s) => [s.key, s.label]));
   return (
     <section className="mt-4" aria-labelledby="pipeline-title" data-testid="job-pipeline">
@@ -102,6 +116,7 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
         </p>
       )}
       {!data && !error && <p className="text-sm">Loading the pipeline…</p>}
+      {data && <PipelineStages jobId={jobId} stages={data.stages} onSaved={load} />}
       {data && <JobEmailsToggle jobId={jobId} />}
       {data && <UseFormOnJob jobId={jobId} hasApplications={data.cards.length + data.closed.length > 0} />}
       {data && data.cards.length >= 2 && <ShortlistSummary jobId={jobId} />}
@@ -150,7 +165,20 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
                           </select>
                         </div>
                       )}
-                      {c.status === "INVITED" && <p className="text-xs text-slate-600">Invitation not answered yet</p>}
+                      {c.status === "INVITED" && (
+                        <div className="text-xs text-slate-600">
+                          <p>Invitation not answered yet</p>
+                          <button
+                            type="button"
+                            className="mt-1 font-semibold text-link"
+                            disabled={busy === c.application_id}
+                            onClick={() => void withdrawInvitation(c)}
+                          >
+                            Withdraw invitation{" "}
+                            <span className="sr-only">to {displayName(c.full_name ?? "")}</span>
+                          </button>
+                        </div>
+                      )}
                       <button
                         type="button"
                         className="mt-1 text-xs font-semibold text-link"

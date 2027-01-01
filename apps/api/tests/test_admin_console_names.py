@@ -58,7 +58,7 @@ async def test_submitted_verification_can_be_found_and_decided(client, db):
     member, member_headers = await account(client, db, "member@example.com")
     admin, headers = await staff(client, db)
     created = await client.post(
-        f"{API}/trust/verifications", json={"verification_type": "GITHUB"}, headers=member_headers
+        f"{API}/trust/verifications", json={"verification_type": "IDENTITY"}, headers=member_headers
     )
     waiting = await client.get(f"{API}/trust/verifications?status=WAITING", headers=headers)
     assert waiting.headers["x-total-count"] == "1"

@@ -3,6 +3,7 @@ import { API_URL, SITE_URL } from "./site";
 import { published, snapshot } from "./landingSnapshot";
 import { ROLES } from "./landing";
 import { GUIDES } from "./guides";
+import { liveThemen, themaPath } from "./homeoffice";
 import { MIN_INDEXABLE_JOBS, landingCandidates } from "./landing";
 
 export const SITEMAP_PAGE_SIZE = 5000;
@@ -69,7 +70,7 @@ export async function sitemapEntries(kind: SitemapKind, skip: number, signal?: A
 
 export function sitemapIndex(counts: Counts, employers = 0): string {
   const urls = [`${SITE_URL}/sitemaps/static/0.xml`];
-  if (counts.jobs > 0) urls.push(`${SITE_URL}/sitemaps/landing/0.xml`);
+  if (counts.jobs > 0) urls.push(`${SITE_URL}/sitemaps/landing/0.xml`, `${SITE_URL}/sitemaps/homeoffice/0.xml`);
   // Separate namespace prevents previously cached offset shards mixing with
   // the new immutable ranges. Every UUID belongs to exactly one of 256 shards.
   if (counts.jobs > 0)
@@ -178,6 +179,14 @@ export async function landingSitemap(budgetMs = LANDING_SITEMAP_BUDGET_MS): Prom
     for (const suffix of ["", ...roles.map((role) => "/" + role)])
       urls.push({ url: SITE_URL + "/remote-salaries" + suffix });
   return urlSet(urls);
+}
+
+/** The German home-office pages that have enough live jobs right now. */
+export async function homeofficeSitemap(): Promise<string> {
+  const live = await liveThemen();
+  // None at all means the job list did not answer: fail, so the last good copy stays.
+  if (!live.length) throw new Error("Home-office pages unavailable");
+  return urlSet(live.map(({ thema }) => ({ url: SITE_URL + themaPath(thema) })));
 }
 
 /** Whole immutable UUID partition; reject overflow instead of silently dropping URLs. */

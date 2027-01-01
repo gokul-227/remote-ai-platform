@@ -155,6 +155,45 @@
     },
     "product-designer": {
       "query": "product designer"
+    },
+    "virtual-assistant": {
+      "query": "virtual assistant"
+    },
+    "data-entry": {
+      "query": "data entry"
+    },
+    "customer-service": {
+      "query": "customer service"
+    },
+    "call-center": {
+      "query": "call center"
+    },
+    "entry-level": {
+      "query": "entry level"
+    },
+    "copywriter": {
+      "query": "copywriter"
+    },
+    "accountant": {
+      "query": "accountant"
+    },
+    "teacher": {
+      "query": "teacher"
+    },
+    "legal": {
+      "query": "legal"
+    },
+    "nurse": {
+      "query": "nurse"
+    },
+    "graphic-designer": {
+      "query": "graphic designer"
+    },
+    "social-media": {
+      "query": "social media"
+    },
+    "translator": {
+      "query": "translator"
     }
   },
   "places": {

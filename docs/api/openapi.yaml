@@ -16941,7 +16941,8 @@ paths:
       description: |-
         Verification requests awaiting (or past) admin review. Waiting ones come first, oldest first.
 
-        `WAITING` is everything without a decision (SELF_REPORTED and PENDING); `ALL` adds past outcomes.
+        `WAITING` is everything staff must decide; GitHub and LinkedIn checks are left out because
+        they complete at sign-in. `ALL` adds those and past outcomes.
       operationId: list_verification_queue_api_v1_trust_verifications_get
       security:
       - HTTPBearer: []
@@ -17069,6 +17070,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/trust/verifications/complete:
+    post:
+      tags:
+      - Trust & Reputation
+      summary: Complete my waiting account check with this sign-in
+      description: |-
+        Called after every sign-in with an outside account. Confirms the member's own waiting
+        GitHub or LinkedIn request when this session proves it; it never adds a badge nobody
+        asked for and never overrides a staff decision.
+      operationId: complete_verification_api_v1_trust_verifications_complete_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/VerificationResponse'
+                type: array
+                title: Response Complete Verification Api V1 Trust Verifications Complete Post
+      security:
+      - HTTPBearer: []
   /api/v1/trust/verifications/{verification_id}/review:
     patch:
       tags:
@@ -28429,6 +28452,15 @@ components:
         total_capped:
           type: boolean
           title: Total Capped
+          default: false
+        remote_total:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Remote Total
+        remote_total_capped:
+          type: boolean
+          title: Remote Total Capped
           default: false
         new_last_7_days:
           type: integer

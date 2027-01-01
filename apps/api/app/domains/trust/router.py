@@ -23,7 +23,7 @@ from app.domains.engineers.router import _engineer_applied_to_company
 from app.domains.projects.models import ProjectMember, ProjectReview
 from app.domains.projects.router import require_project_access
 from app.domains.trust.eligibility import counting_review_ids
-from app.domains.trust.models import UserVerification, current_proof
+from app.domains.trust.models import ACCOUNT_CHECKS, UserVerification, current_proof
 from app.domains.trust.schemas import (
     ProjectReviewResponse,
     ReviewCreate,
@@ -39,6 +39,11 @@ from app.domains.trust.service import TrustService
 from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/trust", tags=["Trust & Reputation"])
+
+PROOF_BY_PROVIDER = {
+    "github": "GITHUB", "GitHubOAuth": "GITHUB",
+    "linkedin": "LINKEDIN", "linkedin_oidc": "LINKEDIN", "LinkedInOAuth": "LINKEDIN",
+}
 
 
 def _reviewer_summary(user: User) -> ReviewerSummary:
@@ -237,6 +242,17 @@ async def submit_review(
     )
 
 
+async def _signed_in_with(request: Request) -> str | None:
+    """GITHUB or LINKEDIN when this very session was opened with that account."""
+    identity = request.state.auth_identity
+    provider = identity.sign_in_provider
+    if not provider and identity.provider == "workos":
+        from app.domains.auth.workos_client import sign_in_proofs
+
+        provider = await sign_in_proofs.get_json(request.state.auth_token_fingerprint)
+    return PROOF_BY_PROVIDER.get(provider or "")
+
+
 @router.get(
     "/verifications",
     response_model=list[StaffVerificationResponse],
@@ -253,9 +269,12 @@ async def list_verification_queue(
 ) -> list[StaffVerificationResponse]:
     """Verification requests awaiting (or past) admin review. Waiting ones come first, oldest first.
 
-    `WAITING` is everything without a decision (SELF_REPORTED and PENDING); `ALL` adds past outcomes.
+    `WAITING` is everything staff must decide; GitHub and LinkedIn checks are left out because
+    they complete at sign-in. `ALL` adds those and past outcomes.
     """
-    waiting = UserVerification.status.in_(("SELF_REPORTED", "PENDING"))
+    undecided = UserVerification.status.in_(("SELF_REPORTED", "PENDING"))
+    # Account checks complete themselves at sign-in (see /verifications/complete).
+    waiting = undecided & UserVerification.verification_type.notin_(ACCOUNT_CHECKS)
     query = select(UserVerification)
     if status_filter == "WAITING":
         query = query.where(waiting)
@@ -330,14 +349,7 @@ async def create_verification(
     allowed, _, _ = await check_bucket("trust-proof", str(current_user.id), 10, 3600)
     if not allowed:
         raise HTTPException(429, "Try again in an hour.")
-    provider = identity.sign_in_provider
-    if kind in {"GITHUB", "LINKEDIN"} and not provider and identity.provider == "workos":
-        from app.domains.auth.workos_client import sign_in_proofs
-
-        provider = await sign_in_proofs.get_json(request.state.auth_token_fingerprint)
-    proven = kind in {"GITHUB", "LINKEDIN"} and provider in (
-        ("github", "GitHubOAuth") if kind == "GITHUB" else ("linkedin", "linkedin_oidc", "LinkedInOAuth")
-    )
+    proven = await _signed_in_with(request) == kind
     if kind == "EMAIL":
         confirmed = identity.confirmed_email
         if identity.verify_email_with_provider:
@@ -354,7 +366,7 @@ async def create_verification(
         ).order_by(UserVerification.created_at.desc()).limit(1).with_for_update())
         if badge is not None and not proven:
             if badge.status in ("SELF_REPORTED", "PENDING"):
-                raise HTTPException(409, "Sign in with this provider and try again, or wait for staff review.")
+                raise HTTPException(409, "Sign in with this provider once. The check then completes by itself.")
             raise HTTPException(409, "Sign in with this provider or contact support.")
     if proven:
         if badge is None:
@@ -387,6 +399,39 @@ async def create_verification(
     await db.refresh(verification)
 
     return VerificationResponse.model_validate(verification)
+
+
+@router.post(
+    "/verifications/complete",
+    response_model=list[VerificationResponse],
+    summary="Complete my waiting account check with this sign-in",
+)
+async def complete_verification(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[VerificationResponse]:
+    """Called after every sign-in with an outside account. Confirms the member's own waiting
+    GitHub or LinkedIn request when this session proves it; it never adds a badge nobody
+    asked for and never overrides a staff decision."""
+    kind = await _signed_in_with(request)
+    if kind is None:
+        return []
+    badge = await db.scalar(select(UserVerification).where(
+        UserVerification.user_id == current_user.id,
+        UserVerification.verification_type == kind,
+    ).order_by(UserVerification.created_at.desc()).limit(1).with_for_update())
+    if badge is None or badge.status not in ("SELF_REPORTED", "PENDING"):
+        return []
+    badge.status = "VERIFIED"
+    badge.verified_at = func.now()
+    badge.verifier_notes = "Confirmed by sign-in provider"
+    await db.flush()
+    await db.refresh(badge)
+    await record_audit_event(db, "trust.verification.verified", "user_verification",
+                             str(badge.id), current_user.id, "SYSTEM", {"verification_type": kind})
+    await TrustService.calculate_trust_score(current_user.id, db)
+    return [VerificationResponse.model_validate(badge)]
 
 
 @router.patch(

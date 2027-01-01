@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { takeReturnTo } from "@/figma/live";
-import { supabase, fetchBackendUser, applyPendingRegistration } from "@/lib/supabase";
+import { supabase, completeAccountCheck, fetchBackendUser, applyPendingRegistration } from "@/lib/supabase";
 import * as workos from "@/lib/workos";
 
 const homeFor = (role?: string) => (role === "COMPANY" ? "codash" : role === "ADMIN" ? "admin" : "feed");
@@ -34,6 +34,8 @@ export default function OAuthCallback() {
           let user = await fetchBackendUser(session);
           user = await applyPendingRegistration(session, user);
           login(session.access_token, user, session.refresh_token);
+          // A GitHub or LinkedIn check this member asked for is proven by this sign-in.
+          await completeAccountCheck(session.access_token);
           window.location.replace(`/#${takeReturnTo(homeFor(user.role))}`);
         } catch (e) {
           // The app refused this sign-in: end the WorkOS session and say why.

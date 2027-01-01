@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import {
   employerSitemap,
   emptySitemap,
+  homeofficeSitemap,
   jobSitemapBucket,
   landingSitemap,
   resourceSitemap,
@@ -30,12 +31,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   const { kind, page } = await params;
   if (!/^(0|[1-9]\d*)\.xml$/.test(page)) return new Response("Not found", { status: 404 });
   const offset = Number(page.slice(0, -4)) * SITEMAP_PAGE_SIZE;
-  if (!Number.isSafeInteger(offset) || offset < 0 || ((kind === "static" || kind === "landing") && offset !== 0))
+  if (!Number.isSafeInteger(offset) || offset < 0 || (["static", "landing", "homeoffice"].includes(kind) && offset !== 0))
     return new Response("Not found", { status: 404 });
   if (
     kind !== "employers" &&
     kind !== "static" &&
     kind !== "landing" &&
+    kind !== "homeoffice" &&
     kind !== "job-buckets" &&
     !SITEMAP_KINDS.includes(kind as SitemapKind)
   )
@@ -50,5 +52,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   // Errors propagate on purpose: Next keeps the previous good copy instead of
   // caching a failure (first-ever generation answers 500 and is retried).
   if (kind === "landing") return xmlResponse(await landingSitemap());
+  if (kind === "homeoffice") return xmlResponse(await homeofficeSitemap());
   return xmlResponse(resourceSitemap(kind as SitemapKind, await sitemapEntries(kind as SitemapKind, offset)));
 }

@@ -54,7 +54,7 @@ it("does not let a provider disabled by configuration degrade the overall status
 
 it("describes every console screen in one line", () => {
   const keys = Object.keys(DESCRIPTIONS);
-  expect(keys).toHaveLength(38); // + Growth (31 Dec 2026)
+  expect(keys).toHaveLength(39); // + News feeds (1 Jan 2027)
   for (const k of keys) expect(DESCRIPTIONS[k].length).toBeGreaterThan(10);
 });
 

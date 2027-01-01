@@ -325,3 +325,10 @@ async def test_public_totals_include_unknown_work_style(client: AsyncClient):
     for endpoint in ("landing-count", "landing-stats"):
         result = await client.get(f"/api/v1/jobs/{endpoint}?query=Translator")
         assert result.json()["total"] == 2
+
+
+async def test_landing_stats_say_how_many_jobs_are_remote(client):
+    await _job(title="Zither teacher", is_remote=True)
+    await _job(title="Zither teacher", is_remote=False)
+    stats = (await client.get("/api/v1/jobs/landing-stats", params={"query": "zither"})).json()
+    assert (stats["total"], stats["remote_total"], stats["remote_total_capped"]) == (2, 1, False)

@@ -101,6 +101,11 @@ export function PublicFooter() {
               </Link>
             </li>
             <li>
+              <Link className={linkClass} href="/homeoffice-jobs" hrefLang="de" lang="de">
+                Homeoffice-Jobs
+              </Link>
+            </li>
+            <li>
               <Link className={linkClass} href="/remote-work">
                 Remote work
               </Link>

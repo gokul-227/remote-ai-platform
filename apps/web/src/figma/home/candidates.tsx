@@ -1,6 +1,7 @@
 import { OrgSwitcher } from "../OrgSwitcher";
 import { CompareCandidates, MAX_COMPARE } from "../CompareCandidates";
 import { AddToPool } from "../TalentPools";
+import { OfferTask } from "../OfferTask";
 import { useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, displayName, safeHref } from "../live";
@@ -417,6 +418,7 @@ export function Candidates() {
                   </div>
                 </div>
                 <AddToPool key={cur.userId} userId={cur.userId} name={cur.n} />
+                <OfferTask key={`offer-${cur.userId}`} userId={cur.userId} name={cur.n} />
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
                     Message

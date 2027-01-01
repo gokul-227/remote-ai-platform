@@ -55,6 +55,10 @@ class UserTrustScore(Base):
     )
 
 
+# Proven by signing in with that account; staff never have to decide them.
+ACCOUNT_CHECKS = ("GITHUB", "LINKEDIN")
+
+
 def current_proof():
     """Account proofs last a year; the other kinds stay until staff change them."""
     return (

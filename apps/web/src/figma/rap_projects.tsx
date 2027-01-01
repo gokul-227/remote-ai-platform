@@ -4,6 +4,7 @@ import { ProjectWorkspace } from "./ProjectWorkspace";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { OrgSetup } from "./OrgSetup";
+import { ProjectReports } from "./ProjectReports";
 import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
@@ -88,6 +89,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const [ending, setEnding] = useState<Sprint | null>(null);
   const [risk, setRisk] = useState("");
   const [riskOpen, setRiskOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [missingOrg, setNeedsOrg] = useState(false);
@@ -503,6 +505,9 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               <Btn v="gray" icon="spark" onClick={() => setRiskOpen(true)}>
                 Risks
               </Btn>
+              <Btn v="gray" icon="file" onClick={() => setAiOpen(true)}>
+                AI reports
+              </Btn>
               <Btn v="gray" icon="share" onClick={share}>
                 Share
               </Btn>
@@ -805,6 +810,19 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               )
             }
           />
+        )}
+        {aiOpen && pid && (
+          <Modal open onClose={() => setAiOpen(false)} title="AI reports">
+            <ProjectReports
+              projectId={pid}
+              canPlan={company && !!d && !d.tasks?.length && !d.milestones?.length}
+              onApproved={() => {
+                setAiOpen(false);
+                setNotice("Plan approved. Its milestones and tasks are on the board.");
+                dq.reload();
+              }}
+            />
+          </Modal>
         )}
         <Modal open={riskOpen} onClose={() => setRiskOpen(false)} title="AI risk analysis">
           <p className="whitespace-pre-line">

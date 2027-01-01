@@ -312,6 +312,9 @@ class JobLandingStats(BaseModel):
     total: int
     # True when `total` is the count cap: "at least this many", never an exact figure.
     total_capped: bool = False
+    # Only the remote jobs among them: what a page titled "Remote ... jobs" may claim.
+    remote_total: int | None = None
+    remote_total_capped: bool = False
     new_last_7_days: int
     new_last_7_days_capped: bool = False
     top_companies: list[LandingCompany]

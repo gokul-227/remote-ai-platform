@@ -17,6 +17,9 @@ export type LandingStats = {
   total: number;
   /** `total` is the API's count cap: "at least this many", never an exact figure. */
   total_capped?: boolean;
+  /** Only the remote jobs in `total`: the number a "Remote ... jobs" title may claim. */
+  remote_total?: number | null;
+  remote_total_capped?: boolean;
   new_last_7_days: number;
   new_last_7_days_capped?: boolean;
   top_companies: { name: string; count: number }[];
@@ -180,6 +183,8 @@ export async function landingTotal(
   filter: LandingFilter,
 ): Promise<{ total: number | null; capped: boolean; stats: LandingStats | null }> {
   const stats = await fetchLandingStats(filter);
+  if (stats && stats.remote_total != null && !filter.employer)
+    return { total: stats.remote_total, capped: !!stats.remote_total_capped, stats };
   if (stats) return { total: stats.total, capped: !!stats.total_capped, stats };
   const list = await fetchLandingJobs(filter);
   return { total: list.unavailable ? null : list.total || list.jobs.length, capped: !!list.capped, stats: null };

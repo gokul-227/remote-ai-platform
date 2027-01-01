@@ -1,5 +1,6 @@
 "use client";
 
+import { NewsFeeds } from "./feeds";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
@@ -125,6 +126,7 @@ const SECTIONS: {
         items: [
           ["jobs", "Job listings", "briefcase"],
           ["sources", "Job sources", "globe"],
+          ["feeds", "News feeds", "list"],
           ["background", "Background processing", "layers"],
         ],
       },
@@ -259,6 +261,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   restricted: "Accounts that are currently deactivated, and the option to restore them.",
   jobs: "Imported and posted job listings; hide or restore a listing.",
   sources: "Where jobs are imported from and how the latest runs went.",
+  feeds: "Outside news and article feeds shown to members, their health and a switch for each.",
   background: "Scheduled jobs, workers and their latest heartbeats.",
   contracts: "Freelance contracts between clients and professionals.",
   portfolio: "Delivery projects across the platform, their status and owners.",
@@ -301,6 +304,7 @@ export const AREAS: Record<string, string> = {
   restricted: "users",
   jobs: "jobs",
   sources: "sync-logs",
+  feeds: "feed",
   background: "background",
   contracts: "contracts",
   portfolio: "operations",
@@ -541,6 +545,7 @@ export default function Console() {
     restricted: <People writable={writable} meId={me.id} preset="&is_active=false" title="Restricted accounts" />,
     jobs: <Jobs writable={writable} />,
     sources: <JobSources />,
+    feeds: <NewsFeeds writable={writable} />,
     background: <Background writable={writable} />,
     incidents: <Incidents writable={writable} />,
     revenue: <BillingRevenue />,

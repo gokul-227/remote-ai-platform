@@ -267,7 +267,15 @@ async def maintain_catalogue_async(run_id: uuid.UUID) -> dict[str, Any]:
 
             erasures = await retry_pending_erasures(db)
             await db.commit()
-            return {**stats, "identity_erasures_pending": erasures["pending"]}
+            from app.domains.trust.service import close_unfinished_account_checks
+
+            closed = await close_unfinished_account_checks(db)
+            await db.commit()
+            return {
+                **stats,
+                "identity_erasures_pending": erasures["pending"],
+                "account_checks_closed": closed,
+            }
 
     return await _with_run(run_id, work)
 

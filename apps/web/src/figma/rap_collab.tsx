@@ -307,6 +307,47 @@ interface Turn {
   actionState?: string;
 }
 
+type Ability = { name: string; kind: string; effect?: string | null; description: string };
+/** Everything the assistant can do, from the live list; loaded only when opened. */
+function AssistantAbilities() {
+  const [open, setOpen] = useState(false);
+  const q = useApi<Ability[]>(open ? "/assistant/tools" : null);
+  const rows = Array.isArray(q.data) ? q.data : [];
+  const groups: [string, Ability[]][] = [
+    ["Finds and shows", rows.filter((t) => t.kind === "READ")],
+    ["Writes a draft for you", rows.filter((t) => t.kind === "DRAFT")],
+    ["Does it after you confirm", rows.filter((t) => !["READ", "DRAFT"].includes(t.kind))],
+  ];
+  return (
+    <div className="text-left text-sm">
+      <button
+        type="button"
+        className="min-h-11 font-semibold text-link"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide the full list" : "See everything it can do"}
+      </button>
+      {open && !q.data && !q.error && <p>Loading…</p>}
+      {open && !!q.error && <Failed retry={q.reload} />}
+      {open &&
+        groups.map(
+          ([title, items]) =>
+            items.length > 0 && (
+              <section key={title} className="mb-2">
+                <h3 className="text-sm font-semibold">{title}</h3>
+                <ul className="list-disc pl-5 text-slate-600">
+                  {items.map((t) => (
+                    <li key={t.name}>{t.description}</li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )}
+    </div>
+  );
+}
+
 export function AssistantChat({ go, compact }: { go?: (r: string) => void; compact?: boolean }) {
   const inputId = useId();
   const { user } = useAuth();
@@ -398,6 +439,7 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
                 </li>
               ))}
             </ul>
+            <AssistantAbilities />
           </div>
         )}
         <ol className={cx("grid gap-2", compact && "max-h-[50vh] overflow-y-auto")} aria-live="polite">
@@ -645,6 +687,16 @@ export function Deliverables({
       setMsg(extractErrorMessage(e, "The file isn’t available right now."));
     }
   };
+  const withdraw = async (d: Deliverable) => {
+    if (!window.confirm(`Withdraw “${d.title}”? The client can no longer review it.`)) return;
+    try {
+      await api.post(`/contracts/${contractId}/deliverables/${d.id}/withdraw`);
+      setMsg("Deliverable withdrawn.");
+      q.reload();
+    } catch (e) {
+      setMsg(extractErrorMessage(e, "Couldn’t withdraw the deliverable."));
+    }
+  };
   const byMilestone = (id: string) => (q.data ?? []).filter((d) => d.milestone_id === id);
   return (
     <Card c="mt-4">
@@ -747,6 +799,11 @@ export function Deliverables({
                     {party === "worker" && active && ["SUBMITTED", "CHANGES_REQUESTED"].includes(d.status) && (
                       <Btn sm v="ghost" onClick={() => setAdding({ kind: d.kind.toLowerCase(), supersedes: d })}>
                         Submit revision
+                      </Btn>
+                    )}
+                    {party === "worker" && d.status === "SUBMITTED" && (
+                      <Btn sm v="ghost" onClick={() => void withdraw(d)}>
+                        Withdraw <span className="sr-only">{d.title}</span>
                       </Btn>
                     )}
                   </div>

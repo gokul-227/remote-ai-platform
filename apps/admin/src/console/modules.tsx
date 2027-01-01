@@ -2128,10 +2128,13 @@ export function Verifications({ writable }: { writable: boolean }) {
     }[]
   >("/trust/verifications?status=ALL&limit=200");
   // Members submit as SELF_REPORTED; PENDING is the older word for the same thing. Both wait for staff.
+  // GitHub and LinkedIn checks finish by themselves when the member signs in with that account.
+  const automatic = (v: { verification_type: string }) => ["GITHUB", "LINKEDIN"].includes(v.verification_type);
   const stage = (s: string) => (s === "SELF_REPORTED" || s === "PENDING" ? "WAITING" : s);
   const [show, setShow] = useState("");
-  const inView = useMemo(() => q.data?.filter((v) => !show || stage(v.status) === show), [q.data, show]);
-  const countOf = (s: string) => q.data?.filter((v) => stage(v.status) === s).length;
+  const inView = useMemo(() => q.data?.filter((v) => !show || (stage(v.status) === show && !(show === "WAITING" && automatic(v)))), [q.data, show]);
+  const countOf = (s: string) =>
+    q.data?.filter((v) => stage(v.status) === s && !(s === "WAITING" && automatic(v))).length;
   const f = useFilter(
     inView,
     (v) => `${v.verification_type} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
@@ -2230,7 +2233,9 @@ export function Verifications({ writable }: { writable: boolean }) {
                     <At iso={v.created_at} />
                   </td>
                   <td className="actions">
-                    {stage(v.status) === "WAITING" ? (
+                    {stage(v.status) === "WAITING" && automatic(v) ? (
+                      <span className="muted">Completes when they sign in with it</span>
+                    ) : stage(v.status) === "WAITING" ? (
                       <div className="row">
                         <button
                           className="btn primary"

@@ -65,6 +65,17 @@ export function placeSpec(slug: string): LandingSpec | null {
     trail: [...ROOT, ["By country", "/remote-jobs/in"], [`Remote jobs in ${p.name}`, path]],
     note: `Postings mention ${p.name}; check each listing for residency or time-zone requirements.`,
     related: [
+      ...(["germany", "austria", "switzerland"].includes(p.slug)
+        ? [
+            {
+              title: "Auf Deutsch",
+              links: [
+                { href: "/homeoffice-jobs", label: "Homeoffice-Jobs" },
+                { href: "/homeoffice-jobs/teilzeit", label: "Homeoffice-Jobs in Teilzeit" },
+              ],
+            },
+          ]
+        : []),
       {
         title: "Popular categories here",
         links: TOPICS.map((t) => ({
