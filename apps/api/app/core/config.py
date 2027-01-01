@@ -478,6 +478,7 @@ class Settings(BaseSettings):
     # per request (368 per sweep), paced; the queue of postcodes is checkpointed.
     TAIWANJOBS_ENABLED: bool = True
     TAIWANJOBS_MAX_REQUESTS_PER_RUN: int = 100
+    TAIWANJOBS_MAX_JOBS_PER_RUN: int = 5000
     TAIWANJOBS_REQUEST_INTERVAL_SECONDS: float = 2.0
     # Optional aggregators with free developer keys (Infisical); skipped when unset.
     ADZUNA_APP_ID: str | None = None

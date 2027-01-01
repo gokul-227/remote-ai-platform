@@ -374,8 +374,11 @@ class TaiwanJobsAggregator(_Board):
         ) as client:
             if not await robots.allowed(client, self.url):
                 raise SourceDisabledError("robots.txt disallows the Taiwan Jobs web service")
+            cap = max(1, min(limit, settings.TAIWANJOBS_MAX_JOBS_PER_RUN))
             while queue and requests < settings.TAIWANJOBS_MAX_REQUESTS_PER_RUN:
-                if len(out) >= limit or self.out_of_time():
+                # Checked before each postcode, so one is never cut in half (a run may
+                # end up to 1,000 vacancies over the cap).
+                if len(out) >= cap or self.out_of_time():
                     break
                 if requests:
                     await asyncio.sleep(settings.TAIWANJOBS_REQUEST_INTERVAL_SECONDS)
@@ -404,7 +407,7 @@ class TaiwanJobsAggregator(_Board):
             self.next_cursor = {}
             if not self.partial_error:
                 self.sweep_started = datetime.fromisoformat(started)
-        return out[:limit]
+        return out
 
     def _from(self, f: dict[str, str]) -> JobPostCreate | None:
         url = f.get("URL_QUERY") or ""
