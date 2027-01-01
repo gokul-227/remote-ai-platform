@@ -136,7 +136,8 @@ roll_out() {
   # API first: the web server renders pages from it. The spare API skips migrations (done above).
   swap api http://localhost:8000/health/ready \
     sh -c "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips='*' --no-access-log" || return $?
-  swap web http://127.0.0.1:3000/api/version || return $?
+  # The home page, not just the version: it must render from live data before visitors are switched.
+  swap web http://127.0.0.1:3000/ || return $?
   compose up -d --no-deps --remove-orphans "${APP_SERVICES[@]}" || return $?
   # TURN relay for calls: only when a shared secret is configured. A relay
   # failure must not fail the app deploy (calls fall back to STUN/Jitsi).
