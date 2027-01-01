@@ -28,4 +28,13 @@ export const tools: { slug: string; title: string; description: string; art: Art
     description:
       "Find recurring terms in an English job description and decide which skills to highlight in your application.",
   },
+  {
+    slug: "job-scam-check",
+    title: "Is this remote job real? Free scam checklist",
+    art: "trust",
+    cat: "rose",
+    short: "Spot a fake offer in a minute",
+    description:
+      "Check a job offer against the warning signs official fraud advice names: fees, cheques, reshipping, task apps and more. Runs in your browser; nothing is sent.",
+  },
 ];

@@ -37,3 +37,14 @@ export async function snapshot(signal = AbortSignal.timeout(3000)): Promise<Snap
 }
 export const published = (data: Snapshot | null, role: string) =>
   data?.salaries[role]?.filter((g) => g.count >= 20) ?? [];
+
+/** Pay bands a role/place salary page may show: at least 5 stated salaries each (the API's minimum). */
+export const MIN_PLACE_PAY_SAMPLE = 5;
+/** The page is indexed when one band rests on at least this many ads. */
+export const MIN_INDEXABLE_PAY_SAMPLE = 10;
+export const placePay = (data: Snapshot | null, role: string, place: string) =>
+  (data?.explorer?.[`${role}/${place}`] ?? [])
+    .filter((g) => g.count >= MIN_PLACE_PAY_SAMPLE)
+    .sort((a, b) => b.count - a.count);
+export const placePayIndexable = (data: Snapshot | null, role: string, place: string) =>
+  placePay(data, role, place).some((g) => g.count >= MIN_INDEXABLE_PAY_SAMPLE);

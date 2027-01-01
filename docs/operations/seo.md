@@ -20,6 +20,10 @@ promises a ranking.
 | Role × location | `/remote-jobs/<topic>/in/<place>` | every topic × place |
 | Role × skill | `/remote-jobs/<role>/<skill>` | Roles and skills (`lib/landing.ts` `ROLES`, `SKILLS`) |
 | Salaries | `/remote-salaries`, `/remote-salaries/<role>` | Pay by role, currency, period and experience, with employer medians and recent jobs |
+| Salary by place | `/remote-salaries/<role>/in/<place>` | Median stated pay per currency and period with the number of ads behind it, from the snapshot's `explorer` (≥ 5 ads a band); indexed and in the sitemap when one band has ≥ 10 ads |
+| Visa sponsorship | `/remote-jobs/visa-sponsorship` | Remote jobs whose ad mentions visa sponsorship (`visa_sponsorship=true`). Copy says "the ad mentions it", never a promise |
+| Working hours | `/remote-jobs/hours`, `/remote-jobs/hours/<hours>/<country>` | Remote jobs whose ad names hours inside a region's window (`hours=europe|north-america`) and that are open to the country (`open_to`: located there, region-wide or worldwide). Pairs live in `work_hours.py` and `lib/workHours.ts` (a test compares them). Each pair is chosen so a band guessed from a location never matches: only hours the ad names count |
+| Scam checklist | `/tools/job-scam-check` | Browser-only checklist of warning signs from the FTC and Canadian Anti-Fraud Centre advice (linked on the page) |
 | Companies hiring | `/remote-jobs/at` | employers with ≥ 5 live remote jobs |
 | Employer | `/remote-jobs/at/<employer-slug>` | one employer's live remote jobs |
 | Job | `/jobs/<id>` | JobPosting JSON-LD, breadcrumbs, more jobs at the employer, related jobs, category/place links |
@@ -79,7 +83,9 @@ Celery Beat schedules `jobs.refresh_landing_snapshot` every six hours. The worke
 jobs by location per topic and applies the same location aliases as the pages. Role and skill
 queries use the combined search terms. Counts are uncapped. Related links show the largest
 categories first. Keep `apps/api/app/domains/jobs/seo_catalogue.json` in sync with the web
-catalogue. The salary page tests compare all filters, roles and skills.
+catalogue. The salary page tests compare all filters, roles and skills. The same run counts the visa page and
+every working-hours pair (remote jobs only); those pages are in the landing sitemap and linked from
+`/remote-jobs` only with at least 5 jobs.
 
 `GET /api/v1/jobs/landing-snapshot` reads one Redis value in the SEO namespace with a 24-hour
 expiry. No request rebuilds it. Before the first successful refresh or on a cache miss the API

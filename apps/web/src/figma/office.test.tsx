@@ -106,7 +106,7 @@ it("adds, renames, reorders and deletes sheet tabs with cross-sheet formulas", a
   fireEvent.click(screen.getByRole("tab", { name: "Sheet2" }));
   vi.spyOn(window, "confirm").mockReturnValueOnce(true);
   fireEvent.click(sheetMenu("Sheet2", "Delete sheet"));
-  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]);
+  await waitFor(() => expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]));
   expect(sheetMenu("Data set", "Delete sheet")).toBeDisabled();
 });
 it("persists slide settings and reveals points with presenter notes", async () => {

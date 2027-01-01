@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SHARE_LABELS, SHARE_NETWORKS, shareUrl, withUtm, type ShareNetwork } from "@/lib/share";
+import { trackAnonymous } from "@/lib/analytics";
 
 // Simplified brand marks (inline SVG, no external requests).
 const ICONS: Record<ShareNetwork | "copy" | "native", string> = {
@@ -33,9 +34,26 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 const btn =
   "inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-surface text-slate-700 hover:border-brand hover:text-link focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
-/** Share a public page: networks as plain links, copy link, and the Web Share API where available. */
-export function ShareButtons({ url, title, label = "Share" }: { url: string; title: string; label?: string }) {
+/**
+ * Share a public page: networks as plain links, copy link, and the Web Share API where available.
+ * `feature` counts each share as one anonymous feature_used event (no identifiers, no contacts;
+ * nothing at all under Do Not Track). The link itself is the plain public page address.
+ */
+export function ShareButtons({
+  url,
+  title,
+  label = "Share",
+  feature,
+}: {
+  url: string;
+  title: string;
+  label?: string;
+  feature?: string;
+}) {
   const [copied, setCopied] = useState(false);
+  const count = () => {
+    if (feature) trackAnonymous("feature_used", { feature });
+  };
   const [canNative, setCanNative] = useState(false);
   useEffect(() => {
     void Promise.resolve().then(() =>
@@ -45,6 +63,7 @@ export function ShareButtons({ url, title, label = "Share" }: { url: string; tit
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(withUtm(url, "copy"));
+      count();
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -54,6 +73,7 @@ export function ShareButtons({ url, title, label = "Share" }: { url: string; tit
   const native = async () => {
     try {
       await navigator.share({ title, url: withUtm(url, "native") });
+      count();
     } catch {
       // Cancelled.
     }
@@ -73,6 +93,7 @@ export function ShareButtons({ url, title, label = "Share" }: { url: string; tit
           href={shareUrl(n, url, title)}
           target={n === "email" ? undefined : "_blank"}
           rel="noopener noreferrer"
+          onClick={count}
           aria-label={n === "email" ? "Share by email" : `Share on ${SHARE_LABELS[n]} (opens in a new tab)`}
           title={SHARE_LABELS[n]}
         >

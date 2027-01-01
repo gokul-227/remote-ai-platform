@@ -1,5 +1,6 @@
 import { FirstRun } from "./FirstRun";
 import { InvitePrompt } from "./ReferralCard";
+import { SureHost } from "./sure";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { SignupAlert } from "@/components/SignupAlert";
@@ -386,6 +387,7 @@ function App() {
   return (
     <AppShell r={r} go={go}>
       {user && <SignupAlert key={`signup-${user.id}`} created={user.created_at} />}
+      <SureHost />
       {user && <InvitePrompt key={`invite-${user.id}`} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>

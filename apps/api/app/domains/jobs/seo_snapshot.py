@@ -15,6 +15,7 @@ from app.domains.jobs.landing_places import CATALOGUE, PLACES, place_pattern
 from app.domains.jobs.models import JobPost as Job
 from app.domains.jobs.public_pay import MIN_PUBLIC_PAY_SAMPLE, quote
 from app.domains.jobs.repository import JobRepository
+from app.domains.jobs.work_hours import PAIRS, VISA_PATH, pair_path
 
 CACHE_KEY = "landing-snapshot:v2"
 cache = RedisCache("seo")
@@ -147,6 +148,13 @@ async def refresh(db: AsyncSession) -> None:
             ]
             del rows
         await db.rollback()  # release the read transaction between topics
+    # Visa and working-hours pages: one count each, remote jobs only.
+    special: list[tuple[str, dict[str, Any]]] = [(VISA_PATH, {"visa_sponsorship": True})]
+    special += [(pair_path(h, slug), {"hours": h, "open_to": code}) for h, code, slug in PAIRS]
+    for path, filters in special:
+        count = repo._filtered(select(func.count()).select_from(Job), is_remote=True, **filters)
+        counts[path] = int(await db.scalar(count) or 0)
+    await db.rollback()
     await cache.set_json(
         CACHE_KEY,
         {"updated": now.date().isoformat(), "counts": counts, "salaries": salaries, "jobs": jobs, "explorer": explorer},

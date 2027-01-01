@@ -7,7 +7,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Contract } from "./ContractPages";
 import { displayName, goRoute, useApi } from "./live";
-import { Av, Bars, Btn, Modal, Notice } from "./rap_kit";
+import { Av, Bars, Btn, Modal, Notice, TitleBand } from "./rap_kit";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
 type Side = "in" | "out";
@@ -66,7 +66,7 @@ function Payments({ start }: { start: Side }) {
   const failed = [contractsQ, txQ].filter((q) => q.error && !q.data);
   return (
     <div className="rap-ct rap-gig">
-      <h1>Payments</h1>
+      <TitleBand title="Payments" tone="green" art="salary" />
       <div className="rap-co-tabs" role="group" aria-label="Which payments">
         <button type="button" aria-pressed={incoming} onClick={() => setSide("in")}>
           You earn

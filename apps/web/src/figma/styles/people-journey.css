@@ -104,3 +104,10 @@
   :root:root .rap-pp-row-act > button { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .rap-pp-card, .rap-pp-filters { animation: none; } }
+/* Head and invite card */
+:root:root .rap-pp-hero { min-height: 150px; padding-block: 22px; }
+:root:root .rap-pp-hero .rap-ac-art { width: min(220px, 28%); }
+@media (max-width: 720px) { :root:root .rap-pp-hero { min-height: 104px; } }
+:root:root .rap-invite h3 { margin: 14px 0 0; font-size: 17px; font-weight: 700; color: #fff; }
+.rap-invited { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.rap-invited > li { max-width: 100%; padding: 6px 14px; border-radius: 99px; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; color: #0a1c4a; background: #fff; }

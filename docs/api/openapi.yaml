@@ -2160,6 +2160,28 @@ paths:
           description: 'Your UTC offset: jobs whose hours overlap within 3h'
           title: Tz
         description: 'Your UTC offset: jobs whose hours overlap within 3h'
+      - name: hours
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(europe|north-america)$
+          - type: 'null'
+          description: Working hours the posting names lie inside this region's hours
+          title: Hours
+        description: Working hours the posting names lie inside this region's hours
+      - name: open_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z]{2}$
+          - type: 'null'
+          description: 'ISO country: located there, in its region, or worldwide'
+          title: Open To
+        description: 'ISO country: located there, in its region, or worldwide'
       - name: verified
         in: query
         required: false
@@ -2680,6 +2702,28 @@ paths:
           description: 'Your UTC offset: jobs whose hours overlap within 3h'
           title: Tz
         description: 'Your UTC offset: jobs whose hours overlap within 3h'
+      - name: hours
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(europe|north-america)$
+          - type: 'null'
+          description: Working hours the posting names lie inside this region's hours
+          title: Hours
+        description: Working hours the posting names lie inside this region's hours
+      - name: open_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z]{2}$
+          - type: 'null'
+          description: 'ISO country: located there, in its region, or worldwide'
+          title: Open To
+        description: 'ISO country: located there, in its region, or worldwide'
       - name: verified
         in: query
         required: false
@@ -3065,6 +3109,44 @@ paths:
             maxLength: 200
           - type: 'null'
           title: Employer
+      - name: visa_sponsorship
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only jobs whose ad mentions visa sponsorship
+          title: Visa Sponsorship
+        description: Only jobs whose ad mentions visa sponsorship
+      - name: hours
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(europe|north-america)$
+          - type: 'null'
+          title: Hours
+      - name: open_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z]{2}$
+          - type: 'null'
+          title: Open To
+      - name: remote
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only remote jobs
+          title: Remote
+        description: Only remote jobs
       responses:
         '200':
           description: Successful Response
@@ -3125,6 +3207,44 @@ paths:
             maxLength: 200
           - type: 'null'
           title: Employer
+      - name: visa_sponsorship
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only jobs whose ad mentions visa sponsorship
+          title: Visa Sponsorship
+        description: Only jobs whose ad mentions visa sponsorship
+      - name: hours
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(europe|north-america)$
+          - type: 'null'
+          title: Hours
+      - name: open_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z]{2}$
+          - type: 'null'
+          title: Open To
+      - name: remote
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Only remote jobs
+          title: Remote
+        description: Only remote jobs
       responses:
         '200':
           description: Successful Response

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
+import { sure } from "./sure";
 
 interface FeedStatus {
   active: boolean;
@@ -31,7 +32,7 @@ export function CalendarFeed() {
   }, []);
 
   const make = async () => {
-    if (status?.active && !window.confirm("Make a new link? The old link stops working in every calendar that uses it.")) return;
+    if (status?.active && !(await sure("Make a new link?", "Make new link", "The old link stops working in every calendar that uses it."))) return;
     setBusy(true);
     try {
       const { data } = await api.post<FeedStatus>("/calendar/feed");
@@ -51,7 +52,7 @@ export function CalendarFeed() {
   };
 
   const turnOff = async () => {
-    if (!window.confirm("Turn off the calendar feed? Calendars that use the link stop updating.")) return;
+    if (!(await sure("Turn off the calendar feed?", "Turn off", "Calendars that use the link stop updating."))) return;
     setBusy(true);
     try {
       await api.delete("/calendar/feed");

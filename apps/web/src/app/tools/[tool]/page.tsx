@@ -12,11 +12,12 @@ import { TextTool, SalaryTool } from "../Tools";
 export const revalidate = 900;
 // Read the live salary snapshot on first request, even when the API is offline during the build.
 export const generateStaticParams = () =>
-  tools.filter((t) => t.slug !== "salary-explorer").map((t) => ({ tool: t.slug }));
+  tools.filter((t) => !["salary-explorer", "job-scam-check"].includes(t.slug)).map((t) => ({ tool: t.slug }));
 type Props = { params: Promise<{ tool: string }> };
 async function details({ params }: Props) {
   const { tool } = await params;
-  const t = tools.find((t) => t.slug === tool);
+  // job-scam-check has its own route (../job-scam-check).
+  const t = tools.find((t) => t.slug === tool && t.slug !== "job-scam-check");
   if (!t) notFound();
   return { ...t, path: "/tools/" + tool };
 }

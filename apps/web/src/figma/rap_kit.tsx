@@ -467,6 +467,29 @@ export function Stars({ v }: { v: number }) {
   );
 }
 
+/** The bold title of a place: colour, picture and its one main action. */
+export function TitleBand({
+  title,
+  tone,
+  art,
+  action,
+}: {
+  title: string;
+  tone?: "violet" | "green" | "orange" | "pink" | "teal";
+  art: ArtName;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="rap-ac-hero rap-band" data-tone={tone}>
+      <div>
+        <h1>{title}</h1>
+        {action && <div className="rap-band-do">{action}</div>}
+      </div>
+      <Art name={art} className="rap-ac-art" />
+    </header>
+  );
+}
+
 /**
  * The one page header used on every member screen: a soft brand-tint gradient with the page's h1,
  * a short description, its primary actions, and (with `art`) a picture of the place on the right.

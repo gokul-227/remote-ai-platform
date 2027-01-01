@@ -141,7 +141,7 @@ it("confirms channel deletion before sending it", async () => {
   fireEvent.click(remove);
   expect(del).not.toHaveBeenCalled();
   fireEvent.click(remove);
-  expect(del).toHaveBeenCalledWith("/channels/c1");
+  await waitFor(() => expect(del).toHaveBeenCalledWith("/channels/c1"));
   confirm.mockRestore();
 });
 

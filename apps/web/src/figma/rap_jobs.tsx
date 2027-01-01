@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { createPortal } from "react-dom";
 import { usePanelSlot } from "./panel_slot";
@@ -262,6 +263,7 @@ export function Jobs() {
           <h1>Find your next job</h1>
           {engineer && <PreferenceBar />}
         </div>
+        <Art name="jobs" className="rap-jobs-art" />
         <form
           onSubmit={(e) => {
             e.preventDefault();

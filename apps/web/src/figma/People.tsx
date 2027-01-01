@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Art } from "@/components/Art";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Av, Btn, Ic, Modal, Notice, PageHeader } from "./rap_kit";
+import { Av, Btn, Ic, Modal, Notice } from "./rap_kit";
 import { displayName, goRoute, isMember, safeHref, useApi } from "./live";
 import { FindGoogleContacts } from "./GoogleContacts";
 import { InviteBanner, InviteLink } from "./NetworkColdStart";
@@ -122,9 +123,15 @@ function Head({ at, conns }: { at: "suggestions" | "invitations" | "network"; co
   ] as const;
   return (
     <>
-      <PageHeader
-        title={at === "suggestions" ? "Discover people" : at === "invitations" ? "Invitations" : "Connections"}
-      />
+      <header
+        className="rap-ac-hero rap-pp-hero"
+        data-tone={at === "suggestions" ? undefined : at === "invitations" ? "pink" : "teal"}
+      >
+        <div>
+          <h1>{at === "suggestions" ? "Discover people" : at === "invitations" ? "Invitations" : "Connections"}</h1>
+        </div>
+        <Art name={at === "invitations" ? "inbox" : at === "network" ? "network" : "people"} className="rap-ac-art" />
+      </header>
       {user && (
         <nav className="rap-pp-tabs" aria-label="People">
           {tabs.map(([route, label, n]) => (

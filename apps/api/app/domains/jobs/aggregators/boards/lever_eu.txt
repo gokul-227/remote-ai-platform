@@ -1,1 +1,7 @@
 # lever_eu boards: employer career boards checked once against the public API (see board_lists.py).
+
+# Added 2027-01-01: 2 of 1560 candidates kept (board answered and at least one
+# posting is remote by its own field or wording). Candidates: links in public HN 'Who is hiring?'
+# comments (Algolia HN API, since 2025-06) and employer names from public remote-job feeds.
+aavelabs
+blackshark

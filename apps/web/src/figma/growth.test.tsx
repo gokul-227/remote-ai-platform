@@ -58,6 +58,21 @@ describe("share links", () => {
     expect(writeText.mock.calls[0][0]).toContain("utm_source=copy");
   });
 
+  it("counts a share without any personal data", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    render(<ShareButtons url={PAGE} title="A job" label="Send this job to a friend" feature="share_job" />);
+    fireEvent.click(screen.getByRole("link", { name: "Share by email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(JSON.parse(init.body)).toEqual({ event_name: "feature_used", properties: { feature: "share_job" } });
+      expect(init.credentials).toBe("omit");
+    }
+    vi.unstubAllGlobals();
+  });
+
   it("offers the Web Share API when the device has it", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { share });

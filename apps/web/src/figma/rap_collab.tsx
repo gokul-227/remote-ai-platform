@@ -6,6 +6,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi, safeHref, statusOf } from "./live";
 import { Page, Empty, Failed, human, openExternal } from "./collab_shared";
+import { sure } from "./sure";
 
 /* Collaboration screens: meetings, the assistant and milestone
    deliverables. All data is live; links from users go through safeHref and
@@ -77,7 +78,7 @@ export function Deliverables({
     }
   };
   const withdraw = async (d: Deliverable) => {
-    if (!window.confirm(`Withdraw “${d.title}”? The client can no longer review it.`)) return;
+    if (!(await sure(`Withdraw “${d.title}”?`, "Withdraw", "The client can no longer review it."))) return;
     try {
       await api.post(`/contracts/${contractId}/deliverables/${d.id}/withdraw`);
       setMsg("Deliverable withdrawn.");

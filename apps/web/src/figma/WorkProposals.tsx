@@ -4,6 +4,7 @@ import { AttachFiles, MAX_FILES, useAttachments } from "./AttachFiles";
 import { ScreeningField } from "./ScreeningField";
 import { toFigmaJob, type ApiJob } from "./live";
 import { Btn, Ic, Lg, Modal, inputCls } from "./rap_kit";
+import { sure } from "./sure";
 
 export type Submission = {
   job: ApiJob;
@@ -56,7 +57,7 @@ export function ProposalForm({
   const open = questions.filter((q) => q.required !== false && !(answers[q.id] ?? "").trim()).length;
   // RAP-F-038: one AI call drafts the letter; the terms are a rule-based suggestion. Both stay editable.
   async function draft() {
-    if (cover.trim() && !window.confirm("Replace your message with an AI draft?")) return;
+    if (cover.trim() && !(await sure("Replace your message with an AI draft?", "Replace", undefined, true))) return;
     setDrafting(true);
     setError("");
     try {

@@ -43,6 +43,8 @@ import "@/figma/styles/community-journey.css";
 import "@/figma/styles/assistant-journey.css";
 import "@/figma/styles/meetings-journey.css";
 import "@/figma/styles/workplace-journey.css";
+import "@/figma/styles/files-journey.css";
+import "@/figma/styles/tools-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

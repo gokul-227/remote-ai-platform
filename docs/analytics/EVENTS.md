@@ -64,6 +64,7 @@ Source: **S** = recorded by the server where the change happens (clients cannot 
 | `project_created` | S | – | a project was created |
 | `message_sent` | S | – | a direct message was sent |
 | `feature_used` | C | `feature` (screen route) | first visit to a catalog screen in a tab session |
+| `feature_used` | C | `feature` = `share_job` | each "Send this job to a friend" share (network link, copy link or device share); anonymous beacon, no contact or recipient is recorded |
 | `returning_session` | S | `days_since_signup` | first authenticated request of a later UTC day (`auth/dependencies.py`) |
 | `upgrade_prompt_shown` | C | `source` | an allowance ran out / upgrade prompt shown |
 | `upgrade_clicked` | C | `source`, `plan` | upgrade CTA clicked |

@@ -215,6 +215,7 @@ it("starts a review in one click, confirms a rejection and says what happened", 
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   await vi.waitFor(() => expect(screen.getByRole("button", { name: "Reject" })).not.toBeDisabled());
   fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  await new Promise((r) => setTimeout(r, 20));
   expect(patch).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "Reject" }));
   expect(await screen.findByText("Rejected. The application has left your list.")).toBeInTheDocument();

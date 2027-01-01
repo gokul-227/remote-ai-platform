@@ -72,6 +72,7 @@ from app.domains.files.models import (
 from app.domains.files.schemas import DownloadLink
 from app.domains.projects.models import Project
 from app.domains.projects.router import require_project_access
+from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/files", tags=["Files"])
 
@@ -203,6 +204,7 @@ class ShareOut(BaseModel):
     token: str | None
     expires_at: datetime | None
     created_at: datetime
+    name: str | None = None
 
 
 
@@ -249,6 +251,7 @@ PreviewOut = Annotated[PreviewUrlOut | PreviewTextOut | PreviewNoneOut, Field(di
 class FileCommentOut(BaseModel):
     id: str
     author_id: str | None = None
+    author_name: str | None = None
     body: str
     version: int | None = None
     created_at: datetime
@@ -1193,17 +1196,32 @@ async def unstar(
 @router.get("/{node_id}/shares", response_model=list[ShareOut])
 async def list_shares(
     node_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> list[FileShare]:
+) -> list[ShareOut]:
     node, _ = await _node(db, node_id, user, "editor")
-    return list(
-        (
-            await db.execute(
-                select(FileShare).where(FileShare.node_id == node.id).order_by(FileShare.created_at)
-            )
+    shares = list(
+        await db.scalars(
+            select(FileShare).where(FileShare.node_id == node.id).order_by(FileShare.created_at)
         )
-        .scalars()
-        .all()
     )
+    return await _named_shares(db, shares)
+
+
+async def _named_shares(db: AsyncSession, shares: list[FileShare]) -> list[ShareOut]:
+    """Shares with the name of the person, project or organisation, so people see who has access."""
+    names: dict[uuid.UUID | None, str | None] = {}
+    for kind, entity, label in (
+        ("user", User.id, User.full_name),
+        ("project", Project.id, Project.title),
+        ("organisation", CompanyProfile.id, CompanyProfile.name),
+    ):
+        ids = [s.principal_id for s in shares if s.principal_type == kind]
+        if ids:
+            found = await db.execute(select(entity, label).where(entity.in_(ids)))
+            names.update((key, name) for key, name in found.all())
+    return [
+        ShareOut.model_validate(s).model_copy(update={"name": names.get(s.principal_id)})
+        for s in shares
+    ]
 
 
 @router.post("/{node_id}/shares", response_model=ShareOut, status_code=status.HTTP_201_CREATED)
@@ -1212,7 +1230,7 @@ async def add_share(
     body: ShareIn,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> FileShare:
+) -> ShareOut:
     node, role = await _node(db, node_id, user, "editor")
     if body.role not in ROLES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid role")
@@ -1234,6 +1252,10 @@ async def add_share(
             )
         if principal_id == node.owner_id:
             raise HTTPException(status.HTTP_409_CONFLICT, "The owner already has full access")
+        from app.domains.network.router import _blocked_between
+
+        if await _blocked_between(db, user.id, principal_id):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "You can't share with this person")
     elif body.principal_type == "project":
         if principal_id is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "project id required")
@@ -1266,7 +1288,7 @@ async def add_share(
             existing.role = body.role
             existing.expires_at = expires_at
             await db.flush()
-            return existing
+            return (await _named_shares(db, [existing]))[0]
     share = FileShare(
         node_id=node.id,
         principal_type=body.principal_type,
@@ -1279,7 +1301,12 @@ async def add_share(
     db.add(share)
     await _log(db, node, user, "shared", {"principal_type": body.principal_type, "role": body.role})
     await db.flush()
-    return share
+    if principal_id is not None and body.principal_type == "user":
+        await notify_user(
+            db, principal_id, "Shared with you",
+            f"{user.full_name or 'Someone'} shared “{node.name}”.", "file_shared",
+        )
+    return (await _named_shares(db, [share]))[0]
 
 
 @router.delete("/{node_id}/shares/{share_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -1355,10 +1382,15 @@ async def file_comments(
         .scalars()
         .all()
     )
+    authors = {row.actor_id for row in rows if row.actor_id}
+    people = await db.execute(select(User.id, User.full_name).where(User.id.in_(authors)))
+    names: dict[uuid.UUID, str | None] = {}
+    names.update((key, name) for key, name in people.all())
     return [
         {
             "id": str(row.id),
             "author_id": str(row.actor_id) if row.actor_id else None,
+            "author_name": names.get(row.actor_id) if row.actor_id else None,
             "body": row.payload.get("body", ""),
             "version": row.payload.get("version"),
             "created_at": row.created_at,
@@ -1382,6 +1414,11 @@ async def add_file_comment(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter a comment")
     await _log(db, node, user, "comment.added", {"body": text, "version": node.current_version})
     await db.flush()
+    if node.owner_id and node.owner_id != user.id:
+        await notify_user(
+            db, node.owner_id, f"New comment on “{node.name}”",
+            f"{user.full_name or 'Someone'}: {text[:200]}", "file_shared",
+        )
     return {"created": True}
 
 
@@ -1466,6 +1503,10 @@ async def request_file_review(
     )
     db.add(row)
     await db.flush()
+    await notify_user(
+        db, reviewer.id, "A file needs your approval",
+        f"{user.full_name or 'Someone'} asks you to check “{node.name}”.", "file_shared",
+    )
     return {"id": str(row.id), **row.payload}
 
 
@@ -1521,4 +1562,10 @@ async def decide_file_review(
         },
     )
     await db.flush()
+    if row.actor_id:
+        answer = "approved" if body.decision == "approved" else "asked for changes to"
+        await notify_user(
+            db, row.actor_id, "Answer on your file",
+            f"{user.full_name or 'Someone'} {answer} “{node.name}”.", "file_shared",
+        )
     return {"decision": body.decision}
