@@ -329,7 +329,7 @@ details[open] > summary:not([data-plain])::after {
   z-index: 1;
 }
 .rap-head-visual:has(> .rap-head-art) > .rap-head-actions {
-  margin-right: min(24%, 190px);
+  margin-right: min(28%, 200px);
 }
 .rap-head-visual h1 {
   font-weight: 800;
@@ -337,14 +337,15 @@ details[open] > summary:not([data-plain])::after {
 .rap-head-art {
   position: absolute;
   z-index: 0;
-  right: -6px;
-  bottom: -14px;
-  width: min(26%, 210px);
-  height: auto;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: 30%;
   pointer-events: none;
 }
 .rap-head-visual:has(> .rap-head-art) > .rap-head-copy {
-  padding-right: min(24%, 190px);
+  padding-right: min(28%, 200px);
 }
 @media (max-width: 720px) {
   .rap-app .rap-content .rap-head-visual,
@@ -353,14 +354,13 @@ details[open] > summary:not([data-plain])::after {
     min-height: 0;
   }
   .rap-head-art {
-    width: 92px;
-    right: -8px;
-    bottom: auto;
-    top: 4px;
-    opacity: 0.9;
+    height: 56px;
+    max-width: none;
+    right: -4px;
+    top: 6px;
   }
   .rap-head-visual:has(> .rap-head-art) > .rap-head-copy {
-    padding-right: 76px;
+    padding-right: 88px;
   }
   .rap-head-visual:has(> .rap-head-art) > .rap-head-actions {
     margin-right: 0;
@@ -699,3 +699,23 @@ details[open] > summary:not([data-plain])::after {
 .rap-tool-next > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .rap-tool-next .rap-hero-btn:not(.rap-hero-btn-ghost) { background: var(--rap-primary); color: var(--rap-on-primary); box-shadow: none; }
 .rap-tool-next .rap-hero-btn-ghost { background: var(--rap-surface); color: var(--rap-text); box-shadow: var(--rap-shadow-1); }
+.rap-head-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rap-head-stats > span { display: inline-flex; align-items: baseline; gap: 4px; min-height: 28px; padding: 3px 12px; border-radius: var(--rap-radius-pill); background: var(--rap-surface); box-shadow: var(--rap-shadow-1); font-size: var(--rap-font-size-label); color: var(--rap-text-2); }
+.rap-head-stats b { color: var(--rap-text); font-variant-numeric: tabular-nums; }
+
+/* ---------- Empty states: a picture of the place, then the words and the action ---------- */
+.rap-empty-art {
+  display: block;
+  width: min(240px, 70%);
+  height: auto;
+  margin: 0 auto 8px;
+}
+.rap-friendly-empty .rap-empty-art { width: min(220px, 70%); }
+.rap-app .v2-empty > svg.rap-empty-art:first-child {
+  width: min(240px, 70%);
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}

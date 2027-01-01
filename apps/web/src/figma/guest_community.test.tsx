@@ -8,7 +8,8 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 import { GuestCommunity } from "./GuestCommunity";
-import { Art, CATS, catFor } from "@/components/Art";
+import { Art, CATS, artForIcon, catFor } from "@/components/Art";
+import { EmptyState } from "./States";
 import { PageHero } from "@/components/PageHero";
 
 describe("groups for a visitor", () => {
@@ -53,5 +54,13 @@ describe("visual layer", () => {
     expect(html).toContain('data-cat="blue"');
     expect(html).toContain('data-art="jobs"');
     expect(html).toContain("<h1");
+  });
+  it("gives every empty state the picture of its place, still with words and an action", () => {
+    expect(artForIcon("bell")).toBe("alerts");
+    expect(artForIcon("unknown-icon")).toBe("empty");
+    const html = renderToStaticMarkup(<EmptyState icon="calendar" title="No events yet" text="Create one" action={<button>Create event</button>} />);
+    expect(html).toContain('data-art="events"');
+    expect(html).toContain("No events yet");
+    expect(html).toContain("Create event");
   });
 });

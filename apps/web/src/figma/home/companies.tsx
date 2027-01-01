@@ -102,48 +102,27 @@ export function Companies() {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
-    <Page art="companies" title="Organisations" sub="Follow companies and teams, see their work and find open roles" w="max-w-none">
-      <header className="rap-discovery-hero">
-        <div className="rap-discovery-copy">
-          <span className="rap-discovery-kicker">
-            <Ic n="building" s={15} /> Teams behind the work
+    <Page
+      art="companies"
+      title="Organisations"
+      sub="Follow companies and teams, see their work and find open roles"
+      w="max-w-none"
+      head={
+        <div className="rap-discovery-stats rap-head-stats" aria-live="polite">
+          <span>
+            <b>{cos.loading && !cos.data ? "…" : COS.length}</b> {COS.length === 1 ? "company" : "companies"}
           </span>
-          <h2>Find a company that fits.</h2>
-          <p>Explore real company pages, follow teams and see the roles they have shared.</p>
-          <div className="rap-discovery-stats">
+          <span>
+            <b>{jobs.loading ? "…" : liveRoleCount}</b> open {liveRoleCount === 1 ? "role" : "roles"}
+          </span>
+          {followed && (
             <span>
-              <b>{COS.length}</b> companies
+              <b>{followed.size}</b> followed
             </span>
-            <span>
-              <b>{jobs.loading ? "…" : liveRoleCount}</b> open roles
-            </span>
-            <span>
-              <b>{followed?.size ?? 0}</b> followed
-            </span>
-          </div>
+          )}
         </div>
-        <div className="rap-discovery-art" aria-hidden="true">
-          <svg viewBox="0 0 220 160">
-            <defs>
-              <linearGradient id="company-art" x1="0" x2="1">
-                <stop stopColor="#f7b928" />
-                <stop offset="1" stopColor="#ff7a00" />
-              </linearGradient>
-            </defs>
-            <rect x="55" y="22" width="110" height="120" rx="18" fill="white" />
-            <path
-              d="M80 142V52h60v90M94 69h12m18 0h8M94 88h12m18 0h8M94 108h12m18 0h8"
-              stroke="#0866ff"
-              strokeWidth="7"
-              strokeLinecap="round"
-            />
-            <circle cx="42" cy="42" r="17" fill="#31a24c" />
-            <path d="m35 42 5 5 10-11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="178" cy="119" r="20" fill="url(#company-art)" />
-            <path d="M170 119h16m-8-8v16" stroke="white" strokeWidth="4" strokeLinecap="round" />
-          </svg>
-        </div>
-      </header>
+      }
+    >
       <Card c="company-tools mb-3" p="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3">

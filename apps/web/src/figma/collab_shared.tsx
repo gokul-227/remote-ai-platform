@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Ic } from "./rap_kit";
 import { ErrorState } from "./NetworkStates";
 import { safeHref } from "./live";
+import { Art, artForIcon } from "@/components/Art";
 
 export function Page({
   title,
@@ -41,7 +41,7 @@ export function Empty({
 }) {
   return (
     <div className="v2-empty">
-      <Ic n={icon} s={28} c="mx-auto" />
+      <Art name={artForIcon(icon)} className="rap-empty-art" />
       <h3>{title}</h3>
       <p>{text}</p>
       {action && <div className="rap-state-action">{action}</div>}

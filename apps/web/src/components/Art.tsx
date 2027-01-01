@@ -293,3 +293,15 @@ export function Art({ name, className }: { name: ArtName; className?: string }) 
     </svg>
   );
 }
+
+/** The picture an empty state shows for its icon, so every empty screen gets a matching scene. */
+const ICON_ART: Record<string, ArtName> = {
+  bookmark: "jobs", briefcase: "jobs", search: "search", find: "search", bell: "alerts", users: "people",
+  user: "people", chat: "inbox", comment: "inbox", inbox: "inbox", send: "inbox", message: "inbox",
+  calendar: "events", file: "files", folder: "files", upload: "files", picture: "files", board: "projects",
+  layers: "projects", building: "companies", spark: "assistant", code: "docs", star: "work", check: "work",
+  clock: "work", shield: "trust", shieldcheck: "trust", question: "help", help: "help", globe: "groups",
+  chart: "salary", bars: "salary", money: "salary", lock: "account", settings: "account", video: "events",
+  phone: "inbox", link: "network", plus: "empty",
+};
+export const artForIcon = (icon?: string): ArtName => (icon && ICON_ART[icon]) || "empty";
