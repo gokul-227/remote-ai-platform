@@ -85,7 +85,6 @@ export function Work() {
       ...f,
       id: j.id,
       tm: f.post ? `Posted ${f.post}` : "",
-      loc: j.location || (j.is_remote ? "Remote" : j.is_remote === false ? "On-site" : ""),
       kind: [
         j.salary_period === "hour" ? "Hourly" : j.salary_period === "project" ? "Fixed-price" : f.type,
         f.lvl,

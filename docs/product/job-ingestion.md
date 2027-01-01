@@ -49,3 +49,5 @@ After each source saves, the new jobs are scored by explainable rules (`app/doma
 30 or more adds a staff flag; 60 or more also hides the job until staff decide in the staff console (Review
 queue › Risk flags). Held jobs are not sent to search engines. Screening never fails an import: an error is
 logged and the jobs stay as imported. See `docs/operations/staff-console.md` for the rules and thresholds.
+
+Missing work style is stored as null. Public and member cards display “Work style not stated” when neither the source nor the derived fields establish a style.
