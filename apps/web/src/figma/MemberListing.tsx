@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { SwitchCard } from "./account/parts";
 import { Ic } from "./rap_kit";
 import { goRoute, useApi } from "./live";
 
@@ -28,21 +29,20 @@ export function MemberListSetting() {
     }
   };
   return (
-    <div className="mt-4 border-t border-slate-100 pt-4">
-      <label className="flex items-start gap-3">
-        <input type="checkbox" checked={!!on} disabled={on === null || busy} onChange={(e) => save(e.target.checked)} />
-        <span>
-          <b>Show me in the member list</b>
-          <p className="mt-1 text-sm font-normal text-slate-500">
-            Signed-in members can see your name, photo and when you joined, and send you a connection request. People
-            who are not signed in never see the list.
-          </p>
-        </span>
-      </label>
-      <p role="status" className="mt-1 text-sm">
+    <>
+      <SwitchCard
+        icon="users"
+        tone={1}
+        title="Show me in the member list"
+        text="Signed-in members see your name, photo and when you joined."
+        on={on}
+        busy={busy}
+        onChange={(next) => void save(next)}
+      />
+      <p role="status" className="rap-ac-status">
         {status}
       </p>
-    </div>
+    </>
   );
 }
 
@@ -72,8 +72,8 @@ export function MemberListNotice() {
     <section className="rap-member-notice" aria-label="Member list notice">
       <Ic n="users" s={20} />
       <p>
-        <b>Your member listing</b> Signed-in members see your name, photo and the month you joined. You can
-        leave the list at any time.
+        <b>Your member listing</b> Signed-in members see your name, photo and the month you joined. You can leave the
+        list at any time.
       </p>
       <div>
         <button

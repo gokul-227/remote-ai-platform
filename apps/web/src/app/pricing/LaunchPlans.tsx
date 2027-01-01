@@ -28,6 +28,7 @@ export function LaunchPlans({
 }) {
   const { user } = useAuth();
   if (!plans.length) return <p role="alert">Plans are unavailable. Please try again later.</p>;
+  const Name = account ? "h2" : "h3";
   const Heading = account || underHero ? "h2" : "h1";
   // In the account, only the member's own plan: nothing is sold during launch, so six cards that all say
   // "free" only look unfinished (flows.md broken #12). Compare plans opens the full list.
@@ -36,17 +37,19 @@ export function LaunchPlans({
     <article className="launch-plans">
       <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
-      <p role="status">{faq} Nothing can be bought or charged now.</p>
-      <p>
-        These are planned limits. During launch, only existing usage limits apply and no feature needs a paid plan.
-        Prices will be shown here before paid plans go on sale.
-      </p>
+      <p role="status">{account ? faq : `${faq} Nothing can be bought or charged now.`}</p>
+      {!account && (
+        <p>
+          These are planned limits. During launch, only existing usage limits apply and no feature needs a paid plan.
+          Prices will be shown here before paid plans go on sale.
+        </p>
+      )}
       <ul className="launch-grid" aria-label="Plans" aria-live="polite">
         {shown.map((plan) => (
           <li key={plan.name} aria-current={current === plan.name ? "true" : undefined}>
             {current === plan.name && <span>Current plan</span>}
             <div className="launch-name">
-              <h3>{plan.name}</h3>
+              <Name>{plan.name}</Name>
               {plan.monthly_cents !== 0 && <span>Free during launch</span>}
             </div>
             {/* Every plan, custom ones too, is free while nothing can be bought: no sales contact step. */}

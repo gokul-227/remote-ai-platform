@@ -1,35 +1,58 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi } from "../live";
+import { AccountPage } from "../account/parts";
+import { ErrorState, LoadingState } from "../States";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
-import { Btn } from "../rap_kit";
+import { Btn, Ic } from "../rap_kit";
 
-const NOTIFY_CATEGORIES: [string, string][] = [
-  ["application", "Applications and invitations"],
-  ["job", "Job alerts and saved searches"],
-  ["project", "Projects and tasks"],
-  ["contract", "Contracts and milestones"],
-  ["message", "Messages and mentions"],
-  ["meeting", "Meetings"],
-  ["connection", "Connections"],
-  ["group", "Communities"],
-  ["organisation", "Organisation membership"],
-  ["support", "Support"],
-  ["system", "Platform"],
+type Row = [key: string, label: string, icon: string];
+const GROUPS: [title: string, rows: Row[]][] = [
+  [
+    "Work",
+    [
+      ["application", "Applications and invitations", "file"],
+      ["job", "Job alerts and saved searches", "briefcase"],
+      ["project", "Projects and tasks", "board"],
+      ["contract", "Contracts and milestones", "shieldcheck"],
+    ],
+  ],
+  [
+    "People",
+    [
+      ["message", "Messages and mentions", "chat"],
+      ["meeting", "Meetings", "calendar"],
+      ["connection", "Connections", "users"],
+      ["group", "Communities", "globe"],
+      ["organisation", "Organisation membership", "building"],
+    ],
+  ],
+  [
+    "Account",
+    [
+      ["support", "Support", "question"],
+      ["system", "Platform", "spark"],
+    ],
+  ],
 ];
+const KEYS = GROUPS.flatMap(([, rows]) => rows.map(([k]) => k));
 type CatPref = { in_app: boolean; email: "immediate" | "digest" | "off"; push?: boolean };
-/** Live: /notifications/preferences. In-app on/off and email timing per category. */
+type Prefs = { categories: Record<string, CatPref>; digest_minutes: number; follow_up_days?: number };
+const PRESETS: [id: string, icon: string, title: string, text: string, email: CatPref["email"]][] = [
+  ["all", "bell", "Everything", "App and email, right away", "immediate"],
+  ["daily", "calendar", "One email a day", "App right away, one summary email", "digest"],
+  ["app", "lock", "Only in the app", "No emails", "off"],
+];
+const emailOf = (c: CatPref | undefined) => c?.email ?? "immediate";
+
+/** Live: /notifications/preferences. Pick one of three styles, or fine-tune each kind. Every change saves at once. */
 export function NotificationPreferences() {
-  const q = useApi<{
-    categories: Record<string, CatPref>;
-    digest_minutes: number;
-    configured: boolean;
-    follow_up_days?: number;
-  }>("/notifications/preferences");
-  const [edited, setEdited] = useState<Record<string, CatPref> | null>(null);
-  const [digestEdited, setDigestEdited] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const q = useApi<Prefs & { configured: boolean }>("/notifications/preferences");
+  const [edited, setEdited] = useState<Prefs | null>(null);
+  const [status, setStatus] = useState("");
+  // Saves run one after another, so an older change can never overwrite a newer one.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const latest = useRef(0);
   // Push choices only show where this browser and server can deliver a push.
   const [push, setPush] = useState<PushState | null>(null);
   useEffect(() => {
@@ -39,132 +62,171 @@ export function NotificationPreferences() {
       live = false;
     };
   }, []);
-  // Edits start from the loaded values; no state is copied inside an effect.
-  const cats = edited ?? q.data?.categories ?? null;
-  const digest = digestEdited ?? q.data?.digest_minutes ?? 15;
-  const setDigest = (m: number) => setDigestEdited(m);
-  const [followUpEdited, setFollowUp] = useState<number | null>(null);
-  const followUp = followUpEdited ?? q.data?.follow_up_days ?? 7;
-  if (!cats)
-    return q.error ? (
-      <div role="alert" className="space-y-3">
-        <h2>Notifications</h2>
-        <p className="text-slate-500">Couldn’t load your notification settings.</p>
-        <Btn v="outline" onClick={q.reload}>
-          Try again
-        </Btn>
-      </div>
-    ) : (
-      <p className="text-slate-500" aria-busy="true">
-        Loading…
-      </p>
-    );
-  const set = (k: string, patch: Partial<CatPref>) =>
-    setEdited((c) => ({ ...(c ?? cats), [k]: { ...(c ?? cats)[k], ...patch } }));
+  const prefs = edited ?? q.data;
   const pushWorks = push === "on" || push === "off" || push === "denied";
-  const save = async () => {
-    setBusy(true);
-    setNotice("");
-    try {
-      await api.put("/notifications/preferences", {
-        categories: cats,
-        digest_minutes: digest,
-        follow_up_days: followUp,
+  if (!prefs?.categories)
+    return (
+      <AccountPage tone="pink" title="Notifications" art="notifications">
+        {q.error ? (
+          <ErrorState title="Couldn’t load your notification settings." onRetry={q.reload} />
+        ) : (
+          <LoadingState />
+        )}
+      </AccountPage>
+    );
+  const save = (next: Prefs) => {
+    const before = prefs;
+    const turn = ++latest.current;
+    setEdited(next);
+    setStatus("Saving…");
+    queue.current = queue.current
+      .then(() =>
+        api.put("/notifications/preferences", {
+          categories: next.categories,
+          digest_minutes: next.digest_minutes,
+          follow_up_days: next.follow_up_days ?? 7,
+        }),
+      )
+      .then(() => turn === latest.current && setStatus("Saved"))
+      .catch((e) => {
+        if (turn !== latest.current) return;
+        setEdited(before);
+        setStatus(extractErrorMessage(e, "Couldn’t save notification settings."));
       });
-      setNotice("Notification settings saved.");
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "Couldn’t save notification settings."));
-    } finally {
-      setBusy(false);
-    }
   };
+  const set = (k: string, patch: Partial<CatPref>) => {
+    const now: CatPref = prefs.categories[k] ?? { in_app: true, email: "immediate" };
+    save({ ...prefs, categories: { ...prefs.categories, [k]: { ...now, ...patch } } });
+  };
+  const choose = (email: CatPref["email"]) =>
+    save({
+      ...prefs,
+      digest_minutes: email === "digest" ? 1440 : prefs.digest_minutes,
+      categories: {
+        ...prefs.categories,
+        ...Object.fromEntries(KEYS.map((k) => [k, { ...prefs.categories[k], in_app: true, email }])),
+      },
+    });
+  const style = PRESETS.find(
+    ([, , , , email]) =>
+      KEYS.every((k) => (prefs.categories[k]?.in_app ?? true) && emailOf(prefs.categories[k]) === email) &&
+      (email !== "digest" || prefs.digest_minutes === 1440),
+  )?.[0];
+  const digests = KEYS.some((k) => emailOf(prefs.categories[k]) === "digest");
   return (
-    <>
-      <h2>Notifications</h2>
-      <p className="mb-3 text-sm text-slate-500">
-        Choose what reaches you in the app and by email. “Digest” bundles emails into one every{" "}
-        <select
-          aria-label="Digest frequency"
-          value={digest}
-          onChange={(e) => setDigest(Number(e.target.value))}
-          className="rounded border border-slate-300 bg-surface px-1"
-        >
-          {[15, 30, 60, 240, 1440].map((m) => (
-            <option key={m} value={m}>
-              {m < 60 ? `${m} minutes` : m === 60 ? "hour" : m < 1440 ? `${m / 60} hours` : "day"}
-            </option>
-          ))}
-        </select>
-        .
-      </p>
-      <div className="divide-y divide-slate-100">
-        {NOTIFY_CATEGORIES.map(([k, label]) => (
-          <div key={k} className="flex flex-wrap items-center justify-between gap-3 py-2">
-            <span className="font-medium">{label}</span>
-            <span className="flex flex-wrap items-center gap-4 text-sm">
-              <label className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  aria-label={`In app for ${label}`}
-                  checked={cats[k]?.in_app ?? true}
-                  onChange={(e) => set(k, { in_app: e.target.checked })}
-                />
-                In app
-              </label>
-              <label className="flex items-center gap-1">
-                Email
-                <select
-                  aria-label={`Email for ${label}`}
-                  value={cats[k]?.email ?? "immediate"}
-                  onChange={(e) => set(k, { email: e.target.value as CatPref["email"] })}
-                  className="rounded border border-slate-300 bg-surface px-1"
-                >
-                  <option value="immediate">Immediately</option>
-                  <option value="digest">Digest</option>
-                  <option value="off">Off</option>
-                </select>
-              </label>
-              {pushWorks && (
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    aria-label={`Push for ${label}`}
-                    checked={cats[k]?.push ?? true}
-                    onChange={(e) => set(k, { push: e.target.checked })}
-                  />
-                  Push
-                </label>
-              )}
-            </span>
-          </div>
+    <AccountPage tone="pink" title="Notifications" sub="How much should reach you?" art="notifications">
+      <div className="rap-ac-presets" role="group" aria-label="How much should reach you?">
+        {PRESETS.map(([id, icon, title, text, email]) => (
+          <button key={id} type="button" aria-pressed={style === id} onClick={() => choose(email)}>
+            <Ic n={icon} s={30} />
+            <b>{title}</b>
+            <span>{text}</span>
+          </button>
         ))}
       </div>
-      <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        Remind me to follow up on an application with no reply
-        <select
-          aria-label="Follow-up reminders"
-          value={followUp}
-          onChange={(e) => setFollowUp(Number(e.target.value))}
-          className="rounded border border-slate-300 bg-surface px-1"
-        >
-          {[3, 5, 7, 14].map((d) => (
-            <option key={d} value={d}>
-              after {d} days
-            </option>
-          ))}
-          <option value={0}>never</option>
-        </select>
-      </label>
       <PushToggle state={push} setState={setPush} />
-      {notice && (
-        <p role="status" className="mt-3 text-sm text-slate-700">
-          {notice}
-        </p>
-      )}
-      <Btn v="primary" c="mt-4" onClick={save} disabled={busy}>
-        {busy ? "Saving…" : "Save notification settings"}
-      </Btn>
-    </>
+      {GROUPS.map(([title, rows]) => (
+        <section key={title} aria-label={title}>
+          <h2>{title}</h2>
+          <ul className="rap-ac-notify">
+            {rows.map(([k, label, icon], i) => (
+              <li key={k}>
+                <span className="rap-ac-ic" data-tone={i} aria-hidden="true">
+                  <Ic n={icon} s={24} />
+                </span>
+                <b>{label}</b>
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={`In app for ${label}`}
+                      checked={prefs.categories[k]?.in_app ?? true}
+                      onChange={(e) => set(k, { in_app: e.target.checked })}
+                    />
+                    App
+                  </label>
+                  {pushWorks && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        aria-label={`Push for ${label}`}
+                        checked={prefs.categories[k]?.push ?? true}
+                        onChange={(e) => set(k, { push: e.target.checked })}
+                      />
+                      Device
+                    </label>
+                  )}
+                  <select
+                    aria-label={`Email for ${label}`}
+                    value={emailOf(prefs.categories[k])}
+                    onChange={(e) => set(k, { email: e.target.value as CatPref["email"] })}
+                  >
+                    <option value="immediate">Email now</option>
+                    <option value="digest">In a summary</option>
+                    <option value="off">No email</option>
+                  </select>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <section aria-label="Timing">
+        <h2>Timing</h2>
+        <ul className="rap-ac-notify">
+          {digests && (
+            <li>
+              <span className="rap-ac-ic" data-tone={4} aria-hidden="true">
+                <Ic n="clock" s={24} />
+              </span>
+              <b>Summary email</b>
+              <div>
+                <select
+                  aria-label="Digest frequency"
+                  value={prefs.digest_minutes}
+                  onChange={(e) => save({ ...prefs, digest_minutes: Number(e.target.value) })}
+                >
+                  {[15, 30, 60, 240, 1440].map((m) => (
+                    <option key={m} value={m}>
+                      {m < 60
+                        ? `Every ${m} minutes`
+                        : m === 60
+                          ? "Every hour"
+                          : m < 1440
+                            ? `Every ${m / 60} hours`
+                            : "Every day"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </li>
+          )}
+          <li>
+            <span className="rap-ac-ic" data-tone={2} aria-hidden="true">
+              <Ic n="history" s={24} />
+            </span>
+            <b>No reply to my application? Remind me</b>
+            <div>
+              <select
+                aria-label="Follow-up reminders"
+                value={prefs.follow_up_days ?? 7}
+                onChange={(e) => save({ ...prefs, follow_up_days: Number(e.target.value) })}
+              >
+                {[3, 5, 7, 14].map((d) => (
+                  <option key={d} value={d}>
+                    After {d} days
+                  </option>
+                ))}
+                <option value={0}>Never</option>
+              </select>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <p role="status" className="rap-ac-saved" data-show={status ? "" : undefined}>
+        {status}
+      </p>
+    </AccountPage>
   );
 }
 
@@ -192,17 +254,19 @@ function PushToggle({ state, setState }: { state: PushState | null; setState: (s
     }
   };
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm">
-      <span role="status">{PUSH_TEXT[state]}</span>
+    <div className="rap-ac-switch rap-ac-push" data-on={state === "on" ? "" : undefined}>
+      <span className="rap-ac-ic" data-tone={3} aria-hidden="true">
+        <Ic n="bell" s={26} />
+      </span>
+      <div>
+        <b>On this device</b>
+        <span role="status">{PUSH_TEXT[state]}</span>
+        {err && <span role="alert">{err}</span>}
+      </div>
       {(state === "on" || state === "off") && (
-        <Btn v={state === "on" ? "line" : "primary"} onClick={toggle} disabled={busy}>
-          {busy ? "Working…" : state === "on" ? "Turn off on this browser" : "Turn on for this browser"}
+        <Btn v={state === "on" ? "gray" : "primary"} onClick={toggle} disabled={busy}>
+          {busy ? "Working…" : state === "on" ? "Turn off" : "Turn on"}
         </Btn>
-      )}
-      {err && (
-        <span role="alert" className="text-red-600">
-          {err}
-        </span>
       )}
     </div>
   );

@@ -54,7 +54,7 @@ body { font-family: var(--rap-font-text); -webkit-font-smoothing: antialiased; }
 :root:root .rap-card h2 { font-size: 22px; font-weight: 700; }
 :root:root .rap-btn { border-radius: 13px; }
 :root:root .rap-rail-card { border: 0; border-radius: 24px; padding: 20px; background: var(--rap-surface); }
-:root:root .rap-rail-head h3 { font-size: 20px; font-weight: 700; }
+:root:root .rap-rail-head h2 { font-size: 20px; font-weight: 700; }
 
 /* ---- Tinted heads (notifications, apps, search): the same photo, their controls stay readable on it ---- */
 :root:root .rap-head-tint:has(> .rap-head-photo) { position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 30px; padding: 32px; color: #fff; background: var(--rap-blue) !important; }

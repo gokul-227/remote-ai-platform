@@ -24,7 +24,7 @@ const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Event
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
 const Messenger = lazy(() => import("./rap_social").then((m) => ({ default: m.Messenger })));
-const Notifications = lazy(() => import("./rap_social").then((m) => ({ default: m.Notifications })));
+const Notifications = lazy(() => import("./account/Notifications").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));
 const Dashboard = lazy(() => import("./home/dashboard").then((m) => ({ default: m.Dashboard })));
 const Recs = lazy(() => import("./home/recs").then((m) => ({ default: m.Recs })));
@@ -46,7 +46,7 @@ const ContractSign = lazy(() => import("./ContractPages").then((m) => ({ default
 const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
 const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
 const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
-const Security = lazy(() => import("./rap_pages").then((m) => ({ default: m.Security })));
+const Security = lazy(() => import("./account/Security").then((m) => ({ default: m.Security })));
 const Search = lazy(() => import("./rap_pages").then((m) => ({ default: m.Search })));
 const CoProfile = lazy(() => import("./rap_pages").then((m) => ({ default: m.CoProfile })));
 const Terms = lazy(() => import("./rap_pages").then((m) => ({ default: m.Terms })));
@@ -66,7 +66,7 @@ const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: 
 const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
 const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default: m.WorkLedger })));
 const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
-const Support = lazy(() => import("./rap_collab").then((m) => ({ default: m.Support })));
+const Support = lazy(() => import("./account/Support").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
 const Assistant = lazy(() => import("./rap_collab").then((m) => ({ default: m.Assistant })));
 const Office = lazy(() => import("./rap_office").then((m) => ({ default: m.Office })));
@@ -75,7 +75,7 @@ const SharedFile = lazy(() => import("./rap_files").then((m) => ({ default: m.Sh
 const Browser = lazy(() => import("./rap_collab").then((m) => ({ default: m.Browser })));
 const GithubConnect = lazy(() => import("./rap_collab").then((m) => ({ default: m.GithubConnect })));
 const Explore = lazy(() => import("./Explore").then((m) => ({ default: m.Explore })));
-const HelpCenter = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.HelpCenter })));
+const HelpCenter = lazy(() => import("./account/Help").then((m) => ({ default: m.HelpCenter })));
 
 /** Administration now lives in the separate staff console. */
 function AdminMoved() {
@@ -133,23 +133,6 @@ function SignInFirst({ title }: { title: string }) {
   );
 }
 
-function SupportPage() {
-  const { user, loading } = useAuth();
-  return (
-    <>
-      <Support />
-      {!user && !loading && (
-        <Card c="mt-3 flex flex-wrap items-center justify-center gap-3">
-          <Btn onClick={() => goRoute("login")}>Sign in to contact support</Btn>
-          <Btn v="gray" onClick={() => goRoute("help")}>
-            Browse help articles
-          </Btn>
-        </Card>
-      )}
-    </>
-  );
-}
-
 export const REG: Record<string, any> = {
   submissions: Deliveries,
   reviews: Reviews,
@@ -157,7 +140,7 @@ export const REG: Record<string, any> = {
   help: HelpCenter,
   explore: Explore,
   meetings: Meetings,
-  support: SupportPage,
+  support: Support,
   assistant: Assistant,
   channels: Channels,
   files: Files,

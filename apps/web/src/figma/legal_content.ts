@@ -825,16 +825,16 @@ export const HELP_FAQ: [string, string][] = [
     "You can withdraw an active application before it is accepted or rejected. Review the current status in Applications.",
   ],
   [
-    "How do I import a resume?",
-    "Choose AI Resume Import during onboarding. Supported resumes are PDF or DOCX up to 10 MB. Review extracted information and correct it before completing your profile.",
+    "How do I import my CV (resume)?",
+    "Open Account, then Profile setup, and choose your file. PDF or Word up to 10 MB. We fill in your profile; check it and correct anything before you save.",
   ],
   [
-    "How do I manage a company?",
-    "Choose the hiring role at registration, complete the organization profile, then use Hiring to post jobs and review candidates.",
+    "How do I hire as a company?",
+    "Open Jobs, then Post a job. You create your organisation once, and its page and team come with it. Applicants, invitations and decisions are under Jobs, in the Hiring part of the menu.",
   ],
   [
     "How do I download or delete my data?",
-    "Go to Settings > Privacy to download a copy of your data or delete your account.",
+    "Open Account, then Privacy & data. You can download a copy or delete your account there.",
   ],
   [
     "Where do I report a problem?",
@@ -850,7 +850,7 @@ export const HELP_FAQ: [string, string][] = [
   ],
   [
     "Are there paid plans?",
-    "Job search and viewing jobs are free, and so are 30 job applications in any 7 days. Paid features for members and employers are listed on the pricing page; prices shown are the final amount you pay.",
+    "Not yet. Everything is free during launch, and nothing can be bought or charged. We tell you before any paid plan starts.",
   ],
 ];
 
