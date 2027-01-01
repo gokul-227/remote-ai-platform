@@ -224,3 +224,44 @@ async def test_disposable_refused_before_challenge(client, company_token, method
     me = await _org(client, company_token, "https://sub.mailnesia.com")
     assert (await client.post(URL, headers=me, json={"method": method})).status_code == 422
     assert (await client.get(URL, headers=me)).json()["pending"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["redirect", "timeout", "unavailable", "changed"])
+async def test_file_refusals(client, company_token, monkeypatch, failure):
+    import httpx
+
+    from app.domains.social import news
+
+    me = await _org(client, company_token)
+    started = await client.post(URL, headers=me, json={"method": "file"})
+    expected = started.json()["pending"]["record_value"]
+
+    async def fetch(url, *, redirects):
+        assert not redirects
+        if failure == "timeout":
+            raise TimeoutError
+        if failure == "unavailable":
+            raise httpx.ConnectError("unavailable")
+        return httpx.Response(302 if failure == "redirect" else 200, text=expected)
+
+    monkeypatch.setattr(news, "_default_fetch", fetch)
+    if failure == "changed":
+        await client.put("/api/v1/companies/me", headers=me, json={"website": "https://new.example"})
+    assert (await client.post(URL + "/check", headers=me)).status_code == 409
+    assert (await client.get(URL, headers=me)).json()["verified_domain"] is None
+
+
+@pytest.mark.asyncio
+async def test_company_attempt_limit_covers_checks_and_confirmations(client, company_token, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    me = await _org(client, company_token)
+    monkeypatch.setattr(dv, "check_bucket", AsyncMock(return_value=(False, 0, 60)))
+    for path, body in (
+        (URL, {"method": "dns"}),
+        (URL + "/join", {}),
+        (URL + "/check", {}),
+        ("/api/v1/companies/verify-domain/confirm", {"token": "x" * 30}),
+    ):
+        assert (await client.post(path, headers=me, json=body)).status_code == 429
