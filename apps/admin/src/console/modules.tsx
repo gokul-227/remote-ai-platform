@@ -385,6 +385,8 @@ const FUNNEL: [string, string][] = [
   ["profile_completed", "Profile created"],
   ["search_performed", "Searched jobs"],
   ["match_viewed", "Opened a match"],
+  ["outbound_apply", "Opened external application"],
+  ["external_confirmed", "Confirmed external application"],
   ["application_submitted", "Applied"],
   ["project_created", "Started a project"],
   ["message_sent", "Sent a message"],

@@ -205,3 +205,21 @@ def test_first_touch_validation():
     }
     assert not first_touch('{"referrer":"remoteaiplatform.com","utm_campaign":"123456789"}')
     assert not first_touch("[]")
+
+
+@pytest.mark.asyncio
+async def test_external_apply_once(client: AsyncClient, auth_headers: dict[str, str], db: AsyncSession):
+    from app.domains.jobs.models import JobPost
+
+    job = JobPost(title="Writer", company_name="Test", description="Role", slug="external-writer",
+                  source="ARBEITNOW", external_url="https://example.org/jobs")
+    db.add(job)
+    await db.commit()
+    url = "/api/v1/applications/external"
+    for answer in ["opened", "opened", "later", "yes", "yes"]:
+        response = await client.post(f"{url}/{job.id}", params={"answer": answer}, headers=auth_headers)
+        assert response.status_code == 200
+    rows = (await client.get(url, headers=auth_headers)).json()
+    assert [r["status"] for r in rows] == ["EXTERNAL_APPLIED"]
+    names = (await db.scalars(select(AnalyticsEvent.event_name))).all()
+    assert names.count("outbound_apply") == names.count("external_confirmed") == 1

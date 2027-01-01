@@ -36,3 +36,11 @@ describe("job tracker", () => {
     expect(await screen.findByText("Saved role")).toBeInTheDocument();
   });
 });
+
+it("shows opened applications without offering platform withdrawal", async () => {
+  get.mockImplementation((path: string) => Promise.resolve({ headers: {}, data: path === "/applications/external"
+    ? [{ id: "external", title: "Writer", company: "Test", status: "OPENED" }] : [] }));
+  render(<Applications />);
+  expect(await screen.findByText("Opened application")).toBeInTheDocument();
+  expect(screen.queryByText("Withdraw")).toBeNull();
+});
