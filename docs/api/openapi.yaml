@@ -30438,6 +30438,10 @@ components:
           type: array
           maxItems: 10
           title: Attachment Ids
+        share_attachments:
+          type: boolean
+          title: Share Attachments
+          default: false
       type: object
       required:
       - body
@@ -38668,6 +38672,10 @@ components:
           type: array
           maxItems: 10
           title: Attachment Ids
+        share_attachments:
+          type: boolean
+          title: Share Attachments
+          default: false
       type: object
       required:
       - content
