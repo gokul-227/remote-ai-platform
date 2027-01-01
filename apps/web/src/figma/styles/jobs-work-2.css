@@ -412,3 +412,36 @@
     scroll-margin-top: calc(var(--rap-topbar) + 12px);
   }
 }
+/* Job form: workplace choice as three segmented pills (flows.md broken #1). */
+.rap-pj-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rap-pj-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rap-pj-choice:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-pj-choice.on {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-pj-choice input {
+  accent-color: var(--rap-primary);
+}
+.rap-pj-choice:focus-within {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 2px;
+}

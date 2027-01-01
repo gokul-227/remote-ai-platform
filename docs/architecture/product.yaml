@@ -104,6 +104,8 @@ features:
     label: Job detail
   - route: saved
     label: Saved jobs
+  - route: alerts
+    label: Job alerts
   - route: search
     label: Search
   - route: companies
@@ -543,7 +545,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 71
+  screens: 72
 api:
   technology: FastAPI 0.168 · Docker
   provider: Render web service

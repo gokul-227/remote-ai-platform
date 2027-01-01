@@ -29,6 +29,7 @@ const Dashboard = lazy(() => import("./home/dashboard").then((m) => ({ default: 
 const Recs = lazy(() => import("./home/recs").then((m) => ({ default: m.Recs })));
 const Applications = lazy(() => import("./home/applications").then((m) => ({ default: m.Applications })));
 const Saved = lazy(() => import("./home/saved").then((m) => ({ default: m.Saved })));
+const JobAlerts = lazy(() => import("./home/alerts").then((m) => ({ default: m.JobAlerts })));
 const Engineers = lazy(() => import("./home/engineers").then((m) => ({ default: m.Engineers })));
 const Companies = lazy(() => import("./home/companies").then((m) => ({ default: m.Companies })));
 const Settings = lazy(() => import("./home/settings").then((m) => ({ default: m.Settings })));
@@ -155,6 +156,7 @@ export const REG: Record<string, any> = {
   recs: Recs,
   applications: Applications,
   saved: Saved,
+  alerts: JobAlerts,
   engineers: Engineers,
   companies: Companies,
   settings: Settings,

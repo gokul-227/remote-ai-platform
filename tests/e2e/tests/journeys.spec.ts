@@ -34,7 +34,7 @@ test("an organisation signs up, sets up its profile and publishes a job", async 
   await page.getByLabel("Job title").fill(jobTitle);
   await page.getByLabel("Description").fill("Illustrate our brand world across web and print.");
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Hourly rate (USD)").fill("60");
+  await page.getByLabel("Pay (optional)").fill("60");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Add a required skill").fill("Illustration");
   await page.getByRole("button", { name: "Add", exact: true }).click();

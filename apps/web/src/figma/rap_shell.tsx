@@ -46,6 +46,7 @@ export const catalog: Record<string, Area> = {
           ["jobs", "Search jobs", "search"],
           ["recs", "Jobs for you", "spark"],
           ["saved", "Saved jobs", "bookmark"],
+          ["alerts", "Job alerts", "bell"],
           ["applications", "Job tracker", "file"],
           ["dash", "Career insights", "chart"],
         ],

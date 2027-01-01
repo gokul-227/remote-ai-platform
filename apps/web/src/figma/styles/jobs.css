@@ -273,3 +273,58 @@ html .rap-quick-filters > button[aria-pressed="false"] {
   font-size: 15px;
   line-height: 20px;
 }
+/* Jobs › Job alerts (flows.md broken #11). */
+.rap-alerts-list {
+  display: flex;
+  flex-direction: column;
+}
+.rap-alerts-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.rap-alerts-row + .rap-alerts-row {
+  border-top: 1px solid var(--rap-border-subtle);
+}
+.rap-alerts-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-alerts-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.rap-alerts-name {
+  overflow: hidden;
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-alerts-name:hover {
+  text-decoration: underline;
+}
+.rap-alerts-state {
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-alerts-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
