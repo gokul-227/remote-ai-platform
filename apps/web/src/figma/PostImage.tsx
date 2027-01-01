@@ -18,15 +18,21 @@ export function PostImagePicker({
   onChange,
   disabled,
   disabledReason,
+  open = false,
 }: {
   value: PostImageDraft | null;
   onChange: (v: PostImageDraft | null) => void;
   disabled?: boolean;
   disabledReason?: string;
+  /** Ask for the picture at once: the composer was opened with "Photo". */
+  open?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (open) input.current?.click();
+  }, [open]);
   useEffect(() => () => void (value && URL.revokeObjectURL?.(value.preview)), [value]);
 
   const pick = async (file: File | undefined) => {
@@ -83,7 +89,7 @@ export function PostImagePicker({
             title={disabled ? disabledReason : undefined}
             onClick={() => input.current?.click()}
             className={cx(
-              "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100",
+              "rap-add-image inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100",
               "disabled:cursor-not-allowed disabled:opacity-50",
             )}
           >

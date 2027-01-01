@@ -89,8 +89,7 @@ describe("Home overview", () => {
     render(<Home />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Welcome, Alex");
     fireEvent.click(screen.getByRole("button", { name: "Designer" }));
-    expect(localStorage.getItem("rap-selected-job")).toBe("job-1");
-    expect(mocks.goRoute).toHaveBeenCalledWith("jobs");
+    expect(mocks.goRoute).toHaveBeenCalledWith("job/job-1");
     fireEvent.click(screen.getByRole("button", { name: "Hide checklist" }));
     expect(localStorage.getItem("rap-hide-checklist")).toBe("1");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
@@ -148,4 +147,18 @@ it("celebrates once when every first step is done, then stays out of the way", (
   unmount();
   render(<Home />);
   expect(screen.queryByText("You are all set")).not.toBeInTheDocument();
+});
+
+it("puts what is waiting for an answer first and offers one clear next step", () => {
+  const r = mocks.resources;
+  r["/connections"].data = [{ id: "c", status: "PENDING", sender_id: "x", receiver_id: "me" }];
+  r["/conversations"].data = [{ id: "v", participant_one_id: "me", participant_two_id: "x", unread_count: 2 }];
+  render(<Home />);
+  const waiting = screen.getByRole("list", { name: "Waiting for you" });
+  fireEvent.click(within(waiting).getByRole("button", { name: /1 invitation to answer/ }));
+  expect(mocks.goRoute).toHaveBeenLastCalledWith("invitations");
+  expect(within(waiting).getByRole("button", { name: /2 unread messages/ })).toBeInTheDocument();
+  expect(within(waiting).queryByText(/applicant/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Look at jobs" }));
+  expect(mocks.goRoute).toHaveBeenLastCalledWith("jobs");
 });
