@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
 
@@ -24,4 +24,17 @@ describe("Figma Make app", () => {
     expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
     expect(sessionStorage.getItem("rap-return-to")).toBe("privacydata");
   });
+
+  it.each(["alerts", "applications", "notifications", "postjob", "profile"])(
+    "shows a visitor what #%s is and asks them to sign in, not a load error",
+    (route) => {
+      window.location.hash = "#" + route;
+      render(<App />);
+      const prompt = screen.getByRole("status");
+      expect(prompt).toHaveTextContent("Sign in to see this.");
+      expect(within(prompt).getByRole("button", { name: "Log in" })).toBeInTheDocument();
+      expect(screen.queryByText(/couldn.t load/i)).toBeNull();
+      expect(sessionStorage.getItem("rap-return-to")).toBe(route);
+    },
+  );
 });

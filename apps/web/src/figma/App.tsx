@@ -91,6 +91,43 @@ function AdminMoved() {
 
 /** Screens that only make sense for a signed-in member. */
 const ACCOUNT_ROUTES = ["settings", "privacydata", "notifysettings", "security"];
+/** Member-only screens shown inside the shell: a visitor sees what it is and signs in (never a load error). */
+export const MEMBER_ROUTES: Record<string, string> = {
+  alerts: "Job alerts",
+  applications: "Job tracker",
+  saved: "Saved jobs",
+  recs: "Jobs for you",
+  dash: "Career insights",
+  codash: "Hiring overview",
+  cojobs: "My job postings",
+  candidates: "Applicants",
+  postjob: "Post a job",
+  ride: "Suggested people",
+  messenger: "Messages",
+  notifications: "Notifications",
+  billing: "Billing & plans",
+  profile: "Your profile",
+  contracts: "Contracts",
+  earnings: "Payment records",
+  copayments: "Payments to freelancers",
+};
+
+function SignInFirst({ title }: { title: string }) {
+  return (
+    <Card c="rap-signin-first">
+      <div role="status" className="v2-empty">
+        <h1>{title}</h1>
+        <p>Sign in to see this. It&apos;s free to join.</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Btn onClick={() => goRoute("login")}>Log in</Btn>
+          <Btn v="gray" onClick={() => goRoute("register")}>
+            Create account
+          </Btn>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 function SupportPage() {
   const { user, loading } = useAuth();
@@ -279,7 +316,8 @@ function App() {
     return next;
   };
   useEffect(() => {
-    if (!user && !loading && ACCOUNT_ROUTES.includes(loc.route)) rememberReturnTo(loc.route);
+    if (!user && !loading && (ACCOUNT_ROUTES.includes(loc.route) || loc.route in MEMBER_ROUTES))
+      rememberReturnTo(loc.route);
   }, [user, loading, loc.route]);
   useEffect(() => {
     const f = () => setLoc((from) => moveTo(readRoute(), from));
@@ -305,7 +343,12 @@ function App() {
   if (AUTH_ROUTES.includes(r)) return <AuthFlow key={r} route={r} go={go} />;
   const Page = REG[r] || NotFound;
   const firstRun = user?.has_professional_profile === false && !loc.id && (r === "feed" || r === "home");
-  const screen = <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />;
+  const screen =
+    !user && !loading && r in MEMBER_ROUTES ? (
+      <SignInFirst title={MEMBER_ROUTES[r]} />
+    ) : (
+      <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />
+    );
   return (
     <AppShell r={r} go={go}>
       {user && <SignupAlert key={user.id} created={user.created_at} />}
