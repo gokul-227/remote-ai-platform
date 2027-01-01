@@ -1088,47 +1088,46 @@ export function Endorsements({ userId, canEndorse, skills = [] }: { userId: stri
   };
   // The API keeps skills lower-case; show them as the profile spells them ("FastAPI", not "Fastapi").
   const label = (skill: string) => skills.find((k) => k.toLowerCase() === skill.toLowerCase()) ?? skill;
-  // On your own profile only skills someone has endorsed are worth listing.
-  const rows = (q.data ?? []).filter((s) => canEndorse || s.count > 0);
-  if (!q.data?.length) return null;
+  const known = Array.isArray(q.data) ? q.data : [];
+  const rows = [
+    ...known.map((s) => ({ ...s, can: canEndorse })),
+    // Skills the endorsement list does not know (yet) are still part of the profile.
+    ...skills
+      .filter((k) => !known.some((s) => s.skill.toLowerCase() === k.toLowerCase()))
+      .map((skill) => ({ skill, count: 0, endorsed_by_me: false, can: false })),
+  ].sort((a, b) => b.count - a.count);
+  if (!rows.length) return null;
   return (
-    <div className="mt-3">
-      <h4 className="text-sm font-semibold text-slate-600">Endorsed skills</h4>
-      {!rows.length && (
-        <p className="mt-1 text-sm text-slate-500">No endorsements yet. Connections can endorse the skills on your profile.</p>
-      )}
-      <ul className="mt-1 flex flex-wrap gap-2">
+    <>
+      <ul className="rap-pf-skills">
         {rows.map((s) => (
-          <li
-            key={s.skill}
-            className="flex min-h-8 items-center gap-2 rounded-full border border-slate-200 px-3 py-0.5 text-sm"
-          >
+          <li key={s.skill} data-backed={s.count > 0}>
             <span>{label(s.skill)}</span>
             {s.count > 0 && (
-              <span className="text-xs text-slate-500">
+              <small>
                 {s.count} {s.count === 1 ? "endorsement" : "endorsements"}
-              </span>
+              </small>
             )}
-            {canEndorse && (
+            {s.can && (
               <button
                 type="button"
-                className="min-h-6 min-w-6 rounded-full px-1 text-xs font-semibold text-link hover:underline"
                 aria-label={`${s.endorsed_by_me ? "Withdraw your endorsement of" : "Endorse"} ${label(s.skill)}`}
                 aria-pressed={s.endorsed_by_me}
                 onClick={() => toggle(s.skill, s.endorsed_by_me)}
               >
-                {s.endorsed_by_me ? "Withdraw" : "Endorse"}
+                <Ic n={s.endorsed_by_me ? "check" : "plus"} s={16} />
               </button>
             )}
           </li>
         ))}
       </ul>
+      {canEndorse && known.length > 0 && <p className="rap-pf-note">Worked together? Tap + to vouch for a skill.</p>}
       {err && (
-        <p role="alert" className="mt-1 text-xs text-red-600">
+        <p role="alert" className="text-red-700">
           {err}
         </p>
       )}
-    </div>
+    </>
   );
 }
 

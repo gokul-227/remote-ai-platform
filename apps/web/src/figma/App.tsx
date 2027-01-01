@@ -5,9 +5,8 @@ import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { SignupAlert } from "@/components/SignupAlert";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
-import { Jobs, Profile, Company } from "./rap_jobs";
+import { Jobs, Company } from "./rap_jobs";
 import { Btn, Card } from "./rap_kit";
-import { ProfileView } from "./PeopleProfile";
 import { AuthFlow } from "./rap_auth";
 import { AppShell, catalog } from "./rap_shell";
 import { trackOnce } from "@/lib/analytics";
@@ -19,7 +18,7 @@ import { withViewTransition } from "@/components/Motion";
 const MyNetwork = lazy(() => import("./People").then((m) => ({ default: m.MyNetwork })));
 const Discover = lazy(() => import("./People").then((m) => ({ default: m.Discover })));
 const Invitations = lazy(() => import("./People").then((m) => ({ default: m.InvitationsScreen })));
-const MemberPage = lazy(() => import("./NetworkScreens").then((m) => ({ default: m.MemberScreen })));
+const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.MemberScreen })));
 const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
@@ -39,7 +38,8 @@ const PostJob = lazy(() => import("./home/post_job").then((m) => ({ default: m.P
 const Candidates = lazy(() => import("./home/candidates").then((m) => ({ default: m.Candidates })));
 const TalentPools = lazy(() => import("./TalentPools").then((m) => ({ default: m.TalentPools })));
 const CoJobs = lazy(() => import("./home/co_jobs").then((m) => ({ default: m.CoJobs })));
-const EngineerDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.EngineerDetail })));
+const PersonPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.PersonPage })));
+const Profile = lazy(() => import("./ProfilePage").then((m) => ({ default: m.Profile })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
 const ContractSign = lazy(() => import("./rap_pages").then((m) => ({ default: m.ContractSign })));
 const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
@@ -176,7 +176,7 @@ export const REG: Record<string, any> = {
   billing: () => <Settings initial="Billing" />,
   apps: () => <Settings initial="Connected accounts" />,
   browser: Browser,
-  engineer: EngineerDetail,
+  engineer: () => <PersonPage />,
   jobdetail: JobDetail,
   contractsign: ContractSign,
   workspace: Workspace,
@@ -209,11 +209,7 @@ export const REG: Record<string, any> = {
   projects: () => <Projects initial="board" />,
   ride: TalentMatching,
   jobs: Jobs,
-  profile: () => (
-    <ProfileView>
-      <Profile />
-    </ProfileView>
-  ),
+  profile: Profile,
   network: MyNetwork,
   company: Company,
   work: Work,

@@ -16,9 +16,8 @@ it("spells skills as the profile does and names the count", () => {
   expect(screen.getByRole("button", { name: "Endorse AWS" })).toBeTruthy();
 });
 
-it("lists only endorsed skills on your own profile", () => {
-  render(<Endorsements userId="u1" canEndorse={false} skills={["FastAPI", "AWS"]} />);
-  expect(screen.getByText("FastAPI")).toBeTruthy();
-  expect(screen.queryByText("AWS")).toBeNull();
+it("shows every skill on your own profile, endorsed ones first, without buttons", () => {
+  render(<Endorsements userId="u1" canEndorse={false} skills={["FastAPI", "AWS", "Go"]} />);
+  expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual(["FastAPI2 endorsements", "AWS", "Go"]);
   expect(screen.queryByRole("button")).toBeNull();
 });

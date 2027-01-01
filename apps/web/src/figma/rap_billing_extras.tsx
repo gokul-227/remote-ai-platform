@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatPrice } from "@/lib/billing";
@@ -247,48 +247,5 @@ export function CompanyBranding({ companyId }: { companyId: string }) {
         </ul>
       )}
     </section>
-  );
-}
-
-const BANNER_KEY = "rap.openToOpportunities.asked";
-
-/** One-time invitation to opt in to being found by employers (the default is now off). */
-export function OpenToOpportunitiesBanner({ open, onOptIn }: { open: boolean; onOptIn: () => Promise<void> }) {
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHidden(open || (typeof localStorage !== "undefined" && localStorage.getItem(BANNER_KEY) === "1"));
-  }, [open]);
-  if (hidden) return null;
-  const close = () => {
-    localStorage.setItem(BANNER_KEY, "1");
-    setHidden(true);
-  };
-  return (
-    <div
-      role="region"
-      aria-label="Open to opportunities"
-      className="mb-4 rounded-xl border border-brand bg-brand-soft p-4"
-    >
-      <p className="font-semibold">Want employers to find you?</p>
-      <p className="mt-1 text-sm text-slate-700">
-        Being open to opportunities is now something you choose. Turn it on to appear in employers&apos; candidate
-        search, where they look for people to contact. You can turn it off at any time.
-      </p>
-      <div className="mt-3 flex gap-2">
-        <Btn
-          sm
-          onClick={async () => {
-            await onOptIn();
-            close();
-          }}
-        >
-          Turn on
-        </Btn>
-        <Btn sm v="line" onClick={close}>
-          Not now
-        </Btn>
-      </div>
-    </div>
   );
 }

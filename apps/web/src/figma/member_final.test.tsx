@@ -185,7 +185,7 @@ it("keeps invalid education dates editable and does not submit them", () => {
       reload={vi.fn()}
     />,
   );
-  fireEvent.click(screen.getByText("Edit education"));
+  fireEvent.click(screen.getByRole("button", { name: "Edit education" }));
   fireEvent.click(screen.getByText("Save education"));
   expect(screen.getByRole("alert")).toHaveTextContent("End year");
   expect(put).not.toHaveBeenCalled();

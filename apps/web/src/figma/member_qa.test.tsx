@@ -30,7 +30,7 @@ it.each([
   const reload = vi.fn();
   const view = render(<ProfileHistory section={section} rows={[]} reload={reload} />);
   const click = (action: string) => fireEvent.click(screen.getByRole("button", { name: action + " " + section }));
-  click("Edit");
+  // An empty block opens with one entry ready to fill in.
   click("Add");
   fireEvent.change(screen.getByLabelText(first), { target: { value: "One" } });
   fireEvent.change(screen.getByLabelText(second), { target: { value: "Place" } });
