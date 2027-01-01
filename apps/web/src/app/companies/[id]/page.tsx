@@ -1,5 +1,9 @@
 import { jobPlace } from "@/lib/workStyle";
 import type { Metadata } from "next";
+import { Photo, photoFor } from "@/components/Photo";
+import { Ic } from "@/figma/icons";
+import { safeHref } from "@/lib/href";
+import { Lg } from "@/figma/PublicMarks";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { socialMetadata } from "@/lib/share";
 import Link from "next/link";
@@ -42,64 +46,75 @@ export default async function CompanyPage({ params }: Props) {
           [c.name, `/companies/${c.id}`],
         ]}
       />
-      <section className="rap-pub-card rap-company-page mt-4 overflow-hidden rounded-xl">
-        <div className="rap-company-cover" data-tone={[...c.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4} />
-        <div className="px-4 pb-4 sm:px-6 sm:pb-6">
-          <span aria-hidden className="rap-company-badge">
-            {c.name.trim().charAt(0).toUpperCase() || "?"}
-          </span>
-          <h1 className="mt-3 break-words text-3xl font-bold">{c.name}</h1>
-          <p className="text-slate-600">
-            {[c.industry, c.company_size ? `${c.company_size} employees` : "", c.location].filter(Boolean).join(" · ")}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <ActionLink href={`/#company/${c.id}`} primary>
-              Follow
-            </ActionLink>
-            {c.website && (
-              <a
-                href={c.website}
-                rel="nofollow noopener noreferrer"
-                target="_blank"
-                className="inline-flex rounded-full border border-slate-300 px-5 py-2 font-semibold"
-              >
-                Website
-              </a>
+      <div className="rap-pf mt-4">
+        <section className="rap-pf-hero" aria-label={c.name}>
+          <div className="rap-pf-cover rap-co-cover">
+            <Photo name={photoFor([c.industry, c.name].join(" "), c.name)} sizes="1100px" />
+          </div>
+          <div className="rap-pf-who">
+            <div className="rap-pf-photo rap-co-logo">
+              <Lg name={c.name} s={124} r={30} />
+            </div>
+            <div className="rap-pf-id">
+              <h1>{c.name}</h1>
+              <p>
+                {[c.industry, c.company_size ? `${c.company_size} people` : "", c.location].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="rap-pf-act rap-pub-act">
+              <ActionLink href={`/#company/${c.id}`} primary>
+                Follow
+              </ActionLink>
+              {safeHref(c.website) && (
+                <a href={safeHref(c.website)} rel="nofollow noopener noreferrer" target="_blank" className="rap-co-web">
+                  Website
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+        <section className="rap-pf-box">
+          <h2>Open jobs at {c.name}</h2>
+          {jobs.length ? (
+            <ul className="rap-co-jobs">
+              {jobs.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/jobs/${j.id}`} aria-label={j.title}>
+                    <strong>{j.title}</strong>
+                    <span>{jobPlace(j)}</span>
+                    <Ic n="right" s={20} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No open roles right now.</p>
+          )}
+        </section>
+        {c.description && (
+          <section className="rap-pf-box">
+            <h2>About {c.name}</h2>
+            <p className="rap-pf-text">{c.description}</p>
+            {!!c.tech_stack?.length && (
+              <ul className="rap-pf-skills">
+                {c.tech_stack.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
             )}
-          </div>
-          <div className="mt-4">
-            <ShareButtons
-              url={`${SITE_URL || "https://remoteaiplatform.com"}/companies/${c.id}`}
-              title={`${c.name} on Remote AI Platform`}
-              label="Share company"
-            />
-          </div>
-          {c.description && <p className="mt-6 break-words whitespace-pre-line">{c.description}</p>}
-        </div>
-      </section>
-      <section className="mt-6">
-        <h2 className="mb-3 break-words text-xl font-bold">Open jobs at {c.name}</h2>
-        {jobs.length ? (
-          <ul className="divide-y divide-slate-200 rap-pub-card rounded-xl">
-            {jobs.map((j) => (
-              <li key={j.id} className="break-words p-4">
-                <Link href={`/jobs/${j.id}`} className="font-semibold text-brand hover:underline">
-                  {j.title}
-                </Link>
-                <p className="text-sm text-slate-600">{jobPlace(j)}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-slate-600">No open roles right now.</p>
+          </section>
         )}
-        <Link
-          href="/remote-jobs/at"
-          className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand underline"
-        >
-          Browse more companies hiring
-        </Link>
-      </section>
+        <section className="rap-pf-box rap-pub-next">
+          <ShareButtons
+            url={`${SITE_URL || "https://remoteaiplatform.com"}/companies/${c.id}`}
+            title={`${c.name} on Remote AI Platform`}
+            label="Share company"
+          />
+          <div className="rap-pub-act">
+            <ActionLink href="/remote-jobs/at">Browse more companies hiring</ActionLink>
+          </div>
+        </section>
+      </div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -1,11 +1,10 @@
-import { Tile } from "./PicTile";
 import { ProgressRing } from "@/components/Motion";
-import { Photo, type PhotoName } from "@/components/Photo";
+import { Photo, photoFor, type PhotoName } from "@/components/Photo";
 import { ReferralCard } from "./ReferralCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
-import { Ic, Av, Btn, Card, Tag, cx, PageHeader } from "./rap_kit";
+import { Ic, Av, Btn, Card, Lg, cx } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
 /**
@@ -41,28 +40,13 @@ const remember = (k: string) => {
   } catch {}
 };
 
-const TONES: Record<string, string> = {
-  blue: "bg-brand-soft text-link",
-  green: "bg-emerald-50 text-emerald-700",
-  amber: "bg-amber-50 text-amber-700",
-  indigo: "bg-accent-soft text-accent",
-  red: "bg-red-50 text-red-700",
+const AREA_PHOTO: Record<string, PhotoName> = {
+  Jobs: "prism",
+  Work: "palette",
+  People: "handshake",
+  Inbox: "pair",
+  Account: "watercolour",
 };
-
-function Chip({ icon, tone = "blue", s = 36 }: { icon: string; tone?: string; s?: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{ width: s, height: s }}
-      data-tone={tone}
-      className={cx("rap-chip flex flex-none items-center justify-center rounded-full", TONES[tone] ?? TONES.blue)}
-    >
-      <Ic n={icon} s={Math.round(s * 0.5)} />
-    </span>
-  );
-}
-
-const AREA_PHOTO: Record<string, PhotoName> = { Jobs: "prism", Work: "palette", People: "handshake", Inbox: "pair", Account: "watercolour" };
 
 const STEP_PHOTO: Record<string, PhotoName> = {
   onboarding: "bright",
@@ -72,6 +56,17 @@ const STEP_PHOTO: Record<string, PhotoName> = {
   projects: "notes",
   files: "supplies",
   assistant: "swirl",
+};
+
+// What the one big "next step" card says and what its button does.
+const STEP_NEXT: Record<string, [why: string, action: string]> = {
+  onboarding: ["Jobs and people are matched to it.", "Set up my profile"],
+  jobs: ["Keep the good ones in one place.", "Look at jobs"],
+  suggestions: ["You can message each other afterwards.", "See who is here"],
+  groups: ["Meet people who do what you do.", "See communities"],
+  projects: ["Tasks, people and dates on one board.", "Open projects"],
+  files: ["Documents, sheets and slides, ready to share.", "Open my files"],
+  assistant: ["It finds jobs, drafts posts and opens any screen.", "Ask something"],
 };
 
 const STEP_ICON: Record<string, string> = {
@@ -85,10 +80,58 @@ const STEP_ICON: Record<string, string> = {
 };
 
 const Line = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="rap-pic-line">
+  <button type="button" onClick={onClick} className="rap-hm-line">
     {children}
   </button>
 );
+
+/** One area of the member's day: what is in it now and the one thing to do there. */
+function Panel({
+  title,
+  icon,
+  wide,
+  to,
+  action,
+  children,
+  resource,
+}: {
+  title: string;
+  icon: string;
+  wide?: boolean;
+  to: string;
+  action: string;
+  children: ReactNode;
+  resource?: { loading: boolean; error?: unknown; reload: () => void };
+}) {
+  return (
+    <section className={cx("rap-hm-panel", wide && "is-wide")} aria-busy={resource?.loading}>
+      <div>
+        <h2>
+          <Ic n={icon} s={20} />
+          {title}
+        </h2>
+      </div>
+      <div className="rap-hm-body">
+        {resource?.loading ? (
+          <p role="status">Loading {title.toLowerCase()}…</p>
+        ) : resource?.error ? (
+          <>
+            <p role="status">Couldn’t load {title.toLowerCase()}.</p>
+            <Btn v="gray" sm c="min-h-11" onClick={resource.reload}>
+              Retry {title.toLowerCase()}
+            </Btn>
+          </>
+        ) : (
+          children
+        )}
+      </div>
+      <button type="button" className="rap-hm-go" onClick={() => goRoute(to)}>
+        {action}
+        <Ic n="right" s={17} />
+      </button>
+    </section>
+  );
+}
 
 export function Home() {
   const { user } = useAuth();
@@ -120,7 +163,7 @@ export function Home() {
   const unread = (convs.data ?? []).reduce((n, c) => n + (c.unread_count || 0), 0);
   const first = (user?.full_name || "").split(" ")[0];
 
-  const steps: [done: boolean, label: string, route: string, extra?: () => void][] = [
+  const steps: [done: boolean, label: string, route: string][] = [
     [!!profile.data, "Create your professional profile", "onboarding"],
     [(saved.data ?? []).length > 0, "Save a job you like", "jobs"],
     [accepted > 0, "Connect with someone", "suggestions"],
@@ -143,39 +186,60 @@ export function Home() {
     .filter((m) => m.starts_at && new Date(m.starts_at) > new Date())
     .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
 
-  const greeting = (() => {
-    const h = new Date().getHours();
-    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  })();
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  const next = steps.find((s) => !s[0]);
+  const jobs = (recs.data ?? []).filter((m) => m.job);
+  // Someone is waiting for an answer: these come before anything else on the page.
+  const waiting: [icon: string, count: number, text: string, route: string][] = (
+    [
+      ["users", invites, invites === 1 ? "invitation to answer" : "invitations to answer", "invitations"],
+      ["briefcase", newApplicants, newApplicants === 1 ? "applicant to review" : "applicants to review", "candidates"],
+      ["chat", unread, unread === 1 ? "unread message" : "unread messages", "messenger"],
+    ] as [string, number, string, string][]
+  ).filter((w) => w[1] > 0);
 
   return (
     <div className="v2-page">
       <div className="min-w-0">
-        <PageHeader
-          art="home"
-        title={first ? `Welcome, ${first}` : "Welcome"}
-          sub={`${greeting}.`}
-          actions={
-            <>
-              <Btn v="gray" icon="edit" onClick={() => goRoute("feed/compose")}>
-                Create post
-              </Btn>
-              <Btn icon="plus" onClick={() => goRoute("projects")}>
-                Start a project
-              </Btn>
-            </>
-          }
-        />
+        <header className="rap-hm-head">
+          <h1>{first ? `Welcome, ${first}` : "Welcome"}</h1>
+          <Btn v="gray" icon="edit" onClick={() => goRoute("feed/compose")}>
+            Create post
+          </Btn>
+          <Btn icon="plus" onClick={() => goRoute("projects")}>
+            Start a project
+          </Btn>
+        </header>
+
+        {waiting.length > 0 && (
+          <ul className="rap-hm-wait" aria-label="Waiting for you">
+            {waiting.map(([icon, count, text, route]) => (
+              <li key={route}>
+                <button type="button" onClick={() => goRoute(route)}>
+                  <Ic n={icon} s={24} />
+                  <b>{count}</b> <span>{text}</span>
+                  <Ic n="right" s={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {showAllSet && (
           <Card c="mb-4">
             <div className="rap-all-set flex flex-wrap items-center gap-3" role="status">
               <span className="rap-celebrate">
-                <Chip icon="check" tone="green" s={40} />
+                <Ic n="check" s={28} c="text-emerald-700" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-[17px] font-bold">You are all set</h2>
-                
               </div>
               <Btn
                 v="gray"
@@ -191,9 +255,14 @@ export function Home() {
           </Card>
         )}
         {showChecklist && (
-          <section className="rap-steps" aria-labelledby="first-steps">
-            <div className="rap-steps-head">
-              <ProgressRing title="First steps done" pct={Math.round((done / steps.length) * 100)} size={64} stroke={7} />
+          <section className="rap-hm-first" aria-labelledby="first-steps">
+            <div className="rap-hm-top">
+              <ProgressRing
+                title="First steps done"
+                pct={Math.round((done / steps.length) * 100)}
+                size={56}
+                stroke={7}
+              />
               <h2 id="first-steps">
                 Get started
                 <small>
@@ -201,35 +270,36 @@ export function Home() {
                 </small>
               </h2>
               <progress aria-label="Getting started progress" value={done} max={steps.length} className="sr-only" />
-              <Btn
-                v="ghost"
-                sm
+              <button
+                type="button"
                 onClick={() => {
                   remember(HIDE_KEY);
                   setHidden(true);
                 }}
               >
                 Hide checklist
-              </Btn>
+              </button>
             </div>
+            {next && (
+              <div className="rap-hm-next">
+                <Photo name={STEP_PHOTO[next[2]] ?? "prism"} sizes="760px" />
+                <h3>{next[1]}</h3>
+                <p>{STEP_NEXT[next[2]][0]}</p>
+                <Btn onClick={() => goRoute(next[2])}>{STEP_NEXT[next[2]][1]}</Btn>
+              </div>
+            )}
             <ol aria-label="Getting started">
               {[...steps]
                 .sort((a, b) => Number(a[0]) - Number(b[0]))
-                .map(([ok, label, route, extra]) => (
+                .map(([ok, label, route]) => (
                   <li key={label}>
                     <button
                       type="button"
-                      onClick={() => {
-                        extra?.();
-                        goRoute(route);
-                      }}
-                      className={cx("rap-step", ok && "is-done line-through")}
+                      onClick={() => goRoute(route)}
+                      className={cx("rap-hm-step", ok && "is-done line-through")}
                     >
-                      <Photo name={STEP_PHOTO[route] ?? "prism"} />
-                      <span className="rap-step-icon">
-                        <Ic n={ok ? "check" : (STEP_ICON[route] ?? "right")} s={22} />
-                      </span>
-                      <span className="rap-step-name">{label}</span>
+                      <Ic n={ok ? "check" : (STEP_ICON[route] ?? "right")} s={19} />
+                      <span>{label}</span>
                       {ok && <span className="sr-only">Completed</span>}
                     </button>
                   </li>
@@ -238,182 +308,155 @@ export function Home() {
           </section>
         )}
 
-        <div className="rap-bento">
-            <Tile
-              title="Jobs for you"
-              big
-              photo="prism"
-              tone="blue"
-              
-              to={profile.data ? "recs" : "jobs"}
-              action={profile.data ? "View job matches" : "Browse jobs"}
-              resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
-            >
-              {!profile.data ? (
-                <p>Create a profile to get roles matched to you.</p>
-              ) : (recs.data ?? []).filter((m) => m.job).length ? (
-                (recs.data ?? [])
-                  .filter((m) => m.job)
-                  .map((m) => (
-                    <Line
-                      key={m.id}
-                      onClick={() => {
-                        localStorage.setItem("rap-selected-job", m.job!.id);
-                        goRoute("jobs");
-                      }}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold text-slate-900">{m.job!.title}</span>
-                        {m.job!.company_name && (
-                          <span className="block truncate text-[13px] text-slate-500">{m.job!.company_name}</span>
-                        )}
-                      </span>
-                      {m.overall_score != null && <Tag t="blue">{Math.round(m.overall_score)}%</Tag>}
-                    </Line>
-                  ))
-              ) : (
-                <p>Add your skills to see matches.</p>
-              )}
-            </Tile>
-            <Tile
-              title="Hiring"
-              resource={hiring}
-              photo="glass"
-              tone="violet"
-              count={newApplicants}
-              to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
-              action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
-            >
-              {!openJobs ? (
-                <p>
-                  {hiring.data?.organisation
-                    ? `${hiring.data.organisation.name} has no open jobs.`
-                    : "Hiring? Post a job in minutes."}
-                </p>
-              ) : (
-                <p>
-                  <b>{openJobs}</b> open job{openJobs === 1 ? "" : "s"} · <b>{newApplicants}</b> new applicant
-                  {newApplicants === 1 ? "" : "s"}
-                </p>
-              )}
-            </Tile>
-            <Tile
-              title="Projects"
-              resource={projects}
-              photo="notes"
-              tone="green"
-              count={(projects.data ?? []).length}
-              to="projects"
-              action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
-            >
-              {(projects.data ?? []).length ? (
-                (projects.data ?? []).slice(0, 3).map((p) => (
-                  <Line key={p.id} onClick={() => goRoute(`project/${p.id}`)}>
-                    <Ic n="board" s={14} />
-                    <span className="flex-1 truncate">{p.name || p.title}</span>
-                  </Line>
-                ))
-              ) : (
-                <p>Plan work with your team.</p>
-              )}
-            </Tile>
-            <Tile
-              title="Files"
-              resource={files}
-              photo="supplies"
-              tone="amber"
-              to="files"
-              action={(files.data ?? []).length ? "Open files" : "Upload a file"}
-            >
-              {(files.data ?? []).length ? (
-                (files.data ?? []).slice(0, 3).map((f) => (
-                  <Line key={f.id} onClick={() => goRoute("files")}>
-                    <Ic n="file" s={14} />
-                    <span className="flex-1 truncate">{f.name}</span>
-                  </Line>
-                ))
-              ) : (
-                <p>
-                  Docs, sheets and slides.
-                </p>
-              )}
-            </Tile>
-            <Tile title="Messages" photo="pair" tone="pink" count={unread} to="messenger" action="Open chats" resource={convs}>
-              {(convs.data ?? []).length ? (
-                <>
-                  <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
-                  {(convs.data ?? []).slice(0, 3).map((c) => (
-                    <Line
-                      key={c.id}
-                      onClick={() => {
-                        const other = c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id;
-                        sessionStorage.setItem("rap-contact-id", other);
-                        goRoute("messenger");
-                      }}
-                    >
-                      <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={28} />
-                      <span className="flex-1 truncate">
-                        {displayName(c.other_participant)}
-                        {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
-                      </span>
-                    </Line>
-                  ))}
-                </>
-              ) : (
-                <p>Say hello to someone.</p>
-              )}
-            </Tile>
-            <Tile
-              title="Network"
-              resource={conns}
-              photo="handshake"
-              tone="violet"
-              count={accepted}
-              to={invites ? "invitations" : "suggestions"}
-              action={invites ? "Review invitations" : "Find people"}
-            >
+        <div className="rap-hm-grid">
+          <Panel
+            title="Jobs for you"
+            icon="briefcase"
+            wide
+
+            to={profile.data ? "recs" : "jobs"}
+            action={profile.data ? "View job matches" : "Browse jobs"}
+            resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
+          >
+            {!profile.data ? (
+              <p>Create a profile to get roles matched to you.</p>
+            ) : jobs.length ? (
+              <div className="rap-hm-jobs">
+                {jobs.map((m) => (
+                  <button key={m.id} type="button" onClick={() => goRoute(`job/${m.job!.id}`)}>
+                    <Photo name={photoFor(m.job!.title, m.job!.id)} sizes="340px" />
+                    {m.overall_score != null && <em>{Math.round(m.overall_score)}% match</em>}
+                    <Lg name={m.job!.company_name || m.job!.title} s={44} r={12} />
+                    <strong>{m.job!.title}</strong>
+                    {m.job!.company_name && <span>{m.job!.company_name}</span>}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p>Add your skills to see matches.</p>
+            )}
+          </Panel>
+          <Panel
+            title="Hiring"
+            icon="users"
+            resource={hiring}
+            to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
+            action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
+          >
+            {!openJobs ? (
               <p>
-                <b>{accepted}</b> connection{accepted === 1 ? "" : "s"}
-                {invites ? (
-                  <>
-                    {" "}
-                    · <b>{invites}</b> invitation{invites === 1 ? "" : "s"} waiting
-                  </>
-                ) : null}
+                {hiring.data?.organisation
+                  ? `${hiring.data.organisation.name} has no open jobs.`
+                  : "Hiring? Post a job in minutes."}
               </p>
-            </Tile>
-            <Tile
-              title="Meetings"
-              resource={meetings}
-              photo="boardroom"
-              tone="green"
-              count={upcoming.length}
-              to="meetings"
-              action={upcoming.length ? "See meetings" : "Schedule a meeting"}
-            >
-              {upcoming.length ? (
-                upcoming.slice(0, 2).map((m) => (
-                  <Line key={m.id} onClick={() => goRoute("meetings")}>
-                    <Ic n="calendar" s={14} />
+            ) : (
+              <p>
+                <b>{openJobs}</b> open job{openJobs === 1 ? "" : "s"} · <b>{newApplicants}</b> new applicant
+                {newApplicants === 1 ? "" : "s"}
+              </p>
+            )}
+          </Panel>
+          <Panel
+            title="Projects"
+            icon="board"
+            resource={projects}
+            to="projects"
+            action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
+          >
+            {(projects.data ?? []).length ? (
+              (projects.data ?? []).slice(0, 3).map((p) => (
+                <Line key={p.id} onClick={() => goRoute(`project/${p.id}`)}>
+                  <Ic n="board" s={14} />
+                  <span className="flex-1 truncate">{p.name || p.title}</span>
+                </Line>
+              ))
+            ) : (
+              <p>Plan work with your team.</p>
+            )}
+          </Panel>
+          <Panel
+            title="Files"
+            icon="folder"
+            resource={files}
+            to="files"
+            action={(files.data ?? []).length ? "Open files" : "Upload a file"}
+          >
+            {(files.data ?? []).length ? (
+              (files.data ?? []).slice(0, 3).map((f) => (
+                <Line key={f.id} onClick={() => goRoute("files")}>
+                  <Ic n="file" s={14} />
+                  <span className="flex-1 truncate">{f.name}</span>
+                </Line>
+              ))
+            ) : (
+              <p>Docs, sheets and slides.</p>
+            )}
+          </Panel>
+          <Panel title="Messages" icon="chat" to="messenger" action="Open chats" resource={convs}>
+            {(convs.data ?? []).length ? (
+              <>
+                <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
+                {(convs.data ?? []).slice(0, 3).map((c) => (
+                  <Line
+                    key={c.id}
+                    onClick={() => {
+                      const other = c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id;
+                      sessionStorage.setItem("rap-contact-id", other);
+                      goRoute("messenger");
+                    }}
+                  >
+                    <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={28} />
                     <span className="flex-1 truncate">
-                      {m.title} ·{" "}
-                      {new Date(m.starts_at!).toLocaleString(undefined, {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
+                      {displayName(c.other_participant)}
+                      {c.last_message?.created_at ? ` · ${timeAgo(c.last_message.created_at)}` : ""}
                     </span>
                   </Line>
-                ))
-              ) : (
-                <p>Plan a video call.</p>
-              )}
-            </Tile>
-            <Tile title="AI assistant" wide photo="swirl" tone="navy" to="assistant" action="Ask the assistant">
-              <p>Find jobs, draft posts, open anything.</p>
-            </Tile>
+                ))}
+              </>
+            ) : (
+              <p>Say hello to someone.</p>
+            )}
+          </Panel>
+          <Panel
+            title="Network"
+            icon="users"
+            resource={conns}
+            to={invites ? "invitations" : "suggestions"}
+            action={invites ? "Review invitations" : "Find people"}
+          >
+            <p>
+              <b>{accepted}</b> connection{accepted === 1 ? "" : "s"}
+              {invites ? (
+                <>
+                  {" "}
+                  · <b>{invites}</b> invitation{invites === 1 ? "" : "s"} waiting
+                </>
+              ) : null}
+            </p>
+          </Panel>
+          <Panel
+            title="Meetings"
+            icon="calendar"
+            resource={meetings}
+            to="meetings"
+            action={upcoming.length ? "See meetings" : "Schedule a meeting"}
+          >
+            {upcoming.length ? (
+              upcoming.slice(0, 2).map((m) => (
+                <Line key={m.id} onClick={() => goRoute("meetings")}>
+                  <Ic n="calendar" s={14} />
+                  <span className="flex-1 truncate">
+                    {m.title} · {when(m.starts_at!)}
+                  </span>
+                </Line>
+              ))
+            ) : (
+              <p>Plan a video call.</p>
+            )}
+          </Panel>
+          <Panel title="AI assistant" icon="spark" to="assistant" action="Ask the assistant">
+            <p>Find jobs, draft posts, open anything.</p>
+          </Panel>
         </div>
 
         {user && <ReferralCard />}

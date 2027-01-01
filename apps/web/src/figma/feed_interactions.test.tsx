@@ -145,7 +145,7 @@ it.each([0, 6])("keeps inline jobs on compact feeds only when the member feed ha
       return { data: [] };
     });
     render(<Feed />);
-    fireEvent.change(screen.getByLabelText("Feed audience"), { target: { value: "public" } });
+    fireEvent.click(screen.getByRole("button", { name: "Everyone" }));
     await screen.findByText(count ? "Update 5" : "Your feed is quiet");
     expect(screen.queryByRole("region", { name: "Jobs for you" })).not.toBeInTheDocument();
     // The stories strip asks for 6 matches; the compact-only inline block (3) must not load on wide feeds.
@@ -212,4 +212,21 @@ it("opens the composer from the Home shortcut", async () => {
   render(<Feed />);
   expect(await screen.findByLabelText("Post content")).toBeInTheDocument();
   window.location.hash = "";
+});
+
+it("posts once however often the button is pressed, and says so", async () => {
+  get.mockResolvedValue({ data: { items: [], has_more: false } });
+  let finish: (v: unknown) => void = () => {};
+  post.mockClear();
+  post.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+  render(<Feed />);
+  fireEvent.click(screen.getByRole("button", { name: /on your mind/ }));
+  expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Post content"), { target: { value: "Once" } });
+  const send = screen.getByRole("button", { name: "Post" });
+  fireEvent.click(send);
+  fireEvent.click(send);
+  expect(post).toHaveBeenCalledTimes(1);
+  finish({ data: item("once", "Once").post });
+  expect(await screen.findByText("Your post is live")).toBeInTheDocument();
 });

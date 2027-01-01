@@ -27,7 +27,8 @@ vi.mock("./live", async (importOriginal) => {
     }),
   };
 });
-import { TaskMarketplace, Contracts } from "./rap_work";
+import { Contracts } from "./ContractPages";
+import { TaskMarketplace } from "./rap_work";
 import { SectionTabs } from "./rap_workkit";
 
 describe("Work: own headings per nav entry (ISS-05)", () => {
@@ -64,7 +65,7 @@ describe("Contracts", () => {
     render(<Contracts />);
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load your contracts.");
   });
-  it("opens on offers waiting for a signature when nothing is active", () => {
+  it("shows an offer that waits for a signature with its next step", () => {
     state.fail = "";
     state.contracts = [
       {
@@ -82,8 +83,7 @@ describe("Contracts", () => {
       },
     ];
     render(<Contracts />);
-    expect(screen.getByRole("tab", { name: "Pending signature" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Illustration commission" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Illustration commission\. Read and sign/ })).toBeInTheDocument();
     state.contracts = null;
   });
 });

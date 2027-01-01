@@ -135,3 +135,27 @@
   .rap-pf-form > footer > button { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .rap-pf-more > [role="menu"] { animation: none; } }
+
+/* Organisations use the same page shape; visitors see both pages without an account. */
+:root:root .rap-co-cover > :first-child { z-index: 0; }
+:root:root .rap-pf-act > span > button, :root:root .rap-pf-act > div > button { min-height: 50px; padding-inline: 20px; border-radius: 16px; font-size: 16px; }
+.rap-co-logo { border-radius: 36px; }
+.rap-co-web { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 20px; border-radius: 16px; font-size: 16px; font-weight: 700; color: var(--jj-ink); background: var(--jj-soft); }
+.rap-co-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.rap-co-tabs > button { flex: none; min-height: 46px; padding: 0 20px; border-radius: 99px; font-size: 16px; font-weight: 700; color: var(--jj-ink); background: var(--rap-surface); }
+.rap-co-tabs > button[aria-pressed="true"] { color: #fff; background: #0757e0; }
+.rap-co-jobs { display: grid; gap: 10px; }
+.rap-co-jobs li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; width: 100%; min-height: 76px; padding: 14px 20px; border-radius: 20px; font-size: 16px; text-align: left; color: var(--jj-mute); background: var(--jj-soft); transition: transform .2s; }
+.rap-co-jobs li > *:hover { transform: translateX(4px); }
+.rap-co-jobs strong { font-size: 18px; font-weight: 750; letter-spacing: -.02em; color: var(--jj-ink); }
+.rap-co-jobs span { grid-row: 2; }
+.rap-co-jobs svg { grid-row: 1 / 3; grid-column: 2; color: var(--jj-accent); }
+.rap-co-plain { display: grid; gap: 16px; }
+.rap-co-plain strong { display: block; font-size: 18px; color: var(--jj-ink); }
+.rap-co-more { display: grid; gap: 14px; }
+.rap-co-more li { display: flex; align-items: center; gap: 10px; }
+.rap-co-more li > button:first-child { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; text-align: left; color: var(--jj-ink); }
+.rap-pub-act { display: flex; flex-wrap: wrap; gap: 10px; }
+:root:root .rap-pub-act > a { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 17px; font-size: 17px; }
+@media (max-width: 720px) { .rap-pf-act.rap-pub-act > a { flex: 1; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .rap-co-jobs li > * { transition: none; } }

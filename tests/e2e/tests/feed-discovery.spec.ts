@@ -9,7 +9,7 @@ class CommunityFeed {
   }
   articles() { return this.page.getByRole("article"); }
   async publicPosts() {
-    await this.page.getByRole("combobox", { name: "Feed audience" }).selectOption("public");
+    await this.page.getByRole("button", { name: "Everyone", exact: true }).click();
   }
 }
 

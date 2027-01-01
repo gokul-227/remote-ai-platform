@@ -3,6 +3,7 @@ import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL } from "./site";
 import type { PublicJob } from "./site";
 
+export type PublicRow = Record<string, unknown>;
 export type PublicPerson = {
   id: string;
   full_name?: string | null;
@@ -13,6 +14,11 @@ export type PublicPerson = {
   years_of_experience?: number;
   skills?: string[];
   availability?: string | null;
+  avatar_url?: string | null;
+  cover_url?: string | null;
+  is_open_to_work?: boolean;
+  experience?: PublicRow[];
+  projects?: PublicRow[];
   updated_at?: string;
 };
 export type PublicCompany = {

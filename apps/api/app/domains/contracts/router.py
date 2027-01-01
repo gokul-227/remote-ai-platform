@@ -330,6 +330,15 @@ async def sign_contract(
             "contract_active",
         )
     else:
+        # The professional already has the offer notification; the client hears when they sign first.
+        if contract.status != "SIGNED" and current_user.id == contract.worker_id:
+            await notify_user(
+                db,
+                contract.client_id,
+                "Your signature is needed",
+                f"{current_user.full_name or 'The professional'} signed “{contract.title}”. Sign it to start.",
+                "contract_offer",
+            )
         contract.status = "SIGNED"
 
     await db.flush()

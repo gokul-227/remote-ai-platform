@@ -36,7 +36,7 @@ export function ExternalReading() {
         <div className="rap-panel v2-empty">
           <Ic n="globe" s={36} c="mx-auto" />
           <h3>Nothing from around the web yet</h3>
-          <p>External reading appears here once a source has been imported. Member posts are on the other tab.</p>
+          <p>Articles and news for remote workers will show up here. Until then, read what members write.</p>
         </div>
       )}
       {(page > 1 || feed.data?.has_more) && (

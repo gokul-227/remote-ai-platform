@@ -124,7 +124,9 @@ export function Feed() {
     const cards = [...(rail.current?.querySelectorAll<HTMLButtonElement>(".rap-story") ?? [])];
     if (!cards.length) return;
     const from = Math.max(cards.indexOf(document.activeElement as HTMLButtonElement), 0);
-    cards[(from + delta + cards.length) % cards.length].focus();
+    // A jump never lands on the card it started from, however short the row is.
+    const step = Math.sign(delta) * Math.min(Math.abs(delta), Math.max(cards.length - 1, 1));
+    cards[(from + step + cards.length) % cards.length].focus();
   };
   const [page, setPage] = useState(1);
   const [streamVersion, setStreamVersion] = useState(0);
@@ -173,6 +175,17 @@ export function Feed() {
   const [notice, setNotice] = useState("");
   const [audience, setAudience] = useState("Public");
   const [image, setImage] = useState<PostImageDraft | null>(null);
+  const [withPhoto, setWithPhoto] = useState(false);
+  const [posting, setPosting] = useState(false);
+  // One request at a time: a second click or Enter never posts twice.
+  const sending = useRef(false);
+  const write = (photo = false) => {
+    setDraft("");
+    setEdit(null);
+    setWithPhoto(photo);
+    if (photo) setAudience("Public");
+    setCompose(true);
+  };
   const patch = (id: string, v: any) => setLocal((l) => ({ ...l, [id]: { ...(l[id] || {}), ...v } }));
   const fail = (e: unknown, m: string) => setNotice(extractErrorMessage(e, m));
   const like = async (p: any) => {
@@ -231,7 +244,8 @@ export function Feed() {
     await loadComments(id);
   };
   const sendComment = async (p: any) => {
-    if (!txt.trim()) return;
+    if (!txt.trim() || sending.current) return;
+    sending.current = true;
     try {
       const r = await api.post(`/social/posts/${p.id}/comments`, { content: txt.trim() });
       setComments((c) => ({ ...c, [p.id]: [...(c[p.id] || []), { ...r.data, local: true }] }));
@@ -239,6 +253,8 @@ export function Feed() {
       setTxt("");
     } catch (e) {
       fail(e, "Couldn't post your comment.");
+    } finally {
+      sending.current = false;
     }
   };
   // Your own comments, and any comment on your own post, can be removed.
@@ -252,7 +268,9 @@ export function Feed() {
     }
   };
   const submitPost = async () => {
-    if (!draft.trim()) return;
+    if (!draft.trim() || sending.current) return;
+    sending.current = true;
+    setPosting(true);
     try {
       if (edit) {
         await api.patch(`/social/posts/${edit}`, {
@@ -271,8 +289,12 @@ export function Feed() {
         setStreamVersion((v) => v + 1);
       }
       setCompose(false);
+      setNotice(edit ? "Your post was changed" : "Your post is live");
     } catch (e) {
       fail(e, "Couldn't save your post.");
+    } finally {
+      sending.current = false;
+      setPosting(false);
     }
   };
   const remove = async (id: string) => {
@@ -319,7 +341,13 @@ export function Feed() {
                   {by}
                 </button>
               ) : (
-                <b className="rap-post-name">{by}</b>
+                <button
+                  type="button"
+                  className="rap-post-name hover:underline"
+                  onClick={() => (user ? go(`member/${encodeURIComponent(p.author_id)}`) : go("login"))}
+                >
+                  {by}
+                </button>
               )}
               {p.author?.headline && <p className="rap-post-meta truncate">{p.author.headline}</p>}
               <p className="rap-post-meta">
@@ -530,11 +558,7 @@ export function Feed() {
           <div className="flex items-center gap-2">
             <Av name={me} s={40} src={user?.avatar_url} />
             <button
-              onClick={() => {
-                setDraft("");
-                setEdit(null);
-                setCompose(true);
-              }}
+              onClick={() => write()}
               className="rap-composer-pill"
             >
               What&apos;s on your mind, {first}?
@@ -542,11 +566,7 @@ export function Feed() {
           </div>
           <div className="rap-composer-actions">
             <button
-              onClick={() => {
-                setDraft("");
-                setEdit(null);
-                setCompose(true);
-              }}
+              onClick={() => write(true)}
             >
               <Ic n="image" c="rap-ic-photo" />
               Photo
@@ -572,20 +592,43 @@ export function Feed() {
             moveStory(event.key === "ArrowRight" ? 1 : -1);
           }}
         >
-          <StoriesRail
-            onCreate={() => {
-              setDraft("");
-              setEdit(null);
-              setCompose(true);
-            }}
-          />
+          <StoriesRail />
           <button type="button" aria-label="Next jobs" className="rap-story-next" onClick={() => moveStory(4)}>
             <Ic n="right" s={22} />
           </button>
         </div>
       )}
       <div className="rap-feed-bar">
-        <h2>Posts</h2>
+        <h2 className="sr-only">Posts</h2>
+        <div role="group" aria-label="Which posts">
+          {(
+            [
+              ["foryou", "For you"],
+              ...(user ? [["connections", "Connections"]] : []),
+              ["public", "Everyone"],
+              ["web", "Around the web"],
+            ] as [string, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === (view === "members" ? (user ? scope : "public") : view)}
+              onClick={() => {
+                setPage(1);
+                if (key === "foryou" || key === "web") {
+                  setSearch("");
+                  setQuery("");
+                  setView(key);
+                } else {
+                  setScope(key);
+                  setView("members");
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <button type="button" aria-expanded={filters} aria-controls="feed-filters" onClick={() => setFilters(!filters)}>
           <Ic n="filter" s={16} />
           Filters
@@ -599,21 +642,6 @@ export function Feed() {
         aria-label="Search and sort posts"
       >
         <div className="rap-feed-toolbar">
-          {user && (
-            <select
-              aria-label="Feed audience"
-              className="max-w-full"
-              value={scope}
-              onChange={(e) => {
-                setScope(e.target.value);
-                setView("members");
-                setPage(1);
-              }}
-            >
-              <option value="connections">My connections</option>
-              <option value="public">Discover public posts</option>
-            </select>
-          )}
           <select
             aria-label="Feed order"
             value={sort}
@@ -658,21 +686,6 @@ export function Feed() {
               }}
             >
               Clear search
-            </button>
-          )}
-          {view === "members" && (
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => {
-                setSearch("");
-                setQuery("");
-                setSort("latest");
-                setPage(1);
-                setView("foryou");
-              }}
-            >
-              Back to For you
             </button>
           )}
         </form>
@@ -748,15 +761,15 @@ export function Feed() {
         </>
       )}
       <Modal open={compose} onClose={() => setCompose(false)} title={edit ? "Edit post" : "Create a post"}>
-        <div className="flex gap-3 items-center mb-5">
-          <Av name={me} src={user?.avatar_url} />
+        <div className="rap-write-who">
+          <Av name={me} s={52} src={user?.avatar_url} />
           <div>
             <b>{me}</b>
             <select
               aria-label="Post visibility"
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
-              className="block text-xs bg-slate-100 p-1 rounded mt-1"
+              
             >
               <option>Public</option>
               <option>Connections</option>
@@ -771,21 +784,22 @@ export function Feed() {
           onChange={(e) => setDraft(e.target.value)}
           rows={6}
           placeholder="Share something with your network…"
-          className="w-full resize-none outline-none text-lg"
+          className="rap-write"
         />
         {!edit && (
           <PostImagePicker
             value={audience === "Connections" ? null : image}
+            open={withPhoto}
             onChange={setImage}
             disabled={audience === "Connections"}
             disabledReason="Images can be added to public posts."
           />
         )}
-        <p className="text-xs text-slate-500 mb-4">
+        <p className="rap-write-note">
           {audience === "Connections" ? "Visible to your connections." : "Visible to everyone on Remote AI Platform."}
         </p>
-        <Btn full onClick={submitPost}>
-          {edit ? "Save changes" : "Post"}
+        <Btn full c="rap-write-go" disabled={posting || !draft.trim()} onClick={submitPost}>
+          {posting ? "Posting…" : edit ? "Save changes" : "Post"}
         </Btn>
       </Modal>
       <Modal open={report !== null} onClose={() => setReport(null)} title="Report this post">

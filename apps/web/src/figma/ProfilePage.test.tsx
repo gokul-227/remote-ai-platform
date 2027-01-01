@@ -14,6 +14,7 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: h.user }) }));
 
+import { Av } from "./rap_kit";
 import { MemberListNotice } from "./MemberListing";
 import { MemberScreen, PersonPage, Profile } from "./ProfilePage";
 
@@ -204,4 +205,16 @@ it("tells each member once that others can see them, and links to the setting", 
   unmount();
   render(<MemberListNotice />);
   expect(screen.queryByText(/Your member listing/)).toBeNull();
+});
+
+it("shows initials when a photo had already failed before the page became interactive", () => {
+  const proto = HTMLImageElement.prototype;
+  const spies = [
+    vi.spyOn(proto, "complete", "get").mockReturnValue(true),
+    vi.spyOn(proto, "currentSrc", "get").mockReturnValue("https://x.test/a.png"),
+  ];
+  const { container } = render(<Av name="Ada Lovelace" src="https://x.test/a.png" />);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".rap-av-ini")).toHaveAttribute("data-ini", "AL");
+  spies.forEach((s) => s.mockRestore());
 });

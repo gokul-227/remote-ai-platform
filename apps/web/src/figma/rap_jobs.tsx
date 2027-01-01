@@ -1,4 +1,3 @@
-import { Photo, photoFor } from "@/components/Photo";
 import { useOutboundApply } from "./useOutboundApply";
 import { createPortal } from "react-dom";
 import { usePanelSlot } from "./panel_slot";
@@ -8,16 +7,13 @@ import { JobHeading } from "./JobHeading";
 import { JobMatch, type JobMatchData } from "./JobMatch";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
 import { track } from "@/lib/analytics";
-import { LoadingState } from "./NetworkStates";
 import { JobSource } from "@/components/JobSource";
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { ShareButtons } from "./ShareButtons";
 import { JobFilterChips, JobFilterPanel } from "./JobFilters";
 import { useTrackView } from "./Analytics";
 import { FriendlyEmpty } from "./FriendlyEmpty";
-import { CompanySocialTabs } from "./rap_social";
-import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
+import { FollowButton } from "./CompanyFollow";
 import {
   describe as describeFilters,
   parseFilters,
@@ -30,7 +26,6 @@ import {
 } from "@/lib/jobFilters";
 import { useAuth } from "@/lib/auth";
 import { PromotionChip, PaidPlacements, ApplicationsLeft } from "./rap_billing";
-import { CompanyBranding } from "./rap_billing_extras";
 import {
   useApi,
   toFigmaJob,
@@ -42,11 +37,10 @@ import {
   safeHref,
   isMember,
   uniqueSkills,
-      splitRunInHeadings,
+  splitRunInHeadings,
 } from "./live";
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, Modal, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
+import { Ic, Av, Lg, Btn, Modal, cx, Field, inputCls, RichText, Notice } from "./rap_kit";
 
-const LINK = "var(--rap-primary-text)";
 /**
  * The description as shown in "About the job": line breaks kept, common
  * bullet marks (•, *, –) read as list items, and never the job title
@@ -680,197 +674,6 @@ const title = (s?: string | null) =>
     .replace(/_/g, " ")
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase());
-export function Company() {
-  // Live: /companies/{id} and its real postings (/jobs/company/{id}).
-  const [id] = useState(
-    () => new URLSearchParams(window.location.search).get("id") || sessionStorage.getItem("rap-company-id") || "",
-  );
-  const q = useApi<any>(id ? `/companies/${id}` : null);
-  const jobs = useApi<any[]>(id ? `/jobs/company/${id}` : null, { limit: 50 });
-  const others = useApi<any[]>("/companies/public", { limit: 6 });
-  const [tab, setTab] = useState("Home");
-  const [followers, setFollowers] = useState<number | null>(null);
-  const followed = useFollowedCompanies();
-  const c = q.data;
-  if (!id || q.error)
-    return (
-      <div className="mx-auto max-w-[1200px]">
-        <Card c="rounded-lg p-10 text-center">
-          <h2>Company not found</h2>
-          <p className="mt-2 text-slate-500">This company page isn’t available or may have been removed.</p>
-          <Btn
-            c="mt-4"
-            onClick={() => {
-              goRoute("companies");
-            }}
-          >
-            Browse companies
-          </Btn>
-        </Card>
-      </div>
-    );
-  if (!c)
-    return (
-      <div className="mx-auto max-w-[1200px]">
-        <Card c="rounded-lg">
-          <LoadingState text="Loading company…" c="justify-center" />
-        </Card>
-      </div>
-    );
-  const open = (jobs.data ?? []).filter((j: any) => j.is_active !== false).map(toFigmaJob);
-  const visit = (cid: string) => {
-    sessionStorage.setItem("rap-company-id", cid);
-    window.location.reload();
-  };
-  const overview = (
-    <Card c="rounded-lg">
-      <p className="text-xl font-bold">Overview</p>
-      <p className="mt-2 whitespace-pre-line text-[15px] leading-6 text-slate-700">
-        {c.description || "This company hasn’t added a description yet."}
-      </p>
-      {c.verified_domain && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <Tag v="green">{c.domain_method === "email" ? "Company email confirmed" : "Domain confirmed"}</Tag>
-          <span>
-            <b>{c.verified_domain}</b> {c.domain_verified_at && new Date(c.domain_verified_at).toLocaleDateString()}
-          </span>
-        </p>
-      )}
-      <div className="mt-3">
-        <ShareButtons
-          url={`${window.location.origin}/companies/${c.id}`}
-          title={`${c.name} on Remote AI Platform`}
-          label="Share company"
-        />
-      </div>
-      <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 text-center">
-        {[
-          ...(c.is_verified ? [["Verified", "Company"]] : []),
-          [c.company_size || "—", "Employees"],
-          [String(open.length), "Open roles"],
-        ].map((s) => (
-          <div key={s[1]} className="rounded-lg bg-slate-50 p-3">
-            <p className="text-xl font-black">{s[0]}</p>
-            <p className="text-xs text-slate-500">{s[1]}</p>
-          </div>
-        ))}
-      </div>
-      {(c.tech_stack || []).length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {c.tech_stack.map((t: string) => (
-            <Tag key={t} t="blue">
-              {t}
-            </Tag>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-  const jobsCard = (
-    <Card c="rounded-lg" p={false}>
-      <p className="p-4 text-xl font-bold">Recently posted jobs</p>
-      {open.map((j) => (
-        <div key={j.id} className="flex items-center gap-3 border-t border-slate-100 p-4">
-          <Lg name={j.co} s={48} r={4} />
-          <div className="flex-1">
-            <p className="font-bold" style={{ color: LINK }}>
-              {j.t}
-            </p>
-            <p className="text-sm text-slate-500">{[j.loc, j.pay].filter(Boolean).join(" · ")}</p>
-          </div>
-          <Btn
-            v="outline"
-            sm
-            onClick={() => {
-              localStorage.setItem("rap-selected-job", j.id);
-              goRoute("jobs");
-            }}
-          >
-            Apply
-          </Btn>
-        </div>
-      ))}
-      {!open.length && <p className="border-t border-slate-100 p-4 text-sm text-slate-500">No open roles right now.</p>}
-    </Card>
-  );
-  return (
-    <div className="bg-slate-100 py-5">
-      <div className="mx-auto grid max-w-[1200px] gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <main className="min-w-0 space-y-3">
-          <Card p={false} c="overflow-hidden rounded-lg">
-            <div className="rap-company-cover h-40">
-              <Photo name={photoFor([c.industry, c.name].join(" "), c.name)} sizes="860px" />
-            </div>
-            <div className="px-6 pb-2">
-              <div className="-mt-12 rounded-lg border-4 border-surface bg-surface inline-block">
-                <Lg name={c.name} s={96} r={6} />
-              </div>
-              <h1 className="mt-2 text-2xl font-black">{c.name}</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                {[c.industry, c.location, c.company_size ? `${c.company_size} employees` : null]
-                  .filter(Boolean)
-                  .join(" · ")}
-                {followers !== null && <> · {followersLabel(followers)}</>}
-              </p>
-              <div className="my-3 flex flex-wrap gap-2">
-                <FollowButton companyId={c.id} name={c.name} onChange={(s) => setFollowers(s.followers)} />
-                {c.website && (
-                  <a href={safeHref(c.website)} target="_blank" rel="noopener noreferrer">
-                    <Btn v="outline" icon="external">
-                      Visit website
-                    </Btn>
-                  </a>
-                )}
-                {open.length > 0 && <Btn onClick={() => setTab("Jobs")}>See open roles</Btn>}
-              </div>
-            </div>
-            <Tabs items={["Home", "About", "Jobs", "Posts", "Life", "Insights"]} v={tab} set={setTab} c="px-4" />
-          </Card>
-          {tab === "Home" && (
-            <>
-              {overview}
-              <CompanyBranding companyId={id} />
-              {jobsCard}
-            </>
-          )}
-          {tab === "About" && overview}
-          {tab === "Jobs" && jobsCard}
-          {(tab === "Posts" || tab === "Life" || tab === "Insights") && (
-            <CompanySocialTabs company={c} activeTab={tab} />
-          )}
-        </main>
-        <aside className="space-y-3">
-          <Card c="rounded-lg">
-            <p className="mb-2 font-bold">Other companies hiring</p>
-            {(others.data ?? [])
-              .filter((o: any) => o.id !== c.id)
-              .slice(0, 4)
-              .map((o: any) => (
-                <div key={o.id} className="flex items-center gap-3 border-b border-slate-100 py-3 last:border-0">
-                  <Lg name={o.name} s={44} r={4} />
-                  <div className="flex-1">
-                    <p className="font-bold leading-tight">{o.name}</p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      <FollowButton
-                        sm
-                        companyId={o.id}
-                        name={o.name}
-                        initial={followed ? followed.has(o.id) : undefined}
-                      />
-                      <Btn v="line" sm onClick={() => visit(o.id)}>
-                        View
-                      </Btn>
-                    </div>
-                  </div>
-                </div>
-              ))}
-          </Card>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
 type JobPref = {
   titles: string[];
   job_types: string[];
