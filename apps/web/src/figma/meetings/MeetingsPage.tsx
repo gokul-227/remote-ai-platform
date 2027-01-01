@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { Art } from "@/components/Art";
+import { countdown } from "../community/calendar";
 import { Av, Modal, Notice, cx, inputCls } from "../rap_kit";
 import { Ic } from "../icons";
 import { displayName, useApi } from "../live";
@@ -54,7 +56,13 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const linked = useApi<Meeting>(user && linkedId ? `/meetings/${linkedId}` : null);
   const [handoff] = useState(readHandoff);
   const [form, setForm] = useState<null | "schedule" | "call">(() =>
-    handoff ? (handoff.mode === "call" ? "call" : "schedule") : /^#meetings\/new$/.test(window.location.hash) ? "schedule" : null,
+    handoff
+      ? handoff.mode === "call"
+        ? "call"
+        : "schedule"
+      : /^#meetings\/new$/.test(window.location.hash)
+        ? "schedule"
+        : null,
   );
   useEffect(() => {
     try {
@@ -77,7 +85,8 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
     }
   };
   const join = (m: Meeting) => {
-    const external = m.provider === "EXTERNAL" || typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia;
+    const external =
+      m.provider === "EXTERNAL" || typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia;
     api
       .get<{ url: string }>(`/meetings/${m.id}/join`)
       .then((r) => (external ? openExternal(r.data.url) : setInCall(m)))
@@ -101,37 +110,42 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
     />
   );
   return (
-    <section className="rap-mt" data-calls={calls || undefined}>
-      <header className="rap-mt-head">
+    <section className="rap-gig rap-ac rap-mt" data-calls={calls || undefined}>
+      <header className="rap-ac-hero rap-mt-head" data-tone={calls ? "teal" : "pink"}>
         <div>
           <h1>{calls ? "Calls" : "Meetings"}</h1>
           <p>
             {live.length
               ? `${live.length} happening now`
               : calls
-                ? "Call a connection with video or audio, right here."
-                : "Plan meetings with your connections and join from here."}
+                ? "Video or audio, right here."
+                : "Plan it, share it, join it here."}
           </p>
-        </div>
-        <div className="rap-mt-actions">
-          {calls ? (
-            <button className="rap-mt-primary" onClick={() => setForm("call")}>
-              <Ic n="phone" s={18} /> Call someone
-            </button>
-          ) : (
-            <>
-              <button className="rap-mt-primary" onClick={() => setForm("schedule")}>
-                <Ic n="calendar" s={18} /> Schedule
+          <div className="rap-mt-actions">
+            {calls ? (
+              <button className="rap-mt-primary" onClick={() => setForm("call")}>
+                <Ic n="phone" s={18} /> Call someone
               </button>
-              <button className="rap-mt-second" onClick={() => setForm("call")}>
-                <Ic n="video" s={18} /> Meet now
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button className="rap-mt-primary" onClick={() => setForm("schedule")}>
+                  <Ic n="calendar" s={18} /> Schedule
+                </button>
+                <button className="rap-mt-second" onClick={() => setForm("call")}>
+                  <Ic n="video" s={18} /> Meet now
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        <Art name={calls ? "inbox" : "events"} className="rap-ac-art" />
       </header>
       {msg && <Notice text={msg} onDismiss={() => setMsg("")} />}
-      {!!linked.error && <p role="alert" className="rap-mt-alert">This meeting is unavailable. Check that you were invited.</p>}
+      {!!linked.error && (
+        <p role="alert" className="rap-mt-alert">
+          This meeting is unavailable. Check that you were invited.
+        </p>
+      )}
       {live.length > 0 && (
         <section className="rap-mt-now" aria-label="Happening now">
           <h2>
@@ -164,7 +178,15 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
           <span className="rap-mt-empty-art" aria-hidden="true">
             <Ic n={calls ? "phone" : "calendar"} s={30} />
           </span>
-          <b>{tab === "past" ? (calls ? "No calls yet" : "No past meetings") : live.length ? "Nothing else planned" : "Nothing planned yet"}</b>
+          <b>
+            {tab === "past"
+              ? calls
+                ? "No calls yet"
+                : "No past meetings"
+              : live.length
+                ? "Nothing else planned"
+                : "Nothing planned yet"}
+          </b>
           <p>
             {calls
               ? "Calls you make or join show here, with who was in them."
@@ -179,9 +201,9 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
       ) : (
         <div className="rap-mt-agenda">
           {rows.map((m, i) => (
-            <div key={m.id}>
+            <div key={m.id} data-next={(!calls && tab === "upcoming" && i === 0) || undefined}>
               {(i === 0 || dayLabel(rows[i - 1].starts_at) !== dayLabel(m.starts_at)) && (
-                <h3 className="rap-mt-day">{dayLabel(m.starts_at)}</h3>
+                <h2 className="rap-mt-day">{dayLabel(m.starts_at)}</h2>
               )}
               {card(m)}
             </div>
@@ -290,7 +312,10 @@ function MeetingCard({
     }
   };
   const respond = (response: "ACCEPTED" | "DECLINED") =>
-    act(() => api.post(`/meetings/${m.id}/respond`, { response }), response === "ACCEPTED" ? "You’re going." : "You declined.");
+    act(
+      () => api.post(`/meetings/${m.id}/respond`, { response }),
+      response === "ACCEPTED" ? "You’re going." : "You declined.",
+    );
   let primary: React.ReactNode = null;
   if (m.phase === "JOINABLE" && mineRow?.response !== "DECLINED")
     primary = (
@@ -321,75 +346,78 @@ function MeetingCard({
         <Ic n="play" s={16} /> Add recording
       </button>
     );
-  const more =
-    open &&
-    (mine || mineRow) && (
-      <details className="rap-mt-more">
-        <summary aria-label={`More for ${m.title}`}>
-          <Ic n="more" s={18} />
-        </summary>
-        <div
-          className="rap-mt-menu"
-          onClickCapture={(e) => {
-            const t = e.target as HTMLElement;
-            // A menu choice closes the menu; the access settings inside it stay open while used.
-            if (t.closest("button") && !t.closest(".rap-mt-menu details")) e.currentTarget.closest("details")?.removeAttribute("open");
-          }}
-        >
-          {mine && m.phase === "JOINABLE" && !m.channel_id && (
-            <button onClick={() => void copy(false)}>
-              <Ic n="link" s={16} /> Copy meeting link
-            </button>
-          )}
-          {mine && m.phase === "JOINABLE" && !m.passcode_required && !m.waiting_room && (
-            <button onClick={() => void copy(true)}>
-              <Ic n="external" s={16} /> Copy room link
-            </button>
-          )}
-          {mine && !calls && (
-            <button onClick={onRecord}>
-              <Ic n="play" s={16} /> Add recording
-            </button>
-          )}
-          {mine && (
-            <button onClick={onReschedule}>
-              <Ic n="clock" s={16} /> Reschedule
-            </button>
-          )}
-          {mineRow && mineRow.response === "ACCEPTED" && (
-            <button onClick={() => respond("DECLINED")}>
-              <Ic n="x" s={16} /> I can’t make it
-            </button>
-          )}
-          {mineRow && mineRow.response === "DECLINED" && (
-            <button onClick={() => respond("ACCEPTED")}>
-              <Ic n="check" s={16} /> I can make it after all
-            </button>
-          )}
-          {mine && m.series_id && (
-            <button
-              className="rap-mt-danger"
-              onClick={() =>
-                act(() => api.post(`/meetings/${m.id}/cancel`, null, { params: { scope: "future" } }), "This and following occurrences cancelled.")
-              }
-            >
-              <Ic n="trash" s={16} /> Cancel this and following
-            </button>
-          )}
-          {mine && (
-            <button
-              className="rap-mt-danger"
-              onClick={() => {
-                if (window.confirm(`Cancel “${m.title}” for everyone?`)) void act(() => api.post(`/meetings/${m.id}/cancel`), `${calls ? "Call" : "Meeting"} cancelled.`);
-              }}
-            >
-              <Ic n="trash" s={16} /> Cancel {calls ? "call" : "meeting"}
-            </button>
-          )}
-          <MeetingAdmission meeting={m} host={mine} onReload={reload} />
-        </div>
-      </details>
-    );
+  const more = open && (mine || mineRow) && (
+    <details className="rap-mt-more">
+      <summary aria-label={`More for ${m.title}`}>
+        <Ic n="more" s={18} />
+      </summary>
+      <div
+        className="rap-mt-menu"
+        onClickCapture={(e) => {
+          const t = e.target as HTMLElement;
+          // A menu choice closes the menu; the access settings inside it stay open while used.
+          if (t.closest("button") && !t.closest(".rap-mt-menu details"))
+            e.currentTarget.closest("details")?.removeAttribute("open");
+        }}
+      >
+        {mine && m.phase === "JOINABLE" && !m.channel_id && (
+          <button onClick={() => void copy(false)}>
+            <Ic n="link" s={16} /> Copy meeting link
+          </button>
+        )}
+        {mine && m.phase === "JOINABLE" && !m.passcode_required && !m.waiting_room && (
+          <button onClick={() => void copy(true)}>
+            <Ic n="external" s={16} /> Copy room link
+          </button>
+        )}
+        {mine && !calls && (
+          <button onClick={onRecord}>
+            <Ic n="play" s={16} /> Add recording
+          </button>
+        )}
+        {mine && (
+          <button onClick={onReschedule}>
+            <Ic n="clock" s={16} /> Reschedule
+          </button>
+        )}
+        {mineRow && mineRow.response === "ACCEPTED" && (
+          <button onClick={() => respond("DECLINED")}>
+            <Ic n="x" s={16} /> I can’t make it
+          </button>
+        )}
+        {mineRow && mineRow.response === "DECLINED" && (
+          <button onClick={() => respond("ACCEPTED")}>
+            <Ic n="check" s={16} /> I can make it after all
+          </button>
+        )}
+        {mine && m.series_id && (
+          <button
+            className="rap-mt-danger"
+            onClick={() =>
+              act(
+                () => api.post(`/meetings/${m.id}/cancel`, null, { params: { scope: "future" } }),
+                "This and following occurrences cancelled.",
+              )
+            }
+          >
+            <Ic n="trash" s={16} /> Cancel this and following
+          </button>
+        )}
+        {mine && (
+          <button
+            className="rap-mt-danger"
+            onClick={() => {
+              if (window.confirm(`Cancel “${m.title}” for everyone?`))
+                void act(() => api.post(`/meetings/${m.id}/cancel`), `${calls ? "Call" : "Meeting"} cancelled.`);
+            }}
+          >
+            <Ic n="trash" s={16} /> Cancel {calls ? "call" : "meeting"}
+          </button>
+        )}
+        <MeetingAdmission meeting={m} host={mine} onReload={reload} />
+      </div>
+    </details>
+  );
   return (
     <article className={cx("rap-mt-card", m.phase === "JOINABLE" && "rap-mt-live")} data-phase={m.phase}>
       <div className="rap-mt-when" aria-hidden="true">
@@ -397,6 +425,7 @@ function MeetingCard({
         <small>{calls ? time(m.starts_at) : `${minutes(m)} min`}</small>
       </div>
       <div className="rap-mt-body">
+        {!calls && m.phase === "UPCOMING" && <em className="rap-mt-in">{countdown(m)}</em>}
         <h3>{m.title}</h3>
         <p className="rap-mt-sub">
           {dayLabel(m.starts_at)}, {time(m.starts_at)}–{time(m.ends_at)}
@@ -422,12 +451,16 @@ function MeetingCard({
                 <Av name={displayName(p)} s={28} />
                 <span>
                   {p.user_id === me ? "You" : displayName(p)}
-                  <small>{p.response === "ACCEPTED" ? "going" : p.response === "DECLINED" ? "can’t come" : "invited"}</small>
+                  <small>
+                    {p.response === "ACCEPTED" ? "going" : p.response === "DECLINED" ? "can’t come" : "invited"}
+                  </small>
                 </span>
                 {mine && open && (
                   <button
                     aria-label={`Remove ${displayName(p)} from ${m.title}`}
-                    onClick={() => act(() => api.delete(`/meetings/${m.id}/participants/${p.user_id}`), "Removed from the meeting.")}
+                    onClick={() =>
+                      act(() => api.delete(`/meetings/${m.id}/participants/${p.user_id}`), "Removed from the meeting.")
+                    }
                   >
                     <Ic n="x" s={13} />
                   </button>
@@ -438,7 +471,11 @@ function MeetingCard({
         )}
         {m.agenda && <p className="rap-mt-agenda-text">{m.agenda}</p>}
         {m.phase === "UPCOMING" && <p className="rap-mt-hint">Join opens 15 minutes before the start.</p>}
-        {copied && <p role="status" className="rap-mt-hint">{copied}</p>}
+        {copied && (
+          <p role="status" className="rap-mt-hint">
+            {copied}
+          </p>
+        )}
       </div>
       <div className="rap-mt-acts">
         {primary}
@@ -458,7 +495,11 @@ function PeopleField({ people, onChange }: { people: PickedPerson[]; onChange: (
         {people.map((p) => (
           <span key={p.id} className="rap-mt-chip">
             <Av name={p.name} src={p.avatar_url} s={24} /> {p.name}
-            <button type="button" aria-label={`Remove ${p.name}`} onClick={() => onChange(people.filter((x) => x.id !== p.id))}>
+            <button
+              type="button"
+              aria-label={`Remove ${p.name}`}
+              onClick={() => onChange(people.filter((x) => x.id !== p.id))}
+            >
               <Ic n="x" s={13} />
             </button>
           </span>
@@ -485,7 +526,8 @@ function PeopleField({ people, onChange }: { people: PickedPerson[]; onChange: (
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const localInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const localInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const soon = () => {
   const d = new Date(Date.now() + 15 * 60000);
   d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
@@ -510,7 +552,9 @@ function ScheduleForm({
   const [title, setTitle] = useState(withPerson ? `Meeting with ${withPerson.name}` : "");
   const [when, setWhen] = useState(() => localInput(soon()));
   const [mins, setMins] = useState("30");
-  const [people, setPeople] = useState<PickedPerson[]>(withPerson ? [{ id: withPerson.id, name: withPerson.name }] : []);
+  const [people, setPeople] = useState<PickedPerson[]>(
+    withPerson ? [{ id: withPerson.id, name: withPerson.name }] : [],
+  );
   const [agenda, setAgenda] = useState("");
   const [repeat, setRepeat] = useState<"none" | "daily" | "weekly">("none");
   const [times, setTimes] = useState("4");
@@ -526,7 +570,8 @@ function ScheduleForm({
     if (!Number.isFinite(first.getTime())) return setErr("Choose a start time.");
     if (passcode && passcode.length < 6) return setErr("Use a passcode of at least 6 characters, or leave it empty.");
     const count = Number(times);
-    if (repeat !== "none" && (!Number.isInteger(count) || count < 2 || count > 12)) return setErr("Choose 2 to 12 occurrences.");
+    if (repeat !== "none" && (!Number.isInteger(count) || count < 2 || count > 12))
+      return setErr("Choose 2 to 12 occurrences.");
     setBusy(true);
     try {
       await api.post<Meeting>("/meetings", {
@@ -540,7 +585,11 @@ function ScheduleForm({
         passcode: passcode || null,
         recurrence:
           repeat !== "none"
-            ? { frequency: repeat.toUpperCase(), count, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }
+            ? {
+                frequency: repeat.toUpperCase(),
+                count,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+              }
             : null,
       });
       onDone();
@@ -561,13 +610,25 @@ function ScheduleForm({
       >
         <label className="rap-mt-field">
           <span className="rap-mt-label">Title</span>
-          <input className={inputCls} value={title} maxLength={255} onChange={(e) => setTitle(e.target.value)} placeholder="What is it about?" />
+          <input
+            className={inputCls}
+            value={title}
+            maxLength={255}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What is it about?"
+          />
         </label>
         <div className="rap-mt-field">
           <label className="rap-mt-label" htmlFor="rap-mt-when">
             When (your time)
           </label>
-          <input id="rap-mt-when" type="datetime-local" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input
+            id="rap-mt-when"
+            type="datetime-local"
+            className={inputCls}
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+          />
           <div className="rap-mt-quick">
             <button type="button" onClick={() => setWhen(localInput(soon()))}>
               Soon
@@ -626,11 +687,19 @@ function ScheduleForm({
           {repeat !== "none" && (
             <label className="rap-mt-field">
               <span className="rap-mt-label">Occurrences (2–12)</span>
-              <input type="number" min={2} max={12} className={inputCls} value={times} onChange={(e) => setTimes(e.target.value)} />
+              <input
+                type="number"
+                min={2}
+                max={12}
+                className={inputCls}
+                value={times}
+                onChange={(e) => setTimes(e.target.value)}
+              />
             </label>
           )}
           <label className="rap-mt-tick">
-            <input type="checkbox" checked={waiting} onChange={(e) => setWaiting(e.target.checked)} /> Waiting room: you let people in
+            <input type="checkbox" checked={waiting} onChange={(e) => setWaiting(e.target.checked)} /> Waiting room: you
+            let people in
           </label>
           <label className="rap-mt-field">
             <span className="rap-mt-label">Passcode (optional, 6+ characters)</span>
@@ -638,7 +707,12 @@ function ScheduleForm({
           </label>
           <label className="rap-mt-field">
             <span className="rap-mt-label">Your own meeting link (optional, https)</span>
-            <input className={inputCls} placeholder="Leave empty to meet here" value={link} onChange={(e) => setLink(e.target.value)} />
+            <input
+              className={inputCls}
+              placeholder="Leave empty to meet here"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+            />
           </label>
         </details>
         {err && (
@@ -671,7 +745,9 @@ function CallForm({
   onClose: () => void;
   onStarted: (m: Meeting) => void;
 }) {
-  const [people, setPeople] = useState<PickedPerson[]>(withPerson ? [{ id: withPerson.id, name: withPerson.name }] : []);
+  const [people, setPeople] = useState<PickedPerson[]>(
+    withPerson ? [{ id: withPerson.id, name: withPerson.name }] : [],
+  );
   const [audio, setAudio] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -711,7 +787,9 @@ function CallForm({
           </div>
         </div>
         <p className="rap-mt-hint">
-          {people.length ? "They get a notification and can join from Meetings." : "You can start alone and copy the link from the call."}
+          {people.length
+            ? "They get a notification and can join from Meetings."
+            : "You can start alone and copy the link from the call."}
         </p>
         {err && (
           <p role="alert" className="rap-mt-alert">
