@@ -18,6 +18,15 @@ from app.core.rate_limiter import get_route_tier
 from app.domains.analytics.models import AnalyticsEvent
 from app.domains.auth.models import User, UserRole
 
+BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+
+
+@pytest.fixture
+def client(client):
+    """These requests stand for a browser that ran the app (F065: crawlers are not counted)."""
+    client.headers["user-agent"] = BROWSER
+    return client
+
 
 @pytest.mark.asyncio
 async def test_ingest_event_anonymous(client: AsyncClient, db: AsyncSession):

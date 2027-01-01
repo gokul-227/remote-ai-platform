@@ -22,6 +22,7 @@ vi.mock("@/lib/client", () => ({ api, ApiError }));
 import {
   AiUsage,
   AssistantActivity,
+  Funnel,
   GoogleSearch,
   JobSources,
   Organisations,
@@ -366,5 +367,23 @@ describe("#sources partial runs", () => {
     expect(note.className).toBe("muted");
     expect(screen.getByRole("button", { name: /^Failed/ }).textContent).toBe("Failed1");
     expect(screen.getByRole("button", { name: /^Clean/ }).textContent).toBe("Clean1");
+  });
+});
+
+describe("#analytics funnel", () => {
+  it("shows people next to events and says crawlers are left out", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    serve({
+      "/analytics/events/summary": {
+        rows: [{ event_name: "signup_completed", day, count: 7, people: 4 }],
+        people_30_days: { signup_completed: 4 },
+        origins: [],
+      },
+    });
+    render(<Funnel />);
+    const row = (await screen.findByText("Signed up")).closest("tr")!;
+    expect([...row.querySelectorAll("td.num")].map((c) => c.textContent)).toEqual(["4", "7"]);
+    expect(screen.getByRole("columnheader", { name: "People" })).toBeTruthy();
+    expect(screen.getByText(/known crawlers left out/)).toBeTruthy();
   });
 });

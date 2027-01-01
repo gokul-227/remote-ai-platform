@@ -394,7 +394,11 @@ const FUNNEL: [string, string][] = [
 
 /** Phase 10: funnel event totals over the last 30 days (first-party events, PRODUCT_METRICS.md). */
 export function Funnel() {
-  const q = useLoad<{ origins?: Record<string, string | number>[]; rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
+  const q = useLoad<{
+    origins?: Record<string, string | number>[];
+    rows: { event_name: string; day: string; count: number }[];
+    people_30_days?: Record<string, number>;
+  }>("/analytics/events/summary");
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
   const total = (name: string) =>
     (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
@@ -413,9 +417,18 @@ export function Funnel() {
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <td aria-hidden="true" />
+              <th scope="col" className="num">People</th>
+              <th scope="col" className="num">Events</th>
+            </tr>
+          </thead>
           <tbody>
             {FUNNEL.map(([name, label], i) => {
               const v = counts[i];
+              const people = q.data?.people_30_days?.[name];
               return (
                 <tr key={name}>
                   <td style={{ whiteSpace: "nowrap" }}>{label}</td>
@@ -431,8 +444,9 @@ export function Funnel() {
                     </span>
                   </td>
                   <td className="num">
-                    <strong>{v.toLocaleString()}</strong>
+                    <strong>{people === undefined ? "–" : people.toLocaleString()}</strong>
                   </td>
+                  <td className="num">{v.toLocaleString()}</td>
                 </tr>
               );
             })}
@@ -453,7 +467,10 @@ export function Funnel() {
             </table>
           </div>}
       </section>}
-      <p className="muted">Events, not people. Sign-up, profile, search and match are recorded from 13 Dec 2026.</p>
+      <p className="muted">
+        People are members, or browsers that ran our page script (counted once a day, known crawlers left out). Events
+        count every time the step happened. Sign-up, profile, search and match are recorded from 13 Dec 2026.
+      </p>
     </div>
   );
 }

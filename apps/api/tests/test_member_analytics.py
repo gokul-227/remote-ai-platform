@@ -6,6 +6,15 @@ from httpx import AsyncClient
 
 from app.core.config import settings
 
+BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+
+
+@pytest.fixture
+def client(client):
+    """These requests stand for a browser that ran the app (F065: crawlers are not counted)."""
+    client.headers["user-agent"] = BROWSER
+    return client
+
 
 async def _member(client: AsyncClient, email: str) -> dict[str, str]:
     res = await client.post(

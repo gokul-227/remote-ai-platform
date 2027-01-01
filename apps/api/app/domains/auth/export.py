@@ -166,7 +166,7 @@ SOURCES: tuple[Source, ...] = (
     Source(
         "moderation_reports", ("reporter_id",), drop=frozenset({"reviewed_by_id", "decision_note"})
     ),
-    Source("analytics_events", ("user_id",)),
+    Source("analytics_events", ("user_id",), drop=frozenset({"visitor_key"})),
     Source("audit_events", ("actor_id",), drop=frozenset({"payload"})),
     # The user's organisation's own postings and projects.
     Source("job_posts", ("company_id",), scope="company_profile"),

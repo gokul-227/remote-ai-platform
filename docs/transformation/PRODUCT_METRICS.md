@@ -13,6 +13,11 @@ this public repository.
 - Server-side events for anything the server already knows (sign-up, profile, application, message);
   browser events only for what happens in the page (a call-to-action click, a search, an upgrade prompt).
 - Recording an event can never break the action (each write is its own savepoint).
+- People, not requests: the staff funnel shows **People** (distinct members, plus browsers without an
+  account that ran our page script, keyed by the same salted daily hash content views use, so one
+  browser counts once a day) next to **Events** (every time the step happened). Calls from known
+  crawlers and clients with no user agent (`app/core/crawlers.py`) are not recorded; server-side
+  request counts elsewhere in the console are labelled as requests.
 
 ## Funnel events
 

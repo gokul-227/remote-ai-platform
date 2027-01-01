@@ -8,12 +8,12 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import Numeric
 from sqlalchemy.ext.asyncio import AsyncSession
+from test_money_cents import _contract
 
 from app.core.money import MONEY_MAX, money
 from app.domains.auth.models import User
 from app.domains.contracts.models import Contract, ContractMilestone
 from app.domains.projects.models import Milestone, PaymentTransaction, Project
-from test_money_cents import _contract
 
 
 @pytest.mark.parametrize(

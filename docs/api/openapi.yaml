@@ -21034,6 +21034,11 @@ components:
             $ref: '#/components/schemas/FunnelSummaryRow'
           type: array
           title: Rows
+        people_30_days:
+          additionalProperties:
+            type: integer
+          type: object
+          title: People 30 Days
         origins:
           items:
             additionalProperties:
@@ -26348,6 +26353,10 @@ components:
         count:
           type: integer
           title: Count
+        people:
+          type: integer
+          title: People
+          default: 0
       type: object
       required:
       - event_name
