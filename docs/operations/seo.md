@@ -159,11 +159,11 @@ for the Indexing API; "Full" or "Restricted" is enough for reading). In Google C
 Measured with Lighthouse 12 (mobile, simulated throttling). The biggest problem was TTFB: keyword
 landing pages waited up to 45 s for `landing-stats`.
 
-- **No edge HTML caching** (decision, Nov 2026): Cloudflare's HTML Cache Rule was removed because cached
-  pages kept pointing at `_next/static` chunks that the next deploy deleted. Caddy no longer adds
-  `s-maxage` to public pages and they keep Next's `private, no-store`. Re-enable edge HTML caching only
-  together with deploys that keep the previous build's chunks available (for example a shared,
-  append-only `_next/static` volume or object-storage asset prefix) and a cache purge on deploy.
+- **Edge HTML caching, signed-out only** (F064, Jan 2027; was switched off in Nov 2026 because cached
+  pages kept pointing at `_next/static` chunks that the next deploy deleted). Earlier releases' chunks
+  now stay on the `next_static` volume and Caddy sends `public, s-maxage=300, stale-while-revalidate`
+  only for cookie-less, token-less 200 HTML answers on public paths; see
+  [cloudflare-cache.md](cloudflare-cache.md) for the rule and the Cloudflare setting.
 - **What keeps pages fast instead**: public pages are dynamic but not `force-dynamic` (that disables the
   fetch cache), so every API read uses Next's fetch cache (`next.revalidate`, minutes to hours); the API
   caches SEO aggregates in Redis; hub pages issue bounded, count-only requests. Sitemap shards are ISR.

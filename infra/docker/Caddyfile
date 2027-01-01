@@ -29,6 +29,48 @@
 	abort @direct
 }
 
+# F064: signed-out public pages may be cached by Cloudflare for 5 minutes and served
+# stale for a day while it refetches (docs/operations/cloudflare-cache.md). RSC requests
+# (client navigation data) are never marked public. Only GET/HEAD
+# without a Cookie or Authorization header, outside member/staff paths, and only a 200
+# HTML answer; everything else keeps Next's own header (private, no-store for pages).
+# The web host sets no cookies (sessions live in the browser's storage), so the HTML
+# of these pages is the same for every visitor. Sitemaps send their own s-maxage.
+# Chunks of earlier web releases stay on the next_static volume (the web container
+# copies its own there on start), so a page Cloudflare cached before a deploy still
+# finds the scripts it references. Chunks not on the volume come from Next itself.
+(kept_chunks) {
+	@kept_chunk {
+		path /_next/static/*
+		file {
+			root /srv/next-static
+		}
+	}
+	handle @kept_chunk {
+		root * /srv/next-static
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
+
+(edge_cache) {
+	@edge_cacheable {
+		method GET HEAD
+		not header Cookie *
+		not header Authorization *
+		not header RSC *
+		not path /api/* /_next/* /auth/* /admin* /staff* /invite* /contacts* /upgrade* /saved* /settings* /onboarding* /messages* /payments* /contracts* /projects* /feed* /network* /notifications* /workspace* /dashboard* /app* /login* /signup* /register* /health* /status* /og/* /search*
+	}
+	header @edge_cacheable {
+		Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=86400"
+		+Vary "Cookie, Authorization"
+		match {
+			status 200
+			header Content-Type text/html*
+		}
+	}
+}
+
 (common) {
 	import cloudflare_only
 	encode zstd gzip
@@ -54,11 +96,8 @@
 	@public_assets path /brand/* /icons/* /brand-mark.svg /favicon.ico /icon.svg /apple-icon.png /opengraph-image.png /twitter-image.png
 	header @public_assets Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 	# /_next/static/* is content-hashed; Next already sends immutable caching.
-	#
-	# Public HTML is NOT cached at the edge: a cached page can reference _next
-	# chunks that a later deploy deleted (blank pages after deploys). Pages keep
-	# Next's own headers; speed comes from Next's fetch cache and the API's Redis
-	# cache (docs/operations/seo.md, "Speed and caching").
+	import kept_chunks
+	import edge_cache
 	# During a release a container is briefly unreachable: hold the request and retry the
 	# connection instead of answering 502. Only failed connections are retried. No active health
 	# check: with one server it can only take the site offline until the next check.
