@@ -39,7 +39,7 @@ export const FEATURE_HELP: Record<string, string> = {
   freelancework: "Freelance projects that fit your skills and rate.",
   taskmarket: "Offers you received, proposals you sent and tasks you were given.",
   contracts: "Agreements with scope, rate and milestones, from offer to signature.",
-  submissions: "Work you handed in for review, with feedback.",
+  submissions: "Hand in your work, and check work others did for you.",
   worklog: "Time you logged on tasks, week by week.",
   earnings: "A record of payments clients made to you directly.",
   reviews: "Your rating and feedback from finished work.",

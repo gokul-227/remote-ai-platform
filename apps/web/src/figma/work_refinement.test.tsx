@@ -35,7 +35,8 @@ vi.mock("./live", async (importOriginal) => {
     },
   };
 });
-import { Work, WorkTabs, AI_TAB } from "./rap_work";
+import { Work } from "./FreelanceFind";
+import { WorkTabs, AI_TAB } from "./rap_work";
 
 describe("Work refinements", () => {
   beforeEach(() => {
@@ -44,7 +45,7 @@ describe("Work refinements", () => {
   });
   it("shows saved contracts beyond the current search page", async () => {
     render(<Work />);
-    await userEvent.click(screen.getByRole("tab", { name: "Saved jobs (1)" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Saved (1)" }));
     expect(screen.getByRole("button", { name: "Older saved contract" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Contract design" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("tablist", { name: "Projects" })).getAllByRole("tab")).toHaveLength(4);

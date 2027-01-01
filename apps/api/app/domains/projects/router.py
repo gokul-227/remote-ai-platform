@@ -51,6 +51,7 @@ from app.domains.projects.numbering import (
 )
 from app.domains.projects.schemas import (
     AIReportOut,
+    ClientWorkOut,
     LedgerOut,
     MilestoneOut,
     MyAssignedTaskOut,
@@ -479,6 +480,60 @@ async def list_my_task_offers(
             }
         )
     return items
+
+
+@router.get("/client-work", response_model=ClientWorkOut)
+async def list_client_work(
+    current_user: User = Depends(require_role(UserRole.COMPANY)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Offers my organisation sent, and the newest version of every piece of work handed in to it."""
+    mine = Project.company_id.in_(select(CompanyProfile.id).where(CompanyProfile.user_id == current_user.id))
+    offers = (
+        await db.execute(
+            select(TaskAssignmentOffer, ProjectTask, Project)
+            .join(ProjectTask, TaskAssignmentOffer.task_id == ProjectTask.id)
+            .join(Project, ProjectTask.project_id == Project.id)
+            .where(mine, Project.is_deleted.is_(False))
+            .order_by(TaskAssignmentOffer.created_at.desc())
+            .limit(200)
+        )
+    ).all()
+    newest = (
+        select(WorkSubmission.task_id, func.max(WorkSubmission.version).label("version"))
+        .group_by(WorkSubmission.task_id)
+        .subquery()
+    )
+    handed_in = (
+        await db.execute(
+            select(WorkSubmission, ProjectTask, Project)
+            .join(
+                newest,
+                (newest.c.task_id == WorkSubmission.task_id) & (newest.c.version == WorkSubmission.version),
+            )
+            .join(ProjectTask, WorkSubmission.task_id == ProjectTask.id)
+            .join(Project, ProjectTask.project_id == Project.id)
+            .where(mine, Project.is_deleted.is_(False), WorkSubmission.submitted_by_id != current_user.id)
+            .order_by(WorkSubmission.created_at.desc())
+            .limit(200)
+        )
+    ).all()
+    people = await user_summaries(
+        db, {o.candidate_user_id for o, _, _ in offers} | {s.submitted_by_id for s, _, _ in handed_in}
+    )
+
+    def row(task: ProjectTask, project: Project, person_id: uuid.UUID) -> dict[str, Any]:
+        return {
+            "task": task,
+            "project_id": str(project.id),
+            "project_title": project.title,
+            "person": people.get(person_id),
+        }
+
+    return {
+        "offers": [{"offer": o, **row(t, p, o.candidate_user_id)} for o, t, p in offers],
+        "submissions": [{"submission": s, **row(t, p, s.submitted_by_id)} for s, t, p in handed_in],
+    }
 
 
 @router.get("/my-tasks", response_model=list[MyAssignedTaskOut])

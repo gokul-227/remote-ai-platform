@@ -32,7 +32,7 @@ vi.mock("./live", async (importOriginal) => {
     }),
   };
 });
-import { Work } from "./rap_work";
+import { Work } from "./FreelanceFind";
 import { activelyRecruiting } from "./rap_jobs";
 
 describe("Work list and detail drawer", () => {
@@ -42,13 +42,12 @@ describe("Work list and detail drawer", () => {
   });
   it("opens either project on selection and returns focus on Escape", async () => {
     render(<Work />);
-    expect(screen.getByText("2 projects · Contract and freelance roles", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("2 projects")).toBeInTheDocument();
     const first = screen.getByRole("button", { name: "Design system audit" });
     await userEvent.click(first);
-    const detail = screen.getByRole("dialog", { name: "Job details" });
+    const detail = screen.getByRole("dialog", { name: "Project" });
     expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent("Design system audit");
-    expect(within(detail).getByText("Duration")).toBeInTheDocument();
-    expect(within(detail).getAllByText("1 to 3 months").length).toBeGreaterThan(0);
+    expect(within(detail).getByText(/1 to 3 months/)).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     expect(first).toHaveFocus();
     const second = screen.getByRole("button", { name: "API integration" });
@@ -62,10 +61,10 @@ describe("Work list and detail drawer", () => {
     render(<Work />);
     const first = screen.getByRole("button", { name: "Design system audit" });
     await userEvent.click(first);
-    const detail = screen.getByRole("dialog", { name: "Job details" });
-    await userEvent.click(within(detail).getByRole("button", { name: "Submit a proposal" }));
-    expect(screen.getByRole("dialog", { name: "Submit a proposal" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Hourly rate (USD)")).toBeInTheDocument();
+    const detail = screen.getByRole("dialog", { name: "Project" });
+    await userEvent.click(within(detail).getByRole("button", { name: "Send a proposal" }));
+    expect(screen.getByRole("dialog", { name: "Your proposal" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^(Hourly rate|Fixed price) \(/)).toBeInTheDocument();
   });
 });
 

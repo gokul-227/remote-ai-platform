@@ -55,12 +55,13 @@ def trim(text: str, limit: int = MAX_DRAFT) -> str:
 
 
 class Terms(BaseModel):
-    """Suggested terms for the proposal form (USD, like the form). `amount` is None when there is no
+    """Suggested terms for the proposal form, in the client's currency where known. `amount` is None when there is no
     basis for one; `basis` always says where the number comes from."""
 
     kind: Literal["hourly", "fixed"]
     amount: float | None
     basis: str
+    currency: str = "USD"
 
 
 class ProposalDraft(CoverDraft):
@@ -70,30 +71,31 @@ class ProposalDraft(CoverDraft):
 FREELANCE_TYPES = {"freelance", "contract"}
 
 
-def _usd(value: float) -> str:
-    return f"${value:,.0f}" if value == int(value) else f"${value:,.2f}"
+def _money(value: float, currency: str) -> str:
+    amount = f"{value:,.0f}" if value == int(value) else f"{value:,.2f}"
+    return f"${amount}" if currency == "USD" else f"{currency} {amount}"
 
 
 def suggest_terms(job: JobPost, profile: EngineerProfile) -> Terms:
     fixed = (job.salary_period or "").lower() == "project"
     low, high = job.salary_min, job.salary_max
     budget = [v for v in (low, high) if v and v > 0]
-    usd = (job.currency or "USD").upper() == "USD"
+    currency = (job.currency or "USD").upper()
     if fixed:
-        if budget and usd:
-            amount = round(sum(budget) / len(budget), 2)
-            span = " to ".join(_usd(v) for v in dict.fromkeys(budget))
-            return Terms(
-                kind="fixed", amount=amount, basis=f"The middle of the client's budget ({span})."
-            )
         if budget:
+            amount = round(sum(budget) / len(budget), 2)
+            span = " to ".join(_money(v, currency) for v in dict.fromkeys(budget))
             return Terms(
                 kind="fixed",
-                amount=None,
-                basis=f"The client's budget is in {job.currency}; set your price in USD.",
+                amount=amount,
+                basis=f"The middle of the client's budget ({span}).",
+                currency=currency,
             )
         return Terms(
-            kind="fixed", amount=None, basis="The client gave no budget; set your own price."
+            kind="fixed",
+            amount=None,
+            basis="The client gave no budget; set your own price.",
+            currency=currency,
         )
     if profile.hourly_rate and profile.hourly_rate > 0:
         return Terms(
@@ -101,9 +103,14 @@ def suggest_terms(job: JobPost, profile: EngineerProfile) -> Terms:
             amount=float(profile.hourly_rate),
             basis="Your hourly rate from your profile.",
         )
-    if budget and usd and (job.salary_period or "").lower() == "hour":
+    if budget and (job.salary_period or "").lower() == "hour":
         amount = round(sum(budget) / len(budget), 2)
-        return Terms(kind="hourly", amount=amount, basis="The middle of the client's hourly range.")
+        return Terms(
+            kind="hourly",
+            amount=amount,
+            basis="The middle of the client's hourly range.",
+            currency=currency,
+        )
     return Terms(
         kind="hourly", amount=None, basis="Add an hourly rate to your profile to have it filled in."
     )

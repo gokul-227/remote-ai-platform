@@ -104,7 +104,7 @@ export const catalog: Record<string, Area> = {
           ["freelancework", "Best matches", "spark"],
           ["taskmarket", "Proposals and offers", "inbox"],
           ["contracts", "Contracts", "file"],
-          ["submissions", "Submitted work", "check"],
+          ["submissions", "Deliveries", "check"],
           ["worklog", "Work diary", "clock"],
           ["earnings", "Payment records", "wallet"],
           ["reviews", "Reviews", "star"],

@@ -56,12 +56,14 @@ const NotFound = lazy(() => import("./rap_pages").then((m) => ({ default: m.NotF
 const GroupDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.GroupDetail })));
 const Projects = lazy(() => import("./rap_projects").then((m) => ({ default: m.Projects })));
 const TalentMatching = lazy(() => import("./rap_talent").then((m) => ({ default: m.TalentMatching })));
-const Work = lazy(() => import("./rap_work").then((m) => ({ default: m.Work })));
+const Work = lazy(() => import("./FreelanceFind").then((m) => ({ default: m.Work })));
 const Talent = lazy(() => import("./rap_work").then((m) => ({ default: m.Talent })));
 const Contracts = lazy(() => import("./ContractPages").then((m) => ({ default: m.Contracts })));
 const Earnings = lazy(() => import("./rap_work").then((m) => ({ default: m.Earnings })));
 const CoPayments = lazy(() => import("./rap_work").then((m) => ({ default: m.CoPayments })));
-const TaskMarketplace = lazy(() => import("./rap_work").then((m) => ({ default: m.TaskMarketplace })));
+const Proposals = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Proposals })));
+const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Deliveries })));
+const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
 const WorkLedger = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.WorkLedger })));
 const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./rap_collab").then((m) => ({ default: m.Support })));
@@ -149,8 +151,8 @@ function SupportPage() {
 }
 
 export const REG: Record<string, any> = {
-  submissions: () => <TaskMarketplace initial="submissions" />,
-  reviews: () => <TaskMarketplace initial="reviews" />,
+  submissions: Deliveries,
+  reviews: Reviews,
   worklog: WorkLedger,
   help: HelpCenter,
   explore: Explore,
@@ -187,7 +189,7 @@ export const REG: Record<string, any> = {
   search: Search,
   coprofile: CoProfile,
   copayments: CoPayments,
-  taskmarket: TaskMarketplace,
+  taskmarket: Proposals,
   terms: Terms,
   privacy: Privacy,
   impressum: Impressum,
@@ -277,7 +279,7 @@ export function readRoute(): { route: string; id: string | null } {
   }
   return {
     route,
-    id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile"].includes(route) ? id : null,
+    id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile", "taskmarket"].includes(route) ? id : null,
   };
 }
 
