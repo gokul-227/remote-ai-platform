@@ -7,7 +7,7 @@ and managing verification badges.
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -434,3 +434,42 @@ async def review_verification(
     )
 
     return VerificationResponse.model_validate(verification)
+
+
+@router.get("/company-proofs")
+async def company_proofs(
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    from app.domains.companies.domain_verification import badge_domain
+
+    companies = await db.scalars(select(CompanyProfile).where(
+        CompanyProfile.verified_domain.is_not(None)
+    ).order_by(CompanyProfile.domain_verified_at.desc()))
+    return [
+        {"id": c.id, "name": c.name, "domain": c.verified_domain, "method": c.domain_method,
+         "confirmed": c.domain_verified_at, "active": bool(badge_domain(c))}
+        for c in companies
+    ]
+
+
+@router.delete("/company-proofs/{company_id}", status_code=204)
+async def revoke_company_proof(
+    company_id: uuid.UUID,
+    reason: str = Body(embed=True, min_length=3, max_length=500),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    from sqlalchemy import update
+
+    from app.domains.companies.models import CompanyDomainCheck
+
+    company = await db.get(CompanyProfile, company_id, with_for_update=True)
+    if not company or not company.verified_domain:
+        raise HTTPException(404, "Refresh the list of company checks.")
+    await record_audit_event(db, "company.domain.revoked", "company", str(company.id),
+                             current_user.id, "ADMIN", {"method": company.domain_method, "reason": reason})
+    company.verified_domain = company.domain_method = company.domain_verified_at = None
+    await db.execute(update(CompanyDomainCheck).where(
+        CompanyDomainCheck.company_id == company.id, CompanyDomainCheck.used_at.is_(None)
+    ).values(used_at=func.now()))

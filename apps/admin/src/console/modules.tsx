@@ -2108,6 +2108,10 @@ export function Jobs({ writable }: { writable: boolean }) {
 /* ---------------- Verification queue ---------------- */
 
 export function Verifications({ writable }: { writable: boolean }) {
+  const proofs = useLoad<{
+    id: string; name: string; domain: string; method: string | null; confirmed: string; active: boolean;
+  }[]>("/trust/company-proofs");
+  const [revoke, setRevoke] = useState<string | null>(null);
   const q = useLoad<
     {
       id: string;
@@ -2139,6 +2143,24 @@ export function Verifications({ writable }: { writable: boolean }) {
   const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
   return (
     <Section title="Identity verification">
+      <h2>Company checks</h2>
+      <State loading={proofs.loading} error={proofs.error} retry={proofs.reload} />
+      {Array.isArray(proofs.data) && proofs.data.map((p) => (
+        <div className="row" key={p.id}>
+          <span>{p.name} · {p.domain} · {p.method ?? "Previous check"} · <At iso={p.confirmed} />
+            {!p.active && " · Inactive"}</span>
+          <button className="btn" disabled={!writable} onClick={() => setRevoke(p.id)}>Revoke</button>
+        </div>
+      ))}
+      {revoke && (
+        <ReasonDialog title="Revoke company confirmation" onCancel={() => setRevoke(null)}
+          onConfirm={async (reason) => {
+            await api(`/trust/company-proofs/${revoke}`, { method: "DELETE", json: { reason } });
+            setRevoke(null);
+            proofs.reload();
+          }} />
+      )}
+      <h2>Member checks</h2>
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -2227,6 +2249,10 @@ export function Verifications({ writable }: { writable: boolean }) {
                       </div>
                     ) : (
                       <span className="muted" title={v.verifier_notes ?? undefined}>
+                        {v.status === "VERIFIED" && (
+                          <button className="btn" disabled={!writable}
+                            onClick={() => setPending({ id: v.id, status: "REJECTED" })}>Revoke</button>
+                        )}
                         {v.reviewed_by_name ? `By ${v.reviewed_by_name}` : "Decided"}
                       </span>
                     )}
