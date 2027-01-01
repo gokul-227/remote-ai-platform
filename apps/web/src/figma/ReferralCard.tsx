@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { useState, useEffect } from "react";
 import { ShareSheet } from "@/components/ShareSheet";
 import { useApi } from "./live";
@@ -7,7 +8,8 @@ export function ReferralCard({ list = false }: { list?: boolean }) {
   const [skip, setSkip] = useState(0);
   const { data, error, reload } = useApi<Page>("/auth/me/referrals", { skip });
   return (
-    <section className="my-4 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
+    <section className={list ? "my-4 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm" : "rap-invite"}>
+      {!list && <Photo name="handshake" sizes="1100px" />}
       <h2 className="flex items-center gap-2 text-lg font-bold">
         <svg className="shrink-0" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
           <rect width="36" height="36" rx="12" fill="#3654d4" />
@@ -22,7 +24,7 @@ export function ReferralCard({ list = false }: { list?: boolean }) {
       ) : data?.code ? (
         <>
           <p className="my-2 text-sm">
-            Share your personal link. Colleagues can join free and choose who to connect with.
+            Bring the people you like working with.
           </p>
           <ShareSheet path={"/join?ref=" + data.code} summary="Join me on Remote AI Platform" label="Share invite" />
           {list && (

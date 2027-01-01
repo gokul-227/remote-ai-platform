@@ -1,4 +1,4 @@
-import { CountUp, ProgressRing } from "@/components/Motion";
+import { ProgressRing } from "@/components/Motion";
 import { Photo, type PhotoName } from "@/components/Photo";
 import { ReferralCard } from "./ReferralCard";
 import { useEffect, useState, type ReactNode } from "react";
@@ -68,6 +68,7 @@ function Tile({
   tone,
   count,
   big,
+  wide,
   to,
   action,
   children,
@@ -78,18 +79,19 @@ function Tile({
   tone: "blue" | "violet" | "green" | "amber" | "pink" | "navy";
   count?: number;
   big?: boolean;
+  wide?: boolean;
   to: string;
   action: string;
   children: ReactNode;
   resource?: { loading: boolean; error?: unknown; reload: () => void };
 }) {
   return (
-    <Card c={cx("rap-pic", big && "is-big")} p="p-0">
+    <Card c={cx("rap-pic", big && "is-big", wide && "is-wide")} p="p-0">
       <div className="rap-pic-head" data-pic={tone}>
         <h2>{title}</h2>
         {!resource?.loading && !resource?.error && !!count && (
-          <span className="rap-pic-count">
-            <CountUp value={count} />
+          <span key={count} className="rap-pic-count">
+            {count.toLocaleString()}
           </span>
         )}
       </div>
@@ -465,7 +467,7 @@ export function Home() {
                 <p>Plan a video call.</p>
               )}
             </Tile>
-            <Tile title="AI assistant" photo="swirl" tone="navy" to="assistant" action="Ask the assistant">
+            <Tile title="AI assistant" wide photo="swirl" tone="navy" to="assistant" action="Ask the assistant">
               <p>Find jobs, draft posts, open anything.</p>
             </Tile>
         </div>

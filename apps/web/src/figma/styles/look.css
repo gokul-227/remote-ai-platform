@@ -156,7 +156,7 @@ body { font-family: var(--rap-font-text); -webkit-font-smoothing: antialiased; }
 .rap-pic-head[data-pic="pink"] { --pic: 184 20 92; }
 .rap-pic-head[data-pic="navy"] { --pic: 20 18 96; }
 /* The colour field sits over the photo and under the words: see-through in the middle, solid behind text. */
-.rap-pic-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(var(--pic) / .78) 0%, rgb(var(--pic) / .12) 34%, rgb(var(--pic) / .86) 66%, rgb(var(--pic)) 100%); }
+.rap-pic-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(var(--pic) / .78) 0%, rgb(var(--pic) / .3) 30%, rgb(var(--pic) / .9) 56%, rgb(var(--pic)) 100%); }
 :root:root .rap-pic h2 { font-size: 26px; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; color: #fff; }
 :root:root .rap-pic.is-big h2 { font-size: clamp(36px, 4vw, 56px); }
 .rap-pic-count { display: grid; place-items: center; min-width: 44px; height: 44px; padding-inline: 12px; border-radius: 22px; font-size: 20px; font-weight: 800; color: #0a1c4a; background: #fff; }
@@ -193,7 +193,7 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 /* Directory */
 :root:root .rap-big-title { margin: 10px 0 16px; font-size: clamp(28px, 3vw, 42px); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; }
 :root:root .rap-area { overflow: hidden; }
-.rap-area-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 12px; height: 130px; margin: -16px -16px 16px; padding: 16px 18px; color: #fff; }
+.rap-area-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 12px; height: 130px; padding: 18px 20px; color: #fff; }
 .rap-area-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(7 30 120 / .05), rgb(7 30 110 / .88)); }
 :root:root .rap-area-head h3 { font-size: 26px; font-weight: 800; line-height: 1; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
@@ -254,3 +254,25 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 :root:root .rap-event-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 :root:root .rap-group-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 @media (max-width: 420px) { :root:root :is(.rap-event-grid, .rap-group-grid) { grid-template-columns: minmax(0, 1fr); } }
+
+.rap-bento > .is-wide { grid-column: span 2; }
+@media (max-width: 620px) { .rap-bento > .is-wide { grid-column: auto; } }
+:root:root .rap-area { padding: 0; }
+:root:root .rap-area > :last-child { padding: 18px 20px 22px; }
+:root:root .rap-area > :last-child button { min-height: 42px; padding-inline: 15px; font-size: 15px; color: #0747b8; background: #e1edff; }
+:root:root .rap-area > :last-child button:hover { color: #fff; background: #0757e0; }
+:root.dark .rap-area > :last-child button, :root[data-theme="dark"] .rap-area > :last-child button { color: #d6e6ff; background: #1b3163; }
+:root:root #all-features + div { grid-template-columns: none; display: block; columns: 3 300px; column-gap: 16px; }
+:root:root #all-features + div > * { break-inside: avoid; margin-bottom: 16px; }
+:root:root .rap-step.is-done .rap-step-name { text-decoration: none; }
+:root:root .rap-step.is-done { text-decoration: none; }
+:root:root aside :is(h2, h3), :root:root .rap-rail-title { color: var(--rap-text); }
+@media (prefers-reduced-motion: no-preference) { .rap-pic-count { animation: rap-pop .5s .35s var(--rap-ease-glide) both; } }
+:root:root .rap-invite { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 260px; margin: 16px 0; padding: 26px; border-radius: 28px; color: #fff; }
+.rap-invite::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(92 33 205 / .96) 12%, rgb(92 33 205 / .55) 55%, rgb(92 33 205 / .05)); }
+.rap-invite:hover .rap-pic-photo { transform: scale(1.05); }
+:root:root .rap-invite h2 { font-size: clamp(28px, 3vw, 42px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; color: #fff; }
+:root:root .rap-invite p { font-size: 17px; color: #fff; }
+:root:root .rap-invite > div button:first-child, :root:root .rap-invite > button { color: #0a1c4a; background: #fff; }
+:root:root .rap-invite button { min-height: 48px; padding-inline: 20px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 700; color: #0a1c4a !important; background: #fff !important; }
+:root:root .rap-steps-head h2 { color: var(--rap-text); }
