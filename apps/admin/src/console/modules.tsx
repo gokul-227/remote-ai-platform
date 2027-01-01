@@ -788,7 +788,13 @@ function TicketPanel({
       )}
       {change && (
         <ReasonDialog
-          title="Update ticket"
+          title={
+            typeof change.status === "string" ? `Set status to ${human(change.status)}?`
+              : typeof change.severity === "string" ? `Set severity to ${human(change.severity)}?`
+              : change.unassign ? "Unassign ticket?"
+              : change.assignee_id === meId ? "Assign ticket to yourself?"
+              : "Update ticket"
+          }
           onCancel={() => setChange(null)}
           onConfirm={async (reason) => {
             await api(`/admin/support/tickets/${id}`, {
@@ -796,6 +802,7 @@ function TicketPanel({
               json: { ...change, reason, expected_version: t.version },
             });
             setChange(null);
+            setFeedback("Ticket updated.");
             q.reload();
             onChanged();
           }}

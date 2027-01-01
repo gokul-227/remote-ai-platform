@@ -119,7 +119,7 @@ export function FilterBar({
   return (
     <div className="toolbar" role="search">
       {lead}
-      {!noInput && (
+      {(!noInput || value.length > 0) && (
         <input
           className="input"
           type="search"

@@ -144,7 +144,8 @@ it("opens support from a keyboard-accessible button and versions status changes"
   expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Open (current)" })).disabled).toBe(true);
   expect(screen.getByRole<HTMLOptionElement>("option", { name: "Normal (current)" }).disabled).toBe(true);
   fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
-  await confirm(undefined, "Update ticket");
+  await confirm(undefined, "Set status to Resolved?");
+  await screen.findByText("Ticket updated.");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/admin/support/tickets/t", {
       method: "PATCH",
