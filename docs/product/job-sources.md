@@ -81,7 +81,14 @@ Polish, Dutch (beyond Recruitee boards), Japanese, Korean.
   token per line, built from employer career links in the public Hacker News
   "Who is hiring?" threads (Algolia HN API, 2016–2026) plus the lists that were
   in settings, then checked once (one polite GET per board, robots.txt
-  respected) when the list was built. Extra tokens can be added with the
+  respected) when the list was built. On 2027-01-01, 175 more boards were
+  added (Greenhouse 59, Ashby 51, Lever 40, Recruitee 17, Gem 6, Lever EU 2;
+  ~12,000 jobs, ~4,200 of them remote) out of ~11,000 candidates: links in
+  HN "Who is hiring?" comments since June 2025 and board names guessed from
+  employer names in the public remote feeds we import. A board was kept only
+  when its public API answered and at least one posting was remote by its own
+  field or wording. Workable candidates were not checked (it rate-limited the
+  check). Extra tokens can be added with the
   matching setting (`GREENHOUSE_BOARDS`, `RECRUITEE_COMPANIES`, …).
 * The lists are loaded into `job_source_boards` (migration 075) when staff open
   the sources page. Imports fetch enabled boards whose status is not
