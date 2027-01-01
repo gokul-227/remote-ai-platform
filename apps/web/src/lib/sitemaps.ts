@@ -1,10 +1,12 @@
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL, SITE_URL } from "./site";
-import { published, snapshot } from "./landingSnapshot";
+import { placePayIndexable, published, snapshot } from "./landingSnapshot";
+import { PLACES } from "./seo";
 import { ROLES } from "./landing";
 import { GUIDES } from "./guides";
 import { liveThemen, themaPath } from "./homeoffice";
 import { MIN_INDEXABLE_JOBS, landingCandidates } from "./landing";
+import { HOURS_HUB, HOURS_PAIRS, pairPath } from "./workHours";
 
 export const SITEMAP_PAGE_SIZE = 5000;
 const legacyKinds = ["jobs", "people", "companies", "posts"] as const;
@@ -120,6 +122,7 @@ export function staticSitemap(): string {
       "/tools/resume-checker",
       "/tools/salary-explorer",
       "/tools/job-keywords",
+      "/tools/job-scam-check",
       "/guides",
       ...GUIDES.map((g) => `/guides/${g.slug}`),
     ].map((path) => ({
@@ -174,10 +177,16 @@ export async function landingSitemap(budgetMs = LANDING_SITEMAP_BUDGET_MS): Prom
       return count !== undefined && count >= MIN_INDEXABLE_JOBS;
     })
     .map(({ path }) => ({ url: SITE_URL + path }));
+  if (HOURS_PAIRS.some((p) => (data?.counts[pairPath(p)] ?? 0) >= MIN_INDEXABLE_JOBS))
+    urls.push({ url: SITE_URL + HOURS_HUB });
   const roles = ROLES.filter((role) => published(data, role).length);
   if (roles.length)
     for (const suffix of ["", ...roles.map((role) => "/" + role)])
       urls.push({ url: SITE_URL + "/remote-salaries" + suffix });
+  for (const role of ROLES)
+    for (const place of PLACES)
+      if (placePayIndexable(data, role, place.slug))
+        urls.push({ url: `${SITE_URL}/remote-salaries/${role}/in/${place.slug}` });
   return urlSet(urls);
 }
 

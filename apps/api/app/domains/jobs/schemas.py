@@ -228,6 +228,8 @@ class JobSearchQuery(BaseModel):
     apply: str | None = None
     visa_sponsorship: bool | None = None
     tz: int | None = None
+    hours: str | None = None
+    open_to: str | None = None
     verified: bool | None = None
     city: list[str] | None = None
     title: list[str] | None = None

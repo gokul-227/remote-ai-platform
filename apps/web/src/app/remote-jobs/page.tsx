@@ -18,6 +18,7 @@ import {
   topicHeading,
 } from "@/lib/landing";
 import { snapshot, published } from "@/lib/landingSnapshot";
+import { HOURS_HUB, HOURS_PAIRS, VISA_PATH, pairHeading, pairPath } from "@/lib/workHours";
 import { PLACES, TOPICS, topicBySlug, topicForSearch } from "@/lib/seo";
 import { buildDescription, buildTitle, isIndexableInSnapshot, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
@@ -131,6 +132,12 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
   )
     .filter((l) => isIndexableInSnapshot(l.href, inventory, false))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const needLinks = [
+    { href: VISA_PATH, label: "Remote jobs that mention visa sponsorship" },
+    ...HOURS_PAIRS.map((p) => ({ href: pairPath(p), label: pairHeading(p) })),
+  ]
+    .map((l) => ({ ...l, count: inventory?.counts[l.href] ?? 0 }))
+    .filter((l) => isIndexableInSnapshot(l.href, inventory, false));
   const salaryRoles = ROLES.filter((role) => published(inventory, role).length > 0);
   const indexableEmployers = employers.filter((e) => e.count >= MIN_INDEXABLE_JOBS);
 
@@ -293,6 +300,28 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           <p className="mt-3 text-sm">
             <Link href="/remote-jobs/at" className="font-semibold text-brand underline">
               All companies hiring remotely
+            </Link>
+          </p>
+        </section>
+      )}
+      {needLinks.length > 0 && (
+        <section className="mt-8" aria-labelledby="hub-needs">
+          <h2 id="hub-needs" className="mb-3 text-lg font-bold text-navy">
+            Visa and working hours
+          </h2>
+          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {needLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-brand hover:underline">
+                  {l.label}
+                </Link>{" "}
+                <span className="text-slate-600">({countLabel(l.count)})</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">
+            <Link href={HOURS_HUB} className="font-semibold text-brand underline">
+              All working-hours pages
             </Link>
           </p>
         </section>

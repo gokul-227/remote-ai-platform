@@ -123,6 +123,16 @@ def job_search_query(
     tz: int | None = Query(
         None, ge=-12, le=14, description="Your UTC offset: jobs whose hours overlap within 3h"
     ),
+    hours: str | None = Query(
+        None,
+        pattern="^(europe|north-america)$",
+        description="Working hours the posting names lie inside this region's hours",
+    ),
+    open_to: str | None = Query(
+        None,
+        pattern="^[A-Za-z]{2}$",
+        description="ISO country: located there, in its region, or worldwide",
+    ),
     verified: bool | None = Query(None, description="Only verified companies"),
     city: list[str] | None = Query(None, description="City names (any of; case-insensitive)"),
     title: list[str] | None = Query(None, description="Text in the job title (any of)"),
@@ -209,6 +219,8 @@ def job_search_query(
         apply=apply,
         visa_sponsorship=visa_sponsorship,
         tz=tz,
+        hours=hours,
+        open_to=open_to.upper() if open_to else None,
         verified=verified or None,
         city=_clean(city),
         title=_clean(title),
@@ -311,11 +323,37 @@ SEO_CACHE_TTL = 1800
 
 def _landing_key(
     kind: str, query: str | None, job_type: str | None, location: str | None, employer: str | None,
+    *extra: Any,
 ) -> str:
     # Fields can themselves contain "|" (notably country aliases). Preserve
     # their boundaries and distinguish absent filters from literal strings.
-    params = json.dumps([query, job_type, location, employer], separators=(",", ":"))
+    params = json.dumps([query, job_type, location, employer, *extra], separators=(",", ":"))
     return f"landing:v7:{kind}:{params}"
+
+
+class LandingExtra:
+    """Filters only the visa and working-hours pages use; absent for every other page."""
+
+    def __init__(
+        self,
+        visa_sponsorship: bool | None = Query(None, description="Only jobs whose ad mentions visa sponsorship"),
+        hours: str | None = Query(None, pattern="^(europe|north-america)$"),
+        open_to: str | None = Query(None, pattern="^[A-Za-z]{2}$"),
+        remote: bool | None = Query(None, description="Only remote jobs"),
+    ) -> None:
+        self.filters: dict[str, Any] = {
+            k: v
+            for k, v in {
+                "visa_sponsorship": True if visa_sponsorship else None,
+                "hours": hours,
+                "open_to": open_to.upper() if open_to else None,
+            }.items()
+            if v is not None
+        }
+        self.remote = True if remote else None
+
+    def key(self) -> list[Any]:
+        return [self.filters, self.remote] if self.filters or self.remote else []
 _seo_cache = RedisCache("seo")
 
 
@@ -403,11 +441,12 @@ async def landing_count(
     job_type: str | None = Query(None, max_length=30),
     location: str | None = Query(None, max_length=120),
     employer: str | None = Query(None, max_length=200),
+    extra: LandingExtra = Depends(),
     db: AsyncSession = Depends(get_db),
 ) -> JobLandingCount:
     """Lightweight hub eligibility: no salary, skills or employer aggregation."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = _landing_key("count", query, job_type, location, employer)
+    key = _landing_key("count", query, job_type, location, employer, *extra.key())
     cached = await _seo_cache.get_json(key)
     if cached is not None:
         return JobLandingCount.model_validate(cached)
@@ -416,7 +455,8 @@ async def landing_count(
         "job_type": job_type,
         "location": location,
         "employer": employer,
-        "is_remote": None,
+        "is_remote": extra.remote,
+        **extra.filters,
     }
     repo = JobRepository(db)
     total = await repo.count(**filters)
@@ -432,21 +472,24 @@ async def landing_stats(
     job_type: str | None = Query(None, max_length=30),
     location: str | None = Query(None, max_length=120),
     employer: str | None = Query(None, max_length=200),
+    extra: LandingExtra = Depends(),
     db: AsyncSession = Depends(get_db),
 ) -> JobLandingStats:
     """Aggregates for a public landing page (remote jobs by role, skill, place or
     employer): totals, new this week, top employers and published pay. Public:
     computed only from the jobs the anonymous list shows."""
     response.headers["Cache-Control"] = "public, max-age=1800"
-    key = _landing_key("stats", query, job_type, location, employer)
+    key = _landing_key("stats", query, job_type, location, employer, *extra.key())
     stats = await _seo_cache.get_json(key)
     if stats is None:
         repo = JobRepository(db)
         stats = await repo.landing_stats(
-            query=query, job_type=job_type, location=location, employer=employer, is_remote=None
+            query=query, job_type=job_type, location=location, employer=employer,
+            is_remote=extra.remote, **extra.filters,
         )
         remote: dict[str, Any] = {
             "query": query, "job_type": job_type, "location": location, "employer": employer, "is_remote": True,
+            **extra.filters,
         }
         stats["remote_total"] = await repo.count(**remote)
         stats["remote_total_capped"] = repo.is_capped(stats["remote_total"], **remote)

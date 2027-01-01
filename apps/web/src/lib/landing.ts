@@ -8,11 +8,26 @@ import { internalPublicReadHeaders } from "./internalPublicRead";
 import { API_URL } from "./site";
 import type { PublicJob } from "./site";
 import { PLACES, TOPICS, type Place, type Topic } from "./seo";
+import { HOURS_PAIRS, VISA_PATH, pairPath, type HoursPair } from "./workHours";
 
 export const PAGE_SIZE = 27;
+export const visaFilter: LandingFilter = { remote: true, visa: true };
+export const pairFilter = (p: HoursPair): LandingFilter => ({ remote: true, hours: p.hours, openTo: p.country });
 export const MIN_INDEXABLE_JOBS = 5;
 
-export type LandingFilter = { query?: string; jobType?: string; location?: string; employer?: string };
+export type LandingFilter = {
+  query?: string;
+  jobType?: string;
+  location?: string;
+  employer?: string;
+  /** Only remote jobs (the visa and working-hours pages). */
+  remote?: boolean;
+  /** Only jobs whose ad mentions visa sponsorship. */
+  visa?: boolean;
+  /** Working hours the ad names (lib/workHours.ts) and the country the job is open to. */
+  hours?: string;
+  openTo?: string;
+};
 export type LandingStats = {
   total: number;
   /** `total` is the API's count cap: "at least this many", never an exact figure. */
@@ -48,12 +63,17 @@ export type SalaryBand = {
 };
 export type Employer = { slug: string; name: string; count: number; latest_posted_at?: string | null };
 
-function params(filter: LandingFilter): URLSearchParams {
+/** `list`: the /jobs search spells "remote only" as is_remote; the landing aggregates as remote. */
+export function params(filter: LandingFilter, list = false): URLSearchParams {
   const p = new URLSearchParams();
   if (filter.query) p.set("query", filter.query);
   if (filter.jobType) p.set("job_type", filter.jobType);
   if (filter.location) p.set("location", filter.location);
   if (filter.employer) p.set("employer", filter.employer);
+  if (filter.remote) p.set(list ? "is_remote" : "remote", "true");
+  if (filter.visa) p.set("visa_sponsorship", "true");
+  if (filter.hours) p.set("hours", filter.hours);
+  if (filter.openTo) p.set("open_to", filter.openTo);
   return p;
 }
 
@@ -73,7 +93,7 @@ export async function fetchLandingJobs(
   page = 1,
   sort: "remote_first" | "all" = "remote_first",
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
-  const p = params(filter);
+  const p = params(filter, true);
   p.set("sort", sort);
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
@@ -314,6 +334,8 @@ export function landingCandidates(employers: Employer[]): { path: string; filter
       const pair = roleSkill(r, s)!;
       out.push({ path: `/remote-jobs/${r}/${s}`, filter: { query: `${pair.role.query} ${pair.skill.query}` } });
     }
+  out.push({ path: VISA_PATH, filter: visaFilter });
+  for (const p of HOURS_PAIRS) out.push({ path: pairPath(p), filter: pairFilter(p) });
   for (const e of employers) out.push({ path: `/remote-jobs/at/${e.slug}`, filter: { employer: e.name } });
   return out;
 }
