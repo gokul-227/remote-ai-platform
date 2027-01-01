@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { Art } from "@/components/Art";
 import { useState, type FormEvent } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -330,7 +331,7 @@ export function Events({ id }: { id?: string | null } = {}) {
                 data-tone={[...String(event.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % 4}
                 aria-hidden="true"
               >
-                <Ic n="calendar" s={id ? 64 : 44} />
+                <Photo name={photoFor(event.title, event.id)} sizes={id ? "1100px" : undefined} />
               </div>
               <div className="flex gap-4 border-b border-slate-200 p-5">
                 <div aria-hidden="true" className="rap-event-date">

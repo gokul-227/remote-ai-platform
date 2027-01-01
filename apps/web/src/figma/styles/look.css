@@ -113,3 +113,144 @@ body { font-family: var(--rap-font-text); -webkit-font-smoothing: antialiased; }
 /* Messages keeps its heading for screen readers only: the chats need the room. */
 :root:root .rap-messages-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 720px) { :root:root .rap-app .rap-dock .rap-dock-bubble { width: 36px; height: 36px; margin-top: -4px; } }
+
+/* ---- Project board: each column in its own colour, cards on a light tint ---- */
+:root:root :is(.rap-bd-heads > h2, .rap-bd-cols > .rap-bd-col) { --col: #5b3fe0; }
+:root:root :is(.rap-bd-heads > h2, .rap-bd-cols > .rap-bd-col):nth-child(2) { --col: #0757e0; }
+:root:root :is(.rap-bd-heads > h2, .rap-bd-cols > .rap-bd-col):nth-child(3) { --col: #a84a00; }
+:root:root :is(.rap-bd-heads > h2, .rap-bd-cols > .rap-bd-col):nth-child(4) { --col: #0a7d5c; }
+:root:root .rap-bd-heads > h2, :root:root .rap-bd-col-name { padding: 14px 16px; border-radius: 18px 18px 0 0; font-size: 15px; letter-spacing: 0; text-transform: none; color: #fff; background: var(--col); }
+:root:root .rap-bd-heads > h2 :is(span, svg), :root:root .rap-bd-col-name span { color: #fff; }
+:root:root .rap-bd-heads > h2 span, :root:root .rap-bd-col-name span { background: rgb(255 255 255 / .2); }
+:root:root .rap-bd-col { padding: 10px; border-radius: 0 0 18px 18px; box-shadow: none; background: color-mix(in srgb, var(--col) 12%, var(--rap-surface)); }
+:root:root .rap-bd-card { padding: 14px; border: 0; border-radius: 14px; box-shadow: none; transition: transform .2s; }
+:root:root .rap-bd-card:hover { transform: translateY(-2px); }
+:root:root .rap-bd-card-title { font-weight: 650; }
+:root:root .rap-pg-menu :is(button, a) > svg { box-sizing: content-box; padding: 7px; border-radius: 10px; color: #fff; background: #0757e0; }
+:root:root .rap-pg-menu :is(button, a):nth-of-type(4n + 2) > svg { background: #7031d6; }
+:root:root .rap-pg-menu :is(button, a):nth-of-type(4n + 3) > svg { background: #0a7d5c; }
+:root:root .rap-pg-menu :is(button, a):nth-of-type(4n) > svg { background: #a84a00; }
+
+/* Profile cover, chat and lost page */
+:root:root .rap-li-cover { min-height: 220px; background: linear-gradient(100deg, rgb(7 87 224 / .82), rgb(74 47 232 / .35) 60%, rgb(25 160 255 / .1)), url("/photos/towers-1280.avif") 50% 40% / cover; }
+:root:root .rap-msgr-thread { background: radial-gradient(60% 50% at 100% 0%, color-mix(in srgb, #19a0ff 16%, transparent), transparent 70%), radial-gradient(60% 50% at 0% 100%, color-mix(in srgb, #7031d6 12%, transparent), transparent 70%); }
+:root:root .rap-public .rap-notfound { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 440px; padding: clamp(28px, 5vw, 60px); border: 0; border-radius: 34px; text-align: left; color: #fff; background: #0757e0; }
+:root:root .rap-public .rap-notfound::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--rap-head-scrim); }
+:root:root .rap-notfound > .rap-head-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+:root:root .rap-public .rap-notfound h1 { font-size: clamp(42px, 7vw, 84px); font-weight: 800; line-height: .96; letter-spacing: -.045em; color: #fff; }
+:root:root .rap-public .rap-notfound p { font-size: 19px; color: #fff; }
+:root:root .rap-public .rap-notfound .rap-pub-cta { color: #0a1c4a !important; background: #fff !important; }
+
+/* Footer headings stay small */
+:root:root .rap-pub-footer h2 { font-size: 16px; line-height: 1.3; letter-spacing: 0; }
+
+/* ==== Home as pictures ==== */
+:root:root .rap-pic { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; min-height: 290px; padding: 20px; border: 0; border-radius: 28px; color: #fff; background: #0a1c4a; box-shadow: none; transition: transform .35s var(--rap-ease-glide), box-shadow .35s var(--rap-ease-glide); }
+:root:root .rap-pic:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -20px rgb(7 45 140 / .55); }
+.rap-pic-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--rap-ease-glide); }
+:is(.rap-pic, .rap-step, .rap-area):hover .rap-pic-photo { transform: scale(1.09); }
+.rap-pic-head { --pic: 7 60 214; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: auto; }
+.rap-pic-head[data-pic="violet"] { --pic: 92 33 205; }
+.rap-pic-head[data-pic="green"] { --pic: 0 96 74; }
+.rap-pic-head[data-pic="amber"] { --pic: 156 62 0; }
+.rap-pic-head[data-pic="pink"] { --pic: 184 20 92; }
+.rap-pic-head[data-pic="navy"] { --pic: 20 18 96; }
+/* The colour field sits over the photo and under the words: see-through in the middle, solid behind text. */
+.rap-pic-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(var(--pic) / .78) 0%, rgb(var(--pic) / .12) 34%, rgb(var(--pic) / .86) 66%, rgb(var(--pic)) 100%); }
+:root:root .rap-pic h2 { font-size: 26px; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; color: #fff; }
+:root:root .rap-pic.is-big h2 { font-size: clamp(36px, 4vw, 56px); }
+.rap-pic-count { display: grid; place-items: center; min-width: 44px; height: 44px; padding-inline: 12px; border-radius: 22px; font-size: 20px; font-weight: 800; color: #0a1c4a; background: #fff; }
+.rap-pic-body { display: grid; gap: 8px; font-size: 16px; line-height: 1.35; }
+:root:root .rap-pic-body p { color: #fff; }
+:root:root .rap-pic-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 16px; text-align: left; font-weight: 600; color: #fff; background: rgb(0 0 0 / .26); backdrop-filter: blur(14px); transition: background .2s, transform .2s; }
+:root:root .rap-pic-line:hover { background: rgb(0 0 0 / .42); transform: translateX(4px); }
+:root:root .rap-pic-line span { color: #fff; }
+:root:root .rap-pic-go { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 16px; font-size: 16px; font-weight: 700; color: #0a1c4a; background: #fff; }
+.rap-pic-go svg { transition: transform .25s var(--rap-ease-glide); }
+.rap-pic-go:hover svg { transform: translateX(5px); }
+.rap-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; gap: 16px; }
+.rap-bento > .is-big { grid-column: span 2; grid-row: span 2; }
+@media (max-width: 1500px) { .rap-bento { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .rap-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .rap-bento { grid-template-columns: minmax(0, 1fr); } .rap-bento > .is-big { grid-column: auto; grid-row: auto; } :root:root .rap-pic { min-height: 240px; } }
+
+/* First steps: a strip of picture cards, the open ones first */
+.rap-steps { margin-bottom: 22px; }
+.rap-steps-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+:root:root .rap-steps-head h2 { flex: 1; font-size: 28px; font-weight: 800; line-height: 1.05; }
+.rap-steps-head small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--rap-text-2); }
+.rap-steps ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 12px; overflow-x: auto; padding: 6px 2px 12px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.rap-steps li { scroll-snap-align: start; }
+:root:root .rap-step { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 190px; padding: 16px; border-radius: 24px; text-align: left; color: #fff; background: #0757e0; transition: transform .3s var(--rap-ease-glide); }
+:root:root .rap-step:hover { transform: translateY(-5px); }
+.rap-step::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(7 60 214 / .25), rgb(6 30 110 / .94) 72%); }
+li:nth-child(3n + 2) > .rap-step::after { background: linear-gradient(180deg, rgb(92 33 205 / .25), rgb(66 18 150 / .94) 72%); }
+li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(184 20 92 / .25), rgb(138 10 66 / .94) 72%); }
+.rap-step-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: #0a1c4a; background: #fff; }
+.rap-step-name { font-size: 18px; font-weight: 700; line-height: 1.15; }
+.rap-step.is-done .rap-step-icon { color: #fff; background: #0a7d5c; }
+
+/* Directory */
+:root:root .rap-big-title { margin: 10px 0 16px; font-size: clamp(28px, 3vw, 42px); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; }
+:root:root .rap-area { overflow: hidden; }
+.rap-area-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 12px; height: 130px; margin: -16px -16px 16px; padding: 16px 18px; color: #fff; }
+.rap-area-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(7 30 120 / .05), rgb(7 30 110 / .88)); }
+:root:root .rap-area-head h3 { font-size: 26px; font-weight: 800; line-height: 1; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .rap-bento > *, .rap-steps li { animation: rap-rise .6s var(--rap-ease-glide) both; }
+  .rap-bento > :nth-child(2), .rap-steps li:nth-child(2) { animation-delay: 60ms; }
+  .rap-bento > :nth-child(3), .rap-steps li:nth-child(3) { animation-delay: 120ms; }
+  .rap-bento > :nth-child(4), .rap-steps li:nth-child(4) { animation-delay: 180ms; }
+  .rap-bento > :nth-child(n + 5), .rap-steps li:nth-child(n + 5) { animation-delay: 240ms; }
+}
+@media (prefers-reduced-motion: reduce) { :root:root :is(.rap-pic, .rap-step, .rap-pic-photo, .rap-pic-line) { transition: none; } }
+
+/* ==== Feed, jobs, people, groups and events as pictures ==== */
+/* Short posts speak on colour; white text reaches 4.5:1 on every stop. */
+:root:root .rap-post-body[data-tone] { display: grid; place-items: center; min-height: 250px; margin: 6px 0 0; padding: 36px 44px; text-align: center; text-wrap: balance; font-size: clamp(24px, 2.4vw, 34px); font-weight: 750; line-height: 1.18; letter-spacing: -.02em; color: #fff; background: linear-gradient(135deg, #0757e0, #7a2be0); }
+:root:root .rap-post-body[data-tone="1"] { background: linear-gradient(135deg, #5b21d6, #c0216f); }
+:root:root .rap-post-body[data-tone="2"] { background: linear-gradient(135deg, #00705a, #0757e0); }
+:root:root .rap-post-body[data-tone="3"] { background: linear-gradient(135deg, #b83a10, #b8145c); }
+:root:root .rap-post-body[data-tone="4"] { background: linear-gradient(135deg, #0a1c4a, #0757e0); }
+
+:root:root .rap-story { position: relative; isolation: isolate; overflow: hidden; height: 250px; border: 0; border-radius: 24px; background: #0a1c4a; transition: transform .3s var(--rap-ease-glide); }
+:root:root .rap-story:hover { transform: translateY(-5px); }
+.rap-story:hover .rap-pic-photo { transform: scale(1.1); }
+:root:root .rap-story:not(.rap-story-create)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(6 30 110 / .05) 20%, rgb(5 22 84 / .92) 82%); }
+:root:root .rap-story :is(.rap-story-text, .rap-story-text > *) { color: #fff; }
+:root:root .rap-story-text b { font-size: 18px; line-height: 1.15; }
+:root:root .rap-story-more .rap-story-create-label { color: #fff; font-size: 18px; }
+
+:root:root .rap-jobpic { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 14px; min-height: 230px; padding: 20px; border-radius: 24px; color: #fff; }
+.rap-jobpic::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(6 30 110 / .05) 10%, rgb(5 22 84 / .94) 74%); }
+.rap-jobpic:hover .rap-pic-photo, .rap-facecard:hover .rap-pic-photo, :is(.rap-event-card, .rap-group-card, .rap-netcard, .rap-pymk-card):hover .rap-pic-photo { transform: scale(1.08); }
+:root:root .rap-jobpic-title { text-align: left; font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; color: #fff; }
+:root:root .rap-jobpic p { margin-top: 4px; font-size: 16px; color: #fff; }
+:root:root .rap-jobpic .mt-2 { border: 0; color: #0a1c4a; background: #fff; }
+
+:root:root .rap-facecard { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 54px 14px 16px; border-radius: 24px; text-align: center; background: var(--rap-surface-2); transition: transform .3s var(--rap-ease-glide); }
+:root:root .rap-facecard:hover { transform: translateY(-5px); }
+.rap-facecard > .rap-pic-photo { height: 96px; }
+.rap-facecard-go { margin-top: auto; padding: 9px 18px; border-radius: 13px; font-size: 15px; font-weight: 700; color: #fff; background: #0757e0; }
+
+:root:root :is(.rap-event-cover, .rap-group-cover, .rap-netcard-cover, .rap-pymk-cover, .rap-job-hero, .rap-job-row-pic) { position: relative; isolation: isolate; overflow: hidden; }
+:root:root :is(.rap-event-cover, .rap-group-cover, .rap-netcard-cover, .rap-pymk-cover, .rap-job-hero, .rap-job-row-pic) > .rap-pic-photo { z-index: 0; }
+:root:root .rap-event-cover { min-height: 190px; }
+:root:root .rap-group-cover { min-height: 170px; }
+:root:root .rap-group-cover > :not(.rap-pic-photo) { position: relative; z-index: 1; }
+:root:root .rap-job-hero { height: 210px; margin: 0 0 18px; border-radius: 24px; }
+:root:root .rap-job-detail-title { font-size: clamp(28px, 2.6vw, 40px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+:root:root .rap-job-row { border-radius: 20px; transition: background .2s, transform .2s; }
+:root:root .rap-job-row:hover { transform: translateX(3px); }
+.rap-job-row-pic { order: 3; flex: none; width: 96px; height: 76px; margin-left: auto; border-radius: 16px; }
+:root:root .rap-job-row-title { font-size: 18px; font-weight: 700; }
+:root:root .rap-pic-line { overflow: hidden; }
+:root:root .rap-pic-line > span { min-width: 0; }
+:root:root .rap-pic-line > span:last-child:not(:only-child):not(.truncate) { flex: none; padding: 3px 10px; border-radius: 10px; color: #0a1c4a; background: #fff; }
+@media (max-width: 520px) { .rap-job-row-pic { width: 72px; height: 64px; } }
+@media (prefers-reduced-motion: reduce) { :root:root :is(.rap-story, .rap-facecard, .rap-job-row) { transition: none; } }
+:root:root .rap-story-create .rap-story-create-label { position: absolute; inset: auto 0 16px; font-size: 18px; color: #fff; }
+:root:root .rap-event-card .rap-event-date { position: relative; z-index: 2; }
+:root:root .rap-event-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+:root:root .rap-group-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+@media (max-width: 420px) { :root:root :is(.rap-event-grid, .rap-group-grid) { grid-template-columns: minmax(0, 1fr); } }

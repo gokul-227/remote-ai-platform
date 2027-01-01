@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { Art } from "@/components/Art";
 import { CompanyBranding } from "./rap_billing_extras";
 import { StoriesRail } from "./StoriesRail";
@@ -381,7 +382,12 @@ export function Feed() {
               </Btn>
             </div>
           )}
-          <p className="rap-post-body">{p.content}</p>
+          <p
+            className="rap-post-body"
+            data-tone={p.content && p.content.length < 110 && !p.image_url && !p.link_url ? [...p.id].reduce((h, c) => h + c.charCodeAt(0), 0) % 5 : undefined}
+          >
+            {p.content}
+          </p>
           <PostImageView src={p.image_url} alt={`Image shared by ${by}`} />
           {p.link_url && (
             <a
@@ -937,6 +943,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 className="rap-group-cover rap-group-hero flex items-center justify-center"
                 data-tone={[...String(g.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6}
               >
+                {!g.banner_url && <Photo name={photoFor(`${g.name} group`, g.id)} sizes="1100px" />}
                 <CommunityCover banner={g.banner_url} size={72} />
               </div>
               <div className="p-4 flex flex-wrap gap-3 justify-between items-center">
@@ -1227,6 +1234,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                     setDetailTab("Discussion");
                   }}
                 >
+                  {!g.banner_url && <Photo name={photoFor(g.name, g.id)} />}
                   <CommunityCover banner={g.banner_url} size={48} />
                 </button>
                 <div className="rap-group-card-body">

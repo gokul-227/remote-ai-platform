@@ -1,7 +1,7 @@
 # Image sources
 
 Page heads and heroes show real photos of remote work (CC0, listed below). Every other picture is drawn for the
-product. Photos set a mood behind a title; none is ever shown as a member, a company or a listing.
+product. Photos set a mood behind a title; none is presented as a member's, a company's or an event's own picture. On cards `photoFor` picks one by topic.
 
 | What | Where | Source |
 | --- | --- | --- |
@@ -25,6 +25,15 @@ product. Photos set a mood behind a title; none is ever shown as a member, a com
 | `apps/web/public/photos/blinds-*.avif` | https://stocksnap.io/photo/blue-blinds-DB4QVRZJXC | CC0 |
 | `apps/web/public/photos/bright-*.avif` | https://stocksnap.io/photo/home-office-D3OTBIDS9X | CC0 |
 | `apps/web/public/photos/plant-*.avif` | https://stocksnap.io/photo/office-work-DB8D7GBTJH | CC0 |
+| `apps/web/public/photos/prism-*.avif` | https://stocksnap.io/photo/futuristic-modern-3AW1VXWVFT | CC0 |
+| `apps/web/public/photos/swirl-*.avif` | https://stocksnap.io/photo/abstract-paint-BO2LNK630N | CC0 |
+| `apps/web/public/photos/palette-*.avif` | https://stocksnap.io/photo/paint-supplies-0BDFNIEMFZ | CC0 |
+| `apps/web/public/photos/glass-*.avif` | https://stocksnap.io/photo/building-abstract-EVVAHESWOO | CC0 |
+| `apps/web/public/photos/supplies-*.avif` | https://stocksnap.io/photo/office-supplies-SN8RTXD2LL | CC0 |
+| `apps/web/public/photos/pair-*.avif` | https://stocksnap.io/photo/people-meeting-9TZTCNKFFC | CC0 |
+| `apps/web/public/photos/handshake-*.avif` | https://stocksnap.io/photo/work-business-J5LXKNDREC | CC0 |
+| `apps/web/public/photos/notes-*.avif` | https://stocksnap.io/photo/sticky-notes-TA1YQZU9QT | CC0 |
+| `apps/web/public/photos/watercolour-*.avif` | https://stocksnap.io/photo/watercolours-paint-B8VXWIYJAZ | CC0 |
 
 ## Rules for new pictures
 

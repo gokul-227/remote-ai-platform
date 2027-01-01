@@ -30,7 +30,7 @@ export default function NotFound() {
   return (
     <PublicFrame wide>
       <section className="rap-notfound" aria-labelledby="nf-title">
-        <Art name="lost" className="rap-notfound-pic" />
+        <Art name="lost" className="rap-hero-art" />
         <h1 id="nf-title" className="text-2xl font-bold">
           Page not found
         </h1>

@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { useAuth } from "@/lib/auth";
 import { Av, Ic, Lg } from "./rap_kit";
 import { displayName, goRoute, useApi } from "./live";
@@ -47,6 +48,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
             goRoute("jobs");
           }}
         >
+          <Photo name={photoFor(j.title, j.id)} sizes="180px" />
           <span className="rap-story-badge">
             <Lg name={j.company_name || "?"} s={36} />
           </span>
@@ -58,6 +60,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
       ))}
       {jobs.length > 0 && (
         <button type="button" className="rap-story rap-story-more" onClick={() => goRoute("jobs")}>
+          <Photo name="prism" sizes="180px" />
           <span className="rap-story-plus" aria-hidden>
             <Ic n="briefcase" s={20} />
           </span>

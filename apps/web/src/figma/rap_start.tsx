@@ -1,3 +1,5 @@
+import { CountUp, ProgressRing } from "@/components/Motion";
+import { Photo, type PhotoName } from "@/components/Photo";
 import { ReferralCard } from "./ReferralCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
@@ -59,90 +61,72 @@ function Chip({ icon, tone = "blue", s = 36 }: { icon: string; tone?: string; s?
   );
 }
 
+/** One area of the product as a picture: its number, what is live in it and one button. */
 function Tile({
   title,
-  icon,
+  photo,
   tone,
+  count,
+  big,
   to,
   action,
   children,
   resource,
 }: {
   title: string;
-  icon: string;
-  tone?: string;
+  photo: PhotoName;
+  tone: "blue" | "violet" | "green" | "amber" | "pink" | "navy";
+  count?: number;
+  big?: boolean;
   to: string;
   action: string;
   children: ReactNode;
   resource?: { loading: boolean; error?: unknown; reload: () => void };
 }) {
   return (
-    <Card c="flex min-w-0 flex-col" p="p-0">
-      <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-        <Chip icon={icon} tone={tone} />
-        <h2 className="text-[17px] font-bold">{title}</h2>
+    <Card c={cx("rap-pic", big && "is-big")} p="p-0">
+      <div className="rap-pic-head" data-pic={tone}>
+        <h2>{title}</h2>
+        {!resource?.loading && !resource?.error && !!count && (
+          <span className="rap-pic-count">
+            <CountUp value={count} />
+          </span>
+        )}
       </div>
-      <div className="flex-1 px-4 text-sm text-slate-600" aria-busy={resource?.loading}>
+      <Photo name={photo} />
+      <div className="rap-pic-body" aria-busy={resource?.loading}>
         {resource?.loading ? (
-          <p role="status" className="py-3">
-            Loading {title.toLowerCase()}…
-          </p>
+          <p role="status">Loading {title.toLowerCase()}…</p>
         ) : resource?.error ? (
-          <div className="py-2">
+          <>
             <p role="status">Couldn’t load {title.toLowerCase()}. Try again.</p>
-            <Btn v="ghost" sm c="mt-2 min-h-11" onClick={resource.reload}>
+            <Btn v="gray" sm c="min-h-11" onClick={resource.reload}>
               Retry {title.toLowerCase()}
             </Btn>
-          </div>
+          </>
         ) : (
           children
         )}
       </div>
-      <div className="mt-3 border-t border-slate-100 px-2 py-1.5">
-        <button
-          type="button"
-          onClick={() => goRoute(to)}
-          className="flex min-h-10 w-full items-center justify-center gap-1 rounded-md px-3 text-sm font-semibold text-link hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-        >
-          {action}
-        </button>
-      </div>
+      <button type="button" className="rap-pic-go" onClick={() => goRoute(to)}>
+        {action}
+        <Ic n="right" s={18} />
+      </button>
     </Card>
   );
 }
 
-/** One headline number: what it counts, the number, and where it leads. */
-function Stat({
-  label,
-  value,
-  icon,
-  tone,
-  to,
-  loading,
-}: {
-  label: string;
-  value: number;
-  icon: string;
-  tone: string;
-  to: string;
-  loading: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => goRoute(to)}
-      className="rap-card flex min-w-0 items-center gap-3 rounded-lg bg-surface p-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-    >
-      <Chip icon={icon} tone={tone} s={44} />
-      <span className="min-w-0">
-        <span className="block text-2xl leading-7 font-bold tabular-nums">
-          {loading ? "–" : value.toLocaleString()}
-        </span>
-        <span className="block text-[13px] leading-tight text-slate-500">{label}</span>
-      </span>
-    </button>
-  );
-}
+const AREA_PHOTO: Record<string, PhotoName> = { Jobs: "prism", Work: "palette", People: "handshake", Inbox: "pair", Account: "watercolour" };
+
+const STEP_PHOTO: Record<string, PhotoName> = {
+  onboarding: "bright",
+  jobs: "prism",
+  suggestions: "handshake",
+  groups: "pair",
+  projects: "notes",
+  files: "supplies",
+  assistant: "swirl",
+};
 
 const STEP_ICON: Record<string, string> = {
   onboarding: "user",
@@ -155,11 +139,7 @@ const STEP_ICON: Record<string, string> = {
 };
 
 const Line = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button
-    onClick={onClick}
-    type="button"
-    className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-  >
+  <button type="button" onClick={onClick} className="rap-pic-line">
     {children}
   </button>
 );
@@ -221,7 +201,6 @@ export function Home() {
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   })();
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
   return (
     <div className="v2-page">
@@ -229,7 +208,7 @@ export function Home() {
         <PageHeader
           art="home"
         title={first ? `Welcome, ${first}` : "Welcome"}
-          sub={`${greeting}. Here is what is waiting for you.`}
+          sub={`${greeting}.`}
           actions={
             <>
               <Btn v="gray" icon="edit" onClick={() => goRoute("feed/compose")}>
@@ -242,27 +221,6 @@ export function Home() {
           }
         />
 
-        <nav className="rap-go" aria-label="Main areas">
-          {(
-            [
-              ["jobs", "Jobs", "briefcase", "Find and apply"],
-              ["network", "Network", "users", accepted ? `${accepted} ${accepted === 1 ? "connection" : "connections"}` : "Meet people"],
-              ["projects", "Projects", "board", "Plan the work"],
-              ["files", "Files", "folder", "Docs and sheets"],
-              ["meetings", "Meetings", "video", upcoming.length ? `${upcoming.length} coming up` : "Plan a call"],
-              ["assistant", "Assistant", "spark", "Ask anything"],
-            ] as const
-          ).map(([route, label, icon, hint]) => (
-            <button key={route} type="button" onClick={() => goRoute(route)}>
-              <Ic n={icon} s={28} />
-              <span>
-                {label}
-                <small>{hint}</small>
-              </span>
-            </button>
-          ))}
-        </nav>
-
         {showAllSet && (
           <Card c="mb-4">
             <div className="rap-all-set flex flex-wrap items-center gap-3" role="status">
@@ -271,7 +229,7 @@ export function Home() {
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-[17px] font-bold">You are all set</h2>
-                <p className="text-sm text-slate-500">Every first step is done. Come back here any time for your jobs, messages and work.</p>
+                
               </div>
               <Btn
                 v="gray"
@@ -287,21 +245,19 @@ export function Home() {
           </Card>
         )}
         {showChecklist && (
-          <Card c="mb-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <Chip icon="check" tone="green" s={40} />
-                <div>
-                  <h2 className="text-[17px] font-bold">Get started</h2>
-                  <p className="text-sm text-slate-500">
-                    {done} of {steps.length} done · Choose any task or come back later.
-                  </p>
-                </div>
-              </div>
+          <section className="rap-steps" aria-labelledby="first-steps">
+            <div className="rap-steps-head">
+              <ProgressRing title="First steps done" pct={Math.round((done / steps.length) * 100)} size={64} stroke={7} />
+              <h2 id="first-steps">
+                Get started
+                <small>
+                  {done} of {steps.length} done
+                </small>
+              </h2>
+              <progress aria-label="Getting started progress" value={done} max={steps.length} className="sr-only" />
               <Btn
                 v="ghost"
                 sm
-                c="px-2 py-1"
                 onClick={() => {
                   remember(HIDE_KEY);
                   setHidden(true);
@@ -310,78 +266,45 @@ export function Home() {
                 Hide checklist
               </Btn>
             </div>
-            <progress
-              aria-label="Getting started progress"
-              value={done}
-              max={steps.length}
-              className="rap-start-progress mt-3 w-full"
-            />
-            <ol aria-label="Getting started" className="mt-3 grid gap-2 sm:grid-cols-2 min-[1660px]:grid-cols-3">
-              {steps.map(([ok, label, route, extra]) => (
-                <li key={label} className={cx(ok && "max-sm:hidden")}>
-                  <button
-                    onClick={() => {
-                      extra?.();
-                      goRoute(route);
-                    }}
-                    className={cx(
-                      "flex min-h-12 w-full items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
-                      ok && "text-slate-600 line-through",
-                    )}
-                  >
-                    <Chip icon={ok ? "check" : (STEP_ICON[route] ?? "right")} tone={ok ? "green" : "blue"} s={28} />
-                    <span className="min-w-0 flex-1">{label}</span>
-                    {!ok && <Ic n="right" s={16} c="text-slate-400" />}
-                    {ok && <span className="sr-only">Completed</span>}
-                  </button>
-                </li>
-              ))}
+            <ol aria-label="Getting started">
+              {[...steps]
+                .sort((a, b) => Number(a[0]) - Number(b[0]))
+                .map(([ok, label, route, extra]) => (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        extra?.();
+                        goRoute(route);
+                      }}
+                      className={cx("rap-step", ok && "is-done line-through")}
+                    >
+                      <Photo name={STEP_PHOTO[route] ?? "prism"} />
+                      <span className="rap-step-icon">
+                        <Ic n={ok ? "check" : (STEP_ICON[route] ?? "right")} s={22} />
+                      </span>
+                      <span className="rap-step-name">{label}</span>
+                      {ok && <span className="sr-only">Completed</span>}
+                    </button>
+                  </li>
+                ))}
             </ol>
-          </Card>
+          </section>
         )}
 
-        <div className="mb-4 grid grid-cols-2 gap-3 min-[1660px]:grid-cols-4" aria-label="At a glance" role="group">
-          <Stat label="Connections" value={accepted} icon="users" tone="blue" to="network" loading={conns.loading} />
-          <Stat
-            label="Unread messages"
-            value={unread}
-            icon="chat"
-            tone="indigo"
-            to="messenger"
-            loading={convs.loading}
-          />
-          <Stat
-            label="Saved jobs"
-            value={saved.total ?? (saved.data ?? []).length}
-            icon="bookmark"
-            tone="green"
-            to="saved"
-            loading={saved.loading}
-          />
-          <Stat
-            label="Upcoming meetings"
-            value={upcoming.length}
-            icon="calendar"
-            tone="amber"
-            to="meetings"
-            loading={meetings.loading}
-          />
-        </div>
-
-        {user && <ReferralCard />}
-
-        <div className="grid gap-4 min-[1660px]:grid-cols-3">
-          <div className="grid content-start gap-4 sm:grid-cols-2 min-[1660px]:grid-cols-2 min-[1660px]:col-span-2">
+        <div className="rap-bento">
             <Tile
               title="Jobs for you"
-              icon="briefcase"
+              big
+              photo="prism"
               tone="blue"
+              
               to={profile.data ? "recs" : "jobs"}
               action={profile.data ? "View job matches" : "Browse jobs"}
               resource={profile.loading || (profile.error && !profileMissing) ? profile : recs}
             >
               {!profile.data ? (
-                <p>Create a profile to get roles matched to your skills, or browse every remote job now.</p>
+                <p>Create a profile to get roles matched to you.</p>
               ) : (recs.data ?? []).filter((m) => m.job).length ? (
                 (recs.data ?? [])
                   .filter((m) => m.job)
@@ -403,22 +326,23 @@ export function Home() {
                     </Line>
                   ))
               ) : (
-                <p>No matches yet. Add skills and preferences, and matches appear as jobs arrive.</p>
+                <p>Add your skills to see matches.</p>
               )}
             </Tile>
             <Tile
               title="Hiring"
               resource={hiring}
-              icon="building"
-              tone="indigo"
+              photo="glass"
+              tone="violet"
+              count={newApplicants}
               to={!openJobs ? "postjob" : newApplicants ? "candidates" : "cojobs"}
               action={!openJobs ? "Post a job" : newApplicants ? "Review applicants" : "Manage jobs"}
             >
               {!openJobs ? (
                 <p>
                   {hiring.data?.organisation
-                    ? `${hiring.data.organisation.name} has no open jobs. Post a job or a freelance project.`
-                    : "Hiring? Post a job or a freelance project, and reach remote professionals in every field."}
+                    ? `${hiring.data.organisation.name} has no open jobs.`
+                    : "Hiring? Post a job in minutes."}
                 </p>
               ) : (
                 <p>
@@ -430,8 +354,9 @@ export function Home() {
             <Tile
               title="Projects"
               resource={projects}
-              icon="board"
+              photo="notes"
               tone="green"
+              count={(projects.data ?? []).length}
               to="projects"
               action={(projects.data ?? []).length ? "Open boards" : "Create a project"}
             >
@@ -443,13 +368,13 @@ export function Home() {
                   </Line>
                 ))
               ) : (
-                <p>Plan tasks, sprints and milestones on a board with your team.</p>
+                <p>Plan work with your team.</p>
               )}
             </Tile>
             <Tile
               title="Files"
               resource={files}
-              icon="inbox"
+              photo="supplies"
               tone="amber"
               to="files"
               action={(files.data ?? []).length ? "Open files" : "Upload a file"}
@@ -463,14 +388,11 @@ export function Home() {
                 ))
               ) : (
                 <p>
-                  Store, share and preview documents, spreadsheets and presentations. Write in Docs, Sheets and Slides.
+                  Docs, sheets and slides.
                 </p>
               )}
             </Tile>
-          </div>
-
-          <div className="grid content-start gap-4">
-            <Tile title="Messages" icon="chat" tone="indigo" to="messenger" action="Open chats" resource={convs}>
+            <Tile title="Messages" photo="pair" tone="pink" count={unread} to="messenger" action="Open chats" resource={convs}>
               {(convs.data ?? []).length ? (
                 <>
                   <p className="mb-1 font-semibold">{unread ? `${unread} unread` : "You're all caught up"}</p>
@@ -492,14 +414,15 @@ export function Home() {
                   ))}
                 </>
               ) : (
-                <p>No conversations yet. Message someone from your network, or talk in a channel.</p>
+                <p>Say hello to someone.</p>
               )}
             </Tile>
             <Tile
               title="Network"
               resource={conns}
-              icon="users"
-              tone="blue"
+              photo="handshake"
+              tone="violet"
+              count={accepted}
               to={invites ? "invitations" : "suggestions"}
               action={invites ? "Review invitations" : "Find people"}
             >
@@ -512,17 +435,13 @@ export function Home() {
                   </>
                 ) : null}
               </p>
-              <p className="mt-1">
-                {accepted
-                  ? "See people you may know and grow your network."
-                  : "Connect with people you work with to see their updates."}
-              </p>
             </Tile>
             <Tile
               title="Meetings"
               resource={meetings}
-              icon="calendar"
-              tone="amber"
+              photo="boardroom"
+              tone="green"
+              count={upcoming.length}
               to="meetings"
               action={upcoming.length ? "See meetings" : "Schedule a meeting"}
             >
@@ -543,45 +462,30 @@ export function Home() {
                   </Line>
                 ))
               ) : (
-                <p>No upcoming meetings. Schedule a video call with a waiting room, or start a call now.</p>
+                <p>Plan a video call.</p>
               )}
             </Tile>
-            <Card>
-              <div className="flex items-center gap-3">
-                <Chip icon="spark" tone="blue" s={40} />
-                <h2 className="text-[17px] font-bold">AI assistant</h2>
-              </div>
-              <p className="mt-2 text-sm text-slate-600">
-                Ask it to find jobs, draft a post or open any screen. It asks before changing anything.
-              </p>
-              <Btn
-                full
-                c="mt-3"
-                onClick={() => {
-                  goRoute("assistant");
-                }}
-              >
-                Ask the assistant
-              </Btn>
-            </Card>
-          </div>
+            <Tile title="AI assistant" photo="swirl" tone="navy" to="assistant" action="Ask the assistant">
+              <p>Find jobs, draft posts, open anything.</p>
+            </Tile>
         </div>
 
+        {user && <ReferralCard />}
+
         <section aria-labelledby="all-features" className="mt-8">
-          <h2 id="all-features" className="mb-1 text-xl font-bold">
+          <h2 id="all-features" className="rap-big-title">
             Everything on Remote AI
           </h2>
-          <p className="mb-3 text-sm text-slate-500">Every area of the platform, one click away.</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(catalog)
               .filter(([name]) => name !== "Home")
               .map(([name, area]) => (
-                <Card key={name}>
-                  <div className="mb-1 flex items-center gap-3">
-                    <Chip icon={area.icon} tone="blue" s={32} />
-                    <h3 className="font-bold">{name}</h3>
+                <Card key={name} c="rap-area">
+                  <div className="rap-area-head">
+                    <Photo name={AREA_PHOTO[name] ?? "swirl"} />
+                    <Ic n={area.icon} s={26} />
+                    <h3>{name}</h3>
                   </div>
-                  <p className="mb-3 text-[13px] text-slate-500">{area.blurb}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {area.groups
                       .flatMap((g) => g.items)

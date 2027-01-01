@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { useState } from "react";
 import { Av, Btn, Card } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -45,7 +46,9 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
               );
             return (
               <article key={p.id} className="rap-pymk-card">
-                <div className="rap-pymk-cover" />
+                <div className="rap-pymk-cover">
+                  <Photo name={photoFor(p.headline || "", p.id)} sizes="260px" />
+                </div>
                 <button
                   aria-label={`View ${displayName(p)}’s profile`}
                   onClick={open}

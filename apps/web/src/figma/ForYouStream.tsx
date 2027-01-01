@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Av, Btn, Ic, Lg, Modal } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -59,19 +60,20 @@ function JobCards({ jobs, title, grouped = false }: { jobs: Job[]; title: string
         <Ic n="briefcase" s={14} c="mr-1 inline" />
         {title}
       </h3>
-      <ul className="divide-y divide-slate-100">
+      <ul className="grid gap-3">
         {(expanded ? jobs : jobs.slice(0, 3)).map((j) => (
-          <li key={j.id} className="flex min-w-0 items-start gap-3 py-3 first:pt-0 last:pb-0">
+          <li key={j.id} className="rap-jobpic">
+            <Photo name={photoFor(j.title, j.id)} />
             <Lg name={j.company_name || "Company"} s={44} r={8} />
             <div className="min-w-0 flex-1">
               <button
                 type="button"
-                className="text-left text-base font-semibold leading-snug text-link hover:underline"
+                className="rap-jobpic-title"
                 onClick={() => goRoute(`job/${j.id}`)}
               >
                 {j.title}
               </button>{" "}
-              <p className="mt-1 text-sm text-slate-500">
+              <p>
                 {j.company_name}
                 {j.location ? ` · ${j.location}` : ""}
               </p>
@@ -218,16 +220,17 @@ export function ForYouStream({ renderPost }: { renderPost?: (p: any) => React.Re
                   <button
                     key={p.id}
                     type="button"
-                    className="flex min-w-0 flex-col items-center gap-2 rounded-lg border border-slate-200 p-4 text-center hover:bg-slate-50"
+                    className="rap-facecard"
                     onClick={() => goRoute(`engineer/${p.id}`)}
                   >
-                    <Av name={displayName(p)} s={48} src={p.avatar_url} />
-                    <span className="text-sm font-semibold">{displayName(p)}</span>
+                    <Photo name={photoFor(p.headline || "", p.id)} sizes="220px" />
+                    <Av name={displayName(p)} s={72} src={p.avatar_url} />
+                    <span className="text-base font-bold">{displayName(p)}</span>
                     {p.headline && <span className="line-clamp-2 text-xs text-slate-700">{p.headline}</span>}
                     {!!p.reasons?.length && (
                       <span className="text-xs text-slate-500">{p.reasons.slice(0, 2).join(" · ")}</span>
                     )}
-                    <span className="text-sm font-semibold text-link">View profile</span>
+                    <span className="rap-facecard-go">View profile</span>
                   </button>
                 ))}
               </div>

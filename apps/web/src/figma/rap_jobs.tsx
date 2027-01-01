@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { jobPlace } from "@/lib/workStyle";
@@ -518,6 +519,9 @@ export function Jobs() {
                   ) : (
                     <Lg name={j.co} s={48} r={6} />
                   )}
+                  <span className="rap-job-row-pic" aria-hidden="true">
+                    <Photo name={photoFor(j.t, j.id)} sizes="110px" />
+                  </span>
                   <span className="rap-job-row-text">
                     <span className="rap-job-row-title">{j.t}</span>
                     <span className="rap-job-row-co">{j.co}</span>
@@ -537,7 +541,6 @@ export function Jobs() {
                           Easy Apply
                         </span>
                       )}
-                      {activelyRecruiting(j.raw) && <span className="rap-job-row-active">Posted recently</span>}
                     </span>
                   </span>
                 </button>
@@ -618,6 +621,9 @@ export function Jobs() {
             >
               Back to results
             </button>
+            <div className="rap-job-hero" aria-hidden="true">
+              <Photo name={photoFor(sel.t, sel.id)} sizes="900px" />
+            </div>
             <div className="rap-job-detail-co">
               {safeHref(sel.raw.company_logo) ? (
                 <Av name={sel.co} s={56} src={safeHref(sel.raw.company_logo)} />
