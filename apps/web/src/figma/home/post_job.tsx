@@ -163,7 +163,7 @@ export function PostJob() {
         <Card c="rounded-xl" p="p-4">
           {done ? (
             <div className="py-10 text-center">
-              <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
+              <span className="rap-celebrate mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-link">
                 <Ic n="check" s={28} />
               </span>
               <h2 className="text-xl font-bold">Job published</h2>

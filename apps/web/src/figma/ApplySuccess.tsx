@@ -8,7 +8,7 @@ export function ApplySuccess({ applied, onClose }: { applied: Applied | null; on
   return (
     <Modal open={!!applied} onClose={onClose} title="Application sent">
       <div className="rap-apply-done" role="status">
-        <span className="rap-apply-done-icon" aria-hidden="true">
+        <span className="rap-apply-done-icon rap-celebrate" aria-hidden="true">
           <Ic n="check" s={32} />
         </span>
         <p className="rap-apply-done-title">You applied to {applied?.company}</p>

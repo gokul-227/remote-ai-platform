@@ -24,6 +24,7 @@ type Hiring = { organisation: { id: string; name: string } | null; open_jobs: nu
 type Named = { id: string; name?: string; title?: string; updated_at?: string; starts_at?: string };
 
 const HIDE_KEY = "rap-hide-checklist";
+const SET_KEY = "rap-seen-all-set";
 const read = (k: string) => {
   try {
     return localStorage.getItem(k) === "1";
@@ -209,6 +210,9 @@ export function Home() {
   );
   const done = steps.filter((s) => s[0]).length;
   const showChecklist = loaded && !hidden && done < steps.length;
+  // Finishing every first step is worth one small moment; it shows once, then the card goes away.
+  const [seenAllSet, setSeenAllSet] = useState(() => read(SET_KEY));
+  const showAllSet = loaded && !hidden && !seenAllSet && steps.length > 0 && done === steps.length;
   const upcoming = (meetings.data ?? [])
     .filter((m) => m.starts_at && new Date(m.starts_at) > new Date())
     .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
@@ -239,6 +243,29 @@ export function Home() {
         />
 
         {user && <ReferralCard />}
+        {showAllSet && (
+          <Card c="mb-4">
+            <div className="rap-all-set flex flex-wrap items-center gap-3" role="status">
+              <span className="rap-celebrate">
+                <Chip icon="check" tone="green" s={40} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[17px] font-bold">You are all set</h2>
+                <p className="text-sm text-slate-500">Every first step is done. Come back here any time for your jobs, messages and work.</p>
+              </div>
+              <Btn
+                v="gray"
+                sm
+                onClick={() => {
+                  remember(SET_KEY);
+                  setSeenAllSet(true);
+                }}
+              >
+                Done
+              </Btn>
+            </div>
+          </Card>
+        )}
         {showChecklist && (
           <Card c="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

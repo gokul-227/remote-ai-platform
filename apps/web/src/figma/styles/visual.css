@@ -295,8 +295,42 @@ details[open] > summary:not([data-plain])::after {
 .rap-celebrate {
   animation: rap-pop 420ms var(--rap-ease-enter) both;
 }
+/* Confetti: two rings of coloured dots burst out of a finished-job check, then fade. */
+.rap-celebrate { position: relative; overflow: visible; }
+.rap-celebrate::before,
+.rap-celebrate::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle, var(--rap-cat-violet-fg) 0 3px, transparent 3.5px) 50% 0 / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-amber-fg) 0 3px, transparent 3.5px) 100% 50% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-emerald-fg) 0 3px, transparent 3.5px) 50% 100% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-rose-fg) 0 3px, transparent 3.5px) 0 50% / 8px 8px no-repeat;
+  animation: rap-confetti 900ms var(--rap-ease-enter) 120ms both;
+}
+.rap-celebrate::after {
+  inset: -22px;
+  transform: rotate(45deg);
+  background:
+    radial-gradient(circle, var(--rap-cat-cyan-fg) 0 2.5px, transparent 3px) 50% 0 / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-blue-fg) 0 2.5px, transparent 3px) 100% 50% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-amber-fg) 0 2.5px, transparent 3px) 50% 100% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--rap-cat-violet-fg) 0 2.5px, transparent 3px) 0 50% / 8px 8px no-repeat;
+  animation-delay: 200ms;
+}
+@keyframes rap-confetti {
+  0% { opacity: 0; scale: 0.5; }
+  35% { opacity: 1; }
+  100% { opacity: 0; scale: 1.25; }
+}
 @media (prefers-reduced-motion: reduce) {
   .rap-celebrate { animation: none; }
+  .rap-celebrate::before,
+  .rap-celebrate::after { animation: none; display: none; }
 }
 
 /* ---------- Member page heads (PageHeader and the screens' own heads with .rap-head-visual) ---------- */
@@ -958,3 +992,6 @@ details[open] > summary:not([data-plain])::after {
 .rap-public :is(.rap-pub-job-cover, .rap-company-cover):not([data-tone]) {
   background: var(--rap-glow-head), var(--rap-gradient-cover) !important;
 }
+
+/* Home: "You are all set" once every first step is done. */
+.rap-all-set > .rap-celebrate { display: inline-flex; border-radius: 50%; }

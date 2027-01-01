@@ -131,3 +131,21 @@ it("opens the composer and leaves the assistant step incomplete until a reply", 
   fireEvent(window, new Event("rap-assistant-replied"));
   expect(step).toHaveTextContent("Completed");
 });
+
+it("celebrates once when every first step is done, then stays out of the way", () => {
+  const r = mocks.resources;
+  r["/connections"].data = [{ id: "c", status: "ACCEPTED", other_participant: {} }];
+  r["/saved-jobs"].data = [{ id: "s" }];
+  r["/groups/me/joined"].data = { groups: [{ id: "g" }] };
+  r["/projects"].data = [{ id: "p" }];
+  r["/files"].data = [{ id: "f" }];
+  localStorage.setItem("rap-assistant-replied:me", "1");
+  const { unmount } = render(<Home />);
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.getByText("You are all set").closest("[role=status]")?.querySelector(".rap-celebrate")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.queryByText("You are all set")).not.toBeInTheDocument();
+  unmount();
+  render(<Home />);
+  expect(screen.queryByText("You are all set")).not.toBeInTheDocument();
+});
