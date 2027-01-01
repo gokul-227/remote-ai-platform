@@ -1,6 +1,7 @@
 """Keyword facets on real PostgreSQL (F061): the newest-matches window is read once per facet
-scope and the facet queries count within it, without repeating the keyword condition (that
-made PostgreSQL rescan every keyword match once per window row). Counts stay those of the
+scope, inline on the full-text index, and the facet queries count within it without
+repeating the keyword condition (that made PostgreSQL rescan every keyword match once per
+window row). Counts stay those of the
 filters with each facet's own filter left out. Skipped unless TEST_POSTGRES_URL is set."""
 
 import os
@@ -47,7 +48,7 @@ async def test_keyword_facets_read_each_window_once_and_keep_counts():
 
     @event.listens_for(engine.sync_engine, "before_cursor_execute")
     def seen(conn, cursor, statement, params, context, many):  # noqa: ANN001, ARG001
-        if "keyword_matches" in statement:
+        if "websearch_to_tsquery" in statement:
             keyword_statements.append(statement)
 
     try:
@@ -69,6 +70,9 @@ async def test_keyword_facets_read_each_window_once_and_keep_counts():
         assert sorted(_active_facets(filters)) == ["source", "workplace"]
         assert len(keyword_statements) == 3
         assert all("LIMIT" in s for s in keyword_statements)
+        # The window checks the full-text condition inline (GIN index, filters on its heap
+        # rows) instead of joining every keyword match back by primary key.
+        assert not any("keyword_matches" in s for s in keyword_statements)
     finally:
         async with sessions() as db:
             await db.execute(delete(JobPost).where(JobPost.source == src))

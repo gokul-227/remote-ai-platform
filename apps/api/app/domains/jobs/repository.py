@@ -614,7 +614,9 @@ class JobRepository:
     def _pg(self) -> bool:
         return bool(self.db.get_bind().dialect.name == "postgresql")
 
-    def _filtered(self, stmt: Select, skip_facet: str | None = None, **f: Any) -> Select:
+    def _filtered(
+        self, stmt: Select, skip_facet: str | None = None, inline_keyword: bool = False, **f: Any
+    ) -> Select:
         """Apply every search filter (see JobSearchQuery). `skip_facet` leaves
         one facet's own filter out, so its facet counts show the alternatives."""
         unknown = set(f) - FILTER_KEYS
@@ -838,8 +840,20 @@ class JobRepository:
                 # filter to that set. Inlined, the planner often walks a btree index
                 # (e.g. workplace or posted_at) and re-evaluates to_tsvector on tens of
                 # thousands of rows: 6-14 s measured, versus 8-300 ms this way.
-                matches = self._keyword_matches(query)
-                stmt = stmt.where(JobPost.id.in_(select(matches.c.id)))
+                if inline_keyword:
+                    # For statements ordered on an expression no btree index serves (the
+                    # newest-matches window, the capped count): the GIN index is the only
+                    # useful path, and checking the other filters on its heap rows skips
+                    # joining every match back by primary key (394 -> 160 ms for a word
+                    # in 128K of 313K live jobs).
+                    stmt = stmt.where(
+                        literal_column(JOB_FTS_EXPR).op("@@")(
+                            func.websearch_to_tsquery(literal_column("'simple'::regconfig"), query)
+                        )
+                    )
+                else:
+                    matches = self._keyword_matches(query)
+                    stmt = stmt.where(JobPost.id.in_(select(matches.c.id)))
                 if title_category:
                     stmt = stmt.where(_devops_title())
             else:
@@ -931,7 +945,9 @@ class JobRepository:
     ) -> Sequence[JobPost]:
         if sort == "remote_first":
             return await self._remote_first(skip, limit, diverse, filters)
-        stmt = self._filtered(select(JobPost), **filters)
+        # Newest keyword matches without a cursor: see _filtered(inline_keyword=...).
+        inline = bool(filters.get("query")) and sort in (None, "recent") and not after
+        stmt = self._filtered(select(JobPost), inline_keyword=inline, **filters)
         if sort == "relevant" and filters.get("query") and self._pg():
             # Rank only the first JOB_KEYWORD_COUNT_CAP matches the full-text index
             # yields (the set the capped total counts): ranking every match of a
@@ -1003,7 +1019,7 @@ class JobRepository:
         cap = self.count_cap(**filters)
         if cap is not None:
             if filters.get("query"):
-                inner = self._filtered(select(JobPost.id), **filters).order_by(
+                inner = self._filtered(select(JobPost.id), inline_keyword=True, **filters).order_by(
                     *self._newest_first(keyword=True)
                 )
             else:
@@ -1122,7 +1138,7 @@ class JobRepository:
             key = (repr(sorted(filters.items(), key=lambda kv: kv[0])), scope)
             if key not in self._window_ids:
                 window = (
-                    self._filtered(select(JobPost.id), skip_facet=scope, **filters)
+                    self._filtered(select(JobPost.id), skip_facet=scope, inline_keyword=True, **filters)
                     .order_by(*self._newest_first(keyword=True))
                     .limit(settings.JOB_KEYWORD_COUNT_CAP)
                 )

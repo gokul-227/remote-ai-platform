@@ -68,6 +68,12 @@ Keyword facets read the newest-matches window (JOB_KEYWORD_COUNT_CAP ids) once p
 facet scope and count within those ids only; repeating the keyword condition next to
 them made PostgreSQL rescan every keyword match per window row (a common word with two
 filters: 3.7 s -> 1.2 s at 300K live jobs, `tests/test_postgres_keyword_facets.py`).
+The window, the capped keyword count and the newest-first keyword list (no cursor) check
+the full-text condition inline: they order on an expression no btree index serves, so
+the GIN index drives them and the other filters are checked on its heap rows instead of
+joining every match back by primary key (every load-test keyword/filter pair at or under
+about 300 ms; 10 req/s p95 420 ms cold, 315 ms warm). Keyset pages and relevance ranking
+keep the materialized keyword CTE.
 No proxy caching overrides are added; preserve application response semantics.
 
 Production retention budget remains the existing configured value. This change
