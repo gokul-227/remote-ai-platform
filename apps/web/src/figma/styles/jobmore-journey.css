@@ -112,3 +112,8 @@ li[data-on] > .rap-al-bell { color: #fff; background: linear-gradient(135deg, #c
   .rap-fy-card, .rap-al-list > li, .rap-ci section { animation: rap-gig-in .5s var(--rap-ease-glide) backwards; }
   .rap-ci-path li > i, .rap-ci-learn i i { transition: height .8s var(--rap-ease-glide), width .8s var(--rap-ease-glide); }
 }
+@media (max-width: 400px) {
+  .rap-gig.rap-ci { grid-template-columns: minmax(0, 1fr); }
+  .rap-ci-hero { flex-wrap: wrap; }
+  .rap-ci > *, .rap-ci-hero > div, .rap-ci-path ol { min-width: 0; }
+}
