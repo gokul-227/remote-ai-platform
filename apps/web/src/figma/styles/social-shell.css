@@ -1287,7 +1287,7 @@
 }
 :root[data-theme="dark"] .rap-friendly-empty {
   border-color: #3a3d42;
-  background: #242526;
+  background: var(--rap-surface);
 }
 .rap-messages-page {
   display: flex;
@@ -1346,7 +1346,7 @@
 }
 :root[data-theme="dark"] .rap-discovery-widget {
   border-color: #3a3d42;
-  background: #242526;
+  background: var(--rap-surface);
 }
 :root[data-theme="dark"] .rap-discovery-hero {
   background: linear-gradient(120deg, #16345f, #382a68 58%, #16484a);

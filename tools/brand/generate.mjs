@@ -1,12 +1,10 @@
-// Regenerates every raster brand asset from the vector symbol.
-//   node tools/brand/generate.mjs
-// Symbol and lockups follow the owner's brand sheets (Remote-AI-Platform.png, Remote-AI-Platform1.png):
-// symbol traced into symbol.json; inverted navy app icon; "Remote AI Platform" lockup with "AI" in brand
-// blue and the tagline beneath, outlined from bundled Manrope (OFL) so SVGs need no installed fonts.
-// Palette and type: the Enterprise Brand Identity Figma file (06 / Brand Guidelines):
-// Blue #0866FF (owner decision 2026-11, was #175CD3), Navy #102A43, Charcoal #1F2937, Mist #F5F8FC, Sky #8DBBFF on Dark #101820;
-// UI type stays Inter. Tokens: tools/brand/tokens.json. The Figma "Open Relay" R is
-// marked "not an approved trademark" there, so the approved traced symbol stays.
+// Regenerates the design-token CSS and every brand image.
+//   node tools/brand/generate.mjs              tokens + images
+//   node tools/brand/generate.mjs --tokens-only / --check
+// Logo (owner decision 2027-01-01): the owner's file tools/brand/source/Remote-AI-Platform.png holds the
+// light-theme logo in its left half and the dark-theme logo in its right half. Each half is cut out as it
+// is: only the flat outer background around the frame becomes transparent (everything inside the frame's
+// outline is kept, pixel for pixel). Nothing is redrawn or recoloured. Tokens: tools/brand/tokens.json.
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,137 +69,105 @@ if (process.argv.includes("--tokens-only") || process.argv.includes("--check")) 
 const { default: sharp } = await import("sharp");
 const { default: opentype } = await import("opentype.js");
 
-// The symbol, traced from the owner's brand sheet (tools/brand/symbol.json, 64-unit grid):
-// blue left/top arc and laptop, navy right/bottom arc and person, white screen dot.
-const SYM = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "symbol.json"), "utf8"));
-const dot = (fill) => `<circle cx="${SYM.dot.cx}" cy="${SYM.dot.cy}" r="${SYM.dot.r}" fill="${fill}"/>`;
-const shapes = () =>
-  `<path d="${SYM.navy}" fill="${BRAND.navy}"/><path d="${SYM.blue}" fill="${BRAND.blue}"/>` + dot("white");
-// One-colour symbol (dark app icon, notification badge); `hole` paints the laptop dot.
-const mono = (fill, hole) => `<path d="${SYM.ink}" fill="${fill}"/>` + (hole ? dot(hole) : "");
-
-const symbol = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">${shapes()}</svg>`;
-// Inverted app icon from the sheet: white symbol on a navy rounded square.
-const symbolDark = () =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${BRAND.navy}"/>` +
-  `<g transform="translate(9 9) scale(${46 / 64})">${mono("white", BRAND.navy)}</g></svg>`;
-
-// Square icons. dark=true: the sheet's inverted icon (navy tile, white symbol).
-const tile = (size, inset, bg = "white", radius = 0, dark = false) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-  `<rect width="${size}" height="${size}" rx="${radius}" fill="${dark ? BRAND.navy : bg}"/>` +
-  `<g transform="translate(${inset} ${inset}) scale(${(size - 2 * inset) / 64})">` +
-  `${dark ? mono("white", BRAND.navy) : shapes()}</g></svg>`;
-
-// Monochrome silhouette for Android notification badges (white on transparent).
-const badge = (size) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${mono("white")}</svg>`;
-
-// Text is outlined from the bundled Manrope (SIL OFL 1.1, tools/brand/fonts) so no SVG depends on
-// installed fonts. Bold wordmark with "AI" in brand blue; regular-weight tagline.
-const FONTS = join(dirname(fileURLToPath(import.meta.url)), "fonts");
-const BOLD = opentype.loadSync(join(FONTS, "Manrope-ExtraBold.ttf"));
-const REGULAR = opentype.loadSync(join(FONTS, "Manrope-Regular.ttf"));
-const TAGLINE = "Connect. Find work. Get work done.";
-/** Outline `str` at (x, baseline y); returns path data and advance width. */
-function outline(font, str, x, y, size, tracking = 0) {
-  const scale = size / font.unitsPerEm;
-  const glyphs = font.stringToGlyphs(str);
-  let pen = x;
-  const parts = [];
-  glyphs.forEach((g, i) => {
-    parts.push(g.getPath(pen, y, size).toPathData(2));
-    pen += g.advanceWidth * scale + tracking * size;
-    if (glyphs[i + 1]) pen += font.getKerningValue(g, glyphs[i + 1]) * scale;
-  });
-  return { d: parts.join(""), w: pen - x - tracking * size };
-}
-/** "Remote AI Platform" with "AI" in brand blue. light=true for dark backgrounds. */
-function wordmark(x, y, size, light = false) {
-  const t = -0.03;
-  const space = BOLD.charToGlyph(" ").advanceWidth * (size / BOLD.unitsPerEm) * 0.7;
-  const a = outline(BOLD, "Remote", x, y, size, t);
-  const b = outline(BOLD, "AI", x + a.w + space, y, size, t);
-  const c = outline(BOLD, "Platform", x + a.w + b.w + 2 * space, y, size, t);
-  const ink = light ? "white" : BRAND.navy;
-  return {
-    svg: `<path d="${a.d}${c.d}" fill="${ink}"/><path d="${b.d}" fill="${BRAND.blue}"/>`,
-    w: a.w + b.w + c.w + 2 * space,
-  };
-}
-const tagline = (x, y, size, light = false) => {
-  const t = outline(REGULAR, TAGLINE, x, y, size, 0);
-  return { svg: `<path d="${t.d}" fill="${light ? "white" : BRAND.navy}"/>`, w: t.w };
-};
-
-/** Lockups from the sheet, symbol height 120 units.
- *  primary: symbol + wordmark + tagline; compact: symbol + wordmark; dark: on navy, white symbol. */
-function lockup(kind, { dark = false, pad = 0 } = {}) {
-  const H = 120;
-  const tag = kind === "primary";
-  const gap = tag ? 24 : 20;
-  const size = tag ? 50 : 54;
-  const x = pad + H + gap;
-  const wm = wordmark(x, pad + (tag ? 72 : 79), size, dark);
-  const tl = tag ? tagline(x + 2, pad + 104, 21.5, dark) : { svg: "", w: 0 };
-  const W = Math.ceil(x + Math.max(wm.w, tl.w) + pad + 2);
-  const h = H + 2 * pad;
-  const sym = dark ? mono("white", BRAND.navy) : shapes();
-  return {
-    w: W,
-    h,
-    body:
-      (dark ? `<rect width="${W}" height="${h}" rx="${pad ? 16 : 0}" fill="${BRAND.navy}"/>` : "") +
-      `<g transform="translate(${pad} ${pad}) scale(${H / 64})">${sym}</g>${wm.svg}${tl.svg}`,
-  };
-}
-const svgDoc = ({ w, h, body }, title) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" ` +
-  `aria-label="${title}"><title>${title}</title>${body}</svg>`;
-const wordmarkOnly = () => {
-  const wm = wordmark(0, 54, 54);
-  return { w: Math.ceil(wm.w + 2), h: 68, body: wm.svg };
-};
-
-const og = (w, h) => {
-  const L = lockup("primary");
-  const s = 960 / L.w;
-  const footer = outline(BOLD, "Remote jobs · Freelance work · Hiring · Projects", 0, 0, 30, -0.01);
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
-    `<rect width="${w}" height="${h}" fill="${BRAND.mist}"/>` +
-    `<rect y="${h - 16}" width="${w}" height="16" fill="${BRAND.blue}"/>` +
-    `<g transform="translate(${(w - 960) / 2} ${(h - L.h * s) / 2 - 40}) scale(${s})">${L.body}</g>` +
-    `<path transform="translate(${(w - footer.w) / 2} ${h - 74})" d="${footer.d}" fill="${BRAND.blue}"/>` +
-    `</svg>`
-  );
-};
-
-// Email header (the 300x48 slot in apps/api's email template): compact lockup.
-const emailLogo = (scale) => {
-  const L = lockup("compact");
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${300 * scale}" height="${48 * scale}" viewBox="0 0 300 48">` +
-    `<g transform="scale(${48 / L.h})">${L.body}</g></svg>`
-  );
-};
-
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SOURCE = join(HERE, "source", "Remote-AI-Platform.png");
 const out = (p) => (mkdirSync(dirname(p), { recursive: true }), p);
-const png = (svg, file, size) =>
-  sharp(Buffer.from(svg), { density: 384 })
-    .resize(size?.[0], size?.[1])
-    .png({ compressionLevel: 9, palette: false })
-    .toFile(out(file));
+
+/** Convex hull (monotone chain) of [x, y] points. */
+function hull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper = [];
+  for (const q of p.reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+/**
+ * Cuts one half of the owner's sheet out of its flat background. The outline of the logo (convex hull of
+ * every pixel that differs from the background) is the cut line, so gaps in the frame and the card inside
+ * it stay filled exactly as drawn. Returns a square RGBA PNG buffer at the source resolution.
+ */
+async function cutOut(x0, width) {
+  const { data, info } = await sharp(SOURCE).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width;
+  const at = (x, y) => (y * W + x) * 4;
+  const bgI = at(x0 + 2, 2);
+  const bg = [data[bgI], data[bgI + 1], data[bgI + 2]];
+  const pts = [];
+  let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1;
+  for (let y = 0; y < info.height; y++) {
+    let lo = -1, hi = -1;
+    for (let x = x0; x < x0 + width; x++) {
+      const i = at(x, y);
+      const d = Math.max(Math.abs(data[i] - bg[0]), Math.abs(data[i + 1] - bg[1]), Math.abs(data[i + 2] - bg[2]));
+      if (d > 24) {
+        if (lo < 0) lo = x;
+        hi = x;
+      }
+    }
+    if (lo >= 0) {
+      pts.push([lo, y], [hi + 1, y], [lo, y + 1], [hi + 1, y + 1]);
+      minX = Math.min(minX, lo); maxX = Math.max(maxX, hi + 1);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y + 1);
+    }
+  }
+  const side = Math.max(maxX - minX, maxY - minY) + 2;
+  const left = Math.round((minX + maxX - side) / 2);
+  const top = Math.round((minY + maxY - side) / 2);
+  const poly = hull(pts).map(([x, y]) => `${x - left},${y - top}`).join(" ");
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><polygon points="${poly}" fill="#fff"/></svg>`,
+  );
+  return sharp(SOURCE)
+    .ensureAlpha()
+    .extract({ left, top, width: side, height: side })
+    .composite([{ input: mask, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+}
+
+const LOGO = { light: await cutOut(0, 500), dark: await cutOut(500, 500) };
+const sized = (buf, s) => sharp(buf).resize(s, s, { kernel: "lanczos3" });
+// Small files: large PNGs are palette-quantised (visually identical at these sizes).
+const PNG = (s) => (s >= 180 ? { palette: true, quality: 95, effort: 10, compressionLevel: 9 } : { compressionLevel: 9 });
+/** A logo on a square tile (apple-touch, maskable): `scale` is the logo's share of the tile. */
+const onTile = async (buf, s, scale, bg) => {
+  const inner = Math.round(s * scale);
+  const logo = await sized(buf, inner).png().toBuffer();
+  return sharp({ create: { width: s, height: s, channels: 4, background: bg } })
+    .composite([{ input: logo, left: Math.round((s - inner) / 2), top: Math.round((s - inner) / 2) }])
+    .png(PNG(s));
+};
+
+// Theme logos for the top bar, sign-in, footer, loading screen and staff console.
+for (const theme of ["light", "dark"])
+  for (const s of [40, 80, 192, 512]) {
+    await sized(LOGO[theme], s).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(out(join(web, `public/brand/logo-${theme}-${s}.webp`)));
+    await sized(LOGO[theme], s).png(PNG(s)).toFile(out(join(web, `public/brand/logo-${theme}-${s}.png`)));
+    if (s <= 80)
+      await sized(LOGO[theme], s).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(out(join(admin, `public/brand/logo-${theme}-${s}.webp`)));
+  }
+
+// Share cards drawn at request time (apps/web/src/app/og/Card.tsx) embed the logo, so they need no file access.
+{
+  const b64 = (await sized(LOGO.light, 160).png(PNG(192)).toBuffer()).toString("base64");
+  writeFileSync(
+    out(join(web, "src/app/og/logo.ts")),
+    `// Generated by tools/brand/generate.mjs. Do not edit.\nexport const LOGO_PNG = "data:image/png;base64,${b64}";\n`,
+  );
+}
 
 /** ICO with embedded PNG images (supported by every current browser). */
 async function ico(file, sizes) {
-  const images = await Promise.all(
-    sizes.map((s) =>
-      sharp(Buffer.from(tile(s, Math.round(s * 0.08), "white", Math.round(s * 0.2), true)))
-        .png()
-        .toBuffer(),
-    ),
-  );
+  const images = await Promise.all(sizes.map((s) => sized(LOGO.light, s).png().toBuffer()));
   const header = Buffer.alloc(6 + 16 * sizes.length);
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2);
@@ -219,52 +185,79 @@ async function ico(file, sizes) {
   });
   writeFileSync(out(file), Buffer.concat([header, ...images]));
 }
-
-const svgSymbol = symbol();
-for (const f of [
-  join(web, "public/brand-mark.svg"),
-  join(web, "public/brand/rap-symbol.svg"),
-  join(admin, "public/brand-mark.svg"),
-])
-  writeFileSync(out(f), svgSymbol + "\n");
-// Browser-tab icons use the sheet's inverted app icon (reads at 16px on light and dark tabs).
-for (const f of [
-  join(web, "src/app/icon.svg"),
-  join(admin, "src/app/icon.svg"),
-  join(web, "public/brand/rap-symbol-dark.svg"),
-])
-  writeFileSync(out(f), symbolDark() + "\n");
-
-const NAME = "Remote AI Platform";
-const primary = lockup("primary");
-const compact = lockup("compact");
-const lockups = {
-  "rap-logo-primary.svg": svgDoc(primary, `${NAME}. ${TAGLINE}`),
-  "rap-logo-compact.svg": svgDoc(compact, NAME),
-  "rap-logo-dark.svg": svgDoc(lockup("primary", { dark: true, pad: 32 }), `${NAME}. ${TAGLINE}`),
-  "rap-wordmark.svg": svgDoc(wordmarkOnly(), NAME),
-  "rap-logo.svg": emailLogo(1),
-};
-for (const [f, svg] of Object.entries(lockups)) writeFileSync(out(join(web, "public/brand", f)), svg + "\n");
-writeFileSync(out(join(admin, "public/brand-lockup.svg")), lockups["rap-logo-compact.svg"] + "\n");
-// Intrinsic sizes for <img width/height> (no layout shift); read by apps/web/src/components/Brand.tsx.
-writeFileSync(
-  out(join(web, "src/lib/brand-assets.json")),
-  `{ "primary": [${primary.w}, ${primary.h}], "compact": [${compact.w}, ${compact.h}] }\n`,
-);
-
-const ICON = (s, inset, r) => tile(s, inset, "white", r, true);
 await ico(join(web, "src/app/favicon.ico"), [16, 32, 48]);
 copyFileSync(join(web, "src/app/favicon.ico"), out(join(admin, "src/app/favicon.ico")));
-await png(ICON(180, 26, 0), join(web, "src/app/apple-icon.png"), [180, 180]);
-await png(ICON(192, 26, 40), join(web, "public/icons/icon-192.png"), [192, 192]);
-await png(ICON(512, 68, 108), join(web, "public/icons/icon-512.png"), [512, 512]);
-await png(ICON(512, 104, 0), join(web, "public/icons/maskable-512.png"), [512, 512]);
-await png(badge(96), join(web, "public/icons/badge-96.png"), [96, 96]);
-await png(og(1200, 630), join(web, "src/app/opengraph-image.png"), [1200, 630]);
-await png(og(1200, 630), join(web, "src/app/twitter-image.png"), [1200, 630]);
-await png(emailLogo(2), join(web, "public/brand/email-logo.png"), [600, 96]);
-await png(ICON(16, 1, 3), join(web, "public/favicon-16.png"), [16, 16]);
-await png(ICON(32, 3, 6), join(web, "public/favicon-32.png"), [32, 32]);
+for (const s of [32, 48]) await sized(LOGO.light, s).png().toFile(out(join(web, `public/favicon-${s}.png`)));
+await sized(LOGO.light, 48).png().toFile(out(join(web, "src/app/icon.png")));
+await sized(LOGO.light, 48).png().toFile(out(join(admin, "src/app/icon.png")));
+// Apple draws its own rounded corners and fills transparency with black: an opaque white tile.
+await (await onTile(LOGO.light, 180, 0.86, "#ffffff")).toFile(out(join(web, "src/app/apple-icon.png")));
+await sized(LOGO.light, 192).png(PNG(192)).toFile(out(join(web, "public/icons/icon-192.png")));
+await sized(LOGO.light, 512).png(PNG(512)).toFile(out(join(web, "public/icons/icon-512.png")));
+// Maskable: the logo stays inside the 80% safe circle whatever shape the launcher cuts.
+await (await onTile(LOGO.light, 512, 0.62, "#ffffff")).toFile(out(join(web, "public/icons/maskable-512.png")));
+// Android notification badge: one colour. The logo's drawn (non-white) parts become white on transparent.
+{
+  const { data, info } = await sized(LOGO.light, 96).raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) {
+    const ink = data[i + 3] > 128 && Math.min(data[i], data[i + 1], data[i + 2]) < 200;
+    data[i] = data[i + 1] = data[i + 2] = 255;
+    data[i + 3] = ink ? 255 : 0;
+  }
+  await sharp(data, { raw: info }).png().toFile(out(join(web, "public/icons/badge-96.png")));
+}
+
+// Product name, outlined from the bundled Manrope (SIL OFL 1.1, tools/brand/fonts), for the e-mail
+// header and share images, so no image depends on installed fonts.
+const FONTS = join(HERE, "fonts");
+const BOLD = opentype.loadSync(join(FONTS, "Manrope-ExtraBold.ttf"));
+const REGULAR = opentype.loadSync(join(FONTS, "Manrope-Regular.ttf"));
+const NAME = "Remote AI Platform";
+const TAGLINE = "Connect. Find work. Get work done.";
+function outline(font, str, size) {
+  const path = font.getPath(str, 0, 0, size);
+  const b = path.getBoundingBox();
+  return { d: path.toPathData(2), w: b.x2 - b.x1, x1: b.x1 };
+}
+const ACCENT = TOKENS.theme.light.primary;
+const TEXT = TOKENS.theme.light.text;
+const textSvg = (w, h, parts) =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+      parts.map(([t, x, y, fill]) => `<path transform="translate(${x - t.x1} ${y})" d="${t.d}" fill="${fill}"/>`).join("") +
+      `</svg>`,
+  );
+// E-mail header: the 300x48 slot in apps/api's email template, drawn at 2x.
+{
+  const name = outline(BOLD, NAME, 44);
+  const logo = await sized(LOGO.light, 96).png().toBuffer();
+  await sharp({ create: { width: 600, height: 96, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: logo, left: 0, top: 0 }, { input: textSvg(600, 96, [[name, 116, 64, TEXT]]), left: 0, top: 0 }])
+    .png(PNG(600))
+    .toFile(out(join(web, "public/brand/email-logo.png")));
+}
+// Share image: logo, name in the accent blue, one line, on the page grey.
+{
+  const name = outline(BOLD, NAME, 76);
+  const line = outline(REGULAR, TAGLINE, 38);
+  const sub = outline(REGULAR, "Remote jobs, freelance work, hiring and projects", 30);
+  const logo = await sized(LOGO.light, 300).png().toBuffer();
+  const og = await sharp({ create: { width: 1200, height: 630, channels: 4, background: TOKENS.theme.light.bg } })
+    .composite([
+      { input: logo, left: 90, top: 165 },
+      {
+        input: textSvg(1200, 630, [
+          [name, 430, 290, ACCENT],
+          [line, 432, 350, TEXT],
+          [sub, 432, 410, TOKENS.theme.light["text-2"]],
+        ]),
+        left: 0,
+        top: 0,
+      },
+    ])
+    .png(PNG(630))
+    .toBuffer();
+  for (const f of ["src/app/opengraph-image.png", "src/app/twitter-image.png"]) writeFileSync(out(join(web, f)), og);
+}
 writeTokenCss();
 console.log("brand assets written", readFileSync(join(web, "src/app/favicon.ico")).length, "byte favicon");

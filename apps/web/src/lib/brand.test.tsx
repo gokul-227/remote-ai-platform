@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Brand } from "@/components/Brand";
 import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("@/lib/site", async (orig) => ({
   ...(await orig<typeof import("@/lib/site")>()),
@@ -16,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("brand identity", () => {
   it("uses the Figma palette in the manifest", () => {
     const m = manifest();
-    expect(m.theme_color).toBe("#1B6EF3");
+    expect(m.theme_color).toBe("#0866FF");
     expect(m.icons?.some((i) => i.purpose === "maskable")).toBe(true);
   });
   it("describes the organisation and site for search engines", () => {
@@ -29,6 +32,28 @@ describe("brand identity", () => {
     ]);
     expect(crumbs.itemListElement[1]).toMatchObject({ position: 2, item: "https://s/remote-jobs" });
     expect(BRAND.navy).toBe("#102A43");
+  });
+});
+
+describe("logo", () => {
+  it("ships the owner's logo in light and dark versions at every size", () => {
+    const pub = join(__dirname, "..", "..", "public");
+    for (const theme of ["light", "dark"])
+      for (const px of [40, 80, 192, 512])
+        for (const ext of ["webp", "png"]) expect(existsSync(join(pub, `brand/logo-${theme}-${px}.${ext}`))).toBe(true);
+    for (const f of ["favicon-32.png", "favicon-48.png", "icons/maskable-512.png", "brand/email-logo.png"])
+      expect(existsSync(join(pub, f))).toBe(true);
+    // The old traced drawing is gone everywhere.
+    expect(existsSync(join(pub, "brand-mark.svg"))).toBe(false);
+  });
+  it("shows the light logo in the light theme and the dark logo in the dark theme", () => {
+    const html = renderToStaticMarkup(<Brand s={40} />);
+    expect(html).toContain('src="/brand/logo-light-40.webp"');
+    expect(html).toContain('src="/brand/logo-dark-40.webp"');
+    expect(html).toContain("logo-light-80.webp 2x");
+    expect(html).toContain('alt="Remote AI Platform"');
+    const css = readFileSync(join(__dirname, "..", "figma", "index.css"), "utf8");
+    expect(css).toContain('[data-theme="dark"] .rap-logo .rap-logo-light');
   });
 });
 

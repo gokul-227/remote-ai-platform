@@ -1332,12 +1332,46 @@ html {
     font-size: 12px;
   }
 }
-[data-theme="dark"] .rap-logo-img {
-  filter: brightness(0) invert(0.9);
+/* The owner's logo: light version in the light theme, dark version in the dark theme. */
+.rap-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  line-height: 0;
 }
-[data-theme="dark"] .rap-top img[src="/brand-mark.svg"] {
-  background: var(--rap-text);
-  border-radius: 10px;
+.rap-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rap-logo .rap-logo-dark,
+[data-theme="dark"] .rap-logo .rap-logo-light {
+  display: none;
+}
+[data-theme="dark"] .rap-logo .rap-logo-dark {
+  display: block;
+}
+.rap-logo-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rap-logo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rap-logo-name {
+  color: var(--rap-primary-text);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rap-logo-tag {
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
 }
 
 /* Feed: skeletons, carousel and person cards. */

@@ -9,24 +9,32 @@ caps Tailwind's radius/shadow scale and settles shell dimensions.
 
 | Semantic | Light | Dark | `--rap-*` source |
 |---|---|---|---|
-| `--bg-app` | #F0F2F5 | #18191A | `bg` |
-| `--bg-surface` | #FFFFFF | #242526 | `surface` |
-| `--bg-hover` | #F2F2F2 | #3A3B3C | `surface-hover` |
-| `--bg-pressed` | #E4E6EB | #4E4F50 | `surface-pressed` |
-| `--bg-input` | #F0F2F5 | #3A3B3C | `surface-2` |
-| `--text-primary` | #080809 | #E4E6EB | `text` |
+| `--bg-app` | #F0F2F5 | #1C1C1D | `bg` |
+| `--bg-surface` | #FFFFFF | #252728 | `surface` |
+| `--bg-hover` (inside cards) | #F2F2F2 | #3A3B3C | `surface-hover` |
+| secondary button / soft divider | #E2E5E9 (hover #D8DADF) | #333334 (hover #3A3B3C) | `surface-3`, `surface-pressed` |
+| `--bg-input` | #F0F2F5 | #333334 | `surface-2` |
+| `--text-primary` | #080809 | #E2E5E9 | `text` |
 | `--text-secondary` | #65686C | #B0B3B8 | `text-2` |
 | `--text-disabled` | #BCC0C4 | #6A6D71 | – |
-| `--divider` | #CED0D4 | #3E4042 | `border` |
-| `--brand` | #1B6EF3 | #1B6EF3 | `primary` |
-| `--brand-hover` | #165FD6 | #2A7AF5 | `primary-hover` |
-| `--brand-tint` | #E7F0FE | #263951 | `primary-soft` |
-| `--brand-text` (brand text on white/tint) | #165FD6 (5.0:1 on tint) | #6EA8FF | `primary-text` |
+| `--divider` | #CED0D4 | #3A3B3C | `border` |
+| `--brand` | #0866FF | #0866FF | `primary` |
+| `--brand-hover` | #0055DC | #0055DC | `primary-hover` |
+| `--brand-tint` | #EBF5FF | rgba(45,136,255,.2) | `primary-soft` |
+| `--brand-text` (accent text) | #0064D1 | #5AA7FF | `primary-text` |
 | success / warning / danger | #31A24C / #F7B928 / #E41E3F | same | `success`, `warning`, `danger` |
 
-Contrast checked: white on #1B6EF3 4.59:1; #65686C on #F0F2F5 4.99:1; #165FD6 on #E7F0FE 5.02:1.
+Values follow the owner decision of 2027-01-01 (Facebook-style look, own logo); `brand-tokens.test.ts`
+pins them. Contrast checked: white on #0866FF 4.8:1; #0064D1 on #EBF5FF 5.1:1; #65686C on #F0F2F5 4.99:1;
+#5AA7FF on #252728 6.0:1.
 
-Type: system stack (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial`), body 15/20,
+Logo: the owner's file `tools/brand/source/Remote-AI-Platform.png` (left half light theme, right half dark
+theme). `node tools/brand/generate.mjs` cuts each half out of its flat background without redrawing or
+recolouring anything and writes `public/brand/logo-{light,dark}-{40,80,192,512}.{webp,png}`, the favicons,
+apple-touch and maskable icons, the e-mail header, the share images and the staff console's copies.
+`<Brand>` (`src/components/Brand.tsx`) puts both versions in the page and CSS shows the one for the theme.
+
+Type: system stack (`system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`), body 15/20,
 scale 12/13/15/17/20/24/28, weights 400/600/700, tabular numbers in tables, badges and `[data-numeric]`.
 Spacing 4px grid. Radii: 6 controls (`--radius-control`, Tailwind `rounded-md`), 8 cards/menus
 (`rounded-lg`, `rounded-xl`), 12 dialogs (`rounded-2xl`+). Elevation: `--shadow-card`

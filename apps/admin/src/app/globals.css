@@ -2,7 +2,6 @@
 
 /* Staff console: colourful, dense operations workspace with a persistent dark theme. */
 :root {
-  --rap-font-sans: "Segoe UI Historic", "Segoe UI", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
   --bg: var(--rap-bg);
@@ -10,8 +9,8 @@
   --surface-2: var(--rap-surface-2);
   --chip: var(--rap-surface-3);
   --line: var(--rap-border);
-  --text: #080809;
-  --muted: #65686c;
+  --text: var(--rap-text);
+  --muted: var(--rap-text-2);
   --brand: var(--rap-primary);
   --brand-soft: var(--rap-primary-soft);
   --brand-soft-text: var(--rap-primary-text);
@@ -36,13 +35,13 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   /* Dark theme: near-black canvas, raised grey cards, same layout. */
-  --bg: #18191a;
-  --panel: #242526;
-  --surface-2: #333436;
-  --chip: #3a3b3c;
-  --line: #3e4042;
-  --text: #e4e6eb;
-  --muted: #b0b3b8;
+  --bg: var(--rap-bg);
+  --panel: var(--rap-surface);
+  --surface-2: var(--rap-surface-2);
+  --chip: var(--rap-surface-hover);
+  --line: var(--rap-border);
+  --text: var(--rap-text);
+  --muted: var(--rap-text-2);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --hover: rgb(255 255 255 / 0.1);
   --danger: var(--rap-danger-text);
@@ -224,15 +223,22 @@ code {
   border-radius: 8px;
   background: none;
 }
-.logo img {
-  display: block;
-  width: auto;
-  height: 32px;
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
 }
-:root[data-theme="dark"] :is(.logo, .signin-logo) {
-  padding: 3px 6px;
-  border-radius: 8px;
-  background: var(--rap-white);
+.brand-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.brand-logo .brand-logo-dark,
+:root[data-theme="dark"] .brand-logo .brand-logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .brand-logo .brand-logo-dark {
+  display: block;
 }
 .top-search {
   position: relative;
@@ -2513,8 +2519,13 @@ dl.facts dd {
     0 12px 28px rgb(0 0 0 / 0.12);
 }
 .signin-logo {
-  display: block;
-  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rap-primary-text);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
 }
 .signin-card :is(h1, h2) {
   margin: 20px 0 4px;
@@ -2623,9 +2634,6 @@ dl.facts dd {
   }
   .env {
     display: none;
-  }
-  .logo img {
-    height: 28px;
   }
   .top-search input,
   .input {

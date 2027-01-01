@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const API_URL = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const UUID = /^\/jobs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 
-export const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Job no longer available | Remote AI Platform</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#102A43"><h1>This job is no longer available</h1><p>The listing was removed or closed.</p><p><a href="/remote-jobs">Browse current remote jobs</a></p></body></html>`;
+export const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Job no longer available | Remote AI Platform</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#080809"><h1>This job is no longer available</h1><p>The listing was removed or closed.</p><p><a href="/remote-jobs">Browse current remote jobs</a></p></body></html>`;
 
 async function closedPage(id: string) {
   try {

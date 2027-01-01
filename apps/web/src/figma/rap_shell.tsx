@@ -525,7 +525,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       <header className="rap-top">
         <div className="rap-brand-search">
           <button aria-label="Remote AI home" onClick={() => go(user ? "feed" : "jobs")}>
-            <Brand s={42} />
+            <Brand s={40} />
           </button>
           <button className="rap-phone-search" aria-label="Open search" onClick={() => go("search")}>
             <Ic n="search" s={19} />

@@ -290,7 +290,7 @@
 :root[data-theme="dark"] .rap-public .rap-home-country-tile:hover,
 :root[data-theme="dark"] .rap-public .rap-home-worktypes a:hover,
 :root[data-theme="dark"] .rap-public .rap-home-company-card:hover {
-  background: #3a3d42;
+  background: var(--rap-border);
 }
 :root[data-theme="dark"] .rap-public .rap-home-guides {
   background: linear-gradient(120deg, #27233b, #1d2c3f);
@@ -301,7 +301,7 @@
 :root[data-theme="dark"] .rap-public .rap-pub-meta-chip[data-tone="green"] { background: #1d3326; color: #7bd88f; }
 :root[data-theme="dark"] .rap-public .rap-pub-meta-chip[data-tone="blue"] { background: #1f334d; color: #7dc0ff; }
 :root[data-theme="dark"] .rap-public .rap-pub-meta-chip[data-tone="purple"] { background: #2c2548; color: #c4b5fd; }
-:root[data-theme="dark"] .rap-public .rap-home-vivid .rap-pub-search { background: #242526; }
+:root[data-theme="dark"] .rap-public .rap-home-vivid .rap-pub-search { background: var(--rap-surface); }
 :root[data-theme="dark"] .rap-public .rap-home-vivid .rap-pub-search input { color: var(--rap-text); }
 @media (prefers-reduced-motion: reduce) {
   .rap-il-float,
@@ -854,7 +854,7 @@
 .rap-public .rap-legal-related{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;font-weight:700}
 .rap-public .rap-legal-section{padding:18px;border:1px solid #e4e9f1;border-left:4px solid #0866ff;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgb(24 39 75 / .05);scroll-margin-top:16px}
 .rap-public .rap-legal-section.tone-1{border-left-color:#31a24c}.rap-public .rap-legal-section.tone-2{border-left-color:#8b5cf6}.rap-public .rap-legal-section.tone-3{border-left-color:#ff7a00}
-:root[data-theme="dark"] .rap-public .rap-legal-index,:root[data-theme="dark"] .rap-public .rap-legal-section{border-color:#3a3d42;background:#242526}
+:root[data-theme="dark"] .rap-public .rap-legal-index,:root[data-theme="dark"] .rap-public .rap-legal-section{border-color:var(--rap-border);background:var(--rap-surface)}
 :root[data-theme="dark"] .rap-public .rap-legal-index nav a{color:#e4e6eb}:root[data-theme="dark"] .rap-public .rap-legal-contact{background:linear-gradient(130deg,#1d2c46,#2c2244)}
 .rap-public .rap-person-cover svg{display:block;width:100%;height:100%}.rap-public .rap-person-facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .rap-public .rap-person-facts>div{display:grid;gap:2px;min-width:110px;padding:10px 13px;border-radius:10px;background:#eef4ff}
@@ -867,7 +867,7 @@
 .rap-public .rap-person-context h2{font-size:17px;font-weight:800}.rap-public .rap-person-context p{margin-top:3px;color:#64748b;font-size:12px}
 .rap-public .rap-person-context-stats{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.rap-public .rap-person-context-stats>div{display:grid;gap:2px;max-width:150px;padding:7px 10px;border-radius:9px;background:#eef4ff}.rap-public .rap-person-context-stats>div:nth-child(3n + 2){background:#eaf7ed}.rap-public .rap-person-context-stats>div:nth-child(3n){background:#f1ebff}.rap-public .rap-person-context-stats b{font-size:14px}.rap-public .rap-person-context-stats small{color:#526176;font-size:10px}
 .rap-public .rap-person-context-links{display:grid;gap:7px;min-width:145px}.rap-public .rap-person-context-links>a:last-child{font-size:12px;font-weight:700;text-align:center}
-:root[data-theme="dark"] .rap-public .rap-person-context{border-color:#3a3d42;background:#242526}:root[data-theme="dark"] .rap-public .rap-person-context-stats>div{background:#1f334d}:root[data-theme="dark"] .rap-public .rap-person-context-stats b{color:#f1f3f5}
+:root[data-theme="dark"] .rap-public .rap-person-context{border-color:var(--rap-border);background:var(--rap-surface)}:root[data-theme="dark"] .rap-public .rap-person-context-stats>div{background:#1f334d}:root[data-theme="dark"] .rap-public .rap-person-context-stats b{color:#f1f3f5}
 @media(max-width:700px){.rap-public .rap-person-context{grid-template-columns:80px minmax(0,1fr)}.rap-public .rap-person-context-links{grid-column:1/-1;grid-template-columns:1fr 1fr}.rap-public .rap-person-context-art{width:80px}}
 
 /* Public pages: wider canvas, side column, employer cards. */
