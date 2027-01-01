@@ -32,6 +32,8 @@ Non-production senders prefix messages with `[<APP_ENV>]`.
 | --- | --- | --- | --- |
 | Health component | `/health/ready` or `/health/dependencies` DOWN/DEGRADED | critical | per component+state per `SLACK_DEDUP_SECONDS` (900) |
 | Stale heartbeat | newest heartbeat older than `WORKER_HEARTBEAT_STALE_SECONDS` (180) | critical | every 15 min while stale |
+
+Heartbeat counts ("1/1 fresh heartbeats") include only processes heard from in the last 24 hours: each restart is a new process, so older rows are gone processes, not missing workers. A worker or scheduler silent for longer still shows as down.
 | Dead letter | run reached `max_attempts`; staff retry | critical | per task per 15 min; every retry |
 | Incident opened / resolved | console | critical | every event |
 | Backup report | `POST /api/v1/ops/backups/report` | backups (+ critical if failed) | every event |

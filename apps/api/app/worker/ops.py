@@ -37,7 +37,9 @@ async def check_liveness(db: AsyncSession) -> dict[str, Any]:
     from app.domains.tasks.service import TaskService
 
     liveness = await TaskService(db).liveness()
-    stale = [k for k, v in liveness.items() if v["count"] and v["fresh"] == 0]
+    # A kind appears once it has ever sent a heartbeat; none fresh means it is down (F088: also
+    # when every heartbeat is older than a day and no longer counts as a running process).
+    stale = [k for k, v in liveness.items() if v["fresh"] == 0]
     for kind in stale:
         await slack.post(
             "critical",
