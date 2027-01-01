@@ -145,6 +145,6 @@ it("shows the latest audit entries on the dashboard", async () => {
     ],
   });
   render(<RecentActivity />);
-  expect(await screen.findByText("Admin user role")).toBeTruthy();
+  expect(await screen.findByText("Changed account type")).toBeTruthy();
   expect(screen.getByText("Staff · User")).toBeTruthy();
 });

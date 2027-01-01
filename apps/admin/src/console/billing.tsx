@@ -262,8 +262,12 @@ export function BillingPurchases({ writable }: { writable: boolean }) {
         loading={list.loading && !list.data}
         error={list.error}
         empty={list.data?.length === 0}
-        emptyTitle="No purchases in this view"
-        emptyHint="One-off payments and refunds appear here. Pick All to see every status."
+        emptyTitle={status ? `No ${human(status).toLowerCase()} purchases` : "No purchases yet"}
+        emptyHint={
+          status
+            ? "Pick All to see purchases in every status."
+            : "One-off payments and refunds appear here once members buy something."
+        }
         retry={list.reload}
       />
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}

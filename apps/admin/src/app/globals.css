@@ -1813,6 +1813,8 @@ td.actions .row {
 
 /* Long text in a cell wraps at a readable width; ids are small and break anywhere. */
 .cell-text {
+  /* Long links may still break anywhere, but ordinary words keep a column wide enough to stay whole. */
+  min-width: 14ch;
   max-width: 420px;
   font-weight: 400;
   white-space: pre-wrap;
@@ -2782,11 +2784,21 @@ dl.facts dd {
   .card:has(> table) td[data-label=""]::before {
     display: none;
   }
+  /* Figures in header-less tables stay right-aligned at the end of their row. */
+  .card:has(> table) td.num:not([data-label]) {
+    justify-items: end;
+    text-align: right;
+  }
+  /* Bar charts inside phone cards span the card instead of collapsing to a sliver. */
+  .card:has(> table) td.funnel-bar-cell .bar-track {
+    justify-self: stretch;
+    display: block;
+  }
   /* The first cell is the card's title; the actions button sits in its top-right corner. */
   .card:has(> table) td > * {
     grid-column: 2;
   }
-  .card:has(> table) :is(td:first-child, td[data-label=""]) > * {
+  .card:has(> table) :is(td:first-child, td[data-label=""], td:not([data-label])) > * {
     grid-column: auto;
   }
   .card:has(> table) td:first-child {
@@ -3002,4 +3014,26 @@ dl.facts dd {
   .skeleton i {
     animation: none;
   }
+}
+
+.first-steps {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.first-steps p {
+  margin: 6px 0 12px;
+}
+.first-steps .btn {
+  min-height: 44px;
+}
+
+.review-notes summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+}
+.review-notes p {
+  max-width: min(32ch, 55vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

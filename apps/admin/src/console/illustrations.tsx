@@ -5,51 +5,83 @@
  * All animations are CSS-driven and disabled under prefers-reduced-motion.
  */
 
+/** Empty-state picture. Colours come from the theme (energy.css) through data-variant. */
 export function EmptyStateArt({ variant = "inbox" }: { variant?: string }) {
-  const palette: Record<string, { bg: string; main: string; accent: string; spark: string }> = {
-    search: { bg: "#e8f2ff", main: "#0866ff", accent: "#8b5cf6", spark: "#ff7a00" },
-    check: { bg: "#e5f6eb", main: "#31a24c", accent: "#00a3a3", spark: "#f7b928" },
-    flag: { bg: "#ffedf0", main: "#f02849", accent: "#ff7a00", spark: "#8b5cf6" },
-    list: { bg: "#fff4e0", main: "#e07b00", accent: "#0866ff", spark: "#31a24c" },
-    layers: { bg: "#e4f6f6", main: "#00a3a3", accent: "#0866ff", spark: "#8b5cf6" },
-    shield: { bg: "#f1ebff", main: "#8b5cf6", accent: "#0866ff", spark: "#31a24c" },
-    inbox: { bg: "#e9e3ff", main: "#0866ff", accent: "#31a24c", spark: "#ff7a00" },
-  };
-  const c = palette[variant] ?? palette.inbox;
+  const known = ["search", "check", "flag", "list", "layers", "shield", "inbox"];
+  const v = known.includes(variant) ? variant : "inbox";
   return (
-    <svg className="empty-art" viewBox="0 0 180 112" fill="none" aria-hidden="true">
-      <circle cx="90" cy="56" r="44" fill={c.bg} />
-      <circle cx="38" cy="30" r="8" fill={c.spark} opacity="0.9" className="art-float-fast" />
-      <circle cx="144" cy="34" r="6" fill={c.accent} opacity="0.9" className="art-float-slow" />
-      <rect x="44" y="34" width="92" height="54" rx="10" fill={c.main} />
-      <rect x="52" y="42" width="76" height="38" rx="6" fill="#ffffff" />
-      {variant === "check" ? (
-        <path
-          d="M74 62l10 10 22-22"
-          stroke={c.main}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : variant === "search" ? (
+    <svg className="empty-art" data-variant={v} viewBox="0 0 180 112" fill="none" aria-hidden="true">
+      <circle className="ea-bg" cx="90" cy="56" r="44" />
+      <circle className="ea-spark art-float-fast" cx="38" cy="30" r="8" opacity="0.9" />
+      <circle className="ea-accent art-float-slow" cx="144" cy="34" r="6" opacity="0.9" />
+      <rect className="ea-main" x="44" y="34" width="92" height="54" rx="10" />
+      <rect className="ea-paper" x="52" y="42" width="76" height="38" rx="6" />
+      {v === "check" ? (
+        <path className="ea-main-stroke" d="M74 62l10 10 22-22" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      ) : v === "search" ? (
         <>
-          <circle cx="84" cy="58" r="10" stroke={c.main} strokeWidth="4" />
-          <path d="M92 66l9 9" stroke={c.accent} strokeWidth="4" strokeLinecap="round" />
+          <circle className="ea-main-stroke" cx="84" cy="58" r="10" strokeWidth="4" />
+          <path className="ea-accent-stroke" d="M92 66l9 9" strokeWidth="4" strokeLinecap="round" />
+        </>
+      ) : v === "flag" ? (
+        <>
+          <path className="ea-main-stroke" d="M78 74V48" strokeWidth="4" strokeLinecap="round" />
+          <path className="ea-accent" d="M80 48h22l-5 7 5 7H80z" />
+        </>
+      ) : v === "shield" ? (
+        <>
+          <path className="ea-main" d="M90 46l13 5v9c0 7-5.5 12.5-13 15-7.5-2.5-13-8-13-15v-9l13-5z" />
+          <path d="M84 60l4 4 8-8" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : v === "layers" ? (
+        <>
+          <path className="ea-main" d="M90 48l18 8-18 8-18-8z" />
+          <path className="ea-accent-stroke" d="M72 64l18 8 18-8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : (
         <>
           <path
+            className="ea-accent-stroke"
             d="M62 67l11-11 10 8 13-14 14 15"
-            stroke={c.accent}
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="96" cy="50" r="3.5" fill={c.spark} />
+          <circle className="ea-spark" cx="96" cy="50" r="3.5" />
         </>
       )}
-      <path d="M36 96h108" stroke={c.accent} strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+      <path className="ea-accent-stroke" d="M36 96h108" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
     </svg>
+  );
+}
+
+/**
+ * Picture on the right of every page head: a small console window in the section's colour with the
+ * section's icon on a floating tile. Decoration only; hidden on phones.
+ */
+export function PageHeadArt({ children }: { children?: React.ReactNode }) {
+  return (
+    <span className="page-head-art" aria-hidden="true">
+      <svg viewBox="0 0 184 84" fill="none">
+        <circle className="pha-blob-a" cx="146" cy="42" r="34" />
+        <circle className="pha-blob-b" cx="104" cy="74" r="20" />
+        <circle className="pha-blob-c" cx="44" cy="22" r="16" />
+        <g className="art-float-slow">
+          <rect className="pha-window" x="18" y="18" width="104" height="58" rx="8" />
+          <rect className="pha-window-bar" x="18" y="18" width="104" height="12" rx="6" />
+          <circle className="pha-dot" cx="27" cy="24" r="2.5" />
+          <circle className="pha-spark" cx="35" cy="24" r="2.5" />
+          <rect className="pha-line" x="28" y="38" width="40" height="4" rx="2" />
+          <rect className="pha-line" x="28" y="46" width="28" height="4" rx="2" />
+          <rect className="pha-bar-1" x="32" y="58" width="9" height="12" rx="2" />
+          <rect className="pha-bar-2" x="45" y="54" width="9" height="16" rx="2" />
+          <rect className="pha-bar-3" x="58" y="50" width="9" height="20" rx="2" />
+          <rect className="pha-bar-1" x="71" y="56" width="9" height="14" rx="2" />
+        </g>
+        <circle className="pha-spark art-float-fast" cx="30" cy="62" r="4" />
+      </svg>
+      <span className="pha-badge art-float">{children}</span>
+    </span>
   );
 }
 

@@ -66,6 +66,7 @@ it("reviews identity with verifier notes", async () => {
   expect(api).toHaveBeenCalledWith("/trust/verifications?status=ALL&limit=200");
   expect(screen.getByRole("button", { name: /^Waiting\s*1$/ })).toBeTruthy();
   expect(screen.getByText("Pat Doe")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Verify Identity for pat@example.test?" })).toBeTruthy();
   await confirm();
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
@@ -76,11 +77,11 @@ it("reviews identity with verifier notes", async () => {
 });
 it("dismisses a moderation report with the decision note", async () => {
   api.mockResolvedValue({
-    data: [{ id: "r", target_type: "POST", target_id: "post", reason: "Spam", status: "OPEN", created_at: now }],
+    data: [{ id: "r", target_type: "POST", target_id: "post", target_label: "Hiring event", reason: "Spam", status: "OPEN", created_at: now }],
   });
   render(<Moderation writable />);
   fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-  await confirm();
+  await confirm("Reviewed by staff", "Dismiss report: Hiring event");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/moderation/reports/r", {
       method: "PATCH",
@@ -144,7 +145,8 @@ it("opens support from a keyboard-accessible button and versions status changes"
   expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Open (current)" })).disabled).toBe(true);
   expect(screen.getByRole<HTMLOptionElement>("option", { name: "Normal (current)" }).disabled).toBe(true);
   fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
-  await confirm(undefined, "Update ticket");
+  await confirm(undefined, "Set status to Resolved?");
+  await screen.findByText("Ticket updated.");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/admin/support/tickets/t", {
       method: "PATCH",
@@ -193,6 +195,7 @@ it("lists risk flags with their reasons and closes one without acting on the ite
   render(<Moderation writable />);
   fireEvent.click(await screen.findByRole("button", { name: /Risk flags/ }));
   expect(await screen.findByText("Uses a phrase common in scams: “gift card”.")).toBeTruthy();
+  expect(screen.getByText("1 shown")).toBeTruthy();
   expect(screen.getByText("Send a gift card")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Mark reviewed" }));
   await confirm();
@@ -254,4 +257,62 @@ it("names the job outcome on job scam flags", async () => {
       json: expect.objectContaining({ status: "DISMISSED" }),
     }),
   );
+});
+
+it("keeps internal notes separate from replies and preserves the unsent draft", async () => {
+  const ticket = {
+    id: "t", subject: "Profile help", category: "ACCOUNT", severity: "NORMAL",
+    status: "OPEN", created_at: now, sla_due_at: now,
+  };
+  api.mockImplementation(async (path: string) => ({
+    data: path.endsWith("/t") ? { ticket, messages: [] } : [ticket],
+  }));
+  render(<Support writable meId="staff" />);
+  fireEvent.click(await screen.findByRole("button", { name: ticket.subject }));
+  const toggle = await screen.findByRole("checkbox", { name: /Internal note/ });
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText("Internal note for staff"), { target: { value: "Staff only" } });
+  fireEvent.click(toggle);
+  const reply = screen.getByLabelText<HTMLTextAreaElement>("Reply");
+  expect(reply.value).toBe("");
+  fireEvent.change(reply, { target: { value: "Open settings" } });
+  fireEvent.click(screen.getByText("Send reply"));
+  await screen.findByText("Reply sent.");
+  expect(api).toHaveBeenCalledWith("/admin/support/tickets/t/messages", {
+    method: "POST", json: { body: "Open settings", internal: false },
+  });
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Internal note for staff").value).toBe("Staff only");
+});
+
+it("distinguishes revoking a verified credential from rejecting a new request", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.includes("company-proofs") ? [] : [
+      { id: "v", user_id: "member", verification_type: "EDUCATION", status: "VERIFIED", created_at: now },
+    ],
+  }));
+  render(<Verifications writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+  await confirm("Evidence expired", "Revoke Education for member?");
+  expect(await screen.findByText("Decision saved — Education for member.")).toBeTruthy();
+  expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
+    method: "PATCH",
+    json: { status: "REJECTED", verifier_notes: "Evidence expired" },
+  });
+});
+
+it("lets staff expand review notes and search by the displayed member ID", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.includes("company-proofs") ? [] : [
+      { id: "v", user_id: "member-42", verification_type: "EDUCATION", status: "REJECTED",
+        verifier_notes: "Document expired", created_at: now },
+    ],
+  }));
+  render(<Verifications writable />);
+  fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "member-42" } });
+  const toggle = screen.getByText("Review notes");
+  fireEvent.click(toggle);
+  expect(screen.getByText("Document expired").closest("details")?.open).toBe(true);
+  fireEvent.click(toggle);
+  expect(toggle.closest("details")?.open).toBe(false);
 });
