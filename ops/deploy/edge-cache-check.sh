@@ -43,8 +43,9 @@ mkdir -p "$dir/static/_next/static/chunks"
 echo "old release" >"$dir/static/_next/static/chunks/old.js"
 id=$(docker run -d -v "$dir/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$dir/static:/srv/next-static:ro" caddy:2-alpine)
 for _ in $(seq 20); do docker exec "$id" wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 && break; sleep 0.5; done
-headers() { docker exec "$id" wget -S -O /dev/null "$@" 2>&1 | tr -d '\r'; }
-cc() { headers "$@" | sed -n 's/^ *Cache-Control: //Ip' | head -1; }
+# wget exits non-zero on error statuses (the 500 case); its headers are still printed.
+headers() { { docker exec "$id" wget -S -O /dev/null "$@" 2>&1 || true; } | tr -d '\r'; }
+cc() { headers "$@" | sed -n 's/^ *Cache-Control: //Ip' | sed -n 1p; }
 fail=0
 expect() { # expect <public|private|immutable> <description> <wget args...>
   local want=$1 what=$2; shift 2
