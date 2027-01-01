@@ -7,7 +7,7 @@ staff console **Growth** screen works without it (it reads the product's own dat
 
 | Name | Value |
 | --- | --- |
-| `POSTHOG_KEY` (or the existing `POSTHOG_KEY_RAP`) | the EU project's public project API key |
+| `POSTHOG_KEY` | the EU project's public project API key |
 | `POSTHOG_HOST` | `https://eu.i.posthog.com` (default) |
 | `ANALYTICS_ID_SALT` | a new random secret (for example 32+ random bytes, base64). Without it events are sent without person profiles. Never rotate casually: a new salt starts new person ids. |
 | `POSTHOG_TIMEOUT_SECONDS` | optional, default `2` |
