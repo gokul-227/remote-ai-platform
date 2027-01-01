@@ -102,6 +102,17 @@ async def test_two_step_sign_in_lifecycle(client: AsyncClient):
     assert (
         await client.post("/api/v1/auth/mfa/verify", headers=other, json={"code": backups[1]})
     ).status_code == 429
+    # F086: failed second steps are security events (grouped per minute), the code never stored.
+    from app.domains.admin.models import AuditEvent
+
+    async with TestingSessionLocal() as db:
+        events = (
+            await db.scalars(select(AuditEvent).where(AuditEvent.action == "auth.sign_in_failed"))
+        ).all()
+    reasons = {e.payload["reason"] for e in events}
+    assert reasons == {"wrong_code", "locked"}
+    assert all(e.payload["method"] == "two_step" for e in events)
+    assert "111111" not in str([e.payload for e in events])
 
     # The lock also covers turning it off; let 15 minutes pass.
     assert (

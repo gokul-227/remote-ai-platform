@@ -124,7 +124,7 @@ See [billing](billing.md).
 | Screen | What it does |
 | --- | --- |
 | Audit log | Who did what, when and why. Search a person, action or target, or pick an area; each entry opens to its raw record |
-| Security events | Sign-in, user-administration and bootstrap events |
+| Security events | Failed sign-ins (wrong or expired email code, unfinished Google/GitHub/Microsoft sign-in, wrong two-step code or lockout: `auth.sign_in_failed`, grouped per client per minute), staff sign-ins (`auth.staff_sign_in`, once per sign-in session), denied staff access (`auth.staff_access_denied`: a member on a staff endpoint, or a staff role outside its area; grouped per 10 minutes), user-administration and bootstrap events. No email addresses or codes are stored |
 
 ## Rules
 

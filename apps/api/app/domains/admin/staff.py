@@ -121,6 +121,18 @@ async def enforce_staff_scope(request: Request, user_id: uuid.UUID, db: AsyncSes
     roles = await roles_of(db, user_id)
     area = area_of(request.url.path)
     if not allowed(roles, area, request.method.upper()):
+        from app.core.security_events import STAFF_ACCESS_DENIED, record_security_event
+
+        await record_security_event(
+            STAFF_ACCESS_DENIED,
+            actor_id=user_id,
+            actor_role="ADMIN",
+            resource_id=str(user_id),
+            payload={"reason": "role_does_not_cover_area", "area": area or "console",
+                     "method": request.method.upper(), "path": request.url.path[:200]},
+            request=request,
+            dedup_key=f"{user_id}:{area}:{request.method.upper()}",
+        )
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             f"Your staff role does not cover this area ({area or 'console'}).",
