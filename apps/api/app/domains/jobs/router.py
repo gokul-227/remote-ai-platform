@@ -321,7 +321,11 @@ _seo_cache = RedisCache("seo")
 
 @router.get("/training-groups")
 async def training_groups(db: AsyncSession = Depends(get_db)) -> list[dict[str, str | int | None]]:
-    return await JobRepository(db).training_groups()
+    groups = await _seo_cache.get_json("training-groups:v1")
+    if groups is None:
+        groups = await JobRepository(db).training_groups()
+        await _seo_cache.set_json("training-groups:v1", groups, ttl_seconds=SEO_CACHE_TTL)
+    return list(groups)
 
 
 @router.get("/landing-snapshot")
@@ -381,13 +385,15 @@ async def sitemap_bucket(
     key = f"sitemap-bucket:v2:{bucket}"
     cached = await _seo_cache.get_json(key)
     if cached is None:
-        try:
-            rows = await JobRepository(db).sitemap_bucket(bucket)
-        except ValueError as exc:
-            raise HTTPException(503, str(exc)) from exc
-        cached = [{"id": str(i), "posted_at": p, "updated_at": u} for i, p, u in rows]
-        await _seo_cache.set_json(key, cached, ttl_seconds=SEO_CACHE_TTL)
-    return [JobSitemapEntry.model_validate(r) for r in cached]
+        # Crawlers fetch the 256 files together, so one read fills them all.
+        for n, rows in enumerate(await JobRepository(db).sitemap_buckets()):
+            entries = [{"id": str(i), "posted_at": p, "updated_at": u} for i, p, u in rows]
+            await _seo_cache.set_json(
+                f"sitemap-bucket:v2:{n}", entries, ttl_seconds=SEO_CACHE_TTL
+            )
+            if n == bucket:
+                cached = entries
+    return [JobSitemapEntry.model_validate(r) for r in cached or []]
 
 
 @router.get("/landing-count", response_model=JobLandingCount)

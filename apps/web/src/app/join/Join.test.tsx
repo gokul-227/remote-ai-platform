@@ -55,7 +55,7 @@ it.each(["invitation", "resume"])(
     fireEvent.change(await screen.findByLabelText("Sign-in code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByText("Verify and continue"));
     await waitFor(() => expect(go).toHaveBeenCalledWith(invite ? "onboarding" : "onboarding/resume"));
-    const headers = { Authorization: "Bearer test-session" };
+    const headers = { Authorization: "Bearer test-session", "X-Rap-Landing": expect.stringContaining("landing") };
     expect(get).toHaveBeenNthCalledWith(1, expect.stringMatching(/\/auth\/me$/), {
       headers: invite ? { ...headers, "X-RAP-Referral": code } : headers,
     });

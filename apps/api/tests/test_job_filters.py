@@ -424,6 +424,12 @@ async def test_public_order_includes_unknown(client: AsyncClient):
         assert result.status_code == 200
         assert len(result.json()) == 4
         assert result.json()[0]["title"] == first
+    # Pages of one never skip or repeat a job where the remote jobs end.
+    whole = (await client.get("/api/v1/jobs", params={"sort": "remote_first"})).json()
+    paged = [(await client.get("/api/v1/jobs", params={"sort": "remote_first", "limit": 1, "skip": n})).json()
+             for n in range(5)]  # fmt: skip
+    assert [p[0]["id"] for p in paged[:4]] == [j["id"] for j in whole]
+    assert paged[4] == []
 
 
 @pytest.mark.asyncio

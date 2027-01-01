@@ -132,7 +132,7 @@ async def test_uuid_buckets_cover_boundaries_and_stay_disjoint_after_inventory_c
                        description="Build and maintain remote collaboration tools for engineering teams.", company_name="C", source="DIRECT", posted_at=now))
     await db.commit()
     repo = JobRepository(db)
-    before = {b: {r[0] for r in await repo.sitemap_bucket(b)} for b in [0, 1, 255]}
+    before = {b: {r[0] for r in (await repo.sitemap_buckets())[b]} for b in [0, 1, 255]}
     assert set.union(*before.values()) == {uuid.UUID(int=v) for v in values}
     assert sum(map(len, before.values())) == len(values)
     # Backdated insertion and a changed posting date used to move offset boundaries.
@@ -142,9 +142,9 @@ async def test_uuid_buckets_cover_boundaries_and_stay_disjoint_after_inventory_c
     row = await db.get(JobPost, uuid.UUID(int=0))
     row.posted_at = now - timedelta(days=2)
     await db.commit()
-    assert {r[0] for r in await repo.sitemap_bucket(0)} == before[0]
-    assert {r[0] for r in await repo.sitemap_bucket(1)} == before[1] | {extra}
-    assert {r[0] for r in await repo.sitemap_bucket(255)} == before[255]
+    assert {r[0] for r in (await repo.sitemap_buckets())[0]} == before[0]
+    assert {r[0] for r in (await repo.sitemap_buckets())[1]} == before[1] | {extra}
+    assert {r[0] for r in (await repo.sitemap_buckets())[255]} == before[255]
 
 
 @pytest.mark.asyncio

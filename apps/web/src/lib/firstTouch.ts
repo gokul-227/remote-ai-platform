@@ -1,4 +1,5 @@
-const key = "rap.firstTouch";
+// Kept in page memory only: nothing is stored on the visitor's device.
+let first = "";
 const publicPath = /^\/(?:jobs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|remote-jobs(?:\/[a-z0-9-]{1,60}){0,2}|ai-training-jobs|signup|register|pricing)?$/i;
 
 export function landing(url: URL, ref: string) {
@@ -17,12 +18,8 @@ export function landing(url: URL, ref: string) {
 
 export function firstTouchHeaders(): Record<string, string> {
   try {
-    let value = sessionStorage.getItem(key);
-    if (!value) {
-      value = JSON.stringify(landing(new URL(location.href), document.referrer));
-      sessionStorage.setItem(key, value);
-    }
-    if (value.length <= 600 && /^[ -~]+$/.test(value)) return { "X-Rap-Landing": value };
-  } catch { /* Storage is optional. */ }
+    first ||= JSON.stringify(landing(new URL(location.href), document.referrer));
+    if (first.length <= 600 && /^[ -~]+$/.test(first)) return { "X-Rap-Landing": first };
+  } catch { /* An odd referrer must not stop sign-in. */ }
   return {};
 }
