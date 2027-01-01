@@ -353,8 +353,8 @@ function App() {
     );
   return (
     <AppShell r={r} go={go}>
-      {user && <SignupAlert key={user.id} created={user.created_at} />}
-      {user && <InvitePrompt key={user.id} />}
+      {user && <SignupAlert key={`signup-${user.id}`} created={user.created_at} />}
+      {user && <InvitePrompt key={`invite-${user.id}`} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
         {firstRun ? <FirstRun>{screen}</FirstRun> : screen}
