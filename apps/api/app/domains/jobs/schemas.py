@@ -173,7 +173,7 @@ class JobPostResponse(JobPostBase, JobFilterFields):
     source: str
     is_active: bool
     posted_at: datetime
-    last_seen_at: datetime | None = None
+    source_recent: bool = False
     # Set when an imported listing's source stopped listing it.
     expired_at: datetime | None = None
     created_at: datetime

@@ -186,3 +186,14 @@ async def test_sitemap_global_cap_after_dedup(db, monkeypatch):
     repo = JobRepository(db)
     assert [r[0] for r in await repo.sitemap_entries(0, 10)] == newest + other
     assert await repo.sitemap_count() == 2
+
+
+@pytest.mark.asyncio
+async def test_job_freshness_is_public_without_source_timestamp(client: AsyncClient):
+    from datetime import timedelta
+
+    for days in (13, 15):
+        job = (await _jobs(last_seen_at=datetime.now(UTC) - timedelta(days=days)))[0]
+        body = (await client.get(f"/api/v1/jobs/{job}")).json()
+        assert "last_seen_at" not in body
+        assert body["source_recent"] == (days < 14)
