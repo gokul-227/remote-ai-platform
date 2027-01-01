@@ -8,7 +8,7 @@ import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
 import { AreasContext, EmptyDestination, State, errText, useCellLabels, useHeadActionSpace, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { BrandLogo } from "./logo";
-import { RailShieldArt, SignInArt } from "./illustrations";
+import { PageHeadArt, RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
 import { OperationsInventory } from "./inventory";
@@ -886,6 +886,9 @@ export default function Console() {
               </h1>
               <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
+            <PageHeadArt>
+              <Ic n={here.icon} s={22} />
+            </PageHeadArt>
           </div>
           {showGuide && screen === "overview" && can(screen) && permsReady && (
             <section className="card first-steps" aria-label="First steps">
