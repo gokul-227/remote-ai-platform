@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { UpgradeLink } from "./rap_billing";
 import { useEffect, useId, useRef, useState } from "react";
 import { Ic, Btn, Card, Tag, Modal, Field, inputCls, Notice, cx } from "./rap_kit";
@@ -432,10 +433,8 @@ export function AssistantChat({ go, compact }: { go?: (r: string) => void; compa
       <Card c={cx("grid gap-3", compact && "border-0 shadow-none")} p={compact ? "p-3" : true}>
         {turns.length === 0 && (
           <div className="rap-chat-intro">
-            <span className="rap-area-icon">
-              <Ic n="spark" s={20} />
-            </span>
-            <p>Ask about your jobs, tasks, contracts or meetings, or start from a suggestion.</p>
+            <Photo name="swirl" sizes="900px" />
+            <p>What shall we do first?</p>
             <ul className="rap-chat-chips" aria-label="Suggestions">
               {[
                 "Find React jobs",

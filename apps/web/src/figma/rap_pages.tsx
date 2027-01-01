@@ -2493,9 +2493,9 @@ export const Impressum = () => <Legal kind="impressum" />;
 export function NotFound() {
   return (
     <div className="people-missing">
-      <Art name="lost" className="rap-notfound-pic" />
+      <Art name="lost" className="rap-empty-art" />
       <h1 className="mt-2">This page is not available</h1>
-      <p className="mt-1 max-w-md text-slate-500">The link may be broken or the page may have been removed.</p>
+      <p className="mt-1 max-w-md">It may have moved. Pick a way on.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Btn v="primary" onClick={() => nav("feed")}>
           Go to feed

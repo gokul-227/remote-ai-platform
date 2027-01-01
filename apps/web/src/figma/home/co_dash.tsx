@@ -5,7 +5,8 @@ import { HiringAnalytics } from "../HiringAnalytics";
 import { HiringEmails } from "../HiringEmails";
 import { ApplicationForms } from "../ApplicationForms";
 import { useApi } from "../live";
-import { Ic, Btn, Card } from "../rap_kit";
+import { Btn } from "../rap_kit";
+import { Tile } from "../PicTile";
 import { visit, Page } from "./shared";
 
 export function CoDash() {
@@ -55,55 +56,23 @@ export function CoDash() {
       {h?.organisation && <HiringAnalytics />}
       {h?.organisation && <HiringEmails />}
       {h?.organisation && <ApplicationForms />}
-      <div className="grid gap-4 md:grid-cols-3">
-        {[
-          ["Job postings", "cojobs", "briefcase", "Manage active and paused roles.", 0],
-          ["Candidates", "candidates", "users", "Review applications and explainable matches.", 1],
-          ["Contracts & delivery", "contracts", "file", "Turn an accepted application into a clear agreement.", 4],
-        ].map(([title, path, icon, copy, tone]) => (
-          <Card key={path as string} c="rap-codash-card">
-            <span className="rap-nav-icon rap-codash-icon" data-tone={tone} aria-hidden>
-              <Ic n={icon as string} s={24} />
-            </span>
-            <h2 className="mt-4">{title}</h2>
-            <p className="my-3 text-sm text-slate-500">{copy}</p>
-            <Btn v="outline" onClick={() => visit(path as string)}>
-              Open {(title as string).toLowerCase()}
-            </Btn>
-          </Card>
-        ))}
+      <div className="rap-bento">
+        <Tile title="Job postings" photo="glass" tone="violet" to="cojobs" action="Open job postings" count={h?.open_jobs} big>
+          <p>Post a role in minutes.</p>
+        </Tile>
+        <Tile title="Candidates" photo="handshake" tone="pink" to="candidates" action="Open candidates" count={h?.new_applicants}>
+          <p>Best matches first.</p>
+        </Tile>
+        <Tile title="Contracts & delivery" photo="signing" tone="green" to="contracts" action="Open contracts & delivery">
+          <p>Scope, rate, signature.</p>
+        </Tile>
+        <Tile title="Your company profile" photo="towers" tone="navy" to="coprofile" action="Edit company profile" wide>
+          <p>Show people who you are.</p>
+        </Tile>
+        <Tile title="Project boards" photo="notes" tone="amber" to="workspace" action="Start the project">
+          <p>Plan and deliver together.</p>
+        </Tile>
       </div>
-      <Card c="mt-5">
-        <h2>A clear path from hiring to delivery</h2>
-        <ol className="rap-codash-path mt-4 grid gap-3 md:grid-cols-4">
-          {[
-            ["1", "Post a role", "postjob", "Describe the work and publish it."],
-            ["2", "Review candidates", "candidates", "Compare applicants by match score."],
-            ["3", "Agree on a contract", "contracts", "Send an offer with scope and rate."],
-            ["4", "Start the project", "workspace", "Plan tasks and deliver together."],
-          ].map(([n, title, path, copy]) => (
-            <li key={n}>
-              <button onClick={() => visit(path)} className="rap-codash-step">
-                <span className="rap-codash-num" data-n={n} aria-hidden>
-                  {n}
-                </span>
-                <b className="mt-3 block">{title}</b>
-                <span className="mt-1 block text-sm text-slate-500">{copy}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </Card>
-      <Card p={false} c="rap-codash-company mt-5 overflow-hidden">
-        <div className="rap-codash-company-art" aria-hidden />
-        <div className="p-5">
-          <h2>Your company profile</h2>
-          <p className="my-3 text-slate-500">
-            Give professionals a clear picture of your team, mission and working style.
-          </p>
-          <Btn onClick={() => visit("coprofile")}>Edit company profile</Btn>
-        </div>
-      </Card>
     </Page>
   );
 }

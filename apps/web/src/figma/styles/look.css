@@ -276,3 +276,75 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 :root:root .rap-invite > div button:first-child, :root:root .rap-invite > button { color: #0a1c4a; background: #fff; }
 :root:root .rap-invite button { min-height: 48px; padding-inline: 20px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 700; color: #0a1c4a !important; background: #fff !important; }
 :root:root .rap-steps-head h2 { color: var(--rap-text); }
+
+/* ==== Section colours on page heads and empty screens ==== */
+:is(.rap-head-visual, .rap-hero, .rap-head-tint, :has(> .rap-empty-photo)) { --tint: 7 87 224; --tint-2: 25 160 255; }
+:has(> :is(.rap-head-photo, .rap-empty-photo):is([data-art="people"], [data-art="network"], [data-art="companies"], [data-art="hiring"])) { --tint: 92 33 205; --tint-2: 178 92 255; }
+:has(> :is(.rap-head-photo, .rap-empty-photo):is([data-art="groups"], [data-art="events"], [data-art="inbox"])) { --tint: 176 20 92; --tint-2: 255 98 150; }
+:has(> :is(.rap-head-photo, .rap-empty-photo):is([data-art="work"], [data-art="projects"], [data-art="docs"], [data-art="guides"], [data-art="help"])) { --tint: 0 100 78; --tint-2: 20 190 150; }
+:has(> :is(.rap-head-photo, .rap-empty-photo):is([data-art="files"], [data-art="salary"], [data-art="pricing"], [data-art="tools"])) { --tint: 160 66 0; --tint-2: 255 160 40; }
+:has(> :is(.rap-head-photo, .rap-empty-photo):is([data-art="assistant"], [data-art="account"], [data-art="empty"], [data-art="trust"])) { --tint: 34 24 130; --tint-2: 120 90 255; }
+:root:root :is(.rap-head-visual, .rap-hero, .rap-head-tint):has(> .rap-head-photo) { --rap-head-scrim: linear-gradient(95deg, rgb(var(--tint)) 0%, rgb(var(--tint) / .9) 42%, rgb(var(--tint-2) / .14) 88%); background-color: rgb(var(--tint)) !important; }
+@media (max-width: 720px) { :root:root :is(.rap-head-visual, .rap-hero, .rap-head-tint):has(> .rap-head-photo) { --rap-head-scrim: linear-gradient(0deg, rgb(var(--tint)) 0%, rgb(var(--tint) / .86) 58%, rgb(var(--tint-2) / .3) 100%); } }
+
+:root:root :has(> .rap-empty-photo) { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; min-height: 360px; width: 100%; max-width: none; margin: 0; padding: clamp(22px, 3vw, 40px); border: 0; border-radius: 28px; text-align: left; color: #fff; background: rgb(var(--tint)); }
+:root:root :has(> .rap-empty-photo)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(var(--tint)) 12%, rgb(var(--tint) / .84) 42%, rgb(var(--tint) / .05) 88%); }
+.rap-empty-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--rap-ease-glide); }
+:has(> .rap-empty-photo):hover > .rap-empty-photo { transform: scale(1.05); }
+:root:root :has(> .rap-empty-photo) > :is(h2, h3) { max-width: 16em; margin: 0; font-size: clamp(28px, 3.2vw, 46px); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; color: #fff; }
+:root:root :has(> .rap-empty-photo) > p { max-width: 34em; margin: 0; font-size: 17px; line-height: 1.4; color: #fff; }
+:root:root :has(> .rap-empty-photo) .rap-friendly-empty-icon { display: none; }
+:root:root :has(> .rap-empty-photo) :is(button, a.rap-btn, .rap-btn) { min-height: 48px; margin-top: 10px; padding-inline: 20px; border: 0; border-radius: 16px; font-weight: 700; color: #0a1c4a !important; background: #fff !important; }
+:root:root :has(> .rap-empty-photo) :is(button, .rap-btn) ~ :is(button, .rap-btn) { color: #fff !important; background: rgb(0 0 0 / .32) !important; }
+:root:root .rap-card:has(> .v2-empty > .rap-empty-photo) { padding: 0; background: none; border: 0; box-shadow: none; }
+
+/* ==== Companies, profile, assistant, meetings: pictures first ==== */
+:root:root .rap-company-cover { position: relative; isolation: isolate; overflow: hidden; background: #2a1a8a; }
+:root:root .rap-company-card .rap-company-cover { height: 170px; }
+:root:root .rap-company-card { overflow: hidden; border: 0; border-radius: 26px; transition: transform .4s var(--rap-ease-glide), box-shadow .4s; }
+:root:root .rap-company-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -20px rgb(52 20 140 / .5); }
+.rap-company-card:hover .rap-pic-photo { transform: scale(1.07); }
+:root:root .rap-company-name { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+:root:root .rap-main .rap-li-cover { position: relative; isolation: isolate; overflow: hidden; min-height: 240px; background: #1a2b8a; }
+:root:root .rap-li-cover::before, :root:root .rap-li-cover::after { content: none; }
+
+:root:root .rap-chat-intro { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 16px; min-height: 420px; width: 100%; max-width: none; margin: 0; padding: clamp(20px, 3vw, 36px); border-radius: 26px; text-align: left; color: #fff; background: #1c1478; }
+:root:root .rap-chat-intro::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #1c1478 10%, rgb(28 20 120 / .8) 48%, rgb(28 20 120 / .05)); }
+:root:root .rap-chat-intro > p { font-size: clamp(28px, 3.4vw, 48px); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: #fff; }
+:root:root .rap-chat-intro .rap-chat-chips { justify-content: flex-start; margin: 0; }
+:root:root .rap-chat-intro .rap-chat-chips button { min-height: 44px; padding-inline: 16px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 600; color: #1c1478; background: #fff; transition: transform .25s var(--rap-ease-glide); }
+:root:root .rap-chat-intro .rap-chat-chips button:hover { transform: translateY(-3px); }
+:root:root .rap-chat-intro :is(a, .rap-link-btn) { color: #fff; text-decoration: underline; }
+:root:root .rap-dock-panel .rap-chat-intro { min-height: 300px; padding: 18px; }
+:root:root .rap-dock-panel .rap-chat-intro > p { font-size: 28px; }
+
+:root:root .rap-mtg-launch { position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 28px; padding: clamp(22px, 3vw, 38px); color: #fff; background: #b0145c; }
+:root:root .rap-mtg-launch::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, #b0145c 8%, rgb(176 20 92 / .88) 46%, rgb(255 98 150 / .15)); }
+:root:root .rap-mtg-launch :is(h1, time, p, .rap-mtg-clock, .rap-mtg-clock *) { color: #fff; }
+:root:root .rap-mtg-launch h1 { font-size: clamp(32px, 4vw, 56px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
+:root:root .rap-mtg-tiles button { color: #fff; font-weight: 700; }
+:root:root .rap-mtg-tiles button > span { color: #b0145c; background: #fff; transition: transform .3s var(--rap-ease-glide); }
+:root:root .rap-mtg-tiles button:hover > span { transform: translateY(-5px) rotate(-4deg); }
+.rap-mtg-more { grid-column: 1 / -1; margin-top: 14px; }
+.rap-mtg-more > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-inline: 14px; border-radius: 999px; font-weight: 600; color: #fff; background: rgb(0 0 0 / .32); cursor: pointer; list-style: none; }
+.rap-mtg-more[open] { padding: 14px; border-radius: 20px; background: rgb(92 6 46 / .92); }
+:root:root .rap-mtg-more :is(h2, h3, p, span, label) { color: #fff; }
+:root:root .rap-mtg-date { color: #fff; background: #b0145c; border-radius: 16px; }
+:root:root .rap-mtg-date * { color: #fff; }
+:root:root .rap-company-logo { position: relative; z-index: 2; }
+:root:root .rap-chat-intro :is(a, button):not(.rap-chat-chips *) { color: #fff !important; text-decoration: underline; }
+@media (max-width: 720px) { :root:root .rap-mtg-launch::after { background: linear-gradient(0deg, rgb(176 20 92 / .94) 30%, rgb(176 20 92 / .62)); } }
+:root:root :has(> .rap-empty-photo) > h1 { margin: 0; font-size: clamp(34px, 4.4vw, 64px); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: #fff; }
+:root:root .people-missing:has(> .rap-empty-photo) { min-height: min(72vh, 620px); }
+:root:root .people-missing > div { justify-content: flex-start; }
+:root:root .people-missing > div button { min-height: 48px; padding-inline: 20px; border: 0; border-radius: 16px; font-weight: 700; color: #0a1c4a !important; background: #fff !important; }
+:root:root .rap-chan-intro:has(> .rap-empty-photo) { min-height: 300px; }
+:root:root :has(> .rap-empty-photo) > p :is(a, .rap-link-btn) { color: #fff; text-decoration: underline; }
+
+/* ==== Docs, Sheets, Slides: photo head in the app's own colour ==== */
+.rap-of-hero { --of: 7 87 224; } .rap-of-hero[data-kind="SHEET"] { --of: 0 100 78; } .rap-of-hero[data-kind="SLIDES"] { --of: 168 62 0; }
+:root:root .rap-of-start > .rap-of-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; align-items: flex-end; margin-bottom: 24px; padding: clamp(20px, 3vw, 34px); border: 0; border-radius: 28px; color: #fff; background: rgb(var(--of)); }
+:root:root .rap-of-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgb(var(--of)) 6%, rgb(var(--of) / .86) 46%, rgb(var(--of) / .1)); }
+:root:root .rap-of-hero h1 { font-size: clamp(34px, 4.4vw, 62px); font-weight: 800; line-height: 1; letter-spacing: -.05em; color: #fff; }
+:root:root .rap-of-hero p { font-size: 17px; color: #fff; }
+:root:root .rap-of-hero :is(.rap-btn, button) { color: #0a1c4a; background: #fff; }

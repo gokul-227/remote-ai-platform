@@ -1,4 +1,4 @@
-import { Art } from "@/components/Art";
+import { Art, artForIcon } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { FreelancerReviews } from "./FreelancerReviews";
 import { ReviewTrustNote } from "./review_trust_note";
@@ -293,11 +293,11 @@ export function Work() {
             </div>
             {!loading && !list.length && !source.error && (
               <div className="rap-jobs-empty">
-                <Ic n={tab === "Saved" ? "heart" : "briefcase"} s={32} />
+                <Art name="work" className="rap-empty-art" />
                 <p>
                   {tab === "Saved"
                     ? "No saved projects yet. Tap the heart on a project to keep it here."
-                    : "No contract or freelance roles right now — check back soon or browse all jobs."}
+                    : "New freelance work lands here. Browse all jobs meanwhile."}
                 </p>
                 <button
                   className="rap-link-btn"
@@ -726,7 +726,7 @@ function WorkEmpty({
 }) {
   return (
     <div className="v2-empty">
-      <Ic n={icon} s={28} c="mx-auto" />
+      <Art name={artForIcon(icon)} className="rap-empty-art" />
       <h3>{title}</h3>
       <p>{children}</p>
       <Btn c="mt-4" onClick={onAction}>
@@ -913,12 +913,7 @@ export function Contracts() {
               action={isMember(user) && tab !== "Ended" ? "Send offer" : "Find projects"}
               onAction={() => (isMember(user) && tab !== "Ended" ? setOffer(true) : goRoute("work"))}
             >
-              1. Agree on the scope, rate and milestones.
-              <br />
-              2. Review and sign the offer.
-              <br />
-              3. Submit the work for approval and arrange payment directly.
-              <br />
+              Agree, sign, deliver.{" "}
               <a className="rap-link-btn" href="#work">
                 Find work
               </a>

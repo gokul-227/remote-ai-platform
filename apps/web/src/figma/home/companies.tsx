@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { useState } from "react";
 import { useApi, goRoute, safeHref } from "../live";
 import { FollowButton, followersLabel, useFollowedCompanies } from "../CompanyFollow";
@@ -12,7 +13,9 @@ function CompanyCard({ c, onOpen }: { c: any; onOpen: (id: string) => void }) {
       <div
         className="rap-company-cover"
         data-tone={[...String(c.n ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 5) % 4}
-      />
+      >
+        <Photo name={photoFor([c.ind, c.tag].join(" "), c.n)} sizes="(max-width: 720px) 100vw, 340px" />
+      </div>
       <button className="rap-company-logo" onClick={() => onOpen(c.id)} aria-label={`Open ${c.n}`}>
         {c.logo ? <img src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Lg name={c.n} s={64} />}
       </button>

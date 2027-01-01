@@ -288,11 +288,11 @@ const SCENES: Record<ArtName, () => ReactNode> = {
 /** Page heads and heroes show a real photo of remote work (CC0, sources in design/IMAGE-SOURCES.md) that fills the
  * head behind its title; visual layer look.css adds the scrim. Every other place keeps the drawn scene. */
 const HEAD_PHOTO: Partial<Record<ArtName, string>> = {
-  home: "skyline", jobs: "skyline", hiring: "boardroom", people: "typing", network: "typing", companies: "towers",
-  groups: "boardroom", events: "boardroom", work: "signing", projects: "screen", files: "desk", docs: "desk",
-  inbox: "blinds", notifications: "blinds", alerts: "blinds", assistant: "lamp", tools: "screen", guides: "plant",
-  salary: "signing", account: "bright", help: "plant", search: "lamp", pricing: "bright", trust: "towers", auth: "skyline",
-  lost: "lamp",
+  home: "skyline", jobs: "prism", hiring: "glass", people: "handshake", network: "handshake", companies: "glass",
+  groups: "pair", events: "boardroom", work: "signing", projects: "notes", files: "supplies", docs: "desk",
+  inbox: "pair", notifications: "blinds", alerts: "blinds", assistant: "swirl", tools: "palette", guides: "plant",
+  salary: "signing", account: "watercolour", help: "plant", search: "prism", pricing: "palette", trust: "towers", auth: "skyline",
+  lost: "lamp", empty: "swirl",
 };
 export const isHeadArt = (className?: string) => !!className && /\brap-(head|hero)-art\b/.test(className);
 export const headPhoto = (name: ArtName) => `/photos/${HEAD_PHOTO[name] ?? "skyline"}`;
@@ -302,6 +302,11 @@ export function Art({ name, className }: { name: ArtName; className?: string }) 
     return (
       // eslint-disable-next-line @next/next/no-img-element -- pre-sized AVIF; the head has a fixed height, so no shift
       <img className="rap-head-photo" data-art={name} src={`${headPhoto(name)}-1280.avif`} srcSet={`${headPhoto(name)}-640.avif 640w, ${headPhoto(name)}-1280.avif 1200w`} sizes="(max-width: 720px) 100vw, 1100px" alt="" decoding="async" />
+    );
+  if (className?.includes("rap-empty-art"))
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- fills the empty state's card behind its words
+      <img className="rap-empty-photo" data-art={name} src={`${headPhoto(name)}-640.avif`} srcSet={`${headPhoto(name)}-640.avif 640w, ${headPhoto(name)}-1280.avif 1200w`} sizes="(max-width: 720px) 100vw, 900px" alt="" loading="lazy" decoding="async" />
     );
   return (
     <svg className={className ? `rap-art ${className}` : "rap-art"} viewBox="0 0 360 220" width="360" height="220"

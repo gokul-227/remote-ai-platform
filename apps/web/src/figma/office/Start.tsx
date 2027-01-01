@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -183,7 +184,8 @@ function Start({
   const kind1 = kinds[0];
   return (
     <div className="rap-of-start">
-      <header>
+      <header className="rap-of-hero" data-kind={initial ?? "ALL"}>
+        <Photo name={initial === "SHEET" ? "supplies" : initial === "SLIDES" ? "palette" : "desk"} sizes="1300px" />
         {initial && <KindIcon kind={initial} s={24} />}
         <div>
           <h1>{initial ? APP_NAME[initial] : "Docs, Sheets and Slides"}</h1>

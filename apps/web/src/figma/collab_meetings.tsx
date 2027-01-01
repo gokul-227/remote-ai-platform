@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { MeetingAdmission } from "./MeetingAdmission";
 import { CalendarFeed } from "./CalendarFeed";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -125,13 +126,14 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
     <section className="rap-mtg-home" data-calls={calls}>
       {!!linked.error && <p role="alert">This meeting is unavailable. Check that you were invited.</p>}
       <aside className="rap-mtg-launch" aria-label={calls ? "Start a call" : "Start a meeting"}>
+        <Photo name={calls ? "pair" : "boardroom"} sizes="1100px" />
         <div className="rap-mtg-now">
           <h1>{calls ? "Calls" : "Meetings"}</h1>
           <Clock />
           <p>
             {calls
-              ? "Audio and video calls with your connections."
-              : "Meet with your connections and contract partners."}
+              ? "Talk to your connections."
+              : "See your people, wherever they are."}
           </p>
         </div>
         <div className="rap-mtg-tiles">
@@ -173,10 +175,15 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
             Recordings
           </button>
         </div>
-        <p className="rap-mtg-tip">
-          <Ic n="share" s={16} /> To share your screen, start or join a video call and choose Share screen.
-        </p>
-        {!calls && <CalendarFeed />}
+        <details className="rap-mtg-more">
+          <summary>
+            <Ic n="calendar" s={16} /> {calls ? "Tips" : "Calendar and tips"}
+          </summary>
+          <p className="rap-mtg-tip">
+            <Ic n="share" s={16} /> Share your screen from inside any video call.
+          </p>
+          {!calls && <CalendarFeed />}
+        </details>
       </aside>
       <div className="rap-mtg-list">
         {joining && (

@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { ChannelThreads } from "./ChannelThreads";
 import { AttachmentPicker, MessageAttachments, type Attachment } from "./ChannelAttachments";
 import { ChannelSearch } from "./ChannelSearch";
@@ -821,13 +822,11 @@ function ChannelFeed({
             <ol className="rap-slack-list" aria-live="polite">
               {!q.error && q.data && !thread && (section === "Messages" ? !hasOlder : !visible.length) && (
                 <li className="rap-chan-intro">
-                  <span className="rap-chan-intro-icon" aria-hidden="true">
-                    #
-                  </span>
+                  <Art name="inbox" className="rap-empty-art" />
                   <h3>{section === "Messages" ? `Welcome to #${channel.name}` : `No ${section.toLowerCase()} yet`}</h3>
                   <p>
                     {section === "Messages"
-                      ? `This is the start of the channel.${visible.length ? "" : " Write the first message below."}`
+                      ? visible.length ? "This is where it all started." : "Say hello. Write the first message below."
                       : `No ${section.toLowerCase()} in the loaded messages.`}
                   </p>
                 </li>
