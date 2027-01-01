@@ -165,13 +165,13 @@
   --rap-cat-emerald-grad: linear-gradient(135deg, #059669, #0e7490);
   --rap-cat-amber-soft: #fff3dc;
   --rap-cat-amber-fg: #a14b05;
-  --rap-cat-amber-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+  --rap-cat-amber-grad: linear-gradient(135deg, #d97706, #c2410c);
   --rap-cat-rose-soft: #ffe9ef;
   --rap-cat-rose-fg: #be123c;
   --rap-cat-rose-grad: linear-gradient(135deg, #e11d48, #c026d3);
   --rap-cat-cyan-soft: #e0f7fb;
   --rap-cat-cyan-fg: #0e7490;
-  --rap-cat-cyan-grad: linear-gradient(135deg, #06b6d4, #0866ff);
+  --rap-cat-cyan-grad: linear-gradient(135deg, #0891b2, #0866ff);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;

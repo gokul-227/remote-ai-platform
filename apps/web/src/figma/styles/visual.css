@@ -719,3 +719,46 @@ details[open] > summary:not([data-plain])::after {
   background: none;
   color: inherit;
 }
+
+/* ---------- Sign-in / sign-up side panel ---------- */
+@media (min-width: 821px) {
+  .rap-auth-page .rap-auth-brand.rap-auth-vivid {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px;
+    border-radius: 16px;
+    background: radial-gradient(50% 60% at 90% 10%, #22d3ee38, #22d3ee00), var(--rap-gradient-hero);
+    color: var(--rap-on-hero);
+    box-shadow: var(--rap-shadow-2);
+  }
+  .rap-auth-vivid .rap-auth-logo {
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: var(--rap-surface);
+  }
+  .rap-auth-page .rap-auth-vivid :is(h1, b, p) {
+    color: var(--rap-on-hero) !important;
+  }
+  .rap-auth-art {
+    width: min(100%, 400px);
+    height: auto;
+    margin: 8px 0 4px -12px;
+    filter: drop-shadow(0 16px 24px #00000033);
+  }
+  .rap-auth-vivid .rap-auth-feature-ic {
+    width: 44px;
+    height: 44px;
+    padding: 0 !important;
+    box-shadow: 0 0 0 2px #ffffff40;
+  }
+}
+@media (max-width: 820px) {
+  .rap-auth-art { display: none; }
+}
+.rap-notfound-pic { display: block; width: min(300px, 80%); height: auto; margin: 0 auto; }

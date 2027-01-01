@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { DomainVerificationCard } from "./DomainVerification";
 import { CoverDraftButton } from "./CoverDraft";
@@ -2491,10 +2492,8 @@ export const Impressum = () => <Legal kind="impressum" />;
 export function NotFound() {
   return (
     <div className="people-missing">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-link">
-        <Ic n="compass" s={36} />
-      </span>
-      <h1 className="mt-5">This page is not available</h1>
+      <Art name="lost" className="rap-notfound-pic" />
+      <h1 className="mt-2">This page is not available</h1>
       <p className="mt-1 max-w-md text-slate-500">The link may be broken or the page may have been removed.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Btn v="primary" onClick={() => nav("feed")}>
