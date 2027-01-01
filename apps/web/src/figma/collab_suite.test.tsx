@@ -110,19 +110,18 @@ it("keeps calls that have not started out of the recent list", () => {
   expect(ids(false, false, true)).toEqual(["live"]);
 });
 
-it("filters the agenda to meetings that can be joined now", async () => {
+it("shows meetings that can be joined now first, apart from the agenda", async () => {
   render(<Meetings />);
   await screen.findByText("Meeting next");
-  fireEvent.click(screen.getByRole("button", { name: "Join", pressed: false }));
-  expect(screen.getByRole("heading", { name: "Ready to join" })).toBeTruthy();
-  expect(screen.queryByText("Meeting next")).toBeNull();
-  expect(screen.getByText("Meeting live")).toBeTruthy();
+  const now = screen.getByRole("region", { name: "Happening now" });
+  expect(within(now).getByText("Meeting live")).toBeTruthy();
+  expect(within(now).queryByText("Meeting next")).toBeNull();
 });
 
 it("starts a call without connections", async () => {
   render(<Meetings />);
-  fireEvent.click(screen.getByRole("button", { name: /New meeting/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Call now" }));
+  fireEvent.click(screen.getByRole("button", { name: /Meet now/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Call now/ }));
   await waitFor(() => expect(post).toHaveBeenCalledWith("/meetings", expect.objectContaining({ participant_ids: [] })));
 });
 
@@ -151,7 +150,7 @@ it("copies the solo room without including the host display name only when joina
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   render(<Meetings />);
   const row = (await screen.findByText("Meeting live")).closest("article")!;
-  expect(screen.getAllByText("Copy room link")).toHaveLength(1);
+  expect(screen.getAllByText("Copy room link", { exact: false })).toHaveLength(1);
   get.mockResolvedValueOnce({ data: { url: "https://meet.jit.si/room#userInfo.displayName=Host" } });
   fireEvent.click(within(row).getByText("Copy room link"));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://meet.jit.si/room"));

@@ -203,3 +203,20 @@ async def test_call_closed_outside_join_window(client: AsyncClient, db: AsyncSes
     await _connect(db, a, b)
     m = (await client.post("/api/v1/meetings", json=_payload([b]), headers=ah)).json()
     assert (await client.post(f"/api/v1/meetings/{m['id']}/signals", json={"kind": "JOIN"}, headers=ah)).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_call_now_is_audio_only_and_announced_as_a_call(client: AsyncClient, db: AsyncSession):
+    a, ah = await _register(client)
+    b, bh = await _register(client)
+    await _connect(db, a, b)
+    res = await client.post("/api/v1/meetings", json=_payload([b], start_in=timedelta(seconds=1), audio_only=True), headers=ah)
+    assert res.status_code == 201, res.text
+    assert res.json()["audio_only"] is True
+    assert res.json()["phase"] == "JOINABLE"
+    titles = [n["title"] for n in (await client.get("/api/v1/notifications", headers=bh)).json()]
+    assert "Incoming call" in titles
+    later = await client.post("/api/v1/meetings", json=_payload([b]), headers=ah)
+    assert later.json()["audio_only"] is False
+    titles = [n["title"] for n in (await client.get("/api/v1/notifications", headers=bh)).json()]
+    assert "Meeting invitation" in titles

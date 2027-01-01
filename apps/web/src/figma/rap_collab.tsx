@@ -728,4 +728,5 @@ function CommitPicker({ onPick }: { onPick: (repo: string, branch: string, sha: 
 
 export * from "./collab_channels";
 export * from "./collab_meetings";
+export { Meetings } from "./meetings/MeetingsPage";
 export * from "./collab_browser";

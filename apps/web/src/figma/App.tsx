@@ -65,7 +65,7 @@ const Proposals = lazy(() => import("./FreelanceWork").then((m) => ({ default: m
 const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Deliveries })));
 const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
 const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default: m.WorkLedger })));
-const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
+const Meetings = lazy(() => import("./meetings/MeetingsPage").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./account/Support").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
 const Assistant = lazy(() => import("./assistant/Assistant").then((m) => ({ default: m.Assistant })));
