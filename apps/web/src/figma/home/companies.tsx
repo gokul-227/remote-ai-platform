@@ -104,7 +104,7 @@ export function Companies() {
   return (
     <Page
       art="companies"
-      title="Organisations"
+      title="Companies"
       sub="Follow companies and teams, see their work and find open roles"
       w="max-w-none"
       head={

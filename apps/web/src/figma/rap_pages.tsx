@@ -2133,7 +2133,7 @@ export function CoProfile() {
     <Wrap w="max-w-[900px]">
       <PageHeader
         art="companies"
-        title="Your organisation page"
+        title="Your company page"
         sub={
           exists
             ? "This is how candidates see your organisation"

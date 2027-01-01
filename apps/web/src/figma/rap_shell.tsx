@@ -118,7 +118,7 @@ export const catalog: Record<string, Area> = {
   },
   People: {
     icon: "users",
-    blurb: "Connections, organisations, groups and events",
+    blurb: "Connections, companies, groups and events",
     groups: [
       {
         label: "",
@@ -131,10 +131,10 @@ export const catalog: Record<string, Area> = {
         ],
       },
       {
-        label: "Organisations",
+        label: "Companies",
         items: [
-          ["companies", "Organisations", "building"],
-          ["coprofile", "Your organisation", "briefcase"],
+          ["companies", "Companies", "building"],
+          ["coprofile", "Your company page", "briefcase"],
         ],
       },
       {
@@ -430,7 +430,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           Explore: [
             ["jobs", "Discover jobs", "briefcase"],
             ["engineers", "Discover professionals", "search"],
-            ["companies", "Explore organisations", "building"],
+            ["companies", "Explore companies", "building"],
             ["explore", "Everything you can do", "compass"],
             ["help", "Help center", "question"],
           ],
@@ -466,7 +466,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       ? [
           ["jobs", "Jobs", "briefcase", "Explore"],
           ["engineers", "People", "users", "Explore"],
-          ["companies", "Organisations", "building", "Explore"],
+          ["companies", "Companies", "building", "Explore"],
         ]
       : [
           ["feed", "Home", "home", "Home"],
@@ -639,7 +639,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                         ["All", "search", `See all results for “${q.trim()}”`],
                         ["People", "users", `${q.trim()} in People`],
                         ["Jobs", "briefcase", `${q.trim()} in Jobs`],
-                        ["Companies", "building", `${q.trim()} in Organisations`],
+                        ["Companies", "building", `${q.trim()} in Companies`],
                       ] as const
                     ).map(([tab, icon, label]) => (
                       <button key={tab} type="button" className="rap-search-hit" onClick={() => runSearch(tab)}>
