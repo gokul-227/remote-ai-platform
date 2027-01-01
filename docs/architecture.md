@@ -32,7 +32,7 @@ Browser ──HTTPS──▶ Cloudflare (DNS + proxy, SSL Full (strict); no Work
 | Database | PostgreSQL 17 container, data checksums, tuned config | `infra/docker/postgres/` |
 | Queue | Celery + Redis as transport; `task_runs` in PostgreSQL is the record | `apps/api/app/worker/`, `app/domains/tasks/` |
 | Object storage | Oracle Object Storage via its S3 API (`MINIO_*` settings, `STORAGE_PROVIDER`) | `app/services/` |
-| Email | Brevo (`EMAIL_PROVIDER`), durable `email_outbox` | `app/domains/notifications/` |
+| Email | Brevo (`EMAIL_PROVIDER`), durable `email_outbox`; optional email carries signed one-click unsubscribe (`notifications/unsubscribe.py`) | `app/domains/notifications/` |
 | Sign-in | WorkOS AuthKit, proxied by the API; Supabase Auth being retired | `app/domains/auth/` |
 | AI | LiteLLM over a free-tier provider chain (`AI_FREE_TIER_CHAIN`), per-user allowances | `app/agents/`, `app/services/ai/` |
 | Errors | Self-hosted GlitchTip (Sentry SDK compatible) | `infra/docker/docker-compose.ops.yml` |

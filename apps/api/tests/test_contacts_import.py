@@ -72,12 +72,14 @@ def person(email: str, name: str = "") -> dict:
 class FakeMail:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
+        self.headers: list[dict[str, str]] = []
         self.fail: set[str] = set()
 
-    async def send_email(self, to, subject, html, idempotency_key=None):  # noqa: ANN001
+    async def send_email(self, to, subject, html, idempotency_key=None, headers=None):  # noqa: ANN001
         if to in self.fail:
             return EmailResult(sent=False, error="HTTP 422", retryable=False)
         self.sent.append((to, subject, html))
+        self.headers.append(headers or {})
         return EmailResult(sent=True, provider_message_id="m1")
 
 
@@ -266,6 +268,10 @@ async def test_invites_only_selected_hash_only_and_uniform(client: AsyncClient, 
     assert "Me invited you" in subject
     assert "/api/v1/contacts/stop?h=" in html
     assert "#network?invite=" in html
+    # F067: one-click unsubscribe headers point at the same stop link.
+    assert mail.headers[0]["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert mail.headers[0]["List-Unsubscribe"].startswith("<")
+    assert "/api/v1/contacts/stop?h=" in mail.headers[0]["List-Unsubscribe"]
     async with TestingSessionLocal() as db:
         rows = (await db.execute(select(ContactInvite))).scalars().all()
         assert {r.status for r in rows} == {"SENT", "SKIPPED"}
@@ -317,6 +323,19 @@ async def test_failed_send_keeps_hash_only(client: AsyncClient, google, mail):
         row = (await db.execute(select(ContactInvite))).scalar_one()
         assert row.status == "FAILED"
         assert row.email is None
+
+
+@pytest.mark.asyncio
+async def test_one_click_post_to_the_stop_link_suppresses(client: AsyncClient, google, mail):
+    """F067: mail clients POST `List-Unsubscribe=One-Click` to the link itself (values in the query)."""
+    h = contacts.email_hash("oneclick@y.org")
+    params = {"h": h, "t": contacts.stop_token(h)}
+    bad = await client.post("/api/v1/contacts/stop", params={"h": h, "t": "bad"}, data={"List-Unsubscribe": "One-Click"})
+    assert bad.status_code == 404
+    res = await client.post("/api/v1/contacts/stop", params=params, data={"List-Unsubscribe": "One-Click"})
+    assert res.status_code == 200
+    async with TestingSessionLocal() as db:
+        assert await db.get(InviteSuppression, h) is not None
 
 
 @pytest.mark.asyncio

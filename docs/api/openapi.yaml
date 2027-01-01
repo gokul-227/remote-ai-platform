@@ -9400,6 +9400,89 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/notifications/unsubscribe:
+    get:
+      tags:
+      - Notifications
+      summary: Unsubscribe from optional email (confirm page)
+      description: 'A confirm button: mail scanners open links, so GET changes nothing.'
+      operationId: unsubscribe_page_api_v1_notifications_unsubscribe_get
+      parameters:
+      - name: u
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 36
+          title: U
+      - name: s
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 20
+          title: S
+      - name: t
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          title: T
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/html:
+              schema:
+                type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Notifications
+      summary: Unsubscribe from optional email (one-click, RFC 8058)
+      description: Mail clients send `List-Unsubscribe=One-Click` here; the confirm page's button too.
+      operationId: unsubscribe_now_api_v1_notifications_unsubscribe_post
+      parameters:
+      - name: u
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 36
+          title: U
+      - name: s
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 20
+          title: S
+      - name: t
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          title: T
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/html:
+              schema:
+                type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/notifications/unread-count:
     get:
       tags:
@@ -10264,8 +10347,26 @@ paths:
       - Network
       summary: Stop invitations to this address
       operationId: stop_invites_api_v1_contacts_stop_post
+      parameters:
+      - name: h
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: H
+      - name: t
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: T
       requestBody:
-        required: true
         content:
           application/x-www-form-urlencoded:
             schema:
@@ -21546,17 +21647,18 @@ components:
     Body_stop_invites_api_v1_contacts_stop_post:
       properties:
         h:
-          type: string
-          maxLength: 64
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
           title: H
         t:
-          type: string
-          maxLength: 64
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
           title: T
       type: object
-      required:
-      - h
-      - t
       title: Body_stop_invites_api_v1_contacts_stop_post
     Body_submit_document_api_v1_contracts__contract_id__deliverables_document_post:
       properties:

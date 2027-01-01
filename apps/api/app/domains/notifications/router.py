@@ -17,6 +17,7 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -241,6 +242,88 @@ async def push_unsubscribe(
     if existing is not None:
         existing.revoked_at = datetime.now(UTC)
         await db.flush()
+
+
+# ─── One-click unsubscribe (signed link, works signed out) ─────────────────
+
+
+def _unsubscribe_check(u: str, s: str, t: str) -> uuid.UUID:
+    from app.domains.notifications import unsubscribe
+
+    user_id = unsubscribe.verify(u, s, t)
+    if user_id is None:
+        raise HTTPException(status_code=404, detail="This link is not valid.")
+    return user_id
+
+
+def _settings_link() -> str:
+    import html as html_lib
+
+    from app.core.config import settings
+
+    site = (settings.FRONTEND_URL or settings.APP_URL or "").rstrip("/")
+    if not site:
+        return "Settings &gt; Notifications"
+    return f'<a href="{html_lib.escape(site)}/#settings">Settings &gt; Notifications</a>'
+
+
+@router.get(
+    "/unsubscribe",
+    summary="Unsubscribe from optional email (confirm page)",
+    response_class=HTMLResponse,
+)
+async def unsubscribe_page(
+    u: str = Query(max_length=36),
+    s: str = Query(max_length=20),
+    t: str = Query(max_length=64),
+) -> HTMLResponse:
+    """A confirm button: mail scanners open links, so GET changes nothing."""
+    import html as html_lib
+
+    from app.domains.notifications import unsubscribe
+
+    try:
+        _unsubscribe_check(u, s, t)
+    except HTTPException:
+        return unsubscribe.page(
+            "This link is not valid",
+            f"<p>You can choose which emails you get in {_settings_link()}.</p>",
+            status_code=404,
+        )
+    what = html_lib.escape(unsubscribe.describe(s))
+    return unsubscribe.page(
+        "Unsubscribe",
+        f"<p>Stop {what}? You will still see notifications in the app, and emails you "
+        "need about your account still arrive.</p>"
+        # No action: the form posts back to this URL, query string included.
+        '<form method="post"><button type="submit" style="font-size:16px;padding:10px 18px">'
+        "Unsubscribe</button></form>",
+    )
+
+
+@router.post(
+    "/unsubscribe",
+    summary="Unsubscribe from optional email (one-click, RFC 8058)",
+    response_class=HTMLResponse,
+)
+async def unsubscribe_now(
+    u: str = Query(max_length=36),
+    s: str = Query(max_length=20),
+    t: str = Query(max_length=64),
+    db: AsyncSession = Depends(get_db),
+) -> HTMLResponse:
+    """Mail clients send `List-Unsubscribe=One-Click` here; the confirm page's button too."""
+    import html as html_lib
+
+    from app.domains.notifications import unsubscribe
+
+    user_id = _unsubscribe_check(u, s, t)
+    await unsubscribe.apply(db, user_id, s)
+    what = html_lib.escape(unsubscribe.describe(s))
+    return unsubscribe.page(
+        "You are unsubscribed",
+        f"<p>You won't get {what} any more. You can turn them back on in {_settings_link()}.</p>",
+    )
 
 
 @router.get("/unread-count", response_model=UnreadCountOut, summary="Count unread notifications")
