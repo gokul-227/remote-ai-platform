@@ -19,6 +19,8 @@ export function inviteHeaders() {
   }
   return {};
 }
+// Only moments that are about working with other people: a new project or channel. Saving a job is a
+// private step; a prompt there covered the "Saved" confirmation a new member was looking for.
 export function inviteMoment(method?: string, path?: string) {
-  return method === "post" && !!path && /^\/(projects|channels|saved-jobs\/[^/?]+)$/.test(path);
+  return method === "post" && !!path && /^\/(projects|channels)$/.test(path);
 }

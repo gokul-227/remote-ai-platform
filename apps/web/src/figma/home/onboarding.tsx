@@ -176,7 +176,6 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
       sub="A few details help the right opportunities find you"
       w="max-w-[900px]"
     >
-      {step === 4 && <ReferralCard />}
       {step < 4 && (
         <div className="rap-page-note mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">Profile setup is optional. You can return from Settings.</p>
@@ -452,6 +451,7 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
           )}
         </Card>
       )}
+      {step === 4 && <ReferralCard />}
     </Page>
   );
 }
