@@ -31,7 +31,7 @@ transaction advisory lock and commits atomically with its marker. Stats use PG
 upserts. Large refreshes may exceed the worker task time limit; monitor task
 failures and database CPU before increasing TOP_VALUES (default 5). Concurrent
 refreshes may duplicate expensive computations even though writes are safe.
-The employer snapshot includes at most `JOB_EMPLOYER_STATS_MAX` (default 100000)
+The employer snapshot includes at most `JOB_EMPLOYER_STATS_MAX` (default 400000; about 150,000 employers on 1 January 2027)
 company-name groups; slug collisions keep the larger group as before.
 
 ## API and freshness

@@ -83,7 +83,7 @@ public API without a partner agreement), Switzerland's job-room.ch (robots.txt:
 * Jobs older than the window are dropped before storage, so back-fills do not
   churn the database.
 
-## Throughput and capacity (one Oracle VM: 4 OCPU, 22 GB RAM, ~160 GB disk)
+## Throughput and capacity (one VM: 2 processors, 12 GB RAM, ~180 GB disk)
 
 * Worker: `--concurrency 4` on `default,imports` (2 CPUs / 2 GB limit); imports
   are I/O bound. PostgreSQL bulk upsert writes 500 jobs per statement.

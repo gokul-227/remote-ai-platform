@@ -387,7 +387,7 @@ class Settings(BaseSettings):
     # Celery precomputes facets for common searches and the employer read model.
     JOB_STATS_REFRESH_MINUTES: int = Field(default=60, ge=1)
     JOB_STATS_TOP_VALUES: int = Field(default=5, ge=0, le=50)
-    JOB_EMPLOYER_STATS_MAX: int = Field(default=100000, ge=1)
+    JOB_EMPLOYER_STATS_MAX: int = Field(default=400000, ge=1)
     # Deepest OFFSET the public list accepts; deeper pages use the `after` cursor.
     JOB_LIST_MAX_SKIP: int = Field(default=10000, ge=0)
     # Keyword-search totals stop counting here (X-Total-Count-Capped: true).
