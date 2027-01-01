@@ -43,9 +43,9 @@ test("the Jobs menu moves between job search and recommended jobs", async ({ pag
   await signUp(page, { as: "professional", name: "Toggle", email: unique("toggle") });
   await page.goto("/#jobs");
   const menu = page.getByRole("navigation", { name: "Jobs navigation" });
-  await menu.getByRole("button", { name: "Recommended jobs" }).click();
+  await menu.getByRole("button", { name: "Jobs for you" }).click();
   await expect(page).toHaveURL(/#recs$/);
-  await expect(menu.getByRole("button", { name: "Recommended jobs" })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("button", { name: "Jobs for you" })).toHaveAttribute("aria-current", "page");
   await menu.getByRole("button", { name: "Search jobs" }).click();
   await expect(page).toHaveURL(/#jobs$/);
 });

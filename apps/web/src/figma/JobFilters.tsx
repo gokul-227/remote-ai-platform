@@ -36,6 +36,7 @@ const workTypes = JOB_TYPES.filter((o) => ["contract", "freelance"].includes(o.v
 
 export function JobFilterChips({
   workOnly = false,
+  inPanel = false,
   value,
   onChange,
   facets,
@@ -43,6 +44,8 @@ export function JobFilterChips({
   onOpen,
 }: {
   workOnly?: boolean;
+  /** The full set is already on screen in the left panel, so "All filters" would open nothing. */
+  inPanel?: boolean;
   value: Filters;
   onChange: (f: Filters) => void;
   facets?: Facets;
@@ -84,19 +87,21 @@ export function JobFilterChips({
         role="toolbar"
         aria-label="Quick filters"
       >
-        <button
-          type="button"
-          onClick={() => onOpen(!open)}
-          aria-expanded={open}
-          aria-controls="job-filters-panel"
-          className={cx(
-            "flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold",
-            n ? "border-brand bg-brand text-white" : "border-slate-400 text-slate-700 hover:bg-slate-50",
-          )}
-        >
-          <Ic n="filter" s={14} />
-          All filters{n ? ` (${n})` : ""}
-        </button>
+        {!inPanel && (
+          <button
+            type="button"
+            onClick={() => onOpen(!open)}
+            aria-expanded={open}
+            aria-controls="job-filters-panel"
+            className={cx(
+              "flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold",
+              n ? "border-brand bg-brand text-white" : "border-slate-400 text-slate-700 hover:bg-slate-50",
+            )}
+          >
+            <Ic n="filter" s={14} />
+            All filters{n ? ` (${n})` : ""}
+          </button>
+        )}
         {(
           [
             ["posted_within", "Date posted", POSTED],

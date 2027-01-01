@@ -396,7 +396,14 @@ export function Jobs() {
             </button>
           )}
         </form>
-        <JobFilterChips value={filters} onChange={setFilters} facets={facets} open={panelOpen} onOpen={setPanelOpen} />
+        <JobFilterChips
+          value={filters}
+          onChange={setFilters}
+          facets={facets}
+          open={panelOpen}
+          onOpen={setPanelOpen}
+          inPanel={!!panelSlot}
+        />
       </div>
       <JobFilterPanel
         value={filters}

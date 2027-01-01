@@ -241,9 +241,6 @@ html .rap-quick-filters > button[aria-pressed="false"] {
   font-size: 15px;
   font-weight: 600;
 }
-.rap-app:has(.rap-jf-inline) [aria-controls="job-filters-panel"] {
-  display: none;
-}
 
 /* Application sent: one clear confirmation with the way to the tracker. */
 .rap-apply-done {

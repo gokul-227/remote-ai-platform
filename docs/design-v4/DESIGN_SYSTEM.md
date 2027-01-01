@@ -21,12 +21,12 @@ caps Tailwind's radius/shadow scale and settles shell dimensions.
 | `--brand` | #0866FF | #0866FF | `primary` |
 | `--brand-hover` | #0055DC | #0055DC | `primary-hover` |
 | `--brand-tint` | #EBF5FF | rgba(45,136,255,.2) | `primary-soft` |
-| `--brand-text` (accent text) | #0064D1 | #5AA7FF | `primary-text` |
+| `--brand-text` (accent text) | #0064D1 | #62ABFF | `primary-text` |
 | success / warning / danger | #31A24C / #F7B928 / #E41E3F | same | `success`, `warning`, `danger` |
 
 Values follow the owner decision of 2027-01-01 (Facebook-style look, own logo); `brand-tokens.test.ts`
 pins them. Contrast checked: white on #0866FF 4.8:1; #0064D1 on #EBF5FF 5.1:1; #65686C on #F0F2F5 4.99:1;
-#5AA7FF on #252728 6.0:1.
+#62ABFF on #252728 6.3:1 and on the hover grey #3A3B3C 4.7:1.
 
 Logo: the owner's file `tools/brand/source/Remote-AI-Platform.png` (left half light theme, right half dark
 theme). `node tools/brand/generate.mjs` cuts each half out of its flat background without redrawing or

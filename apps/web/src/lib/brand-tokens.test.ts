@@ -48,7 +48,7 @@ describe("design tokens", () => {
     expect([D.bg, D.surface, D.text, D["text-2"], D.border, D["surface-2"], D["surface-hover"]]).toEqual([
       "#1c1c1d", "#252728", "#e2e5e9", "#b0b3b8", "#3a3b3c", "#333334", "#3a3b3c",
     ]);
-    expect([D.primary, D["primary-text"], D["primary-soft"]]).toEqual(["#0866ff", "#5aa7ff", "rgba(45, 136, 255, 0.2)"]);
+    expect([D.primary, D["primary-text"], D["primary-soft"]]).toEqual(["#0866ff", "#62abff", "rgba(45, 136, 255, 0.2)"]);
     expect(tokens.font.sans.startsWith("system-ui, -apple-system")).toBe(true);
   });
 });
