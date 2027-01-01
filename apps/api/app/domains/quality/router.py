@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import structlog
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.agents.quality_engine import QualityEngineAgent
 from app.domains.auth.dependencies import get_current_user
@@ -74,6 +74,12 @@ async def review_code(
         code_snippet=body.code_snippet,
         language=body.language,
     )
+    if report.pop("unavailable", False):
+        # Never show the fallback's placeholder score as if the code had been reviewed.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI review is unavailable right now. Try again in a few minutes.",
+        )
     return CodeReviewReport(**report)
 
 

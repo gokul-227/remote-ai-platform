@@ -230,6 +230,16 @@ export function Browser() {
               <Ic n={current && address === current ? "lock" : "search"} s={14} />
             </span>
             <input
+              ref={(el) => {
+                if (
+                  el &&
+                  !current &&
+                  !address &&
+                  window.matchMedia?.("(pointer: fine)").matches &&
+                  document.activeElement === document.body
+                )
+                  el.focus();
+              }}
               aria-label="Address"
               placeholder="Search the web or enter an address"
               value={address}
@@ -366,7 +376,6 @@ export function Browser() {
                 recent={recent}
                 marks={marks}
                 open={load}
-                search={submit}
                 manage={() => setManager(true)}
                 history={() => setPanel("history")}
                 tick={visits}
@@ -407,7 +416,6 @@ function NewTabPage({
   history,
   tick,
   open,
-  search,
 }: {
   recent: string[];
   marks: ReturnType<typeof useBookmarks>;
@@ -416,10 +424,8 @@ function NewTabPage({
   history: () => void;
   tick: number;
   open: (url: string) => void;
-  search: (text: string) => void;
 }) {
   const [now, setNow] = useState(() => new Date());
-  const [q, setQ] = useState("");
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(t);
@@ -441,26 +447,8 @@ function NewTabPage({
           {hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"} ·{" "}
           {now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
         </span>
+        <p>Type an address in the bar above. Words search the web in a new tab.</p>
       </div>
-      <form
-        className="rap-bw-search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          search(q);
-        }}
-      >
-        <Ic n="search" s={18} />
-        <input
-          aria-label="Search or enter address"
-          placeholder="Search the web or enter an address"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <button type="submit" disabled={!q.trim()}>
-          Search
-        </button>
-      </form>
-      <p className="rap-bw-note">Search results open in a new browser tab. Addresses open here.</p>
       <section className="rap-bw-card">
         <h2>Top sites</h2>
         {tiles.length > 0 ? (
@@ -483,7 +471,7 @@ function NewTabPage({
               ? "Some sites couldn’t be loaded."
               : visits.loading || marks.loading
                 ? "Loading sites…"
-                : "Your recent sites and bookmarks will appear here."}
+                : "Sites you open appear here."}
           </p>
         )}
       </section>

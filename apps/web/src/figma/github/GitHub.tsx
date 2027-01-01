@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, safeHref, useApi } from "../live";
-import { cx } from "../rap_kit";
+import { cx, TitleBand } from "../rap_kit";
 import {
   ago,
   count,
@@ -193,7 +193,6 @@ export function GitHub() {
 function Home({ status, failed, reloadStatus }: { status?: GhStatus; failed: boolean; reloadStatus: () => void }) {
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState("");
   const [msg, setMsg] = useState("");
   const [filter, setFilter] = useState("");
   const mine = useGh<Repo[]>(status?.connected ? "user/repos" : null, { per_page: 50, sort: "pushed" });
@@ -215,62 +214,57 @@ function Home({ status, failed, reloadStatus }: { status?: GhStatus; failed: boo
     else go(r.owner, r.repo);
   };
   const side = status?.connected ? (mine.data ?? []) : [];
+  const shelf = status?.connected ? side.map((r) => r.full_name) : recent;
+  const account = failed ? (
+    <>
+      <p>Couldn’t check your GitHub connection. Public repositories still open.</p>
+      <button type="button" className="rap-gh-btn" onClick={reloadStatus}>
+        Try again
+      </button>
+    </>
+  ) : status?.connected ? (
+    <>
+      <p>
+        Connected as <b>@{status.login}</b>.{" "}
+        {status.private_access ? "Private repositories are included." : "Public repositories only."}
+      </p>
+      <Disconnect onDone={reloadStatus} />
+    </>
+  ) : status?.configured ? (
+    <>
+      <p>Connect to see your own repositories, private ones too.</p>
+      <Connect />
+    </>
+  ) : (
+    <p>Any public repository opens here. Connecting your own GitHub account is not available yet.</p>
+  );
   return (
-    <div className="rap-gh-home">
-      <aside className="rap-gh-left" aria-label="Your repositories">
-        <div className="rap-gh-who">
-          <span className="rap-gh-mark" aria-hidden>
-            <Oi n="code" s={18} />
-          </span>
-          <b>{status?.connected ? `@${status.login}` : "GitHub"}</b>
-        </div>
-        <h2>{status?.connected ? "Your repositories" : "Recently viewed"}</h2>
-        <input
-          aria-label="Find a repository"
-          placeholder="Find a repository…"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        {mine.error && <Failed error={mine.error} retry={mine.reload} />}
-        <ul>
-          {(status?.connected ? side.map((r) => r.full_name) : recent)
-            .filter((n) => n.toLowerCase().includes(filter.toLowerCase()))
-            .map((n) => (
-              <li key={n}>
-                <button type="button" onClick={() => openRepo(n)}>
-                  <Oi n="repo" s={14} />
-                  <span>{n}</span>
-                  {side.find((r) => r.full_name === n)?.private && <i>Private</i>}
-                </button>
-              </li>
-            ))}
-        </ul>
-        {!status?.connected && !recent.length && <p className="rap-gh-hint">Repositories you open appear here.</p>}
-      </aside>
-
-      <main className="rap-gh-feed">
-        <h1>GitHub</h1>
-        <form
-          className="rap-gh-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const t = q.trim();
-            if (!t) return;
-            if (parseRepo(t) && (t.includes("/") || t.includes("github.com"))) openRepo(t);
-            else setSearch(t);
-          }}
-        >
-          <Oi n="search" s={16} />
+    <div className="rap-gh-home rap-cj">
+      <TitleBand title="GitHub" tone="teal" art="tools" />
+      <form
+        className="rap-cj-find"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const t = q.trim();
+          if (!t) return;
+          if (parseRepo(t) && (t.includes("/") || t.includes("github.com"))) openRepo(t);
+          else setSearch(t);
+        }}
+      >
+        <label htmlFor="rap-gh-q">Find a repository</label>
+        <div>
+          <Oi n="search" s={20} />
           <input
+            id="rap-gh-q"
             aria-label="Search or open a repository"
-            placeholder="Search GitHub, or type owner/name"
+            placeholder="Search, or type owner/name"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           {search && (
             <button
               type="button"
-              className="rap-gh-btn"
+              className="is-quiet"
               onClick={() => {
                 setSearch("");
                 setQ("");
@@ -279,18 +273,52 @@ function Home({ status, failed, reloadStatus }: { status?: GhStatus; failed: boo
               Clear
             </button>
           )}
-          <button type="submit" className="rap-gh-btn is-primary">
+          <button type="submit" disabled={!q.trim()}>
             Search
           </button>
-        </form>
-        {msg && <p className="rap-gh-error">{msg}</p>}
-        <section aria-label={search ? "Search results" : "Popular repositories"}>
+        </div>
+        {msg && (
+          <p role="alert" className="rap-cj-err">
+            {msg}
+          </p>
+        )}
+      </form>
+      {mine.error && <Failed error={mine.error} retry={mine.reload} />}
+      {shelf.length > 0 && (
+        <section className="rap-cj-shelf" aria-label={status?.connected ? "Your repositories" : "Recently viewed"}>
+          <h2>{status?.connected ? "Your repositories" : "Recently viewed"}</h2>
+          {shelf.length > 8 && (
+            <input
+              aria-label="Filter repositories"
+              placeholder="Filter…"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          )}
+          <ul>
+            {shelf
+              .filter((n) => n.toLowerCase().includes(filter.toLowerCase()))
+              .slice(0, 24)
+              .map((n) => (
+                <li key={n}>
+                  <button type="button" onClick={() => openRepo(n)}>
+                    <Oi n="repo" s={16} />
+                    <span>{n}</span>
+                    {side.find((r) => r.full_name === n)?.private && <i>Private</i>}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+      <div className="rap-cj-split">
+        <section className="rap-cj-repos" aria-label={search ? "Search results" : "Popular repositories"}>
           <h2>
             {search
               ? found.data
-                ? `${found.data.total_count.toLocaleString()} repositories for “${search}”`
+                ? `${found.data.total_count.toLocaleString()} results for “${search}”`
                 : `Searching for “${search}”…`
-              : "Most starred repositories updated this year"}
+              : "Popular this year"}
           </h2>
           {(search ? found.error : top.error) && (
             <Failed error={(search ? found.error : top.error)!} retry={search ? found.reload : top.reload} />
@@ -302,66 +330,22 @@ function Home({ status, failed, reloadStatus }: { status?: GhStatus; failed: boo
             ))}
           </ul>
         </section>
-      </main>
-
-      <aside className="rap-gh-right" aria-label="GitHub account">
-        <section className="rap-gh-box">
-          <h2>Your GitHub account</h2>
-          {failed ? (
-            <>
-              <p>Couldn’t check your GitHub connection. Public repositories still open.</p>
-              <button type="button" className="rap-gh-btn" onClick={reloadStatus}>
-                Try again
-              </button>
-            </>
-          ) : status?.connected ? (
-            <>
-              <p>
-                Connected as <b>@{status.login}</b>.{" "}
-                {status.private_access ? "Private repositories are included." : "Public repositories only."}
-              </p>
-              <Disconnect onDone={reloadStatus} />
-            </>
-          ) : status?.configured ? (
-            <>
-              <p>Connect GitHub to see your own repositories, including private ones, and read more often.</p>
-              <Connect />
-            </>
-          ) : (
-            <p>
-              Public repositories open without signing in. Signing in with GitHub isn’t set up on this server yet, so
-              private repositories can’t be opened.
-            </p>
-          )}
-        </section>
-        <section className="rap-gh-box">
-          <h2>Review a pull request</h2>
-          <p>Paste a pull request address to read its changes, comment on lines and run the AI review.</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              openRepo(open);
-            }}
-          >
-            <input
-              aria-label="Pull request address"
-              placeholder="https://github.com/owner/name/pull/1"
-              value={open}
-              onChange={(e) => setOpen(e.target.value)}
-            />
-            <button type="submit" className="rap-gh-btn">
-              Open
-            </button>
-          </form>
-        </section>
-        <section className="rap-gh-box">
-          <h2>How reading works</h2>
-          <p>
-            Your browser reads public repositories straight from GitHub. GitHub allows 60 reads an hour without signing
-            in{status?.connected ? "; with your connection the limit is much higher" : ""}.
-          </p>
-        </section>
-      </aside>
+        <aside className="rap-cj-side" aria-label="GitHub account">
+          <section className="rap-cj-acct">
+            <h2>Your GitHub account</h2>
+            {account}
+          </section>
+          <button type="button" className="rap-cj-go" onClick={() => goRoute("quality")}>
+            <span aria-hidden>
+              <Oi n="pr" s={22} />
+            </span>
+            <span>
+              <b>Review a pull request</b>
+              <small>Comments on lines and an AI review</small>
+            </span>
+          </button>
+        </aside>
+      </div>
     </div>
   );
 }

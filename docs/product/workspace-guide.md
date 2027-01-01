@@ -140,8 +140,9 @@ Your data export includes tags on files you own.
 
 **Workspace › GitHub** reads repositories the way github.com shows them: search all of GitHub or type
 `owner/name`, then open the code (branches, folders, files with syntax colours, the README), commits with
-their changes, pull requests and issues with their conversations. The home page lists the most starred
-repositories updated this year, and the ones you opened recently.
+their changes, pull requests and issues with their conversations. The home page starts with one search box,
+then the repositories you opened recently (or, when connected, your own), the most starred repositories updated
+this year, your GitHub account and a shortcut to Code review.
 
 - Public repositories are read by your own browser from GitHub's public API, which allows 60 reads an hour
   for each internet address. When the limit is reached the screen says when to try again.
@@ -149,9 +150,10 @@ repositories updated this year, and the ones you opened recently.
   ones if you allow it, and raises the limit. Reads then go through the API's relay with your token, which
   only allows reading repositories, your repository list and repository search (`GET /github/relay`).
 
-**Workspace › Code review** has two modes:
+**Workspace › Code review** has two modes, switched in the page head:
 
-- **Pull request**: paste a pull request address (or type a repository to pick from its open pull requests).
+- **Pull request**: paste a pull request address (or type a repository and tap one of its open pull requests).
+  A path above the changes shows the steps: open changes, comment on lines, AI review, approve on GitHub.
   You see every changed file as a diff. Comment on any line: comments are saved in Remote AI, not posted to
   GitHub. On public repositories every member who opens the pull request sees them; on other repositories
   only you do. **Review with AI** checks the changed code of a file (one AI call per file; **Review changes
@@ -162,7 +164,7 @@ repositories updated this year, and the ones you opened recently.
 ## Web browser
 
 **Workspace › Browser** opens public HTTPS pages in a sandboxed frame with tabs (optionally vertical). A new tab shows
-the time, one box to search or enter an address, top sites, your reading list, recent history and the protections in force. Words
+the time (type in the address bar above it: there is one box), top sites, your reading list, recent history and the protections in force. Words
 that are not an address search the web in a new browser tab, because search pages refuse to be shown inside another site.
 
 - Only public HTTPS sites; local and private addresses and addresses with credentials are refused.
@@ -171,4 +173,4 @@ that are not an address search the web in a new browser tab, because search page
 - **Bookmarks**: star a page; manage bookmarks by name, address and folder; show the bookmarks bar.
 - **Read later**: saves the open page in a bookmark folder named Reading list, shown on every new tab.
 - **History**: only you can see it. Search, remove entries or clear it all.
-- **Downloads**: save a file into Files; the list keeps the page it came from.
+- **Downloads**: save a file you downloaded into Files; the list keeps the page it came from.
