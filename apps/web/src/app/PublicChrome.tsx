@@ -214,7 +214,7 @@ export function PublicFooter() {
             </li>
             <li>
               <Link className={linkClass} href="/help">
-                Help centre
+                Help center
               </Link>
             </li>
             <li>
