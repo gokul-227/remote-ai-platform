@@ -213,6 +213,7 @@ describe("#dash", () => {
     };
     render(<Dashboard />);
     expect(screen.getByText("Remote Copywriter")).toBeInTheDocument();
+    expect(screen.getByText("1 role matched to you")).toBeInTheDocument();
   });
 });
 

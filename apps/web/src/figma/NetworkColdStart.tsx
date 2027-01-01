@@ -87,7 +87,7 @@ export function PeopleYouMayKnow({ onNotice }: { onNotice: (m: string) => void }
       {!list.loading && !list.error && !people.length && (
         <div className="border-t border-slate-100 p-4 text-sm text-slate-500">
           <p>
-            Suggestions come from what you share here: your organization, the public groups you join and the skills on
+            Suggestions come from what you share here: your organisation, the public groups you join and the skills on
             your profile. Add skills or join a community to see people with the same interests.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

@@ -102,7 +102,7 @@ export function Companies() {
     goRoute(`company/${encodeURIComponent(String(id))}`);
   };
   return (
-    <Page title="Companies" sub="Follow teams, explore their work and find open roles" w="max-w-none">
+    <Page title="Organisations" sub="Follow companies and teams, see their work and find open roles" w="max-w-none">
       <header className="rap-discovery-hero">
         <div className="rap-discovery-copy">
           <span className="rap-discovery-kicker">

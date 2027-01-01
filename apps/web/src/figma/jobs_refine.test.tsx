@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const get = vi.fn();
 const del = vi.fn();
+const patch = vi.fn();
 vi.mock("@/lib/api", () => ({
-  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: (...a: unknown[]) => del(...a) },
+  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: (...a: unknown[]) => del(...a), patch: (...a: unknown[]) => patch(...a) },
   extractErrorMessage: (_e: unknown, f: string) => f,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
@@ -189,4 +190,28 @@ it("selects two to four applicants and compares them side by side", async () => 
   expect(await screen.findByRole("heading", { name: "Compare candidates" })).toBeInTheDocument();
   const ids = get.mock.calls.find((c) => c[0] === "/applications/compare")?.[1]?.params?.ids;
   expect(ids?.split(",").sort()).toEqual(["0", "1", "2", "3"]);
+});
+
+it("explains the order for a new application, confirms a rejection and says what happened", async () => {
+  const rows = [
+    { application: { id: "n1", status: "SUBMITTED", answers: [] }, job: { title: "Role" }, candidate: { full_name: "Nia" } },
+  ];
+  get.mockImplementation(() => ok(rows));
+  patch.mockReset().mockImplementation((_url: string, body: { status: string }) => {
+    rows[0].application.status = body.status;
+    return Promise.resolve({ data: {} });
+  });
+  render(<Candidates />);
+  expect(await screen.findByText(/New application: choose/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Advance" }));
+  expect(await screen.findByText("Moved to review. You can now shortlist or reject.")).toBeInTheDocument();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+  await screen.findByRole("button", { name: "Reject" }).then(async (b) => {
+    await vi.waitFor(() => expect(b).not.toBeDisabled());
+    fireEvent.click(b);
+  });
+  expect(confirm).toHaveBeenCalled();
+  expect(patch).toHaveBeenCalledTimes(1);
+  confirm.mockRestore();
 });

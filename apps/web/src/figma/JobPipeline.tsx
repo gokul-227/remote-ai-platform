@@ -2,7 +2,7 @@
 
 // Hiring pipeline for one job (RAP-F-050): a column per stage, move a candidate with an optional note,
 // and see every move. The professional only ever sees the coarse status of their application.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
 import { ScheduleInterview } from "./Interviews";
@@ -105,9 +105,17 @@ export function JobPipeline({ jobId, title }: { jobId: string; title: string }) 
   };
 
   const labels = Object.fromEntries((data?.stages ?? []).map((s) => [s.key, s.label]));
+  // It opens below the postings table: bring it into view and move focus to it, so choosing
+  // "Pipeline" visibly does something (on a phone it would otherwise open off screen).
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    heading.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <section className="mt-4" aria-labelledby="pipeline-title" data-testid="job-pipeline">
-      <h2 id="pipeline-title" className="mb-2 text-lg font-semibold">
+    <section className="rap-card mt-4 scroll-mt-20 p-4" aria-labelledby="pipeline-title" data-testid="job-pipeline">
+      <h2 id="pipeline-title" ref={heading} tabIndex={-1} className="mb-2 text-lg font-semibold">
         Pipeline: {title}
       </h2>
       {error && (

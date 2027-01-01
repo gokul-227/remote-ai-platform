@@ -388,6 +388,31 @@
   background: var(--rap-surface-2);
   color: var(--rap-text-2);
 }
+/* "Explore everything": the first row of the Menu, above the areas. */
+.rap-menu-explore {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 4px 0 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-text);
+  text-align: left;
+}
+.rap-menu-explore:hover {
+  filter: brightness(0.97);
+}
+.rap-menu-explore b,
+.rap-menu-explore small {
+  display: block;
+}
+.rap-menu-explore small {
+  color: var(--rap-text-2);
+  font-size: 13px;
+}
 .rap-menu-search input {
   flex: 1;
   min-width: 0;

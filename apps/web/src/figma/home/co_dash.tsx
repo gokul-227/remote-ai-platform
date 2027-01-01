@@ -32,7 +32,7 @@ export function CoDash() {
           items={[
             {
               icon: "building",
-              label: "Organization",
+              label: "Organisation",
               value: h.organisation?.name ?? "Not set up",
               tone: 7,
               onClick: () => visit("coprofile"),

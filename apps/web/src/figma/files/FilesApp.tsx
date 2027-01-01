@@ -150,7 +150,7 @@ export function Files() {
     (view.startsWith("project:")
       ? projects.data?.find((p) => `project:${p.id}` === view)?.title || "Project files"
       : orgs.data?.find((o) => `organisation:${o.organisation.id}` === view)?.organisation.name ||
-        "Organization files");
+        "Organisation files");
   const title = current?.name ?? rootName;
 
   // New items go into the open folder, else into the project or organization being viewed.

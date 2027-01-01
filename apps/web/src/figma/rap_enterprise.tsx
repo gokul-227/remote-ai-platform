@@ -348,6 +348,7 @@ export function HelpCenter() {
         <div className="rap-setting-tiles">
           {(
             [
+              ["explore", "compass", "Explore everything", "Every feature and what it is for"],
               ["settings", "settings", "Account preferences", "Name, theme and notifications"],
               ["security", "lock", "Security & verification", "Sessions, devices and blocking"],
               ["support", "chat", "Support tickets", "Ask our team and follow replies"],

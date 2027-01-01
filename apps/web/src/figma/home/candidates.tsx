@@ -16,6 +16,7 @@ export function Candidates() {
   // Live: real applications for this company's jobs; pipeline moves are real status changes.
   const appsQ = useApi<any[]>("/applications/company", { limit: 100 });
   const [err, setErr] = useState("");
+  const [done, setDone] = useState("");
   const stageOf = (st: string) =>
     st === "REVIEWING"
       ? 1
@@ -56,10 +57,18 @@ export function Candidates() {
       why: a.match?.reasoning || "Match details appear once the candidate's match for this role has been calculated.",
     }))
     .sort((a, b) => (b.sc ?? -1) - (a.sc ?? -1));
+  const DONE: Record<string, string> = {
+    REVIEWING: "Moved to review. You can now shortlist or reject.",
+    SHORTLISTED: "Shortlisted.",
+    ACCEPTED: "Accepted. Send an offer from Contracts when you are ready.",
+    REJECTED: "Rejected. The application has left your list.",
+  };
   const setStatus = async (id: string, status: string) => {
     setErr("");
+    setDone("");
     try {
       await api.patch(`/applications/${id}/status`, { status });
+      setDone(DONE[status] ?? "Updated.");
       appsQ.reload();
     } catch (e) {
       setErr(extractErrorMessage(e, "That move isn't allowed for this application."));
@@ -200,9 +209,14 @@ export function Candidates() {
           </Card>
         </>
       )}
-      {err && (
+      {err && !cur && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {err}
+        </p>
+      )}
+      {done && !cur && (
+        <p role="status" className="mt-3 text-sm text-green-700">
+          {done}
         </p>
       )}
       {appsQ.loading && <Loading text="Loading candidates…" />}
@@ -442,11 +456,29 @@ export function Candidates() {
                     v="danger"
                     disabled={!["REVIEWING", "SHORTLISTED", "INVITED"].includes(cur.status)}
                     full
-                    onClick={() => setStatus(cur.id, "REJECTED")}
+                    onClick={() => {
+                      if (window.confirm(`Reject ${cur.n}'s application? This can't be undone.`))
+                        void setStatus(cur.id, "REJECTED");
+                    }}
                   >
                     Reject
                   </Btn>
                 </div>
+                {["SUBMITTED", "APPLIED"].includes(cur.status) && (
+                  <p className="mt-2 text-sm text-slate-600">
+                    New application: choose <b>Advance</b> to start reviewing it. Then you can shortlist or reject.
+                  </p>
+                )}
+                {err && (
+                  <p role="alert" className="mt-2 text-sm text-red-600">
+                    {err}
+                  </p>
+                )}
+                {done && (
+                  <p role="status" className="mt-2 text-sm text-green-700">
+                    {done}
+                  </p>
+                )}
               </Card>
             </div>
           )}

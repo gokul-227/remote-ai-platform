@@ -788,7 +788,7 @@ export const CONTACT: Section[] = [
   {
     h: "Before you write",
     body: [
-      "Many questions are answered in our Help Centre. To report a specific profile, job or message, use Report on that item; it reaches our moderation team directly.",
+      "Many questions are answered in our Help center. To report a specific profile, job or message, use Report on that item; it reaches our moderation team directly.",
     ],
   },
 ];

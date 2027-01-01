@@ -402,6 +402,18 @@
     margin-bottom: 12px;
   }
 }
+.rap-page-note {
+  color: var(--rap-text-2);
+}
+/* Phones: cards run edge to edge, but a page title and its actions keep a gutter so the
+   text never touches the screen edge. */
+@media (max-width: 679px) {
+  .rap-app .rap-content :is(.rap-page-head, .v2-page-head),
+  .rap-app .rap-main:not(.rap-main-feed) .rap-content > :is(h1, header),
+  .rap-app .rap-content .rap-page-note {
+    padding-inline: 12px;
+  }
+}
 @media (max-width: 560px) {
 
   /* Feed cards run edge to edge, separated by the canvas. */

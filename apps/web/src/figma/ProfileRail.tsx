@@ -16,6 +16,7 @@ const LINKS: [route: string, label: string, icon: string][] = [
   ["groups", "Groups", "users"],
   ["events", "Events", "calendar"],
   ["files", "Files", "folder"],
+  ["explore", "Explore everything", "compass"],
 ];
 
 /** Home's left column (no card): the member, the places they return to, and their numbers. */

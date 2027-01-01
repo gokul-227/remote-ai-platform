@@ -585,7 +585,7 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
 .rap-company-cover,
 .rap-pw-cover,
 .rap-person-context-art {
-  background: #c9d7f2 !important;
+  background: var(--rap-cover-solid) !important;
 }
 
 .rap-netcard-cover::after,

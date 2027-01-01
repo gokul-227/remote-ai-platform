@@ -394,7 +394,7 @@ export function EngineerDetail() {
                 ))}
                 {!p.skills.length && <span className="text-sm text-slate-500">No skills listed.</span>}
               </div>
-              {user && p0.user_id && <Endorsements userId={p0.user_id} canEndorse={user.id !== p0.user_id} />}
+              {user && p0.user_id && <Endorsements userId={p0.user_id} canEndorse={user.id !== p0.user_id} skills={uniqueSkills(p.skills)} />}
             </>
           )}
           {(t === "Experience" || t === "About") && <h3 className="mt-4">Work history</h3>}
@@ -2099,7 +2099,7 @@ export function CoProfile() {
   }, [attempt]);
   const save = async () => {
     if (!f.name.trim()) {
-      setMsg({ ok: false, text: "Enter your organization’s name." });
+      setMsg({ ok: false, text: "Enter your organisation’s name." });
       return;
     }
     setBusy(true);
@@ -2129,11 +2129,11 @@ export function CoProfile() {
   return (
     <Wrap w="max-w-[900px]">
       <PageHeader
-        title="My company page"
+        title="Your organisation page"
         sub={
           exists
-            ? "This is how candidates see your organization"
-            : "Set up your organization so candidates can learn about your team"
+            ? "This is how candidates see your organisation"
+            : "Set up your organisation so candidates can learn about your team"
         }
       />
       {loading ? (
@@ -2178,7 +2178,7 @@ export function CoProfile() {
             </div>
           </div>
           <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
-            <Field label="Organization name">
+            <Field label="Organisation name">
               <input value={f.name} onChange={(e) => set("name", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Industry">
@@ -2257,7 +2257,7 @@ export function OrgInvitations() {
   };
   return (
     <Card c="rounded-xl mt-4">
-      <h3>Organization invitations</h3>
+      <h3>Organisation invitations</h3>
       <ul className="mt-2 divide-y divide-slate-100">
         {pending.map((m) => (
           <li key={m.membership_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -2281,10 +2281,10 @@ export function OrgInvitations() {
 
 type Member = { id: string; user_id: string; role: string; status: string; full_name: string; email: string };
 const ROLE_HELP: Record<string, string> = {
-  owner: "Owns the organization page and every permission.",
+  owner: "Owns the organisation page and every permission.",
   admin: "Manages members and the page; can hire.",
   recruiter: "Publishes jobs, reviews applicants, invites candidates.",
-  member: "Sees the organization; cannot hire or manage.",
+  member: "Sees the organisation; cannot hire or manage.",
 };
 /** Team members and roles. Server-side rules decide who may change what. */
 export function OrgTeam({ orgId }: { orgId: string }) {
@@ -2305,7 +2305,7 @@ export function OrgTeam({ orgId }: { orgId: string }) {
       setEmail("");
       setMsg({
         ok: true,
-        text: "If they have an account, they’ll get an invitation. They can accept it on their organization page.",
+        text: "If they have an account, they’ll get an invitation. They can accept it on their organisation page.",
       });
       q.reload();
     } catch (e) {
@@ -2501,8 +2501,11 @@ export function NotFound() {
         <Btn v="gray" onClick={() => nav("jobs")}>
           Browse jobs
         </Btn>
+        <Btn v="soft" onClick={() => nav("explore")}>
+          Explore everything
+        </Btn>
         <Btn v="soft" onClick={() => nav("help")}>
-          Help centre
+          Help center
         </Btn>
       </div>
     </div>

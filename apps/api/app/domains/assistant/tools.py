@@ -151,6 +151,7 @@ SCREENS: dict[str, str] = {
     "settings": "account settings", "security": "security and verification", "privacydata": "privacy and data",
     "billing": "billing and paid plans",
     "apps": "connected apps", "help": "help center", "support": "support tickets",
+    "explore": "every feature explained",
 }
 
 
