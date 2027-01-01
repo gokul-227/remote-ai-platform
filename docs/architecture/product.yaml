@@ -109,7 +109,7 @@ features:
   - route: search
     label: Search
   - route: companies
-    label: Explore organisations
+    label: Explore companies
   - route: company
     label: Company page
   api:
@@ -183,7 +183,7 @@ features:
   - route: talent
     label: Find freelancers
   - route: coprofile
-    label: Your organisation
+    label: Your company page
   api:
   - domain: companies
     prefix: /api/v1/companies
