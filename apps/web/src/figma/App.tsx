@@ -237,11 +237,50 @@ const safeDecode = (s: string) => {
   }
 };
 
+/** The names shown in the menu, as people would type them, for screens whose address differs. */
+export const PLAIN_NAMES: Record<string, string> = {
+  messages: "messenger",
+  inbox: "messenger",
+  chat: "messenger",
+  people: "suggestions",
+  connections: "network",
+  freelance: "work",
+  freelancers: "talent",
+  workplace: "workspace",
+  communities: "groups",
+  dashboard: "dash",
+  insights: "dash",
+  boards: "projects",
+  tasks: "projects",
+  github: "repos",
+  plans: "billing",
+  plan: "billing",
+  account: "settings",
+  proposals: "taskmarket",
+  offers: "taskmarket",
+  applicants: "candidates",
+  deliveries: "submissions",
+  diary: "worklog",
+  board: "projects",
+  tools: "workspace",
+  discover: "suggestions",
+  tracker: "applications",
+  payments: "earnings",
+  time: "worklog",
+};
+
 export function readRoute(): { route: string; id: string | null } {
   const raw = (window.location.hash || "#feed").slice(1) || "feed";
   // "#settings?github=connected": the query is for the screen, not part of the route.
   const [head, ...rest] = raw.split("?")[0].split("/");
-  const route = head.toLowerCase() || "feed";
+  const typed = head.toLowerCase() || "feed";
+  const route = PLAIN_NAMES[typed] ?? typed;
+  if (route !== typed)
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}#${route}${raw.slice(head.length)}`,
+    );
   let id = rest.length ? safeDecode(rest.join("/")) : null;
   const spec = ID_ROUTES[route];
   if (spec) {
