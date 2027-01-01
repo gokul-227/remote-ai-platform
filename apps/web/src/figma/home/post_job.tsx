@@ -70,16 +70,22 @@ export function PostJob() {
     }
   };
   const lbl = "mb-1 block text-sm font-semibold";
-  if (company.loading) return <Loading text="Loading your company…" />;
-  if (company.error && statusOf(company.error) !== 404)
-    return <LoadError what="your company" error={company.error} onRetry={company.reload} />;
-  if (!company.data) return <OrgSetup what="Job postings" />;
+  const sub = "Describe the role, set the budget and publish. Applicants are ranked by match score.";
+  // Every state keeps the page's one h1 (F090), not only the form.
+  if (company.loading || (company.error && statusOf(company.error) !== 404) || !company.data)
+    return (
+      <Page title="Post a job" sub={sub}>
+        {company.loading ? (
+          <Loading text="Loading your company…" />
+        ) : company.error && statusOf(company.error) !== 404 ? (
+          <LoadError what="your company" error={company.error} onRetry={company.reload} />
+        ) : (
+          <OrgSetup what="Job postings" />
+        )}
+      </Page>
+    );
   return (
-    <Page
-      title="Post a job"
-      sub="Describe the role, set the budget and publish. Applicants are ranked by match score."
-      w="max-w-none"
-    >
+    <Page title="Post a job" sub={sub} w="max-w-none">
       <OrgSwitcher />
       <div className="hiring-guide">
         <Card c="hiring-steps" p="p-2">
