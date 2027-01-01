@@ -42,7 +42,7 @@ test("homepage signup opens the real registration form and back returns to disco
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your next remote job.");
   // The page also offers "Sign in" next to the sign-up card; the header link is the one under test.
-  await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Welcome back", exact: true })).toBeVisible();
 });
 
@@ -52,7 +52,7 @@ test("public discovery fits narrow phones through desktop widths", async ({ page
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    await expect(page.getByRole("link", { name: "Join now", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create account", exact: true })).toBeVisible();
   }
 });
 
@@ -146,7 +146,7 @@ test("location landing, trust pages and brand metadata render without JavaScript
     expect((await page.goto("/trust"))?.status()).toBe(200);
     expect((await page.goto("/status"))?.status()).toBe(200);
     const manifest = await (await page.request.get("/manifest.webmanifest")).json();
-    expect(manifest.theme_color).toBe("#1B6EF3"); // v4 brand blue
+    expect(manifest.theme_color).toBe("#0866FF"); // brand blue
     await page.goto("/");
     expect((await page.locator('script[type="application/ld+json"]').allTextContents()).join("")).toContain(
       '"WebSite"',

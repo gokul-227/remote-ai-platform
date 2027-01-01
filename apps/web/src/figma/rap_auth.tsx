@@ -183,7 +183,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     <div className="rap-auth-page min-h-screen text-slate-900">
       <main>
         <section className="rap-auth-brand">
-          <a href="#main" className="rap-auth-logo" aria-label="Remote AI Platform home">
+          <a href="#main" className="rap-auth-logo">
             <Logo variant="primary" h={44} />
           </a>
           <h1>Find work and stay connected</h1>

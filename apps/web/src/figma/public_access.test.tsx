@@ -12,7 +12,7 @@ it("keeps email available while checking sign-in options and hides the divider w
   providers.mockResolvedValueOnce([]);
   const go = vi.fn();
   render(<AuthFlow route="login" go={go} />);
-  expect(screen.getByRole("link", { name: "Remote AI Platform home" })).toHaveAttribute("href", "#main");
+  expect(screen.getByRole("link", { name: /^Remote AI Platform/ })).toHaveAttribute("href", "#main");
   expect(screen.getByRole("status")).toHaveTextContent("Checking sign-in options");
   expect(screen.getByRole("button", { name: "Email me a sign-in code" })).toBeEnabled();
   await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());

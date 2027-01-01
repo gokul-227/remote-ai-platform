@@ -2190,37 +2190,7 @@ button.rap-rail-row:hover {
 
 /* refine: public+auth+search */
 /* Public pages (LinkedIn guest pages): sticky top bar, pill actions, card job list with logo tiles. */
-.rap-pub-top {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background: var(--rap-surface);
-  border-bottom: 1px solid var(--rap-border-subtle);
-}
-.rap-pub-join,
-.rap-pub-signin {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--rap-space-5);
-  border-radius: var(--rap-radius-pill);
-  font-weight: 600;
-}
-.rap-pub-join {
-  color: var(--rap-text-2);
-}
-.rap-pub-join:hover {
-  background: var(--rap-surface-hover);
-  color: var(--rap-text);
-}
-.rap-pub-signin {
-  color: var(--rap-primary-text);
-  box-shadow: inset 0 0 0 1px var(--rap-primary-text);
-}
-.rap-pub-signin:hover {
-  background: var(--rap-primary-soft);
-  box-shadow: inset 0 0 0 2px var(--rap-primary-text);
-}
+
 .rap-pub-footer {
   margin-top: var(--rap-space-14);
   background: var(--rap-surface);
@@ -3253,24 +3223,7 @@ button.rap-rail-row:hover {
 /* refine: admin-public. Public pages at phone width: one header row plus one scrolling
    section row, and edge-to-edge page cards (spec §2.1 mobile). */
 @media (max-width: 639px) {
-  .rap-pub-sections {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    white-space: nowrap;
-    padding-bottom: 2px;
-  }
-  .rap-pub-sections::-webkit-scrollbar {
-    display: none;
-  }
-  .rap-pub-auth {
-    gap: var(--rap-space-2);
-  }
-  .rap-pub-auth .rap-pub-join,
-  .rap-pub-auth .rap-pub-signin {
-    min-height: 36px;
-    padding: 0 var(--rap-space-3);
-  }
+
   .rap-pub-main {
     padding-left: 0;
     padding-right: 0;

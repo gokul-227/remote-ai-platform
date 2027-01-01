@@ -11,6 +11,10 @@ it("links to people and job discovery in public navigation", () => {
   const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
   expect(nav.getByRole("link", { name: "People" })).toHaveAttribute("href", "/people");
   expect(nav.getByRole("link", { name: "Remote jobs" })).toHaveAttribute("href", "/remote-jobs");
+  // The top bar's search pill is a plain form to the crawlable job list (works without JavaScript).
+  const search = nav.getByRole("search", { name: "Search jobs" });
+  expect(search).toHaveAttribute("action", "/remote-jobs");
+  expect(within(search).getByRole("searchbox", { name: "Search jobs" })).toHaveAttribute("name", "q");
 });
 
 it("links legal topics to their headings", () => {

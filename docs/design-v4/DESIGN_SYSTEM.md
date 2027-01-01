@@ -62,6 +62,10 @@ Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in 
   area); bottom tabs Home, Jobs, Work, People, Inbox, Menu (current one blue with a bar); popovers become
   bottom sheets with a grab bar; Menu opens the account menu, places and the current place's screens.
 
+- Public pages signed out (`PublicChrome.tsx` `SiteNav`, styles in `fb-shell.css`): the same 56px white top
+  bar with the 40px logo, a 240px job search pill (a plain GET form to `/remote-jobs`), the main section links
+  (one row from 1280px, a scrolling second row below; same links for search engines), **Log in** and
+  **Create account**. Signed-out pages stay light.
 - Sign-in (`rap_auth.tsx`): product name in blue with its sentence and three points on the left; a 396px card
   on the right with the email field and its button first, "or", the other sign-in buttons, then one green
   **Create new account** (#247A18, white text 5.4:1, darker than the usual green so it passes contrast).

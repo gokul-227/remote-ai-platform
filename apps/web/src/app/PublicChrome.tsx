@@ -1,6 +1,6 @@
 import { tools } from "./tools/catalogue";
 import Link from "next/link";
-import { Logo } from "@/components/Brand";
+import { Brand, Logo } from "@/components/Brand";
 import { Ic } from "@/figma/icons";
 import { OPERATOR } from "@/figma/legal_content";
 import { STATUS_PAGE_URL } from "@/lib/statusPage";
@@ -17,11 +17,11 @@ const LEGAL_EXTRA: [string, string][] = [
 
 const focus = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky";
 
-/** Brand lockup linking home (symbol + wordmark, "AI" in brand blue). */
+/** Brand lockup linking home: the logo and the product name as the link's visible (and accessible) text. */
 export function BrandLockup({ size = 36, variant = "compact" }: { size?: number; variant?: "primary" | "compact" }) {
   return (
-    <Link href="/" aria-label="Remote AI Platform home" className={`flex items-center ${focus}`}>
-      <Logo variant={variant} h={size} decorative />
+    <Link href="/" className={`flex items-center ${focus}`}>
+      <Logo variant={variant} h={size} />
     </Link>
   );
 }
@@ -36,22 +36,24 @@ export const MAIN_SECTIONS: [string, string, string][] = [
   ["Guides", "/guides", "file"],
 ];
 
-/** Header for public, crawlable pages: brand, the main sections, sign-in. */
+/** Header for public, crawlable pages: the 56px top bar (logo, job search, the main sections, sign-in). */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
     <header className="rap-pub-top" data-home={home || undefined}>
-      <nav
-        aria-label="Main navigation"
-        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3"
-      >
-        <BrandLockup size={32} />
-        <ul className="rap-pub-sections order-3 flex w-full flex-wrap gap-x-4 gap-y-1 text-sm font-semibold sm:order-none sm:w-auto">
-          {MAIN_SECTIONS.map(([label, href, icon], index) => (
+      <nav aria-label="Main navigation" className="rap-pubbar">
+        <Link href="/" aria-label="Remote AI Platform home" className={`rap-pubbar-logo ${focus}`}>
+          <Brand s={40} decorative />
+        </Link>
+        {/* A plain GET form: works without JavaScript and lands on the crawlable job list. */}
+        <form action="/remote-jobs" method="get" role="search" aria-label="Search jobs" className="rap-pubbar-search">
+          <Ic n="search" s={16} />
+          <input name="q" type="search" placeholder="Search jobs" aria-label="Search jobs" />
+        </form>
+        <ul className="rap-pub-sections">
+          {MAIN_SECTIONS.map(([label, href, icon]) => (
             <li key={href}>
-              <Link href={href} className={`text-navy hover:text-brand hover:underline ${focus}`}>
-                <span className="rap-pub-nav-icon" data-tone={index} aria-hidden="true">
-                  <Ic n={icon} s={16} />
-                </span>
+              <Link href={href} className={focus}>
+                <Ic n={icon} s={20} />
                 {label}
               </Link>
             </li>
@@ -74,7 +76,7 @@ export function PublicFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rap-pub-footer-brand">
           <span className="rap-pub-footer-logo">
-            <BrandLockup size={42} variant="primary" />
+            <BrandLockup size={40} />
           </span>
           <p className="mt-3 text-sm text-slate-600">Connect. Find work. Get work done.</p>
         </div>

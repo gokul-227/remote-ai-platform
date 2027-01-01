@@ -1237,3 +1237,163 @@
     transition: none;
   }
 }
+
+/* Public (signed-out) pages: the same 56px white top bar. Logo, job search pill, the main sections
+   (crawlable links, one row from 1280px, a scrolling second row below), Log in and Create account. */
+.rap-pub-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--rap-surface);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.rap-pubbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.rap-pubbar-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 56px;
+}
+.rap-pubbar-search {
+  display: flex;
+  flex: 0 1 240px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 50px;
+  background: var(--rap-surface-2);
+  color: var(--rap-text-2);
+}
+.rap-pubbar-search:focus-within {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 0;
+}
+.rap-pubbar-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--rap-text);
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-pubbar-search input:focus-visible {
+  outline: none;
+}
+.rap-pubbar-search input::placeholder {
+  color: var(--rap-text-2);
+}
+.rap-pub-sections {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rap-pub-sections a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.rap-pub-sections a:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-pub-sections svg {
+  color: var(--rap-text-2);
+}
+.rap-pub-auth {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.rap-pub-signin,
+.rap-pub-join {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.rap-pub-signin {
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-pub-signin:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-pub-join {
+  background: var(--rap-primary);
+  color: #fff;
+}
+.rap-pub-join:hover {
+  background: var(--rap-primary-hover);
+}
+.rap-pub-me {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rap-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 1279px) {
+  .rap-pub-sections {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 679px) {
+  .rap-pubbar {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .rap-pubbar-search {
+    display: none;
+  }
+  .rap-pubbar-logo {
+    height: 52px;
+  }
+  .rap-pub-signin,
+  .rap-pub-join {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .rap-pub-sections a {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}

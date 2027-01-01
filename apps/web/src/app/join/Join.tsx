@@ -9,7 +9,7 @@ export function Join() {
       {!user && (
         <p className="my-4">
           If you followed an invitation, creating an account here lets your inviter see that you joined. They can see
-          your name if you’re listed in the directory. Use Join now above to sign up independently.
+          your name if you’re listed in the directory. Use Create account above to sign up independently.
         </p>
       )}
       <a
