@@ -103,7 +103,9 @@ async def test_pools_are_private_to_the_organisation(client: AsyncClient, db: As
         assert (await getattr(client, method)(URL + path, headers=h(other), **kwargs)).status_code == 404, path
     assert (await client.get(f"{URL}/people/{public.id}", headers=h(other))).json() == []
     # The person in the pool is not told, and has no organisation to see pools with.
-    assert (await client.get(URL, headers=h(public))).status_code == 404
+    empty = await client.get(URL, headers=h(public))
+    assert empty.status_code == 200
+    assert empty.json() == []
     # A member listed in their own organisation's pool does not see that entry.
     db.add(EngineerProfile(user_id=mate.id, skills=[], is_public=True))
     await db.commit()

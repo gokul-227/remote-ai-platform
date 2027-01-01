@@ -52,3 +52,4 @@ logged and the jobs stay as imported. See `docs/operations/staff-console.md` for
 
 Missing work style is stored as null. Public and member cards display “Work style not stated” when neither the source nor the derived fields establish a style.
 Public lists request remote_first to rank remote roles before other jobs. Choose All jobs by date for chronological order across work styles.
+The AI training and language page groups live roles by listing language and country. Its title filter also powers weekly saved-search alerts.

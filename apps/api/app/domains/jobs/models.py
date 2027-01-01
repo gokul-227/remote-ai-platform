@@ -3,7 +3,7 @@ Job Post domain models.
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -147,6 +147,14 @@ class JobPost(Base):
     # Imported jobs: when a sync last saw it, and when it expired for not being
     # seen. Separate from is_active, which is the moderation switch.
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def source_recent(self) -> bool:
+        seen = self.last_seen_at or (self.posted_at if self.source == "DIRECT" else None)
+        if not seen:
+            return False
+        return (seen if seen.tzinfo else seen.replace(tzinfo=UTC)) >= datetime.now(UTC) - timedelta(days=14)
+
     expired_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )

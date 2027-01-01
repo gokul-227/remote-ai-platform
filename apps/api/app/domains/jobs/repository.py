@@ -550,6 +550,13 @@ class JobRepository:
                 break
         return removed
 
+    async def training_groups(self) -> list[dict[str, Any]]:
+        stmt = self._filtered(
+            select(JobPost.language, JobPost.country_code, func.count()), training=True
+        ).group_by(JobPost.language, JobPost.country_code)
+        return [{"language": lang, "country": country, "count": n}
+                for lang, country, n in await self.db.execute(stmt)]
+
     async def sitemap_entries(
         self, skip: int, limit: int
     ) -> list[tuple[uuid.UUID, datetime, datetime]]:
@@ -820,6 +827,10 @@ class JobRepository:
                 )
             )
 
+        if f.get("training"):
+            terms = ("annotat", "transcri", "language lead", "localisation", "localization",
+                     "ai trainer", "ai training", "language specialist", "linguist", "data label")
+            stmt = stmt.where(or_(*(JobPost.title.ilike(f"%{term}%") for term in terms)))
         if query := f.get("query"):
             # Category landing pages should be classified from the role title;
             # description mentions alone (for example an event role supporting
@@ -1731,7 +1742,7 @@ def _active_facets(filters: dict[str, Any]) -> list[str]:
 
 FILTER_KEYS = frozenset(
     {
-        "query", "skills", "is_remote", "job_type", "experience_level", "min_salary",
+        "training", "query", "skills", "is_remote", "job_type", "experience_level", "min_salary",
         "max_salary", "salary_currency", "salary_period", "source", "company_id", "location",
         "workplace", "seniority", "country", "region", "industry", "job_function", "language",
         "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "verified", "posted_since", "employer",

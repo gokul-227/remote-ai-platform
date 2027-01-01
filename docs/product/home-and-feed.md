@@ -45,3 +45,4 @@ you to confirm first, because it can’t be undone.
 
 Open the post options and choose **Report this post**. Pick a reason (spam or misleading, harassment,
 inappropriate content, other). Staff review the report; your identity is never shown to the author.
+Members without a professional profile or tracked activity start with job discovery, alerts, resume upload and the tracker. All features includes the social feed and workspace.

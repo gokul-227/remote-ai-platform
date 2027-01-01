@@ -1,6 +1,8 @@
+import { FirstRun } from "./FirstRun";
 import { InvitePrompt } from "./ReferralCard";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
+import { SignupAlert } from "@/components/SignupAlert";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { Jobs, Profile, Company } from "./rap_jobs";
@@ -289,12 +291,15 @@ function App() {
   if (accountOnly) return <AuthFlow key="login" route="login" go={go} />;
   if (AUTH_ROUTES.includes(r)) return <AuthFlow key={r} route={r} go={go} />;
   const Page = REG[r] || NotFound;
+  const firstRun = user?.has_professional_profile === false && !loc.id && (r === "feed" || r === "home");
+  const screen = <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />;
   return (
     <AppShell r={r} go={go}>
+      {user && <SignupAlert key={user.id} created={user.created_at} />}
       {user && <InvitePrompt key={user.id} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
-        <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />
+        {firstRun ? <FirstRun>{screen}</FirstRun> : screen}
       </Suspense>
     </AppShell>
   );

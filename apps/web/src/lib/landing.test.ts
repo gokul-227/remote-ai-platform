@@ -73,6 +73,7 @@ describe("pagination", () => {
     expect(pageHref("/remote-jobs/python", 1)).toBe("/remote-jobs/python");
     expect(pageHref("/remote-jobs/python", 2)).toBe("/remote-jobs/python?page=2");
     expect(lastPage(0)).toBe(1);
+    expect(PAGE_SIZE).toBeLessThanOrEqual(30);
     expect(lastPage(PAGE_SIZE + 1)).toBe(2);
   });
 });

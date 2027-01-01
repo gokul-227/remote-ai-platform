@@ -424,3 +424,21 @@ async def test_public_order_includes_unknown(client: AsyncClient):
         assert result.status_code == 200
         assert len(result.json()) == 4
         assert result.json()[0]["title"] == first
+
+
+@pytest.mark.asyncio
+async def test_backfill_clears_legacy_fallback_but_keeps_explicit_hybrid(db):
+    from app.domains.jobs.backfill import backfill_filters
+    from app.domains.jobs.models import JobPost
+
+    for style in ["remote", "hybrid"]:
+        db.add(JobPost(title="Writer", company_name="Test", description="Write", slug=style,
+                       source="ARBEITNOW", location="Remote", is_remote=True,
+                       derived_version=1, workplace_type=style))
+    await db.commit()
+    await backfill_filters(db, batch_size=1)
+    from sqlalchemy import select
+
+    jobs = {j.slug: j for j in await db.scalars(select(JobPost))}
+    assert jobs["remote"].workplace_type is None
+    assert jobs["hybrid"].workplace_type == "hybrid"

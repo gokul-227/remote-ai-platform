@@ -58,6 +58,11 @@ async def backfill_filters(
             misread = source != "DIRECT" and not_pay_in_text(
                 job.description, job.salary_min, job.salary_max, job.currency
             )
+            legacy_style = job.workplace_type
+            if remote is None and job.is_remote is not None and legacy_style == (
+                "remote" if job.is_remote else "onsite"
+            ):
+                legacy_style = None
             d = derive_fields(
                 title=job.title,
                 description=job.description,
@@ -82,7 +87,7 @@ async def backfill_filters(
                 # Rows from rules v1 did not record provenance: workplace and
                 # country are often source-stated and kept; the text-only fields are
                 # recomputed (same rules) and so marked derived. Re-imports restate.
-                else {"workplace_type": job.workplace_type, "country_code": job.country_code},
+                else {"workplace_type": legacy_style, "country_code": job.country_code},
             )
             # updated_at kept: a backfill is not a content change (sitemap lastmod).
             values: dict[str, Any] = {

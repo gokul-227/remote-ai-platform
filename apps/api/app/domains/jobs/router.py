@@ -67,6 +67,7 @@ def _clean(values: list[str] | None, allowed: tuple[str, ...] | None = None) -> 
 
 
 def job_search_query(
+    training: bool | None = Query(None),
     query: str | None = Query(
         None,
         max_length=200,
@@ -176,10 +177,11 @@ def job_search_query(
         radius_km = 25.0
     places = _clean(workplace, WORKPLACE_TYPES)
     return JobSearchQuery(
+        training=training,
         query=query.strip() if query and query.strip() else None,
         # Remote-only stays the default; an explicit workplace choice replaces it.
         is_remote=is_remote if is_remote is not None else (
-            None if places or sort in {"remote_first", "all"} else True
+            None if training or places or sort in {"remote_first", "all"} else True
         ),
         workplace=places,
         job_type=_clean([t.lower() for t in job_type or []], EMPLOYMENT_TYPES),
@@ -313,8 +315,13 @@ def _landing_key(
     # Fields can themselves contain "|" (notably country aliases). Preserve
     # their boundaries and distinguish absent filters from literal strings.
     params = json.dumps([query, job_type, location, employer], separators=(",", ":"))
-    return f"landing:v5:{kind}:{params}"
+    return f"landing:v6:{kind}:{params}"
 _seo_cache = RedisCache("seo")
+
+
+@router.get("/training-groups")
+async def training_groups(db: AsyncSession = Depends(get_db)) -> list[dict[str, str | int | None]]:
+    return await JobRepository(db).training_groups()
 
 
 @router.get("/landing-snapshot")
@@ -403,7 +410,7 @@ async def landing_count(
         "job_type": job_type,
         "location": location,
         "employer": employer,
-        "is_remote": True,
+        "is_remote": None,
     }
     repo = JobRepository(db)
     total = await repo.count(**filters)
@@ -429,7 +436,7 @@ async def landing_stats(
     stats = await _seo_cache.get_json(key)
     if stats is None:
         stats = await JobRepository(db).landing_stats(
-            query=query, job_type=job_type, location=location, employer=employer, is_remote=True
+            query=query, job_type=job_type, location=location, employer=employer, is_remote=None
         )
         await _seo_cache.set_json(key, stats, ttl_seconds=SEO_CACHE_TTL)
     return JobLandingStats.model_validate(stats)

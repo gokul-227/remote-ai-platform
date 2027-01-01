@@ -154,6 +154,7 @@ export const LIST_KEYS = [
 ] as const;
 /** Single-value filters. */
 export const SCALAR_KEYS = [
+  "training",
   "query",
   "location",
   "posted_within",

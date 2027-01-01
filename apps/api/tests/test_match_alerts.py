@@ -22,7 +22,9 @@ URL = "/api/v1/jobs/saved-searches"
 async def test_one_match_alert_per_member_kept_apart_from_saved_searches(
     client: AsyncClient, test_user: User, auth_headers
 ):
-    assert (await client.get(f"{URL}/match-alert", headers=auth_headers)).status_code == 404
+    empty = await client.get(f"{URL}/match-alert", headers=auth_headers)
+    assert empty.status_code == 200
+    assert empty.json() is None
     on = await client.put(f"{URL}/match-alert", headers=auth_headers, json={"min_score": 80})
     assert on.status_code == 200, on.text
     body = on.json()

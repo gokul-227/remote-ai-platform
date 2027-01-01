@@ -195,7 +195,7 @@ export default async function Home() {
 
           <section className="rap-home-discovery-grids" aria-label="Explore work">
             <div className="rap-home-explore-block">
-              <div className="rap-home-section-heading"><span data-tone="blue"><Ic n="briefcase" s={20} /></span><div><h2>Explore roles</h2><p>Browse real job categories</p></div></div>
+              <div className="rap-home-section-heading"><span data-tone="blue"><Ic n="briefcase" s={20} /></span><div><h2>Explore roles</h2><Link className="text-link underline" href="/ai-training-jobs">AI training and language jobs</Link><p>Browse real job categories</p></div></div>
               <div className="rap-home-tile-grid">
                 {topics.slice(0, 8).map(({ item: t, total, capped }) => (
                   <Link key={t.slug} href={`/remote-jobs/${t.slug}`} className="rap-home-explore-tile">

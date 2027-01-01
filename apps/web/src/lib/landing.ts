@@ -9,7 +9,7 @@ import { API_URL } from "./site";
 import type { PublicJob } from "./site";
 import { PLACES, TOPICS, type Place, type Topic } from "./seo";
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 27;
 export const MIN_INDEXABLE_JOBS = 5;
 
 export type LandingFilter = { query?: string; jobType?: string; location?: string; employer?: string };
@@ -68,9 +68,10 @@ export const cappedHeader = (res: Response) => res.headers.get("x-total-count-ca
 export async function fetchLandingJobs(
   filter: LandingFilter,
   page = 1,
+  sort: "remote_first" | "all" = "remote_first",
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
   const p = params(filter);
-  p.set("sort", "remote_first");
+  p.set("sort", sort);
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
   try {

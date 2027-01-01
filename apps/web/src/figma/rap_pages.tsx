@@ -1,3 +1,4 @@
+import { useOutboundApply } from "./useOutboundApply";
 import { DomainVerificationCard } from "./DomainVerification";
 import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
@@ -551,6 +552,7 @@ export function JobDetail() {
   const [tab, setTab] = useState("Overview");
   const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
+  const { openExternal, prompt } = useOutboundApply(setNotice);
   const j = jq.data;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const questions: NonNullable<ApiJob["screening_questions"]> = j?.screening_questions ?? [];
@@ -625,7 +627,7 @@ export function JobDetail() {
     }
     if (!fj.easy) {
       const link = safeHref(j.external_url);
-      if (link) window.open(link, "_blank", "noopener");
+      if (link) openExternal(j.id, fj.t, link);
       else
         setNotice(
           "This listing was imported from another job board and has no application link. Apply on the original board.",
@@ -875,6 +877,7 @@ export function JobDetail() {
           </Btn>
         </div>
       </Modal>
+      {prompt}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </Wrap>
   );

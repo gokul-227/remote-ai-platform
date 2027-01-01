@@ -40,6 +40,7 @@ export const catalog: Record<string, Area> = {
         label: "",
         items: [
           ["feed", "Home", "home"],
+          ["feed/social", "Social feed", "users"],
           ["home", "Dashboard", "chart"],
           ["assistant", "AI assistant", "spark"],
         ],

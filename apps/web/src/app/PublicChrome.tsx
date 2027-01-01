@@ -28,6 +28,7 @@ export function BrandLockup({ size = 36, variant = "compact" }: { size?: number;
 
 /** The site's main sections: one consistent list in the header of every public page (sitelinks). */
 export const MAIN_SECTIONS: [string, string, string][] = [
+  ["AI training", "/ai-training-jobs", "briefcase"],
   ["Remote jobs", "/remote-jobs", "briefcase"],
   ["Work from home", "/work-from-home-jobs", "home"],
   ["Companies", "/remote-jobs/at", "building"],

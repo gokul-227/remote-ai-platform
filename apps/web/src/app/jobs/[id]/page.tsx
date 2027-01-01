@@ -1,3 +1,4 @@
+import { AlertContext } from "@/components/SignupAlert";
 import { jobPlace } from "@/lib/workStyle";
 import type { Metadata } from "next";
 import { JobApplyLink } from "@/components/JobApplyLink";
@@ -58,7 +59,7 @@ export default async function JobPage({ params }: Props) {
   if (!job) notFound();
   const where = jobPlace(job);
   const site = SITE_URL || "https://remoteaiplatform.com";
-  const highlights = jobHighlights(job);
+  const highlights = jobHighlights(job).filter(([key]) => key !== "Workplace" && key !== "Location");
   const topics = topicsForJob(job);
   // Hub and spoke: home → all jobs → the job's main category → the job.
   const trail: [string, string][] = [
@@ -77,6 +78,7 @@ export default async function JobPage({ params }: Props) {
   const related = others(sameTopic.jobs.filter((j) => !employerJobs.some((e) => e.id === j.id)));
   return (
     <PublicFrame wide>
+        <AlertContext name={topics[0]?.name || job.title} query={topics[0]?.query ?? (topics[0]?.jobType ? undefined : job.title)} jobType={topics[0]?.jobType} />
       {indexableJob(job) && jobPostingJsonLd(job, site) && (
         <JsonLd data={jobPostingJsonLd(job, site)!} />
       )}

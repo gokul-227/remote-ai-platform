@@ -130,15 +130,12 @@ async def _match_alert(db: AsyncSession, user: User) -> SavedJobSearch | None:
     )
 
 
-@router.get("/match-alert", response_model=MatchAlertOut)
+@router.get("/match-alert", response_model=MatchAlertOut | None)
 async def get_match_alert(
     user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> SavedJobSearch:
+) -> SavedJobSearch | None:
     """My alert for new jobs that match my profile above a score (RAP-F-032)."""
-    row = await _match_alert(db, user)
-    if row is None:
-        raise HTTPException(status_code=404, detail="No match alert yet")
-    return row
+    return await _match_alert(db, user)
 
 
 @router.put("/match-alert", response_model=MatchAlertOut)
@@ -322,6 +319,8 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
                 continue
             try:
                 filters = JobSearchQuery.model_validate(row.params).filters()
+                if filters.get("training"):
+                    filters["is_remote"] = None
             except ValidationError:
                 continue
             memo = (json.dumps(filters, sort_keys=True, default=str), since.isoformat())
