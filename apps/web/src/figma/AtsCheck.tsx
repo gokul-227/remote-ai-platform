@@ -131,8 +131,8 @@ function ResumeMatchSection({ jobId }: { jobId: string }) {
           )}
           {match.dropped > 0 && (
             <p className="text-xs text-slate-500">
-              We left out {match.dropped} {match.dropped === 1 ? "point" : "points"} we could not check against the
-              job or your resume.
+              We left out {match.dropped} {match.dropped === 1 ? "point" : "points"} we could not check against the job
+              or your resume.
             </p>
           )}
         </div>
