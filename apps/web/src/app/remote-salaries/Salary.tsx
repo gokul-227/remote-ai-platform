@@ -6,7 +6,7 @@ import { breadcrumbJsonLd } from "@/lib/brand";
 import { ROLES } from "@/lib/landing";
 import { published, snapshot, type Distribution, type PayGroup } from "@/lib/landingSnapshot";
 import { topicBySlug } from "@/lib/seo";
-import { buildDescription, buildTitle, monthYear, shortMonthYear } from "@/lib/seoContent";
+import { buildDescription, buildTitle, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
@@ -28,8 +28,7 @@ export async function salaryMetadata(role?: string): Promise<Metadata> {
   const sampleCount = topic
     ? groups.reduce((sum, g) => sum + g.count, 0)
     : ROLES.reduce((sum, r) => sum + (published(data, r)[0]?.count ?? 0), 0);
-  const shortMonth = shortMonthYear(data?.updated);
-  const longMonth = monthYear(data?.updated);
+  const { short: shortMonth, long: longMonth } = titleMonth();
   const title = buildTitle({
     heading: topic ? `Remote ${topic.name} salaries` : "Remote salaries by role",
     count: enough && sampleCount > 0 ? sampleCount : null,

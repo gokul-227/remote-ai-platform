@@ -5,15 +5,14 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { MIN_INDEXABLE_JOBS, fetchEmployers } from "@/lib/landing";
-import { buildDescription, buildTitle, monthYear, shortMonthYear } from "@/lib/seoContent";
+import { buildDescription, buildTitle, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { JsonLd, PublicFrame } from "../../PublicChrome";
 import { PublicDiscoveryHero } from "../../PublicDiscoveryHero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const employers = await fetchEmployers(MIN_INDEXABLE_JOBS, 500);
-  const shortMonth = shortMonthYear();
-  const longMonth = monthYear();
+  const { short: shortMonth, long: longMonth } = titleMonth();
   const title = buildTitle({
     heading: "Companies hiring remotely",
     count: employers.length || null,

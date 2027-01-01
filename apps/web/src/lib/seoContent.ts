@@ -27,6 +27,15 @@ export function shortMonthYear(input?: string | Date | null, now = new Date()): 
   return safe.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+/**
+ * The month shown in titles and descriptions: always the current UTC month, worked out when the page
+ * is rendered or revalidated (F093). Never a data date (the newest job, a snapshot): those can be
+ * weeks old and made a December page read "November".
+ */
+export function titleMonth(now = new Date()): { short: string; long: string } {
+  return { short: shortMonthYear(null, now), long: monthYear(null, now) };
+}
+
 /** Human-readable UTC date, e.g. "Dec 18, 2026", or null if invalid. */
 export function formatPostingDate(iso?: string | null): string | null {
   if (!iso) return null;

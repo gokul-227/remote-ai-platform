@@ -61,10 +61,16 @@ it("renders server figures and matching JSON-LD", async () => {
     }),
   );
   expect(objects).toContainEqual(expect.objectContaining({ "@type": "BreadcrumbList" }));
+  // F093: the month is the current one at render time, not the snapshot's (updated 2026-12-19).
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-15T12:00:00Z"));
   const meta = await salaryMetadata("backend");
+  vi.useRealTimers();
   expect(meta.alternates?.canonical).toBe("/remote-salaries/backend");
   expect(meta.title).toContain("(20)");
-  expect(meta.title).toContain("Dec 2026");
+  expect(meta.title).toContain("Jan 2027");
+  expect(meta.title).not.toContain("Dec 2026");
+  expect(meta.description).not.toContain("December 2026");
   expect(String(meta.title).length).toBeLessThanOrEqual(65);
   expect(String(meta.description).length).toBeLessThanOrEqual(158);
   expect(meta.openGraph?.title).toBe(meta.title);

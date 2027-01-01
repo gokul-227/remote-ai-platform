@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
-import { buildDescription, buildTitle, enrichStats, monthYear, salaryCoverage, shortMonthYear } from "@/lib/seoContent";
+import { buildDescription, buildTitle, enrichStats, salaryCoverage, titleMonth } from "@/lib/seoContent";
 import { GUIDES } from "@/lib/guides";
 import {
   countLabel,
@@ -51,8 +51,7 @@ const chip = "rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium";
 export async function hubMetadata(kind: HubKind): Promise<Metadata> {
   const hub = HUBS[kind];
   const stats = await fetchLandingStats({});
-  const shortMonth = shortMonthYear(stats?.latest_posted_at);
-  const longMonth = monthYear(stats?.latest_posted_at);
+  const { short: shortMonth, long: longMonth } = titleMonth();
   const title = buildTitle({
     heading: hub.heading,
     count: stats?.total,

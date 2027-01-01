@@ -197,7 +197,9 @@ landing pages waited up to 45 s for `landing-stats`.
    errors (429) mean the daily budget was reached (the sitemap still covers everything).
 8. **URL Inspection** on one new job page: "URL is on Google" or "Discovered", with JobPosting detected.
 9. **Landing pages are indexable**: `curl -s https://remoteaiplatform.com/remote-jobs/python | grep -o
-   '<meta name="robots"[^>]*>'` prints nothing, and the title has a real count. Fetch
+   '<meta name="robots"[^>]*>'` prints nothing, and the title has a real count. Titles and descriptions that carry a month
+   ("Remote Python jobs (240) · Jan 2027") use the current UTC month when the page renders or revalidates
+   (`titleMonth` in `apps/web/src/lib/seoContent.ts`; hub pages revalidate hourly), never the newest job's date. Fetch
    `sitemaps/landing/0.xml` and compare eligible paths with the snapshot. Check the first and last employer shards.
 10. **Speed**: a repeated landing-page request answers in well under a second (`curl -s -o /dev/null -w
     '%{time_total}'`); HTML stays `cf-cache-status: DYNAMIC` by design.
