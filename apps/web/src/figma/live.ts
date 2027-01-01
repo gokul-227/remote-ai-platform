@@ -155,7 +155,7 @@ export function safeHref(url: string | null | undefined): string | undefined {
 
 // Kept in a dependency-free module so public pages can remember a destination
 // without loading the API client (Supabase + axios); re-exported for the app.
-export { AUTH_ROUTES, registrationRoute, rememberReturnTo, takeReturnTo } from "@/lib/returnTo";
+export { AUTH_ROUTES, registrationRoute, peekReturnTo, rememberReturnTo, takeReturnTo } from "@/lib/returnTo";
 
 /** Navigate the hash router. Kept in one place so components never write window state directly. */
 export function goRoute(route: string) {

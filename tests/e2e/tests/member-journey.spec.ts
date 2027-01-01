@@ -6,10 +6,9 @@ async function registerMember(page: Page, name: string) {
     new URL(route.request().url()).hostname === "localhost" ? route.continue() : route.abort(),
   );
   await signUp(page, { as: "professional", name, email: unique("member") });
-  await page.getByRole("button", { name: /build it myself/i }).click();
+  await page.getByRole("button", { name: /find work/i }).click();
   await page.getByLabel("Professional headline").fill("Illustrator");
-  await page.getByLabel(/skills/i).fill("Drawing");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Add a skill").fill("Drawing");
   const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
   await expect(directory).not.toBeChecked();
   await directory.check();

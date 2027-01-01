@@ -23,17 +23,27 @@ export function registrationRoute(): string {
   return "onboarding";
 }
 
-/** Where to go after signing in: the remembered page (once), else `fallback`. */
-export function takeReturnTo(fallback: string): string {
+/** The remembered page, if there is one, without using it up. */
+export function peekReturnTo(): string {
   try {
     const route = sessionStorage.getItem(RETURN_KEY);
-    sessionStorage.removeItem(RETURN_KEY);
     // Only a plain hash route of this app (name + optional id); never a URL.
     if (route && /^[a-z0-9]+(\/[A-Za-z0-9%._-]+)?$/.test(route) && !AUTH_ROUTES.includes(route.split("/")[0])) {
       return route;
     }
   } catch {
-    // fall through
+    // Storage unavailable.
   }
-  return fallback;
+  return "";
+}
+
+/** Where to go after signing in: the remembered page (once), else `fallback`. */
+export function takeReturnTo(fallback: string): string {
+  const route = peekReturnTo();
+  try {
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Storage unavailable.
+  }
+  return route || fallback;
 }

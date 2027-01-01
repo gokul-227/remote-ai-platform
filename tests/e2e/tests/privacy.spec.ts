@@ -4,10 +4,9 @@ import { API, signUp, tokenOf, unique } from "./support";
 test("a user downloads their data and deletes their account", async ({ page, request }) => {
   const email = unique("leaver");
   await signUp(page, { as: "professional", name: "Lea Ver", email });
-  await page.getByRole("button", { name: /build it myself/i }).click();
+  await page.getByRole("button", { name: /find work/i }).click();
   await page.getByLabel("Professional headline").fill("Copywriter");
-  await page.getByLabel(/skills/i).fill("Copywriting");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Add a skill").fill("Copywriting");
   await page.getByRole("button", { name: "Save profile" }).click();
   // Wait for the save to finish: navigating away at once can abort the request (seen with WorkOS sign-in).
   await expect(page.getByText(/ready to explore/)).toBeVisible();

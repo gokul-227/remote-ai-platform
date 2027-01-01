@@ -69,11 +69,10 @@ test("a visitor finds the job by search and opens a shared link in a fresh brows
 
 test("a professional signs up, builds a profile, saves the job and applies", async ({ page, request }) => {
   await signUp(page, { as: "professional", ...pro });
-  await page.getByRole("button", { name: /build it myself/i }).click();
+  await page.getByRole("button", { name: /find work/i }).click();
   await page.getByLabel("Professional headline").fill("Freelance illustrator");
   await page.getByLabel("Primary role").fill("Illustrator");
-  await page.getByLabel(/skills/i).fill("Illustration, Procreate");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Add a skill").fill("Illustration, Procreate");
   const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
   await expect(directory).not.toBeChecked();
   await directory.check();
@@ -199,12 +198,10 @@ test("hiding a profile removes it from shared links, but not from organisations 
 test("a resume upload succeeds and says so honestly when AI is unavailable", async ({ browser }) => {
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#onboarding");
-  await proPage.getByRole("button", { name: /start with your resume/i }).click();
-  await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
   const upload = proPage.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().endsWith("/engineers/me/resume"),
   );
-  await proPage.getByRole("button", { name: /import with ai/i }).click();
+  await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
   expect((await (await upload).json()).ai_parse_status).toBe("processing");
   // Unmarked PDF fixtures get a provider error. The upload itself still succeeds.
   const status = proPage.getByRole("status");

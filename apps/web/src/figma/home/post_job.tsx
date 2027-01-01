@@ -3,8 +3,9 @@ import { JobHeading, JobBody } from "../JobHeading";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import api, { extractErrorMessage } from "@/lib/api";
-import { useApi, toFigmaJob, statusOf, uniqueSkills } from "../live";
+import { useApi, toFigmaJob, statusOf } from "../live";
 import { Ic, Btn, cx, inputCls } from "../rap_kit";
+import { SkillsField, withTyped } from "../SkillsField";
 import { visit, LoadError, Loading, Page } from "./shared";
 
 /** What someone typed, kept in this tab until the job is published, so leaving the page loses nothing. */
@@ -93,7 +94,7 @@ export function PostJob() {
   ]);
   const r = rate ? Number(rate) : undefined;
   // A skill still in the box counts too: nobody loses one by not pressing Add.
-  const allSkills = skill.trim() && !skills.includes(skill.trim()) ? [...skills, skill.trim()] : skills;
+  const allSkills = withTyped(skills, skill);
   const remote = workplace === "remote";
   const posting = {
     title: title.trim(),
@@ -153,10 +154,6 @@ export function PostJob() {
     } finally {
       setBusy(false);
     }
-  };
-  const addSkill = () => {
-    setSkills(uniqueSkills([...skills, ...skill.split(",")].map((x) => x.trim()).filter(Boolean)));
-    setSkill("");
   };
   const lbl = "rap-pj-label";
   // Every state keeps the page's one h1 (F090), not only the form.
@@ -299,42 +296,15 @@ export function PostJob() {
                 className={cx(inputCls, "h-auto py-2")}
               />
             </div>
-            <div>
-              <label className={lbl} htmlFor="pj-skill">
-                Skills
-              </label>
-              <div className="rap-pj-skills">
-                {skills.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-label={`Remove ${k}`}
-                    onClick={() => setSkills(skills.filter((x) => x !== k))}
-                  >
-                    {k}
-                    <Ic n="x" s={14} />
-                  </button>
-                ))}
-                <input
-                  id="pj-skill"
-                  value={skill}
-                  onChange={(e) => (e.target.value.endsWith(",") ? addSkill() : setSkill(e.target.value))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addSkill();
-                    }
-                  }}
-                  placeholder={skills.length ? "Another skill" : "Figma, Python, German…"}
-                  aria-label="Add a required skill"
-                />
-                {!!skill.trim() && (
-                  <Btn type="button" v="soft" onClick={addSkill}>
-                    Add
-                  </Btn>
-                )}
-              </div>
-            </div>
+            <SkillsField
+              id="pj-skill"
+              label="Skills"
+              inputLabel="Add a required skill"
+              skills={skills}
+              onSkills={setSkills}
+              text={skill}
+              onText={setSkill}
+            />
           </section>
           <section>
             <h2>Where</h2>
