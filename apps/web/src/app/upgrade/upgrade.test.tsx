@@ -111,7 +111,7 @@ describe("compare plans", () => {
     expect(screen.getByRole("row", { name: /Proposals/ })).toHaveTextContent(/7 a month.*7 a month.*80 a month/);
     expect(screen.getByRole("row", { name: /Team seats/ })).toHaveTextContent(/1.*No.*No.*2.*5/);
     expect(screen.getByRole("row", { name: /Post jobs/ })).toHaveTextContent(/No.*No.*Up to 3 active.*Up to 25 active/);
-    expect(screen.getByRole("row", { name: /Files in Workspace/ })).toHaveTextContent(
+    expect(screen.getByRole("row", { name: /Files in Workplace/ })).toHaveTextContent(
       /2 GB.*5 GB.*10 GB.*25 GB.*50 GB/,
     );
     expect(screen.getByRole("row", { name: /Talent search/ })).toHaveTextContent(/No.*No.*No.*No.*Yes/);

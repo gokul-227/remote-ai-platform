@@ -9,18 +9,18 @@ test("visitors in the app get public discovery and a way in, not a fake account"
   await expect(page.getByLabel("Search jobs")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Your account" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Messages" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Inbox" })).toHaveCount(0);
   await expect(tabs(page).getByRole("button", { name: "Workspace", exact: true })).toHaveCount(0);
-  await expect(tabs(page).getByRole("button", { name: "Work", exact: true })).toHaveCount(0);
+  await expect(tabs(page).getByRole("button", { name: "Workplace", exact: true })).toHaveCount(0);
 });
 
 test("one member account sees every section, never admin", async ({ browser }) => {
   for (const as of ["professional", "organisation"] as const) {
     const page = await (await browser.newContext()).newPage();
     await signUp(page, { as, name: `Nav ${as}`, email: unique(`nav${as}`) });
-    for (const area of ["Home", "Jobs", "Work", "People", "Inbox"])
+    for (const area of ["Home", "People", "Jobs", "Freelance", "Workplace"])
       await expect(tabs(page).getByRole("button", { name: area, exact: true })).toBeVisible();
-    for (const tool of [/^Messages/, /^Notifications/])
+    for (const tool of [/^Inbox/, /^Notifications/])
       await expect(page.getByRole("banner").getByRole("button", { name: tool })).toBeVisible();
     // Administration lives in the separate staff console.
     await expect(tabs(page).getByRole("button", { name: "Admin" })).toHaveCount(0);

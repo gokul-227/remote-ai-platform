@@ -28,7 +28,10 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ user: { id: "u1", email: "a@example.com", full_name: "Alex Sample", role: "ENGINEER" }, logout: vi.fn() }),
+  useAuth: () => ({
+    user: { id: "u1", email: "a@example.com", full_name: "Alex Sample", role: "ENGINEER" },
+    logout: vi.fn(),
+  }),
 }));
 
 import { AppShell, catalog, PLACES } from "./rap_shell";
@@ -47,9 +50,9 @@ describe("shell places", () => {
     const names = within(nav)
       .getAllByRole("button")
       .map((b) => b.getAttribute("title"));
-    expect(names).toEqual(["Home", "Jobs", "Work", "People", "Inbox"]);
+    expect(names).toEqual(["Home", "People", "Jobs", "Freelance", "Workplace"]);
     expect(within(nav).getByRole("button", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
-    expect(PLACES).toEqual(["Home", "Jobs", "Work", "People", "Inbox"]);
+    expect(PLACES).toEqual(["Home", "People", "Jobs", "Freelance", "Workplace"]);
   });
 
   it("keeps every old screen in exactly one place", () => {
@@ -57,17 +60,31 @@ describe("shell places", () => {
     expect(new Set(routes).size).toBe(routes.length);
     for (const r of ["feed", "jobs", "applications", "cojobs", "candidates", "pools", "workspace", "projects", "docs"])
       expect(routes).toContain(r);
-    for (const r of ["network", "companies", "groups", "events", "messenger", "channels", "meetings", "calls", "notifications"])
+    for (const r of [
+      "network",
+      "companies",
+      "groups",
+      "events",
+      "messenger",
+      "channels",
+      "meetings",
+      "calls",
+      "notifications",
+    ])
       expect(routes).toContain(r);
     expect(catalog.Inbox.groups.flatMap((g) => g.items.map(([r]) => r))).toContain("notifications");
+    expect(catalog.Inbox.groups.flatMap((g) => g.items.map(([r]) => r))).toEqual(
+      expect.arrayContaining(["messenger", "channels", "meetings", "calls"]),
+    );
+    expect(catalog.Freelance.groups.flatMap((g) => g.items.map(([r]) => r))).toContain("contracts");
     expect(catalog.People.groups.flatMap((g) => g.items.map(([r]) => r))).toContain("companies");
   });
 
   it("opens chats and notifications as popovers, with a way to the full page", async () => {
     const go = vi.fn();
     shell("jobs", go);
-    fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
-    const chats = screen.getByRole("dialog", { name: "Chats" });
+    fireEvent.click(screen.getByRole("button", { name: /^Inbox/ }));
+    const chats = screen.getByRole("dialog", { name: "Inbox" });
     expect(await within(chats).findByText("Jordan Sample")).toBeInTheDocument();
     fireEvent.click(within(chats).getByRole("button", { name: "See all in Messages" }));
     expect(go).toHaveBeenCalledWith("messenger");
@@ -89,7 +106,7 @@ describe("shell places", () => {
     const create = within(menu).getByRole("region", { name: "Create" });
     for (const label of ["Post", "Job", "Event", "Group", "Document", "Project board"])
       expect(within(create).getByRole("button", { name: label })).toBeInTheDocument();
-    for (const place of ["Jobs", "Work", "People", "Inbox"])
+    for (const place of ["People", "Jobs", "Freelance", "Workplace", "Inbox"])
       expect(within(menu).getByRole("region", { name: place })).toBeInTheDocument();
   });
 
@@ -102,4 +119,20 @@ describe("shell places", () => {
       expect(within(box).getByRole("button", { name })).toBeInTheDocument();
     expect(within(box).getByRole("radiogroup", { name: "Display" })).toBeInTheDocument();
   });
+});
+
+it("keeps posting a freelance project in Freelance, and posting a job in Jobs", () => {
+  const current = () =>
+    within(screen.getByRole("navigation", { name: "Main navigation" }))
+      .getAllByRole("button")
+      .find((b) => b.getAttribute("aria-current") === "page")
+      ?.getAttribute("title");
+  window.location.hash = "#postjob/project";
+  const view = shell("postjob");
+  expect(current()).toBe("Freelance");
+  view.unmount();
+  window.location.hash = "#postjob";
+  shell("postjob");
+  expect(current()).toBe("Jobs");
+  window.location.hash = "";
 });

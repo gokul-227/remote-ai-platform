@@ -42,7 +42,8 @@ const remember = (k: string) => {
 
 const AREA_PHOTO: Record<string, PhotoName> = {
   Jobs: "prism",
-  Work: "palette",
+  Freelance: "palette",
+  Workplace: "notes",
   People: "handshake",
   Inbox: "pair",
   Account: "watercolour",

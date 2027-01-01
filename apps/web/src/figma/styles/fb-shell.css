@@ -1107,7 +1107,7 @@
   }
   .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
     top: 10px;
-    right: 148px;
+    right: 192px;
   }
   .rap-app {
     --rail: 0px;
@@ -1420,5 +1420,88 @@
   .rap-pub-sections a {
     padding: 0 8px;
     font-size: 13px;
+  }
+}
+
+/* Inbox panel (owner decision 2027-01-01): every way to talk, one tap from the message icon. */
+.rap-pop-doors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 8px 12px;
+}
+.rap-pop-doors button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rap-text);
+}
+.rap-pop-doors span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: #fff;
+  background: linear-gradient(145deg, var(--door-a), var(--door-b));
+  transition: transform 0.18s ease-out;
+}
+.rap-pop-doors [data-door="messenger"] {
+  --door-a: #1b74e4;
+  --door-b: #0a4fb0;
+}
+.rap-pop-doors [data-door="channels"] {
+  --door-a: #7a4ddb;
+  --door-b: #5127a8;
+}
+.rap-pop-doors [data-door="meetings"] {
+  --door-a: #c2490c;
+  --door-b: #94320a;
+}
+.rap-pop-doors [data-door="calls"] {
+  --door-a: #0b7f5c;
+  --door-b: #075b43;
+}
+.rap-pop-doors button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-pop-doors button:hover span {
+  transform: translateY(-2px) scale(1.05);
+}
+.rap-pop-doors button:focus-visible {
+  outline: 2px solid var(--rap-primary);
+  outline-offset: -2px;
+}
+.rap-pop-label {
+  padding: 4px 16px 8px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rap-pop-doors button {
+    animation: rap-door-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .rap-pop-doors button:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+  .rap-pop-doors button:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .rap-pop-doors button:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+  @keyframes rap-door-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.94);
+    }
   }
 }

@@ -138,8 +138,8 @@ export function Work() {
       <div className="rap-work-head">
         <div className="rap-member-heading rap-head-visual rap-head-slim" data-cat="amber">
           <div className="rap-head-copy">
-            <h1>Find work</h1>
-            <p>Freelance projects you can send a proposal for, with contracts and milestones both sides can see.</p>
+            <h1>Find projects</h1>
+            <p>Pick one, send a proposal and get to work.</p>
           </div>
           <Art name="work" className="rap-head-art" />
         </div>

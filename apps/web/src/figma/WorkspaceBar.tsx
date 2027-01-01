@@ -4,7 +4,7 @@ import { Ic, cx } from "./rap_kit";
 /** Every Workspace app: its route, name, icon, colour, and the other screens that belong to it. */
 /** `kind` names what each app is, in the words people already use (issue tracker, word processor, ...). */
 export const WORKSPACE_APPS: { route: string; label: string; kind: string; icon: string; tone: string; also?: string[] }[] = [
-  { route: "workspace", label: "Apps", kind: "All workspace apps", icon: "waffle", tone: "home" },
+  { route: "workspace", label: "All tools", kind: "Every Workplace tool", icon: "waffle", tone: "home" },
   { route: "projects", label: "Projects", kind: "Issue tracker and boards", icon: "columns", tone: "boards", also: ["backlog", "timeline", "project"] },
   { route: "files", label: "Files", kind: "File manager", icon: "folder", tone: "files", also: ["sharedfile"] },
   { route: "docs", label: "Docs", kind: "Word processor", icon: "file", tone: "docs" },
@@ -23,7 +23,7 @@ export function WorkspaceBar({ r, go }: { r: string; go: (route: string) => void
     active.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [r]);
   return (
-    <nav className="rap-wsbar" aria-label="Workspace apps">
+    <nav className="rap-wsbar" aria-label="Workplace apps">
       {WORKSPACE_APPS.map((a) => {
         const on = a.route === r || a.also?.includes(r);
         return (

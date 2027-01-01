@@ -59,7 +59,7 @@ describe("Workspace hub", () => {
   it("describes every Workspace tool in the navigation catalog", () => {
     const routes = workspaceTools().flatMap((g) => g.items.map(([r]) => r));
     expect(routes).toEqual(expect.arrayContaining(["projects", "files", "docs", "browser", "repos"]));
-    expect(catalog.Work.groups.map((g) => g.label)).toEqual(expect.arrayContaining(["Projects", "Freelance"]));
+    expect(catalog.Workplace.groups.map((g) => g.label)).toEqual(expect.arrayContaining(["Projects", "Files", "Tools"]));
     expect(routes.length).toBeGreaterThan(0);
     for (const r of routes) expect(WORKSPACE_TOOL_BLURBS[r], `blurb for #${r}`).toBeTruthy();
     expect(workspaceTools().flatMap((g) => g.items.map(([r]) => r))).toEqual(routes);

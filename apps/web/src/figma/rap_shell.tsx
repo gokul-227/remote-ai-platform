@@ -15,12 +15,13 @@ import { ProfileRail } from "./ProfileRail";
 import { WorkspaceBar, isWorkspaceRoute } from "./WorkspaceBar";
 import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
 import { MessagesPopover, NotificationsPopover } from "./ShellPopovers";
-// Navigation: five places (Home, Jobs, Work, People, Inbox) as top-bar tabs, plus the account menu
+// Navigation (owner decision 2027-01-01): five places (Home, People, Jobs, Freelance, Workplace) as top-bar tabs.
+// The inbox (messages, channels, meetings, calls) opens from the message icon at the top, plus the account menu
 // (Account, not a tab). Each place has named groups of screens; the left panel shows the place in use.
 // Every old route stays in one place (audit-reports/redesign/rap/flows.md section 4.1).
 type NavItem = [route: string, label: string, icon: string];
 type Area = { icon: string; blurb: string; groups: { label: string; items: NavItem[] }[] };
-export const PLACES = ["Home", "Jobs", "Work", "People", "Inbox"] as const;
+export const PLACES = ["Home", "People", "Jobs", "Freelance", "Workplace"] as const;
 export const catalog: Record<string, Area> = {
   Home: {
     icon: "home",
@@ -33,6 +34,35 @@ export const catalog: Record<string, Area> = {
           ["home", "Dashboard", "chart"],
           ["assistant", "AI assistant", "spark"],
           ["explore", "Explore everything", "compass"],
+        ],
+      },
+    ],
+  },
+  People: {
+    icon: "users",
+    blurb: "Connections, companies, groups and events",
+    groups: [
+      {
+        label: "",
+        items: [
+          ["suggestions", "Discover people", "search"],
+          ["invitations", "Invitations", "inbox"],
+          ["network", "Connections", "users"],
+          ["feed/social", "Posts", "list"],
+        ],
+      },
+      {
+        label: "Companies",
+        items: [
+          ["companies", "Companies", "building"],
+          ["coprofile", "Your company page", "briefcase"],
+        ],
+      },
+      {
+        label: "Communities",
+        items: [
+          ["groups", "Groups", "globe"],
+          ["events", "Events", "calendar"],
         ],
       },
     ],
@@ -63,9 +93,36 @@ export const catalog: Record<string, Area> = {
       },
     ],
   },
-  Work: {
+  Freelance: {
+    icon: "dollar",
+    blurb: "Find projects, send proposals, sign, deliver and get reviewed",
+    groups: [
+      {
+        label: "Find work",
+        items: [
+          ["work", "Find projects", "search"],
+          ["freelancework", "Best matches", "spark"],
+          ["taskmarket", "Proposals and offers", "inbox"],
+          ["contracts", "Contracts", "file"],
+          ["submissions", "Submitted work", "check"],
+          ["worklog", "Work diary", "clock"],
+          ["earnings", "Payment records", "wallet"],
+          ["reviews", "Reviews", "star"],
+        ],
+      },
+      {
+        label: "Hire",
+        items: [
+          ["talent", "Find freelancers", "users"],
+          ["copayments", "Payments to freelancers", "dollar"],
+          ["pools", "Talent pools", "bookmark"],
+        ],
+      },
+    ],
+  },
+  Workplace: {
     icon: "board",
-    blurb: "Projects, files, documents and freelance work",
+    blurb: "Boards, files, documents, browser and GitHub in one place",
     groups: [
       {
         label: "Projects",
@@ -93,75 +150,20 @@ export const catalog: Record<string, Area> = {
           ["quality", "Code review", "shieldcheck"],
         ],
       },
-      {
-        label: "Freelance",
-        items: [
-          ["work", "Find work", "search"],
-          ["freelancework", "Best matches", "spark"],
-          ["taskmarket", "Proposals and offers", "inbox"],
-          ["contracts", "Contracts", "file"],
-          ["submissions", "Submitted work", "check"],
-          ["worklog", "Work diary", "clock"],
-          ["earnings", "Payment records", "wallet"],
-          ["reviews", "Reviews", "star"],
-        ],
-      },
-      {
-        label: "Hire freelancers",
-        items: [
-          ["talent", "Find freelancers", "users"],
-          ["copayments", "Payments to freelancers", "dollar"],
-          ["pools", "Talent pools", "bookmark"],
-        ],
-      },
-    ],
-  },
-  People: {
-    icon: "users",
-    blurb: "Connections, companies, groups and events",
-    groups: [
-      {
-        label: "",
-        items: [
-          ["suggestions", "Discover", "search"],
-          ["invitations", "Invitations", "inbox"],
-          ["network", "Connections", "users"],
-          ["feed/social", "Feed", "list"],
-        ],
-      },
-      {
-        label: "Companies",
-        items: [
-          ["companies", "Companies", "building"],
-          ["coprofile", "Your company page", "briefcase"],
-        ],
-      },
-      {
-        label: "Communities",
-        items: [
-          ["groups", "Groups", "globe"],
-          ["events", "Events", "calendar"],
-        ],
-      },
     ],
   },
   Inbox: {
-    icon: "inbox",
-    blurb: "Notifications, messages, channels and meetings",
+    icon: "chat",
+    blurb: "Messages, channels, meetings and calls",
     groups: [
       {
         label: "",
         items: [
-          ["notifications", "Notifications", "bell"],
           ["messenger", "Messages", "chat"],
           ["channels", "Channels", "inbox"],
-        ],
-      },
-      {
-        label: "Meet",
-        items: [
           ["meetings", "Meetings", "calendar"],
           ["calls", "Calls", "video"],
+          ["notifications", "Notifications", "bell"],
         ],
       },
     ],
@@ -193,7 +195,7 @@ export const catalog: Record<string, Area> = {
     ],
   },
 };
-// The Work groups that make up the workspace suite (boards, files, office, tools).
+// The Workplace groups that make up the workspace suite (boards, files, office, tools).
 export const WORKSPACE_GROUPS = ["Projects", "Files", "Tools"];
 // Routes also available from contextual controls, outside the section rails.
 const extraTools: Record<string, NavItem[]> = {
@@ -252,7 +254,8 @@ const sections: Record<string, string[][]> = Object.fromEntries(
 const RAIL_ACTION: Record<string, [route: string, label: string]> = {
   Jobs: ["postjob", "Post a job"],
   Inbox: ["meetings", "Schedule a meeting"],
-  Work: ["projects", "New project board"],
+  Freelance: ["postjob/project", "Post a project"],
+  Workplace: ["projects", "New project board"],
 };
 // Screens reached from inside another screen belong to that screen's place.
 const HOME_OF: Record<string, string> = {
@@ -263,23 +266,24 @@ const HOME_OF: Record<string, string> = {
   member: "People",
   company: "People",
   group: "People",
-  contractsign: "Work",
+  contractsign: "Freelance",
   search: "Home",
-  project: "Work",
-  sharedfile: "Work",
+  project: "Workplace",
+  sharedfile: "Workplace",
 };
 // Chat screens carry their own list title, so the panel heading is for screen readers only there.
 const MENU_TITLES: Record<string, string> = {
   account: "Your account",
   create: "Create",
   all: "Menu",
-  messages: "Chats",
+  messages: "Inbox",
   notifications: "Notifications",
 };
 // The one Create list (top-bar menu on computers, the + button on phones).
 const CREATE: NavItem[] = [
   ["feed", "Post", "edit"],
   ["postjob", "Job", "briefcase"],
+  ["postjob/project", "Freelance project", "dollar"],
   ["events", "Event", "calendar"],
   ["groups", "Group", "globe"],
   ["meetings", "Meeting", "video"],
@@ -442,7 +446,14 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     HOME_OF[route] && visible[HOME_OF[route]]
       ? HOME_OF[route]
       : Object.keys(visible).find((name) => visible[name].some((x) => x[0] === route));
-  const section = chosen && visible[chosen]?.some((x) => x[0] === r) ? chosen : owner(r) || Object.keys(visible)[0];
+  // The posting form serves jobs and freelance projects; the address says which place it was opened from.
+  const project = r === "postjob" && typeof window !== "undefined" && window.location.hash === "#postjob/project";
+  const section =
+    project && visible.Freelance
+      ? "Freelance"
+      : chosen && visible[chosen]?.some((x) => x[0] === r)
+        ? chosen
+        : owner(r) || Object.keys(visible)[0];
   const nav = (rows: string[][], before?: () => void) =>
     rows.map(([path, label, icon]) => (
       <button
@@ -472,12 +483,12 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         ]
       : [
           ["feed", "Home", "home", "Home"],
-          ["jobs", "Jobs", "briefcase", "Jobs"],
-          ["workspace", "Work", "board", "Work"],
           ["suggestions", "People", "users", "People"],
-          ["notifications", "Inbox", "inbox", "Inbox"],
+          ["jobs", "Jobs", "briefcase", "Jobs"],
+          ["work", "Freelance", "dollar", "Freelance"],
+          ["workspace", "Workplace", "board", "Workplace"],
         ];
-  const tabBadge = (area: string) => (area === "Inbox" ? badges.notifications + badges.messages : 0);
+  const tabBadge = (area: string) => (area === "Inbox" ? badges.messages : 0);
   const badge = (n: number) =>
     n > 0 ? (
       <span className="rap-badge" aria-hidden="true">
@@ -541,7 +552,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     <div className={cx("rap-app", home && "rap-app-feed", suite && "rap-app-suite")}>
       <header className="rap-top">
         <div className="rap-brand-search">
-          <button className="rap-top-logo" aria-label="Remote AI Platform home" onClick={() => go(user ? "feed" : "jobs")}>
+          <button
+            className="rap-top-logo"
+            aria-label="Remote AI Platform home"
+            onClick={() => go(user ? "feed" : "jobs")}
+          >
             <Brand s={40} decorative />
           </button>
           <form
@@ -713,8 +728,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 <Ic n="waffle" s={20} />
               </button>
               <button
-                aria-label={badges.messages ? `Messages, ${badges.messages} unread` : "Messages"}
-                title="Messages"
+                aria-label={badges.messages ? `Inbox, ${badges.messages} unread` : "Inbox"}
+                title="Inbox: messages, meetings and calls"
                 aria-expanded={menu === "messages"}
                 onClick={() => toggle("messages")}
               >
@@ -722,7 +737,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 {badge(badges.messages)}
               </button>
               <button
-                className="rap-tool-wide"
                 aria-label={badges.notifications ? `Notifications, ${badges.notifications} unread` : "Notifications"}
                 title="Notifications"
                 aria-expanded={menu === "notifications"}

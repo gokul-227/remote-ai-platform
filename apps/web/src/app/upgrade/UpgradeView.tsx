@@ -47,7 +47,7 @@ export function rows(
     row("Promoted freelancer profile (always labelled)", "No", (g) => yes(g, "promoted_profile")),
     row("Profile insights and plan badge", "No", (g) => yes(g, "profile_insights")),
     row("Priority applicant flag", "No", (g) => yes(g, "priority_applicant")),
-    row("Files in Workspace", storage, (g) => (num(g, "storage_quota_mb") ? gb(num(g, "storage_quota_mb")) : storage)),
+    row("Files in Workplace", storage, (g) => (num(g, "storage_quota_mb") ? gb(num(g, "storage_quota_mb")) : storage)),
     // Billing on without the hiring paywall (F022): hiring is free on every plan, Free included.
     hiringPaid
       ? row("Post jobs and freelance projects", "No", (g) =>
