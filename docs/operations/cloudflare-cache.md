@@ -53,7 +53,8 @@ Dashboard → remoteaiplatform.com → Caching → Cache Rules → Create rule:
       (http.host eq "remoteaiplatform.com" and http.request.method in {"GET" "HEAD"}
        and not starts_with(http.request.uri.path, "/api/")
        and not starts_with(http.request.uri.path, "/_next/data/")
-       and not any(http.request.headers.names[*] eq "Authorization")
+       and not any(http.request.headers.names[*] in {"authorization" "rsc"})
+       and not http.request.uri.query contains "_rsc="
        and not http.cookie contains "=")
 
 - **Then:** Cache eligibility **Eligible for cache**;
@@ -61,6 +62,9 @@ Dashboard → remoteaiplatform.com → Caching → Cache Rules → Create rule:
   Browser TTL **Respect origin TTL**;
   Serve stale content while revalidating: **on** (default);
   Cache key: keep the query string (default), so `?page=2` is its own entry.
+- Header names are lower case in Cloudflare expressions. The `rsc` / `_rsc=` guards keep in-app
+  navigation data and page HTML from ever answering for each other.
+- Status: enabled on 2027-01-01.
 - Leave the existing rules for `/_next/static/*` and images as they are.
 - Deploy order: roll out this release first (so the origin sends the headers and keeps chunks),
   then enable the rule. To turn edge caching off again, disable the rule; nothing else changes.
