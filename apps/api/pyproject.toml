@@ -48,10 +48,10 @@ dependencies = [
     "croniter==7.0.0",
 
     # Object storage
-    "boto3==1.45.5",
+    "boto3==1.45.8",
 
     # AI (litellm pulls in openai + aiohttp transitively)
-    "litellm==1.114.2",
+    "litellm==1.115.1",
 
     # Resume text extraction (PDF/DOCX -> plain text, ahead of AI parsing)
     "pypdf==7.4.2",
