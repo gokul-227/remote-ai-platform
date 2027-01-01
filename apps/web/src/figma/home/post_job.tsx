@@ -115,7 +115,7 @@ export function PostJob() {
   // Every state keeps the page's one h1 (F090), not only the form.
   if (company.loading || (company.error && statusOf(company.error) !== 404))
     return (
-      <Page title="Post a job" sub={sub}>
+      <Page art="hiring" title="Post a job" sub={sub}>
         {company.loading ? (
           <Loading text="Loading your organisation…" />
         ) : (
@@ -124,7 +124,7 @@ export function PostJob() {
       </Page>
     );
   return (
-    <Page title="Post a job" sub={sub} w="max-w-none">
+    <Page art="hiring" title="Post a job" sub={sub} w="max-w-none">
       {!needsOrg && <OrgSwitcher />}
       <div className="hiring-guide">
         <Card c="hiring-steps" p="p-2">

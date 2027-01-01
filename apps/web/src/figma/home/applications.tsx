@@ -89,6 +89,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page
+      art="jobs"
       title={tab === "Saved" ? "Saved jobs" : "Job tracker"}
       sub="Saved jobs and every application, with a clear next step"
     >

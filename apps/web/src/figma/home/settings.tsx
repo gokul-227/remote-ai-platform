@@ -141,7 +141,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
     }
   };
   return (
-    <Page title={SETTINGS_TITLES[tab][0]} sub={SETTINGS_TITLES[tab][1]} w="max-w-[880px]">
+    <Page art="account" title={SETTINGS_TITLES[tab][0]} sub={SETTINGS_TITLES[tab][1]} w="max-w-[880px]">
       {/* One navigation per page (D-30): the Account rail opens each settings screen, so the page shows
           only the panel for its route instead of repeating the categories. */}
       <div className="rap-fb-settings">

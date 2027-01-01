@@ -43,7 +43,7 @@ export default async function EmployersIndex() {
   ];
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={employers.length ? `${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.` : "Explore companies with open remote roles."} stats={!employers.length ? [] : [{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
+      <PublicDiscoveryHero art="companies" eyebrow="Teams with current openings" title="Companies hiring remotely" breadcrumbs={trail} description={employers.length ? `${employers.length.toLocaleString("en-US")} employers with at least ${MIN_INDEXABLE_JOBS} open remote roles, most openings first.` : "Explore companies with open remote roles."} stats={!employers.length ? [] : [{ label: "Companies hiring", value: employers.length, icon: "building" }, { label: "Minimum openings", value: MIN_INDEXABLE_JOBS, icon: "briefcase", tone: "green" }]} links={[{ label: "Browse all remote jobs", href: "/remote-jobs" }, { label: "Explore guides", href: "/guides" }]} />
       <PublicWithRail here="/remote-jobs/at">
       {employers.length === 0 ? (
         <p className="py-4">

@@ -223,7 +223,8 @@ export function Home() {
     <div className="v2-page">
       <div className="min-w-0">
         <PageHeader
-          title={first ? `Welcome, ${first}` : "Welcome"}
+          art="home"
+        title={first ? `Welcome, ${first}` : "Welcome"}
           sub={`${today} · ${greeting}. Your jobs, conversations, network and work in one place.`}
           actions={
             <>

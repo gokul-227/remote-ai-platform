@@ -128,6 +128,7 @@ export function Candidates() {
   };
   return (
     <Page
+      art="hiring"
       title="Applicants"
       sub="Applications and invitations ranked by match score"
       w="max-w-none"

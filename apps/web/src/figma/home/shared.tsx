@@ -1,3 +1,4 @@
+import type { ArtName } from "@/components/Art";
 import { OrgSetup, needsOrganisation } from "../OrgSetup";
 import { ErrorState, LoadingState } from "../States";
 import { goRoute } from "../live";
@@ -59,17 +60,19 @@ export function Page({
   act,
   children,
   w,
+  art,
 }: {
   title: string;
   sub?: string;
   act?: any;
   children: any;
   w?: string;
+  art?: ArtName;
 }) {
   return (
     <div className="rap-jx-page">
       <div className={cx("mx-auto", w || "max-w-[1200px]")}>
-        <PageHeader title={title} sub={sub} actions={act} />
+        <PageHeader title={title} sub={sub} actions={act} art={art} />
         {children}
       </div>
     </div>

@@ -1582,6 +1582,7 @@ export function Security() {
   return (
     <Wrap w="max-w-none">
       <PageHeader
+        art="trust"
         title="Security & verification"
         sub="Protect your account and build trust with verified credentials"
       />
@@ -2129,6 +2130,7 @@ export function CoProfile() {
   return (
     <Wrap w="max-w-[900px]">
       <PageHeader
+        art="companies"
         title="Your organisation page"
         sub={
           exists

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 export { RichText } from "./richtext";
+import { Art, PLACE_CAT, type ArtName } from "@/components/Art";
 export const cx = (...a: unknown[]) => a.filter(Boolean).join(" ");
 
 export { Ic } from "./icons";
@@ -460,28 +461,31 @@ export function Stars({ v }: { v: number }) {
 }
 
 /**
- * The one page header used on every member screen: a white card with the
- * page's h1, a short description and its primary actions on the right.
+ * The one page header used on every member screen: a soft brand-tint gradient with the page's h1,
+ * a short description, its primary actions, and (with `art`) a picture of the place on the right.
  */
 export function PageHeader({
   title,
   sub,
   actions,
   children,
+  art,
 }: {
   title: ReactNode;
   sub?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
+  art?: ArtName;
 }) {
   return (
-    <header className="rap-page-head">
-      <div className="min-w-0">
+    <header className="rap-page-head rap-head-visual" data-cat={art ? PLACE_CAT[art] : undefined}>
+      <div className="min-w-0 rap-head-copy">
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="rap-head-actions flex flex-wrap items-center gap-2">{actions}</div>}
+      {art && <Art name={art} className="rap-head-art" />}
     </header>
   );
 }

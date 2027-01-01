@@ -1473,9 +1473,10 @@ type NetworkView = "connections" | "invitations" | "suggestions";
 export function Network({ view = "connections" }: { view?: NetworkView } = {}) {
   const header =
     view === "connections" ? (
-      <PageHeader title="My network" sub="Your connections, invitations and the people you may know" />
+      <PageHeader art="network" title="My network" sub="Your connections, invitations and the people you may know" />
     ) : view === "suggestions" ? (
       <PageHeader
+        art="network"
         title="People you may know"
         sub="Suggested from your skills, location, communities and shared connections"
         actions={
@@ -1485,7 +1486,7 @@ export function Network({ view = "connections" }: { view?: NetworkView } = {}) {
         }
       />
     ) : (
-      <PageHeader title="Invitations" sub="Connection requests you have received and sent" />
+      <PageHeader art="network" title="Invitations" sub="Connection requests you have received and sent" />
     );
   return view === "connections" ? (
     <>

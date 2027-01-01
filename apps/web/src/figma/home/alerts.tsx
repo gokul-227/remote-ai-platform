@@ -38,6 +38,7 @@ export function JobAlerts() {
   };
   return (
     <Page
+      art="alerts"
       title="Job alerts"
       sub="Searches you saved. An alert emails you new jobs that match; pause it to keep the search without emails."
       act={

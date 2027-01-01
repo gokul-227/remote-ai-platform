@@ -225,3 +225,63 @@ async def preview(
     if not row:
         raise HTTPException(404, "Page not found")
     return Preview.model_validate(dict(row))
+
+
+class PublicGroupCard(BaseModel):
+    id: uuid.UUID
+    name: str
+    category: str
+    description: str | None = None
+    member_count: int
+
+
+class PublicEventCard(BaseModel):
+    id: uuid.UUID
+    title: str
+    starts_at: datetime
+    ends_at: datetime | None = None
+
+
+class PublicCommunity(BaseModel):
+    groups: list[PublicGroupCard]
+    events: list[PublicEventCard]
+
+
+@router.get("/community", response_model=PublicCommunity)
+async def community(
+    response: Response,
+    limit: int = Query(12, ge=1, le=48),
+    db: AsyncSession = Depends(get_db),
+) -> PublicCommunity:
+    """Public groups (largest first) and upcoming events for visitors, with the sitemap's visibility rules.
+
+    Only what already has a public page is listed: public groups whose owner is active, and
+    upcoming events that are not cancelled and not inside a private group.
+    """
+    response.headers["Cache-Control"] = "public, max-age=300"
+    groups = (
+        await db.execute(
+            select(Group.id, Group.name, Group.category, Group.description, Group.member_count)
+            .where(Group.id.in_(public_group_ids()))
+            .order_by(Group.member_count.desc(), Group.created_at, Group.id)
+            .limit(limit)
+        )
+    ).mappings().all()
+    event_ids = _sitemap_query("events").order_by(None).with_only_columns(Event.id)
+    events = (
+        await db.execute(
+            select(Event.id, Event.title, Event.starts_at, Event.ends_at)
+            .where(Event.id.in_(event_ids))
+            .order_by(Event.starts_at, Event.id)
+            .limit(limit)
+        )
+    ).mappings().all()
+    return PublicCommunity(
+        groups=[
+            PublicGroupCard.model_validate(
+                {**dict(g), "description": (g["description"] or "")[:240] or None}
+            )
+            for g in groups
+        ],
+        events=[PublicEventCard.model_validate(dict(e)) for e in events],
+    )

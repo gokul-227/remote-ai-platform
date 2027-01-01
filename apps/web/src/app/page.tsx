@@ -104,7 +104,7 @@ export default async function Home() {
         </a>
         <SiteNav home />
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-4 sm:px-5">
-          <section className="rap-home-discovery rap-v4-hero" aria-labelledby="home-title">
+          <section className="rap-home-discovery rap-v4-hero rap-home-hero" aria-labelledby="home-title">
             <div>
               <h1 id="home-title" className="font-bold">Find your next remote job.</h1>
               <p className="mt-2 max-w-xl text-[17px] leading-6 text-slate-600">
@@ -159,9 +159,11 @@ export default async function Home() {
                   Sign in
                 </a>
               </div>
-              <p className="mt-3 text-sm text-slate-600">
-                Hiring? Post a job or find a freelancer with the same free account.
-              </p>
+              <ul className="rap-home-hero-trust" aria-label="What you get">
+                <li><Ic n="check" s={16} />Free to join</li>
+                <li><Ic n="check" s={16} />Job matches that explain why</li>
+                <li><Ic n="check" s={16} />Hiring? Same free account</li>
+              </ul>
             </div>
             <aside className="rap-v4-hero-preview" aria-labelledby="hero-latest">
               <div className="rap-v4-hero-preview-head">

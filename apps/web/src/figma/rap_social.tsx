@@ -5,6 +5,7 @@ import { navTone } from "./tone";
 import type { ReactNode } from "react";
 import { MessageCreditNote } from "./rap_billing_extras";
 import { PrivateGroupAccess } from "./PrivateGroupAccess";
+import { GuestCommunity } from "./GuestCommunity";
 import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
 import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
@@ -885,19 +886,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
       setNotice(extractErrorMessage(e, "That didn't work. Please try again."));
     }
   };
-  if (!user)
-    return (
-      <div className="v2-page rap-community">
-        <div className="rap-panel v2-empty">
-          <Ic n="users" s={36} c="mx-auto" />
-          <h3>Sign in to find your community</h3>
-          <p>Groups are for Remote AI Platform members.</p>
-          <div className="mt-4">
-            <Btn onClick={() => go("login")}>Sign in</Btn>
-          </div>
-        </div>
-      </div>
-    );
+  if (!user) return <GuestCommunity />;
   return (
     <div className="v2-page rap-community">
       {selected ? (

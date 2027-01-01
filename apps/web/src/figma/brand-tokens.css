@@ -144,6 +144,34 @@
   --rap-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.16);
   --rap-shadow-3: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1);
   --rap-shadow-primary: none;
+  --rap-hero-1: #0866ff;
+  --rap-hero-2: #4f46e5;
+  --rap-hero-3: #06b6d4;
+  --rap-gradient-hero: linear-gradient(120deg, #0866ff 0%, #4f46e5 52%, #0e7490 100%);
+  --rap-gradient-hero-soft: linear-gradient(120deg, #0866ff1f 0%, #4f46e51a 50%, #06b6d41f 100%);
+  --rap-gradient-head: linear-gradient(115deg, #eaf3ff 0%, #f0efff 48%, #e3f8fc 100%);
+  --rap-glow-head: radial-gradient(60% 120% at 88% 0%, #06b6d42e 0%, #06b6d400 70%), radial-gradient(50% 110% at 62% 100%, #4f46e524 0%, #4f46e500 70%);
+  --rap-on-hero: #ffffff;
+  --rap-on-hero-2: #ffffff;
+  --rap-shadow-hover: 0 10px 24px rgba(16, 42, 67, 0.14), 0 2px 6px rgba(16, 42, 67, 0.08);
+  --rap-cat-blue-soft: #e7f0ff;
+  --rap-cat-blue-fg: #0654cc;
+  --rap-cat-blue-grad: linear-gradient(135deg, #0866ff, #4f8bff);
+  --rap-cat-violet-soft: #f1ecff;
+  --rap-cat-violet-fg: #6d28d9;
+  --rap-cat-violet-grad: linear-gradient(135deg, #7c3aed, #4f46e5);
+  --rap-cat-emerald-soft: #e3f7ee;
+  --rap-cat-emerald-fg: #047857;
+  --rap-cat-emerald-grad: linear-gradient(135deg, #059669, #0e7490);
+  --rap-cat-amber-soft: #fff3dc;
+  --rap-cat-amber-fg: #a14b05;
+  --rap-cat-amber-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+  --rap-cat-rose-soft: #ffe9ef;
+  --rap-cat-rose-fg: #be123c;
+  --rap-cat-rose-grad: linear-gradient(135deg, #e11d48, #c026d3);
+  --rap-cat-cyan-soft: #e0f7fb;
+  --rap-cat-cyan-fg: #0e7490;
+  --rap-cat-cyan-grad: linear-gradient(135deg, #06b6d4, #0866ff);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -200,6 +228,34 @@
   --rap-shadow-2: 0 4px 12px #00000080;
   --rap-shadow-3: 0 12px 40px #000000a6;
   --rap-shadow-primary: none;
+  --rap-hero-1: #2d7dff;
+  --rap-hero-2: #6366f1;
+  --rap-hero-3: #22d3ee;
+  --rap-gradient-hero: linear-gradient(120deg, #0b4fc2 0%, #3b33b5 52%, #0c5d73 100%);
+  --rap-gradient-hero-soft: linear-gradient(120deg, #2d7dff29 0%, #6366f124 50%, #22d3ee1f 100%);
+  --rap-gradient-head: linear-gradient(115deg, #15233b 0%, #1d1c3a 50%, #102c33 100%);
+  --rap-glow-head: radial-gradient(60% 120% at 88% 0%, #22d3ee24 0%, #22d3ee00 70%), radial-gradient(50% 110% at 62% 100%, #6366f12e 0%, #6366f100 70%);
+  --rap-on-hero: #ffffff;
+  --rap-on-hero-2: #ffffff;
+  --rap-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --rap-cat-blue-soft: #16294a;
+  --rap-cat-blue-fg: #8fbcff;
+  --rap-cat-blue-grad: linear-gradient(135deg, #2d7dff, #4f46e5);
+  --rap-cat-violet-soft: #2a2145;
+  --rap-cat-violet-fg: #c4b5fd;
+  --rap-cat-violet-grad: linear-gradient(135deg, #7c3aed, #4f46e5);
+  --rap-cat-emerald-soft: #123328;
+  --rap-cat-emerald-fg: #6ee7b7;
+  --rap-cat-emerald-grad: linear-gradient(135deg, #059669, #0e7490);
+  --rap-cat-amber-soft: #3a2a10;
+  --rap-cat-amber-fg: #fcd34d;
+  --rap-cat-amber-grad: linear-gradient(135deg, #d97706, #c2410c);
+  --rap-cat-rose-soft: #3d1a26;
+  --rap-cat-rose-fg: #fda4af;
+  --rap-cat-rose-grad: linear-gradient(135deg, #e11d48, #a21caf);
+  --rap-cat-cyan-soft: #0f2f36;
+  --rap-cat-cyan-fg: #67e8f9;
+  --rap-cat-cyan-grad: linear-gradient(135deg, #0891b2, #2d7dff);
 }
 @media (prefers-reduced-motion: reduce) {
   :root {

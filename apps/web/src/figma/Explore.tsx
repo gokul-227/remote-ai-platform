@@ -141,6 +141,7 @@ export function Explore() {
   return (
     <div className="space-y-4">
       <PageHeader
+        art="home"
         title="Explore everything"
         sub="Every part of Remote AI Platform on one page. Pick what you want to do, or search for a feature."
       />

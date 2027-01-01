@@ -16,6 +16,7 @@ export function Dashboard() {
   };
   return (
     <Page
+      art="salary"
       title="My career insights"
       sub="Keep your profile, opportunities and current work in one place"
       act={

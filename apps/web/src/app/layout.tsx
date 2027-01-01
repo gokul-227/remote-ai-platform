@@ -24,6 +24,7 @@ import "@/figma/styles/collab-suite.css";
 import "@/figma/styles/jobs-work-2.css";
 import "@/figma/styles/v4.css";
 import "@/figma/styles/fb-shell.css";
+import "@/figma/styles/visual.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

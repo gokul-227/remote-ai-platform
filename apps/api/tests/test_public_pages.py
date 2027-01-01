@@ -194,3 +194,39 @@ async def test_event_inventory_preserves_direct_links(client: AsyncClient):
     assert [row["id"] for row in entries.json()] == [str(events[-1].id)]
     for event in events:
         assert (await client.get(f"/api/v1/public/preview/events/{event.id}")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_public_community_lists_only_public_groups_and_upcoming_events(client: AsyncClient):
+    from datetime import UTC, datetime, timedelta
+
+    from app.domains.events.models import Event
+    from app.domains.groups.models import Group
+
+    member, _ = await _member()
+    gone, _ = await _member(active=False)
+    async with TestingSessionLocal() as db:
+        groups = [
+            Group(name="Open circle", slug=f"o{uuid.uuid4().hex[:6]}", owner_id=member.id, member_count=5),
+            Group(name="Secret circle", slug=f"s{uuid.uuid4().hex[:6]}", owner_id=member.id, is_private=True),
+            Group(name="Gone circle", slug=f"g{uuid.uuid4().hex[:6]}", owner_id=gone.id),
+        ]
+        db.add_all(groups)
+        await db.flush()
+        soon = datetime.now(UTC) + timedelta(days=2)
+        text = "A friendly monthly meetup for remote professionals to share what they are building."
+        db.add_all([
+            Event(title="Upcoming open", organizer_id=member.id, starts_at=soon, description=text),
+            Event(title="In secret group", organizer_id=member.id, group_id=groups[1].id, starts_at=soon, description=text),
+            Event(title="Already over", organizer_id=member.id, starts_at=soon - timedelta(days=10), description=text),
+            Event(title="Cancelled", organizer_id=member.id, starts_at=soon, description=text, is_cancelled=True),
+        ])
+        await db.commit()
+    res = await client.get("/api/v1/public/community")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert [g["name"] for g in body["groups"]] == ["Open circle"]
+    assert body["groups"][0]["member_count"] == 5
+    assert [e["title"] for e in body["events"]] == ["Upcoming open"]
+    assert "Secret" not in res.text
+    assert "organizer" not in res.text

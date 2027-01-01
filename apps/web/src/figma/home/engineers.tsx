@@ -88,6 +88,7 @@ export function Engineers() {
   };
   return (
     <Page
+      art="people"
       title="Find people"
       act={
         <MemberLinks

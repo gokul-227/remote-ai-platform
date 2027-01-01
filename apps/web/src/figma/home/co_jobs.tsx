@@ -41,6 +41,7 @@ export function CoJobs() {
   const applicants = (r: any) => r.applicant_count ?? (hasCounts ? count(r.id) : "—");
   return (
     <Page
+      art="hiring"
       title="Job postings"
       sub="Manage your roles and see how many people applied."
       act={

@@ -1,0 +1,295 @@
+/**
+ * Original illustrations for Remote AI Platform, drawn in one style: soft colour fields from the
+ * brand palette behind floating product cards (a job card, a match ring, a chat, a board). They show
+ * what the product does, never people. Colours come from the theme tokens (--rap-*), so the same
+ * picture is tuned for light and dark. No hooks and no external files: safe in Server Components,
+ * no extra request and no layout shift. Always decorative (aria-hidden).
+ */
+import type { CSSProperties, ReactNode } from "react";
+
+export type ArtName =
+  | "home" | "jobs" | "people" | "companies" | "groups" | "events" | "work" | "projects" | "files"
+  | "docs" | "inbox" | "assistant" | "tools" | "guides" | "salary" | "account" | "help" | "search"
+  | "alerts" | "hiring" | "network" | "notifications" | "empty" | "auth" | "lost" | "pricing" | "trust";
+
+/** The six category colours. Each place of the product keeps the same one everywhere. */
+export const CATS = ["blue", "violet", "emerald", "amber", "rose", "cyan"] as const;
+export type Cat = (typeof CATS)[number];
+
+/** Category colour for a name (a company, a person, a group without a picture): stable per name. */
+export function catFor(name: string | null | undefined): Cat {
+  let h = 0;
+  for (const ch of (name || "").trim().toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CATS[h % CATS.length];
+}
+
+/** The colour each place of the product always uses. */
+export const PLACE_CAT: Record<string, Cat> = {
+  jobs: "blue", work: "amber", people: "violet", network: "violet", companies: "emerald",
+  groups: "rose", events: "rose", inbox: "cyan", notifications: "cyan", projects: "amber",
+  files: "cyan", docs: "blue", assistant: "violet", tools: "emerald", guides: "violet",
+  salary: "emerald", account: "blue", help: "cyan", search: "blue", alerts: "amber",
+  hiring: "emerald", home: "blue", pricing: "blue", trust: "emerald",
+};
+
+const v = (name: string): CSSProperties => ({ fill: `var(--rap-${name})` });
+const S = v("surface");
+const LINE = v("surface-3");
+
+function Card({ x, y, w, h, r = 12, children }: { x: number; y: number; w: number; h: number; r?: number; children?: ReactNode }) {
+  return (
+    <g>
+      <rect x={x + 1} y={y + 4} width={w} height={h} rx={r} style={{ fill: "#0b1b3a", opacity: 0.1 }} />
+      <rect x={x} y={y} width={w} height={h} rx={r} style={S} />
+      {children}
+    </g>
+  );
+}
+const Bar = ({ x, y, w, h = 7, c }: { x: number; y: number; w: number; h?: number; c?: string }) => (
+  <rect x={x} y={y} width={w} height={h} rx={h / 2} style={c ? { fill: `var(--rap-cat-${c}-fg)`, opacity: 0.85 } : LINE} />
+);
+const Dot = ({ x, y, r, c, o = 1 }: { x: number; y: number; r: number; c: string; o?: number }) => (
+  <circle cx={x} cy={y} r={r} style={{ fill: c.startsWith("#") ? c : `var(--rap-${c})`, opacity: o }} />
+);
+const Tile = ({ x, y, s = 26, c }: { x: number; y: number; s?: number; c: Cat }) => (
+  <g>
+    <rect x={x} y={y} width={s} height={s} rx={s * 0.3} style={{ fill: `var(--rap-cat-${c}-soft)` }} />
+    <rect x={x + s * 0.28} y={y + s * 0.28} width={s * 0.44} height={s * 0.44} rx={s * 0.12} style={{ fill: `var(--rap-cat-${c}-fg)` }} />
+  </g>
+);
+function Ring({ x, y, r, pct, c = "emerald" }: { x: number; y: number; r: number; pct: number; c?: Cat }) {
+  const len = 2 * Math.PI * r;
+  return (
+    <g transform={`rotate(-90 ${x} ${y})`}>
+      <circle cx={x} cy={y} r={r} style={{ fill: "none", stroke: "var(--rap-surface-3)", strokeWidth: r * 0.28 }} />
+      <circle cx={x} cy={y} r={r} strokeDasharray={`${(len * pct) / 100} ${len}`} strokeLinecap="round"
+        style={{ fill: "none", stroke: `var(--rap-cat-${c}-fg)`, strokeWidth: r * 0.28 }} />
+    </g>
+  );
+}
+const Check = ({ x, y, r = 10, c = "emerald" }: { x: number; y: number; r?: number; c?: Cat }) => (
+  <g>
+    <circle cx={x} cy={y} r={r} style={{ fill: `var(--rap-cat-${c}-fg)` }} />
+    <path d={`M${x - r * 0.45} ${y}l${r * 0.32} ${r * 0.34} ${r * 0.6}-${r * 0.66}`} style={{ fill: "none", stroke: "var(--rap-surface)", strokeWidth: r * 0.26, strokeLinecap: "round", strokeLinejoin: "round" }} />
+  </g>
+);
+/** A round placeholder "person": a coloured disc with an initial-like bar, never a face. */
+const Person = ({ x, y, r = 14, c }: { x: number; y: number; r?: number; c: Cat }) => (
+  <g>
+    <circle cx={x} cy={y} r={r} style={{ fill: `var(--rap-cat-${c}-fg)` }} />
+    <circle cx={x} cy={y - r * 0.22} r={r * 0.34} style={{ fill: "var(--rap-surface)", opacity: 0.92 }} />
+    <path d={`M${x - r * 0.58} ${y + r * 0.62}a${r * 0.58} ${r * 0.5} 0 0 1 ${r * 1.16} 0`} style={{ fill: "var(--rap-surface)", opacity: 0.92 }} />
+  </g>
+);
+const Bubble = ({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c?: Cat }) => (
+  <g>
+    <rect x={x} y={y} width={w} height={h} rx={h / 2} style={c ? { fill: `var(--rap-cat-${c}-fg)` } : v("surface-2")} />
+    <Bar x={x + 12} y={y + h / 2 - 3} w={w * 0.55} h={6} />
+  </g>
+);
+
+/** Soft colour fields behind every scene: the same three hero colours, placed per picture. */
+function Field({ a = "hero-1", b = "hero-2", c = "hero-3" }: { a?: string; b?: string; c?: string }) {
+  return (
+    <g>
+      <Dot x={250} y={70} r={78} c={a} o={0.16} />
+      <Dot x={120} y={160} r={70} c={b} o={0.13} />
+      <Dot x={300} y={170} r={46} c={c} o={0.2} />
+      <Dot x={70} y={50} r={20} c={c} o={0.25} />
+    </g>
+  );
+}
+
+function JobCard({ x, y, c = "blue", pct = 86 }: { x: number; y: number; c?: Cat; pct?: number }) {
+  return (
+    <Card x={x} y={y} w={170} h={74}>
+      <Tile x={x + 14} y={y + 14} c={c} />
+      <Bar x={x + 48} y={y + 16} w={76} c={c} />
+      <Bar x={x + 48} y={y + 30} w={54} />
+      <Bar x={x + 14} y={y + 52} w={38} h={10} c="emerald" />
+      <Bar x={x + 58} y={y + 52} w={30} h={10} />
+      <Ring x={x + 146} y={y + 28} r={12} pct={pct} />
+    </Card>
+  );
+}
+function Board({ x, y }: { x: number; y: number }) {
+  return (
+    <Card x={x} y={y} w={150} h={96}>
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <Bar x={x + 12 + i * 46} y={y + 12} w={30} h={6} c={(["blue", "amber", "emerald"] as Cat[])[i]} />
+          {[0, 1, 2 - i].filter((n, k, a) => a.indexOf(n) === k).map((k) => (
+            <rect key={k} x={x + 10 + i * 46} y={y + 26 + k * 22} width={40} height={17} rx={5} style={v("surface-2")} />
+          ))}
+        </g>
+      ))}
+    </Card>
+  );
+}
+function Chat({ x, y }: { x: number; y: number }) {
+  return (
+    <Card x={x} y={y} w={132} h={84}>
+      <Person x={x + 20} y={y + 22} r={10} c="violet" />
+      <Bubble x={x + 36} y={y + 12} w={84} h={20} />
+      <Bubble x={x + 14} y={y + 46} w={90} h={22} c="blue" />
+    </Card>
+  );
+}
+function Doc({ x, y, c = "blue" }: { x: number; y: number; c?: Cat }) {
+  return (
+    <Card x={x} y={y} w={96} h={118}>
+      <Bar x={x + 12} y={y + 14} w={48} h={8} c={c} />
+      {[0, 1, 2, 3, 4].map((i) => <Bar key={i} x={x + 12} y={y + 32 + i * 13} w={i % 2 ? 56 : 72} h={6} />)}
+      <Check x={x + 78} y={y + 100} r={9} />
+    </Card>
+  );
+}
+function Chart({ x, y, c = "emerald" }: { x: number; y: number; c?: Cat }) {
+  const hs = [26, 40, 32, 54, 46, 66];
+  return (
+    <Card x={x} y={y} w={150} h={96}>
+      <Bar x={x + 14} y={y + 12} w={52} h={7} c={c} />
+      {hs.map((h, i) => (
+        <rect key={i} x={x + 16 + i * 21} y={y + 84 - h} width={13} height={h} rx={4}
+          style={{ fill: `var(--rap-cat-${i === 5 ? c : i % 2 ? "blue" : "cyan"}-fg)`, opacity: i === 5 ? 1 : 0.55 }} />
+      ))}
+    </Card>
+  );
+}
+function Calendar({ x, y }: { x: number; y: number }) {
+  return (
+    <Card x={x} y={y} w={120} h={104}>
+      <rect x={x} y={y} width={120} height={26} rx={12} style={{ fill: "var(--rap-cat-rose-fg)" }} />
+      <rect x={x} y={y + 14} width={120} height={12} style={{ fill: "var(--rap-cat-rose-fg)" }} />
+      {Array.from({ length: 12 }, (_, i) => (
+        <rect key={i} x={x + 12 + (i % 4) * 25} y={y + 36 + Math.floor(i / 4) * 21} width={19} height={15} rx={4}
+          style={i === 6 ? { fill: "var(--rap-cat-rose-fg)" } : v("surface-2")} />
+      ))}
+    </Card>
+  );
+}
+function Shield({ x, y, c = "emerald" }: { x: number; y: number; c?: Cat }) {
+  return (
+    <g>
+      <path d={`M${x} ${y}l34 12v26c0 22-15 36-34 44-19-8-34-22-34-44V${y + 12}z`} style={{ fill: `var(--rap-cat-${c}-fg)` }} />
+      <path d={`M${x - 13} ${y + 40}l9 9 18-20`} style={{ fill: "none", stroke: "var(--rap-surface)", strokeWidth: 6, strokeLinecap: "round", strokeLinejoin: "round" }} />
+    </g>
+  );
+}
+function Nodes({ x, y }: { x: number; y: number }) {
+  const pts: [number, number, Cat][] = [[0, 0, "violet"], [70, -30, "blue"], [80, 40, "rose"], [-60, 44, "emerald"], [-50, -40, "amber"]];
+  return (
+    <g>
+      {pts.slice(1).map(([dx, dy], i) => (
+        <line key={i} x1={x} y1={y} x2={x + dx} y2={y + dy} style={{ stroke: "var(--rap-border)", strokeWidth: 3 }} />
+      ))}
+      {pts.map(([dx, dy, c], i) => (
+        <g key={i}>
+          <circle cx={x + dx} cy={y + dy} r={i ? 20 : 26} style={S} />
+          <Person x={x + dx} y={y + dy} r={i ? 15 : 20} c={c} />
+        </g>
+      ))}
+    </g>
+  );
+}
+function Spark({ x, y, s = 1, c = "violet" }: { x: number; y: number; s?: number; c?: Cat }) {
+  return (
+    <path transform={`translate(${x} ${y}) scale(${s})`} d="M0-22C3-8 8-3 22 0 8 3 3 8 0 22-3 8-8 3-22 0-8-3-3-8 0-22z"
+      style={{ fill: `var(--rap-cat-${c}-fg)` }} />
+  );
+}
+function Search({ x, y, w = 190 }: { x: number; y: number; w?: number }) {
+  return (
+    <Card x={x} y={y} w={w} h={34} r={17}>
+      <circle cx={x + 20} cy={y + 16} r={6} style={{ fill: "none", stroke: "var(--rap-cat-blue-fg)", strokeWidth: 3 }} />
+      <Bar x={x + 34} y={y + 14} w={w * 0.45} h={7} />
+      <rect x={x + w - 46} y={y + 6} width={40} height={22} rx={11} style={{ fill: "var(--rap-cat-blue-fg)" }} />
+    </Card>
+  );
+}
+function Building({ x, y }: { x: number; y: number }) {
+  return (
+    <Card x={x} y={y} w={84} h={112} r={10}>
+      <rect x={x} y={y} width={84} height={20} rx={10} style={{ fill: "var(--rap-cat-emerald-fg)" }} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <rect key={i} x={x + 12 + (i % 3) * 22} y={y + 30 + Math.floor(i / 3) * 22} width={14} height={14} rx={3}
+          style={{ fill: `var(--rap-cat-${i % 4 ? "emerald" : "cyan"}-soft)` }} />
+      ))}
+    </Card>
+  );
+}
+function Bell({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <path d={`M${x} ${y - 26}c-14 0-22 10-22 24v14l-8 10h60l-8-10V${y - 2}c0-14-8-24-22-24z`} style={{ fill: "var(--rap-cat-cyan-fg)" }} />
+      <circle cx={x} cy={y + 30} r={7} style={{ fill: "var(--rap-cat-cyan-fg)" }} />
+      <circle cx={x + 20} cy={y - 24} r={9} style={{ fill: "var(--rap-cat-rose-fg)" }} />
+    </g>
+  );
+}
+function Compass({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={48} style={S} />
+      <circle cx={x} cy={y} r={40} style={{ fill: "none", stroke: "var(--rap-cat-blue-fg)", strokeWidth: 5 }} />
+      <path d={`M${x + 18} ${y - 18}l-10 26-26 10 10-26z`} style={{ fill: "var(--rap-cat-rose-fg)" }} />
+      <circle cx={x} cy={y} r={5} style={S} />
+    </g>
+  );
+}
+function Toggles({ x, y }: { x: number; y: number }) {
+  return (
+    <Card x={x} y={y} w={140} h={92}>
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <Bar x={x + 14} y={y + 18 + i * 24} w={62} h={7} />
+          <rect x={x + 96} y={y + 12 + i * 24} width={30} height={18} rx={9} style={i === 1 ? v("surface-3") : { fill: "var(--rap-cat-blue-fg)" }} />
+          <circle cx={x + (i === 1 ? 105 : 117)} cy={y + 21 + i * 24} r={6.5} style={S} />
+        </g>
+      ))}
+    </Card>
+  );
+}
+
+const SCENES: Record<ArtName, () => ReactNode> = {
+  home: () => (<><Field /><JobCard x={24} y={30} /><Chat x={206} y={20} /><Board x={150} y={116} /><Spark x={48} y={150} s={0.9} c="amber" /></>),
+  jobs: () => (<><Field /><Search x={40} y={22} w={220} /><JobCard x={30} y={72} /><JobCard x={150} y={132} c="violet" pct={72} /></>),
+  search: () => (<><Field /><Search x={40} y={30} w={250} /><JobCard x={40} y={86} /><Person x={270} y={120} r={20} c="violet" /></>),
+  alerts: () => (<><Field a="cat-amber-fg" /><JobCard x={30} y={96} /><Bell x={250} y={80} /><Spark x={190} y={44} s={0.7} c="amber" /></>),
+  people: () => (<><Field b="cat-violet-fg" /><Nodes x={180} y={110} /><Spark x={300} y={40} s={0.6} c="amber" /></>),
+  network: () => (<><Field b="cat-violet-fg" /><Nodes x={170} y={110} /><Check x={250} y={80} r={12} /></>),
+  companies: () => (<><Field a="cat-emerald-fg" /><Building x={60} y={50} /><JobCard x={160} y={40} c="emerald" /><JobCard x={150} y={124} pct={64} /></>),
+  hiring: () => (<><Field a="cat-emerald-fg" /><Board x={30} y={40} /><Person x={230} y={70} r={22} c="violet" /><Person x={280} y={110} r={18} c="rose" /><Check x={250} y={150} r={14} /></>),
+  groups: () => (<><Field a="cat-rose-fg" /><Chat x={40} y={40} /><Chat x={180} y={100} /><Person x={270} y={46} r={18} c="rose" /><Person x={90} y={160} r={16} c="amber" /></>),
+  events: () => (<><Field a="cat-rose-fg" /><Calendar x={60} y={44} /><Chat x={190} y={90} /><Spark x={250} y={44} s={0.8} c="rose" /></>),
+  work: () => (<><Field a="cat-amber-fg" /><Doc x={50} y={40} c="amber" /><Chart x={166} y={30} c="amber" /><Check x={250} y={160} r={16} /></>),
+  projects: () => (<><Field a="cat-amber-fg" /><Board x={40} y={40} /><Chart x={170} y={96} /><Check x={60} y={160} r={12} /></>),
+  files: () => (<><Field c="cat-cyan-fg" /><Doc x={70} y={56} c="cyan" /><Doc x={120} y={36} c="blue" /><Doc x={170} y={60} c="violet" /></>),
+  docs: () => (<><Field /><Doc x={60} y={40} /><Chart x={170} y={40} c="blue" /><Board x={160} y={110} /></>),
+  inbox: () => (<><Field c="cat-cyan-fg" /><Chat x={40} y={30} /><Chat x={170} y={96} /><Bell x={290} y={60} /></>),
+  notifications: () => (<><Field c="cat-cyan-fg" /><Bell x={200} y={90} /><JobCard x={30} y={120} /></>),
+  assistant: () => (<><Field b="cat-violet-fg" /><Chat x={40} y={60} /><Spark x={230} y={70} s={1.6} /><Spark x={290} y={140} s={0.7} c="cyan" /><Spark x={200} y={150} s={0.5} c="amber" /></>),
+  tools: () => (<><Field a="cat-emerald-fg" /><Doc x={50} y={40} c="emerald" /><Ring x={220} y={84} r={36} pct={82} /><Check x={250} y={150} r={14} /></>),
+  guides: () => (<><Field b="cat-violet-fg" /><Doc x={60} y={50} c="violet" /><Doc x={120} y={30} c="blue" /><Spark x={250} y={80} s={1} c="amber" /></>),
+  salary: () => (<><Field a="cat-emerald-fg" /><Chart x={40} y={50} /><Ring x={250} y={90} r={30} pct={64} c="blue" /></>),
+  account: () => (<><Field /><Toggles x={40} y={50} /><Shield x={250} y={50} c="blue" /></>),
+  trust: () => (<><Field a="cat-emerald-fg" /><Shield x={200} y={40} /><Doc x={40} y={50} c="emerald" /></>),
+  pricing: () => (<><Field /><Card x={60} y={40} w={110} h={130}><Bar x={74} y={56} w={50} c="blue" /><Bar x={74} y={76} w={70} h={16} c="blue" />{[0, 1, 2].map((i) => <Check key={i} x={82} y={114 + i * 20} r={7} />)}</Card><Spark x={240} y={80} s={1.2} c="amber" /></>),
+  help: () => (<><Field c="cat-cyan-fg" /><Chat x={50} y={50} /><Compass x={250} y={100} /></>),
+  empty: () => (<><Field /><Card x={110} y={60} w={140} h={90}><Tile x={126} y={76} c="blue" /><Bar x={160} y={80} w={70} c="blue" /><Bar x={126} y={114} w={100} /><Bar x={126} y={128} w={70} /></Card><Spark x={270} y={50} s={0.7} c="amber" /></>),
+  auth: () => (<><Field /><JobCard x={30} y={20} /><Chat x={190} y={70} /><Board x={40} y={112} /><Check x={200} y={30} r={12} /></>),
+  lost: () => (<><Field /><Compass x={180} y={110} /><Spark x={270} y={50} s={0.6} c="amber" /></>),
+};
+
+/**
+ * A picture for a page head, a hero, an empty state or the sign-in panel. `className` sizes it;
+ * the viewBox keeps the 360×220 shape so it never shifts the layout.
+ */
+export function Art({ name, className }: { name: ArtName; className?: string }) {
+  return (
+    <svg className={className ? `rap-art ${className}` : "rap-art"} viewBox="0 0 360 220" width="360" height="220"
+      aria-hidden="true" focusable="false" data-art={name}>
+      {SCENES[name]()}
+    </svg>
+  );
+}
