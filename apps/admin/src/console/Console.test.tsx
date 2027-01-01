@@ -174,6 +174,20 @@ it("expands the directory without leaving the dashboard and remembers dismissed 
   expect(screen.queryByText("Dismiss tips")).toBeNull();
 });
 
+it("shows first steps as tiles and opens every screen from the last one", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  const steps = within(await screen.findByRole("region", { name: "First steps" }));
+  expect(steps.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Open a waiting queue",
+    "Review and decide, with a reason",
+    "See every screen",
+  ]);
+  fireEvent.click(steps.getByRole("button", { name: "See every screen" }));
+  expect(screen.getByText("Show current section")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Hide screens" })).toBeTruthy();
+});
+
 it("can resend a staff code without submitting an old code", async () => {
   const { sendCode, verifyCode } = await import("@/lib/session");
   getSession.mockResolvedValue(null);

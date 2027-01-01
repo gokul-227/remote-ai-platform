@@ -945,6 +945,64 @@ export function Tabs<K extends string>({
   );
 }
 
+export interface FunnelStep {
+  key: string;
+  label: string;
+  /** The figure the bar is drawn from; null when it was not measured. */
+  value: number | null;
+  /** Word after the figure, for example "people" or "events". */
+  unit?: string;
+  /** A second true figure shown small, for example the event count next to people. */
+  extra?: string;
+}
+
+/**
+ * Funnel drawn as one row per step: a gradient bar sized against the largest step, the figure, and the
+ * share kept from the previous step when both were measured in the same unit. No figure is invented:
+ * an unmeasured step shows "–" and no bar.
+ */
+export function FunnelBars({ steps, label }: { steps: FunnelStep[]; label: string }) {
+  const max = Math.max(1, ...steps.map((s) => s.value ?? 0));
+  return (
+    <ol className="funnel-viz" aria-label={label}>
+      {steps.map((s, i) => {
+        const prev = steps[i - 1];
+        const kept =
+          prev && prev.value && s.value != null && prev.unit === s.unit
+            ? Math.round((s.value / prev.value) * 100)
+            : null;
+        const width = s.value ? Math.max(2, (s.value / max) * 100) : 0;
+        return (
+          <li key={s.key} style={{ ["--step" as string]: i, ["--w" as string]: `${width}%` }}>
+            <span className="funnel-label">{s.label}</span>
+            {kept != null ? <span className="funnel-kept" title={`${kept}% of previous step`}>
+                {kept}%<span className="funnel-kept-words"> of previous step</span>
+              </span> : <span />}
+            <span className="funnel-figure num">
+              <strong>{s.value == null ? "–" : s.value.toLocaleString()}</strong>
+              {s.value != null && s.unit ? <span className="muted"> {s.unit}</span> : null}
+              {s.extra ? <span className="muted"> · {s.extra}</span> : null}
+            </span>
+            <span className="funnel-track" aria-hidden="true">
+              <span className="funnel-fill" />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Secondary explanation behind a small "How this is counted" switch, so the card leads with the picture. */
+export function MoreInfo({ summary = "How this is counted", children }: { summary?: string; children: ReactNode }) {
+  return (
+    <details className="more-info">
+      <summary>{summary}</summary>
+      <div className="muted">{children}</div>
+    </details>
+  );
+}
+
 /** Status dot + label, coloured by tone. */
 export function StatusDot({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"; children: ReactNode }) {
   return (

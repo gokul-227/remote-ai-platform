@@ -893,7 +893,22 @@ export default function Console() {
           {showGuide && screen === "overview" && can(screen) && permsReady && (
             <section className="card first-steps" aria-label="First steps">
               <strong>First steps</strong>
-              <p>Start with the queues below. Choose a waiting item to review it, or use Explore everything in the main menu to find a task.</p>
+              <ol className="first-steps-row">
+                <li className="step-tile cat-amber">
+                  <span className="step-icon" aria-hidden><Ic n="inbox" s={18} /></span>
+                  <span>Open a waiting queue</span>
+                </li>
+                <li className="step-tile cat-violet">
+                  <span className="step-icon" aria-hidden><Ic n="check" s={18} /></span>
+                  <span>Review and decide, with a reason</span>
+                </li>
+                <li className="step-tile cat-cyan">
+                  <span className="step-icon" aria-hidden><Ic n="grid" s={18} /></span>
+                  <button type="button" className="link-btn" onClick={() => { setExplore(true); setSideOpen(true); }}>
+                    See every screen
+                  </button>
+                </li>
+              </ol>
               <button type="button" className="btn" onClick={() => {
                 setShowGuide(false);
                 try { localStorage.setItem("rap-admin-guide", "dismissed"); } catch {}

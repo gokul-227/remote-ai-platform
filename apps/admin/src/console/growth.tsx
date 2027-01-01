@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BarChart } from "./dashboard";
 import { Ic } from "./icons";
-import { Chips, Section, State, human, useLoad } from "./kit";
+import { Chips, FunnelBars, MoreInfo, Section, State, human, useLoad } from "./kit";
 
 /* Founder Growth screen: GET /admin/growth reads the product's own database. Every figure is a
    real count; "–" means the data cannot answer yet (nothing recorded, or a cohort too young). */
@@ -141,22 +141,19 @@ export function GrowthScreen() {
               )}
             </Card>
             <Card title="Funnel" icon="chart" accent="teal">
-              <table>
-                <tbody>
-                  {g.funnel.map((s) => (
-                    <tr key={s.step}>
-                      <td>{STEP_LABEL[s.step] ?? human(s.step)}</td>
-                      <td className="num">
-                        <strong>{s.count == null ? "–" : s.count.toLocaleString()}</strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="muted">
+              <FunnelBars
+                label="Funnel from visit to returning member"
+                steps={g.funnel.map((s) => ({
+                  key: s.step,
+                  label: STEP_LABEL[s.step] ?? human(s.step),
+                  value: s.count ?? null,
+                  unit: s.step === "visits" ? "visits" : "members",
+                }))}
+              />
+              <MoreInfo>
                 Visits are counted once per browser visit without any visitor id, so they are visits, not people. Activation
                 counts only sign-ups whose first 7 days have passed.
-              </p>
+              </MoreInfo>
             </Card>
           </div>
 

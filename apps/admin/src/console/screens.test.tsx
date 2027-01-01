@@ -405,9 +405,8 @@ describe("#analytics funnel", () => {
       },
     });
     render(<Funnel />);
-    const row = (await screen.findByText("Signed up")).closest("tr")!;
-    expect([...row.querySelectorAll("td.num")].map((c) => c.textContent)).toEqual(["4", "7"]);
-    expect(screen.getByRole("columnheader", { name: "People" })).toBeTruthy();
+    const row = (await screen.findByText("Signed up")).closest("li")!;
+    expect(row.querySelector(".funnel-figure")!.textContent).toBe("4 people · 7 events");
     expect(screen.getByText(/known crawlers left out/)).toBeTruthy();
   });
 });
