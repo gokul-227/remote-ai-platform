@@ -18,14 +18,14 @@ import re
 import subprocess
 import sys
 import urllib.request
+from collections import Counter
 
 STATE = "/var/lib/rap-github-watch/security-state.json"
 TRUSTED = [p.strip() for p in os.environ.get("TRUSTED_SSH_PREFIXES", "").split(",") if p.strip()]
 WATCH_FILES = ["/home/opc/.ssh/authorized_keys", "/root/.ssh/authorized_keys", "/etc/passwd",
                "/etc/sudoers", "/etc/ssh/sshd_config"] + \
-    [os.path.join("/etc/sudoers.d", f) for f in sorted(os.listdir("/etc/sudoers.d"))] + \
-    [os.path.join(d, f) for d in ("/etc/ssh/sshd_config.d", "/etc/fail2ban/jail.d") if os.path.isdir(d)
-     for f in sorted(os.listdir(d))]
+    [os.path.join(d, f) for d in ("/etc/sudoers.d", "/etc/ssh/sshd_config.d", "/etc/fail2ban/jail.d")
+     if os.path.isdir(d) for f in sorted(os.listdir(d))]
 TOKEN_EXPIRY = {"GitHub watch token (rap-security-watch)": "2027-02-25"}
 
 
@@ -43,8 +43,14 @@ def slack(text):
             print("slack error", file=sys.stderr)
 
 
-def sh(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
+def run(argv, stdin=None, timeout=60):
+    """Run one program with an argument list (never through a shell: F076) and return its stdout.
+    Pipes are done in Python. A missing program or a timeout returns ""."""
+    try:
+        return subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout,
+                              check=False).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
 
 def load():
@@ -72,8 +78,8 @@ def digest(path):
 def ssh_check():
     s = load()
     cursor = s.get("cursor")
-    args = f"--after-cursor='{cursor}'" if cursor else "--since=-10min"
-    out = sh(f"journalctl -u sshd {args} --no-pager -o json --show-cursor")
+    since = ["--after-cursor", cursor] if cursor else ["--since=-10min"]
+    out = run(["journalctl", "-u", "sshd", *since, "--no-pager", "-o", "json", "--show-cursor"])
     alerts, failed = [], {}
     for line in out.splitlines():
         if line.startswith("-- cursor:"):
@@ -116,9 +122,11 @@ def gh(path):
 
 def weekly():
     lines = ["*Weekly security summary*"]
-    failed = sh("journalctl -u sshd --since=-7d --no-pager | grep -c 'Failed\\|Invalid user'").strip()
-    accepted = sh("journalctl -u sshd --since=-7d --no-pager | grep -o 'Accepted [a-z]* for [a-z]* from [0-9.]*'"
-                  " | awk '{print $NF}' | sort | uniq -c | sort -rn | head -5").strip()
+    log = run(["journalctl", "-u", "sshd", "--since=-7d", "--no-pager"]).splitlines()
+    failed = sum(1 for line in log if "Failed" in line or "Invalid user" in line)
+    by_address = Counter(m.group(1) for line in log
+                         for m in re.finditer(r"Accepted [a-z]* for [a-z]* from ([0-9.]*)", line))
+    accepted = "\n".join(f"{n:7d} {addr}" for addr, n in by_address.most_common(5))
     lines.append(f"• SSH: {failed or 0} failed attempts (bots); successful logins by address:\n```{accepted or 'none'}```")
     owner = os.environ.get("GITHUB_OWNER", "gokul-227")
     total = 0
@@ -131,18 +139,22 @@ def weekly():
     for name, exp in TOKEN_EXPIRY.items():
         days = (dt.date.fromisoformat(exp) - today).days
         lines.append(f"• {name}: expires in {days} days" + (" :warning: renew now" if days < 21 else ""))
-    backup = sh("systemctl show rap-backup.service -p ExecMainExitTimestamp -p ExecMainStatus --value").split("\n")
+    backup = run(["systemctl", "show", "rap-backup.service", "-p", "ExecMainExitTimestamp",
+                  "-p", "ExecMainStatus", "--value"]).split("\n")
     lines.append(f"• Last backup: {backup[1] if len(backup) > 1 else '?'} (exit {backup[0] or '?'})")
-    disk = sh("df -h / | awk 'NR==2{print $5\" used of \"$2}'").strip()
+    df = run(["df", "-h", "/"]).splitlines()
+    cols = df[1].split() if len(df) > 1 else []
+    disk = f"{cols[4]} used of {cols[1]}" if len(cols) >= 5 else "?"
     lines.append(f"• Disk: {disk}")
     for host in ("remoteaiplatform.com", "api.remoteaiplatform.com", "admin.remoteaiplatform.com"):
-        end = sh(f"echo | timeout 10 openssl s_client -servername {host} -connect {host}:443 2>/dev/null"
-                 " | openssl x509 -noout -enddate | cut -d= -f2").strip()
+        cert = run(["openssl", "s_client", "-servername", host, "-connect", f"{host}:443"],
+                   stdin="", timeout=10)
+        end = run(["openssl", "x509", "-noout", "-enddate"], stdin=cert).strip().partition("=")[2]
         if end:
             days = (dt.datetime.strptime(end, "%b %d %H:%M:%S %Y %Z").date() - today).days
             lines.append(f"• TLS {host}: {days} days left" + (" :warning:" if days < 14 else ""))
-    upd = sh("dnf -q updateinfo list --security 2>/dev/null | wc -l").strip()
-    lines.append(f"• Pending OS security updates: {upd or '?'}")
+    upd = len(run(["dnf", "-q", "updateinfo", "list", "--security"]).splitlines())
+    lines.append(f"• Pending OS security updates: {upd}")
     slack("\n".join(lines))
 
 
