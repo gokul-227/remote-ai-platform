@@ -4,7 +4,8 @@ import { useAuth } from "@/lib/auth";
 import { goRoute, timeAgo, useApi } from "../live";
 import { Btn, Card, Ic, Modal, cx, useDialogFocus } from "../rap_kit";
 import { Art, Glyph, TagDots } from "./art";
-import { Details, FileTagsEditor, Preview } from "./dialogs";
+import { FileTagsEditor, Preview } from "./dialogs";
+import { Details } from "./ShareDialog";
 import {
   type Crumb,
   DOC_NAME,

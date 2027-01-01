@@ -42,9 +42,9 @@ it("edits names and colours, adds and removes tags, and persists the replacement
     close = vi.fn();
   render(<FileTagsEditor node={node} onClose={close} onChanged={changed} />);
   fireEvent.change(screen.getByLabelText("Tag 1 name"), { target: { value: " Ready " } });
-  fireEvent.change(screen.getByLabelText("Tag 1 colour"), { target: { value: "green" } });
-  fireEvent.click(screen.getByText("Add tag"));
-  fireEvent.click(screen.getByText("Remove tag 2"));
+  fireEvent.click(screen.getByRole("radio", { name: "green" }));
+  fireEvent.click(screen.getByText("Another tag"));
+  fireEvent.click(screen.getByLabelText("Remove tag 2"));
   fireEvent.click(screen.getByText("Save tags"));
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith("/files/node/tags", { tags: [{ name: "Ready", color: "green" }] }),
@@ -56,12 +56,12 @@ it("validates duplicates and retains unsaved edits after API failure", async () 
   const close = vi.fn();
   put.mockRejectedValue(new Error("offline"));
   render(<FileTagsEditor node={node} onClose={close} onChanged={vi.fn()} />);
-  fireEvent.click(screen.getByText("Add tag"));
+  fireEvent.click(screen.getByText("Another tag"));
   fireEvent.change(screen.getByLabelText("Tag 2 name"), { target: { value: "client" } });
   fireEvent.click(screen.getByText("Save tags"));
   expect(screen.getByRole("alert")).toHaveTextContent("unique");
   expect(put).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText("Remove tag 2"));
+  fireEvent.click(screen.getByLabelText("Remove tag 2"));
   fireEvent.click(screen.getByText("Save tags"));
   expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save tags");
   expect(close).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ it("offers only allowed actions in the menu", async () => {
 });
 it("allows removing every tag", async () => {
   render(<FileTagsEditor node={node} onClose={vi.fn()} onChanged={vi.fn()} />);
-  fireEvent.click(screen.getByText("Remove tag 1"));
+  fireEvent.click(screen.getByLabelText("Remove tag 1"));
   fireEvent.click(screen.getByText("Save tags"));
   await waitFor(() => expect(put).toHaveBeenCalledWith("/files/node/tags", { tags: [] }));
 });

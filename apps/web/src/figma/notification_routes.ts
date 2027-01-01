@@ -9,6 +9,7 @@ const EXACT: Record<string, NotificationTarget> = {
   meeting: { route: "meetings", icon: "calendar", action: "Open meeting" },
   channel: { route: "channels", icon: "chat", action: "Open channel" },
   document: { route: "docs", icon: "file", action: "Open document" },
+  file_shared: { route: "files", icon: "folder", action: "Open Files" },
   event_update: { route: "events", icon: "calendar", action: "See events" },
   group_request: { route: "groups", icon: "users", action: "Open groups" },
   group_welcome: { route: "groups", icon: "users", action: "Open groups" },
