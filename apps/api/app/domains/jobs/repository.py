@@ -1432,10 +1432,15 @@ class JobRepository:
         if await self._employer_stats_ready():
             row = await self.db.get(JobEmployerStat, slug)
             return _employer_out(row) if row else None
-        for e in await self.employers_live(min_jobs=1, limit=20000):
-            if e["slug"] == slug:
-                return e
-        return None
+        return next((e for e in await self._employer_rows(20000) if e["slug"] == slug), None)
+
+    async def _employer_rows(self, limit: int) -> list[dict[str, Any]]:
+        """Every employer with live jobs. `count` is the remote jobs; employers that only have
+        hybrid or on-site jobs follow with 0, so they have a page but stay out of the remote lists."""
+        remote = await self.employers_live(min_jobs=1, limit=limit)
+        known = {e["slug"] for e in remote}
+        every = await self.employers_live(min_jobs=1, limit=limit, is_remote=None)
+        return (remote + [{**e, "count": 0} for e in every if e["slug"] not in known])[:limit]
 
     async def _employer_stats_ready(self) -> bool:
         return (
@@ -1446,13 +1451,11 @@ class JobRepository:
         )
 
     async def refresh_employer_stats(self) -> int:
-        """Rebuild job_employer_stats from the live remote catalogue in one
+        """Rebuild job_employer_stats from the live catalogue in one
         transaction (readers see the old rows until it commits)."""
         if self._pg():
             await self.db.execute(text("SELECT pg_advisory_xact_lock(7241093552)"))
-        rows = await self.employers_live(
-            min_jobs=1, limit=settings.JOB_EMPLOYER_STATS_MAX, is_remote=True
-        )
+        rows = await self._employer_rows(settings.JOB_EMPLOYER_STATS_MAX)
         await self.db.execute(delete(JobEmployerStat))
         for i in range(0, len(rows), 5000):
             self.db.add_all(

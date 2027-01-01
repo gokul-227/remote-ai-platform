@@ -469,7 +469,7 @@ async def list_employers(
 async def get_employer(
     slug: str, response: Response, db: AsyncSession = Depends(get_db)
 ) -> JobEmployer:
-    """One employer by URL slug; 404 when it has no live remote jobs."""
+    """One employer by URL slug (`count` is its remote jobs); 404 when it has no live jobs."""
     found = await JobRepository(db).employer_by_slug(slug[:80])
     if not found:
         raise HTTPException(status_code=404, detail="Employer not found")

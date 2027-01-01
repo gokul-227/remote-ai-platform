@@ -78,6 +78,31 @@ async def test_employer_read_model_serves_pages_after_refresh(db):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stored", [True, False])
+async def test_onsite_only_employer_has_a_page_but_is_not_listed_as_remote(client: AsyncClient, db, stored):
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+
+    await _seed(2)
+    name = f"Office Only {uuid.uuid4().hex[:6]}"
+    slug = name.lower().replace(" ", "-")
+    db.add(JobPost(title="Clinic nurse", slug=f"k-{uuid.uuid4().hex[:8]}", description="d", company_name=name,
+                   is_remote=False, workplace_type="onsite", skills=[], source="REMOTEOK",
+                   posted_at=datetime.now(UTC)))
+    await db.commit()
+    repo = JobRepository(db)
+    if stored:
+        await repo.refresh_employer_stats()
+    assert await repo._employer_stats_ready() is stored
+    found = await client.get(f"/api/v1/jobs/employers/{slug}")
+    assert (found.status_code, found.json()["name"], found.json()["count"]) == (200, name, 0)
+    assert slug not in {e["slug"] for e in await repo.employers(limit=100)}
+    if stored:
+        sitemap = (await client.get("/api/v1/jobs/employer-sitemap?min_jobs=1")).json()
+        assert slug not in {e["slug"] for e in sitemap["entries"]}
+
+
+@pytest.mark.asyncio
 async def test_stored_stats_expire(db):
     from app.domains.jobs.repository import JobRepository
 

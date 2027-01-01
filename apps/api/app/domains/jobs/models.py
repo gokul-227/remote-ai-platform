@@ -248,7 +248,8 @@ class SavedJobSearch(Base):
 
 
 class JobEmployerStat(Base):
-    """Employers with live remote jobs, rebuilt by Celery (jobs.refresh_catalogue_stats).
+    """Employers with live jobs, rebuilt by Celery (jobs.refresh_catalogue_stats).
+    `job_count` counts remote jobs only; 0 means all openings are hybrid or on-site.
 
     At millions of jobs, grouping the live catalogue by employer on every
     /remote-jobs/at page view is a multi-second scan; this table is the read model

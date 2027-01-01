@@ -44,6 +44,7 @@ export type LandingSpec = {
   trail: [string, string][];
   related?: { title: string; links: { href: string; label: string }[] }[];
   note?: string;
+  noindex?: boolean;
 };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -65,7 +66,7 @@ export async function landingMetadata(spec: LandingSpec | null, searchParams: Se
     "Links directly to the employer or original job board",
   ]);
   const path = pageHref(spec.path, page ?? 1);
-  const thin = !page || total === null || total < MIN_INDEXABLE_JOBS || page > lastPage(total);
+  const thin = spec.noindex || !page || total === null || total < MIN_INDEXABLE_JOBS || page > lastPage(total);
   return {
     title,
     description,

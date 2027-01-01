@@ -88,6 +88,8 @@ describe("landing specs", () => {
     expect(roleSkillSpec("python", "backend")).toBeNull();
     expect(roleSkill("in", "python")).toBeNull();
     expect(employerSpec({ slug: "acme", name: "Acme", count: 5 })?.filter).toEqual({ employer: "Acme" });
+    expect(employerSpec({ slug: "acme", name: "Acme", count: 5 })?.noindex).toBeUndefined();
+    expect(employerSpec({ slug: "acme", name: "Acme", count: 0 })).toMatchObject({ heading: "Jobs at Acme", noindex: true });
   });
   it("breadcrumb trails end at the page itself", () => {
     for (const spec of [

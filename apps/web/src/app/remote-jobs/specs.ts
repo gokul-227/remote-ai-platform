@@ -138,11 +138,14 @@ export function roleSkillSpec(role: string, skill: string): LandingSpec | null {
 export function employerSpec(e: Employer | null, others: Employer[] = []): LandingSpec | null {
   if (!e) return null;
   const path = `/remote-jobs/at/${e.slug}`;
-  const heading = `Remote jobs at ${e.name}`;
+  // No remote openings: the page lists the hybrid and on-site ones, and search engines leave it out.
+  const onsite = !e.count;
+  const heading = `${onsite ? "Jobs" : "Remote jobs"} at ${e.name}`;
   return {
     path,
     heading,
-    subject: `remote roles at ${e.name}`,
+    subject: `${onsite ? "hybrid and on-site" : "remote"} roles at ${e.name}`,
+    noindex: onsite || undefined,
     filter: { employer: e.name },
     trail: [...ROOT, ["Companies hiring", "/remote-jobs/at"], [heading, path]],
     related: [
