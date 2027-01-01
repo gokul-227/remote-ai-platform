@@ -4,6 +4,7 @@ import React, { createContext, useContext, useSyncExternalStore } from "react";
 import { WORKOS_ENABLED } from "@/lib/workos";
 
 interface User {
+  created_at?: string;
   id: string;
   email: string;
   full_name: string;

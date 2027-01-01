@@ -1,3 +1,4 @@
+import { AlertContext } from "@/components/SignupAlert";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -105,6 +106,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
+      <AlertContext name={spec.heading.replace(/^Remote | (remote )?jobs$/gi, "")} {...spec.filter} />
       <PublicDiscoveryHero
         eyebrow="Live remote job listings"
         title={spec.heading}

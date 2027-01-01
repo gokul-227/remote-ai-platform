@@ -1,3 +1,4 @@
+import { AlertContext } from "@/components/SignupAlert";
 import { jobPlace } from "@/lib/workStyle";
 import type { Metadata } from "next";
 import { JobApplyLink } from "@/components/JobApplyLink";
@@ -77,6 +78,7 @@ export default async function JobPage({ params }: Props) {
   const related = others(sameTopic.jobs.filter((j) => !employerJobs.some((e) => e.id === j.id)));
   return (
     <PublicFrame wide>
+        <AlertContext name={topics[0]?.name || job.title} query={topics[0]?.query ?? (topics[0]?.jobType ? undefined : job.title)} jobType={topics[0]?.jobType} />
       {indexableJob(job) && jobPostingJsonLd(job, site) && (
         <JsonLd data={jobPostingJsonLd(job, site)!} />
       )}

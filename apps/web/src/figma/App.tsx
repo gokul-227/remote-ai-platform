@@ -1,6 +1,7 @@
 import { InvitePrompt } from "./ReferralCard";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
+import { SignupAlert } from "@/components/SignupAlert";
 import { useAuth } from "@/lib/auth";
 import api from "@/lib/api";
 import { Jobs, Profile, Company } from "./rap_jobs";
@@ -291,6 +292,7 @@ function App() {
   const Page = REG[r] || NotFound;
   return (
     <AppShell r={r} go={go}>
+      {user && <SignupAlert key={user.id} created={user.created_at} />}
       {user && <InvitePrompt key={user.id} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>

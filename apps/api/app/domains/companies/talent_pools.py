@@ -124,7 +124,10 @@ async def list_pools(
     user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> list[PoolOut]:
-    company = await _company(db, user)
+    company = await resolve_company_for(db, user, HIRING_ROLES)
+    if company is None:
+        return []
+    await require_hiring(db, user, company)
     pools = list(
         (
             await db.execute(

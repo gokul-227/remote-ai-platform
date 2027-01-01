@@ -98,3 +98,4 @@ Open **Account › Privacy & data**.
   period. Details: [privacy and data handling](privacy-and-data.md).
 The signup event includes validated first-touch campaign fields, external referring host and public landing path from tab session storage. Staff can review the top 50 combinations over 30 days in the funnel.
 The job tracker records the first external application opening for each member and job. On return, Yes confirms the application, Not yet leaves it open and Not for me archives it. No application is sent to an employer by these actions.
+After signup from a public job or topic page, members can opt into a weekly saved-search alert. Dismissing the offer creates no subscription.
