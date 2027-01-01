@@ -6,7 +6,8 @@
 #   ops/deploy/release-gate.sh            # backend (SQLite + PostgreSQL 17), frontend, admin, docs
 #   E2E=1 ops/deploy/release-gate.sh      # also the Playwright suite (needs the rap-e2e stack up)
 #
-# Every step runs even after a failure, so one run shows everything that is wrong.
+# Every step runs even after a failure, so one run shows everything that is wrong. The API checks
+# and the web, admin and docs checks do not depend on each other and run side by side.
 # A pass is recorded in .release-gate/<sha>.pass (ignored by git).
 set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel) || exit 2
@@ -26,16 +27,15 @@ if [ -n "$status" ]; then
   echo "warning: uncommitted changes; the gate result will not be recorded for $SHA" >&2
 fi
 
-failed=()
+failures="$LOG_DIR/failed.list"; : > "$failures" || exit 2
 step() { # name, command...
   local name=$1; shift
-  printf '== %-28s' "$name"
   local start=$SECONDS
   if "$@" > "$LOG_DIR/$name.log" 2>&1; then
-    echo "pass ($((SECONDS - start))s)"
+    printf '== %-28spass (%ss)\n' "$name" "$((SECONDS - start))"
   else
-    echo "FAIL ($((SECONDS - start))s) -> .release-gate/$name.log"
-    failed+=("$name")
+    printf '== %-28sFAIL (%ss) -> .release-gate/%s.log\n' "$name" "$((SECONDS - start))" "$name"
+    echo "$name" >> "$failures" || kill -TERM $$
   fi
 }
 
@@ -47,6 +47,18 @@ in_dir() (
 
 API="$ROOT/apps/api"; PY="$API/.venv/bin"
 [ -x "$PY/pytest" ] || { echo "apps/api/.venv missing: see README" >&2; exit 2; }
+
+web_lane() {
+  step web-lint      in_dir "$ROOT/apps/web" npm run lint --silent
+  step web-types     in_dir "$ROOT/apps/web" npx tsc --noEmit
+  step web-tests     in_dir "$ROOT/apps/web" npx vitest run
+  step admin-types   in_dir "$ROOT/apps/admin" npx tsc --noEmit
+  step admin-tests   in_dir "$ROOT/apps/admin" npx vitest run
+  step docs-drift    make -s docs-check
+  echo finished > "$LOG_DIR/web-lane.done"
+}
+rm -f "$LOG_DIR/web-lane.done"
+web_lane & web_pid=$!
 
 step api-lint      in_dir "$API" "$PY/ruff" check app tests
 step api-types     in_dir "$API" "$PY/mypy" app
@@ -67,18 +79,15 @@ fi
 step api-tests     in_dir "$API" "$PY/pytest" -q -p no:cacheprovider --cov=app --cov-fail-under=80
 # The SQLite suite skips PostgreSQL-only tests (plans, CTEs, locks, cascades): run them on PG 17.
 step api-postgres  bash ops/deploy/pg-tests.sh
-step web-lint      in_dir "$ROOT/apps/web" npm run lint --silent
-step web-types     in_dir "$ROOT/apps/web" npx tsc --noEmit
-step web-tests     in_dir "$ROOT/apps/web" npx vitest run
-step admin-types   in_dir "$ROOT/apps/admin" npx tsc --noEmit
-step admin-tests   in_dir "$ROOT/apps/admin" npx vitest run
-step docs-drift    make -s docs-check
+wait "$web_pid"
+[ -f "$LOG_DIR/web-lane.done" ] || echo web-lane >> "$failures" # the lane itself was stopped
+
 if [ "${E2E:-0}" = "1" ]; then
   step e2e         in_dir "$ROOT/tests/e2e" npx playwright test --project=chromium --reporter=line
 fi
 
-if [ ${#failed[@]} -gt 0 ]; then
-  echo "release gate FAILED: ${failed[*]}"
+if [ -s "$failures" ]; then
+  echo "release gate FAILED: $(tr '\n' ' ' < "$failures")"
   exit 1
 fi
 head=$(git rev-parse HEAD) || exit 2
