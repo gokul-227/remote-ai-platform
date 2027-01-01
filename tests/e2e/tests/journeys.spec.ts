@@ -40,7 +40,9 @@ test("an organisation signs up, sets up its profile and publishes a job", async 
   await page.getByRole("button", { name: /publish job/i }).click();
   await expect(page.getByRole("heading", { name: "Job published" })).toBeVisible();
 
-  const jobs = await (await request.get(`${API}/api/v1/jobs`, { params: { query: jobTitle, is_remote: "true" } })).json();
+  const jobs = await (
+    await request.get(`${API}/api/v1/jobs`, { params: { query: jobTitle, is_remote: "true" } })
+  ).json();
   jobId = jobs.find((j: { title: string }) => j.title === jobTitle)?.id;
   expect(jobId, "published job is listed by the API").toBeTruthy();
   const job = jobs.find((j: { id: string }) => j.id === jobId);
@@ -48,8 +50,12 @@ test("an organisation signs up, sets up its profile and publishes a job", async 
   expect(job.skills).toContain("Illustration");
 
   const second = await apiAs(request, page, "post", "/jobs", {
-    title: `Packaging designer ${run}`, description: "Design packaging for our product line.", job_type: "contract",
-    skills: ["Illustration"], is_remote: true, location: "Remote",
+    title: `Packaging designer ${run}`,
+    description: "Design packaging for our product line.",
+    job_type: "contract",
+    skills: ["Illustration"],
+    is_remote: true,
+    location: "Remote",
   });
   expect(second.status()).toBe(201);
   secondJobId = (await second.json()).id;
@@ -123,16 +129,21 @@ test("the organisation invites the professional to its second role and they acce
   await expect(orgPage.getByRole("heading", { name: pro.name })).toBeVisible();
   await orgPage.getByRole("button", { name: "More…" }).click();
   await orgPage.getByRole("menuitem", { name: "Invite to job" }).click();
-  await orgPage.getByRole("dialog").getByRole("button", { name: new RegExp(`Packaging designer ${run}`) }).click();
+  await orgPage
+    .getByRole("dialog")
+    .getByRole("button", { name: new RegExp(`Packaging designer ${run}`) })
+    .click();
   await expect(orgPage.getByText(/was invited to apply/i)).toBeVisible();
 
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#applications");
   await proPage.getByRole("button", { name: "Accept invitation" }).click();
-  await expect.poll(async () => {
-    const apps = await (await apiAs(request, proPage, "get", "/applications/me")).json();
-    return apps.find((a: { job: { id: string } }) => a.job.id === secondJobId)?.application.status;
-  }).not.toBe("INVITED");
+  await expect
+    .poll(async () => {
+      const apps = await (await apiAs(request, proPage, "get", "/applications/me")).json();
+      return apps.find((a: { job: { id: string } }) => a.job.id === secondJobId)?.application.status;
+    })
+    .not.toBe("INVITED");
 });
 
 test("the organisation and the professional exchange messages", async ({ browser, request }) => {
@@ -141,7 +152,7 @@ test("the organisation and the professional exchange messages", async ({ browser
   await orgPage.getByRole("button", { name: "Message", exact: true }).click();
   await expect(orgPage).toHaveURL(/#messenger/);
   const text = `Hello from Northwind ${run}`;
-  await orgPage.getByLabel("Message", { exact: true }).fill(text);
+  await orgPage.getByRole("textbox", { name: /^Message / }).fill(text);
   await orgPage.getByRole("button", { name: "Send message" }).click();
   await expect(orgPage.getByText(text).first()).toBeVisible();
 
@@ -152,12 +163,16 @@ test("the organisation and the professional exchange messages", async ({ browser
 
   // Stored exactly once, and only the two participants can read it.
   const conversations = await (await apiAs(request, proPage, "get", "/conversations")).json();
-  const convo = conversations.find((c: { last_message?: { content?: string } }) => c.last_message?.content === text) ?? conversations[0];
+  const convo =
+    conversations.find((c: { last_message?: { content?: string } }) => c.last_message?.content === text) ??
+    conversations[0];
   const messages = await (await apiAs(request, proPage, "get", `/conversations/${convo.id}/messages`)).json();
   expect(messages.filter((m: { content: string }) => m.content === text)).toHaveLength(1);
   const outsider = await (await browser.newContext()).newPage();
   await signUp(outsider, { as: "professional", name: "Outsider", email: unique("outsider") });
-  expect((await apiAs(request, outsider, "get", `/conversations/${convo.id}/messages`)).status()).toBeGreaterThanOrEqual(403);
+  expect(
+    (await apiAs(request, outsider, "get", `/conversations/${convo.id}/messages`)).status(),
+  ).toBeGreaterThanOrEqual(403);
 });
 
 test("the API refuses what the UI doesn't offer", async ({ browser, request }) => {
@@ -170,10 +185,16 @@ test("the API refuses what the UI doesn't offer", async ({ browser, request }) =
   expect((await request.get(`${API}/api/v1/admin/stats`)).status()).toBe(401);
 });
 
-test("hiding a profile removes it from shared links, but not from organisations applied to", async ({ browser, request }) => {
+test("hiding a profile removes it from shared links, but not from organisations applied to", async ({
+  browser,
+  request,
+}) => {
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#settings");
-  await proPage.getByRole("navigation", { name: "Account navigation" }).getByRole("button", { name: /^Privacy\b/ }).click();
+  await proPage
+    .getByRole("navigation", { name: "Account navigation" })
+    .getByRole("button", { name: /^Privacy\b/ })
+    .click();
   await expect(proPage.getByLabel(/show my profile publicly/i)).toBeEnabled();
   await proPage.getByLabel(/show my profile publicly/i).uncheck();
   await proPage.getByRole("button", { name: "Save preferences" }).click();
@@ -201,7 +222,13 @@ test("a resume upload succeeds and says so honestly when AI is unavailable", asy
   const upload = proPage.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().endsWith("/engineers/me/resume"),
   );
-  await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
+  await proPage
+    .getByLabel("Resume file")
+    .setInputFiles({
+      name: "resume.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")),
+    });
   expect((await (await upload).json()).ai_parse_status).toBe("processing");
   // Unmarked PDF fixtures get a provider error. The upload itself still succeeds.
   const status = proPage.getByRole("status");
@@ -224,7 +251,10 @@ test("signing out ends the session; signing out everywhere revokes other devices
 
   const again = await asUser(browser, pro.email);
   await again.goto("/#settings");
-  await again.getByRole("navigation", { name: "Account navigation" }).getByRole("button", { name: /^Security\b/ }).click();
+  await again
+    .getByRole("navigation", { name: "Account navigation" })
+    .getByRole("button", { name: /^Security\b/ })
+    .click();
   await again.getByRole("button", { name: "Sign out everywhere" }).click();
   await expect(again).toHaveURL(/#login/);
   const stale = await request.get(`${API}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${phoneToken}` } });
@@ -242,7 +272,9 @@ test("core screens fit a phone screen", async ({ browser }) => {
 
 test("an API failure shows an error with a working retry, not an empty result", async ({ page }) => {
   let fail = true;
-  await page.route("**/api/v1/jobs?**", (route) => (fail ? route.fulfill({ status: 500, body: "{}" }) : route.continue()));
+  await page.route("**/api/v1/jobs?**", (route) =>
+    fail ? route.fulfill({ status: 500, body: "{}" }) : route.continue(),
+  );
   await page.goto("/#jobs");
   await expect(page.getByText(/couldn’t load jobs/i)).toBeVisible();
   await expect(page.getByText(/no jobs match/i)).toHaveCount(0);

@@ -8,10 +8,12 @@ test("notification preferences persist when reopened from the inbox", async ({ p
   await expect(page).toHaveURL(/#notifysettings$/);
   const digest = page.getByLabel("Digest frequency");
   const email = page.getByLabel("Email for Messages and mentions");
-  await digest.selectOption("240");
+  // The timing of the summary is asked only once something goes into a summary. Every change saves itself.
+  await expect(digest).toHaveCount(0);
   await email.selectOption("digest");
-  await page.getByRole("button", { name: "Save notification settings" }).click();
-  await expect(page.getByText("Notification settings saved.")).toBeVisible();
+  await digest.selectOption("240");
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(digest).toHaveValue("240");
   await expect(email).toHaveValue("digest");

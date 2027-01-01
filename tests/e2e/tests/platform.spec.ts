@@ -27,7 +27,10 @@ test("top tabs open a place and Work shows its apps in one bar", async ({ page }
     .getByRole("banner")
     .getByRole("button", { name: /^Notifications/ })
     .click();
-  await page.getByRole("dialog", { name: "Notifications" }).getByRole("button", { name: "See all notifications" }).click();
+  await page
+    .getByRole("dialog", { name: "Notifications" })
+    .getByRole("button", { name: "See all notifications" })
+    .click();
   await expect(page).toHaveURL(/#notifications$/);
   await page
     .getByRole("banner")
@@ -128,12 +131,12 @@ test("a document can be written and is private to its owner", async ({ browser, 
 test("support tickets go from the user to a thread they can follow", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Help Me", email: unique("support") });
   await page.goto("/#support");
-  await page.getByRole("button", { name: "New ticket" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Contact support" });
-  await dialog.getByLabel("Subject").fill("Cannot find my contract");
+  await page.getByRole("group", { name: "Topic" }).getByRole("button").first().click();
+  const dialog = page.getByRole("form", { name: /^New message/ });
+  await dialog.getByLabel("In one line").fill("Cannot find my contract");
   await dialog.getByLabel("What happened?").fill("The contract page shows an error.");
   await dialog.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Ticket opened. We’ll reply here.")).toBeVisible();
+  await expect(page.getByText("Sent. We reply here and notify you.")).toBeVisible();
   await expect(page.getByText("The contract page shows an error.")).toBeVisible();
 });
 

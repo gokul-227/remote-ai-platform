@@ -1,3 +1,4 @@
+import { settled } from "./settled";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { OTP, promoteToAdmin, signUp, unique } from "./support";
@@ -95,6 +96,7 @@ async function check(page: Page, routes: string[], opts: { prefix?: string; axe?
       const over = await overflow(page);
       if (over > 1) problems.push(`${route}@${width}: scrolls horizontally by ${over}px`);
       if (opts.axe && AXE_WIDTHS.has(width)) {
+        await settled(page);
         const res = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
           .analyze();
@@ -158,7 +160,7 @@ test("every section stays reachable on a phone through the menu drawer", async (
     await expect(page).toHaveURL(/#workspace/);
     await bar.getByRole("button", { name: "Menu" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Work navigation/ }),
+      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Workplace navigation/ }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
