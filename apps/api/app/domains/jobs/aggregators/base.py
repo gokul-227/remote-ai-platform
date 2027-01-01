@@ -547,7 +547,7 @@ def parse_posted_at(value: object) -> datetime | None:
 
 
 def canonical_url(url: str | None) -> str | None:
-    """The apply URL without tracking parameters, fragment or trailing slash, with a
+    """The apply URL without tracking parameters, fragment (except a "#/" route) or trailing slash, with a
     lowercase scheme and host; non-http(s) values are dropped."""
     if not url:
         return None
@@ -565,7 +565,9 @@ def canonical_url(url: str | None) -> str | None:
             if not _TRACKING_PARAMS.match(k)
         ]
     )
-    return urlunsplit((scheme, parts.netloc.lower(), parts.path.rstrip("/") or "/", query, ""))
+    # A hash route ("#/detail/123") is the page itself in single-page apps: keep it.
+    fragment = parts.fragment if parts.fragment.startswith(("/", "!/")) else ""
+    return urlunsplit((scheme, parts.netloc.lower(), parts.path.rstrip("/") or "/", query, fragment))
 
 
 def _norm(value: str | None) -> str:

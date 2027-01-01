@@ -281,6 +281,10 @@ job_boards:
   CAREERJET: {name: Careerjet}
   GETONBOARD: {name: Get on Board}
   REMOTE_RSS: {name: Remote boards (RSS)}
+  UPCR: {name: Úřad práce ČR (MPSV open data)}
+  LEVER_EU: {name: Lever boards (EU region)}
+  GEM: {name: Gem job boards}
+  TAIWANJOBS: {name: Taiwan Jobs (Ministry of Labor open data)}
 
 connections:
   - {from: users, to: web, label: HTTPS}

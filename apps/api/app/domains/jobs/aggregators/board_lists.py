@@ -23,6 +23,8 @@ DATA_DIR = Path(__file__).parent / "boards"
 BOARD_SOURCES: dict[str, tuple[str, str]] = {
     "GREENHOUSE": ("greenhouse.txt", "GREENHOUSE_BOARDS"),
     "LEVER": ("lever.txt", "LEVER_BOARDS"),
+    "LEVER_EU": ("lever_eu.txt", "LEVER_EU_BOARDS"),
+    "GEM": ("gem.txt", "GEM_BOARDS"),
     "ASHBY": ("ashby.txt", "ASHBY_BOARDS"),
     "SMARTRECRUITERS": ("smartrecruiters.txt", "SMARTRECRUITERS_COMPANIES"),
     "WORKABLE": ("workable.txt", "WORKABLE_ACCOUNTS"),

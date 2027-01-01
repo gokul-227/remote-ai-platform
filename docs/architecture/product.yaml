@@ -735,10 +735,11 @@ platform:
 - id: job-boards
   name: Job boards
   technology: Adzuna · Arbeitnow · Ashby boards · BambooHR boards · Breezy HR boards · Bundesagentur für Arbeit
-    · Careerjet · France Travail · Get on Board · Greenhouse boards · Hacker News (Who is hiring) · Himalayas ·
-    Jobicy · JobTech (Arbetsförmedlingen) · Jooble · Lever boards · NAV arbeidsplassen · Personio boards · Recruitee
-    boards · RemoteOK · Remote boards (RSS) · Remotive · Rippling boards · SmartRecruiters boards · Teamtailor boards
-    · The Muse · USAJOBS · We Work Remotely (RSS) · Workable boards · Workday career sites · Working Nomads
+    · Careerjet · France Travail · Gem job boards · Get on Board · Greenhouse boards · Hacker News (Who is hiring)
+    · Himalayas · Jobicy · JobTech (Arbetsförmedlingen) · Jooble · Lever boards · Lever boards (EU region) · NAV
+    arbeidsplassen · Personio boards · Recruitee boards · RemoteOK · Remote boards (RSS) · Remotive · Rippling boards
+    · SmartRecruiters boards · Taiwan Jobs (Ministry of Labor open data) · Teamtailor boards · The Muse · Úřad práce
+    ČR (MPSV open data) · USAJOBS · We Work Remotely (RSS) · Workable boards · Workday career sites · Working Nomads
   icon: null
   status: active
 - id: job-cache
@@ -976,6 +977,11 @@ infrastructure:
     technology: Jobs API
     group: job-boards
     status: active
+  - id: board-gem
+    name: Gem job boards
+    technology: Jobs API
+    group: job-boards
+    status: active
   - id: board-getonboard
     name: Get on Board
     technology: Jobs API
@@ -1013,6 +1019,11 @@ infrastructure:
     status: active
   - id: board-lever
     name: Lever boards
+    technology: Jobs API
+    group: job-boards
+    status: active
+  - id: board-lever_eu
+    name: Lever boards (EU region)
     technology: Jobs API
     group: job-boards
     status: active
@@ -1056,6 +1067,11 @@ infrastructure:
     technology: Jobs API
     group: job-boards
     status: active
+  - id: board-taiwanjobs
+    name: Taiwan Jobs (Ministry of Labor open data)
+    technology: Jobs API
+    group: job-boards
+    status: active
   - id: board-teamtailor
     name: Teamtailor boards
     technology: Jobs API
@@ -1063,6 +1079,11 @@ infrastructure:
     status: active
   - id: board-themuse
     name: The Muse
+    technology: Jobs API
+    group: job-boards
+    status: active
+  - id: board-upcr
+    name: Úřad práce ČR (MPSV open data)
     technology: Jobs API
     group: job-boards
     status: active

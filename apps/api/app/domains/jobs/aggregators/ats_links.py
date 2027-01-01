@@ -23,6 +23,7 @@ _HOST_HINTS = (
     "teamtailor.com",
     "bamboohr.com",
     "breezy.hr",
+    "gem.com",
 )
 _URL = re.compile(r"https?://[^\s\"'<>()\[\]{}|\\^`]+", re.I)
 _TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
@@ -48,6 +49,10 @@ _PATTERNS: list[tuple[str, re.Pattern[str], bool]] = [
     ),
     ("GREENHOUSE", re.compile(r"^https?://boards-api\.greenhouse\.io/v1/boards/([\w.-]+)", re.I), False),
     ("LEVER", re.compile(r"^https?://jobs\.lever\.co/([\w.-]+)", re.I), False),
+    ("LEVER_EU", re.compile(r"^https?://jobs\.eu\.lever\.co/([\w.-]+)", re.I), False),
+    ("LEVER_EU", re.compile(r"^https?://api\.eu\.lever\.co/v0/postings/([\w.-]+)", re.I), False),
+    ("GEM", re.compile(r"^https?://jobs\.gem\.com/([\w.-]+)", re.I), False),
+    ("GEM", re.compile(r"^https?://api\.gem\.com/job_board/v0/([\w.-]+)", re.I), False),
     ("LEVER", re.compile(r"^https?://api\.lever\.co/v0/postings/([\w.-]+)", re.I), False),
     ("ASHBY", re.compile(r"^https?://jobs\.ashbyhq\.com/([\w.-]+)", re.I), True),
     (

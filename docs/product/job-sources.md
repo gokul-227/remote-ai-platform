@@ -24,6 +24,10 @@ rate limit, permission, company boards and board validation.
 | CAREERJET | aggregator, 10 locales | `CAREERJET_API_KEY` (affiliate) | `35 */6 * * *` | date-sorted pages | keep Careerjet tracking URL as the apply link |
 | USAJOBS | US federal | `USAJOBS_AUTH_KEY` + `USAJOBS_USER_AGENT` (key email) | `15 */6 * * *` | — | every open announcement (500 per page) |
 | GETONBOARD | Latin America tech board API | none | `45 */6 * * *` | newest-first pages | |
+| LEVER_EU | ATS: Lever's EU region (`api.eu.lever.co`, same public postings API) | none | 3-hourly | rotation | EU-hosted Lever boards answer 404 on `api.lever.co`; list `boards/lever_eu.txt` |
+| GEM | ATS: Gem Job Board API (`api.gem.com/job_board/v0/<board>/job_posts/`, offered by Gem for custom career pages) | none | 3-hourly | rotation | `location_type` (remote/hybrid/in office) is the employer's own field; list `boards/gem.txt` |
+| TAIWANJOBS | Taiwan, Taiwan Jobs (Ministry of Labor) open data, data.gov.tw 44062, Open Government Data License v1 | `TAIWANJOBS_ENABLED` (on), `TAIWANJOBS_MAX_REQUESTS_PER_RUN` (100) | `5 */3 * * *` | queue of 3-digit postcodes | 1,000 vacancies per query, so one postcode per request (368, list from Chunghwa Post open data); no posting date, the update date is used |
+| UPCR | Czech Republic, Úřad práce ČR vacancies (MPSV open data, free reuse) | `UPCR_ENABLED` (on), `UPCR_MAX_JOBS_PER_RUN` (5,000) | `20 */2 * * *` | position in the daily file (same ETag); 304 when unchanged | ~37k vacancies (Jan 2027), streamed gzip JSON; contact people are never stored; remote only when the text says fully remote |
 | REMOTE_RSS | NoDesk, Real Work From Anywhere, Remote First Jobs RSS (`REMOTE_RSS_FEEDS`) | none | `55 */4 * * *` | — | **starts paused** until each board's terms are confirmed |
 | REMOTIVE, REMOTEOK, ARBEITNOW, JOBICY, HIMALAYAS, WEWORKREMOTELY, THEMUSE, HACKERNEWS, WORKINGNOMADS | remote boards (existing) | as before | as before | — | unchanged |
 
@@ -33,7 +37,43 @@ disallows `/feed/`), Jobspresso (robots.txt disallows the query URL its job
 feed needs), Job Bank Canada open data (monthly UTF-16 CSV with no employer
 name and no posting URL, so a listing could not link to the job), EURES (no
 public API without a partner agreement), Switzerland's job-room.ch (robots.txt:
-"Do not crawl Job Adverts"), the Netherlands' UWV/werk.nl (no public jobs API).
+"Do not crawl Job Adverts"), the Netherlands' UWV/werk.nl (no public jobs API), Finland's
+Työmarkkinatori (robots.txt disallows `/api/`), Pinpoint career sites (each
+company subdomain's robots.txt disallows everything), Latvia's NVA open data
+(CC0, but ~800 public-sector vacancies with no employer name), the DevITjobs
+boards' XML feeds (no terms found that allow reuse).
+
+## Coverage by region and language (from the code, Jan 2027)
+
+Worked out from the adapters, not measured in production. "Remote" says how
+the remote flag is proven: a structured field of the posting, or the
+posting's own wording.
+
+| Region | Sources | Languages of postings | Remote proven by |
+|---|---|---|---|
+| Global, remote-first | HIMALAYAS, REMOTIVE, REMOTEOK, JOBICY, WEWORKREMOTELY, HACKERNEWS (REMOTE_RSS, WORKINGNOMADS off) | English | the board itself is remote-only, or wording |
+| Global, employer boards | GREENHOUSE, LEVER, LEVER_EU, ASHBY, GEM, WORKABLE, RECRUITEE, PERSONIO, TEAMTAILOR, BAMBOOHR, BREEZY, RIPPLING (WORKDAY paused, SMARTRECRUITERS blocked by robots.txt) | mostly English; German (Personio), Dutch (Recruitee), Nordic (Teamtailor) | structured field (Lever/Ashby `workplaceType`, Gem `location_type`, Workable `telecommuting`, Teamtailor `remoteStatus`, Recruitee/Breezy/BambooHR flags) else "remote" in location/title |
+| United States | USAJOBS (key), THEMUSE, ATS boards | English | wording |
+| Germany | BUNDESAGENTUR, ARBEITNOW, PERSONIO | German, English | wording (Bundesagentur's home-office flag only rules remote out) |
+| Sweden | JOBTECH (CC0) | Swedish | structured `workplace_model` |
+| Norway | NAV | Norwegian | wording |
+| France | FRANCETRAVAIL (free key, not set) | French | — until a key exists |
+| Czech Republic | UPCR (new) | Czech | wording ("100% home office") |
+| Taiwan | TAIWANJOBS (new) | Chinese (Traditional) | wording ("完全遠距") |
+| Latin America | GETONBOARD | Spanish, Portuguese, English | structured `remote_modality` |
+| Many countries, keyed | ADZUNA (licence), JOOBLE, CAREERJET (keys) | local | wording |
+
+**Gaps.** Before this change, one remote board (HIMALAYAS) supplied most remote
+jobs; employer boards are the way to depend less on it, because every board
+found there brings the employer's jobs straight from the source. Regions still
+without a public source we may use: the United Kingdom and Ireland (no open
+public-service API), Spain, Italy, Portugal, Poland, Belgium and the Netherlands
+(no open API, or one that needs a partner agreement), Denmark and Finland
+(Finland's robots.txt forbids its API), Canada (Job Bank open data lacks
+employer and link), Australia and New Zealand, India, Japan and Korea (Korea's
+WorkNet API needs a free key we do not have), Africa and the Middle East.
+Languages missing: Spanish and Portuguese outside Get on Board, Italian,
+Polish, Dutch (beyond Recruitee boards), Japanese, Korean.
 
 ## Company boards
 
@@ -71,6 +111,8 @@ public API without a partner agreement), Switzerland's job-room.ch (robots.txt:
   request per `JOB_SOURCE_REQUEST_DELAY_SECONDS` (0.25 s) per ATS (all company
   subdomains of one ATS share the limit); a robots.txt `Crawl-delay` (Lever's
   API asks for 1 s) wins when larger. Discovery validation uses 1 s per ATS.
+* Workable answers 429 at one request a second, so its boards are read one per
+  `WORKABLE_REQUEST_INTERVAL_SECONDS` (5 s); ~200 boards take ~17 minutes.
 * Government APIs are read sequentially, page by page, within each run's time budget.
 
 ## Retention and listings

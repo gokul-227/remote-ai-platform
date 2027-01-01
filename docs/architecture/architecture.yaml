@@ -445,6 +445,14 @@ components:
   status: active
   evidence:
   - 'apps/api/app/domains/jobs/aggregators: source_name=FRANCETRAVAIL'
+- id: board-gem
+  name: Gem job boards
+  type: external
+  technology: Jobs API
+  group: job-boards
+  status: active
+  evidence:
+  - 'apps/api/app/domains/jobs/aggregators: source_name=GEM'
 - id: board-getonboard
   name: Get on Board
   type: external
@@ -509,6 +517,14 @@ components:
   status: active
   evidence:
   - 'apps/api/app/domains/jobs/aggregators: source_name=LEVER'
+- id: board-lever_eu
+  name: Lever boards (EU region)
+  type: external
+  technology: Jobs API
+  group: job-boards
+  status: active
+  evidence:
+  - 'apps/api/app/domains/jobs/aggregators: source_name=LEVER_EU'
 - id: board-nav
   name: NAV arbeidsplassen
   type: external
@@ -573,6 +589,14 @@ components:
   status: active
   evidence:
   - 'apps/api/app/domains/jobs/aggregators: source_name=SMARTRECRUITERS'
+- id: board-taiwanjobs
+  name: Taiwan Jobs (Ministry of Labor open data)
+  type: external
+  technology: Jobs API
+  group: job-boards
+  status: active
+  evidence:
+  - 'apps/api/app/domains/jobs/aggregators: source_name=TAIWANJOBS'
 - id: board-teamtailor
   name: Teamtailor boards
   type: external
@@ -589,6 +613,14 @@ components:
   status: active
   evidence:
   - 'apps/api/app/domains/jobs/aggregators: source_name=THEMUSE'
+- id: board-upcr
+  name: Úřad práce ČR (MPSV open data)
+  type: external
+  technology: Jobs API
+  group: job-boards
+  status: active
+  evidence:
+  - 'apps/api/app/domains/jobs/aggregators: source_name=UPCR'
 - id: board-usajobs
   name: USAJOBS
   type: external

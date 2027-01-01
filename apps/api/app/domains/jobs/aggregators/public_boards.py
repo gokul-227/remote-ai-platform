@@ -73,6 +73,10 @@ def _coord(coords: tuple[object, object] | None, i: int, bound: float) -> float 
     return value if -bound <= value <= bound and value == value else None
 
 
+def _title_case(token: str) -> str:
+    return token.replace("-", " ").replace("_", " ").title()
+
+
 class _Board(BaseAggregator):
     """Shared helpers: build a job, fetch many company boards concurrently."""
 
@@ -80,6 +84,12 @@ class _Board(BaseAggregator):
     board_url: str = ""
     # (offset, total) of this run's slice of a long board list (pick_boards).
     _rotation: tuple[int, int] | None = None
+
+    def request_interval(self) -> float:
+        """Seconds between two requests to this ATS: JOB_SOURCE_REQUEST_DELAY_SECONDS,
+        raised by a source that rate-limits more strictly (robots.txt Crawl-delay
+        still wins when larger). 0 turns pacing off (tests)."""
+        return settings.JOB_SOURCE_REQUEST_DELAY_SECONDS
 
     def board_tokens(self) -> list[str]:
         """This source's company boards: staff-managed rows when loaded, else the
@@ -172,7 +182,8 @@ class _Board(BaseAggregator):
         """Fetch boards concurrently; one bad board never fails the whole source."""
         # Few boards in memory at once (small instances), and a polite pause per request.
         sem = asyncio.Semaphore(max(1, settings.ATS_BOARD_CONCURRENCY))
-        limiter = robots.HostLimiter(settings.JOB_SOURCE_REQUEST_DELAY_SECONDS)
+        interval = self.request_interval()
+        limiter = robots.HostLimiter(interval)
         answered = blocked = 0
         reached: set[str] = set()
         rotation = self._rotation
@@ -194,7 +205,7 @@ class _Board(BaseAggregator):
                         if url and not await robots.allowed(client, url):
                             blocked += 1
                             return []
-                        if settings.JOB_SOURCE_REQUEST_DELAY_SECONDS > 0:
+                        if interval > 0:
                             # Per-ATS pacing (robots.txt Crawl-delay wins if larger).
                             await limiter.wait(url or f"https://{board}/")
                         result = await fetch(client, board)
@@ -264,9 +275,7 @@ class LeverAggregator(_Board):
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
         async def fetch(client: httpx.AsyncClient, board: str) -> list[JobPostCreate]:
-            r = await client.get(
-                f"https://api.lever.co/v0/postings/{board}", params={"mode": "json"}
-            )
+            r = await client.get(self.board_url.format(board=board), params={"mode": "json"})
             r.raise_for_status()
             out = []
             for it in require_list(r.json()):
@@ -283,6 +292,57 @@ class LeverAggregator(_Board):
                     workplace=it.get("workplaceType"),
                     tags=[cat.get("team") or ""],
                     posted_at=it.get("createdAt"),
+                )
+                if job:
+                    out.append(job)
+            return out
+
+        return await self._many(self.pick_boards(self.board_tokens()), fetch, limit)
+
+
+class LeverEUAggregator(LeverAggregator):
+    """Lever's EU region: the same public postings API, served from api.eu.lever.co for
+    employers whose Lever account is hosted in the EU (career sites on jobs.eu.lever.co).
+    Those boards answer 404 on api.lever.co, so they need their own list."""
+
+    source_name = "LEVER_EU"
+    board_url = "https://api.eu.lever.co/v0/postings/{board}"
+
+
+class GemAggregator(_Board):
+    """Gem ATS Job Board API: public GET of an employer's live job posts, offered by
+    Gem for custom career pages (help.gem.com, "The Job Board API", read 2027-01-01).
+    ``location_type`` (remote / hybrid / in_office) is the employer's own field."""
+
+    source_name = "GEM"
+    board_url = "https://api.gem.com/job_board/v0/{board}/job_posts/"
+
+    async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
+        async def fetch(client: httpx.AsyncClient, board: str) -> list[JobPostCreate]:
+            r = await client.get(self.board_url.format(board=board))
+            r.raise_for_status()
+            out = []
+            for it in require_list(r.json()):
+                if not isinstance(it, dict):
+                    continue
+                kind = str(it.get("location_type") or "").lower().replace("-", "_")
+                workplace = {"remote": "remote", "hybrid": "hybrid", "in_office": "onsite", "onsite": "onsite"}.get(kind)
+                dept = next(
+                    (d.get("name") for d in it.get("departments") or [] if isinstance(d, dict)), ""
+                )
+                job = self._job(
+                    ext_id=f"{board}_{it.get('id')}",
+                    title=it.get("title", ""),
+                    company=_title_case(board.lstrip("-")),
+                    url=it.get("absolute_url"),
+                    description=it.get("content") or it.get("content_plain") or "",
+                    location=(it.get("location") or {}).get("name"),
+                    job_type=it.get("employment_type"),
+                    # Only the structured field decides; absent means unknown.
+                    remote=(workplace == "remote") if workplace else None,
+                    workplace=workplace,
+                    tags=[dept or ""],
+                    posted_at=it.get("first_published_at") or it.get("created_at"),
                 )
                 if job:
                     out.append(job)
@@ -369,6 +429,11 @@ class WorkableAggregator(_Board):
 
     source_name = "WORKABLE"
     board_url = "https://apply.workable.com/api/v1/widget/accounts/{board}"
+
+    def request_interval(self) -> float:
+        # apply.workable.com answers 429 at one request a second (checked 2027-01-01).
+        base = settings.JOB_SOURCE_REQUEST_DELAY_SECONDS
+        return max(base, settings.WORKABLE_REQUEST_INTERVAL_SECONDS) if base > 0 else 0.0
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
         async def fetch(client: httpx.AsyncClient, account: str) -> list[JobPostCreate]:
