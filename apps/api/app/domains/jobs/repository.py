@@ -177,7 +177,9 @@ class JobRepository:
             elif hasattr(job, field):
                 setattr(job, field, value)
         if updates.keys() & set(PAY_FIELDS):
-            if not plausible_pay(job.salary_min, job.salary_max, job.currency, job.salary_period):
+            if job.source != "DIRECT" and not plausible_pay(
+                job.salary_min, job.salary_max, job.currency, job.salary_period
+            ):
                 job.salary_min = job.salary_max = None
             job.salary_min_yearly = yearly(job.salary_min, job.salary_period)
             job.salary_max_yearly = yearly(job.salary_max, job.salary_period)

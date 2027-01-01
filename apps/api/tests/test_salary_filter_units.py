@@ -15,7 +15,7 @@ async def _seed():
 
     def job(title, lo, hi, currency, period):
         return JobPost(id=uuid.uuid4(), title=title, slug=f"s-{uuid.uuid4().hex[:8]}", description="d",
-                       company_name="C", salary_min=lo, salary_max=hi, currency=currency, salary_period=period)
+                       company_name="C", is_remote=True, salary_min=lo, salary_max=hi, currency=currency, salary_period=period)
 
     async with TestingSessionLocal() as db:
         db.add_all([

@@ -412,6 +412,29 @@ def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
     return None
 
 
+def salary_was_guessed(
+    text: str, lo: float | None, hi: float | None, currency: str | None, period: str | None
+) -> bool:
+    """True when stored pay is exactly what rules v2 read from the text. Those rules took any
+    amount followed by a period, so the pay must be derived again instead of trusted."""
+    if lo is None or hi is None:
+        return False
+    for m in _SALARY_RE.finditer((text or "")[:6000]):
+        cur_raw = m.group("cur").strip().lower()
+        a = _amount(m.group("lo"))
+        b = _amount(m.group("hi")) if m.group("hi") else a
+        if a is None or b is None:
+            continue
+        tail = m.string[m.end():m.end() + 40].split(".")[0].split("\n")[0]
+        if (
+            (min(a, b), max(a, b)) == (float(lo), float(hi))
+            and (_CURRENCY_SYMBOLS.get(cur_raw) or cur_raw.upper())[:3] == (currency or "").upper()
+            and _period(tail) == (period or "").lower()
+        ):
+            return True
+    return False
+
+
 # ── location / timezone ─────────────────────────────────────────────────────
 
 
@@ -701,7 +724,10 @@ def derive_fields(
     d.job_type = employment_type(job_type, title)
     d.seniority = stated.get("seniority") or seniority(experience_level, title)
     if salary_min is not None or salary_max is not None:
-        if plausible_pay(salary_min, salary_max, currency, salary_period):
+        # An employer's own figures are never dropped here: only imported ones are judged.
+        if (source or "").upper() == "DIRECT" or plausible_pay(
+            salary_min, salary_max, currency, salary_period
+        ):
             d.salary_min, d.salary_max = salary_min, salary_max
             d.salary_period, d.currency = salary_period, currency
     else:
