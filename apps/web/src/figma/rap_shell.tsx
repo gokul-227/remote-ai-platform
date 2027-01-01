@@ -32,6 +32,7 @@ export const catalog: Record<string, Area> = {
           ["feed", "Home", "home"],
           ["home", "Dashboard", "chart"],
           ["assistant", "AI assistant", "spark"],
+          ["explore", "Explore everything", "compass"],
         ],
       },
     ],
@@ -227,6 +228,7 @@ const aliases: Record<string, string> = {
   talent: "freelancer talent",
   codash: "recruiting employer",
   support: "contact help",
+  explore: "features everything overview tour guide all",
 };
 export function findTools(query: string) {
   const tokens = query.toLowerCase().trim().split(/\s+/);
@@ -429,6 +431,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             ["jobs", "Discover jobs", "briefcase"],
             ["engineers", "Discover professionals", "search"],
             ["companies", "Explore companies", "building"],
+            ["explore", "Everything you can do", "compass"],
             ["help", "Help center", "question"],
           ],
         }
@@ -974,6 +977,23 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                       onChange={(event) => setToolSearch(event.target.value)}
                     />
                   </div>
+                  {!toolSearch && (
+                    <button
+                      className="rap-menu-explore"
+                      onClick={() => {
+                        closeTools();
+                        go("explore");
+                      }}
+                    >
+                      <span className="rap-nav-icon" data-tone={navTone("compass")}>
+                        <Ic n="compass" s={20} />
+                      </span>
+                      <span>
+                        <b>Explore everything</b>
+                        <small>Every feature on one page, with what it is for</small>
+                      </span>
+                    </button>
+                  )}
                   {toolGroups.map(({ name, area, items }) => (
                     <section key={name} className="rap-area" aria-label={name}>
                       <h3>{name}</h3>

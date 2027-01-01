@@ -2,9 +2,17 @@
 
 [Member guide](member-guide.md) › Help and support
 
+## Explore everything
+
+Open **Home › Explore everything** (also the first row of the top-bar **Menu**, a tile in the Help
+center and a button on the "page not available" screen). It lists every feature with one sentence on
+what it is for, grouped by place, and starts with four goals (find a job, hire someone, work with a
+team, grow your network) as numbered steps. Search filters by name or description. Visitors see which
+features need an account.
+
 ## Help center
 
-Open **Account › Help center**. Search the help articles or jump to account, security or support
+Open **Account › Help center**. Search the help articles or jump to Explore everything, account, security or support
 settings. Select a question to read its answer. Use **Clear search** if no articles match.
 
 Sign in to open a ticket. In **Support tickets**, search by subject, category or status

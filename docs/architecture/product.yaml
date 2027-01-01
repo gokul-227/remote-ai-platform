@@ -527,6 +527,8 @@ features:
   screens:
   - route: help
     label: Help center
+  - route: explore
+    label: Everything you can do
   - route: support
     label: Support tickets
   - route: terms
@@ -545,7 +547,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 72
+  screens: 73
 api:
   technology: FastAPI 0.170 · Docker
   provider: Render web service

@@ -2501,8 +2501,11 @@ export function NotFound() {
         <Btn v="gray" onClick={() => nav("jobs")}>
           Browse jobs
         </Btn>
+        <Btn v="soft" onClick={() => nav("explore")}>
+          Explore everything
+        </Btn>
         <Btn v="soft" onClick={() => nav("help")}>
-          Help centre
+          Help center
         </Btn>
       </div>
     </div>

@@ -71,6 +71,7 @@ const Files = lazy(() => import("./rap_files").then((m) => ({ default: m.Files }
 const SharedFile = lazy(() => import("./rap_files").then((m) => ({ default: m.SharedFile })));
 const Browser = lazy(() => import("./rap_collab").then((m) => ({ default: m.Browser })));
 const GithubConnect = lazy(() => import("./rap_collab").then((m) => ({ default: m.GithubConnect })));
+const Explore = lazy(() => import("./Explore").then((m) => ({ default: m.Explore })));
 const HelpCenter = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.HelpCenter })));
 
 /** Administration now lives in the separate staff console. */
@@ -151,6 +152,7 @@ export const REG: Record<string, any> = {
   reviews: () => <TaskMarketplace initial="reviews" />,
   worklog: WorkLedger,
   help: HelpCenter,
+  explore: Explore,
   meetings: Meetings,
   support: SupportPage,
   assistant: Assistant,
