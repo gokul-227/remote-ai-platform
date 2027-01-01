@@ -119,7 +119,12 @@ describe("landing metadata", () => {
     );
   it("is self-canonical with a data-driven description", async () => {
     stub(120);
-    const md = await landingMetadata(topicSpec("python"), Promise.resolve({ page: "2" }));
+    // The title and description name the current month: pin the clock so the test does not expire.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    const md = await landingMetadata(topicSpec("python"), Promise.resolve({ page: "2" })).finally(() =>
+      vi.useRealTimers(),
+    );
     expect(md.alternates?.canonical).toBe("/remote-jobs/python?page=2");
     expect(md.title).toContain("Remote Python jobs (120)");
     expect(md.title).toContain("Dec 2026");
