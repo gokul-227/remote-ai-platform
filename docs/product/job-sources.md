@@ -87,8 +87,10 @@ Polish, Dutch (beyond Recruitee boards), Japanese, Korean.
   HN "Who is hiring?" comments since June 2025 and board names guessed from
   employer names in the public remote feeds we import. A board was kept only
   when its public API answered and at least one posting was remote by its own
-  field or wording. Workable candidates were not checked (it rate-limited the
-  check). Extra tokens can be added with the
+  field or wording. Of 209 Workable candidates, about half could be checked
+  before Workable answered 429 even at one request per 20 seconds; 3 were
+  kept (SAP Fioneer, Intetics, Weekday AI). Workable boards grow mainly
+  through links found in imported jobs (`board_discovery.py`). Extra tokens can be added with the
   matching setting (`GREENHOUSE_BOARDS`, `RECRUITEE_COMPANIES`, …).
 * The lists are loaded into `job_source_boards` (migration 075) when staff open
   the sources page. Imports fetch enabled boards whose status is not
