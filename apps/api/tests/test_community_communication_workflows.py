@@ -2,6 +2,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from test_channels import _connect, _user
 
 from app.domains.files.models import FileNode, FileShare
@@ -149,3 +150,30 @@ async def test_private_pending_status_and_cancel_are_self_scoped(client):
     assert (await client.get(base + "/membership", headers=ah)).json() == {"status": "active"}
     assert (await client.get(base, headers=ah)).status_code == 200
     assert (await client.get(f"/api/v1/groups/{uuid.uuid4()}/membership", headers=ah)).status_code == 404
+
+
+async def test_sender_can_share_attachments_for_viewing(client, db, monkeypatch):
+    owner, oh = await _user(client)
+    recipient, rh = await _user(client)
+    member, mh = await _user(client)
+    monkeypatch.setattr("app.domains.files.router.generate_presigned_url", lambda *a, **k: "https://storage.test/signed")
+    file = FileNode(owner_id=owner, kind="file", name="brief.txt", mime="text/plain", size=5, current_version=1, object_key="brief/key")
+    db.add(file)
+    await db.commit()
+    cid = (await client.post("/api/v1/conversations", headers=oh, json={"participant_id": str(recipient)})).json()["id"]
+    base = f"/api/v1/conversations/{cid}/messages"
+    sent = (await client.post(base, headers=oh, json={"content": "Here", "attachment_ids": [str(file.id)], "share_attachments": True})).json()
+    assert (await client.get(base + f"/{sent['id']}/attachments/{file.id}/download", headers=rh)).status_code == 200
+    # Sending again keeps one grant; the recipient cannot re-share a file they only view.
+    await client.post(base, headers=oh, json={"content": "Again", "attachment_ids": [str(file.id)], "share_attachments": True})
+    shares = list(await db.scalars(select(FileShare).where(FileShare.node_id == file.id)))
+    assert [(s.principal_id, s.role) for s in shares] == [(recipient, "viewer")]
+    await _connect(db, owner, member)
+    ch = (await client.post("/api/v1/channels", headers=oh, json={"kind": "GROUP", "name": "Brief", "member_ids": [str(member)]})).json()["id"]
+    posted = (await client.post(f"/api/v1/channels/{ch}/messages", headers=oh, json={"body": "Brief", "attachment_ids": [str(file.id)], "share_attachments": True})).json()
+    assert (await client.get(f"/api/v1/channels/{ch}/messages/{posted['id']}/attachments/{file.id}/download", headers=mh)).status_code == 200
+    # Taking the grant back in Files closes the attachment again.
+    for s in list(await db.scalars(select(FileShare).where(FileShare.principal_id == member))):
+        await db.delete(s)
+    await db.commit()
+    assert (await client.get(f"/api/v1/channels/{ch}/messages/{posted['id']}/attachments/{file.id}/download", headers=mh)).status_code == 404

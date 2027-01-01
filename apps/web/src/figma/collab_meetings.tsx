@@ -86,8 +86,26 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
   const q = useApi<Meeting[]>(user ? "/meetings" : null, { include_past: past || library });
   const linkedId = window.location.hash.match(/^#meetings\/([a-f0-9-]{36})$/i)?.[1];
   const linked = useApi<Meeting>(user && linkedId ? `/meetings/${linkedId}` : null);
-  const [mode, setMode] = useState<"now" | "schedule" | null>(null);
+  // A chat's Call or Schedule button hands over the person: open the form with them added.
+  const [withPerson] = useState<{ id: string; name: string; mode: "call" | "schedule" } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem("rap-meet-with");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [mode, setMode] = useState<"now" | "schedule" | null>(
+    withPerson ? (withPerson.mode === "call" ? "now" : "schedule") : null,
+  );
   const [joining, setJoining] = useState(false);
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("rap-meet-with");
+    } catch {
+      // Nothing to clear without storage.
+    }
+  }, []);
 
   const [reschedule, setReschedule] = useState<Meeting | null>(null);
   const [msg, setMsg] = useState("");
@@ -439,6 +457,7 @@ export function Meetings({ calls = false }: { calls?: boolean } = {}) {
         key={mode}
         open={mode !== null}
         instant={mode === "now"}
+        withPerson={withPerson}
         onClose={() => setMode(null)}
         onDone={(m) => {
           setMode(null);
@@ -485,22 +504,24 @@ const MEETING_TEMPLATES = [
 function ScheduleMeeting({
   open,
   instant = false,
+  withPerson = null,
   onClose,
   onDone,
 }: {
   open: boolean;
   instant?: boolean;
+  withPerson?: { id: string; name: string } | null;
   onClose: () => void;
   onDone: (m?: Meeting) => void;
 }) {
   const { user } = useAuth();
   const conns = useApi<any[]>(open && user ? "/connections" : null, { status: "ACCEPTED", limit: 200 });
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(withPerson ? `${instant ? "Call" : "Meeting"} with ${withPerson.name}` : "");
   const [agenda, setAgenda] = useState("");
   const [when, setWhen] = useState("");
   const [mins, setMins] = useState("30");
   const [link, setLink] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(withPerson ? [withPerson.id] : []);
   const [err, setErr] = useState("");
   // Zoom-style options (inventory gap 6): repeat, template, waiting room, passcode.
   const [repeat, setRepeat] = useState<"none" | "daily" | "weekly">("none");

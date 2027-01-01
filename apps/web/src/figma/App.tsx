@@ -23,7 +23,7 @@ const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.
 const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
-const Messenger = lazy(() => import("./rap_social").then((m) => ({ default: m.Messenger })));
+const Messenger = lazy(() => import("./inbox/Messages").then((m) => ({ default: m.Messages })));
 const Notifications = lazy(() => import("./rap_social").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));
 const Dashboard = lazy(() => import("./home/dashboard").then((m) => ({ default: m.Dashboard })));

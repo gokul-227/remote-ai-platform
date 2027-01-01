@@ -25,7 +25,7 @@ vi.mock("./NetworkColdStart", () => ({
 }));
 vi.mock("./FeedCards", () => ({ PeopleCarousel: () => null, JobsForYou: () => null, PostSkeleton: () => null }));
 import { ErrorState, LoadingState } from "./NetworkStates";
-import { Messenger } from "./rap_social";
+import { Messenger } from "./inbox/Messages";
 import { CoProfile } from "./rap_pages";
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ it("messenger shows a retryable error when conversations fail to load", () => {
 it("messenger shows a loading state for a thread before its messages arrive", () => {
   get.mockReturnValue(new Promise(() => {}));
   query.mockReturnValue({
-    data: [{ id: "c1", other_participant: { full_name: "Ada Lovelace" }, unread_count: 0 }],
+    data: [{ id: "c1", other_participant: { id: "u9", full_name: "Ada Lovelace" }, unread_count: 0 }],
     loading: false,
     error: null,
     reload: vi.fn(),
@@ -69,7 +69,7 @@ it("messenger shows a loading state for a thread before its messages arrive", ()
   render(<Messenger />);
   expect(screen.getByText("Loading messages…")).toBeInTheDocument();
   expect(screen.queryByText(/say hello/)).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Conversation details" })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: "Schedule a meeting with Ada Lovelace" })).toBeInTheDocument();
 });
 
 it("company page shows an error, not a blank create form, when loading fails", async () => {

@@ -35,6 +35,7 @@ import "@/figma/styles/people-journey.css";
 import "@/figma/styles/profile-journey.css";
 import "@/figma/styles/feed-journey.css";
 import "@/figma/styles/contract-journey.css";
+import "@/figma/styles/inbox-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 
