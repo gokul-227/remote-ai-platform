@@ -186,6 +186,7 @@ def test_monthly_proof_and_disposable_domains():
     assert not dv.fresh(datetime.now(UTC) - timedelta(days=30))
     assert dv.fresh(datetime.now(UTC))
     assert dv.is_shared("mail.mailinator.com")
+    assert dv.is_shared("sub.mailnesia.com")
     assert dv.normalise_domain("https://[bad") is None
 
 
@@ -215,3 +216,11 @@ async def test_second_proof_offers_join_only(client, company_token, test_user, d
     assert await db.scalar(select(Notification).where(
         Notification.user_id == test_user.id, Notification.kind == "company_join_request"
     ))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["dns", "file", "email"])
+async def test_disposable_refused_before_challenge(client, company_token, method):
+    me = await _org(client, company_token, "https://sub.mailnesia.com")
+    assert (await client.post(URL, headers=me, json={"method": method})).status_code == 422
+    assert (await client.get(URL, headers=me)).json()["pending"] is None

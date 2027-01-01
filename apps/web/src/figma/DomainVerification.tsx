@@ -119,7 +119,7 @@ export function DomainVerificationCard() {
       )}
       {pending?.method === "email" && !s.verified_domain && (
         <p className="mt-3 text-sm">
-          We emailed a link to <b>{pending.email}</b>. Open it within 24 hours while signed in here.
+          We emailed a link to <b>{pending.email}</b>. Open it within 15 minutes while signed in here.
         </p>
       )}
       {msg && (

@@ -7,3 +7,5 @@ In the staff verification queue, use Revoke to withdraw a confirmation. Company 
 When WorkOS returns the sign-in method during OAuth, request the account check within 15 minutes using the same session. Only the supported method is cached against a token fingerprint.
 
 If another organization has an active confirmation for the domain, a successful check offers Ask to join for 15 minutes. Only selecting that option shares your account email with the owner. Membership still requires an invitation.
+
+Company email links expire after 15 minutes. Shared providers and known disposable domains are refused using local lists. Update the disposable-email-domains dependency to refresh its data.

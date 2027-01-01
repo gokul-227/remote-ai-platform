@@ -21,6 +21,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlsplit
 
+from disposable_email_domains import blocklist
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
@@ -42,7 +43,7 @@ MANAGERS = frozenset({"owner", "admin"})
 RECORD_PREFIX = "_rap-verify"
 VALUE_PREFIX = "rap-verify="
 DNS_TTL = timedelta(days=7)
-EMAIL_TTL = timedelta(hours=24)
+EMAIL_TTL = timedelta(minutes=15)
 MAX_CHECKS_PER_DAY = 5
 DNS_TIMEOUT_SECONDS = 5.0
 
@@ -89,7 +90,12 @@ def normalise_domain(raw: str) -> str | None:
 
 
 def is_shared(domain: str) -> bool:
-    return any(domain == d or domain.endswith(f".{d}") for d in SHARED_DOMAINS)
+    labels = domain.lower().split(".")
+    for start in range(len(labels) - 1):
+        suffix = ".".join(labels[start:])
+        if suffix in SHARED_DOMAINS or suffix in blocklist:
+            return True
+    return False
 
 
 def website_domain(company: CompanyProfile) -> str | None:
@@ -308,7 +314,7 @@ async def start_check(
                 f"Confirm {domain} for {company.name}",
                 f"{user.full_name or 'A member'} asked to show {domain} as verified on the "
                 f"{company.name} page of Remote AI Platform. If you expected this, open the link "
-                "within 24 hours while signed in as the organization's owner or an admin. If not, "
+                "within 15 minutes while signed in as the organization's owner or an admin. If not, "
                 "ignore this email.",
                 f"#coprofile?verify_domain={token}",
             ),
