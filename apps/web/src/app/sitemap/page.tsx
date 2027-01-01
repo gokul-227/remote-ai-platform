@@ -1,5 +1,7 @@
 import { publicMetadata } from "@/lib/share";
 import { communityLinks } from "@/lib/publicPages";
+import { notFound } from "next/navigation";
+import { parsePage, pageHref } from "@/lib/landing";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,7 +47,9 @@ function Group({ title, links }: { title: string; links: [string, string][] }) {
 }
 
 /** Human-readable site map: one crawlable page that links every hub (hub-and-spoke). */
-export default async function SiteMapPage() {
+export default async function SiteMapPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = parsePage((await searchParams).page);
+  if (!page) notFound();
   await connection();
   const [employers, places, inventory, communities, events] = await Promise.all([
     fetchEmployers(MIN_INDEXABLE_JOBS, 500),
@@ -63,6 +67,15 @@ export default async function SiteMapPage() {
       `${topicBySlug(r)!.name} ${topicBySlug(s)!.name} jobs`,
     ]),
   ).filter(([href]) => isIndexableInSnapshot(href, inventory, false));
+  const directory: [string, string][] = [
+    ...roleSkillLinks,
+    ...PLACES.flatMap(p => TOPICS.filter(t =>
+      isIndexableInSnapshot(`/remote-jobs/${t.slug}/in/${p.slug}`, inventory, false),
+    ).map((t): [string, string] => [`/remote-jobs/${t.slug}/in/${p.slug}`, `${topicHeading(t)} in ${p.name}`])),
+    ...employers.map((e): [string, string] => [`/remote-jobs/at/${e.slug}`, `${e.name} (${e.count})`]),
+  ];
+  const last = Math.max(1, Math.ceil(directory.length / 100));
+  if (page > last) notFound();
   return (
     <PublicFrame wide>
       <Breadcrumbs trail={trail} />
@@ -70,9 +83,11 @@ export default async function SiteMapPage() {
       <p className="mt-2 text-slate-600">
         Every public section of the site. Job pages are linked from the category, location and employer pages.
       </p>
+      {page === 1 && <>
       <Group
         title="Start here"
         links={[
+          ["/ai-training-jobs", "AI training and language jobs"],
           ["/join", "Join free"],
           ["/remote-jobs", "All remote jobs"],
           ["/work-from-home-jobs", "Work from home jobs"],
@@ -105,19 +120,13 @@ export default async function SiteMapPage() {
         title="Countries and regions"
         links={places.map(({ item: p }) => [`/remote-jobs/in/${p.slug}`, `Remote jobs in ${p.name}`])}
       />
-      {roleSkillLinks.length > 0 && <Group title="Roles by skill" links={roleSkillLinks} />}
-      {PLACES.map((p) => {
-        const links = TOPICS.filter((t) =>
-          isIndexableInSnapshot(`/remote-jobs/${t.slug}/in/${p.slug}`, inventory, false),
-        ).map((t): [string, string] => [`/remote-jobs/${t.slug}/in/${p.slug}`, `${topicHeading(t)} in ${p.name}`]);
-        return links.length ? <Group key={p.slug} title={`Categories in ${p.name}`} links={links} /> : null;
-      })}
-      {employers.length > 0 && (
-        <Group
-          title="Employers"
-          links={employers.map((e) => [`/remote-jobs/at/${e.slug}`, `${e.name} (${e.count})`])}
-        />
-      )}
+      </>}
+      {!!directory.length && <Group title={`Skills, locations and employers · ${page} of ${last}`}
+        links={directory.slice((page - 1) * 100, page * 100)} />}
+      <nav className="my-4 flex gap-4 underline" aria-label="Site map pages">
+        {page > 1 && <Link href={pageHref("/sitemap", page - 1)}>Previous</Link>}
+        {page < last && <Link href={pageHref("/sitemap", page + 1)}>Next</Link>}
+      </nav>
       <Group
         title="About"
         links={[

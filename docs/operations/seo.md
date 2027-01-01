@@ -248,3 +248,4 @@ empty alternatives and SQL wildcard characters are stripped. This is free-text
 matching, not country eligibility verification. Job-page place links use the same
 aliases. Preserve these semantics when integrating jobs repository/router performance
 changes, including list totals, expiration/deletion filtering and aggregate cache keys.
+Public job lists reserve three of 30 slots for featured placements. The HTML site map links through skills, locations and employers in groups of 100.

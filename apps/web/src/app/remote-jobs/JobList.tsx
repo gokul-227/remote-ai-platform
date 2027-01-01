@@ -96,7 +96,7 @@ export async function FeaturedJobs() {
       aria-label="Featured jobs"
       className="mb-4 divide-y divide-amber-200 rounded-xl border border-amber-300 bg-amber-50"
     >
-      {featured.map(({ label, job }) => (
+      {featured.slice(0, 3).map(({ label, job }) => (
         <li key={job.id} className="flex flex-wrap items-center gap-3 p-4">
           <span className="rounded-full border border-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-900">
             {label}
@@ -104,7 +104,7 @@ export async function FeaturedJobs() {
           <Link href={`/jobs/${job.id}`} className="font-semibold text-brand hover:underline">
             {job.title}
           </Link>
-          <span className="text-sm text-slate-600">{job.company_name}</span>
+          <span className="text-sm text-slate-600">{job.company_name} · {jobPlace(job)}</span>
         </li>
       ))}
     </ul>

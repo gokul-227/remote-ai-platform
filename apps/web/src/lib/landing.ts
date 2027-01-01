@@ -9,7 +9,7 @@ import { API_URL } from "./site";
 import type { PublicJob } from "./site";
 import { PLACES, TOPICS, type Place, type Topic } from "./seo";
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 27;
 export const MIN_INDEXABLE_JOBS = 5;
 
 export type LandingFilter = { query?: string; jobType?: string; location?: string; employer?: string };

@@ -206,7 +206,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           Browse by role
         </h2>
         <div className="flex flex-wrap gap-2">
-          {roleTopics.map((t) => (
+          {roleTopics.slice(0, 12).map((t) => (
             <Link
               key={t.slug}
               href={`/remote-jobs/${t.slug}`}
@@ -223,7 +223,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           Browse by skill
         </h2>
         <div className="flex flex-wrap gap-2">
-          {skillTopics.map((t) => (
+          {skillTopics.slice(0, 12).map((t) => (
             <Link
               key={t.slug}
               href={`/remote-jobs/${t.slug}`}
@@ -241,7 +241,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
             Ways of working
           </h2>
           <div className="flex flex-wrap gap-2">
-            {wayTopics.map((t) => (
+            {wayTopics.slice(0, 12).map((t) => (
               <Link
                 key={t.slug}
                 href={`/remote-jobs/${t.slug}`}
@@ -259,7 +259,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           Browse by location
         </h2>
         <div className="flex flex-wrap gap-2">
-          {indexablePlaces.map((p) => (
+          {indexablePlaces.slice(0, 12).map((p) => (
             <Link
               key={p.slug}
               href={`/remote-jobs/in/${p.slug}`}
@@ -282,7 +282,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
             Companies hiring remotely
           </h2>
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {indexableEmployers.map((e) => (
+            {indexableEmployers.slice(0, 12).map((e) => (
               <li key={e.slug}>
                 <Link href={`/remote-jobs/at/${e.slug}`} className="text-brand hover:underline">
                   {e.name}
@@ -304,7 +304,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
             Roles by skill
           </h2>
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {roleSkillLinks.map((l) => (
+            {roleSkillLinks.slice(0, 12).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-brand hover:underline">
                   {l.label}
@@ -321,7 +321,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
             Roles by location
           </h2>
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {topicPlaceLinks.map((l) => (
+            {topicPlaceLinks.slice(0, 12).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-brand hover:underline">
                   {l.label}
@@ -338,7 +338,7 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
         </h2>
         {salaryRoles.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
-            {salaryRoles.map((role) => (
+            {salaryRoles.slice(0, 12).map((role) => (
               <Link
                 key={role}
                 href={`/remote-salaries/${role}`}
@@ -353,14 +353,13 @@ export default async function RemoteJobsIndex({ searchParams }: Props) {
           Compare remote salaries by role
         </Link>
       </section>
+      <Link className="text-link underline" href="/sitemap">Browse all job categories and locations</Link>
       <JoinCta />
       {!result && !q && last > 1 && (
-        // Every page of the full list, one click away: any live job is at most
-        // three clicks from the home page (home → here → page N → job).
         <nav aria-label="All pages of remote jobs" className="mt-6 text-sm">
-          <h2 className="mb-2 font-semibold text-navy">All {last} pages, newest first</h2>
+          <h2 className="mb-2 font-semibold text-navy">Page {page} of {last}</h2>
           <ol className="flex flex-wrap gap-1">
-            {Array.from({ length: last }, (_, i) => i + 1).map((n) => (
+            {Array.from(new Set([1, page - 2, page - 1, page, page + 1, page + 2, last])).filter(n => n >= 1 && n <= last).map((n) => (
               <li key={n}>
                 {n === page ? (
                   <span
