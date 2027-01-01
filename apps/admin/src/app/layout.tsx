@@ -3,6 +3,7 @@ import "./globals.css";
 import "./v4.css";
 import "./energy.css";
 import "./look.css";
+import "./staff-journey.css";
 import { ErrorReporting } from "./ErrorReporting";
 
 export const metadata: Metadata = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/client";
+import { ApiError, api } from "@/lib/client";
 import {
   DetailHeader,
   Drawer,
@@ -136,23 +136,19 @@ export function Overview() {
   );
   return (
     <Section title="Operations overview">
-      <nav className="dashboard-quick" aria-label="Quick links">
-        {(
-          [
-            ["users", "users", "users", "Users"],
-            ["support", "tickets", "inbox", "Support"],
-            ["moderation", "reports", "shield", "Trust & Safety"],
-            ["health", "status", "zap", "System status"],
-          ] as const
-        )
-          .filter(([area]) => can(area))
-          .map(([area, href, icon, label]) => (
-            <a className="welcome-chip" href={`#${href}`} key={area}>
-              <Ic n={icon} s={15} /> {label}
-            </a>
-          ))}
-      </nav>
-      {can("kpis") && <KpiCards q={kpis} />}
+      <NextForYou
+        loading={(can("support") && active.loading) || (can("moderation") && reports.loading)}
+        ticket={can("support") && Array.isArray(active.data) ? active.data[0] : undefined}
+        overdue={overdue.total ?? 0}
+        report={
+          Array.isArray(reports.data)
+            ? reports.data
+                .filter((r) => r.status === "OPEN")
+                .sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")))[0]
+            : undefined
+        }
+        verifications={can("trust") ? (waiting.total ?? 0) : 0}
+      />
       <h3 className="section-label">Queues</h3>
       <div className="queue-grid">
         {can("support") && queue("Open support tickets", active.total, "inbox", "tickets", "orange")}
@@ -168,6 +164,8 @@ export function Overview() {
         {can("trust") && queue("Verifications waiting", waiting.total, "check", "verifications", "indigo")}
       </div>
       {limited && <NextUp tickets={active.data} reports={reports.data} />}
+      {can("kpis") && <h3 className="section-label">Key figures</h3>}
+      {can("kpis") && <KpiCards q={kpis} />}
       <div className="dash-stacks">
         <div>
           {can("trends") && <Trends />}
@@ -243,6 +241,64 @@ export function Overview() {
 }
 
 /** Roles without the platform figures (support, moderation) get their own next items instead. */
+/** The one thing to do next, across the staff queues: an overdue ticket first, then the oldest report, then a ticket, then checks. */
+function NextForYou({
+  loading,
+  ticket,
+  overdue,
+  report,
+  verifications,
+}: {
+  loading: boolean;
+  ticket?: Ticket;
+  overdue: number;
+  report?: Report;
+  verifications: number;
+}) {
+  if (loading && !ticket && !report) return null;
+  const pick: [string, string, string, string, string, string] | null =
+    ticket && ticket.overdue
+      ? ["Overdue ticket", ticket.subject, `${ticket.requester_name ?? ticket.requester_email ?? "Deleted account"}${ticket.created_at ? ` · waiting since ${relTime(ticket.created_at)}` : ""}`, "tickets", "Answer ticket", "orange"]
+      : report
+        ? ["Report to decide", report.target_label ?? `${human(report.target_type)} no longer exists`, `“${String(report.reason ?? "").slice(0, 120)}”${report.created_at ? ` · ${relTime(report.created_at)}` : ""}`, "reports", "Decide", "red"]
+        : ticket
+          ? ["Next ticket", ticket.subject, `${ticket.requester_name ?? ticket.requester_email ?? "Deleted account"}${ticket.created_at ? ` · ${relTime(ticket.created_at)}` : ""}`, "tickets", "Answer ticket", "orange"]
+          : verifications
+            ? ["Checks waiting", `${verifications.toLocaleString()} identity ${verifications === 1 ? "check" : "checks"}`, "Verify or reject, with a reason.", "verifications", "Review checks", "indigo"]
+            : null;
+  if (!pick)
+    return (
+      <div className="next-for-you is-clear" role="status">
+        <span className="next-icon" aria-hidden>
+          <Ic n="check" s={26} />
+        </span>
+        <div>
+          <span className="next-kicker">All queues are clear</span>
+          <strong>Nothing is waiting for a decision.</strong>
+        </div>
+      </div>
+    );
+  const [kicker, title, sub, href, action, accent] = pick;
+  return (
+    <a className={`next-for-you accent-${accent}`} href={`#${href}`}>
+      <span className="next-icon" aria-hidden>
+        <Ic n={href === "reports" ? "flag" : href === "tickets" ? "inbox" : "check"} s={26} />
+      </span>
+      <div>
+        <span className="next-kicker">
+          {kicker}
+          {overdue > 1 && href === "tickets" ? ` · ${overdue} overdue` : ""}
+        </span>
+        <strong>{title}</strong>
+        <span className="next-sub">{sub}</span>
+      </div>
+      <span className="next-go">
+        {action} <span aria-hidden>→</span>
+      </span>
+    </a>
+  );
+}
+
 function NextUp({ tickets, reports }: { tickets?: Ticket[]; reports?: Report[] }) {
   const open = reports?.filter((r) => r.status === "OPEN").slice(0, 8);
   const card = (title: string, href: string, accent: string, icon: string, empty: string, rows: [string, string, string, string][]) => (
@@ -675,6 +731,7 @@ function TicketPanel({
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"thread" | "details">("thread");
+  const [picking, setPicking] = useState(false);
   if (!q.data) return <State loading={q.loading} error={q.error} retry={q.reload} />;
   const t = q.data.ticket;
   const reply = async () => {
@@ -693,6 +750,25 @@ function TicketPanel({
       setSending(false);
     }
   };
+  // Taking a ticket yourself needs no explanation; the audit log still records who picked it up.
+  const pickUp = async () => {
+    setPicking(true);
+    setErr("");
+    try {
+      await api(`/admin/support/tickets/${id}`, {
+        method: "PATCH",
+        json: { assignee_id: meId, reason: "Picked up from the queue", expected_version: t.version },
+      });
+      setFeedback("Assigned to you. Reply below; the member is told.");
+      q.reload();
+      onChanged();
+    } catch (e) {
+      setErr(errText(e));
+      q.reload();
+    } finally {
+      setPicking(false);
+    }
+  };
   return (
     <div className="ticket-panel">
       <DetailHeader
@@ -708,6 +784,29 @@ function TicketPanel({
         value={tab}
         onChange={setTab}
       />
+      <ol className="ticket-path" aria-label="Ticket progress">
+        {(
+          [
+            ["OPEN", "New"],
+            ["IN_PROGRESS", "In progress"],
+            ["WAITING_ON_USER", "Waiting on member"],
+            ["RESOLVED", "Resolved"],
+          ] as const
+        ).map(([k, label], i, all) => {
+          const at = Math.max(0, all.findIndex(([x]) => x === (t.status === "CLOSED" ? "RESOLVED" : t.status)));
+          return (
+            <li key={k} data-done={i < at || (i === at && k === "RESOLVED") || undefined} aria-current={i === at ? "step" : undefined}>
+              <span aria-hidden>{i < at || (i === at && k === "RESOLVED") ? "✓" : i + 1}</span>
+              {label}
+            </li>
+          );
+        })}
+      </ol>
+      {(t.status === "IN_PROGRESS" || t.status === "WAITING_ON_USER") && (
+        <button className="btn primary ticket-next" disabled={!writable} onClick={() => setChange({ status: "RESOLVED" })}>
+          Mark resolved
+        </button>
+      )}
       <div className="row ticket-actions">
         <select
           className="input"
@@ -738,11 +837,11 @@ function TicketPanel({
           ))}
         </select>
         <button
-          className="btn"
-          disabled={!writable || t.assignee_id === meId}
-          onClick={() => setChange({ assignee_id: meId })}
+          className={`btn${t.assignee_id ? "" : " primary"}`}
+          disabled={!writable || t.assignee_id === meId || picking}
+          onClick={() => void pickUp()}
         >
-          Assign to me
+          {t.assignee_id === meId ? "Assigned to you" : "Assign to me"}
         </button>
         <StaffPicker label="Assign to" disabled={!writable} onPick={(id, label) => {
           setAssigneeLabel(label);
@@ -956,6 +1055,13 @@ export function People({
                 : "Accounts appear here as soon as people sign up."
         }
         emptyIcon={query ? "search" : "users"}
+        action={
+          preset && !query ? (
+            <a className="btn empty-action" href="#users">
+              Open user directory
+            </a>
+          ) : undefined
+        }
       />
       {!!q.data?.length && (
         <div className="card">
@@ -1279,6 +1385,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const [show, setShow] = useState<"open" | "decided" | "all" | "flags">(history ? "decided" : "open");
   const flags = useLoad<RiskFlag[]>(history ? null : "/moderation/risk-flags");
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
+  const [done, setDone] = useState("");
   const all = q.data ?? [];
   const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
   const shown = show === "flags" ? flags.data?.length : q.data ? rows.length : undefined;
@@ -1310,6 +1417,14 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
           {shown !== undefined && `${shown.toLocaleString()} shown`}
         </span>
       </div>
+      {done && (
+        <p className="decision-done" role="status">
+          <Ic n="check" s={18} /> {done}
+          <button type="button" className="btn" onClick={() => setDone("")}>
+            OK
+          </button>
+        </p>
+      )}
       {show === "flags" && <RiskFlagList q={flags} writable={writable} />}
       {show !== "flags" && (
       <State
@@ -1330,6 +1445,17 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
             : "Decisions appear here once a report is actioned or dismissed in the review queue."
         }
         emptyIcon="flag"
+        action={
+          history ? (
+            <a className="btn empty-action" href="#reports">
+              Open review queue
+            </a>
+          ) : show === "open" ? (
+            <button type="button" className="btn empty-action" onClick={() => setShow("decided")}>
+              See decided reports
+            </button>
+          ) : undefined
+        }
       />
       )}
       {show !== "flags" && !!rows.length && (
@@ -1408,13 +1534,31 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
           danger={pending.action}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
-            await api(`/moderation/reports/${pending.r.id}`, {
-              method: "PATCH",
-              json: pending.action
-                ? { status: "RESOLVED", decision: DECISION_FOR[pending.r.target_type], note }
-                : { status: "DISMISSED", decision: "NO_ACTION", note },
-            });
+            const same = all.filter(
+              (r) => r.status === "OPEN" && r.target_id === pending.r.target_id && r.target_type === pending.r.target_type,
+            ).length;
+            try {
+              await api(`/moderation/reports/${pending.r.id}`, {
+                method: "PATCH",
+                json: pending.action
+                  ? { status: "RESOLVED", decision: DECISION_FOR[pending.r.target_type], note }
+                  : { status: "DISMISSED", decision: "NO_ACTION", note },
+              });
+            } catch (e) {
+              if (!(e instanceof ApiError && e.status === 409)) throw e;
+              setPending(null);
+              setDone("Someone else already decided this report. The list is up to date.");
+              q.reload();
+              return;
+            }
             setPending(null);
+            setDone(
+              pending.action
+                ? `${human(DECISION_FOR[pending.r.target_type])}: done. The author was told how to appeal, and ${
+                    same > 1 ? `all ${same} people who reported it were` : "the person who reported it was"
+                  } told the outcome.`
+                : "Dismissed. The person who reported it was told it stays up.",
+            );
             q.reload();
           }}
         />
