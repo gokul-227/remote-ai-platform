@@ -1,4 +1,3 @@
-import { JobPipeline } from "../JobPipeline";
 import { OrgSwitcher } from "../OrgSwitcher";
 import { BulkJobs } from "../BulkJobs";
 import { OrgSetup, needsOrganisation } from "../OrgSetup";
@@ -34,7 +33,6 @@ export function CoJobs() {
   };
   const rows = jobs.data ?? [];
   const [tab, setTab] = useState("Open");
-  const [pipe, setPipe] = useState<{ id: string; title: string } | null>(null);
   const group = (r: any) => (r.expired_at ? "Closed" : r.is_active ? "Open" : "Paused");
   const visible = rows.filter((r) => group(r) === tab);
   const hasCounts = Array.isArray(apps.data) && !apps.error;
@@ -132,8 +130,8 @@ export function CoJobs() {
                       <Btn v="gray" sm onClick={() => visit("jobdetail/" + encodeURIComponent(r.id))}>
                         View
                       </Btn>
-                      <Btn v="gray" sm onClick={() => setPipe({ id: String(r.id), title: r.title })}>
-                        Pipeline
+                      <Btn v="gray" sm onClick={() => visit(`candidates?job=${encodeURIComponent(r.id)}`)}>
+                        Applicants
                       </Btn>
                       {!r.risk_status && (
                         <Btn v="outline" sm onClick={() => toggle(r)}>
@@ -185,7 +183,6 @@ export function CoJobs() {
           </table>
         </TableScroll>
       </Card>
-      {pipe && <JobPipeline key={pipe.id} jobId={pipe.id} title={pipe.title} />}
     </Page>
   );
 }

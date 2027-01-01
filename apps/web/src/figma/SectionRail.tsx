@@ -8,9 +8,8 @@ import { Ic } from "./rap_kit";
  * section-specific cards so a page with little of its own content still reads as a full page.
  * Every card hides itself when it has nothing real to show.
  */
-const JOBS = ["recs", "saved", "applications", "dash", "codash", "cojobs", "candidates", "ride", "postjob"];
-// Hiring screens: someone reviewing applicants does not need their own profile score or job alerts there.
-const HIRING = ["codash", "cojobs", "candidates", "ride", "postjob"];
+// Hiring screens are left out: someone reviewing applicants needs the width, not jobs to apply for.
+const JOBS = ["recs", "saved", "applications", "dash"];
 const WORK = [
   "freelancework",
   "taskmarket",
@@ -39,13 +38,6 @@ const ACCOUNT = ["settings", "notifysettings", "privacydata", "security", "billi
 export const SECTION_RAIL_ROUTES = new Set([...JOBS, ...WORK, ...PEOPLE, ...ACCOUNT]);
 
 export function SectionRail({ route }: { route: string }) {
-  if (HIRING.includes(route))
-    return (
-      <>
-        <PeopleRail />
-        <JobsRail />
-      </>
-    );
   if (JOBS.includes(route))
     return (
       <>

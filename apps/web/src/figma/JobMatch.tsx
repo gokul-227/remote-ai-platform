@@ -14,7 +14,15 @@ export type JobMatchData = {
 };
 
 /** How well a job fits: one ring, what you already have, what is missing, and the parts behind the number. */
-export function JobMatch({ m, onAddSkills }: { m: JobMatchData; onAddSkills?: () => void }) {
+export function JobMatch({
+  m,
+  onAddSkills,
+  missingLabel = "Missing from your profile",
+}: {
+  m: JobMatchData;
+  onAddSkills?: () => void;
+  missingLabel?: string;
+}) {
   const parts: [string, number | undefined][] = [
     ["Skills", m.skill_score],
     ["Experience", m.experience_score],
@@ -40,7 +48,7 @@ export function JobMatch({ m, onAddSkills }: { m: JobMatchData; onAddSkills?: ()
         )}
         {!!m.missing_skills?.length && (
           <div>
-            <h4>Missing from your profile</h4>
+            <h4>{missingLabel}</h4>
             <ul>{m.missing_skills.slice(0, 8).map((s) => <li key={s}>{s}</li>)}</ul>
             {onAddSkills && <button type="button" className="rap-link-btn" onClick={onAddSkills}>Have these? Add them</button>}
           </div>

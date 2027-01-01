@@ -159,12 +159,18 @@ it("navigates applicants with arrow keys and displays submitted answers separate
     ),
   );
   render(<Candidates />);
-  expect(await screen.findByText("First note")).toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole("button", { name: /^First/ }), { key: "ArrowDown" });
-  expect(screen.getByText("Second answer")).toBeInTheDocument();
+  const first = await screen.findByRole("button", { name: /^First/ });
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowDown" });
   expect(screen.getByRole("button", { name: /^Second/ })).toHaveFocus();
   fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+  expect(first).toHaveFocus();
+  fireEvent.click(first);
+  expect(screen.getByRole("dialog", { name: "First" })).toHaveTextContent("First note");
   expect(screen.getByText("First answer")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Next: Second/ }));
+  expect(screen.getByText("Second answer")).toBeInTheDocument();
+  expect(screen.queryByText("First answer")).not.toBeInTheDocument();
 });
 it("selects two to four applicants and compares them side by side", async () => {
   const names = ["Ann", "Ben", "Cat", "Dan", "Eve"];
@@ -192,26 +198,26 @@ it("selects two to four applicants and compares them side by side", async () => 
   expect(ids?.split(",").sort()).toEqual(["0", "1", "2", "3"]);
 });
 
-it("explains the order for a new application, confirms a rejection and says what happened", async () => {
+it("starts a review in one click, confirms a rejection and says what happened", async () => {
   const rows = [
     { application: { id: "n1", status: "SUBMITTED", answers: [] }, job: { title: "Role" }, candidate: { full_name: "Nia" } },
   ];
   get.mockImplementation(() => ok(rows));
-  patch.mockReset().mockImplementation((_url: string, body: { status: string }) => {
-    rows[0].application.status = body.status;
+  patch.mockReset().mockImplementation((_url: string, body: { status?: string; stage?: string }) => {
+    rows[0].application.status = body.status ?? "REJECTED";
     return Promise.resolve({ data: {} });
   });
   render(<Candidates />);
-  expect(await screen.findByText(/New application: choose/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Advance" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Start review Nia" }));
   expect(await screen.findByText("Moved to review. You can now shortlist or reject.")).toBeInTheDocument();
-  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
-  await screen.findByRole("button", { name: "Reject" }).then(async (b) => {
-    await vi.waitFor(() => expect(b).not.toBeDisabled());
-    fireEvent.click(b);
-  });
-  expect(confirm).toHaveBeenCalled();
+  expect(await screen.findByRole("button", { name: "Shortlist Nia" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Nia/ }));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "Reject" })).not.toBeDisabled());
+  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
   expect(patch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  expect(await screen.findByText("Rejected. The application has left your list.")).toBeInTheDocument();
+  expect(patch).toHaveBeenLastCalledWith("/applications/n1/stage", { stage: "rejected", note: null });
   confirm.mockRestore();
 });

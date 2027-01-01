@@ -8,7 +8,6 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "u1", role: "COMPANY" } }) }));
 import { FeedTopics } from "./FeedTopics";
-import { JobPipeline } from "./JobPipeline";
 import { OfferTask } from "./OfferTask";
 import { PipelineStages, stageKey } from "./PipelineStages";
 import { ProjectReports } from "./ProjectReports";
@@ -60,21 +59,6 @@ describe("Pipeline stages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit stages" }));
     fireEvent.click(screen.getByRole("button", { name: "Save stages" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Move the applications out of screen first.");
-  });
-
-  it("withdraws an unanswered invitation after asking", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    m.get.mockResolvedValue({
-      data: {
-        job_id: "j1",
-        stages,
-        cards: [{ application_id: "a1", full_name: "Ada", status: "INVITED", stage: "applied" }],
-        closed: [],
-      },
-    });
-    render(<JobPipeline jobId="j1" title="Writer" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw invitation to Ada" }));
-    await waitFor(() => expect(m.post).toHaveBeenCalledWith("/applications/a1/cancel-invitation"));
   });
 });
 

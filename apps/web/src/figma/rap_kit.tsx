@@ -123,11 +123,13 @@ export function Btn({
   c = "",
   type,
   "aria-label": ariaLabel,
+  "aria-expanded": ariaExpanded,
 }: {
   children?: ReactNode;
   /** "button" inside a form so a click does not submit it; unset keeps the browser default. */
   type?: "button" | "submit";
   "aria-label"?: string;
+  "aria-expanded"?: boolean;
   v?: string;
   sm?: boolean;
   onClick?: () => void;
@@ -157,6 +159,7 @@ export function Btn({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       data-control={v}
       className={cx(
         base,

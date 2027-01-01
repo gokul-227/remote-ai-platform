@@ -2,19 +2,63 @@ import { OrgSwitcher } from "../OrgSwitcher";
 import { CompareCandidates, MAX_COMPARE } from "../CompareCandidates";
 import { AddToPool } from "../TalentPools";
 import { OfferTask } from "../OfferTask";
-import { useRef, useState } from "react";
+import { ScheduleInterview } from "../Interviews";
+import { TeamAssessment } from "../Scorecards";
+import { ShortlistSummary } from "../ShortlistSummary";
+import { JobEmailsToggle } from "../HiringEmails";
+import { UseFormOnJob } from "../ApplicationForms";
+import { PipelineStages } from "../PipelineStages";
+import { StageHistory, type Pipeline } from "../StageHistory";
+import { JobMatch } from "../JobMatch";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, displayName, safeHref } from "../live";
 import { downloadCsv } from "@/lib/csv";
-import { Ic, Av, Btn, Card, Tag, cx } from "../rap_kit";
-import { visit, Empty, LoadError, Loading, Page, Stat } from "./shared";
+import { Ic, Av, Btn, Modal, Tag, inputCls } from "../rap_kit";
+import { visit, Empty, LoadError, Loading, Page } from "./shared";
 
 const STAGES = ["Applied", "In review", "Shortlisted", "Invited", "Accepted", "Cancelled"];
+/** All jobs together: the steps every job shares, in the order people move through them. */
+const SHARED = [
+  { key: "3", label: "Invited" },
+  { key: "0", label: "New" },
+  { key: "1", label: "In review" },
+  { key: "2", label: "Interview" },
+  { key: "4", label: "Hired" },
+];
+const NEXT_LABEL: Record<string, string> = { SUBMITTED: "Start review", APPLIED: "Start review", REVIEWING: "Shortlist", SHORTLISTED: "Hire" };
+const jobFromHash = () =>
+  typeof window === "undefined" ? "" : (new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("job") ?? "");
+/** A section that loads what it holds only once it is opened. */
+function Fold({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rap-hire-fold">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {label} <Ic n="down" s={18} />
+      </button>
+      {open && children}
+    </div>
+  );
+}
 export function Candidates() {
   const [q, setQ] = useState("");
   const [min, setMin] = useState(0);
   // Live: real applications for this company's jobs; pipeline moves are real status changes.
   const appsQ = useApi<any[]>("/applications/company", { limit: 100 });
+  // One job at a time shows that job's own stages; "All jobs" shows the steps they share.
+  const [jobId, setJobId] = useState(jobFromHash);
+  const jobQ = useApi<any[]>(jobId ? "/applications/company" : null, { limit: 100, job_id: jobId });
+  const pipe = useApi<Pipeline>(jobId ? `/applications/jobs/${encodeURIComponent(jobId)}/pipeline` : null);
+  useEffect(() => {
+    const follow = () => window.location.hash.startsWith("#candidates") && setJobId(jobFromHash());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  const [setup, setSetup] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [booking, setBooking] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState("");
   const stageOf = (st: string) =>
@@ -32,12 +76,13 @@ export function Candidates() {
   const NEXT: Record<string, string> = {
     SUBMITTED: "REVIEWING",
     APPLIED: "REVIEWING",
-    INVITED: "REVIEWING",
     REVIEWING: "SHORTLISTED",
     SHORTLISTED: "ACCEPTED",
   };
-  const list = (appsQ.data ?? [])
-    .filter((a: any) => !["REJECTED", "WITHDRAWN"].includes(a.application.status))
+  // One job asks for that job alone, so a busy organisation still sees everyone who applied to it.
+  const rows = [...new Map([...(appsQ.data ?? []), ...(jobQ.data ?? [])].map((a: any) => [a.application.id, a])).values()];
+  const list = rows
+    .filter((a: any) => a.application.status !== "WITHDRAWN")
     .map((a: any) => ({
       id: a.application.id,
       application: a.application,
@@ -45,6 +90,7 @@ export function Candidates() {
       userId: a.candidate.id,
       status: a.application.status,
       job: a.job.title,
+      jobId: a.job.id == null ? "" : String(a.job.id),
       n: displayName(a.candidate),
       r: a.candidate.headline || a.candidate.primary_role || "Professional",
       sc: a.match ? Math.round(a.match.overall_score) : null,
@@ -63,16 +109,42 @@ export function Candidates() {
     ACCEPTED: "Accepted. Send an offer from Contracts when you are ready.",
     REJECTED: "Rejected. The application has left your list.",
   };
-  const setStatus = async (id: string, status: string) => {
+  const run = async (call: () => Promise<unknown>, said: string) => {
     setErr("");
     setDone("");
+    setBusy(true);
     try {
-      await api.patch(`/applications/${id}/status`, { status });
-      setDone(DONE[status] ?? "Updated.");
+      await call();
+      setDone(said);
+      setNote("");
       appsQ.reload();
+      if (jobId) {
+        jobQ.reload();
+        pipe.reload();
+      }
     } catch (e) {
       setErr(extractErrorMessage(e, "That move isn't allowed for this application."));
     }
+    setBusy(false);
+  };
+  // Hiring and rejecting are final and tell the person, so both ask first.
+  const sure = (stage: string, name: string) =>
+    !["hired", "rejected"].includes(stage) ||
+    window.confirm(stage === "hired" ? `Hire ${name}? They will be told, and this can't be undone.` : `Reject ${name}'s application? This can't be undone.`);
+  const setStatus = async (id: string, status: string, name: string) => {
+    if (status === "ACCEPTED" && !sure("hired", name)) return;
+    await run(() => api.patch(`/applications/${id}/status`, { status }), DONE[status] ?? "Updated.");
+  };
+  const setStage = async (id: string, stage: string, name: string) => {
+    if (!sure(stage, name)) return;
+    await run(
+      () => api.patch(`/applications/${encodeURIComponent(id)}/stage`, { stage, note: note.trim() || null }),
+      `${name} moved to ${pipe.data?.stages.find((t) => t.key === stage)?.label ?? stage}.`,
+    );
+  };
+  const withdrawInvitation = (id: string, name: string) => {
+    if (window.confirm(`Withdraw the invitation to ${name}?`))
+      void run(() => api.post(`/applications/${encodeURIComponent(id)}/cancel-invitation`), "Invitation withdrawn.");
   };
   const message = async (userId: string) => {
     try {
@@ -86,12 +158,18 @@ export function Candidates() {
       ...shown.map((c: any) => [c.n, c.r, c.job, c.status, c.sc ?? "", c.sk.join("; "), c.loc]),
     ]);
   const [sel, setSel] = useState<string | null>();
-  const detail = useRef<HTMLDivElement>(null);
-  // Narrow screens stack the details under the list, so bring them into view.
-  const choose = (id: string) => {
+  const opener = useRef<HTMLElement | null>(null);
+  const choose = (id: string, within = false) => {
+    if (!within) opener.current = document.activeElement as HTMLElement | null;
+    setErr("");
+    setDone("");
+    setNote("");
+    setBooking(false);
     setSel(id);
-    if (window.matchMedia?.("(max-width: 999px)")?.matches)
-      requestAnimationFrame(() => detail.current?.scrollIntoView?.({ block: "start" }));
+  };
+  const close = () => {
+    setSel(null);
+    opener.current?.focus?.();
   };
   const [saved, setSaved] = useState<string[]>([]);
   const toggleSaved = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -100,19 +178,45 @@ export function Candidates() {
   const [comparing, setComparing] = useState(false);
   const toggleCompare = (id: string) =>
     setCompare((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids));
-  const move = (id: string) => {
-    const c = list.find((x: any) => x.id === id);
-    if (!c) return;
-    const next = NEXT[c.status];
-    if (next) setStatus(id, next);
-  };
   const shown = list.filter(
     (c: any) =>
+      (jobId ? c.jobId === jobId : c.status !== "REJECTED") &&
       (c.sc ?? 0) >= min &&
       (!savedOnly || saved.includes(c.id)) &&
       (c.n + c.r + c.sk.join(" ")).toLowerCase().includes(q.toLowerCase()),
   );
-  const cur = sel === null ? null : (shown.find((c) => c.id === sel) ?? shown[0]);
+  const cur = shown.find((c) => c.id === sel) ?? null;
+  const stages = jobId && pipe.data?.job_id === jobId ? pipe.data.stages : null;
+  const pool = list.filter((c) => (jobId ? c.jobId === jobId : c.status !== "REJECTED"));
+  const waiting = !!jobId && !stages && !pipe.error;
+  const live = list.filter((c) => c.status !== "REJECTED");
+  const stageKey = (c: (typeof list)[number]) =>
+    stages ? (pipe.data!.cards.find((x) => x.application_id === c.id)?.stage ?? "applied") : String(c.st);
+  const columns = (stages ?? SHARED)
+    .map((col) => ({ ...col, people: shown.filter((c) => stageKey(c) === col.key) }))
+    .filter((col) => stages || col.key !== "3" || col.people.length);
+  const order = columns.flatMap((c) => c.people);
+  const other: string[] = (cur?.sk ?? []).filter(
+    (k: string) => !(cur?.m?.matching_skills ?? []).some((x: string) => x.toLowerCase() === k.toLowerCase()),
+  );
+  const after = cur && order[(order.findIndex((c) => c.id === cur.id) + 1) % order.length];
+  const jobs = [...new Map(list.filter((c) => c.jobId).map((c) => [c.jobId, c.job])).entries()];
+  // A job nobody applied to yet still shows which job this is.
+  const posts = useApi<{ id: string; title: string }[]>(
+    jobId && !appsQ.loading && !jobs.some(([id]) => id === jobId) ? "/jobs/company" : null,
+    { limit: 100 },
+  );
+  const post = Array.isArray(posts.data) ? posts.data.find((x) => String(x.id) === jobId) : undefined;
+  if (post) jobs.unshift([jobId, post.title]);
+  const pickJob = (id: string) => {
+    setJobId(id);
+    setSel(null);
+    setSetup(false);
+    setErr("");
+    setDone("");
+    window.history.replaceState(null, "", `#candidates${id ? `?job=${encodeURIComponent(id)}` : ""}`);
+  };
+  const closed = stages ? (pipe.data?.closed ?? []) : [];
   const attachment = async (id: string, file: string) => {
     setErr("");
     try {
@@ -128,9 +232,8 @@ export function Candidates() {
   };
   return (
     <Page
-      art="hiring"
       title="Applicants"
-      sub="Applications and invitations ranked by match score"
+      sub="Everyone who applied, step by step"
       w="max-w-none"
       act={
         <>
@@ -149,65 +252,59 @@ export function Candidates() {
           {appsQ.data.length === 100 && (
             <p className="mb-2 text-sm">Showing results from the latest 100 applications and invitations.</p>
           )}
-          <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
-            <Stat l="Applications and invites" v={String(list.length)} i="users" />
-            <Stat
-              l="Avg match score"
-              v={(() => {
-                const s2 = list.filter((c: any) => c.sc != null);
-                return s2.length ? Math.round(s2.reduce((a: number, c: any) => a + c.sc, 0) / s2.length) + "%" : "—";
-              })()}
-              i="target"
-            />
-            <Stat l="Shortlisted" v={String(list.filter((c: any) => c.st === 2).length)} i="star" />
-            <Stat l="Accepted" v={String(list.filter((c: any) => c.st === 4).length)} i="check" />
-          </div>
-          <Card c="mt-4 rounded-xl" p="p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="flex h-10 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3"
-                style={{ minWidth: 220 }}
-              >
-                <Ic n="search" s={16} c="text-slate-500" />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search name, role or skill"
-                  aria-label="Search candidates"
-                  className="w-full bg-transparent text-sm outline-none"
-                />
-              </div>
-              {[
-                ["All", 0],
-                ["90+", 90],
-                ["95+", 95],
-              ].map((x: any) => (
-                <button
-                  key={x[0]}
-                  onClick={() => setMin(x[1])}
-                  className={cx(
-                    "h-10 rounded-full px-4 text-sm font-semibold",
-                    min === x[1] ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                  )}
-                >
-                  Match {x[0]}
+          {(jobs.length > 1 || !!jobId) && (
+            <div className="rap-hire-jobs" role="group" aria-label="Job">
+              <button type="button" aria-pressed={!jobId} onClick={() => pickJob("")}>
+                All jobs <span>{live.length}</span>
+              </button>
+              {jobs.map(([id, title]) => (
+                <button key={id} type="button" aria-pressed={jobId === id} onClick={() => pickJob(id)}>
+                  {title} <span>{live.filter((c) => c.jobId === id).length}</span>
                 </button>
               ))}
-              <button
-                onClick={() => setSavedOnly(!savedOnly)}
-                className={cx(
-                  "flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold",
-                  savedOnly ? "bg-brand-soft text-link" : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                )}
-              >
-                <Ic n="bookmark" s={14} />
-                {saved.length > 0 ? `Saved (${saved.length})` : "Saved"}
-              </button>
-              <span className="ml-auto text-sm text-slate-500" aria-live="polite">
-                {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
-              </span>
             </div>
-          </Card>
+          )}
+          <div className="rap-hire-tools">
+            <div className="rap-search-field">
+              <Ic n="search" s={18} />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search name, role or skill"
+                aria-label="Search candidates"
+              />
+            </div>
+            {[
+              ["All", 0],
+              ["70+", 70],
+              ["90+", 90],
+            ].map((x: any) => (
+              <button key={x[0]} type="button" aria-pressed={min === x[1]} onClick={() => setMin(x[1])}>
+                Match {x[0]}
+              </button>
+            ))}
+            <button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)}>
+              <Ic n="bookmark" s={16} />
+              {saved.length > 0 ? `Saved (${saved.length})` : "Saved"}
+            </button>
+            {!!jobId && !!stages && (
+              <button type="button" aria-expanded={setup} onClick={() => setSetup(!setup)}>
+                <Ic n="settings" s={16} /> Stages and emails
+              </button>
+            )}
+            <span aria-live="polite">
+              {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
+            </span>
+          </div>
+          {setup && !!stages && (
+            <div className="rap-hire-setup">
+              <PipelineStages jobId={jobId} stages={stages} onSaved={pipe.reload} />
+              <JobEmailsToggle jobId={jobId} />
+              <UseFormOnJob jobId={jobId} hasApplications={pipe.data!.cards.length + closed.length > 0} />
+            </div>
+          )}
+          {!!stages && pipe.data!.cards.length >= 2 && <ShortlistSummary jobId={jobId} />}
+          {!!jobId && !!pipe.error && <LoadError what="this job's stages" onRetry={pipe.reload} error={pipe.error} />}
         </>
       )}
       {err && !cur && (
@@ -220,22 +317,22 @@ export function Candidates() {
           {done}
         </p>
       )}
-      {appsQ.loading && <Loading text="Loading candidates…" />}
+      {(appsQ.loading || waiting) && <Loading text="Loading candidates…" />}
       {!appsQ.loading && !!appsQ.error && (
         <LoadError what="your applicants" onRetry={appsQ.reload} error={appsQ.error} />
       )}
-      {!appsQ.loading && !appsQ.error && !list.length && (
+      {!appsQ.loading && !appsQ.error && !waiting && !pool.length && (
         <div className="mt-4">
           <Empty
             icon="users"
             text="No applicants yet"
-            body="Applications to your job postings appear here, ranked by match score. Invite professionals to apply."
+            body={jobId ? "Invite professionals to this job, or share its link." : "People who apply to your jobs appear here."}
             action="Find professionals"
             to="engineers"
           />
         </div>
       )}
-      {!!list.length && !shown.length && (
+      {!!pool.length && !waiting && !shown.length && (
         <div className="mt-4">
           <Empty
             text="No matching applicants"
@@ -274,216 +371,261 @@ export function Candidates() {
         </p>
       )}
       {comparing && compare.length >= 2 && <CompareCandidates ids={compare} onClose={() => setComparing(false)} />}
-      {!!shown.length && (
-        <div className="hiring-split">
-          <Card c="hiring-list" p="p-2">
-            <div role="group" aria-label="Candidate pipeline">
-              {STAGES.map((stage, i) => (
-                <span className="inline-block px-2 py-1 text-xs" key={stage}>
-                  {stage} ({shown.filter((c) => c.st === i).length})
-                </span>
-              ))}
-            </div>
-            {shown.map((c, index) => (
-              <div key={c.id} className="hiring-row" data-current={cur?.id === c.id}>
-                <button
-                  aria-label={[c.n, c.job, STAGES[c.st], c.sc != null ? c.sc + "%" : ""].filter(Boolean).join(", ")}
-                  aria-pressed={cur?.id === c.id}
-                  onClick={() => choose(c.id)}
-                  onKeyDown={(e) => {
-                    if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
-                    e.preventDefault();
-                    const next = index + (e.key === "ArrowUp" ? -1 : 1);
-                    if (!shown[next]) return;
-                    setSel(shown[next].id);
-                    e.currentTarget.parentElement?.parentElement
-                      ?.querySelectorAll<HTMLButtonElement>(".hiring-row > button:first-child")
-                      [next]?.focus();
-                  }}
-                >
-                  <Av name={c.n} s={36} />
-                  <span className="min-w-0 flex-1">
-                    <strong>{c.n}</strong>
-                    <span className="block text-sm">{c.r}</span>
-                    <span className="block text-sm">
-                      {c.job} · {STAGES[c.st]}
-                    </span>
-                    {c.sc != null && <span className="font-semibold text-sm text-link">Match {c.sc}%</span>}
-                  </span>
-                </button>
-                <button
-                  aria-label={"Compare " + c.n}
-                  aria-pressed={compare.includes(c.id)}
-                  disabled={!compare.includes(c.id) && compare.length >= MAX_COMPARE}
-                  onClick={() => toggleCompare(c.id)}
-                  className={"text-xs font-semibold " + (compare.includes(c.id) ? "text-link" : "text-slate-500")}
-                >
-                  Compare
-                </button>
-                <button
-                  aria-label={"Save " + c.n}
-                  aria-pressed={saved.includes(c.id)}
-                  onClick={() => toggleSaved(c.id)}
-                  className={saved.includes(c.id) ? "text-link" : "text-slate-500"}
-                >
-                  <Ic n="bookmark" s={18} />
-                </button>
-              </div>
-            ))}
-          </Card>
-          {cur && (
-            <div ref={detail} className="hiring-detail">
-              <Card c="h-fit rounded-xl" p="p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <Av name={cur.n} s={56} />
-                    <div>
-                      <p className="text-lg font-bold">{cur.n}</p>
-                      <p className="text-sm text-slate-500">{cur.r}</p>
-                    </div>
-                  </div>
+      {!!shown.length && !waiting && (
+        <div className="rap-hire-board" role="region" aria-label="Candidate pipeline" tabIndex={0}>
+          {columns.map((col) => (
+            <div key={col.key} className="rap-hire-col" role="group" aria-label={`${col.label} stage`} data-stage={col.key} data-empty={!col.people.length}>
+              <h2>
+                {col.label} <span>{col.people.length}</span>
+              </h2>
+              {col.people.map((c, index) => (
+                <div key={c.id} className="rap-hire-card" data-current={cur?.id === c.id}>
                   <button
-                    aria-label="Close applicant"
-                    onClick={() => setSel(null)}
-                    className="rounded-full p-1 hover:bg-slate-100"
-                  >
-                    <Ic n="x" s={16} />
-                  </button>
-                </div>
-                <section className="my-4 space-y-2">
-                  <h2 className="text-lg font-bold">Application for {cur.job}</h2>
-                  <p className="whitespace-pre-wrap">{cur.application.cover_note || "No cover note provided."}</p>
-                  {cur.application.answers?.map((a: { question_id: string; answer: string }, i: number) => (
-                    <div key={a.question_id}>
-                      <strong>
-                        {cur.questions.find((q: { id: string }) => q.id === a.question_id)?.question ||
-                          "Question " + (i + 1)}
-                      </strong>
-                      <p className="whitespace-pre-wrap">
-                        {cur.questions.find((q: { id: string; type?: string }) => q.id === a.question_id)?.type === "file"
-                          ? "A file, in the attachments below"
-                          : a.answer}
-                      </p>
-                    </div>
-                  ))}
-                  {cur.application.attachment_ids?.map((file: string, i: number) => (
-                    <Btn key={file} v="gray" onClick={() => attachment(cur.id, file)}>
-                      Attachment {i + 1}
-                    </Btn>
-                  ))}
-                </section>
-                <div className="mt-3 rounded-lg bg-brand-soft p-3">
-                  <p className="text-sm font-bold text-link">
-                    {cur.m ? `Match ${cur.sc}%` : "Match not calculated yet"}
-                  </p>
-                  {(cur.m
-                    ? [
-                        ["Skills", Math.round(cur.m.skill_score)],
-                        ["Experience", Math.round(cur.m.experience_score)],
-                        ["Timezone", Math.round(cur.m.timezone_score)],
-                        ["Availability", Math.round(cur.m.availability_score)],
-                      ]
-                    : []
-                  )
-                    .filter((x) => Number.isFinite(x[1]))
-                    .map((x: any) => (
-                      <div key={x[0]} className="mt-2">
-                        <div className="flex justify-between text-xs text-slate-600">
-                          <span>{x[0]}</span>
-                          <span>{x[1]}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-surface">
-                          <div className="h-1.5 rounded-full bg-brand" style={{ width: x[1] + "%" }} />
-                        </div>
-                      </div>
-                    ))}
-                </div>
-                <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-                  <p className="mb-1 flex items-center gap-1 font-bold text-accent">
-                    <Ic n="spark" s={14} />
-                    Why this match
-                  </p>
-                  <p className="text-slate-700">{cur.why}</p>
-                  {!!cur.m?.matching_skills?.length && <p>Matched skills · {cur.m.matching_skills.join(", ")}</p>}
-                  {!!cur.m?.missing_skills?.length && <p>Missing skills · {cur.m.missing_skills.join(", ")}</p>}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {cur.sk.map((k: string) => (
-                    <Tag key={k} v="gray">
-                      {k}
-                    </Tag>
-                  ))}
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <p className="text-slate-500">Rate</p>
-                    <p className="font-semibold">{cur.rate}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Location</p>
-                    <p className="font-semibold">{cur.loc}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Experience</p>
-                    <p className="font-semibold">{cur.ex}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Stage</p>
-                    <p className="font-semibold">{STAGES[cur.st]}</p>
-                  </div>
-                </div>
-                <AddToPool key={cur.userId} userId={cur.userId} name={cur.n} />
-                <OfferTask key={`offer-${cur.userId}`} userId={cur.userId} name={cur.n} />
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <Btn v="primary" icon="chat" full onClick={() => message(cur.userId)}>
-                    Message
-                  </Btn>
-                  <Btn
-                    v="outline"
-                    icon="calendar"
-                    full
-                    onClick={() =>
-                      cur.status === "REVIEWING"
-                        ? setStatus(cur.id, "SHORTLISTED")
-                        : setErr("Move the application to review first.")
-                    }
-                  >
-                    Shortlist
-                  </Btn>
-                  <Btn v="gray" disabled={!NEXT[cur.status]} full onClick={() => move(cur.id)}>
-                    Advance
-                  </Btn>
-                  <Btn
-                    v="danger"
-                    disabled={!["REVIEWING", "SHORTLISTED", "INVITED"].includes(cur.status)}
-                    full
-                    onClick={() => {
-                      if (window.confirm(`Reject ${cur.n}'s application? This can't be undone.`))
-                        void setStatus(cur.id, "REJECTED");
+                    className="rap-hire-open"
+                    aria-label={[c.n, c.job, col.label, c.sc != null ? c.sc + "%" : ""].filter(Boolean).join(", ")}
+                    onClick={() => choose(c.id)}
+                    onKeyDown={(e) => {
+                      if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+                      e.preventDefault();
+                      e.currentTarget
+                        .closest(".rap-hire-col")
+                        ?.querySelectorAll<HTMLButtonElement>(".rap-hire-open")
+                        [index + (e.key === "ArrowUp" ? -1 : 1)]?.focus();
                     }}
                   >
-                    Reject
-                  </Btn>
+                    <Av name={c.n} s={44} />
+                    <span className="rap-hire-who">
+                      <strong>{c.n}</strong>
+                      <span>{c.r}</span>
+                      {!jobId && <span>{c.job}</span>}
+                      {c.sc != null && <b data-good={c.sc >= 70}>{c.sc}% match</b>}
+                    </span>
+                  </button>
+                  <div className="rap-hire-quick">
+                    {!stages && NEXT[c.status] && (
+                      <button type="button" disabled={busy} onClick={() => void setStatus(c.id, NEXT[c.status], c.n)}>
+                        {NEXT_LABEL[c.status]} <span className="sr-only">{c.n}</span>
+                      </button>
+                    )}
+                    {stages && !["hired", "rejected"].includes(col.key) && c.status !== "INVITED" && (
+                      <select
+                        aria-label={`Move ${c.n} to`}
+                        value=""
+                        disabled={busy}
+                        onChange={(e) => e.target.value && void setStage(c.id, e.target.value, c.n)}
+                      >
+                        <option value="">Move to…</option>
+                        {stages
+                          .filter((t) => t.key !== col.key)
+                          .map((t) => (
+                            <option key={t.key} value={t.key}>
+                              {t.label}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={"Compare " + c.n}
+                      aria-pressed={compare.includes(c.id)}
+                      disabled={!compare.includes(c.id) && compare.length >= MAX_COMPARE}
+                      title="Compare"
+                      onClick={() => toggleCompare(c.id)}
+                    >
+                      <Ic n="layers" s={18} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={"Save " + c.n}
+                      title="Save"
+                      aria-pressed={saved.includes(c.id)}
+                      onClick={() => toggleSaved(c.id)}
+                    >
+                      <Ic n="bookmark" s={18} c={saved.includes(c.id) ? "fill-current" : ""} />
+                    </button>
+                  </div>
                 </div>
-                {["SUBMITTED", "APPLIED"].includes(cur.status) && (
-                  <p className="mt-2 text-sm text-slate-600">
-                    New application: choose <b>Advance</b> to start reviewing it. Then you can shortlist or reject.
-                  </p>
-                )}
-                {err && (
-                  <p role="alert" className="mt-2 text-sm text-red-600">
-                    {err}
-                  </p>
-                )}
-                {done && (
-                  <p role="status" className="mt-2 text-sm text-green-700">
-                    {done}
-                  </p>
-                )}
-              </Card>
+              ))}
+              {!col.people.length && <p className="rap-hire-none">Nobody here</p>}
             </div>
-          )}
+          ))}
         </div>
+      )}
+      {!!closed.length && (
+        <p className="mt-3 text-sm text-slate-600">
+          Withdrawn or cancelled: {closed.map((c) => displayName(c.full_name ?? "")).join(", ")}
+        </p>
+      )}
+      {cur && (
+        <Modal open onClose={close} title={cur.n} w="rap-hire-panel">
+          <div className="rap-hire-head">
+            <Av name={cur.n} s={72} />
+            <div>
+              <p className="rap-hire-role">{cur.r}</p>
+              <p>{[cur.loc, cur.ex, cur.rate].filter((x) => x && x !== "—").join(" · ")}</p>
+              <p>
+                {cur.job} · <b>{columns.find((c) => c.key === stageKey(cur))?.label ?? STAGES[cur.st]}</b>
+              </p>
+            </div>
+          </div>
+          {after && after.id !== cur.id && (
+            <button type="button" className="rap-hire-next" onClick={() => choose(after.id, true)}>
+              Next: {after.n} <Ic n="right" s={16} />
+            </button>
+          )}
+          <div className="rap-hire-act">
+            {cur.status === "INVITED" ? (
+              <Btn v="gray" disabled={busy} onClick={() => withdrawInvitation(cur.id, cur.n)}>
+                Withdraw invitation
+              </Btn>
+            ) : stages ? (
+              ["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED"].includes(cur.status) && (
+                <select
+                  className="rap-hire-move"
+                  aria-label={`Move ${cur.n} to`}
+                  value=""
+                  disabled={busy}
+                  onChange={(e) => e.target.value && void setStage(cur.id, e.target.value, cur.n)}
+                >
+                  <option value="">Move to…</option>
+                  {stages
+                    .filter((t) => t.key !== stageKey(cur) && t.key !== "rejected")
+                    .map((t) => (
+                      <option key={t.key} value={t.key}>
+                        {t.label}
+                      </option>
+                    ))}
+                </select>
+              )
+            ) : (
+              NEXT[cur.status] && (
+                <Btn
+                  v={cur.status === "SHORTLISTED" ? "outline" : "primary"}
+                  disabled={busy}
+                  onClick={() => void setStatus(cur.id, NEXT[cur.status], cur.n)}
+                >
+                  {NEXT_LABEL[cur.status]}
+                </Btn>
+              )
+            )}
+            {cur.status === "ACCEPTED" && (
+              <Btn v="primary" onClick={() => visit(`contracts?hire=${encodeURIComponent(cur.userId)}`)}>
+                Send offer
+              </Btn>
+            )}
+            {["REVIEWING", "SHORTLISTED"].includes(cur.status) && (
+              <Btn
+                v={cur.status === "SHORTLISTED" && !stages ? "primary" : "outline"}
+                c="rap-hire-book"
+                icon="calendar"
+                aria-expanded={booking} onClick={() => setBooking(!booking)}>
+                Schedule interview
+              </Btn>
+            )}
+            <Btn v="gray" icon="chat" onClick={() => message(cur.userId)}>
+              Message
+            </Btn>
+            {["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED"].includes(cur.status) && (
+              <Btn
+                v="gray"
+                c="rap-hire-reject"
+                disabled={busy}
+                onClick={() => {
+                  if (!sure("rejected", cur.n)) return;
+                  void run(
+                    () => api.patch(`/applications/${encodeURIComponent(cur.id)}/stage`, { stage: "rejected", note: note.trim() || null }),
+                    DONE.REJECTED,
+                  ).then(close);
+                }}
+              >
+                Reject
+              </Btn>
+            )}
+          </div>
+          {err && (
+            <p role="alert" className="mt-2 text-sm text-red-600">
+              {err}
+            </p>
+          )}
+          {done && (
+            <p role="status" className="rap-hire-done">
+              <Ic n="check" s={16} /> {done}
+            </p>
+          )}
+          {booking && (
+            <ScheduleInterview
+              applicationId={cur.id}
+              name={cur.n}
+              onDone={(m) => {
+                setBooking(false);
+                setDone(`Invitation sent for ${new Date(m.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`);
+              }}
+            />
+          )}
+          <section>
+            <h4>In their words</h4>
+            <p className="whitespace-pre-wrap">{cur.application.cover_note || "No cover note."}</p>
+            {!!cur.application.attachment_ids?.length && (
+              <div className="rap-hire-files">
+                {cur.application.attachment_ids.map((file: string, i: number) => (
+                  <Btn key={file} v="soft" icon="file" onClick={() => attachment(cur.id, file)}>
+                    Attachment {i + 1}
+                  </Btn>
+                ))}
+              </div>
+            )}
+            {cur.application.answers?.map((a: { question_id: string; answer: string }, i: number) => {
+              const asked = cur.questions.find((q: { id: string }) => q.id === a.question_id);
+              return (
+                <div key={a.question_id} className="rap-hire-qa">
+                  <strong>{asked?.question || "Question " + (i + 1)}</strong>
+                  <p className="whitespace-pre-wrap">{asked?.type === "file" ? "A file, in the attachments above" : a.answer}</p>
+                </div>
+              );
+            })}
+          </section>
+          <section>
+            <h4>Match</h4>
+            {cur.m ? <JobMatch m={cur.m} missingLabel="Not on their profile" /> : <p>Not calculated yet.</p>}
+            {cur.m?.reasoning && (
+              <details>
+                <summary>Why this match</summary>
+                <p>{cur.why}</p>
+              </details>
+            )}
+            {!!other.length && (
+              <div className="mt-4 flex flex-wrap items-center gap-1">
+                <span className="mr-1 text-sm">{cur.m ? "Also" : "Skills"}</span>
+                {other.map((k: string) => (
+                  <Tag key={k} v="gray">
+                    {k}
+                  </Tag>
+                ))}
+              </div>
+            )}
+          </section>
+          <section>
+            <h4>Your team</h4>
+            {["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED"].includes(cur.status) && (
+              <input
+                className={inputCls}
+                placeholder="Note for the next move (optional)"
+                aria-label={`Note for ${cur.n}`}
+                value={note}
+                maxLength={2000}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            )}
+            <Fold key={`team-${cur.id}`} label="Scorecards and notes">
+              <TeamAssessment applicationId={cur.id} />
+            </Fold>
+            <Fold key={`past-${cur.id}-${stageKey(cur)}`} label="History">
+              <StageHistory id={cur.id} labels={Object.fromEntries((stages ?? []).map((t) => [t.key, t.label]))} />
+            </Fold>
+            <AddToPool key={cur.userId} userId={cur.userId} name={cur.n} />
+            <OfferTask key={`offer-${cur.userId}`} userId={cur.userId} name={cur.n} />
+          </section>
+        </Modal>
       )}
     </Page>
   );
