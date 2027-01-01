@@ -768,9 +768,7 @@ export function JobDetail() {
           </Card>
         </div>
         <div className="space-y-4">
-          {!user && (
-            <p className="text-sm text-slate-600">Members with a resume can see how it matches this job.</p>
-          )}
+          {!user && <p className="text-sm text-slate-600">Members with a resume can see how it matches this job.</p>}
           {eng && !owner && !j.expired_at && <AtsCheckCard jobId={String(j.id || id)} />}
           {eng && !owner && !j.expired_at && <TailorCvCard jobId={String(j.id || id)} />}
           {eng && !owner && (

@@ -60,7 +60,9 @@ const MATCH = {
     { point: "You build Python services.", job_quote: "write Python services", resume_quote: "Built Python APIs" },
   ],
   missing: [{ point: "Kubernetes is not in your resume.", job_quote: "run them on Kubernetes", resume_quote: null }],
-  changes: [{ point: "If you have used Kubernetes, say where.", job_quote: "run them on Kubernetes", resume_quote: null }],
+  changes: [
+    { point: "If you have used Kubernetes, say where.", job_quote: "run them on Kubernetes", resume_quote: null },
+  ],
   dropped: 1,
 };
 
@@ -97,7 +99,9 @@ describe("How does my resume match this job?", () => {
   });
 
   it("passes on the server's message for a short job or a missing resume", async () => {
-    mocks.post.mockRejectedValue({ response: { status: 422, data: { detail: "This job’s description is too short" } } });
+    mocks.post.mockRejectedValue({
+      response: { status: 422, data: { detail: "This job’s description is too short" } },
+    });
     render(<AtsCheckCard jobId="j1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Explain with AI" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("too short");
