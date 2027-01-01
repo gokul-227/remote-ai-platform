@@ -265,7 +265,6 @@ const HOME_OF: Record<string, string> = {
   sharedfile: "Work",
 };
 // Chat screens carry their own list title, so the panel heading is for screen readers only there.
-const CHAT_ROUTES = new Set(["messenger", "channels", "meetings", "calls"]);
 const MENU_TITLES: Record<string, string> = {
   account: "Your account",
   create: "Create",
@@ -530,7 +529,6 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     setDrawer(false);
     go(p);
   };
-  const chatScreen = CHAT_ROUTES.has(r);
   const account = (
     <AccountMenu me={me} avatar={user?.avatar_url} go={go} theme={theme} setTheme={setTheme} signOut={signOut} />
   );
@@ -777,7 +775,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         {home && !drawer && <ProfileRail name={me} src={user?.avatar_url} route={r} />}
         {!(home && !drawer) && (
           <>
-            <div className={cx("rap-section-head", chatScreen && !drawer && "sr-only")}>
+            <div className="rap-section-head">
               {/* The page's own header is its one h1; the panel names the place (h2). */}
               <h2>{section}</h2>
               {user && !drawer && (
