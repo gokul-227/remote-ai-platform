@@ -681,10 +681,13 @@ class JobRepository:
                 n.strip().lower().replace("%", "").replace("_", "") for n in location.split("|")[:5]
             ]
             needles = [n for n in needles if n]
+            # The trigram index on lower(location) serves place pages; next to a keyword it
+            # would recheck the full text of every job in the country (nx, above).
+            place = nx(func.lower(JobPost.location))
             if pattern := CATALOGUE_PATTERNS.get(tuple(needles)):
-                stmt = stmt.where(func.lower(JobPost.location).regexp_match(pattern))
+                stmt = stmt.where(place.regexp_match(pattern))
             elif needles:
-                stmt = stmt.where(or_(*(func.lower(JobPost.location).contains(n) for n in needles)))
+                stmt = stmt.where(or_(*(place.contains(n) for n in needles)))
 
         # One workplace definition for results and facets (J1): the stated or
         # derived workplace_type, else "remote" for rows only flagged is_remote.
