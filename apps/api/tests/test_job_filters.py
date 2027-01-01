@@ -349,7 +349,8 @@ async def test_saved_search_crud_and_alert(client: AsyncClient):
         db.add(JobPost(slug="alert-job", title="Python Dev", company_name="Acme", description="x",
                        workplace_type="remote", skills=["Python"], posted_at=now - timedelta(days=1)))  # fmt: skip
         db.add(JobPost(slug="old-job", title="Python Old", company_name="Acme", description="x",
-                       workplace_type="remote", skills=["Python"], posted_at=now - timedelta(days=9)))  # fmt: skip
+                       workplace_type="remote", skills=["Python"], posted_at=now - timedelta(days=9),
+                       created_at=now - timedelta(days=9)))  # fmt: skip
         await db.commit()
     async with TestingSessionLocal() as db:
         assert await send_job_alerts(db, now=now) == {"checked": 1, "sent": 1}

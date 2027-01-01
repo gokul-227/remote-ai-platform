@@ -78,6 +78,7 @@ from app.domains.jobs.ats import router as job_ats_router
 from app.domains.jobs.bulk import router as jobs_bulk_router
 from app.domains.jobs.list_cache import PublishJobChangesMiddleware
 from app.domains.jobs.preferences_router import router as job_preferences_router
+from app.domains.jobs.resume_match import router as job_resume_match_router
 from app.domains.jobs.router import router as jobs_router
 from app.domains.jobs.saved_searches import router as saved_job_searches_router
 from app.domains.matching.router import router as matching_router
@@ -363,6 +364,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_bulk_router, prefix=prefix)  # before /jobs/{job_id} routes
     app.include_router(jobs_router, prefix=prefix)
     app.include_router(job_ats_router, prefix=prefix)
+    app.include_router(job_resume_match_router, prefix=prefix)
     app.include_router(tailoring_router, prefix=prefix)
     app.include_router(application_drafts_router, prefix=prefix)
     app.include_router(interview_prep_router, prefix=prefix)

@@ -144,6 +144,7 @@ components:
     - jobs.ats
     - jobs.bulk
     - jobs.preferences
+    - jobs.resume_match
     - jobs
     - jobs.saved_searches
     - matching

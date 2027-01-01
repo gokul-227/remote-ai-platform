@@ -42,7 +42,7 @@ async def backfill_workos_names(db: AsyncSession, limit: int = BATCH) -> dict[st
         checked += 1
         try:
             profile = await workos_client.get_user(subject)
-        except Exception as exc:  # noqa: BLE001 - next run retries
+        except workos_client.PROVIDER_ERRORS as exc:  # the next run retries
             logger.info("WorkOS profile lookup failed", error=type(exc).__name__)
             continue
         name = " ".join(

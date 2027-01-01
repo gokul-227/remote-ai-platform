@@ -774,6 +774,13 @@ class JobRepository:
         if since := f.get("posted_since"):
             stmt = stmt.where(JobPost.posted_at > since)
 
+        if added := f.get("added_since"):
+            # New on the site (job alerts): an imported job keeps its board's posting date, so
+            # it is new when it was first stored; recent postings only (posted_at is indexed).
+            stmt = stmt.where(
+                JobPost.created_at > added, JobPost.posted_at > added - ALERT_POSTED_WINDOW
+            )
+
         if want("has_salary"):
             stmt = stmt.where(_valid_pay())
 
@@ -1729,6 +1736,8 @@ POSTED_WITHIN = {"24h": 1, "3d": 3, "7d": 7, "30d": 30, "90d": 90}
 # LinkedIn-style names accepted as input (facets report the canonical keys).
 POSTED_WITHIN_ALIASES = {"day": "24h", "week": "7d", "month": "30d", "any": None}
 FEW_APPLICANTS = 10
+# A job alert names jobs new on the site whose posting is at most this old.
+ALERT_POSTED_WINDOW = timedelta(days=7)
 # Yearly-pay facet buckets (in the filter's salary_currency, default USD).
 SALARY_YEARLY_BUCKETS = (40_000, 60_000, 80_000, 100_000, 120_000, 150_000, 200_000)
 TZ_OVERLAP_HOURS = 3
@@ -1780,7 +1789,7 @@ FILTER_KEYS = frozenset(
         "training", "query", "skills", "is_remote", "job_type", "experience_level", "min_salary",
         "max_salary", "salary_currency", "salary_period", "source", "company_id", "location",
         "workplace", "seniority", "country", "region", "industry", "job_function", "language",
-        "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "verified", "posted_since", "employer",
+        "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "verified", "posted_since", "added_since", "employer",
         "city", "title", "near_lat", "near_lng", "radius_km", "min_salary_yearly", "benefits",
         "easy_apply", "few_applicants", "in_network", "network_user_id",
     }

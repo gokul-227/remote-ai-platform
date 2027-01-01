@@ -23,7 +23,12 @@ the posting and job board. Active filters appear as chips you can remove.
 
 ### How to save a search
 
-Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**.
+Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**. An alert
+covers the same jobs as the search on screen (a search for hybrid or on-site jobs, or one sorted over every
+workplace, alerts on those too). It counts jobs that are new on the site since the last alert (an imported job
+is new from when we first stored it, if its posting is at most a week old), names the newest five, newest first,
+each linked to its public job page, and links to the search; both open signed out. Each job is in one alert
+only, there is no email when nothing is new, and every alert email has a one-click unsubscribe link.
 
 A **match alert** (under **Recommended for you**) tells you, daily or weekly, about new jobs that match your
 profile at a score you choose (60% to 90% or more). Each alert counts the new jobs above that score and names
@@ -49,6 +54,17 @@ scores it 0-100 for this job: whether applicant tracking systems can read its te
 whether it has Summary, Experience, Education and Skills sections and contact details, its length, and which of
 the job's skills it mentions. It lists concrete fixes, such as a skill that is on your profile but missing from
 your CV. It is free, uses no AI and stores nothing (`POST /api/v1/jobs/{id}/ats-check`).
+
+The same card answers **How does my resume match this job?** with the AI: what matches, what is missing and
+what to change in your resume first. Every point quotes the job text or your resume; the server checks that
+each quote really occurs there and drops any point that adds a number or claims a job skill your resume does not
+show, and it never gives a score. It is one AI call from your weekly allowance; email addresses, phone numbers
+and links are removed from your resume before it is sent, and the resume and job are passed as untrusted data.
+The result is saved, so opening it again costs nothing; it is deleted when you upload a new resume and with your
+account. A job whose description is too short to compare, a CV without readable text, a used-up allowance and an
+AI outage each get their own message (`GET`/`POST /api/v1/jobs/{id}/resume-match`). Its evaluation set is
+`resume_match` in `app/services/ai/evals.py`. Signed-out visitors see one line on the job page saying members can
+use it.
 
 **Tailor my profile for this job** (on a job page) asks the AI for clearer wording of your headline, summary and
 experience descriptions for that job, using only what your profile already says. It is one AI call from your

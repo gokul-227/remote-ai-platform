@@ -142,14 +142,18 @@ def check_text(
     )
 
 
-@router.post("/{job_id}/ats-check", response_model=AtsCheck)
-async def ats_check(
-    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> AtsCheck:
-    """Check the signed-in member's own CV against this job. Free; no AI call; nothing stored."""
+async def load_live_job(db: AsyncSession, job_id: uuid.UUID, user: User) -> JobPost:
     job = await db.get(JobPost, job_id)
     if job is None or job.is_deleted or (not job.is_active and user.role != UserRole.ADMIN):
         raise HTTPException(404, "Job post not found")
+    return job
+
+
+async def read_member_resume(db: AsyncSession, user: User) -> tuple[EngineerProfile, str, str, str]:
+    """The member's own stored CV: (profile, object key, file format, extracted text).
+
+    409 when there is no CV or the file cannot be read; the text is "" for a file with no text layer.
+    """
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user.id))
     if profile is None or not profile.resume_url:
         raise HTTPException(
@@ -167,4 +171,14 @@ async def ats_check(
         if file_format in ("pdf", "docx")
         else ""
     )
+    return profile, key, file_format, text
+
+
+@router.post("/{job_id}/ats-check", response_model=AtsCheck)
+async def ats_check(
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> AtsCheck:
+    """Check the signed-in member's own CV against this job. Free; no AI call; nothing stored."""
+    job = await load_live_job(db, job_id, user)
+    profile, _key, file_format, text = await read_member_resume(db, user)
     return check_text(text, file_format, list(job.skills or []), list(profile.skills or []))

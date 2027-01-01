@@ -115,6 +115,8 @@ features:
     prefix: /api/v1/jobs
   - domain: jobs.ats
     prefix: /api/v1/jobs
+  - domain: jobs.resume_match
+    prefix: /api/v1/jobs
   - domain: jobs.bulk
     prefix: /api/v1/jobs
   - domain: jobs.preferences
@@ -135,6 +137,9 @@ features:
     status: active
   - id: job-cache
     name: Job query cache
+    status: active
+  - id: ai-providers
+    name: AI providers
     status: active
 - id: matching
   name: AI matching
@@ -639,6 +644,8 @@ api:
     prefix: /jobs
   - domain: jobs.preferences
     prefix: /jobs/preferences
+  - domain: jobs.resume_match
+    prefix: /jobs
   - domain: jobs
     prefix: /jobs
   - domain: jobs.saved_searches

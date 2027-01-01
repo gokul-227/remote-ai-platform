@@ -43,11 +43,13 @@ async def notify_user(
     kind: str,
     email_event_key: str | None = None,
     email_link: str | None = None,
+    email_items: list[tuple[str, str]] | None = None,
 ) -> None:
     """In-app notification, plus an email when the call site opts in with a
     stable `email_event_key` (MAIL-01). The email is a durable outbox row in
     the caller's transaction, delivered by app.services.email.outbox; most
-    notifications (a like, a new match) are in-app only."""
+    notifications (a like, a new match) are in-app only. `email_items` adds linked lines
+    (text, site path) under the email's body."""
     from app.domains.notifications.preferences import decide, queue_digest
 
     decision = await decide(db, user_id, kind, title, body)
@@ -72,5 +74,10 @@ async def notify_user(
     scope = scope_for_kind(kind)
     unsub = unsubscribe_url(user_id, scope) if scope else None
     await enqueue_email(
-        db, user_id, email_event_key, kind, title, render_email(title, body, email_link, unsub)
+        db,
+        user_id,
+        email_event_key,
+        kind,
+        title,
+        render_email(title, body, email_link, unsub, email_items),
     )

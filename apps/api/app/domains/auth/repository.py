@@ -9,8 +9,11 @@ from collections.abc import Sequence
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
 from app.domains.auth.models import MemberReferral, User, UserRole
 from app.domains.auth.schemas import UserCreate, UserUpdate
+
+logger = get_logger(__name__)
 
 
 class UserRepository:
@@ -83,8 +86,8 @@ class UserRepository:
                     f":warning: Sign-up spike ({recent}/h) - check for automated account creation",
                     dedup_key=f"signup-spike:{datetime.now(UTC):%Y%m%d%H}",
                 )
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001 - an alert must never fail a sign-up
+            logger.exception("Sign-up alert failed")
 
     async def update(self, user: User, data: UserUpdate) -> User:
         update_dict = data.model_dump(exclude_unset=True)

@@ -12,6 +12,7 @@ Order matters:
 
 from datetime import UTC, datetime
 
+import httpx
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -99,6 +100,7 @@ async def erase_account(db: AsyncSession, user: User) -> None:
                 failures += 1
         except Exception:  # noqa: BLE001 - a storage outage must not block identity erasure
             failures += 1
+            logger.exception("Account storage cleanup raised", bucket=bucket)
     if failures:
         logger.warning("Account storage cleanup incomplete", failed_objects=failures)
 
@@ -118,6 +120,8 @@ async def erase_provider_identity(db: AsyncSession, tombstone: DeletedIdentity) 
     try:
         await eraser.delete_identity(subject)
     except Exception as exc:  # noqa: BLE001 - recorded and retried, never undoes the app erasure
+        if not isinstance(exc, (httpx.HTTPError, workos_client.WorkOSError, ValueError)):
+            logger.exception("Identity-provider erasure raised an unexpected error")
         tombstone.provider_attempts = (tombstone.provider_attempts or 0) + 1
         tombstone.last_error = type(exc).__name__[:64]
         await db.commit()

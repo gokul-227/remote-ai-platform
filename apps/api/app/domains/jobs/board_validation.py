@@ -22,10 +22,13 @@ import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
 from app.domains.jobs.aggregators import robots
 from app.domains.jobs.aggregators.base import SourceDisabledError, SourceFetchError
 from app.domains.jobs.aggregators.board_lists import BOARD_SOURCES, configured_boards
 from app.domains.tasks.models import JobSource, JobSourceBoard
+
+logger = get_logger("jobs.board_validation")
 
 EXCLUDED = ("not_found", "robots_blocked")
 MAX_VALIDATE = 500
@@ -108,8 +111,10 @@ async def _classify(agg: Any, token: str) -> tuple[str, int | None]:
                     r = await c.get(url)
                 if r.status_code in (404, 410) or 300 <= r.status_code < 400:
                     return "not_found", None
-            except Exception:
-                pass
+            except httpx.HTTPError:
+                pass  # unreachable is an error, as below
+            except Exception:  # noqa: BLE001 - one board must not stop the run
+                logger.exception("Board check raised an unexpected error", source=agg.source_name)
         return "error", None
     return ("ok" if jobs else "empty"), len(jobs)
 
