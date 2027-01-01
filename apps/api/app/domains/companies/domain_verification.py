@@ -23,11 +23,13 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limiter import check_bucket
 from app.domains.auth.dependencies import get_current_user
 from app.domains.auth.models import User
 from app.domains.companies.access import resolve_company_for, role_in
@@ -47,6 +49,9 @@ DNS_TIMEOUT_SECONDS = 5.0
 # Anyone can get an address or a site on these: they prove nothing about an organisation.
 SHARED_DOMAINS = frozenset(
     {
+        "mailinator.com", "yopmail.com", "guerrillamail.com", "guerrillamail.net", "tempmail.com",
+        "10minutemail.com", "trashmail.com", "temp-mail.org", "dispostable.com", "getnada.com",
+        "sharklasers.com", "maildrop.cc", "throwawaymail.com", "guerrillamail.org", "moakt.com",
         "gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "outlook.com", "hotmail.com",
         "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me",
         "protonmail.com", "pm.me", "gmx.com", "gmx.net", "gmx.de", "mail.com", "yandex.com",
@@ -66,7 +71,10 @@ def normalise_domain(raw: str) -> str | None:
     text = (raw or "").strip().lower()
     if not text:
         return None
-    host = urlsplit(text if "//" in text else f"//{text}").hostname or ""
+    try:
+        host = urlsplit(text if "//" in text else f"//{text}").hostname or ""
+    except ValueError:
+        return None
     host = host.rstrip(".").removeprefix("www.")
     try:
         host = host.encode("idna").decode("ascii")
@@ -88,10 +96,18 @@ def website_domain(company: CompanyProfile) -> str | None:
     return normalise_domain(company.website or "")
 
 
+def fresh(when: datetime | None) -> bool:
+    if when is None:
+        return False
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return timedelta(0) <= datetime.now(UTC) - when < timedelta(days=30)
+
+
 def badge_domain(company: CompanyProfile) -> str | None:
     """The verified domain, while it is still the website's domain (or a parent of it)."""
     verified, site = company.verified_domain, website_domain(company)
-    if not verified or not site or not company.domain_verified_at:
+    if not verified or not site or not fresh(company.domain_verified_at):
         return None
     return verified if site == verified or site.endswith(f".{verified}") else None
 
@@ -121,7 +137,7 @@ def _hash(token: str) -> str:
 
 
 class StartCheck(BaseModel):
-    method: Literal["dns", "email"]
+    method: Literal["dns", "email", "file"]
     # Email method: the local part of an address at the website's domain (e.g. "admin").
     email_name: str | None = Field(default=None, max_length=64)
 
@@ -137,6 +153,7 @@ class PendingCheck(BaseModel):
 
 class DomainStatus(BaseModel):
     website_domain: str | None
+    domain_method: str | None = None
     verified_domain: str | None  # shown on the page ("Domain verified")
     domain_verified_at: datetime | None
     pending: PendingCheck | None
@@ -177,12 +194,13 @@ def _status(company: CompanyProfile, check: CompanyDomainCheck | None) -> Domain
             method=check.method,
             domain=check.domain,
             record_name=f"{RECORD_PREFIX}.{check.domain}" if check.method == "dns" else None,
-            record_value=f"{VALUE_PREFIX}{check.dns_value}" if check.method == "dns" else None,
+            record_value=f"{VALUE_PREFIX}{check.dns_value}" if check.method in {"dns", "file"} else None,
             email=check.email,
             expires_at=check.expires_at,
         )
     return DomainStatus(
         website_domain=website_domain(company),
+        domain_method=company.domain_method if badge_domain(company) else None,
         verified_domain=badge_domain(company),
         domain_verified_at=company.domain_verified_at if badge_domain(company) else None,
         pending=pending,
@@ -190,7 +208,27 @@ def _status(company: CompanyProfile, check: CompanyDomainCheck | None) -> Domain
     )
 
 
-def _verify(company: CompanyProfile, check: CompanyDomainCheck) -> None:
+async def _verify(
+    db: AsyncSession, user: User, company: CompanyProfile, check: CompanyDomainCheck
+) -> None:
+    await db.refresh(company, with_for_update=True)
+    await db.refresh(check, with_for_update=True)
+    if website_domain(company) != check.domain or is_shared(check.domain):
+        raise HTTPException(409, "Check the website and start again.")
+    if check.used_at or check.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC):
+        raise HTTPException(409, "Start a new check.")
+    if db.get_bind().dialect.name == "postgresql":
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(check.domain))))
+    existing = await db.scalar(select(CompanyProfile.id).where(
+        CompanyProfile.id != company.id,
+        CompanyProfile.verified_domain == check.domain,
+        CompanyProfile.domain_verified_at > datetime.now(UTC) - timedelta(days=30),
+    ))
+    if existing:
+        raise HTTPException(409, "Ask your organization’s administrator to invite you to join.")
+    company.domain_method = check.method
+    await record_audit_event(db, "company.domain.confirmed", "company", str(company.id),
+                             user.id, "MEMBER", {"method": check.method})
     now = datetime.now(UTC)
     check.used_at = now
     company.verified_domain = check.domain
@@ -221,6 +259,8 @@ async def start_check(
             422,
             f"{domain} is shared by many people or sites, so it can't be verified for one organization.",
         )
+    await _limit(user)
+    await db.refresh(company, with_for_update=True)
     since = datetime.now(UTC) - timedelta(days=1)
     recent = await db.scalar(
         select(func.count())
@@ -232,7 +272,10 @@ async def start_check(
     check = CompanyDomainCheck(
         company_id=company.id, created_by=user.id, domain=domain, method=body.method
     )
-    if body.method == "dns":
+    await db.execute(update(CompanyDomainCheck).where(
+        CompanyDomainCheck.company_id == company.id, CompanyDomainCheck.used_at.is_(None)
+    ).values(used_at=datetime.now(UTC)))
+    if body.method in {"dns", "file"}:
         check.dns_value = secrets.token_urlsafe(24)
         check.expires_at = datetime.now(UTC) + DNS_TTL
     else:
@@ -276,16 +319,34 @@ async def check_dns(
 ) -> DomainStatus:
     """Look up the DNS TXT record of the pending check now."""
     company = await _managed(db, user)
+    await _limit(user)
     check = await _pending(db, company)
-    if check is None or check.method != "dns":
+    if check is None or check.method not in {"dns", "file"}:
         raise HTTPException(409, "Start a DNS check first.")
-    values = await lookup_txt(f"{RECORD_PREFIX}.{check.domain}")
+    if check.method == "file":
+        import httpx
+
+        from app.domains.social.news import _default_fetch
+
+        try:
+            response = await asyncio.wait_for(
+                _default_fetch(f"https://{check.domain}/.well-known/rap-verify.txt", redirects=False), 10
+            )
+        except (httpx.HTTPError, TimeoutError):
+            response = None
+        if not response or response.status_code != 200 or response.content.strip() != (
+            f"{VALUE_PREFIX}{check.dns_value}".encode()
+        ):
+            raise HTTPException(409, "Check the file path and contents. Serve it over HTTPS without redirects.")
+        values = [response.text]
+    else:
+        values = await lookup_txt(f"{RECORD_PREFIX}.{check.domain}")
     if f"{VALUE_PREFIX}{check.dns_value}" not in [v.strip() for v in values]:
         raise HTTPException(
             409,
             "We couldn't find the record yet. Check its name and value; DNS changes can take up to an hour.",
         )
-    _verify(company, check)
+    await _verify(db, user, company, check)
     await db.flush()
     return _status(company, None)
 
@@ -295,6 +356,7 @@ async def confirm_email(
     body: ConfirmIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> DomainStatus:
     """Open the emailed link: single use, before it expires, by the organization's owner or an admin."""
+    await _limit(user)
     check = await db.scalar(
         select(CompanyDomainCheck).where(CompanyDomainCheck.token_hash == _hash(body.token))
     )
@@ -313,7 +375,7 @@ async def confirm_email(
         raise HTTPException(403, "Sign in as the organization's owner or an admin to confirm.")
     if website_domain(company) != check.domain:
         raise HTTPException(409, "The organization's website changed since this link was sent.")
-    _verify(company, check)
+    await _verify(db, user, company, check)
     await db.flush()
     return _status(company, None)
 
@@ -323,7 +385,16 @@ async def remove_verification(
     user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> DomainStatus:
     company = await _managed(db, user)
+    await record_audit_event(db, "company.domain.removed", "company", str(company.id),
+                             user.id, "MEMBER", {})
+    company.domain_method = None
     company.verified_domain = None
     company.domain_verified_at = None
     await db.flush()
     return _status(company, await _pending(db, company))
+
+
+async def _limit(user: User) -> None:
+    allowed, _, _ = await check_bucket("domain-proof", str(user.id), 30, 3600)
+    if not allowed:
+        raise HTTPException(429, "Try again in an hour.")

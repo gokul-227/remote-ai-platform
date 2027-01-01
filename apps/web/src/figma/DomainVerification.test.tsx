@@ -44,7 +44,7 @@ describe("Domain verification", () => {
     expect(screen.getByText("rap-verify=abc")).toBeInTheDocument();
     mocks.post.mockResolvedValueOnce({ data: { ...base, verified_domain: "acme-example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
-    expect(await screen.findByText("Domain verified")).toBeInTheDocument();
+    expect(await screen.findByText("Domain confirmed")).toBeInTheDocument();
     expect(mocks.post).toHaveBeenLastCalledWith("/companies/me/verify-domain/check");
   });
 
@@ -52,7 +52,7 @@ describe("Domain verification", () => {
     window.location.hash = "#coprofile?verify_domain=tok123";
     mocks.post.mockResolvedValue({ data: { ...base, verified_domain: "acme-example.com" } });
     render(<DomainVerificationCard />);
-    expect(await screen.findByText("acme-example.com is verified.")).toBeInTheDocument();
+    expect(await screen.findByText("Company email confirmed for acme-example.com.")).toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledWith("/companies/verify-domain/confirm", { token: "tok123" });
     expect(window.location.hash).toBe("#coprofile");
   });

@@ -50,6 +50,7 @@ class CompanyProfileResponse(CompanyProfileBase):
     is_personal: bool = False
     is_verified: bool
     # RAP-F-047: the domain whose control was proven, shown only while it is the website's domain.
+    domain_method: str | None = None
     verified_domain: str | None = None
     domain_verified_at: datetime | None = None
     # Directory listings only: follower count, and whether the viewer follows the page.
@@ -60,11 +61,14 @@ class CompanyProfileResponse(CompanyProfileBase):
 
     @model_validator(mode="after")
     def _badge_only_for_the_website(self) -> "CompanyProfileResponse":
-        from app.domains.companies.domain_verification import normalise_domain
+        from app.domains.companies.domain_verification import fresh, normalise_domain
 
         site = normalise_domain(self.website or "")
         verified = self.verified_domain
-        if not verified or not site or not (site == verified or site.endswith(f".{verified}")):
+        if not verified or not site or not fresh(self.domain_verified_at) or not (
+            site == verified or site.endswith(f".{verified}")
+        ):
+            self.domain_method = None
             self.verified_domain = None
             self.domain_verified_at = None
         return self

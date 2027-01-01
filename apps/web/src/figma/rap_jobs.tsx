@@ -1669,9 +1669,9 @@ export function Company() {
       </p>
       {c.verified_domain && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <Tag v="green">Domain verified</Tag>
+          <Tag v="green">{c.domain_method === "email" ? "Company email confirmed" : "Domain confirmed"}</Tag>
           <span>
-            Controls <b>{c.verified_domain}</b>
+            <b>{c.verified_domain}</b> {c.domain_verified_at && new Date(c.domain_verified_at).toLocaleDateString()}
           </span>
         </p>
       )}

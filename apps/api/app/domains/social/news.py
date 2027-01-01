@@ -540,7 +540,9 @@ async def sync_seed_feeds(db: AsyncSession) -> int:
 Fetcher = Callable[..., Awaitable[httpx.Response]]
 
 
-async def _default_fetch(url: str, headers: dict[str, str] | None = None) -> httpx.Response:
+async def _default_fetch(
+    url: str, headers: dict[str, str] | None = None, *, redirects: bool = True
+) -> httpx.Response:
     # Discovery follows links from employer websites: resolve and pin a public
     # address for every hop so redirects and DNS rebinding cannot reach the VM.
     async with httpx.AsyncClient(
@@ -576,7 +578,7 @@ async def _default_fetch(url: str, headers: dict[str, str] | None = None) -> htt
                 headers={"User-Agent": USER_AGENT, **(headers or {}), "Host": host},
                 extensions={"sni_hostname": target.host},
             ) as response:
-                if response.is_redirect and response.headers.get("location"):
+                if redirects and response.is_redirect and response.headers.get("location"):
                     url = urljoin(str(target), response.headers["location"])
                     continue
                 body = bytearray()

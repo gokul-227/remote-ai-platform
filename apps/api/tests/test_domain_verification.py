@@ -157,3 +157,33 @@ async def test_outbox_sends_to_the_given_address_only_for_an_active_requester(db
     await db.commit()
     await outbox.dispatch_due(db)
     assert "hr@acme-example.com" not in sent
+
+
+@pytest.mark.asyncio
+async def test_file_proof(client, company_token, monkeypatch):
+    import httpx
+
+    from app.domains.social import news
+
+    me = await _org(client, company_token)
+    start = await client.post(URL, headers=me, json={"method": "file"})
+    pending = start.json()["pending"]
+    body = "incorrect"
+
+    async def fetch(url, *, redirects):
+        assert not redirects
+        assert url == "https://acme-example.com/.well-known/rap-verify.txt"
+        return httpx.Response(200, text=body)
+
+    monkeypatch.setattr(news, "_default_fetch", fetch)
+    assert (await client.post(URL + "/check", headers=me)).status_code == 409
+    body = pending["record_value"]
+    assert (await client.post(URL + "/check", headers=me)).json()["domain_method"] == "file"
+    assert (await client.post(URL + "/check", headers=me)).status_code == 409
+
+
+def test_monthly_proof_and_disposable_domains():
+    assert not dv.fresh(datetime.now(UTC) - timedelta(days=30))
+    assert dv.fresh(datetime.now(UTC))
+    assert dv.is_shared("mail.mailinator.com")
+    assert dv.normalise_domain("https://[bad") is None

@@ -11,9 +11,10 @@ import { Btn, Card, Field, Tag, inputCls } from "./rap_kit";
 type Status = {
   website_domain: string | null;
   verified_domain: string | null;
+  domain_method?: string | null;
   domain_verified_at: string | null;
   pending: {
-    method: "dns" | "email";
+    method: "dns" | "email" | "file";
     domain: string;
     record_name: string | null;
     record_value: string | null;
@@ -47,7 +48,7 @@ export function DomainVerificationCard() {
       .post<Status>("/companies/verify-domain/confirm", { token })
       .then((r) => {
         setStatus(r.data);
-        setMsg({ ok: true, text: `${r.data.verified_domain ?? "Your domain"} is verified.` });
+        setMsg({ ok: true, text: `Company email confirmed for ${r.data.verified_domain ?? "your domain"}.` });
       })
       .catch((e) => setMsg({ ok: false, text: extractErrorMessage(e, "We couldn’t confirm this link.") }))
       .finally(() => {
@@ -79,13 +80,14 @@ export function DomainVerificationCard() {
       <h3>Domain verification</h3>
       {s.verified_domain ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <Tag v="green">Domain verified</Tag> Your page shows that you control <b>{s.verified_domain}</b>.
+          <Tag v="green">{s.domain_method === "email" ? "Company email confirmed" : "Domain confirmed"}</Tag>{" "}
+          <b>{s.verified_domain}</b> {s.domain_verified_at && new Date(s.domain_verified_at).toLocaleDateString()}. Renew every 30 days.
         </p>
       ) : !s.website_domain ? (
         <p className="mt-2 text-sm text-slate-600">Add your website above, then verify its domain.</p>
       ) : (
         <p className="mt-2 text-sm text-slate-600">
-          Show that you control <b>{s.website_domain}</b>. Your page then shows “Domain verified” with the domain.
+          Confirm a mailbox or prove domain control for <b>{s.website_domain}</b>. Checks last 30 days.
         </p>
       )}
       {pending?.method === "dns" && !s.verified_domain && (
@@ -100,6 +102,12 @@ export function DomainVerificationCard() {
           <p className="text-slate-500">Open until {new Date(pending.expires_at).toLocaleDateString()}.</p>
         </div>
       )}
+      {pending?.method === "file" && !s.verified_domain && (
+        <p className="mt-3 break-all text-sm">
+          Publish <code>{pending.record_value}</code> as plain text at{" "}
+          <code>https://{pending.domain}/.well-known/rap-verify.txt</code> without redirects, then select Check now.
+        </p>
+      )}
       {pending?.method === "email" && !s.verified_domain && (
         <p className="mt-3 text-sm">
           We emailed a link to <b>{pending.email}</b>. Open it within 24 hours while signed in here.
@@ -112,7 +120,7 @@ export function DomainVerificationCard() {
       )}
       {s.website_domain && !s.verified_domain && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          {pending?.method === "dns" ? (
+          {pending?.method === "dns" || pending?.method === "file" ? (
             <Btn
               type="button"
               sm
@@ -133,6 +141,10 @@ export function DomainVerificationCard() {
               Verify with a DNS record
             </Btn>
           )}
+          <Btn type="button" sm disabled={busy}
+            onClick={() => run(() => api.post<Status>(URL, { method: "file" }), "", "We couldn’t start the check.")}>
+            Verify with a website file
+          </Btn>
           {s.email_available && (
             <>
               <Field label={`Or email an address at ${s.website_domain}`}>
