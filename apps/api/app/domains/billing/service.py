@@ -55,6 +55,10 @@ WAIVER_TEXT = (
 )
 
 
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 def _ts(value: Any) -> datetime | None:
     return datetime.fromtimestamp(int(value), UTC) if value else None
 
@@ -291,6 +295,8 @@ async def _upsert_subscription(
     if sub is None:
         sub = Subscription(user_id=user_id, plan_id=plan.id, stripe_subscription_id=stripe_sub_id)
         db.add(sub)
+    elif sub.status == "canceled" and status_ != "canceled":
+        return sub  # Cancelled before this (late) checkout or update arrived: it stays cancelled.
     sub.plan_id = plan.id
     sub.status = status_
     sub.current_period_end = period_end or sub.current_period_end
@@ -433,7 +439,9 @@ async def on_checkout_expired(db: AsyncSession, session: dict) -> None:
         await db.flush()
 
 
-async def on_subscription_changed(db: AsyncSession, obj: dict, deleted: bool = False) -> None:
+async def on_subscription_changed(
+    db: AsyncSession, obj: dict, deleted: bool = False, event_created: datetime | None = None
+) -> None:
     items = ((obj.get("items") or {}).get("data")) or []
     price = (items[0].get("price") or {}) if items else {}
     quantity = int(items[0].get("quantity") or 1) if items else 1
@@ -445,6 +453,12 @@ async def on_subscription_changed(db: AsyncSession, obj: dict, deleted: bool = F
     if plan is None and (obj.get("metadata") or {}).get("plan_slug"):
         plan = await plan_by_slug(db, obj["metadata"]["plan_slug"])
     existing = await db.scalar(select(Subscription).where(Subscription.stripe_subscription_id == obj.get("id")))
+    if existing is not None and not deleted and existing.status == "canceled":
+        return  # A cancelled Stripe subscription never comes back; this event is older.
+    if existing is not None and event_created is not None and existing.last_event_at is not None:
+        if event_created < _aware(existing.last_event_at):
+            logger.info("Older subscription event ignored", subscription=obj.get("id"))
+            return
     if plan is None and existing is not None:
         plan = await db.get(Plan, existing.plan_id)
     user_id = existing.user_id if existing else await _user_for_customer(
@@ -460,6 +474,8 @@ async def on_subscription_changed(db: AsyncSession, obj: dict, deleted: bool = F
         period_end=period_end, cancel_at_period_end=bool(obj.get("cancel_at_period_end")),
         customer_id=obj.get("customer"),
     )
+    if event_created is not None:
+        sub.last_event_at = event_created
     await sync_subscription_grants(db, sub, quantity)
 
 
@@ -521,6 +537,14 @@ async def on_invoice_failed(db: AsyncSession, inv: dict) -> None:
 
 
 async def on_charge_refunded(db: AsyncSession, charge: dict) -> None:
+    if charge.get("invoice"):
+        # A refunded subscription payment: the invoice list must not keep calling it paid.
+        invoice = await db.scalar(select(Invoice).where(Invoice.stripe_invoice_id == charge["invoice"]))
+        if invoice is not None:
+            refunded = int(charge.get("amount_refunded") or 0)
+            full = charge.get("refunded") or (invoice.amount_paid and refunded >= invoice.amount_paid)
+            invoice.status = "refunded" if full else "partially_refunded" if refunded > 0 else invoice.status
+            await db.flush()
     intent = charge.get("payment_intent")
     if not intent:
         return
@@ -552,9 +576,9 @@ async def handle_event(db: AsyncSession, event: Any) -> None:
     elif kind == "invoice.payment_failed":
         await on_invoice_failed(db, obj)
     elif kind in {"customer.subscription.created", "customer.subscription.updated"}:
-        await on_subscription_changed(db, obj)
+        await on_subscription_changed(db, obj, event_created=_ts(event.get("created")))
     elif kind == "customer.subscription.deleted":
-        await on_subscription_changed(db, obj, deleted=True)
+        await on_subscription_changed(db, obj, deleted=True, event_created=_ts(event.get("created")))
     elif kind == "charge.refunded":
         await on_charge_refunded(db, obj)
     billing_alert(kind, obj)

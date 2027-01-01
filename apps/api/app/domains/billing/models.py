@@ -111,6 +111,9 @@ class Subscription(Base):
         String(255), nullable=True, unique=True
     )
     cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # When Stripe created the newest subscription event applied here: an older event that
+    # arrives later (Stripe does not keep order) is ignored (migration 129_subscription_event_order).
+    last_event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

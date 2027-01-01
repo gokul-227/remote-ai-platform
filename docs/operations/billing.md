@@ -219,6 +219,46 @@ tests in `apps/api/tests/test_hiring_paywall.py`. On only while `BILLING_ENABLED
   opens the upgrade sheet (`apps/web/src/figma/rap_upgrade.tsx`), which offers Max or Ultra, or for
   `NO_SEAT` points to the owner.
 
+## Switch-on checklist
+
+Billing stays **off** (`BILLING_ENABLED=false`). This is what has to be true, and checked, on the day it is
+switched on. The engineering part is proven in tests with billing on in the test process only and Stripe
+mocked; no live key is used or needed for it.
+
+**Proven in tests** (`cd apps/api && .venv/bin/python -m pytest -q tests/test_billing_switch_on.py
+tests/test_billing_phase1.py tests/test_billing_rehearsal.py tests/test_hiring_paywall.py
+tests/test_payments_webhook_security.py`):
+
+| Step | What is checked | Test |
+|---|---|---|
+| Checkout | A plan checkout creates a pending purchase; the signed `checkout.session.completed` activates the subscription and its grants | `test_checkout_then_signed_webhook_grants_the_plan` |
+| Webhook signature | A wrong signing secret and a correctly signed request replayed an hour later are refused (400) and change nothing | `test_bad_or_stale_signatures_and_replays_change_nothing` |
+| Replay | The same event id twice is acknowledged once (`duplicate: true`); a second delivery of the same invoice adds no second row | same, and `test_renewal_is_listed_and_extends_the_period` |
+| Renewal | `invoice.paid` extends the period and is listed under Settings > Billing (`/billing/me` invoices) | `test_renewal_is_listed_and_extends_the_period` |
+| Failed payment | `invoice.payment_failed` queues the dunning email once; `past_due` keeps the plan while Stripe retries; `unpaid` ends it | `test_failed_payment_warns_and_keeps_the_plan_while_stripe_retries` |
+| Cancel | Cancel at period end keeps the plan until `customer.subscription.deleted`, which removes its grants | `test_cancel_at_period_end_keeps_the_plan_until_stripe_ends_it` |
+| Out of order | A late `subscription.updated` never brings a cancelled subscription back; an older plan event never undoes a newer plan change (`subscriptions.last_event_at`, migration `129_subscription_event_order`) | `test_a_late_update_never_brings_a_cancelled_subscription_back`, `test_plan_change_applies_and_an_older_event_cannot_undo_it` |
+| Refund | A refunded one-off purchase loses its grants; a refunded subscription invoice is listed as refunded or partially refunded | `test_refunds_revoke_one_off_grants_and_mark_refunded_invoices` (+ phase 1 refund tests) |
+| Plan change | Max to Ultra grants talent search and 25 active jobs; back to Max removes them | `test_plan_change_applies_and_an_older_event_cannot_undo_it` |
+| Downgrade limits | After Ultra to Max, jobs already live stay live; a new post waits for a free slot (402 `JOB_LIMIT`) with the hiring paywall on | `test_downgrade_keeps_live_jobs_and_limits_new_ones` |
+| Live key guard | A live key is refused unless `APP_ENV=production` and `BILLING_ENABLED=true` | `test_live_key_only_in_production_with_billing_on` |
+| Rehearsal script | Test-mode end-to-end run refuses live keys and production | `test_billing_rehearsal.py` |
+
+**On the day** (owner and coordinator, in this order; details in the go-live checklist below):
+
+1. Migrations through `129_subscription_event_order` are applied (the deploy does it).
+2. Stripe test-mode rehearsal on a local stack passes (`app.scripts.billing_rehearsal`, step 4 below).
+3. Customer Portal saved (cancel at period end, plan switching between the launch prices, invoice history).
+4. Secrets in Infisical: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`; `PAYMENT_PROVIDER=sandbox` and
+   `MARKETPLACE_PAYMENTS_ENABLED=false` stay as they are (money movement stays off).
+5. `stripe_sync --dry-run`, then `stripe_sync`; `billing_smoke` exits 0.
+6. `BILLING_ENABLED=true`, restart, one real Plus purchase, check Settings > Billing and the console,
+   refund it from the console.
+7. Watch `#payments` in Slack and the console (Purchases, Revenue) for the first day.
+
+Rollback: `BILLING_ENABLED=false` and restart (nothing new can be bought; Stripe keeps billing existing
+subscriptions until they are cancelled there).
+
 ## Owner go-live checklist
 
 1. Stripe account: activated, and public details are done (trading name Remote AI Platform, support email
