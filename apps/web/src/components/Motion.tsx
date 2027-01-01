@@ -118,7 +118,7 @@ export function MotionScope({
   style?: CSSProperties;
   parallax?: boolean;
   children: ReactNode;
-} & Record<`aria-${string}` | `data-${string}` | "id" | "role", string | undefined>) {
+} & Partial<Record<`aria-${string}` | `data-${string}` | "id" | "role", string>>) {
   const [ref, inView] = useInView<HTMLElement>();
   const reduced = useReducedMotion();
   useEffect(() => {
