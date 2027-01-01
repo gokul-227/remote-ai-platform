@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { settled } from "./settled";
 import { signUp, unique, expectNoHorizontalOverflow } from "./support";
 
 for (const theme of ["light", "dark"] as const) {
@@ -32,6 +33,7 @@ for (const theme of ["light", "dark"] as const) {
         await page.waitForLoadState("networkidle");
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await expectNoHorizontalOverflow(page);
+        await settled(page);
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
         const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
         expect(serious.map((v) => `${route}@${width}: ${v.id}: ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);

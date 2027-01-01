@@ -61,13 +61,17 @@ export function Support() {
     );
   if (open)
     return (
-      <Conversation
-        id={open}
-        onBack={() => {
-          setOpen(null);
-          list.reload();
-        }}
-      />
+      <>
+        <Notice text={msg} onDismiss={() => setMsg("")} />
+        <Conversation
+          id={open}
+          onBack={() => {
+            setMsg("");
+            setOpen(null);
+            list.reload();
+          }}
+        />
+      </>
     );
   return (
     <div className="rap-gig rap-ac">

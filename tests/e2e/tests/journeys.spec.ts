@@ -196,9 +196,9 @@ test("hiding a profile removes it from shared links, but not from organisations 
     .getByRole("button", { name: /^Privacy\b/ })
     .click();
   await expect(proPage.getByLabel(/show my profile publicly/i)).toBeEnabled();
+  // Each switch saves by itself.
   await proPage.getByLabel(/show my profile publicly/i).uncheck();
-  await proPage.getByRole("button", { name: "Save preferences" }).click();
-  await expect(proPage.getByText("Privacy preferences saved.")).toBeVisible();
+  await expect(proPage.getByText("Saved. Your profile is hidden.")).toBeVisible();
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/#engineer/${proProfileId}`);
@@ -212,8 +212,7 @@ test("hiding a profile removes it from shared links, but not from organisations 
 
   // Restore for the following journeys.
   await proPage.getByLabel(/show my profile publicly/i).check();
-  await proPage.getByRole("button", { name: "Save preferences" }).click();
-  await expect(proPage.getByText("Privacy preferences saved.")).toBeVisible();
+  await expect(proPage.getByText("Saved. Your profile is public.")).toBeVisible();
 });
 
 test("a resume upload succeeds and says so honestly when AI is unavailable", async ({ browser }) => {
@@ -222,13 +221,11 @@ test("a resume upload succeeds and says so honestly when AI is unavailable", asy
   const upload = proPage.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().endsWith("/engineers/me/resume"),
   );
-  await proPage
-    .getByLabel("Resume file")
-    .setInputFiles({
-      name: "resume.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")),
-    });
+  await proPage.getByLabel("Resume file").setInputFiles({
+    name: "resume.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")),
+  });
   expect((await (await upload).json()).ai_parse_status).toBe("processing");
   // Unmarked PDF fixtures get a provider error. The upload itself still succeeds.
   const status = proPage.getByRole("status");

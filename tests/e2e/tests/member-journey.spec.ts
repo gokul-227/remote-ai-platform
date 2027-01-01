@@ -51,7 +51,7 @@ test("members connect, exchange messages and see the conversation after reload",
     const greeting = "Could you review the illustration?";
     await send(sender, greeting);
     await recipient.goto("/#messenger");
-    await recipient.getByRole("button", { name: /Alice Sender/ }).click();
+    await recipient.getByRole("button", { name: /^Alice Sender just now/ }).click();
     await expect(recipient.getByRole("log").getByText(greeting, { exact: true })).toBeVisible();
     const reply = "Yes, I can review it today.";
     await send(recipient, reply);
