@@ -547,7 +547,7 @@ web:
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
   screens: 72
 api:
-  technology: FastAPI 0.168 · Docker
+  technology: FastAPI 0.170 · Docker
   provider: Render web service
   domains:
   - domain: health
@@ -798,7 +798,7 @@ infrastructure:
     status: active
   - id: api
     name: Backend API
-    technology: FastAPI 0.168 · Docker
+    technology: FastAPI 0.170 · Docker
     icon: fastapi
     group: render
     status: active
