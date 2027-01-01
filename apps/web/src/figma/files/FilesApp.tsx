@@ -24,6 +24,7 @@ import {
   useEntries,
 } from "./model";
 import { type Action, Column, Info, Menu, MoveDialog, NameDialog, RenameInput } from "./parts";
+import { sure } from "../sure";
 
 type Mode = "grid" | "list" | "columns" | "gallery";
 const MODES: [Mode, string, string][] = [
@@ -260,9 +261,13 @@ export function Files() {
           label: "Delete forever",
           icon: "trash",
           danger: true,
-          run: () => {
+          run: async () => {
             if (
-              window.confirm(`Delete ${e ? `“${e.name}”` : `${items.length} items`} for good? This cannot be undone.`)
+              await sure(
+                `Delete ${e ? `“${e.name}”` : `${items.length} items`} for good?`,
+                "Delete forever",
+                "This cannot be undone.",
+              )
             )
               void run(
                 () => Promise.all(items.map((x) => api.delete(`/files/${x.id}/permanent`))),

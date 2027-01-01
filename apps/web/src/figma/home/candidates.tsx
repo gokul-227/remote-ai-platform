@@ -16,6 +16,7 @@ import { useApi, displayName, safeHref } from "../live";
 import { downloadCsv } from "@/lib/csv";
 import { Ic, Av, Btn, Modal, Tag, inputCls } from "../rap_kit";
 import { visit, Empty, LoadError, Loading, Page } from "./shared";
+import { sure } from "../sure";
 
 const STAGES = ["Applied", "In review", "Shortlisted", "Invited", "Accepted", "Cancelled"];
 /** All jobs together: the steps every job shares, in the order people move through them. */
@@ -135,26 +136,24 @@ export function Candidates() {
     setBusy(false);
   };
   // Hiring and rejecting are final and tell the person, so both ask first.
-  const sure = (stage: string, name: string) =>
+  const certain = async (stage: string, name: string) =>
     !["hired", "rejected"].includes(stage) ||
-    window.confirm(
-      stage === "hired"
-        ? `Hire ${name}? They will be told, and this can't be undone.`
-        : `Reject ${name}'s application? This can't be undone.`,
-    );
+    (stage === "hired"
+      ? sure(`Hire ${name}?`, "Hire", "They will be told, and this can't be undone.", true)
+      : sure(`Reject ${name}'s application?`, "Reject", "They will be told, and this can't be undone."));
   const setStatus = async (id: string, status: string, name: string) => {
-    if (status === "ACCEPTED" && !sure("hired", name)) return;
+    if (status === "ACCEPTED" && !(await certain("hired", name))) return;
     await run(() => api.patch(`/applications/${id}/status`, { status }), DONE[status] ?? "Updated.");
   };
   const setStage = async (id: string, stage: string, name: string) => {
-    if (!sure(stage, name)) return;
+    if (!(await certain(stage, name))) return;
     await run(
       () => api.patch(`/applications/${encodeURIComponent(id)}/stage`, { stage, note: note.trim() || null }),
       `${name} moved to ${pipe.data?.stages.find((t) => t.key === stage)?.label ?? stage}.`,
     );
   };
-  const withdrawInvitation = (id: string, name: string) => {
-    if (window.confirm(`Withdraw the invitation to ${name}?`))
+  const withdrawInvitation = async (id: string, name: string) => {
+    if (await sure(`Withdraw the invitation to ${name}?`, "Withdraw"))
       void run(() => api.post(`/applications/${encodeURIComponent(id)}/cancel-invitation`), "Invitation withdrawn.");
   };
   const message = async (userId: string) => {
@@ -556,8 +555,8 @@ export function Candidates() {
                 v="gray"
                 c="rap-hire-reject"
                 disabled={busy}
-                onClick={() => {
-                  if (!sure("rejected", cur.n)) return;
+                onClick={async () => {
+                  if (!(await certain("rejected", cur.n))) return;
                   void run(
                     () =>
                       api.patch(`/applications/${encodeURIComponent(cur.id)}/stage`, {

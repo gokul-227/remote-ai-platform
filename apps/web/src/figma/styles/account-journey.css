@@ -289,3 +289,18 @@
   .rap-nt li em { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { .rap-ac section, .rap-ac-chat li, .rap-ac-new { animation: rap-gig-in .45s var(--rap-ease-glide) backwards; } }
+/* One question window for everything that matters. */
+.rap-sure { width: min(460px, calc(100vw - 24px)); max-width: none; margin: auto; padding: 0; border: 0; border-radius: 32px; color: var(--jj-ink); background: var(--rap-surface); box-shadow: 0 30px 90px rgb(5 15 50 / .4); }
+.rap-sure::backdrop { background: rgb(5 12 40 / .62); backdrop-filter: blur(5px); }
+.rap-sure > div { display: grid; gap: 12px; padding: 34px 28px 26px; text-align: center; }
+.rap-sure > div > span { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 4px; border-radius: 28px; color: #fff; background: linear-gradient(135deg, #e0245e, #8c1d6b); }
+.rap-sure[data-calm] > div > span { background: linear-gradient(135deg, #0757e0, #7a2ee0); }
+:root:root .rap-sure h2 { margin: 0; overflow-wrap: anywhere; font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -.035em; color: var(--jj-ink); }
+.rap-sure p { margin: 0 0 6px; font-size: 17px; color: var(--jj-mute); }
+:root:root .rap-sure [data-control] { width: 100%; min-height: 54px; border-radius: 18px; font-size: 17px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rap-sure { animation: rap-sure-in .32s var(--rap-ease-glide); }
+  .rap-sure > div > span { animation: rap-sure-pop .5s .08s var(--rap-ease-glide) both; }
+}
+@keyframes rap-sure-in { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes rap-sure-pop { from { transform: scale(.4) rotate(-14deg); } }

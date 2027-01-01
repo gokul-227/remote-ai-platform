@@ -15,6 +15,7 @@ import { Conversation, type ConversationRow } from "./inbox/Conversation";
 import { startConversation } from "./inbox/Messages";
 import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useFitHeight } from "./inbox/useFitHeight";
+import { sure } from "./sure";
 
 /* ---------------- Channels (Slack-style workspace with Facebook visuals) ---------------- */
 
@@ -589,7 +590,7 @@ function ChannelFeed({
                 aria-label="Delete channel"
                 className="rap-chat-icon"
                 onClick={async () => {
-                  if (!window.confirm("Delete this channel for everyone?")) return;
+                  if (!(await sure("Delete this channel for everyone?", "Delete channel"))) return;
                   try {
                     await api.delete(`/channels/${channel.id}`);
                     onBack?.();

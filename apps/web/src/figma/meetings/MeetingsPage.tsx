@@ -20,6 +20,7 @@ import {
   type Meeting,
 } from "../collab_meetings";
 import { PeoplePicker, type PickedPerson } from "../inbox/PeoplePicker";
+import { sure } from "../sure";
 
 type Tab = "upcoming" | "past" | "recordings";
 type Handoff = { id: string; name: string; mode: "call" | "schedule" };
@@ -407,8 +408,8 @@ function MeetingCard({
         {mine && (
           <button
             className="rap-mt-danger"
-            onClick={() => {
-              if (window.confirm(`Cancel “${m.title}” for everyone?`))
+            onClick={async () => {
+              if (await sure(`Cancel “${m.title}” for everyone?`, `Cancel ${calls ? "call" : "meeting"}`))
                 void act(() => api.post(`/meetings/${m.id}/cancel`), `${calls ? "Call" : "Meeting"} cancelled.`);
             }}
           >

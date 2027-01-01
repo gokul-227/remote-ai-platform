@@ -3,6 +3,7 @@ import { Menu, type Action } from "../files/parts";
 import { Btn, Field, cx, inputCls } from "../rap_kit";
 import type { Book, ColorRule, SheetRule, SheetTab } from "../sheet_book";
 import { Gi } from "./icons";
+import { sure } from "../sure";
 
 /** A tool panel at the right of the grid. */
 export function Pane({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -353,8 +354,11 @@ export function SheetTabs({
       danger: true,
       line: true,
       off: book.sheets.length <= 1,
-      run: () => {
-        if (!Object.keys(active.cells).length || window.confirm(`Delete “${active.name}” and everything on it?`))
+      run: async () => {
+        if (
+          !Object.keys(active.cells).length ||
+          (await sure(`Delete “${active.name}” and everything on it?`, "Delete sheet"))
+        )
           onDelete(active.id);
       },
     },

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn, Card } from "./rap_kit";
 import type { ScreeningQ } from "./ScreeningField";
+import { sure } from "./sure";
 
 export type Form = { id: string; name: string; questions: ScreeningQ[] };
 type Draft = { question: string; type: NonNullable<ScreeningQ["type"]>; required: boolean; options: string; min: string; max: string };
@@ -179,7 +180,7 @@ export function ApplicationForms() {
     setTick((t) => t + 1);
   };
   const remove = async (f: Form) => {
-    if (!window.confirm(`Delete the form “${f.name}”? Jobs that use it keep their questions.`)) return;
+    if (!(await sure(`Delete the form “${f.name}”?`, "Delete form", "Jobs that use it keep their questions."))) return;
     try {
       await api.delete(`/companies/me/application-forms/${encodeURIComponent(f.id)}`);
       done();
