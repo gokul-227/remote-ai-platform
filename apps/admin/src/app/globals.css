@@ -3003,3 +3003,14 @@ dl.facts dd {
     animation: none;
   }
 }
+
+.first-steps {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.first-steps p {
+  margin: 6px 0 12px;
+}
+.first-steps .btn {
+  min-height: 44px;
+}

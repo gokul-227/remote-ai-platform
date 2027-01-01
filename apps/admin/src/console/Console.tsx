@@ -365,6 +365,13 @@ export default function Console() {
   const [menu, setMenu] = useState(false);
   // Phones: the section's screen list folds behind a toggle above the page.
   const [sideOpen, setSideOpen] = useState(false);
+  const [explore, setExplore] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
+  useEffect(() => {
+    try {
+      setShowGuide(localStorage.getItem("rap-admin-guide") !== "dismissed");
+    } catch {}
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -425,6 +432,7 @@ export default function Console() {
     return () => window.removeEventListener("keydown", close);
   }, [menu, sideOpen]);
   const open = (k: string) => {
+    setExplore(false);
     setCollapsed(false);
     setMenuQ("");
     window.location.hash = k;
@@ -753,18 +761,27 @@ export default function Console() {
         <aside className={sideOpen ? "side open" : "side"}>
           <h2 className="side-title">Operations</h2>
           <nav id="console-side-nav" aria-label="Main navigation">
+            <button type="button" className="nav-head" aria-expanded={explore}
+              onClick={() => setExplore(!explore)}>
+              <span className="nav-icon"><Ic n="search" s={18} /></span>
+              <span className="nav-label">{explore ? "Show current section" : "Explore everything"}</span>
+            </button>
             {sections.map((sec) => {
               const current = sec.name === section.name;
+              const expanded = explore || (current && !collapsed);
               const multi = SECTIONS.find((s) => s.name === sec.name)!.groups.flatMap((g) => g.items).length > 1;
               return (
                 <div key={sec.name} className={`nav-section accent-${sec.accent}${current ? " current" : ""}`}>
                   <button
                     className="nav-head"
                     aria-current={current && screen === first(sec) ? "page" : undefined}
-                    aria-expanded={multi ? current && !collapsed : undefined}
+                    aria-expanded={multi ? expanded : undefined}
                     title={sec.blurb}
                     onClick={() => {
-                      if (current && multi) setCollapsed(!collapsed);
+                      if (current && multi) {
+                        setExplore(false);
+                        setCollapsed(expanded);
+                      }
                       else {
                         if (!multi) setSideOpen(false);
                         open(first(sec));
@@ -775,16 +792,14 @@ export default function Console() {
                       <Ic n={sec.icon} s={18} />
                     </span>
                     <span className="nav-label">{sec.name}</span>
-                    {(!current || collapsed) && sectionCount(sec) > 0 && (
+                    {!expanded && sectionCount(sec) > 0 && (
                       <span className="nav-count" aria-label={`${sectionCount(sec)} waiting`}>
                         {sectionCount(sec).toLocaleString()}
                       </span>
                     )}
                     {multi && <Ic n="chevronRight" s={15} />}
                   </button>
-                  {current &&
-                    multi &&
-                    !collapsed &&
+                  {expanded && multi &&
                     sec.groups.map((g) => (
                       <div key={g.label || sec.name} className="nav-group">
                         {g.label && <h2>{g.label}</h2>}
@@ -863,6 +878,16 @@ export default function Console() {
               <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
           </div>
+          {showGuide && screen === "overview" && can(screen) && permsReady && (
+            <section className="card first-steps" aria-label="First steps">
+              <strong>First steps</strong>
+              <p>Start with the queues below. Choose a waiting item to review it, or use Explore everything in the main menu to find a task.</p>
+              <button type="button" className="btn" onClick={() => {
+                setShowGuide(false);
+                try { localStorage.setItem("rap-admin-guide", "dismissed"); } catch {}
+              }}>Dismiss tips</button>
+            </section>
+          )}
           <div className="page" key={screen} data-screen={screen}>
             {!permsReady ? (
               <State loading />

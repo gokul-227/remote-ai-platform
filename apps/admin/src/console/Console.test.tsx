@@ -149,3 +149,18 @@ it("finds a screen by task description using keyboard search", async () => {
   await screen.findByRole("heading", { level: 1, name: "Restricted accounts" });
   expect(document.activeElement?.id).toBe("console-main");
 });
+
+it("expands the directory without leaving the dashboard and remembers dismissed tips", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  fireEvent.click(await screen.findByText("Dismiss tips"));
+  fireEvent.click(screen.getByText("Explore everything"));
+  const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+  expect(nav.getByText("Staff & roles")).toBeTruthy();
+  expect(nav.getByText("Feature flags")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboard");
+  cleanup();
+  render(<Console />);
+  await screen.findByText("Explore everything");
+  expect(screen.queryByText("Dismiss tips")).toBeNull();
+});
