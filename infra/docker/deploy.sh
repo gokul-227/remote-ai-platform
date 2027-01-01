@@ -165,6 +165,8 @@ prev=$(current_tag)
 trap remove_spares EXIT
 cp "$ENV_FILE" "$STATE_DIR/env.before-$sha"
 chmod 600 "$STATE_DIR/env.before-$sha"
+# Only the newest copy is kept: older ones are just more places for secrets to sit.
+find "$STATE_DIR" -maxdepth 1 -type f -name 'env.before-*' ! -name "env.before-$sha" -delete
 
 if roll_out "$sha" && health_gate "$sha"; then
   if [ -n "$prev" ] && [ "$prev" != "$sha" ]; then echo "$prev" > "$STATE_DIR/previous"; fi
