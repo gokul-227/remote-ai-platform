@@ -172,7 +172,11 @@ export function Overview() {
               <h3>Activity (24 h)</h3>
             </div>
           </div>
-          {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
+          {kpis.data ? (
+            <ActivityChart k={kpis.data} />
+          ) : (
+            <State loading={kpis.loading} error={kpis.error} retry={kpis.reload} />
+          )}
           <div className="count-row">
             <span>Matches computed (all time)</span>
             <strong>
@@ -921,13 +925,17 @@ export function People({
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle={query ? "No accounts match" : preset ? "No restricted accounts" : "No accounts in this view"}
+        emptyTitle={
+          query ? "No accounts match" : preset ? "No restricted accounts" : view ? "No accounts in this view" : "No member accounts yet"
+        }
         emptyHint={
           query
             ? "Try a different name or email address."
             : preset
               ? "Every account is active. Suspended accounts appear here, ready to restore."
-              : "Pick All to see every account."
+              : view
+                ? "Pick All to see every account."
+                : "Accounts appear here as soon as people sign up."
         }
         emptyIcon={query ? "search" : "users"}
       />
@@ -1753,6 +1761,13 @@ export function MatchQuality() {
             </tr>
           </thead>
           <tbody>
+            {!sort.sorted.length && (
+              <tr>
+                <td colSpan={4} className="muted">
+                  No matches generated yet. Score bands appear once matching has run for members.
+                </td>
+              </tr>
+            )}
             {sort.sorted.map((b) => {
               const posPct = b.shown ? Math.round((b.positive / b.shown) * 100) : 0;
               const disPct = b.shown ? Math.round((b.dismissed / b.shown) * 100) : 0;
@@ -2538,8 +2553,8 @@ export function Contracts() {
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No contracts in this view"
-        emptyHint="Contracts appear here once members draft one. Pick All to see every status."
+        emptyTitle={statusF ? "No contracts in this view" : "No contracts yet"}
+        emptyHint={statusF ? "Pick All to see every status." : "Contracts appear here once members draft one."}
       />
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
@@ -2941,6 +2956,13 @@ export function SystemStatus() {
               </tr>
             </thead>
             <tbody>
+              {!sort.sorted.length && (
+                <tr>
+                  <td colSpan={4} className="muted">
+                    No service checks were reported. Refresh, and if this stays empty the health endpoint needs a look.
+                  </td>
+                </tr>
+              )}
               {sort.sorted.map((x) => {
                 const maxLat = Math.max(
                   100,
