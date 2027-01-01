@@ -108,10 +108,15 @@
     min-height: 0;
     gap: 12px;
   }
+  .rap-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .rap-hero-art {
-    width: 96px;
-    margin: 0 -6px 0 0;
-    align-self: flex-start;
+    order: -1;
+    align-self: flex-end;
+    width: 132px;
+    margin: -12px -8px -28px 0;
   }
   .rap-hero-strong .rap-hero-art {
     display: none;
@@ -526,7 +531,7 @@ details[open] > summary:not([data-plain])::after {
 }
 
 /* Buttons on a strong hero */
-.rap-hero .rap-hero-btn {
+:is(.rap-hero, .rap-tool-next) .rap-hero-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -539,15 +544,15 @@ details[open] > summary:not([data-plain])::after {
   box-shadow: 0 6px 18px #00000026;
   text-decoration: none;
 }
-.rap-hero .rap-hero-btn:hover {
+:is(.rap-hero, .rap-tool-next) .rap-hero-btn:hover {
   background: var(--rap-primary-soft);
 }
-.rap-hero .rap-hero-btn-ghost {
+:is(.rap-hero, .rap-tool-next) .rap-hero-btn-ghost {
   background: #ffffff1f;
   color: var(--rap-on-hero);
   box-shadow: inset 0 0 0 1px #ffffff66;
 }
-.rap-hero .rap-hero-btn-ghost:hover {
+:is(.rap-hero, .rap-tool-next) .rap-hero-btn-ghost:hover {
   background: #ffffff33;
 }
 .rap-hero.rap-hero-soft .rap-hero-btn {
@@ -671,3 +676,26 @@ details[open] > summary:not([data-plain])::after {
   .rap-guest-community .rap-guest-block > h2 { padding-inline: 12px; }
   .rap-guest-note { margin-inline: 0; }
 }
+
+/* ---------- Free tools ---------- */
+.rap-tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.rap-tool-card {
+  display: flex; flex-direction: column; height: 100%; overflow: hidden;
+  border-radius: var(--rap-radius-card); background: var(--rap-surface); box-shadow: var(--rap-shadow-1);
+  color: var(--rap-text); text-decoration: none;
+}
+.rap-tool-art { width: 100%; height: auto; background: var(--cat-soft); }
+.rap-tool-copy { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+.rap-tool-copy .rap-cat-chip { align-self: flex-start; }
+.rap-tool-copy b { font-size: var(--rap-font-size-heading-sm); }
+.rap-tool-copy > span:not([class]) { color: var(--rap-text-2); font-size: var(--rap-font-size-body-sm); }
+.rap-tool-go { margin-top: auto; font-weight: 700; color: var(--cat-fg); }
+.rap-tool-next {
+  margin-top: 24px; padding: 24px; border-radius: var(--rap-radius-card);
+  background: var(--rap-glow-head), var(--rap-gradient-head); border: 1px solid var(--rap-border-subtle);
+}
+.rap-tool-next h2 { font-size: var(--rap-font-size-heading-md); font-weight: 800; }
+.rap-tool-next p { margin-top: 6px; color: var(--rap-text-2); }
+.rap-tool-next > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rap-tool-next .rap-hero-btn:not(.rap-hero-btn-ghost) { background: var(--rap-primary); color: var(--rap-on-primary); box-shadow: none; }
+.rap-tool-next .rap-hero-btn-ghost { background: var(--rap-surface); color: var(--rap-text); box-shadow: var(--rap-shadow-1); }

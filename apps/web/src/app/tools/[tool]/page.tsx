@@ -6,6 +6,7 @@ import { SITE_URL } from "@/lib/site";
 import { PublicFrame, JsonLd } from "../../PublicChrome";
 import { PublicWithRail, ToolsCard } from "../../PublicRail";
 import { tools } from "../catalogue";
+import { PageHero } from "@/components/PageHero";
 import { TextTool, SalaryTool } from "../Tools";
 
 export const revalidate = 900;
@@ -41,13 +42,14 @@ export default async function Page(props: Props) {
         }}
       />
       <PublicWithRail here={t.path} extra={<ToolsCard current={t.slug} />}>
-        <div className="rap-v4-card flex items-center gap-4 rounded-lg bg-surface p-6 shadow-sm">
-          <div>
-            <p className="mb-1 text-sm font-semibold text-slate-600">Career tools · no sign-in needed</p>
-            <h1 className="text-3xl font-bold">{t.title}</h1>
-            <p className="mt-3">{t.description}</p>
-          </div>
-        </div>
+        <PageHero
+          id="tool-title"
+          art={t.art}
+          cat={t.cat}
+          eyebrow="Free tool · no sign-in needed"
+          title={t.title}
+          sub={t.description}
+        />
         <div className="my-5 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
           {t.slug === "salary-explorer" ? (
             <SalaryTool groups={data?.explorer} updated={data?.updated} />
@@ -56,6 +58,7 @@ export default async function Page(props: Props) {
           )}
         </div>
         <nav aria-label="Related tools and jobs" className="flex flex-wrap gap-4 font-semibold text-link">
+          <Link href="/tools">All free tools</Link>
           {tools
             .filter((other) => other.slug !== t.slug)
             .map((other) => (
