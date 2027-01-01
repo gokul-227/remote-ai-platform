@@ -1,4 +1,4 @@
-"""Copy backup archives to an S3-compatible bucket (Oracle Object Storage) and keep the newest N.
+"""Copy backup archives to an S3-compatible bucket (Backblaze B2, free plan) and keep the newest N.
 
   python offsite.py ensure-bucket            # creates ARCHIVE_BUCKET (private) if missing
   python offsite.py upload <archive>         # uploads <archive> and <archive>.sha256
@@ -7,7 +7,9 @@
   python offsite.py list
 
 Env: ARCHIVE_S3_ENDPOINT, ARCHIVE_S3_REGION, ARCHIVE_S3_ACCESS_KEY, ARCHIVE_S3_SECRET_KEY,
-ARCHIVE_BUCKET, ARCHIVE_PREFIX (default "db/"), ARCHIVE_KEEP. Never prints credentials.
+ARCHIVE_BUCKET, ARCHIVE_PREFIX (default "db/"), ARCHIVE_KEEP, ARCHIVE_MAX_GB (default 9).
+Never prints credentials. An upload that would take the whole bucket, old versions included, over
+ARCHIVE_MAX_GB fails: the free plan ends at 10 GB and nothing may cost money. The failed run alerts.
 """
 
 import os
@@ -31,7 +33,7 @@ def _client():
         config=Config(
             signature_version="s3v4",
             s3={"addressing_style": "path"},
-            # OCI's S3 compatibility layer rejects the newer default CRC checksum headers.
+            # Some S3-compatible services reject the newer default CRC checksum headers.
             request_checksum_calculation="when_required",
             response_checksum_validation="when_required",
         ),
@@ -51,6 +53,20 @@ def _archives(s3, bucket: str, prefix: str) -> list[str]:
     return sorted(keys)  # names embed a UTC timestamp, so lexical order is time order
 
 
+def _used_bytes(s3, bucket: str) -> int:
+    """Everything that counts towards the plan: all prefixes, and versions hidden by a delete."""
+    pages = s3.get_paginator("list_object_versions").paginate(Bucket=bucket)
+    return sum(v["Size"] for page in pages for v in page.get("Versions", []))
+
+
+def _delete(s3, bucket: str, key: str) -> None:
+    """Delete every version: in a bucket with versioning a plain delete only hides the file, which still counts."""
+    page = s3.list_object_versions(Bucket=bucket, Prefix=key)
+    for v in page.get("Versions", []) + page.get("DeleteMarkers", []):
+        if v["Key"] == key:
+            s3.delete_object(Bucket=bucket, Key=key, VersionId=v["VersionId"])
+
+
 def main() -> int:
     s3, bucket = _client(), os.environ["ARCHIVE_BUCKET"]
     prefix = os.environ.get("ARCHIVE_PREFIX", "db/")
@@ -60,10 +76,17 @@ def main() -> int:
             s3.head_bucket(Bucket=bucket)
             print(f"bucket {bucket}: exists")
         except ClientError:
-            s3.create_bucket(Bucket=bucket)  # OCI: private, default storage tier
+            s3.create_bucket(Bucket=bucket)  # private
             print(f"bucket {bucket}: created")
     elif cmd == "upload":
         archive = Path(sys.argv[2])
+        limit = float(os.environ.get("ARCHIVE_MAX_GB", "9")) * 1e9
+        used = _used_bytes(s3, bucket)
+        if used + archive.stat().st_size > limit:
+            print(f"offsite: refused, {used / 1e9:.1f} GB used and the limit is {limit / 1e9:.0f} GB", file=sys.stderr)
+            return 3
+        if used > 0.8 * limit:
+            print(f"offsite: warning, {used / 1e9:.1f} of {limit / 1e9:.0f} GB used", file=sys.stderr)
         for f in (archive, Path(f"{archive}.sha256")):
             s3.upload_file(str(f), bucket, prefix + f.name)
         print(f"offsite: uploaded {prefix}{archive.name}")
@@ -71,8 +94,8 @@ def main() -> int:
         keep = int(os.environ.get("ARCHIVE_KEEP", "14"))
         old = _archives(s3, bucket, prefix)[:-keep] if keep > 0 else []
         for key in old:
-            s3.delete_object(Bucket=bucket, Key=key)
-            s3.delete_object(Bucket=bucket, Key=key + ".sha256")
+            _delete(s3, bucket, key)
+            _delete(s3, bucket, key + ".sha256")
         print(f"offsite: pruned {len(old)}, kept newest {keep}")
     elif cmd == "fetch":
         name, dest = sys.argv[2], Path(sys.argv[3])

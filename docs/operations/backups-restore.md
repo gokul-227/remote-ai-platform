@@ -16,9 +16,11 @@ policies, provider settings. Recreate those from configuration.
 
 - `systemd` timer `rap-backup.timer` (02:30 UTC, persistent) runs `ops/backup/vm/rap-backup.sh`.
 - It dumps the local PostgreSQL 17 container over the internal compose network, then
-  `ops/backup/vm/offsite.py` uploads to the private OCI bucket `ARCHIVE_BUCKET` (prefix `ARCHIVE_PREFIX`) and keeps
-  the newest 14 (pruned by the script; OCI's S3 API has no lifecycle rules). The newest 3 stay locally in
-  `/var/backups/rap`.
+  `ops/backup/vm/offsite.py` uploads to the private bucket `ARCHIVE_BUCKET` (prefix `ARCHIVE_PREFIX`) at a second
+  provider and keeps the newest `ARCHIVE_KEEP`. The newest 3 stay locally in `/var/backups/rap`.
+- The bucket is on a free 10 GB plan. An upload that would take it over `ARCHIVE_MAX_GB` (9) is refused and the failed
+  run alerts; pruning deletes every version. A lifecycle rule on the whole bucket removes versions hidden by a
+  delete after one day.
 - Settings in `/opt/rap/backup.env` (root, 600); names in `ops/backup/vm/backup.env.example`.
 - Each run reports metadata only to `POST /api/v1/ops/backups/report` (`BACKUP_REPORT_TOKEN`). The staff
   console **Backups** view and Slack `#backups` show it. `check_backups` (08:00 UTC) alerts when no
@@ -30,8 +32,8 @@ Check on the VM: `systemctl list-timers rap-backup.timer` and `journalctl -u rap
 
 Every deploy runs `ops/backup/vm/pre-migrate.sh` before `alembic upgrade head` ([deploy](deploy.md)): a
 database-only archive (`BACKUP_DB_ONLY=1`; migrations never change stored files) with the same encryption
-and passphrase, uploaded to the same bucket under `pre-migrate/` (`PRE_MIGRATE_PREFIX`), newest 10 kept
-(`PRE_MIGRATE_KEEP`), the newest 2 locally in `/var/backups/rap/pre-migrate`. A failed backup stops the
+and passphrase, uploaded to the same bucket under `pre-migrate/` (`PRE_MIGRATE_PREFIX`), newest
+`PRE_MIGRATE_KEEP` kept, the newest 2 locally in `/var/backups/rap/pre-migrate`. A failed backup stops the
 deploy before any migration. The nightly prune counts only archives directly under its own prefix, so
 pre-migration archives never push nightly ones out. Run it by hand before any manual migration:
 `sudo /opt/rap/repo/ops/backup/vm/pre-migrate.sh manual`. To undo a bad migration, restore that archive

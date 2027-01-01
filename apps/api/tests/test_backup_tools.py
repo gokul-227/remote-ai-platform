@@ -90,3 +90,67 @@ def test_dump_counts_read_copy_blocks():
         [sys.executable, str(BACKUP / "dumpcounts.py")], input=dump, capture_output=True, text=True, check=True
     ).stdout
     assert out.splitlines() == ['Odd "Name"\t1', "empty_table\t0", "users\t2"]
+
+
+class _Bucket:
+    """S3 client stand-in with versions: {key: [(version id, size)]}."""
+
+    def __init__(self, versions):
+        self.versions, self.uploaded = versions, []
+
+    def _page(self, prefix=""):
+        return {"Versions": [{"Key": k, "VersionId": v, "Size": s} for k, vs in self.versions.items()
+                             if k.startswith(prefix) for v, s in vs]}
+
+    def get_paginator(self, name):
+        bucket = self
+
+        class Pages:
+            def paginate(self, Bucket, Prefix=""):  # noqa: N803 - boto3 names
+                page = bucket._page(Prefix)
+                return [page | {"Contents": [{"Key": k} for k in bucket.versions if k.startswith(Prefix)]}]
+
+        return Pages()
+
+    def list_object_versions(self, Bucket, Prefix):  # noqa: N803
+        return self._page(Prefix)
+
+    def delete_object(self, Bucket, Key, VersionId):  # noqa: N803
+        self.versions[Key] = [v for v in self.versions[Key] if v[0] != VersionId]
+        if not self.versions[Key]:
+            del self.versions[Key]
+
+    def upload_file(self, path, bucket, key):
+        self.uploaded.append(key)
+
+
+def _offsite(monkeypatch, s3, *argv):
+    monkeypatch.syspath_prepend(str(BACKUP / "vm"))
+    offsite = _load("vm/offsite")
+    monkeypatch.setattr(offsite, "_client", lambda: s3)
+    monkeypatch.setenv("ARCHIVE_BUCKET", "b")
+    monkeypatch.setenv("ARCHIVE_PREFIX", "db/")
+    monkeypatch.setenv("ARCHIVE_KEEP", "1")
+    monkeypatch.setattr(sys, "argv", ["offsite.py", *argv])
+    return offsite.main()
+
+
+def test_offsite_upload_stops_before_the_free_plan_ends(tmp_path, monkeypatch):
+    archive = tmp_path / "new.tar.enc"
+    archive.write_bytes(b"x" * 10)
+    Path(f"{archive}.sha256").write_text("sum")
+    full = _Bucket({"photos/a": [("1", 5_000_000_000), ("2", 4_000_000_000)]})
+    assert _offsite(monkeypatch, full, "upload", str(archive)) == 3
+    assert full.uploaded == []
+    roomy = _Bucket({"photos/a": [("1", 5_000_000_000)]})
+    assert _offsite(monkeypatch, roomy, "upload", str(archive)) == 0
+    assert roomy.uploaded == ["db/new.tar.enc", "db/new.tar.enc.sha256"]
+
+
+def test_offsite_prune_removes_every_version_of_old_archives_only(monkeypatch):
+    s3 = _Bucket({
+        "db/1.tar.enc": [("a", 1), ("b", 1)], "db/1.tar.enc.sha256": [("c", 1)],
+        "db/2.tar.enc": [("d", 1)], "other/1.tar.enc": [("e", 1)],
+    })
+    assert _offsite(monkeypatch, s3, "prune") == 0
+    assert sorted(s3.versions) == ["db/2.tar.enc", "other/1.tar.enc"]
