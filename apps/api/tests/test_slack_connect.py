@@ -244,7 +244,8 @@ async def test_unexpected_exchange_connects_nothing(client, slack_api, bad):
     owner = await user()
     c = await company(owner)
     assert (await connect(client, owner, c))["result"] == "failed"
-    assert await conn_of(c) is None
+    left = await conn_of(c)  # PostgreSQL cascades the row; SQLite keeps it, without secrets
+    assert left is None or (left.token_encrypted is None and left.webhook_encrypted is None)
 
 
 @pytest.mark.asyncio
@@ -331,7 +332,8 @@ async def test_member_demoted_before_completing_connects_nothing(client, slack_a
         "/api/v1/slack-connect/complete", json={"code": "x", "state": state}, headers=h(admin)
     )
     assert res.json()["result"] == "expired"
-    assert await conn_of(c) is None
+    left = await conn_of(c)  # PostgreSQL cascades the row; SQLite keeps it, without secrets
+    assert left is None or (left.token_encrypted is None and left.webhook_encrypted is None)
 
 
 # ── delivery ───────────────────────────────────────────────────────────────
@@ -561,3 +563,21 @@ async def test_admin_sees_connections_without_secrets(client, slack_api, auth_he
     assert (
         await client.get("/api/v1/admin/slack-connections", headers=h(owner))
     ).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_owner_account_revokes_the_slack_token(client, slack_api):
+    """RAP-SL-04: the organisation profile cascades with its owner's account; the token is revoked at Slack first."""
+    calls, _ = slack_api
+    owner = await user()
+    c = await company(owner)
+    await connect(client, owner, c)
+    res = await client.request(
+        "DELETE", "/api/v1/auth/me", json={"confirm": "DELETE"}, headers=h(owner)
+    )
+    assert res.status_code in (200, 204), res.text
+    revoke = [r for u, r in calls if u == service.REVOKE_URL]
+    assert len(revoke) == 1
+    assert revoke[0].headers["authorization"] == f"Bearer {TOKEN}"
+    left = await conn_of(c)  # PostgreSQL cascades the row; SQLite keeps it, without secrets
+    assert left is None or (left.token_encrypted is None and left.webhook_encrypted is None)
