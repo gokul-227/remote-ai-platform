@@ -3,7 +3,7 @@
  * excluded pending a reviewed redistribution agreement.
  */
 export const permitsGoogleJobs = (source?: string | null) =>
-  !["REMOTIVE", "HIMALAYAS", "WORKINGNOMADS", "ADZUNA", "WEWORKREMOTELY"].includes((source ?? "").toUpperCase());
+  !["REMOTIVE", "HIMALAYAS", "WORKINGNOMADS", "ADZUNA", "WEWORKREMOTELY", "REMOTE_RSS"].includes((source ?? "").toUpperCase());
 
 const names: Record<string, string> = {
   REMOTIVE: "Remotive",
@@ -24,7 +24,18 @@ const humanise = (code: string) =>
     .filter(Boolean)
     .map((w) => (w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
     .join(" ");
-export const jobSourceName = (source?: string | null) =>
+/** One import covers several RSS boards: their terms ask for the board's own name. */
+const rssBoards: Record<string, string> = {
+  "remotefirstjobs.com": "Remote First Jobs",
+  "nodesk.co": "NoDesk",
+  "realworkfromanywhere.com": "Real Work From Anywhere",
+};
+/** Remote OK's terms require a followed link; other outside links stay nofollow. */
+export const linkRel = (source?: string | null) =>
+  (source ?? "").toUpperCase() === "REMOTEOK" ? "noopener" : "nofollow noopener";
+
+export const jobSourceName = (source?: string | null, url?: string) =>
+  rssBoards[url && URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : ""] ??
   names[(source ?? "").toUpperCase()] ?? (source ? humanise(source) : "Original source");
 
 /** Imported URLs are untrusted; never render executable or relative schemes. */

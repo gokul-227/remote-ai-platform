@@ -361,6 +361,17 @@ class JobRepository:
         self.expired_job_ids.extend(ids)
         return int(getattr(result, "rowcount", 0) or 0)  # CursorResult for UPDATE
 
+    async def stopped_sources(self, days: int) -> list[str]:
+        """Import sources with live jobs of which none was seen for `days`: switched off or blocked, so no
+        import of theirs is left to expire those jobs."""
+        rows = await self.db.scalars(
+            select(JobPost.source)
+            .where(JobPost.company_id.is_(None), JobPost.expired_at.is_(None), JobPost.source != "DIRECT")
+            .group_by(JobPost.source)
+            .having(func.max(JobPost.last_seen_at) < datetime.now(UTC) - timedelta(days=days))
+        )
+        return [s for s in rows if s]
+
     async def expire_external_ids(self, source: str, external_ids: list[str]) -> int:
         """Expire this source's imported jobs the source reported as closed."""
         expired = 0

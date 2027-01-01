@@ -281,6 +281,9 @@ class JobService:
         them if someone applied), then trim to the database size budget."""
         removed, hidden = await self.repo.purge_old_imported_jobs(settings.JOB_RETENTION_DAYS)
         removed += await self.repo.trim_to_size_budget(settings.DATABASE_SIZE_BUDGET_MB)
+        for source in await self.repo.stopped_sources(settings.JOB_UNSEEN_EXPIRY_DAYS):
+            expired = await self.repo.expire_unseen_jobs(source)
+            logger.info(f"{source}: stopped answering, expired its last {expired} jobs")
         await self.repo.db.commit()
         if removed or hidden:
             logger.info(

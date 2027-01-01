@@ -46,6 +46,7 @@ from app.domains.jobs.schemas import (
     JobSitemapEntry,
 )
 from app.domains.jobs.service import JobService
+from app.domains.jobs.source_policy import LINK_BACK_SOURCES
 
 router = APIRouter(prefix="/jobs", tags=["Job Posts"])
 
@@ -250,7 +251,7 @@ def job_for_viewer(job: object, user: User | None) -> JobPostResponse:
     Descriptions remain public so job details and structured data stay accessible to search.
     """
     payload = JobPostResponse.model_validate(job)
-    if user is None:
+    if user is None and payload.source not in LINK_BACK_SOURCES:
         return payload.model_copy(update={"external_url": None})
     return payload
 

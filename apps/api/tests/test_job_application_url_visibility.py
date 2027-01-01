@@ -10,7 +10,7 @@ from app.domains.jobs.service import JobService
 
 
 @pytest.mark.parametrize("member_first", [False, True])
-@pytest.mark.parametrize("source", ["DIRECT", "REMOTEOK"])
+@pytest.mark.parametrize("source", ["DIRECT", "GREENHOUSE", "REMOTEOK"])
 async def test_application_urls_by_viewer(client, auth_headers, monkeypatch, member_first, source):
     from conftest import TestingSessionLocal
     from test_job_visibility import _org
@@ -60,7 +60,7 @@ async def test_application_urls_by_viewer(client, auth_headers, monkeypatch, mem
                 if isinstance(data, list):
                     assert len(data) == 1
                     data = data[0]
-                assert data["external_url"] == (job.external_url if member else None)
+                assert data["external_url"] == (job.external_url if member or source == "REMOTEOK" else None)
                 for field in ("description", "ai_analysis", "title", "company_name", "location"):
                     assert data[field] == getattr(job, field)
                 if url.startswith("/api/v1/jobs?"):

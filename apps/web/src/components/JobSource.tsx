@@ -1,4 +1,4 @@
-import { jobSourceName, originalJobUrl } from "@/lib/jobSources";
+import { jobSourceName, linkRel, originalJobUrl } from "@/lib/jobSources";
 
 export function JobSource({ source, url }: { source?: string | null; url?: string | null }) {
   const href = originalJobUrl(url);
@@ -7,8 +7,8 @@ export function JobSource({ source, url }: { source?: string | null; url?: strin
   return (
     <span>
       Source:{" "}
-      <a href={href} target="_blank" rel="nofollow noopener" className="font-semibold text-brand underline">
-        {jobSourceName(source)} — original listing
+      <a href={href} target="_blank" rel={linkRel(source)} className="font-semibold text-brand underline">
+        {jobSourceName(source, href)} — original listing
       </a>
     </span>
   );

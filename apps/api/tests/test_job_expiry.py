@@ -168,3 +168,31 @@ def test_location_index_is_left_alone_when_a_keyword_drives_the_search() -> None
     for location in ("germany|deutschland", "some town"):
         assert "lower(job_posts.location) || ''" in sql(query="python", location=location)
         assert "lower(job_posts.location) || ''" not in sql(location=location)
+
+
+@pytest.mark.asyncio
+async def test_jobs_of_a_stopped_source_expire_with_the_nightly_maintenance(client: AsyncClient):
+    from conftest import TestingSessionLocal
+
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+    from app.domains.jobs.service import JobService
+
+    tag = uuid.uuid4().hex[:8]
+    async with TestingSessionLocal() as db:
+        repo = JobRepository(db)
+        gone, _ = await repo.upsert_external_job(_create(f"stopped_{tag}", "WORKINGNOMADS"))
+        old, _ = await repo.upsert_external_job(_create(f"running_old_{tag}", "JOBICY"))
+        new, _ = await repo.upsert_external_job(_create(f"running_new_{tag}", "JOBICY"))
+        await db.commit()
+        ids = [gone.id, old.id, new.id]
+    await _age(ids[0], 45)
+    await _age(ids[1], 45)
+    async with TestingSessionLocal() as db:
+        repo = JobRepository(db)
+        assert "WORKINGNOMADS" in await repo.stopped_sources(30)
+        await JobService(repo).maintain_catalogue()
+    async with TestingSessionLocal() as db:
+        jobs = [await db.get(JobPost, i) for i in ids]
+    # The running source expires its own unseen jobs after its next import.
+    assert [bool(j.expired_at) for j in jobs] == [True, False, False]
