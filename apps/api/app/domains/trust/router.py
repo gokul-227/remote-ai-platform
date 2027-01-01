@@ -330,7 +330,12 @@ async def create_verification(
     allowed, _, _ = await check_bucket("trust-proof", str(current_user.id), 10, 3600)
     if not allowed:
         raise HTTPException(429, "Try again in an hour.")
-    proven = kind in {"GITHUB", "LINKEDIN"} and identity.sign_in_provider in (
+    provider = identity.sign_in_provider
+    if kind in {"GITHUB", "LINKEDIN"} and not provider and identity.provider == "workos":
+        from app.domains.auth.workos_client import sign_in_proofs
+
+        provider = await sign_in_proofs.get_json(request.state.auth_token_fingerprint)
+    proven = kind in {"GITHUB", "LINKEDIN"} and provider in (
         ("github", "GitHubOAuth") if kind == "GITHUB" else ("linkedin", "linkedin_oidc", "LinkedInOAuth")
     )
     if kind == "EMAIL":
@@ -341,12 +346,17 @@ async def create_verification(
         if not confirmed or not identity.email or identity.email.lower() != current_user.email.lower():
             raise HTTPException(409, "Confirm your email with your sign-in provider, then sign in again.")
         proven = True
-    if proven:
+    if kind in {"EMAIL", "GITHUB", "LINKEDIN"}:
         await db.scalar(select(User.id).where(User.id == current_user.id).with_for_update())
         badge = await db.scalar(select(UserVerification).where(
             UserVerification.user_id == current_user.id,
             UserVerification.verification_type == kind,
         ).order_by(UserVerification.created_at.desc()).limit(1).with_for_update())
+        if badge is not None and not proven:
+            if badge.status in ("SELF_REPORTED", "PENDING"):
+                raise HTTPException(409, "Sign in with this provider and try again, or wait for staff review.")
+            raise HTTPException(409, "Sign in with this provider or contact support.")
+    if proven:
         if badge is None:
             badge = UserVerification(user_id=current_user.id, verification_type=kind)
             db.add(badge)

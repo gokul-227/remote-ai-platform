@@ -3,3 +3,5 @@ In Security, request an email or connected account check. A provider confirmatio
 Company managers can confirm a mailbox, publish the DNS challenge or serve the exact challenge at https://their-domain/.well-known/rap-verify.txt without redirects. Confirmations last 30 days. Ask the administrator for an invitation if the domain is already claimed.
 
 In the staff verification queue, use Revoke to withdraw a confirmation. Company revocation cancels pending challenges and records the reason.
+
+When WorkOS returns the sign-in method during OAuth, request the account check within 15 minutes using the same session. Only the supported method is cached against a token fingerprint.
