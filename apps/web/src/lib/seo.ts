@@ -81,7 +81,8 @@ export function topicForSearch(q: string): Topic | null {
 
 /** Up to `limit` newest jobs for a topic, and how many match in total. */
 export async function fetchTopicJobs(topic: Topic, limit = 50): Promise<{ jobs: PublicJob[]; total: number }> {
-  const params = new URLSearchParams({ limit: String(limit) });
+  // Topic pages are remote-job landing pages, so they ask for remote jobs explicitly.
+  const params = new URLSearchParams({ limit: String(limit), is_remote: "true" });
   if (topic.query) params.set("query", topic.query);
   if (topic.jobType) params.set("job_type", topic.jobType);
   try {
@@ -188,7 +189,7 @@ export const placeBySlug = (slug: string) => PLACES.find((p) => p.slug === slug)
 
 /** Up to `limit` newest remote jobs that name a place, and how many match. */
 export async function fetchPlaceJobs(place: Place, limit = 50): Promise<{ jobs: PublicJob[]; total: number }> {
-  const params = new URLSearchParams({ limit: String(limit), location: place.match });
+  const params = new URLSearchParams({ limit: String(limit), location: place.match, is_remote: "true" });
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs?${params}`, { next: { revalidate: 1800 } });
     if (!res.ok) return { jobs: [], total: 0 };

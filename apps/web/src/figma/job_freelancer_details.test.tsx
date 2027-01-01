@@ -48,7 +48,7 @@ it("shows shared skills and only related roles, and sends required screening ans
   expect(screen.queryByText("Designer")).toBeNull();
   expect(screen.getByText("Matching skills")).toBeVisible();
   expect(screen.getByText(/Scala/)).toBeVisible();
-  fireEvent.click(screen.getByText("Easy Apply"));
+  fireEvent.click(screen.getByText("Apply now"));
   const submit = screen.getByText("Submit application");
   expect(submit).toBeDisabled();
   fireEvent.change(screen.getByLabelText("When can you start?"), { target: { value: "  Monday " } });
@@ -107,7 +107,7 @@ it("gives the hiring company its management actions instead of Easy Apply", asyn
   render(<JobDetail />);
   fireEvent.click(await screen.findByRole("button", { name: "View applicants" }));
   expect(location.hash).toBe("#candidates");
-  expect(screen.queryByText("Easy Apply")).toBeNull();
+  expect(screen.queryByText("Apply now")).toBeNull();
   expect(screen.queryByText("How you match")).toBeNull();
   expect(screen.getByText("Any time zone")).toBeVisible();
 });

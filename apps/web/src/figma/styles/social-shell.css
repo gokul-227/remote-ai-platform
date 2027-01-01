@@ -1,25 +1,9 @@
 /* Member app shell and shared surfaces (D-38). Loaded after index.css, so this file decides how the
  * top bar, rails, cards, titles, buttons, tabs and menus look. Colours come from brand-tokens.css:
  * flat white cards on a grey canvas, one blue, no photo banners, no hover lift. */
-.rap-app {
-  --rap-radius-card: 8px;
-  --rap-radius-control: 6px;
-  --rap-radius-lg: 8px;
-  --rail: 280px;
-  --edge: 1px solid var(--rap-border);
-  --hover: rgb(0 0 0 / 0.05);
-  color: var(--rap-text);
-}
 
 /* A brighter, denser member shell shared by every hash-routed screen. */
-.rap-app {
-  --rap-radius-card: 10px;
-  --rap-shadow-1: 0 2px 8px rgb(24 39 75 / 0.08);
-}
-.rap-app .rap-sidebar:not(.open) {
-  background: var(--rap-surface);
-  box-shadow: 1px 0 0 rgb(15 23 42 / 0.06);
-}
+
 .rap-app .rap-nav {
   min-height: 48px;
   border-radius: 10px;
@@ -65,16 +49,7 @@
   outline: 2px solid rgb(8 102 255 / 0.25);
   outline-offset: 2px;
 }
-.rap-app .rap-primary button {
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
-}
-.rap-app .rap-primary button.active .rap-tab-icon {
-  color: var(--rap-primary-text);
-  background: var(--rap-primary-soft);
-  border-radius: 12px;
-}
+
 .rap-app .rap-card,
 .rap-app .rap-right-section .rap-rail-card {
   border-radius: 10px;
@@ -90,194 +65,20 @@
   border-left-color: #ff7a00;
 }
 @media (prefers-reduced-motion: reduce) {
-  .rap-app .rap-nav,
-  .rap-app .rap-primary button {
+  .rap-app .rap-nav {
     transition: none;
   }
   .rap-app .rap-nav:hover {
     transform: none;
   }
 }
-:root[data-theme="dark"] .rap-app {
-  --hover: rgb(255 255 255 / 0.1);
-}
-@media (min-width: 1280px) {
-  .rap-app {
-    --rail: 300px;
-  }
-  .rap-app-feed {
-    --rail: 360px;
-  }
-}
 
 /* ---- Top bar ---------------------------------------------------------------- */
-.rap-app .rap-top {
-  padding: 0 16px;
-  gap: 8px;
-  border: 0;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
-}
-.rap-app .rap-brand-search {
-  flex: 1 1 0;
-  width: auto;
-  min-width: 0;
-  gap: 8px;
-}
-.rap-app .rap-brand-search form {
-  width: 240px;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--rap-surface-2);
-  color: var(--rap-text-2);
-}
-.rap-app .rap-brand-search form:focus-within {
-  outline: 2px solid var(--rap-focus);
-}
-.rap-app .rap-brand-search input {
-  width: 100%;
-  font-size: 15px;
-  color: var(--rap-text);
-}
-.rap-app .rap-brand-search input:focus-visible {
-  outline: none;
-}
-.rap-app .rap-primary {
-  flex: 0 1 600px;
-  max-width: 600px;
-  gap: 8px;
-}
-.rap-app .rap-primary button {
-  position: relative;
-  border: 0;
-  padding: 0;
-  color: var(--rap-text-2);
-}
-.rap-app .rap-primary button:hover {
-  background: none;
-}
-.rap-app .rap-primary button::before {
-  content: "";
-  position: absolute;
-  inset: 4px 0;
-  border-radius: 8px;
-}
-.rap-app .rap-primary button:not(.active):hover::before {
-  background: var(--rap-surface-hover);
-}
-.rap-app .rap-primary button.active {
-  color: var(--rap-primary);
-}
-.rap-app .rap-primary button.active::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: currentColor;
-}
+
 /* The label stays for screen readers; the tooltip shows it to everyone else. */
-.rap-app .rap-primary button > span:last-child {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  z-index: 5;
-  display: block;
-  padding: 6px 12px;
-  border-radius: 8px;
-  color: #fff;
-  background: rgb(0 0 0 / 0.8);
-  font-size: 12px;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-.rap-app .rap-primary button:is(:hover, :focus-visible) > span:last-child {
-  opacity: 1;
-}
-.rap-app .rap-tools {
-  flex: 1 1 0;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.rap-app .rap-tools > button:not(.rap-auth-link, .rap-auth-join) {
-  width: 40px;
-  height: 40px;
-  position: relative;
-  flex: none;
-  color: var(--rap-text);
-}
-.rap-app .rap-tools > button:is([aria-expanded="true"], [aria-current="page"]) {
-  color: var(--rap-primary-text);
-  background: var(--rap-primary-soft);
-}
-.rap-app .rap-tool-tab .rap-badge {
-  top: -5px;
-  left: auto;
-  right: -5px;
-}
-@media (max-width: 1100px) {
-  .rap-app .rap-brand-search form {
-    width: 180px;
-  }
-}
 
 /* ---- Left rail --------------------------------------------------------------- */
-.rap-app .rap-sidebar:not(.open) {
-  width: var(--rail);
-  padding: 16px 8px 24px;
-  border: 0;
-  background: var(--rap-surface);
-  box-shadow: 1px 0 2px rgb(0 0 0 / 0.1);
-}
-.rap-app .rap-sidebar.rap-sidebar-home:not(.open) {
-  background: transparent;
-  box-shadow: none;
-}
-@media (min-width: 901px) {
-  .rap-app .rap-main {
-    padding-left: var(--rail);
-  }
-}
-.rap-app .rap-section-head {
-  padding: 0 8px 12px;
-}
-.rap-app .rap-section-head h2 {
-  font-size: 24px;
-  font-weight: 700;
-}
-.rap-app .rap-section-head :is(.rap-area-icon, p) {
-  display: none;
-}
-.rap-app .rap-tree-group h4 {
-  padding: 8px 8px 4px;
-  margin: 0;
-  color: var(--rap-text);
-  font-size: 17px;
-  font-weight: 600;
-}
-.rap-app .rap-sidebar-home .rap-tree-group h4 {
-  color: var(--rap-text-2);
-}
-.rap-app .rap-tree-group + .rap-tree-group {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--rap-border-strong);
-}
-.rap-app .rap-tree-group + .rap-tree-group .rap-nav {
-  width: 100%;
-  margin-left: 0;
-}
-.rap-app :is(.rap-sidebar, .rap-menu) .rap-nav {
-  min-height: 52px;
-  padding: 0 8px;
-  gap: 12px;
-  border-radius: 8px;
-  color: var(--rap-text);
-  font-size: 15px;
-  font-weight: 500;
-}
+
 .rap-app .rap-nav:hover {
   background: var(--hover);
 }
@@ -328,56 +129,9 @@
 .rap-app .rap-sidebar-home .rap-nav-icon[data-tone="7"] {
   --tile: #00a3a3;
 }
-.rap-explore-tools,
-.rap-phone-search {
-  align-items: center;
-  gap: 9px;
-  font-weight: 600;
-}
-.rap-explore-tools {
-  display: flex;
-  justify-content: center;
-  width: calc(100% - 16px);
-  min-height: 36px;
-  margin: 16px 8px 0;
-  border-radius: var(--rap-radius-control);
-  color: var(--rap-text);
-  background: var(--rap-surface-3);
-}
-.rap-explore-tools:hover {
-  background: var(--rap-surface-pressed);
-}
-.rap-phone-search {
-  display: none;
-}
 
 /* ---- Content column and feed --------------------------------------------------- */
-@media (min-width: 901px) {
-  .rap-app .rap-content {
-    padding: 20px 24px 96px;
-  }
-}
-.rap-app .rap-main-feed .rap-content {
-  max-width: 728px;
-  padding-inline: 24px;
-}
-@media (min-width: 1201px) {
-  .rap-app .rap-main-feed {
-    padding-right: 320px;
-  }
-  .rap-app .rap-right {
-    width: 320px;
-    padding: 20px 8px 24px 16px;
-  }
-}
-@media (min-width: 1440px) {
-  .rap-app .rap-main-feed {
-    padding-right: 360px;
-  }
-  .rap-app .rap-right {
-    width: 360px;
-  }
-}
+
 /* Right rail: plain lists on the canvas, split by a line. */
 .rap-app .rap-right .rap-rail-card {
   padding: 0 0 8px;
@@ -394,8 +148,7 @@
   font-size: 17px;
   font-weight: 600;
 }
-.rap-app .rap-rail-row:is(button):hover,
-.rap-app .rap-contact:hover {
+.rap-app .rap-rail-row:is(button):hover {
   background: var(--hover);
 }
 
@@ -569,43 +322,14 @@
 }
 
 /* ---- Menus, dialogs, assistant --------------------------------------------------- */
-.rap-app .rap-overlay {
-  background: transparent;
-  backdrop-filter: none;
-}
-.rap-app :is(.rap-menu, .rap-search-drop, .rap-dock-panel, [role="dialog"].shadow-2xl) {
+.rap-app :is(.rap-dock-panel, [role="dialog"].shadow-2xl) {
   border: 0;
   border-radius: 8px;
   box-shadow:
     0 12px 28px rgb(0 0 0 / 0.2),
     0 2px 4px rgb(0 0 0 / 0.1);
 }
-.rap-app .rap-menu {
-  padding: 16px;
-}
-.rap-app .rap-menu:not(.wide) {
-  width: 360px;
-}
-.rap-app .rap-menu-head {
-  margin-bottom: 12px;
-}
-.rap-app .rap-menu-head h2 {
-  font-size: 24px;
-  font-weight: 700;
-}
-.rap-app .rap-menu-grid .rap-area {
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--rap-surface);
-  box-shadow: 0 0 0 1px var(--rap-border);
-}
-.rap-app .rap-theme button[aria-checked="true"] {
-  color: var(--rap-primary-text);
-  background: var(--rap-primary-soft);
-}
-.rap-app .rap-theme button[aria-checked="true"]::before {
-  content: "✓ ";
-}
+
 .rap-app .rap-dock-bubble {
   width: 48px;
   height: 48px;
@@ -664,25 +388,7 @@
 
 /* ---- Phones and small tablets --------------------------------------------------------- */
 @media (max-width: 900px) {
-  .rap-app .rap-top {
-    padding: 0 12px;
-  }
-  .rap-app .rap-tools > :is(.rap-tool-tab, [aria-label="All features"]) {
-    display: none;
-  }
-  .rap-app .rap-mobile {
-    border-top: 1px solid var(--rap-border);
-    box-shadow: none;
-  }
-  .rap-app .rap-mobile button {
-    flex: 1;
-    min-width: 0;
-    color: var(--rap-text-2);
-    font-size: 11px;
-  }
-  .rap-app .rap-mobile button[aria-current="page"] {
-    color: var(--rap-primary-text);
-  }
+
   .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
     right: 12px;
     bottom: 74px;
@@ -691,40 +397,15 @@
     width: 44px;
     height: 44px;
   }
-  .rap-app .rap-drawer-sections button {
-    color: var(--rap-text);
-    background: var(--rap-surface);
-    box-shadow: 0 0 0 1px var(--rap-border);
-  }
-  .rap-app .rap-drawer-sections button.active {
-    color: var(--rap-primary-text);
-    background: var(--rap-primary-soft);
-  }
+
   .rap-app .rap-content :is(.rap-page-head, .v2-page-head) {
     margin-bottom: 12px;
   }
 }
 @media (max-width: 560px) {
-  .rap-app .rap-phone-search {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    margin-left: auto;
-    border-radius: 50%;
-    color: var(--rap-text);
-    background: var(--rap-surface-3);
-  }
-  .rap-app .rap-phone-search > span {
-    display: none;
-  }
-  .rap-app .rap-tools {
-    flex: none;
-  }
+
   /* Feed cards run edge to edge, separated by the canvas. */
-  .rap-app .rap-main-feed .rap-content {
-    padding-inline: 0;
-  }
+
   .rap-app .rap-main-feed :is(.rap-panel, .rap-card) {
     border-radius: 0;
     box-shadow: none;
@@ -733,11 +414,7 @@
     padding-inline: 0;
   }
 }
-@media (max-width: 360px) {
-  .rap-app .rap-mobile button > span:last-child {
-    font-size: 10px;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   :is(.rap-app, .rap-auth-page) *,
   :is(.rap-app, .rap-auth-page) *::before,
@@ -854,12 +531,11 @@
 }
 @media (max-width: 900px) {
   /* The assistant opens from the top bar, so it never covers a button in the page. */
-  .rap-app:has(.rap-dock) .rap-tools {
-    padding-left: 48px;
-  }
+
+  /* Sits in the top bar just left of the round tool buttons (fb-shell.css reserves the room). */
   .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
     top: 8px;
-    right: 108px;
+    right: 208px;
     bottom: auto;
     z-index: 61;
   }
@@ -878,9 +554,7 @@
     height: 21px;
     color: var(--rap-text);
   }
-  .rap-app .rap-content {
-    padding-bottom: 80px;
-  }
+
 }
 @media (max-width: 767px) {
   .rap-app .rap-msgr-list {
@@ -889,16 +563,7 @@
   }
 }
 @media (max-width: 560px) {
-  .rap-app .rap-content {
-    padding: 12px 12px 78px;
-  }
-  .rap-app .rap-tools {
-    gap: 8px;
-  }
-  .rap-app .rap-mobile button > span:last-child {
-    font-size: 10px;
-    letter-spacing: -0.02em;
-  }
+
   .rap-app .rap-story-plus {
     top: 92px;
   }
@@ -1287,7 +952,7 @@
 }
 :root[data-theme="dark"] .rap-friendly-empty {
   border-color: #3a3d42;
-  background: #242526;
+  background: var(--rap-surface);
 }
 .rap-messages-page {
   display: flex;
@@ -1346,7 +1011,7 @@
 }
 :root[data-theme="dark"] .rap-discovery-widget {
   border-color: #3a3d42;
-  background: #242526;
+  background: var(--rap-surface);
 }
 :root[data-theme="dark"] .rap-discovery-hero {
   background: linear-gradient(120deg, #16345f, #382a68 58%, #16484a);
@@ -1443,40 +1108,4 @@
   }
 }
 /* Home left card: coloured cover and icon tiles, like the other section rails. */
-.rap-prail .rap-prail-cover {
-  background-color: #5b45e8;
-  background-size: cover;
-  background-position: center;
-}
-.rap-prail .rap-prail-cover:not([style]) {
-  background-image:
-    radial-gradient(circle at 88% 20%, rgb(255 255 255 / 0.28) 0 26px, transparent 27px),
-    linear-gradient(120deg, #0866ff, #6548c7 60%, #00a3a3);
-}
-.rap-prail .rap-prail-links button svg,
-.rap-prail .rap-prail-links button[aria-current] svg {
-  width: 32px;
-  height: 32px;
-  padding: 7px;
-  border-radius: 50%;
-  color: #fff;
-  background: #0866ff;
-}
-.rap-prail .rap-prail-links button:nth-child(2) svg {
-  background: #7c3aed;
-}
-.rap-prail .rap-prail-links button:nth-child(3) svg {
-  background: #168739;
-}
-.rap-prail .rap-prail-links button:nth-child(4) svg {
-  background: #c2570c;
-}
-.rap-prail .rap-prail-links button:nth-child(5) svg {
-  background: #0b7285;
-}
-.rap-prail .rap-prail-links button:nth-child(6) svg {
-  background: #d6204e;
-}
-.rap-prail .rap-prail-links button:nth-child(7) svg {
-  background: #b45309;
-}
+

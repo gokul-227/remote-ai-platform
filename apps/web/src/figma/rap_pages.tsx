@@ -4,7 +4,8 @@ import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
-import { catalog, navTone } from "./rap_shell";
+import { WORKSPACE_GROUPS, catalog, navTone } from "./rap_shell";
+import { ApplySuccess, type Applied } from "./ApplySuccess";
 import { ProfileImageControl } from "./ProfileImages";
 import { TEMPLATES, previewOf, type TemplateKind } from "./workspace_templates";
 import { DocArt } from "./files/art";
@@ -557,6 +558,7 @@ export function JobDetail() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const questions: NonNullable<ApiJob["screening_questions"]> = j?.screening_questions ?? [];
   const [submitting, setSubmitting] = useState(false);
+  const [appliedTo, setAppliedTo] = useState<Applied | null>(null);
   const requiredMissing = questions.some((q) => q.required !== false && !answers[q.id]?.trim());
   const skills: string[] = j?.skills ?? [];
   const related = useApi<ApiJob[]>(skills.length ? "/jobs" : null, { skills: skills.slice(0, 10), limit: 8 });
@@ -645,7 +647,7 @@ export function JobDetail() {
           .filter((q) => answers[q.id]?.trim())
           .map((q) => ({ question_id: q.id, answer: answers[q.id].trim() })),
       });
-      setNotice("Application sent to " + fj.co);
+      setAppliedTo({ title: fj.t, company: fj.co });
       appsQ.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn't submit your application."));
@@ -655,6 +657,7 @@ export function JobDetail() {
   };
   return (
     <Wrap w="rap-detail-page max-w-[1160px]">
+      <ApplySuccess applied={appliedTo} onClose={() => setAppliedTo(null)} />
       <div className="rap-detail-columns">
         <div className="space-y-4">
           <Card p={false}>
@@ -678,7 +681,7 @@ export function JobDetail() {
                 ) : (
                   (!user || eng || !fj.easy) && (
                     <Btn v="primary" icon="send" disabled={eng && fj.easy && appsQ.loading} onClick={startApply}>
-                      {!user ? "Sign up to apply" : !fj.easy ? "Apply on original site" : "Easy Apply"}
+                      {!user ? "Sign up to apply" : !fj.easy ? "Apply on company site" : "Apply now"}
                     </Btn>
                   )
                 )}
@@ -1078,7 +1081,8 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   browser: "Tabs, bookmarks and sandboxed browsing of public sites",
 };
 export const workspaceTools = () =>
-  catalog.Workspace.groups
+  catalog.Work.groups
+    .filter((g) => WORKSPACE_GROUPS.includes(g.label))
     .map((g) => ({ label: g.label, items: g.items.filter(([route]) => route !== "workspace") }))
     .filter((g) => g.items.length);
 

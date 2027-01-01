@@ -1,14 +1,9 @@
 /* v4 layer for the staff console (docs/design-v4/DESIGN_SYSTEM.md): the same tokens as the
    member app, flat surfaces, one brand accent, no illustrations or gradients. Imported last. */
 :root {
-  --rap-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --brand-tint: #e7f0fe;
-  --brand-text: #165fd6;
-}
-:root[data-theme="dark"] {
-  --brand-tint: #263951;
-  --brand-text: #6ea8ff;
+  --brand-tint: var(--rap-primary-soft);
+  --brand-text: var(--rap-primary-text);
 }
 body {
   font-family: var(--rap-font-sans);
@@ -31,11 +26,6 @@ body {
 .art-float-slow,
 .art-float-fast {
   display: none !important;
-}
-
-/* Sign-in: brand panel is one solid colour, the form card is the focus. */
-.auth-hero {
-  background: var(--brand);
 }
 
 /* Top section tabs: one accent, Facebook underline, no coloured discs. */

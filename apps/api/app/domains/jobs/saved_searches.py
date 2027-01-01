@@ -43,8 +43,9 @@ ALERT_JOBS_SHOWN = 5  # newest new jobs named (and linked) in a saved-search ale
 
 
 def _all_workplaces(params: dict[str, Any]) -> bool:
-    """The jobs screen's rule (GET /jobs): remote-only unless the search picks a workplace, is a
-    training search, sorts over every workplace or turns the remote flag off explicitly."""
+    """Whether a stored search covers every workplace: it picks a workplace, is a training search,
+    sorts over every workplace or stores the remote flag as null (every search saved since the jobs
+    screen shows all workplaces by default). Older searches without the flag stay remote-only."""
     return bool(
         params.get("training")
         or params.get("workplace")
@@ -65,6 +66,10 @@ def clean_params(params: dict[str, Any]) -> dict[str, Any]:
         out["sort"] = params["sort"]
     if _all_workplaces(params):
         out.pop("is_remote", None)
+    elif "is_remote" not in params:
+        # The jobs screen shows every workplace unless the search narrows it: say so explicitly,
+        # because a stored search without the flag (saved before) keeps its remote-only alerts.
+        out["is_remote"] = None
     return out
 
 

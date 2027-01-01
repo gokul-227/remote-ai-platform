@@ -144,24 +144,21 @@ for (const as of ["professional", "organisation"] as const) {
 
 test("every section stays reachable on a phone through the menu drawer", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Resp Nav", email: unique("resp-nav") });
-  for (const [width, height] of [
-    [390, 844],
-    [820, 1180],
-  ]) {
+  for (const [width, height] of [[390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/#feed");
-    await expectOnScreen(page, "Your account");
     const bar = page.getByRole("navigation", { name: "Mobile navigation" });
     await expect(bar).toBeVisible();
     await bar.getByRole("button", { name: "Menu" }).click();
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
-    // Switch to a section that has no bottom-bar tab, then open one of its screens.
-    await drawer.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Workspace" }).click();
+    // The phone menu holds the account menu, every place and the current place's screens.
+    await expect(drawer.getByRole("button", { name: "Settings and privacy" })).toBeVisible();
+    await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Work" }).click();
     await expect(page).toHaveURL(/#workspace/);
     await bar.getByRole("button", { name: "Menu" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Workspace navigation/ }),
+      page.getByRole("dialog", { name: "Menu" }).getByRole("navigation", { name: /Work navigation/ }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);

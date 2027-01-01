@@ -17,28 +17,10 @@
  * Phone polish (390 px and 320 px). The page never scrolls sideways; these rules keep the
  * bottom bar, the Home summary tiles and an empty profile readable on the narrowest phones.
  * ------------------------------------------------------------------------------------------- */
-.rap-mobile button > span:last-child {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+
 @media (max-width: 374px) {
   /* Six tabs do not fit with labels: icons only, the label stays for screen readers. */
-  .rap-mobile button > span:last-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    border: 0;
-  }
-  .rap-mobile button svg {
-    width: 24px;
-    height: 24px;
-  }
+
 }
 @media (max-width: 419px) {
   /* Home "At a glance": icon above the number so long labels fit two columns. */

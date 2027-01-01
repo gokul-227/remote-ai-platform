@@ -39,9 +39,9 @@ def email_enabled() -> bool:
     return settings.EMAIL_PROVIDER != "none"
 
 
-# Brand palette (tools/brand/tokens.json, Figma Enterprise Brand Identity).
-_BLUE, _NAVY, _CHARCOAL, _MIST, _MUTED = "#0866FF", "#102A43", "#1F2937", "#F5F8FC", "#526579"
-_FONT = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+# Brand palette (tools/brand/tokens.json): page grey, white card, accent blue, near-black text.
+_BLUE, _NAVY, _CHARCOAL, _MIST, _MUTED = "#0866FF", "#080809", "#080809", "#F0F2F5", "#65686C"
+_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
 
 def render_email(
@@ -66,7 +66,7 @@ def render_email(
         button = (
             f'<p style="margin:24px 0 0"><a href="{html_lib.escape(url)}" '
             f'style="display:inline-block;background:{_BLUE};color:#ffffff;text-decoration:none;'
-            f'font-weight:600;padding:12px 20px;border-radius:8px">Open Remote AI Platform</a></p>'
+            f'font-weight:600;padding:8px 16px;border-radius:6px">Open Remote AI Platform</a></p>'
         )
     # Linked lines under the body (the jobs a job alert names): (text, site path).
     listed = ""
@@ -87,8 +87,8 @@ def render_email(
             f'style="padding:24px 12px">',
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">',
             f'<tr><td style="padding:0 0 16px">{logo}</td></tr>',
-            '<tr><td style="background:#ffffff;border:1px solid #e4e6eb;border-radius:12px;padding:28px">',
-            f'<h2 style="margin:0 0 12px;font-size:20px;font-weight:600;color:{_NAVY}">{html_lib.escape(title)}</h2>',
+            '<tr><td style="background:#ffffff;border:1px solid #ced0d4;border-radius:8px;padding:28px">',
+            f'<h2 style="margin:0 0 12px;font-size:20px;line-height:24px;font-weight:700;color:{_NAVY}">{html_lib.escape(title)}</h2>',
             # Line breaks survive (digests list one notification per line); each line escaped.
             f'<p style="margin:0;font-size:15px;line-height:1.5">'
             f'{"<br>".join(html_lib.escape(line) for line in body.splitlines())}</p>',

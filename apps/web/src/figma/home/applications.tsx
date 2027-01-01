@@ -156,7 +156,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
                     setRevising(x);
                   }}
                 >
-                  Edit proposal
+                  Edit cover note
                 </Btn>
               )}
               {x.status === "INVITED" && expired(x) && <Tag t="gray">Invitation expired</Tag>}
@@ -267,7 +267,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
           </Btn>
         </div>
       </Modal>
-      <Modal open={!!revising} onClose={() => setRevising(null)} title="Edit your proposal">
+      <Modal open={!!revising} onClose={() => setRevising(null)} title="Edit your cover note">
         <Field label="Cover note">
           <textarea
             className={`${inputCls} h-40 py-2`}
@@ -288,7 +288,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
               act(() => api.patch(`/applications/${r.id}/proposal`, { cover_note: revision }));
             }}
           >
-            Save proposal
+            Save cover note
           </Btn>
         </div>
       </Modal>

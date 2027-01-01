@@ -105,13 +105,12 @@ describe("billing gate", () => {
     mocks.enabled = false;
     render(<BillingPanel />);
     expect(await screen.findByText(/Paid plans are free/)).toBeInTheDocument();
+    // Only the member's own plan, said once (flows.md broken #12); Compare plans lists the rest.
     const cards = screen.getAllByRole("listitem").map((li) => li.textContent);
-    expect(cards).toHaveLength(6);
-    expect(cards[0]).toMatch(/^FreeFree/);
-    expect(cards[1]).toMatch(/^PlusFree during launchFree now/);
-    expect(cards[2]).toMatch(/^Current planProFree during launchFree now/);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatch(/^Current planProFree during launchFree now/);
     expect(cards.join(" ")).not.toMatch(/€[1-9]/);
-    expect(screen.getAllByText("Free during launch")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Compare plans" })).toHaveAttribute("href", "/pricing");
     expect(screen.queryByText(/Opening checkout/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
     expect(mocks.post).not.toHaveBeenCalled();

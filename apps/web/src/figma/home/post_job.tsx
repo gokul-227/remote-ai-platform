@@ -1,8 +1,8 @@
 import { OrgSwitcher } from "../OrgSwitcher";
 import { JobHeading, JobBody } from "../JobHeading";
-import { OrgSetup } from "../OrgSetup";
 import { useState } from "react";
-import { UpgradeLink } from "../rap_billing";
+import { jobPlace } from "@/lib/workStyle";
+import { useAuth } from "@/lib/auth";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, toFigmaJob, statusOf } from "../live";
 import { Ic, Btn, Card, cx, inputCls } from "../rap_kit";
@@ -20,14 +20,25 @@ export function PostJob() {
   const [rate, setRate] = useState("");
   const [hours, setHours] = useState("40");
   const [tz, setTz] = useState("Europe (CET +/- 3h)");
+  // Where the job is done (flows.md broken #1): remote from a region, or a place for hybrid and on-site.
+  const [workplace, setWorkplace] = useState<"remote" | "hybrid" | "onsite">("remote");
+  const [place, setPlace] = useState("");
+  const [period, setPeriod] = useState("hour");
+  const [currency, setCurrency] = useState("USD");
+  const [orgName, setOrgName] = useState("");
   // Up to 5 screening questions every applicant answers.
   const [questions, setQuestions] = useState<{ question: string; required: boolean }[]>([]);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const { user } = useAuth();
   const company = useApi<any>("/companies/me");
-  const coName = company.data?.name || "Your company";
+  // No organisation page yet: the form asks for the name it posts under and makes the page on publish,
+  // so nobody fills a separate form first (flows.md broken #4).
+  const needsOrg = !company.loading && !company.data && (!company.error || statusOf(company.error) === 404);
+  const coName = company.data?.name || orgName.trim() || user?.full_name || "Your organisation";
   const r = rate ? Number(rate) : undefined;
+  const remote = workplace === "remote";
   const posting = {
     title: title.trim(),
     description: desc.trim(),
@@ -37,34 +48,64 @@ export function PostJob() {
     remote_preference: tz,
     salary_min: r,
     salary_max: r,
-    salary_period: r ? "hour" : undefined,
-    currency: "USD",
+    salary_period: r ? period : undefined,
+    currency,
     timeline: hours ? `${hours} hrs/week` : undefined,
-    is_remote: true,
-    location: "Remote",
+    is_remote: remote,
+    workplace_type: workplace,
+    location: remote ? (place.trim() ? `Remote, ${place.trim()}` : "Remote") : place.trim(),
     screening_questions: questions
       .filter((q) => q.question.trim().length >= 3)
       .map((q, i) => ({ id: `q${i + 1}`, question: q.question.trim(), required: q.required })),
   };
   const preview = toFigmaJob({ ...posting, id: "", company_name: coName, company_logo: company.data?.logo_url });
+  // What a step still needs (flows.md broken #5): Continue says so instead of moving on.
+  const missing = (i: number) => {
+    if (i === 0) {
+      if (needsOrg && !coName.trim()) return "Add the name this job is posted under.";
+      if (title.trim().length < 2) return "Add a job title.";
+      if (!desc.trim()) return "Add a description of the job.";
+    }
+    if (i === 1) {
+      if (!remote && !place.trim()) return "Add where the job is (city and country).";
+      if (rate && !(Number(rate) > 0)) return "Enter the pay as a number, or leave it empty.";
+    }
+    return "";
+  };
+  // The field a message is about, focused so the poster lands on it (phones show it above the fold).
+  const FIELD: Record<string, string> = {
+    "Add the name this job is posted under.": "pj-org-name",
+    "Add a job title.": "pj-job-title",
+    "Add a description of the job.": "pj-description",
+    "Add where the job is (city and country).": "pj-place",
+    "Enter the pay as a number, or leave it empty.": "pj-pay",
+  };
+  const focusField = (m: string) => requestAnimationFrame(() => document.getElementById(FIELD[m] || "")?.focus());
+  const next = () => {
+    const m = missing(step);
+    setErr(m);
+    if (m) focusField(m);
+    else setStep(step + 1);
+  };
   const publish = async () => {
-    if (title.trim().length < 2 || !desc.trim()) {
-      setErr("Add a job title and description before publishing.");
-      setStep(0);
+    const bad = [0, 1].find((i) => missing(i));
+    if (bad !== undefined) {
+      setErr(missing(bad));
+      setStep(bad);
+      focusField(missing(bad));
       return;
     }
     setBusy(true);
     setErr("");
     try {
+      if (needsOrg) {
+        await api.post("/companies/me", { name: coName.trim().slice(0, 255) });
+        company.reload();
+      }
       await api.post("/jobs", posting);
       setDone(true);
     } catch (e) {
-      setErr(
-        extractErrorMessage(
-          e,
-          company.data ? "We couldn't publish this job." : "Create your company profile before posting a job.",
-        ),
-      );
+      setErr(extractErrorMessage(e, "We couldn't publish this job."));
     } finally {
       setBusy(false);
     }
@@ -72,21 +113,19 @@ export function PostJob() {
   const lbl = "mb-1 block text-sm font-semibold";
   const sub = "Describe the role, set the budget and publish. Applicants are ranked by match score.";
   // Every state keeps the page's one h1 (F090), not only the form.
-  if (company.loading || (company.error && statusOf(company.error) !== 404) || !company.data)
+  if (company.loading || (company.error && statusOf(company.error) !== 404))
     return (
       <Page title="Post a job" sub={sub}>
         {company.loading ? (
-          <Loading text="Loading your company…" />
-        ) : company.error && statusOf(company.error) !== 404 ? (
-          <LoadError what="your company" error={company.error} onRetry={company.reload} />
+          <Loading text="Loading your organisation…" />
         ) : (
-          <OrgSetup what="Job postings" />
+          <LoadError what="your organisation" error={company.error} onRetry={company.reload} />
         )}
       </Page>
     );
   return (
     <Page title="Post a job" sub={sub} w="max-w-none">
-      <OrgSwitcher />
+      {!needsOrg && <OrgSwitcher />}
       <div className="hiring-guide">
         <Card c="hiring-steps" p="p-2">
           {steps.map((x, i) => (
@@ -94,7 +133,12 @@ export function PostJob() {
               key={x}
               aria-current={i === step ? "step" : undefined}
               disabled={done || busy}
-              onClick={() => setStep(i)}
+              onClick={() => {
+                // Jumping ahead still stops at the first step that needs something.
+                const bad = [0, 1].find((k) => k < i && missing(k));
+                setErr(bad !== undefined ? missing(bad) : "");
+                setStep(bad !== undefined ? bad : i);
+              }}
               className={cx(
                 "flex items-center gap-2  rounded-lg px-3 py-2 text-left text-sm font-semibold",
                 i === step ? "bg-brand-soft text-link" : "text-slate-700 hover:bg-slate-100",
@@ -126,10 +170,6 @@ export function PostJob() {
               <p className="mt-1 text-sm text-slate-500">
                 Your role is live. Candidates are ranked by explainable match as they apply.
               </p>
-              <p className="mt-2 text-sm text-slate-600">
-                Want more visibility? Ultra lets you feature it or mark it Urgent (always labelled).{" "}
-                <UpgradeLink text="See Ultra" plan="launch_ultra_monthly" />
-              </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Btn v="primary" icon="users" onClick={() => visit("candidates")}>
                   View candidates
@@ -147,6 +187,9 @@ export function PostJob() {
                     setRate("");
                     setHours("40");
                     setTz("Europe (CET +/- 3h)");
+                    setWorkplace("remote");
+                    setPlace("");
+                    setPeriod("hour");
                     setLevel("Senior");
                     setKind("Contract");
                   }}
@@ -160,6 +203,25 @@ export function PostJob() {
               <h2 className="mb-4 text-xl font-bold">{steps[step]}</h2>
               {step === 0 && (
                 <div className="space-y-4">
+                  {needsOrg && (
+                    <div>
+                      <label className={lbl} htmlFor="pj-org-name">
+                        Posted by
+                      </label>
+                      <input
+                        id="pj-org-name"
+                        value={orgName}
+                        placeholder={user?.full_name || "Organisation name"}
+                        onChange={(e) => setOrgName(e.target.value)}
+                        aria-describedby="pj-org-hint"
+                        className={inputCls}
+                      />
+                      <p id="pj-org-hint" className="mt-1 text-sm text-slate-500">
+                        Your organisation&apos;s name, or your own name when you hire for yourself. Publishing sets up
+                        its page; add a logo and details later.
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <label className={lbl} htmlFor="pj-job-title">
                       Job title
@@ -206,6 +268,41 @@ export function PostJob() {
               )}
               {step === 1 && (
                 <div className="space-y-4">
+                  <fieldset>
+                    <legend className={lbl}>Workplace</legend>
+                    <div className="rap-pj-choices" role="radiogroup" aria-label="Workplace">
+                      {(
+                        [
+                          ["remote", "Remote"],
+                          ["hybrid", "Hybrid"],
+                          ["onsite", "On-site"],
+                        ] as const
+                      ).map(([v, l]) => (
+                        <label key={v} className={cx("rap-pj-choice", workplace === v && "on")}>
+                          <input
+                            type="radio"
+                            name="pj-workplace"
+                            value={v}
+                            checked={workplace === v}
+                            onChange={() => setWorkplace(v)}
+                          />
+                          {l}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div>
+                    <label className={lbl} htmlFor="pj-place">
+                      {remote ? "Where people can work from (optional)" : "Job location"}
+                    </label>
+                    <input
+                      id="pj-place"
+                      value={place}
+                      placeholder={remote ? "Anywhere, or a region or country" : "City, country"}
+                      onChange={(e) => setPlace(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
                   <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
                     <label className="block">
                       <span className={lbl}>Timezone overlap</span>
@@ -217,18 +314,38 @@ export function PostJob() {
                       </select>
                     </label>
                   </div>
-                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
+                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-3">
                     <div>
-                      <label className={lbl} htmlFor="pj-hourly-rate-usd">
-                        Hourly rate (USD)
+                      <label className={lbl} htmlFor="pj-pay">
+                        Pay (optional)
                       </label>
                       <input
-                        id="pj-hourly-rate-usd"
+                        id="pj-pay"
+                        inputMode="decimal"
                         value={rate}
                         onChange={(e) => setRate(e.target.value)}
                         className={inputCls}
                       />
                     </div>
+                    <label className="block">
+                      <span className={lbl}>Pay period</span>
+                      <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputCls}>
+                        <option value="hour">Per hour</option>
+                        <option value="month">Per month</option>
+                        <option value="year">Per year</option>
+                        <option value="project">Per project</option>
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className={lbl}>Currency</span>
+                      <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputCls}>
+                        {["USD", "EUR", "GBP", "CAD", "AUD", "INR", "CHF", "SGD"].map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="grid gap-4 grid-cols-1 xl:grid-cols-3">
                     <div>
                       <label className={lbl} htmlFor="pj-hours-per-week">
                         Hours per week
@@ -241,17 +358,20 @@ export function PostJob() {
                       />
                     </div>
                   </div>
-                  {Number(rate) > 0 && Number(hours) > 0 && Number.isFinite(Number(rate) * Number(hours)) && (
-                    <div className="rounded-lg bg-brand-soft p-4 text-sm">
-                      <p className="font-semibold text-link">Estimated monthly spend</p>
-                      <p className="mt-1 text-2xl font-bold">
-                        USD {(Number(rate) * Number(hours) * 4).toLocaleString()}
-                      </p>
-                      <p className="text-slate-600">
-                        {hours} hrs x 4 weeks at USD {rate}/hr + 5% platform fee on release
-                      </p>
-                    </div>
-                  )}
+                  {period === "hour" &&
+                    Number(rate) > 0 &&
+                    Number(hours) > 0 &&
+                    Number.isFinite(Number(rate) * Number(hours)) && (
+                      <div className="rounded-lg bg-brand-soft p-4 text-sm">
+                        <p className="font-semibold text-link">Estimated monthly spend</p>
+                        <p className="mt-1 text-2xl font-bold">
+                          {currency} {(Number(rate) * Number(hours) * 4).toLocaleString()}
+                        </p>
+                        <p className="text-slate-600">
+                          {hours} hrs x 4 weeks at {currency} {rate}/hr + 5% platform fee on release
+                        </p>
+                      </div>
+                    )}
                 </div>
               )}
               {step === 2 && (
@@ -345,7 +465,9 @@ export function PostJob() {
               {step === 4 && (
                 <div className="space-y-3 text-sm">
                   {[
+                    ["Posted by", coName],
                     ["Title", title],
+                    ["Workplace", jobPlace(posting)],
                     ["Engagement", kind + " · " + level],
                     ["Skills", skills.join(", ")],
                     ["Timezone", tz],
@@ -374,7 +496,7 @@ export function PostJob() {
                   Back
                 </Btn>
                 {step < 4 ? (
-                  <Btn v="primary" onClick={() => setStep(step + 1)}>
+                  <Btn v="primary" onClick={next}>
                     Continue
                   </Btn>
                 ) : (

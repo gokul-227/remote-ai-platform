@@ -40,10 +40,10 @@ function AppearancePanel() {
               className={cx(
                 "mb-3 block h-12 rounded-lg border border-slate-200",
                 k === "dark"
-                  ? "bg-[#242526]"
+                  ? "bg-[#252728]"
                   : k === "light"
                     ? "bg-[#ffffff]"
-                    : "bg-[linear-gradient(90deg,#ffffff_50%,#242526_50%)]",
+                    : "bg-[linear-gradient(90deg,#ffffff_50%,#252728_50%)]",
               )}
               aria-hidden
             />

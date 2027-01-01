@@ -23,7 +23,7 @@ test("sign-in lands on a home overview with a checklist and every area", async (
   const steps = page.getByRole("list", { name: "Getting started" });
   await expect(steps).toBeVisible();
   await expect(steps.getByRole("button", { name: "Join a community" })).toBeVisible();
-  for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
+  for (const area of ["Jobs", "Work", "People", "Inbox", "Account"])
     await expect(page.getByRole("heading", { level: 3, name: area, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hiring overview" }).click();
   await expect(page).toHaveURL(/#codash/);
@@ -44,9 +44,9 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   await expect(page).toHaveURL(/#feed/);
   await mobile.getByRole("button", { name: "Menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Menu" });
-  for (const item of ["Dashboard", "Notifications", "AI assistant"])
+  for (const item of ["Dashboard", "AI assistant", "Settings and privacy"])
     await expect(drawer.getByRole("button", { name: item, exact: true })).toBeVisible();
-  await drawer.getByRole("button", { name: "Workspace", exact: true }).click();
+  await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Work", exact: true }).click();
   await mobile.getByRole("button", { name: "Menu" }).click();
   await expect(
     page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Files", exact: true }),

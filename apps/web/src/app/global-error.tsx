@@ -23,7 +23,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           type="button"
           onClick={() => retry()}
           style={{
-            background: "#1B6EF3",
+            background: "#0866FF",
             color: "#fff",
             border: 0,
             borderRadius: 8,

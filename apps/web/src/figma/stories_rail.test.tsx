@@ -38,7 +38,7 @@ describe("StoriesRail", () => {
     render(<StoriesRail onCreate={onCreate} />);
     expect(screen.getByRole("button", { name: /Backend Engineer Acme/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Designer/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /All remote jobs/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All jobs" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Create post/ }));
     expect(onCreate).toHaveBeenCalled();
   });

@@ -45,7 +45,7 @@ export async function signIn(page: Page, email: string, opts: { navigate?: boole
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("remote_ai_platform_token")), { timeout: 20_000 })
     .toBeTruthy();
-  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("button", { name: "Log in", exact: true })).toHaveCount(0);
 }
 
 /** The signed-in session's bearer token, as the app stored it. */

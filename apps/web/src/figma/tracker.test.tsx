@@ -44,3 +44,12 @@ it("shows opened applications without offering platform withdrawal", async () =>
   expect(await screen.findByText("Opened application")).toBeInTheDocument();
   expect(screen.queryByText("Withdraw")).toBeNull();
 });
+
+it("offers a job application's cover note for editing, not a freelance proposal (flows.md #8)", async () => {
+  get.mockImplementation((path: string) =>
+    Promise.resolve({ headers: {}, data: path === "/applications/me" ? [app("2", "SUBMITTED")] : [] }),
+  );
+  render(<Applications />);
+  expect(await screen.findByRole("button", { name: "Edit cover note" })).toBeInTheDocument();
+  expect(screen.queryByText(/proposal/i)).toBeNull();
+});

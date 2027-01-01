@@ -183,7 +183,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     <div className="rap-auth-page min-h-screen text-slate-900">
       <main>
         <section className="rap-auth-brand">
-          <a href="#main" className="rap-auth-logo" aria-label="Remote AI Platform home">
+          <a href="#main" className="rap-auth-logo">
             <Logo variant="primary" h={44} />
           </a>
           <h1>Find work and stay connected</h1>
@@ -281,63 +281,6 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                       ? "Enter the email you signed up with. We'll email you a one-time sign-in code, so you don't need a password. You can also check other options on the sign-in page."
                       : "Use your email to sign in without a password."}
                 </p>
-                {!recovery && alternatives && (
-                  <>
-                    {providers === undefined && (
-                      <p role="status" className="mt-4 text-sm">
-                        Checking sign-in options…
-                      </p>
-                    )}
-                    {providers === null && (
-                      <p role="status" className="mt-4 text-sm">
-                        We couldn’t check which options are available. You can try one or use email.
-                      </p>
-                    )}
-                    <div className="mt-5">
-                      <div className="rap-auth-providers">
-                        {passkey && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setError("");
-                              try {
-                                window.location.assign(
-                                  await workos.startPasskey(`${window.location.origin}/auth/callback`),
-                                );
-                              } catch {
-                                setError("Passkey sign-in isn't available right now. Use an email code instead.");
-                              }
-                            }}
-                            aria-label="Continue with a passkey"
-                            className="rap-auth-provider"
-                          >
-                            <Ic n="lock" s={20} />
-                            <span>Continue with a passkey</span>
-                          </button>
-                        )}
-                        {OAUTH_LABELS.filter(([id]) => providers === null || providers?.includes(id)).map(
-                          ([id, label]) => (
-                            <button
-                              key={id}
-                              type="button"
-                              onClick={() => oauth(id)}
-                              aria-label={`Continue with ${label}`}
-                              className="rap-auth-provider"
-                            >
-                              <OAuthIcon provider={id} />
-                              <span>Continue with {label}</span>
-                            </button>
-                          ),
-                        )}
-                      </div>
-                    </div>
-                    <div className="rap-auth-divider">
-                      <span />
-                      or use an email code
-                      <span />
-                    </div>
-                  </>
-                )}
                 <form
                   className="mt-5 space-y-4"
                   onSubmit={(e) => {
@@ -387,11 +330,71 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
                     You choose whether your profile appears in the public directory. Change it any time in Settings &gt; Privacy.
                   </p>
                 )}
+                {!recovery && alternatives && (
+                  <>
+                    {providers === undefined && (
+                      <p role="status" className="mt-4 text-sm">
+                        Checking sign-in options…
+                      </p>
+                    )}
+                    {providers === null && (
+                      <p role="status" className="mt-4 text-sm">
+                        We couldn’t check which options are available. You can try one or use email.
+                      </p>
+                    )}
+                    <div className="rap-auth-divider">
+                      <span />
+                      or
+                      <span />
+                    </div>
+                    <div className="mt-4">
+                      <div className="rap-auth-providers">
+                        {passkey && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setError("");
+                              try {
+                                window.location.assign(
+                                  await workos.startPasskey(`${window.location.origin}/auth/callback`),
+                                );
+                              } catch {
+                                setError("Passkey sign-in isn't available right now. Use an email code instead.");
+                              }
+                            }}
+                            aria-label="Continue with a passkey"
+                            className="rap-auth-provider"
+                          >
+                            <Ic n="lock" s={20} />
+                            <span>Continue with a passkey</span>
+                          </button>
+                        )}
+                        {OAUTH_LABELS.filter(([id]) => providers === null || providers?.includes(id)).map(
+                          ([id, label]) => (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => oauth(id)}
+                              aria-label={`Continue with ${label}`}
+                              className="rap-auth-provider"
+                            >
+                              <OAuthIcon provider={id} />
+                              <span>Continue with {label}</span>
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
                 {!recovery && (
                   <>
                     <div className="mt-6 border-t border-slate-200 pt-5 text-center">
-                      <button onClick={() => go(join ? "login" : "register")} className="rap-auth-switch">
-                        {join ? "Already a member? Sign in" : "New here? Create an account"}
+                      <button
+                        onClick={() => go(join ? "login" : "register")}
+                        className={join ? "rap-auth-switch" : "rap-auth-switch rap-auth-create"}
+                      >
+                        {join ? "Already a member? Sign in" : "Create new account"}
                       </button>
                     </div>
                   </>

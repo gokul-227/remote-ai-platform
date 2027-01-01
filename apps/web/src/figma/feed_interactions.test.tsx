@@ -116,7 +116,7 @@ it("puts posting first, then a job strip that arrow keys and the next button mov
   expect(composer.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   card.focus();
   fireEvent.keyDown(card, { key: "ArrowRight" });
-  expect(screen.getByRole("button", { name: "All remote jobs" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "All jobs" })).toHaveFocus();
   fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
   expect(card).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Next jobs" }));

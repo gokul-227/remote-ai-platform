@@ -52,6 +52,24 @@ async def test_direct_job_keeps_its_salary_period(client):
 
 
 @pytest.mark.asyncio
+async def test_job_form_posts_on_site_and_yearly_pay_as_given(client):
+    """The job form (flows.md broken #1, #3): workplace, place, period and currency are kept."""
+    reg = await client.post("/api/v1/auth/register", json={"email": "onsite-co@example.com", "full_name": "Sam", "role": "COMPANY"})
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    await client.post("/api/v1/companies/me", headers=headers, json={"name": "Sam"})
+    resp = await client.post("/api/v1/jobs", headers=headers, json={
+        "title": "Shop assistant", "description": "Help customers in store", "is_remote": False,
+        "workplace_type": "onsite", "location": "Lisbon, Portugal", "salary_min": 32000,
+        "salary_max": 32000, "salary_period": "year", "currency": "EUR"})
+    assert resp.status_code == 201, resp.text
+    job = resp.json()
+    assert (job["workplace_type"], job["is_remote"], job["location"]) == ("onsite", False, "Lisbon, Portugal")
+    assert (job["salary_period"], job["currency"]) == ("year", "EUR")
+    listed = (await client.get("/api/v1/jobs", params={"query": "Shop assistant"})).json()
+    assert [j["id"] for j in listed] == [job["id"]]
+
+
+@pytest.mark.asyncio
 async def test_refresh_replaces_the_whole_salary_quote(client):
     from conftest import TestingSessionLocal
 

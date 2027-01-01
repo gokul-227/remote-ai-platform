@@ -115,7 +115,7 @@ function AlertsRail() {
     <section aria-label="Your job alerts" className="rap-rail-card">
       <div className="rap-rail-head">
         <h3>Your job alerts</h3>
-        <button onClick={() => goRoute("jobs")}>{rows.length ? "Manage" : "Search jobs"}</button>
+        <button onClick={() => goRoute(rows.length ? "alerts" : "jobs")}>{rows.length ? "Manage" : "Search jobs"}</button>
       </div>
       {rows.length ? (
         rows.map((s) => (

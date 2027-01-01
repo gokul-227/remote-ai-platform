@@ -67,9 +67,9 @@ features:
   - organisation
   screens:
   - route: profile
-    label: My profile
+    label: Your profile
   - route: dash
-    label: My career insights
+    label: Career insights
   - route: engineer
     label: Professional detail
   - route: engineers
@@ -104,6 +104,8 @@ features:
     label: Job detail
   - route: saved
     label: Saved jobs
+  - route: alerts
+    label: Job alerts
   - route: search
     label: Search
   - route: companies
@@ -171,7 +173,7 @@ features:
   - route: codash
     label: Hiring overview
   - route: cojobs
-    label: Job postings
+    label: My job postings
   - route: postjob
     label: candidates
   - route: candidates
@@ -181,7 +183,7 @@ features:
   - route: talent
     label: Find freelancers
   - route: coprofile
-    label: My company page
+    label: Your organisation
   api:
   - domain: companies
     prefix: /api/v1/companies
@@ -365,7 +367,7 @@ features:
   - organisation
   screens:
   - route: workspace
-    label: All apps
+    label: All tools
   - route: project
     label: project
   - route: projects
@@ -389,7 +391,7 @@ features:
   - route: docs
     label: Document
   - route: sheets
-    label: Sheets
+    label: Sheet
   - route: slides
     label: Slides
   - route: repos
@@ -543,7 +545,7 @@ features:
 web:
   technology: Next.js 16 · standalone Node server
   provider: Oracle Cloud VM (behind Cloudflare DNS/proxy)
-  screens: 71
+  screens: 72
 api:
   technology: FastAPI 0.168 · Docker
   provider: Render web service

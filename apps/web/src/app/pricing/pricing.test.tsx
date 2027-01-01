@@ -35,12 +35,11 @@ describe("pricing page", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Paid plans are free while we launch");
     expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
     expect(screen.getAllByText("Free during launch")).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute(
-      "href",
-      "mailto:contact@remoteaiplatform.com",
-    );
+    // Nothing is sold during launch, so no plan asks for a sales contact (flows.md broken #12).
+    expect(screen.queryByRole("link", { name: "Contact us" })).toBeNull();
     const cards = within(screen.getByRole("list", { name: "Plans" }));
-    expect(cards.getAllByText("Free now")).toHaveLength(4);
+    expect(cards.getAllByText("Free now")).toHaveLength(5);
+    expect(cards.getAllByText("No charge")).toHaveLength(1);
     // Prices live in configuration and are never shown while billing is off.
     expect(container.textContent).not.toMatch(/€\s?\d|\/mo\b|\/yr\b|2 months free/);
     expect(screen.queryByRole("button", { name: "Yearly" })).toBeNull();
@@ -100,7 +99,7 @@ describe("pricing page", () => {
   it("handles an unreachable catalogue", () => {
     render(<PricingView catalog={{ enabled: false, currency: "eur", prices_include_vat: true, items: [] }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Live billing details are unavailable");
-    expect(screen.getAllByText("Free now")).toHaveLength(4);
+    expect(screen.getAllByText("Free now")).toHaveLength(5);
     expect(screen.queryByRole("link", { name: /Choose/ })).toBeNull();
   });
 

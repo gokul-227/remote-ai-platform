@@ -6,7 +6,6 @@ type Me = {
   headline?: string | null;
   primary_role?: string | null;
   location?: string | null;
-  cover_url?: string | null;
 };
 type Views = { profile_views: { last_30_days: number }; post_views: { last_30_days: number } };
 const LINKS: [route: string, label: string, icon: string][] = [
@@ -19,7 +18,7 @@ const LINKS: [route: string, label: string, icon: string][] = [
   ["files", "Files", "folder"],
 ];
 
-/** Home's left column: the member's own card, their numbers, and the places they return to. */
+/** Home's left column (no card): the member, the places they return to, and their numbers. */
 export function ProfileRail({ name, src, route: current }: { name: string; src?: string | null; route?: string }) {
   const { user } = useAuth();
   const p = useApi<Me>(user ? "/engineers/me" : null);
@@ -34,40 +33,46 @@ export function ProfileRail({ name, src, route: current }: { name: string; src?:
   ];
   return (
     <div className="rap-prail">
-      <section className="rap-prail-card" aria-label="Your profile">
-        <div
-          className="rap-prail-cover"
-          style={p.data?.cover_url ? { backgroundImage: `url(${JSON.stringify(p.data.cover_url)})` } : undefined}
-        />
-        <button className="rap-prail-who" onClick={() => goRoute("profile")}>
+      <nav className="rap-prail-links" aria-label="Your shortcuts">
+        <button className="rap-prail-row" onClick={() => goRoute("profile")}>
           <span className="sr-only">View my profile: </span>
-          <Av name={name} s={72} src={src} />
-          <b>{name}</b>
-          {headline && <span>{headline}</span>}
-          {p.data?.location && <small>{p.data.location}</small>}
+          <Av name={name} s={36} src={src} />
+          <span className="rap-prail-text">
+            {name}
+            {headline && <small>{headline}</small>}
+          </span>
         </button>
         {!p.loading && !headline && (
-          <button className="rap-prail-cta" onClick={() => goRoute(p.data ? "profile" : "onboarding")}>
-            <Ic n="plus" s={16} /> Add your headline
+          <button className="rap-prail-row" onClick={() => goRoute(p.data ? "profile" : "onboarding")}>
+            <span className="rap-prail-icon" aria-hidden="true">
+              <Ic n="plus" s={20} />
+            </span>
+            Add your headline
           </button>
         )}
-        <div className="rap-prail-stats">
-          {rows.map(([route, label, value]) => (
-            <button key={label} onClick={() => goRoute(route)}>
-              <span>{label}</span>
-              <b>{value == null ? "–" : value.toLocaleString()}</b>
-            </button>
-          ))}
-        </div>
-      </section>
-      <nav className="rap-prail-card rap-prail-links" aria-label="Your items">
         {LINKS.map(([route, label, icon]) => (
-          <button key={route} aria-current={route === current ? "page" : undefined} onClick={() => goRoute(route)}>
-            <Ic n={icon} s={18} />
+          <button
+            key={route}
+            className="rap-prail-row"
+            aria-current={route === current ? "page" : undefined}
+            onClick={() => goRoute(route)}
+          >
+            <span className="rap-prail-icon" aria-hidden="true">
+              <Ic n={icon} s={20} />
+            </span>
             {label}
           </button>
         ))}
       </nav>
+      <section className="rap-prail-stats" aria-label="Your numbers">
+        <h2>Your numbers</h2>
+        {rows.map(([route, label, value]) => (
+          <button key={label} className="rap-prail-stat" onClick={() => goRoute(route)}>
+            <span>{label}</span>
+            <b>{value == null ? "–" : value.toLocaleString()}</b>
+          </button>
+        ))}
+      </section>
     </div>
   );
 }

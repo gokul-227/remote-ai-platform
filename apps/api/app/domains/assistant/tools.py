@@ -136,7 +136,7 @@ SCREENS: dict[str, str] = {
     # Collaboration
     "channels": "channels", "groups": "communities", "events": "community events", "meetings": "meetings", "calls": "calls",
     # Jobs
-    "jobs": "job search", "recs": "AI-matched jobs", "saved": "saved jobs", "applications": "applications",
+    "jobs": "job search", "recs": "AI-matched jobs", "saved": "saved jobs", "alerts": "job alerts", "applications": "applications",
     "onboarding": "job preferences", "dash": "career insights", "postjob": "post a job",
     "cojobs": "manage job postings", "candidates": "applicants", "pools": "talent pools", "ride": "talent matching",
     # Freelancing

@@ -2,7 +2,6 @@
 
 /* Staff console: colourful, dense operations workspace with a persistent dark theme. */
 :root {
-  --rap-font-sans: "Segoe UI Historic", "Segoe UI", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
   --bg: var(--rap-bg);
@@ -10,8 +9,8 @@
   --surface-2: var(--rap-surface-2);
   --chip: var(--rap-surface-3);
   --line: var(--rap-border);
-  --text: #080809;
-  --muted: #65686c;
+  --text: var(--rap-text);
+  --muted: var(--rap-text-2);
   --brand: var(--rap-primary);
   --brand-soft: var(--rap-primary-soft);
   --brand-soft-text: var(--rap-primary-text);
@@ -36,13 +35,13 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   /* Dark theme: near-black canvas, raised grey cards, same layout. */
-  --bg: #18191a;
-  --panel: #242526;
-  --surface-2: #333436;
-  --chip: #3a3b3c;
-  --line: #3e4042;
-  --text: #e4e6eb;
-  --muted: #b0b3b8;
+  --bg: var(--rap-bg);
+  --panel: var(--rap-surface);
+  --surface-2: var(--rap-surface-2);
+  --chip: var(--rap-surface-hover);
+  --line: var(--rap-border);
+  --text: var(--rap-text);
+  --muted: var(--rap-text-2);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --hover: rgb(255 255 255 / 0.1);
   --danger: var(--rap-danger-text);
@@ -224,15 +223,22 @@ code {
   border-radius: 8px;
   background: none;
 }
-.logo img {
-  display: block;
-  width: auto;
-  height: 32px;
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
 }
-:root[data-theme="dark"] :is(.logo, .signin-logo) {
-  padding: 3px 6px;
-  border-radius: 8px;
-  background: var(--rap-white);
+.brand-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.brand-logo .brand-logo-dark,
+:root[data-theme="dark"] .brand-logo .brand-logo-light {
+  display: none;
+}
+:root[data-theme="dark"] .brand-logo .brand-logo-dark {
+  display: block;
 }
 .top-search {
   position: relative;
@@ -516,7 +522,7 @@ code {
 /* ---- Left rail ------------------------------------------------------------------ */
 .shell {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   max-width: 1800px;
   margin-inline: auto;
   min-height: calc(100vh - 56px);
@@ -2446,34 +2452,40 @@ dl.facts dd {
 }
 
 /* ---- Sign in --------------------------------------------------------------------------------------- */
+/* Staff sign-in, like the member one: the product name in blue, a sentence and three points on the grey
+   page at the left, the 396px card at the right. */
 .auth-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  grid-template-columns: minmax(0, 500px) 396px;
+  align-content: center;
+  justify-content: center;
+  gap: 64px;
   min-height: 100vh;
+  padding: 24px 16px;
   background: var(--bg);
 }
 .auth-hero {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 40px 32px;
-  color: #fff;
-  background: linear-gradient(135deg, #0866ff 0%, #5b4bdb 58%, #8b5cf6 100%);
+  color: var(--text);
 }
-.auth-hero-inner {
-  max-width: 480px;
+.auth-product {
+  margin: 0;
+  color: var(--rap-primary-text);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 32px;
 }
 .auth-hero h1 {
-  margin: 8px 0 10px;
-  font-size: 36px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  margin: 8px 0;
+  font-size: 24px;
+  line-height: 28px;
 }
-.auth-hero p {
-  margin: 0 0 24px;
-  color: rgb(255 255 255 / 0.9);
-  font-size: 16px;
-  line-height: 1.45;
+.auth-hero p:not(.auth-product) {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 24px;
 }
 .signin-art {
   display: block;
@@ -2492,7 +2504,8 @@ dl.facts dd {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.16);
+  background: var(--chip);
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -2500,21 +2513,25 @@ dl.facts dd {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
 }
 .card.signin-card {
   width: 100%;
-  max-width: 408px;
+  max-width: 396px;
   margin: 0;
-  padding: 28px 24px;
-  border-radius: 12px;
+  padding: 20px 16px;
+  border-radius: 8px;
   box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.08),
-    0 12px 28px rgb(0 0 0 / 0.12);
+    0 2px 4px rgb(0 0 0 / 0.1),
+    0 8px 16px rgb(0 0 0 / 0.1);
 }
 .signin-logo {
-  display: block;
-  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rap-primary-text);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
 }
 .signin-card :is(h1, h2) {
   margin: 20px 0 4px;
@@ -2553,11 +2570,12 @@ dl.facts dd {
   .auth-shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .auth-hero {
-    padding: 28px 20px;
+  .auth-shell {
+    gap: 24px;
+    align-content: start;
   }
-  .auth-hero h1 {
-    font-size: 28px;
+  .auth-hero {
+    text-align: center;
   }
   .signin-art {
     max-width: 240px;
@@ -2623,9 +2641,6 @@ dl.facts dd {
   }
   .env {
     display: none;
-  }
-  .logo img {
-    height: 28px;
   }
   .top-search input,
   .input {

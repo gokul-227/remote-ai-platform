@@ -51,8 +51,8 @@ describe("job filter UI", () => {
   it("quick chips toggle and active chips remove; clear all resets", async () => {
     const user = userEvent.setup();
     render(<Harness initial={{ seniority: ["entry"] }} />);
-    await user.click(screen.getByRole("button", { name: "Easy Apply (7)" }));
-    expect(screen.getByRole("button", { name: "Easy Apply (7)" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Easy Apply only (7)" }));
+    expect(screen.getByRole("button", { name: "Easy Apply only (7)" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Remove filter Entry level" }));
     expect(screen.getByTestId("state")).toHaveTextContent('{"apply":"platform"}');
     await user.click(screen.getAllByRole("button", { name: "Clear all" })[0]);

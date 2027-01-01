@@ -221,8 +221,9 @@ async def _titles(client: AsyncClient, params) -> list[str]:
 async def test_filters(client: AsyncClient):
     await _seed()
     py, react, mkt = "Senior Python Engineer", "Junior React Developer", "Marketing Director"
-    # Default stays remote-only (back-compatible); a workplace choice replaces it.
-    assert await _titles(client, {}) == [py]
+    # Every workplace by default (all jobs stay visible); is_remote or a workplace choice narrows it.
+    assert await _titles(client, {}) == [react, mkt, py]
+    assert await _titles(client, {"is_remote": "true"}) == [py]
     assert await _titles(client, {"workplace": ["hybrid", "onsite"]}) == [react, mkt]
     assert await _titles(client, [("workplace", "remote"), ("workplace", "hybrid"),
                                   ("workplace", "onsite"), ("seniority", "director")]) == [mkt]  # fmt: skip

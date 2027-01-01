@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandLogo } from "@/console/logo";
 
 export const metadata: Metadata = {
   title: "Page not found — Operations console",
@@ -13,8 +14,10 @@ export default function NotFound() {
     <main className="auth-shell">
       <div className="auth-panel">
         <div className="card signin-card" role="alert">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
+          <span className="signin-logo">
+            <BrandLogo s={40} alt="Remote AI Platform" />
+            <span>Remote AI Platform</span>
+          </span>
           <h1>Page not found</h1>
           <p className="muted">This address is not part of the operations console.</p>
           <a className="btn" href="/">

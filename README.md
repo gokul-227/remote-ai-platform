@@ -1,4 +1,4 @@
-<p><img src="apps/web/public/brand/rap-logo.svg" alt="Remote AI Platform" width="300" height="48"></p>
+<p><img src="apps/web/public/brand/email-logo.png" alt="Remote AI Platform" width="300" height="48"></p>
 
 # Remote AI Platform
 

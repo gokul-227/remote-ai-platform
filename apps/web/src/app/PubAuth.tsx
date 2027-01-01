@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth";
 
 const focus = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky";
 
-/** Public header auth area: "Join now / Sign in" for visitors, avatar + "Open app" once signed in. */
+/** Public header auth area: "Log in / Create account" for visitors, avatar + "Open app" once signed in. */
 export function PubAuth() {
   const { user, loading } = useAuth();
   if (user && !loading) {
@@ -17,7 +17,7 @@ export function PubAuth() {
         .map((w) => w[0]?.toUpperCase())
         .join("") || "?";
     return (
-      <div className="rap-pub-auth flex items-center gap-3 text-sm font-semibold">
+      <div className="rap-pub-auth">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/#home" className={`rap-pub-join ${focus}`}>
           Open app
@@ -27,7 +27,7 @@ export function PubAuth() {
           href="/#profile"
           aria-label={`Your profile (${name})`}
           title={name}
-          className={`flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white ${focus}`}
+          className={`rap-pub-me ${focus}`}
         >
           {initials}
         </a>
@@ -35,15 +35,15 @@ export function PubAuth() {
     );
   }
   return (
-    <div className="rap-pub-auth flex items-center gap-4 text-sm font-semibold">
+    <div className="rap-pub-auth">
       {/* Native hash navigation notifies AppEntry; Next Link pushState does not emit hashchange. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/#register" className={`rap-pub-join ${focus}`}>
-        Join now
+      <a href="/#login" className={`rap-pub-signin ${focus}`}>
+        Log in
       </a>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/#login" className={`rap-pub-signin ${focus}`}>
-        Sign in
+      <a href="/#register" className={`rap-pub-join ${focus}`}>
+        Create account
       </a>
     </div>
   );

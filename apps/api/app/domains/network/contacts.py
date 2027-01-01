@@ -448,7 +448,7 @@ def _invite_html(inviter: str, join_url: str, stop_url: str) -> str:
     who = html_lib.escape(inviter)
     return (
         '<div style="font-family:Inter,Arial,sans-serif;color:#1F2937;max-width:560px">'
-        f'<h2 style="color:#102A43">{who} invited you to Remote AI Platform</h2>'
+        f'<h2 style="color:#080809">{who} invited you to Remote AI Platform</h2>'
         f"<p>{who} uses Remote AI Platform for remote jobs and freelance work and would like "
         "to connect with you there. Joining is free.</p>"
         f'<p><a href="{html_lib.escape(join_url)}" style="display:inline-block;background:#0866FF;'

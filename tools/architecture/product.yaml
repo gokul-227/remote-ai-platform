@@ -40,7 +40,7 @@ features:
     name: Job discovery
     step: 3
     personas: [visitor, professional]
-    screens: [jobs, jobdetail, saved, search, companies, company]
+    screens: [jobs, jobdetail, saved, alerts, search, companies, company]
     api: [jobs, jobs.ats, jobs.resume_match, jobs.bulk, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
     uses: [job-boards, job-cache, ai-providers]
   - id: matching
@@ -149,6 +149,7 @@ screen_labels:
   freelancework: Best matches
   applications: My applications
   saved: Saved jobs
+  alerts: Job alerts
   search: Search
   network: People
   messenger: Messages

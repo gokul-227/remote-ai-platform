@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { plans, features, labels, contact } from "@/lib/billing";
+import { plans, features, labels } from "@/lib/billing";
 import { useAuth } from "@/lib/auth";
 import { TrackedLink } from "@/components/TrackedLink";
 
@@ -29,6 +29,9 @@ export function LaunchPlans({
   const { user } = useAuth();
   if (!plans.length) return <p role="alert">Plans are unavailable. Please try again later.</p>;
   const Heading = account || underHero ? "h2" : "h1";
+  // In the account, only the member's own plan: nothing is sold during launch, so six cards that all say
+  // "free" only look unfinished (flows.md broken #12). Compare plans opens the full list.
+  const shown = account ? [plans.find((p) => p.name === current) ?? plans[0]] : plans;
   return (
     <article className="launch-plans">
       <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
@@ -39,22 +42,15 @@ export function LaunchPlans({
         Prices will be shown here before paid plans go on sale.
       </p>
       <ul className="launch-grid" aria-label="Plans" aria-live="polite">
-        {plans.map((plan) => (
+        {shown.map((plan) => (
           <li key={plan.name} aria-current={current === plan.name ? "true" : undefined}>
             {current === plan.name && <span>Current plan</span>}
             <div className="launch-name">
               <h3>{plan.name}</h3>
               {plan.monthly_cents !== 0 && <span>Free during launch</span>}
             </div>
-            <strong>
-              {plan.monthly_cents === null ? (
-                <a href={contact}>Contact us</a>
-              ) : plan.monthly_cents ? (
-                "Free now"
-              ) : (
-                "Free"
-              )}
-            </strong>
+            {/* Every plan, custom ones too, is free while nothing can be bought: no sales contact step. */}
+            <strong>{plan.monthly_cents === 0 ? "No charge" : "Free now"}</strong>
             <p>{plan.limits.applications_daily} applications a day</p>
             <p>{plan.limits.resume_rewrites_monthly} AI resume rewrites a month</p>
             <p>

@@ -27,7 +27,7 @@ describe("Home overview", () => {
     expect(screen.getByRole("button", { name: "Create a project" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload a file" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Find people" }).length).toBeGreaterThan(0);
-    for (const area of ["Network", "Messages", "Jobs", "Work", "Workspace", "Account"])
+    for (const area of ["Jobs", "Work", "People", "Inbox", "Account"])
       expect(screen.getByRole("heading", { level: 3, name: area })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hiring overview" })).toBeInTheDocument();
   });

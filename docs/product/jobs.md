@@ -8,10 +8,14 @@ to apply.
 
 ## How to search for jobs
 
-1. Open **Jobs › Search jobs**. Pick a collection to filter the results. Members can reopen saved searches and see profile matches. Network jobs appear when available.
+1. Open **Jobs › Search jobs**. It lists every job, remote, hybrid and on-site; each says which, and from
+   where you can work ("Remote · from Europe", "Hybrid · Berlin, Germany"). Pick a collection to filter the results. Members can reopen saved searches and see profile matches. Network jobs appear when available.
 2. Type a title, skill or company. Put words in quotes for an exact phrase.
-3. Use the quick filters (Remote, Past week, Has salary, Easy Apply, Visa sponsorship) or **Filters**.
-4. Open **Recommended jobs** to see roles ranked against your profile.
+3. Use the quick filters (Remote, Past week, Has salary, Easy Apply only, Visa sponsorship) or **Filters**
+   (on wide screens in the left panel, on smaller screens behind **All filters**).
+4. **Apply now** opens the application; when it is sent, **See it in your job tracker** opens **Jobs › Job
+   tracker**, where you follow it.
+5. Open **Jobs for you** to see roles ranked against your profile.
 
 ### Filters
 
@@ -23,9 +27,9 @@ the posting and job board. Active filters appear as chips you can remove.
 
 ### How to save a search
 
-Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**. An alert
-covers the same jobs as the search on screen (a search for hybrid or on-site jobs, or one sorted over every
-workplace, alerts on those too). It counts jobs that are new on the site since the last alert (an imported job
+Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**, or open **Jobs › Job alerts** to see every saved search, open it, pause or turn on its alert, or delete it; the match alert is set there too. An alert
+covers the same jobs as the search on screen: every workplace unless the search picks one (searches saved
+before every workplace was listed keep their remote-only alerts). It counts jobs that are new on the site since the last alert (an imported job
 is new from when we first stored it, if its posting is at most a week old), names the newest five, newest first,
 each linked to its public job page, and links to the search; both open signed out. Each job is in one alert
 only, there is no email when nothing is new, and every alert email has a one-click unsubscribe link.
@@ -144,15 +148,19 @@ Without a choice you act for the organisation you own, else your first membershi
 
 ### How to post a job
 
-You need a company page first ([network](network.md#how-to-set-up-your-company-page)).
+Open **Jobs › Post a job**. The preview updates as you enter the job. Select a step to go back and change it;
+**Continue** stops at a field that is still needed, says what is missing and moves the cursor to it.
 
-Open **Jobs › Post a job**. The preview updates as you enter the job. Select a step to go back and change it.
-
-1. In **Basics**, enter the title, engagement, seniority and description.
-2. In **Details**, set the time zone overlap, hourly rate and hours per week.
+1. In **Basics**, enter the title, engagement, seniority and description. Without an organisation page,
+   **Posted by** asks for the name the job is posted under (your organisation's, or your own when you hire
+   for yourself); publishing sets up its page, and you add a logo and details later
+   ([network](network.md#how-to-set-up-your-company-page)).
+2. In **Details**, choose **Remote**, **Hybrid** or **On-site**. A remote job can say where people can work from
+   (anywhere, a region or a country); a hybrid or on-site job needs its location. Then set the time zone overlap,
+   pay (optional) per hour, month, year or project in its currency, and hours per week.
 3. In **Skills**, add the skills the job requires.
 4. In **Screening**, add up to five questions and choose which ones require an answer.
-5. In **Review**, check the details and select **Publish job**.
+5. In **Review**, check the details and select **Publish job**. **View candidates** then opens its applicants.
 
 ### How to manage postings
 

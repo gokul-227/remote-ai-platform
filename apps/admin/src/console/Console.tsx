@@ -6,6 +6,7 @@ import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
 import { AreasContext, State, errText, useCellLabels, useRailCounts } from "./kit";
 import { Ic } from "./icons";
+import { BrandLogo } from "./logo";
 import { RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
@@ -618,12 +619,7 @@ export default function Console() {
             <Ic n={sideOpen ? "x" : "menu"} s={20} />
           </button>
           <button className="logo" aria-label="Operations console home" onClick={() => open("overview")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <picture>
-              {/* Full lockup on wide screens; the symbol alone where the top bar is tight. */}
-              <source media="(min-width: 1200px)" srcSet="/brand-lockup.svg" />
-              <img src="/brand-mark.svg" width={30} height={30} alt="" />
-            </picture>
+            <BrandLogo s={40} />
           </button>
           <div
             className="top-search"
@@ -1001,7 +997,7 @@ function AuthShell({ children }: { children: ReactNode }) {
     <div className="auth-shell">
       <div className="auth-hero">
         <div className="auth-hero-inner">
-          <span className="welcome-eyebrow">REMOTE AI PLATFORM</span>
+          <p className="auth-product">Remote AI Platform</p>
           <h1>Operations Console</h1>
           <p>Manage users, moderation queues, marketplace imports, billing, support, and live platform health.</p>
           <SignInArt />
@@ -1067,8 +1063,10 @@ function SignIn({ ended }: { ended: boolean }) {
           }
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="signin-logo" src="/brand-lockup.svg" width={157} height={30} alt="Remote AI Platform" />
+        <span className="signin-logo">
+          <BrandLogo s={40} alt="Remote AI Platform" />
+          <span>Remote AI Platform</span>
+        </span>
         <h2>Staff sign in</h2>
         <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
         {ended && !err && (

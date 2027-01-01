@@ -17,7 +17,7 @@ edge. **Placeholder** = visible in the UI but not backed by real functionality y
 | AI resume import | Upload a PDF/DOCX resume during onboarding or from your profile; AI extracts your headline, primary role, skills, experience, and location so you don't retype your resume. | Working |
 | Manual profile builder | Fill in headline, role, bio, skills, experience, education, projects, rate, and links (GitHub/LinkedIn/portfolio) by hand instead of, or in addition to, AI import. | Working |
 | Profile completeness score | A visible 0–100 score and checklist (bio, 3+ skills, experience, a project, resume, rate) nudging you to finish your profile — a fuller profile matches better. | Working |
-| Job search & filters | Search and filter open remote roles by keyword, location, job type, experience level, remote-only, and salary range. | Working |
+| Job search & filters | Search and filter every open role (remote, hybrid and on-site, each labelled) by keyword, location, job type, experience level, workplace and salary range. | Working |
 | Explainable AI match score | Every job you view shows a computed match score (skills 40%, role fit 30%, experience 12%, timezone 6%, rate 5%, remote-preference 5%, availability 2%; no evidence of fit caps the score at 35) with a plain-language rationale — not a black box. | Working |
 | Save jobs | Bookmark jobs to review later without applying immediately. | Working |
 | Apply to jobs | Submit an application (with an optional cover note) to any open role; track its status as it moves through Submitted → Reviewing → Shortlisted → Accepted/Rejected. | Working |

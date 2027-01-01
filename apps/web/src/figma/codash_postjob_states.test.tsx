@@ -119,6 +119,8 @@ it("previews the published level and includes screening questions in review", ()
   render(<PostJob />);
   fireEvent.change(screen.getByLabelText("Seniority"), { target: { value: "Principal" } });
   expect(screen.getByText("Lead")).toBeInTheDocument();
+  fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
+  fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
   fireEvent.click(screen.getByRole("button", { name: /Screening/ }));
   fireEvent.click(screen.getByRole("button", { name: "Add a question" }));
   fireEvent.change(screen.getByLabelText("Screening question 1"), { target: { value: "When can you start?" } });
@@ -126,18 +128,69 @@ it("previews the published level and includes screening questions in review", ()
   expect(screen.getByText("When can you start? (required)")).toBeInTheDocument();
 });
 
-it("explains the public organization requirement before job entry", () => {
-  h.res["/companies/me"] = { data: null };
+it("posts without a separate organisation form: names the poster, then publishes (flows.md #4)", async () => {
+  h.res["/companies/me"] = { error: { response: { status: 404 } } };
+  h.post.mockResolvedValue({ data: {} });
   render(<PostJob />);
-  expect(screen.getByTestId("org-setup")).toHaveTextContent("public company page");
-  expect(document.getElementById("pj-job-title")).toBeNull();
+  expect(screen.queryByTestId("org-setup")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Posted by"), { target: { value: "Sam Rivera" } });
+  fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Shop assistant" } });
+  fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Help customers in store." } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("radio", { name: "On-site" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Add where the job is");
+  fireEvent.change(screen.getByLabelText("Job location"), { target: { value: "Lisbon, Portugal" } });
+  fireEvent.change(screen.getByLabelText("Pay (optional)"), { target: { value: "32000" } });
+  fireEvent.change(screen.getByLabelText("Pay period"), { target: { value: "year" } });
+  fireEvent.change(screen.getByLabelText("Currency"), { target: { value: "EUR" } });
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByText("On-site · Lisbon, Portugal")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Job published" })).toBeInTheDocument());
+  expect(h.post.mock.calls.map((c) => c[0])).toEqual(["/companies/me", "/jobs"]);
+  expect(h.post).toHaveBeenCalledWith("/companies/me", { name: "Sam Rivera" });
+  expect(h.post).toHaveBeenCalledWith(
+    "/jobs",
+    expect.objectContaining({
+      is_remote: false,
+      workplace_type: "onsite",
+      location: "Lisbon, Portugal",
+      salary_min: 32000,
+      salary_period: "year",
+      currency: "EUR",
+    }),
+  );
+  expect(screen.queryByText(/Ultra/)).toBeNull();
+});
+
+it("stops Continue on an empty form, says what is missing and focuses it (flows.md #5)", async () => {
+  h.res["/companies/me"] = { data: { name: "Acme" } };
+  render(<PostJob />);
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Add a job title.");
+  await waitFor(() => expect(document.activeElement?.id).toBe("pj-job-title"));
+  expect(screen.getByRole("heading", { name: "Basics" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Review/ }));
+  expect(screen.getByRole("heading", { name: "Basics" })).toBeInTheDocument();
+});
+
+it("keeps a remote job remote and says from where", () => {
+  h.res["/companies/me"] = { data: { name: "Acme" } };
+  render(<PostJob />);
+  fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
+  fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.change(screen.getByLabelText("Where people can work from (optional)"), { target: { value: "Europe" } });
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByText("Remote · from Europe")).toBeInTheDocument();
 });
 
 describe("#postjob heading (F090)", () => {
   it.each([
     ["loading", { loading: true }],
     ["error", { error: { response: { status: 500 } } }],
-    ["no organization", { data: null }],
+    ["no organization", { error: { response: { status: 404 } } }],
     ["form", { data: { name: "Acme" } }],
   ])("has exactly one h1 while %s", (_state, res) => {
     h.res["/companies/me"] = res as Res;

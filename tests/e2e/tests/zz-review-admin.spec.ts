@@ -55,6 +55,7 @@ test("staff console capture", async ({ browser }) => {
       await page.waitForTimeout(400);
       for (const theme of THEMES) {
         await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+        await page.waitForTimeout(400); // colour transitions finish before the capture
         await page.screenshot({ path: `${OUT}/a-${route}-${width}-${theme}.png` });
       }
       const over = await page.evaluate(

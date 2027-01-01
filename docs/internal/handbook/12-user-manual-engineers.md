@@ -65,7 +65,7 @@ match to jobs.
 Go to **Jobs** in the main navigation. From there you can:
 
 - **Search** by keyword using the search bar.
-- **Filter** by location, job type, experience level, "Remote only," and a minimum/maximum salary range.
+- **Filter** by location, job type, experience level, workplace (remote, hybrid, on-site; every job is listed by default), and a minimum/maximum salary range.
 - Use the quick **remote-region pills** (🌐 Remote, 🌍 EU Remote, 🗽 US Remote, 🇬🇧 UK Remote) for a fast
   filter.
 - **Sort** results by Most Relevant, Newest First, or Salary (high-to-low or low-to-high).
