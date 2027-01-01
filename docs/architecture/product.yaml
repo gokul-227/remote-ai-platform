@@ -109,7 +109,7 @@ features:
   - route: search
     label: Search
   - route: companies
-    label: Explore companies
+    label: Explore organisations
   - route: company
     label: Company page
   api:

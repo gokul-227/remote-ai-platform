@@ -1,3 +1,4 @@
+import { LINKEDIN_URL } from "@/lib/brand";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,8 +74,9 @@ const PAGES: [string, ComponentType][] = [
 
 describe("public pages", () => {
   it.each(PAGES)("/%s contains no banned personal or infrastructure terms", (_path, Page) => {
-    // SVG drawing coordinates are not copy: drop them before the phone-number check.
-    const html = renderToStaticMarkup(<Page />).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    // SVG drawing coordinates are not copy: drop them before the phone-number check. Our public
+    // LinkedIn address is meant to be there.
+    const html = renderToStaticMarkup(<Page />).replace(/<svg[\s\S]*?<\/svg>/g, "").replaceAll(LINKEDIN_URL, "");
     for (const term of BANNED) expect(html, String(term)).not.toMatch(term);
     expect(html).toMatch(/Last updated/);
     const emails = new Set(html.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi));
@@ -83,7 +85,7 @@ describe("public pages", () => {
 
   it("the 404 page contains no banned personal or infrastructure terms", () => {
     // SVG path data is drawing coordinates, not copy: drop it before the phone-number check.
-    const html = renderToStaticMarkup(<NotFound />).replace(/ d="[^"]*"/g, "");
+    const html = renderToStaticMarkup(<NotFound />).replace(/ d="[^"]*"/g, "").replaceAll(LINKEDIN_URL, "");
     for (const term of BANNED) expect(html, String(term)).not.toMatch(term);
     expect(html).toContain("Page not found");
   });

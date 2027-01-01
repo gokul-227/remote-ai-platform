@@ -19,7 +19,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "31 December 2026";
+export const LAST_UPDATED = "1 January 2027";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
