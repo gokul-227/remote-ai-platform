@@ -30,6 +30,8 @@ import {
   useCan,
   useSort,
   actionLabel,
+  FunnelBars,
+  MoreInfo,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
@@ -56,13 +58,56 @@ export function overallOf(h: Health) {
     : h.overall_status;
 }
 
+/** One ring segment per service that is switched on, coloured by its state, with the working share inside. */
+export function HealthRing({ h }: { h: Health }) {
+  const live = h.services.filter((s) => s.status !== "DISABLED");
+  const ok = live.filter((s) => s.status === "OPERATIONAL").length;
+  const n = Math.max(1, live.length);
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const gap = live.length > 1 ? 3 : 0;
+  const seg = c / n;
+  return (
+    <span className="health-ring" role="img" aria-label={`${ok} of ${live.length} services working`}>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} className="health-ring-base" />
+        {live.map((s, i) => (
+          <circle
+            key={s.service}
+            cx="32"
+            cy="32"
+            r={r}
+            className={`health-ring-seg ${healthTone(s.status)}`}
+            strokeDasharray={`${Math.max(0, seg - gap)} ${c}`}
+            strokeDashoffset={-i * seg}
+            style={{ ["--step" as string]: i }}
+          />
+        ))}
+      </svg>
+      <span className="health-ring-figure" aria-hidden="true">
+        <span>
+          <strong>{ok}</strong>/{live.length}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 function Overall({ h }: { h: Health }) {
   const off = h.services.filter((s) => s.status === "DISABLED").length;
+  const live = h.services.length - off;
+  const ok = h.services.filter((s) => s.status === "OPERATIONAL").length;
   return (
-    <p>
-      Overall: <Badge status={overallOf(h)} />
-      {off > 0 && <span className="muted"> · {off} disabled by configuration, not counted</span>}
-    </p>
+    <div className="overall-row">
+      <HealthRing h={h} />
+      <p>
+        Overall: <Badge status={overallOf(h)} />
+        <span className="overall-count">
+          {ok} of {live} working
+          {off > 0 && <span className="muted"> · {off} disabled by configuration, not counted</span>}
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -410,7 +455,6 @@ export function Funnel() {
   const total = (name: string) =>
     (q.data?.rows ?? []).filter((r) => alias(r.event_name) === name && r.day >= since).reduce((n, r) => n + r.count, 0);
   const counts = FUNNEL.map(([name]) => total(name));
-  const max = Math.max(1, ...counts);
   return (
     <div className="card accent-teal card-accented">
       <div className="card-head">
@@ -423,42 +467,16 @@ export function Funnel() {
       </div>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Step</th>
-              <td aria-hidden="true" />
-              <th scope="col" className="num">People</th>
-              <th scope="col" className="num">Events</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FUNNEL.map(([name, label], i) => {
-              const v = counts[i];
-              const people = q.data?.people_30_days?.[name];
-              return (
-                <tr key={name}>
-                  <td style={{ whiteSpace: "nowrap" }}>{label}</td>
-                  <td className="funnel-bar-cell" aria-hidden="true">
-                    <span className="bar-track">
-                      <span
-                        className="bar-fill"
-                        style={{
-                          width: `${v === 0 ? 0 : Math.max(2, (v / max) * 100)}%`,
-                          background: "var(--accent-teal)",
-                        }}
-                      />
-                    </span>
-                  </td>
-                  <td className="num">
-                    <strong>{people === undefined ? "–" : people.toLocaleString()}</strong>
-                  </td>
-                  <td className="num">{v.toLocaleString()}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <FunnelBars
+          label="Funnel steps, last 30 days"
+          steps={FUNNEL.map(([name, label], i) => {
+            const events = counts[i];
+            const people = q.data?.people_30_days?.[name];
+            return people === undefined
+              ? { key: name, label, value: events, unit: "events" }
+              : { key: name, label, value: people, unit: "people", extra: `${events.toLocaleString()} events` };
+          })}
+        />
       )}
       {q.data && <section>
         <h3>Where members come from</h3>
@@ -474,10 +492,10 @@ export function Funnel() {
             </table>
           </div>}
       </section>}
-      <p className="muted">
+      <MoreInfo>
         People are members, or browsers that ran our page script (counted once a day, known crawlers left out). Events
         count every time the step happened. Sign-up, profile, search and match are recorded from 13 Dec 2026.
-      </p>
+      </MoreInfo>
     </div>
   );
 }
@@ -1165,11 +1183,11 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
   const rows = q.data ?? [];
   return (
     <>
-      <p className="muted">
-        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). A
-        flag never acts on its own: open the item, decide with the usual tools, then close the flag. Job scam flags
-        decide the job: a high score hid it until you choose to show it or keep it hidden.
-      </p>
+      <p className="muted">A flag never acts on its own: open the item, decide, then close the flag.</p>
+      <MoreInfo summary="What raises a flag">
+        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). Job
+        scam flags decide the job: a high score hid it until you choose to show it or keep it hidden.
+      </MoreInfo>
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -1685,9 +1703,9 @@ export function AiUsage() {
             )}
           </div>
           <p className="muted">
-            Free-tier providers only; no paid fallback is configured.
+            Free-tier providers only, no paid fallback.
             {d.free_calls_per_week
-              ? ` The free allowance is ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} per member in any 7 days, under one platform cap per day. Staff are not limited.`
+              ? ` Members: ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} in any 7 days, one platform cap per day. Staff: no limit.`
               : " A weekly allowance per member and one platform cap per day apply."}
           </p>
           <div className="dash-cols">
@@ -1745,10 +1763,10 @@ export function MatchQuality() {
           <h3>Match quality</h3>
         </div>
       </div>
-      <p className="muted">
+      <MoreInfo>
         Percentages use all generated matches in each score band, including matches members may never have seen. Saves
         and applications can come from anywhere on the platform.
-      </p>
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
@@ -2939,9 +2957,6 @@ export function SystemStatus() {
                   : "bad"
             }`}
           >
-            <span className="banner-icon" aria-hidden>
-              <Ic n={overallOf(health.data) === "OPERATIONAL" ? "check" : "alert"} s={18} />
-            </span>
             <div className="banner-copy">
               <Overall h={health.data} />
             </div>
@@ -3078,10 +3093,11 @@ export function UsageLimits() {
         </button>
       }
     >
-      <p className="muted">
-        Live counts from the platform against the free-tier limits. Numbers only the provider sees (web requests, server
-        hours, Redis commands, sign-in emails) are on each provider&apos;s dashboard below.
-      </p>
+      <p className="muted">Live counts against the free-tier limits.</p>
+      <MoreInfo summary="What is counted elsewhere">
+        Numbers only the provider sees (web requests, server hours, Redis commands, sign-in emails) are on each
+        provider&apos;s dashboard below.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {u && (
         <>
@@ -3304,10 +3320,11 @@ export function GoogleSearch() {
       }
     >
       <p className="muted">
-        How remoteaiplatform.com appears in Google over the last {s?.period_days ?? 28} days, from Search Console.
-        Position 1–10 means the first page of results. Search “site:remoteaiplatform.com” on Google to see indexed
-        pages.
+        Google search, last {s?.period_days ?? 28} days. Position 1–10 is the first page.
       </p>
+      <MoreInfo summary="Where this comes from">
+        Figures come from Search Console. Search “site:remoteaiplatform.com” on Google to see indexed pages.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {s && !s.configured && (
         <State

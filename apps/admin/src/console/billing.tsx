@@ -18,6 +18,7 @@ import {
   At,
   Chips,
   useSort,
+  MoreInfo,
 } from "./kit";
 import { BarChart, DonutChart } from "./dashboard";
 import { Ic } from "./icons";
@@ -635,10 +636,12 @@ export function BillingPrices({ writable }: { writable: boolean }) {
       </div>
       <h3>Payment products</h3>
       <p className="muted" role="note">
-        Stored Stripe products. The launch plans (launch_…) take their name and price from the launch price list
-        (plans.json), the same list the pricing pages show, so their price is changed there, not here. Nothing is sold
-        while billing is off, and no price is shown to members until it is switched on.
+        Nothing is sold while billing is off, and members see no price until it is switched on.
       </p>
+      <MoreInfo summary="Where launch prices come from">
+        Stored Stripe products. The launch plans (launch_…) take their name and price from the launch price list
+        (plans.json), the same list the pricing pages show, so their price is changed there, not here.
+      </MoreInfo>
       <State
         loading={list.loading && !list.data}
         error={list.error}

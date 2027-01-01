@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { State, errText, useLoad, when, At } from "./kit";
+import { Ic } from "./icons";
 
 interface SlackIdentity {
   id: string;
@@ -51,10 +52,20 @@ export function SlackLink() {
   return (
     <div className="card" aria-label="Slack">
       <h3>Slack (/rap)</h3>
-      <p className="muted">
-        Run console actions from Slack with <code>/rap</code>. Generate a one-time code, then type the command it shows
-        in any Slack channel. The code works once and expires in a few minutes.
-      </p>
+      <ol className="first-steps-row" aria-label="How to link Slack">
+        <li className="step-tile cat-violet">
+          <span className="step-icon" aria-hidden><Ic n="lock" s={18} /></span>
+          <span>Generate a one-time code</span>
+        </li>
+        <li className="step-tile cat-cyan">
+          <span className="step-icon" aria-hidden><Ic n="chat" s={18} /></span>
+          <span>Type the command it shows in any channel</span>
+        </li>
+        <li className="step-tile cat-amber">
+          <span className="step-icon" aria-hidden><Ic n="clock" s={18} /></span>
+          <span>Works once, expires in a few minutes</span>
+        </li>
+      </ol>
       <button className="btn" onClick={generate} disabled={busy}>
         {busy ? "Generating…" : "Generate link code"}
       </button>
