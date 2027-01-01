@@ -51,3 +51,4 @@ queue › Risk flags). Held jobs are not sent to search engines. Screening never
 logged and the jobs stay as imported. See `docs/operations/staff-console.md` for the rules and thresholds.
 
 Missing work style is stored as null. Public and member cards display “Work style not stated” when neither the source nor the derived fields establish a style.
+Public lists request remote_first to rank remote roles before other jobs. Choose All jobs by date for chronological order across work styles.

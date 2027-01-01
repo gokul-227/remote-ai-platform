@@ -148,7 +148,7 @@ def job_search_query(
         None, description="Employer has one of your connections (signed in only)"
     ),
     diverse: bool = Query(False, description="Mix employers in the first 100 offset results"),
-    sort: str = Query("recent", pattern="^(recent|relevant|salary)$"),
+    sort: str = Query("recent", pattern="^(recent|relevant|salary|remote_first|all)$"),
     skip: int = Query(
         0, ge=0, le=settings.JOB_LIST_MAX_SKIP, description="Offset; deeper pages use `after`"
     ),
@@ -178,7 +178,9 @@ def job_search_query(
     return JobSearchQuery(
         query=query.strip() if query and query.strip() else None,
         # Remote-only stays the default; an explicit workplace choice replaces it.
-        is_remote=is_remote if is_remote is not None else (None if places else True),
+        is_remote=is_remote if is_remote is not None else (
+            None if places or sort in {"remote_first", "all"} else True
+        ),
         workplace=places,
         job_type=_clean([t.lower() for t in job_type or []], EMPLOYMENT_TYPES),
         experience_level=experience_level,

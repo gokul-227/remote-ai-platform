@@ -21,7 +21,7 @@ export async function fetchFilteredJobs(
   limit = 30,
   skip = 0,
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
-  const qs = toQueryString(f);
+  const qs = toQueryString({ ...f, sort: f.sort || "remote_first" });
   try {
     const res = await fetch(`${API_URL}/api/v1/jobs?${qs}${qs ? "&" : ""}limit=${limit}&skip=${skip}`, {
       next: { revalidate: 600 },
@@ -115,9 +115,9 @@ export function PublicFilterForm({ value }: { value: Filters }) {
         <Select
           name="sort"
           label="Sort"
-          options={SORTS.filter((o) => o.value !== "recent")}
+          options={[{ value: "all", label: "All jobs by date" }, ...SORTS.filter((o) => o.value !== "recent")]}
           value={value.sort}
-          any="Most recent"
+          any="Remote first"
         />
           </div>
         </details>

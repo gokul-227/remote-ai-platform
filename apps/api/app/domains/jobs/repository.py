@@ -857,6 +857,10 @@ class JobRepository:
         return cache[query]
 
     def _ordered(self, stmt: Select, sort: str | None, query: str | None) -> Select:
+        if sort == "remote_first":
+            return stmt.order_by(
+                case((WORKPLACE_EXPR == "remote", 0), else_=1), JobPost.posted_at.desc(), JobPost.id.desc()
+            )
         if sort == "salary":
             return stmt.order_by(
                 func.coalesce(

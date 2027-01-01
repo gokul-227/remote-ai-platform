@@ -406,3 +406,21 @@ async def test_facets_flag_a_capped_sample(client, monkeypatch):
     monkeypatch.setattr(JobRepository, "count_cap", lambda self, **filters: 0)
     response = await client.get("/api/v1/jobs/facets")
     assert response.json()["total_capped"] is True
+
+
+@pytest.mark.asyncio
+async def test_public_order_includes_unknown(client: AsyncClient):
+    from conftest import TestingSessionLocal
+
+    from app.domains.jobs.models import JobPost
+
+    await _seed()
+    async with TestingSessionLocal() as db:
+        db.add(JobPost(title="New", slug="new", company_name="Test", description="New role",
+                       source="DIRECT", posted_at=datetime.now(UTC)))
+        await db.commit()
+    for sort, first in [("remote_first", "Senior Python Engineer"), ("all", "New")]:
+        result = await client.get("/api/v1/jobs", params={"sort": sort})
+        assert result.status_code == 200
+        assert len(result.json()) == 4
+        assert result.json()[0]["title"] == first
