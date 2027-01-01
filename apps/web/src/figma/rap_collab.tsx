@@ -1072,7 +1072,7 @@ function PreviewModal({
 
 /* ---------------- Endorsements (on a professional's profile) ---------------- */
 
-export function Endorsements({ userId, canEndorse }: { userId: string; canEndorse: boolean }) {
+export function Endorsements({ userId, canEndorse, skills = [] }: { userId: string; canEndorse: boolean; skills?: string[] }) {
   const q = useApi<{ skill: string; count: number; endorsed_by_me: boolean }[]>(`/endorsements/${userId}`);
   const [err, setErr] = useState("");
   const toggle = async (skill: string, mine: boolean) => {
@@ -1085,20 +1085,37 @@ export function Endorsements({ userId, canEndorse }: { userId: string; canEndors
       setErr(extractErrorMessage(e, "Couldn’t update the endorsement."));
     }
   };
+  // The API keeps skills lower-case; show them as the profile spells them ("FastAPI", not "Fastapi").
+  const label = (skill: string) => skills.find((k) => k.toLowerCase() === skill.toLowerCase()) ?? skill;
+  // On your own profile only skills someone has endorsed are worth listing.
+  const rows = (q.data ?? []).filter((s) => canEndorse || s.count > 0);
   if (!q.data?.length) return null;
   return (
     <div className="mt-3">
       <h4 className="text-sm font-semibold text-slate-600">Endorsed skills</h4>
+      {!rows.length && (
+        <p className="mt-1 text-sm text-slate-500">No endorsements yet. Connections can endorse the skills on your profile.</p>
+      )}
       <ul className="mt-1 flex flex-wrap gap-2">
-        {q.data.map((s) => (
+        {rows.map((s) => (
           <li
             key={s.skill}
-            className="flex items-center gap-1 rounded-full border border-slate-200 px-2 py-0.5 text-sm"
+            className="flex min-h-8 items-center gap-2 rounded-full border border-slate-200 px-3 py-0.5 text-sm"
           >
-            <span className="capitalize">{s.skill}</span>
-            <span className="text-xs text-slate-500">{s.count}</span>
+            <span>{label(s.skill)}</span>
+            {s.count > 0 && (
+              <span className="text-xs text-slate-500">
+                {s.count} {s.count === 1 ? "endorsement" : "endorsements"}
+              </span>
+            )}
             {canEndorse && (
-              <button className="text-xs text-link underline" onClick={() => toggle(s.skill, s.endorsed_by_me)}>
+              <button
+                type="button"
+                className="min-h-6 min-w-6 rounded-full px-1 text-xs font-semibold text-link hover:underline"
+                aria-label={`${s.endorsed_by_me ? "Withdraw your endorsement of" : "Endorse"} ${label(s.skill)}`}
+                aria-pressed={s.endorsed_by_me}
+                onClick={() => toggle(s.skill, s.endorsed_by_me)}
+              >
                 {s.endorsed_by_me ? "Withdraw" : "Endorse"}
               </button>
             )}

@@ -394,7 +394,7 @@ export function EngineerDetail() {
                 ))}
                 {!p.skills.length && <span className="text-sm text-slate-500">No skills listed.</span>}
               </div>
-              {user && p0.user_id && <Endorsements userId={p0.user_id} canEndorse={user.id !== p0.user_id} />}
+              {user && p0.user_id && <Endorsements userId={p0.user_id} canEndorse={user.id !== p0.user_id} skills={uniqueSkills(p.skills)} />}
             </>
           )}
           {(t === "Experience" || t === "About") && <h3 className="mt-4">Work history</h3>}
