@@ -81,3 +81,26 @@ stdin: never call `pg` inside a `while read` loop without `</dev/null`.
 Restore drill (2026-11-15, VM): the first nightly archive (85 MB, 93 tables, 5 objects) fetched from
 `example-backups` and restored into a scratch database in 19 s: checksums, row counts (93 tables), objects and
 references all ok. It found that `restore.sh` created only the first extension under `PG_IMAGE` (fixed).
+
+## Member data of the last hour
+
+`vm/member-data-backup.sh` runs every hour (`member-data-backup.timer`) and stores a small encrypted
+archive under `member-data/` in the same off-site bucket (newest 30 kept, newest 6 on the VM). It holds
+all tables of Remote AI Platform without the imported jobs and news, and the whole databases of AI
+Software Modernizer and Meet Date Party. Stored files are only in the nightly backup.
+
+Install or update it on the VM:
+
+```bash
+sudo install -d -m 750 /usr/local/lib/member-data
+sudo install -m 750 ops/backup/vm/member-data-backup.sh ops/backup/vm/offsite.py /usr/local/lib/member-data/
+sudo install -m 644 ops/backup/vm/member-data-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now member-data-backup.timer
+```
+
+Check that a fresh snapshot restores: `sudo env TMPDIR=/var/tmp RESTORE_TEST=1 /usr/local/lib/member-data/member-data-backup.sh`
+(it restores into a throwaway container and prints the row counts).
+
+To restore, decrypt the archive as `restore.sh` does and load it into an empty database in the order of the
+restore test in the script: extensions, `pre-data`, `data`, the two `.copy` files, then `post-data`. The
+import tasks fill jobs and news again. `acf.dump` and `mdp.dump` are ordinary `pg_restore` archives.

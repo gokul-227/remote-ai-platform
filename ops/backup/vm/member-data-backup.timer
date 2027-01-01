@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly member-data snapshot
+
+[Timer]
+OnCalendar=*-*-* *:50:00
+RandomizedDelaySec=3m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

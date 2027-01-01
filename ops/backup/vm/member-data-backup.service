@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly encrypted snapshot of member data (all products)
+Wants=network-online.target docker.service
+After=network-online.target docker.service rap-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/member-data/member-data-backup.sh
+Environment=TMPDIR=/var/tmp
+TimeoutStartSec=20min
+Nice=19
+IOSchedulingClass=idle
