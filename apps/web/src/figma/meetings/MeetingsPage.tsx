@@ -10,6 +10,7 @@ import { LoadingState } from "../NetworkStates";
 import { Failed, openExternal } from "../collab_shared";
 import { CalendarFeed } from "../CalendarFeed";
 import { MeetingAdmission } from "../MeetingAdmission";
+import { Door, mustAsk } from "./Door";
 import {
   CallRoom,
   MEETING_TEMPLATES,
@@ -317,7 +318,7 @@ function MeetingCard({
       response === "ACCEPTED" ? "You’re going." : "You declined.",
     );
   let primary: React.ReactNode = null;
-  if (m.phase === "JOINABLE" && mineRow?.response !== "DECLINED")
+  if (m.phase === "JOINABLE" && mineRow?.response !== "DECLINED" && !mustAsk(m, me))
     primary = (
       <button className="rap-mt-join" onClick={onJoin}>
         <Ic n={m.audio_only ? "phone" : "video"} s={18} /> {mine ? "Start" : "Join"}
@@ -414,7 +415,7 @@ function MeetingCard({
             <Ic n="trash" s={16} /> Cancel {calls ? "call" : "meeting"}
           </button>
         )}
-        <MeetingAdmission meeting={m} host={mine} onReload={reload} />
+        {mine && <MeetingAdmission meeting={m} onReload={reload} />}
       </div>
     </details>
   );
@@ -469,6 +470,7 @@ function MeetingCard({
             ))}
           </ul>
         )}
+        <Door m={m} me={me} reload={reload} />
         {m.agenda && <p className="rap-mt-agenda-text">{m.agenda}</p>}
         {m.phase === "UPCOMING" && <p className="rap-mt-hint">Join opens 15 minutes before the start.</p>}
         {copied && (

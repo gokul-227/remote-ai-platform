@@ -36,11 +36,11 @@ test("a member can decline an assistant action before anything is sent", async (
   const input = page.getByLabel("Message the assistant");
   await input.fill("Invite Sam");
   await input.press("Enter");
-  await expect(page.getByText("Confirm: Invite Sam")).toBeVisible();
-  await expect(page.getByText(/Check it before you confirm/)).toBeVisible();
+  await expect(page.getByText("Review this invitation.")).toBeVisible();
+  await expect(page.getByText(/Other people will see this/)).toBeVisible();
   expect(actions).toEqual([]);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText("Cancelled.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cancelled. Nothing changed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
   expect(actions).toEqual(["/api/v1/assistant/actions/invitation/cancel"]);
 });

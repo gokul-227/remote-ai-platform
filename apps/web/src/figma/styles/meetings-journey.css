@@ -72,6 +72,11 @@
 .rap-mt-people li > button:hover { color: #b3123a; background: var(--rap-surface); }
 .rap-mt-agenda-text { font-size: 16px; white-space: pre-line; color: var(--mt-ink); }
 .rap-mt-hint { font-size: 15px; color: var(--mt-mute); }
+.rap-mt-door { display: grid; gap: 10px; margin-top: 8px; padding: 14px; border-radius: 22px; color: var(--mt-ink); background: var(--mt-live-soft); animation: rap-mt-in .3s ease; }
+.rap-mt-door :is(div, form) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rap-mt-door b { flex: 1 1 160px; font-size: 17px; }
+.rap-mt-door [role="alert"] { font-size: 15px; font-weight: 650; }
+:root:root .rap-mt-door input { flex: 1 1 160px; min-height: 50px; padding: 0 16px; border: 0; border-radius: 16px; font-size: 17px; color: var(--mt-ink); background: var(--rap-surface); }
 .rap-mt-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .rap-mt-answer { display: inline-flex; gap: 6px; }
 .rap-mt-more { position: relative; }

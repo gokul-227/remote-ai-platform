@@ -59,19 +59,19 @@ test("three people meet in a call behind a waiting room", async ({ browser }) =>
   for (const guest of guests) {
     await guest.page.goto("/#meetings");
     const card = guest.page.locator("li, article").filter({ hasText: "Three-way sync" }).first();
-    await card.getByText("Request meeting admission").click();
-    await card.getByRole("button", { name: "Check or request admission" }).click();
-    await expect(card.getByText(/Waiting for the host to admit you/)).toBeVisible();
+    await expect(card.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
+    await card.getByRole("button", { name: "Ask to join" }).click();
+    await expect(card.getByText(/Waiting for the host to let you in/)).toBeVisible();
     expect((await apiAs(guest.page.request, guest.page, "get", `/meetings/${meeting}/join`)).status()).toBe(403);
   }
   await host.page.goto("/#meetings");
   const hostCard = host.page.locator("li, article").filter({ hasText: "Three-way sync" }).first();
-  await hostCard.getByText("Meeting access and waiting room").click();
-  await hostCard.getByRole("button", { name: "Refresh waiting room" }).click();
-  for (let i = 0; i < 2; i++) {
-    await hostCard.getByRole("button", { name: "Admit", exact: true }).first().click();
-    await expect(hostCard.getByRole("status").getByText("Participant admitted.")).toBeVisible();
+  // The host sees who is at the door on the card itself.
+  for (let left = 2; left > 0; left--) {
+    await expect(hostCard.getByRole("button", { name: /^Let in / })).toHaveCount(left);
+    await hostCard.getByRole("button", { name: /^Let in / }).first().click();
   }
+  await expect(hostCard.getByRole("button", { name: /^Let in / })).toHaveCount(0);
 
   await hostCard.getByRole("button", { name: "Start", exact: true }).click();
   for (const guest of guests) {
