@@ -105,10 +105,15 @@ it("keeps production data read only in a local console and persists the theme", 
 
 it("asks staff with two-step sign-in for a code before any console screen", async () => {
   window.location.hash = "users";
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
   let verified = false;
   api.mockImplementation(async (path: string) => {
     if (path === "/auth/me") return { data: { id: "staff", email: "staff@example.test", role: "ADMIN" } };
-    if (path === "/auth/mfa/status") return { data: { enabled: true, session_verified: verified } };
+    if (path === "/auth/mfa/status") {
+      await pending;
+      return { data: { enabled: true, session_verified: verified } };
+    }
     if (path === "/auth/mfa/verify") {
       verified = true;
       return { data: null };
@@ -116,6 +121,10 @@ it("asks staff with two-step sign-in for a code before any console screen", asyn
     throw new Error("offline");
   });
   render(<Console />);
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/auth/mfa/status"));
+  expect(screen.queryByRole("heading", { level: 1, name: "User directory" })).toBeNull();
+  expect(api).not.toHaveBeenCalledWith("/admin/me/permissions");
+  release();
   await screen.findByRole("heading", { name: "Two-step sign-in" });
   expect(screen.queryByRole("heading", { level: 1, name: "User directory" })).toBeNull();
   fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });

@@ -484,12 +484,19 @@ export default function Console() {
   }, [session]);
 
   // Optional two-step sign-in: a staff session that still needs its code sees only the code screen.
-  const [mfaNeeded, setMfaNeeded] = useState(false);
+  const [mfaNeeded, setMfaNeeded] = useState<boolean | null>(null);
   useEffect(() => {
     if (!me || me.role !== "ADMIN") return;
+    let live = true;
     api<{ enabled: boolean; session_verified: boolean }>("/auth/mfa/status")
-      .then((r) => setMfaNeeded(r.data.enabled && !r.data.session_verified))
-      .catch(() => setMfaNeeded(false));
+      .then((r) => {
+        if (live) setMfaNeeded(Boolean(r.data.enabled && !r.data.session_verified));
+      })
+      .catch(() => { if (live) setMfaNeeded(false); });
+    return () => {
+      live = false;
+      setMfaNeeded(null);
+    };
   }, [me]);
   // What this member's staff roles cover. Until it is known (or if the API cannot say) nothing is hidden.
   const [areas, setAreas] = useState<string[] | null>(null);
@@ -500,7 +507,7 @@ export default function Console() {
     setAreas(null);
     setReadOnlyRole(false);
     setPermsReady(false);
-    if (!me || me.role !== "ADMIN" || mfaNeeded) return;
+    if (!me || me.role !== "ADMIN" || mfaNeeded !== false) return;
     let live = true;
     api<{ read_areas?: string[]; roles?: string[] }>("/admin/me/permissions")
       .then((r) => {
@@ -515,7 +522,7 @@ export default function Console() {
       live = false;
     };
   }, [me, mfaNeeded]);
-  const counts = useRailCounts(me?.role === "ADMIN" && !mfaNeeded && permsReady, screen, areas);
+  const counts = useRailCounts(me?.role === "ADMIN" && mfaNeeded === false && permsReady, screen, areas);
   useEffect(() => {
     const label = ALL.find((x) => x.key === screen)?.label;
     if (me?.role === "ADMIN" && label) document.title = `${label} · Operations console`;
@@ -530,6 +537,7 @@ export default function Console() {
   if (!me) return <Pending text="Checking access…" />;
   // Display gate only; every admin endpoint enforces the ADMIN role itself.
   if (me.role !== "ADMIN") return <Blocked text="This account does not have staff access." />;
+  if (mfaNeeded === null) return <Pending text="Checking access…" />;
   if (mfaNeeded) return <TwoStepGate onDone={() => setMfaNeeded(false)} />;
 
   const here = ALL.find((x) => x.key === screen) ?? ALL[0];
