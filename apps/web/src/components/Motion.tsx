@@ -235,14 +235,18 @@ export function Marquee({ children, label, seconds = 40 }: { children: ReactNode
 
 /** Runs a state change inside a View Transition where supported (hash-routed app screens). */
 export function withViewTransition(change: () => void) {
-  const d = typeof document !== "undefined" ? (document as Document & { startViewTransition?: (cb: () => void) => unknown }) : null;
+  type Transition = { ready?: Promise<unknown>; finished?: Promise<unknown>; updateCallbackDone?: Promise<unknown> };
+  const d = typeof document !== "undefined" ? (document as Document & { startViewTransition?: (cb: () => void) => Transition | undefined }) : null;
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (!d?.startViewTransition || reduced) {
     change();
     return;
   }
   try {
-    d.startViewTransition(() => flushSync(change));
+    const t = d.startViewTransition(() => flushSync(change));
+    // A quick second navigation skips the first transition; its promises then reject with AbortError.
+    // That is expected, not an error: swallow it so it never surfaces as an uncaught page error.
+    for (const pr of [t?.ready, t?.finished, t?.updateCallbackDone]) pr?.catch(() => {});
   } catch {
     change();
   }

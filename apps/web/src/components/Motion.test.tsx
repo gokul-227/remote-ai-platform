@@ -53,6 +53,24 @@ describe("motion pieces", () => {
     expect(change).toHaveBeenCalledTimes(2);
     delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
   });
+
+  it("withViewTransition handles a skipped transition without an unhandled rejection", async () => {
+    const skipped = () => {
+      const pr = Promise.reject(new DOMException("Transition was skipped", "AbortError"));
+      return pr;
+    };
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    (document as unknown as { startViewTransition: unknown }).startViewTransition = (cb: () => void) => {
+      cb();
+      return { ready: skipped(), finished: skipped(), updateCallbackDone: skipped() };
+    };
+    act(() => withViewTransition(() => {}));
+    await new Promise((r) => setTimeout(r, 20));
+    process.off("unhandledRejection", unhandled);
+    delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
+    expect(unhandled).not.toHaveBeenCalled();
+  });
 });
 
 describe("motion.css rules", () => {
