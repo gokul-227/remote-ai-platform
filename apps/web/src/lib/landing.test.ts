@@ -163,10 +163,17 @@ describe("410 proxy", () => {
     expect(res.status).toBe(410);
     expect(await res.text()).toBe(GONE_HTML);
   });
-  it("lets live, recently expired and unknown jobs through, and fails open", async () => {
+  it("returns 410 with escaped live alternatives for recent expirations", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json({ state: "expired" }))
+      .mockResolvedValueOnce(Response.json([{ id, title: "<Dev>" }])));
+    const res = await proxy(new NextRequest(`https://s/jobs/${id}`));
+    expect(res.status).toBe(410);
+    expect(await res.text()).toContain("&lt;Dev&gt;");
+  });
+  it("lets live and unknown jobs through, and fails open", async () => {
     for (const r of [
       new Response(JSON.stringify({ state: "live" })),
-      new Response(JSON.stringify({ state: "expired" })),
       new Response("{}", { status: 404 }),
     ]) {
       vi.stubGlobal(

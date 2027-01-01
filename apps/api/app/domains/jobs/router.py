@@ -558,6 +558,22 @@ async def get_job_by_id(
     return (await _with_promotions(db, [job_for_viewer(job, current_user)]))[0]
 
 
+@router.get("/{job_id}/alternatives")
+async def job_alternatives(job_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> list[dict[str, str]]:
+    repo = JobRepository(db)
+    if await repo.availability(job_id) not in {"gone", "expired"}:
+        raise HTTPException(status_code=404, detail="No closed job found")
+    role, company = (await db.execute(
+        select(JobPost.job_function, JobPost.company_name).where(JobPost.id == job_id)
+    )).one_or_none() or (None, None)
+    matches = await repo.search(limit=4, job_function=[role]) if role else []
+    if not matches and company:
+        matches = await repo.search(limit=4, employer=company)
+    if not matches:
+        matches = await repo.search(limit=4)
+    return [{"id": str(j.id), "title": j.title} for j in matches if j.id != job_id][:3]
+
+
 @router.get("/{job_id}/availability", response_model=JobAvailability)
 async def get_job_availability(
     job_id: uuid.UUID, response: Response, db: AsyncSession = Depends(get_db)

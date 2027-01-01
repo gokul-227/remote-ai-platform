@@ -20,6 +20,8 @@ async def _job(**kw) -> uuid.UUID:
         "description": "Build and maintain Python services for a remote product team.",
         "company_name": "Acme",
         "source": "ARBEITNOW",
+        "last_seen_at": datetime.now(UTC),
+        "is_remote": True,
     }
     fields.update(kw)
     async with TestingSessionLocal() as db:
@@ -95,6 +97,8 @@ async def test_availability_states(client: AsyncClient):
 
     assert await state(live) == "live"
     assert await state(recent) == "expired"
+    choices = await client.get(f"/api/v1/jobs/{recent}/alternatives")
+    assert [row["id"] for row in choices.json()] == [str(live)]
     assert await state(old) == "gone"
     assert await state(removed) == "gone"
     assert await state(ancient) == "gone"
@@ -187,7 +191,7 @@ async def test_cached_snapshot_and_employer_pages(client: AsyncClient, monkeypat
 
     await _job(title="Backend Python", location="Germany", is_remote=True)
     await _job(title="Backend Python", location="Germany", is_remote=True, is_active=False)
-    pay = {"title": "Frontend", "salary_min": 30, "salary_period": "month", "is_remote": True}
+    pay = {"title": "Frontend", "salary_min": 3000, "salary_period": "month", "is_remote": True}
     for _ in range(20):
         await _job(**pay)
     await _job(**pay, posted_at=datetime.now(UTC) - timedelta(days=91))

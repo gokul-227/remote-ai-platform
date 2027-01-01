@@ -67,9 +67,7 @@ JobPosting is emitted only for sources that allow Google for Jobs (`lib/jobSourc
 ### Status codes
 
 - Unknown pages and unknown job ids: 404.
-- Recently expired jobs (≤ `JOB_GONE_AFTER_DAYS`, 30 days): 200 with a "no longer available" notice,
-  `noindex,follow`, no JobPosting.
-- Long-gone jobs (removed, hidden, expired > 30 days ago, or posted > 120 days ago): **410 Gone**, from
+- Expired, removed, hidden or older than 120 days — **410 Gone** with live alternatives from
   `apps/web/src/proxy.ts` via `GET /api/v1/jobs/{id}/availability`. It fails open (normal page) if the
   API is slow.
 - `www.` → apex and `http` → `https`: 301 at Cloudflare. Hash URLs (`/#jobdetail/<id>`) are app
@@ -222,7 +220,7 @@ JobPosting JSON-LD is emitted only when all hold: the source allows syndication 
 TELECOMMUTE`) are always present; `validThrough`, `employmentType`, `baseSalary` and
 `applicantLocationRequirements` only when the listing states them. `src/lib/structuredData.test.ts`
 validates every JSON-LD type the site emits (JobPosting, BreadcrumbList, Article, Organization, WebSite).
-Expired jobs drop the JSON-LD at once, answer 410 after 30 days, and are sent to Google as `URL_DELETED`.
+Expired jobs drop the JSON-LD at once, answer 410 immediately, and are sent to Google as `URL_DELETED`.
 
 ## Changing things safely
 
