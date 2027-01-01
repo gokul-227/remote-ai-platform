@@ -71,6 +71,9 @@ class _FakeDB:
     async def flush(self):
         return None
 
+    async def execute(self, statement):  # the upload removes explanations of the old resume
+        return None
+
 
 class _FakeRepo:
     def __init__(self, profile):
