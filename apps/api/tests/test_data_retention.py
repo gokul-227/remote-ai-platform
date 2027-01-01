@@ -11,6 +11,7 @@ from app.domains.admin.models import AuditEvent, ModerationReport
 from app.domains.auth.models import User
 from app.domains.notifications.models import Notification
 from app.domains.social.models import NewsItem, NewsReport
+from app.domains.support.models import SupportTicket
 from app.services.retention import purge_expired
 
 NOW = datetime(2026, 12, 25, 4, 15, tzinfo=UTC)
@@ -42,6 +43,14 @@ async def _seed(db, user: User) -> None:
             ModerationReport(reporter_id=user.id, target_type="post", target_id="old-open", reason="r",
                              status="OPEN", created_at=ago(900)),
             NewsReport(item_id=item.id, reporter_id=user.id, reason="spam", created_at=ago(800)),
+            *[
+                SupportTicket(requester_id=user.id, subject=subject, category="ACCOUNT", status=status,
+                              sla_due_at=ago(days), created_at=ago(900), updated_at=ago(days))
+                for subject, status, days in (
+                    ("old-closed", "CLOSED", 400), ("old-resolved", "RESOLVED", 400),
+                    ("recently-closed", "CLOSED", 300), ("old-open", "OPEN", 800),
+                )
+            ],
             # staff: 3 years
             audit("admin.user.status", 1200, "ADMIN"),
             audit("admin.user.status", 1000, "ADMIN"),
@@ -70,7 +79,9 @@ async def test_purge_deletes_only_expired_records_in_scope_and_is_idempotent(db,
         "staff_audit_events": 2,
         "security_audit_events": 2,
         "notifications": 1,
+        "support_tickets": 2,
     }
+    assert set(await db.scalars(select(SupportTicket.subject))) == {"recently-closed", "old-open"}
     assert set(await db.scalars(select(Notification.title))) == {"new"}
     assert set(await db.scalars(select(ModerationReport.target_id))) == {"recently-resolved", "old-open"}
     assert await db.scalar(select(func.count()).select_from(NewsReport)) == 0

@@ -6,6 +6,7 @@ Retention periods (configurable in settings, defaults shown):
     staff audit logs                         3 years
     security and sign-in logs                1 year
     notifications                            6 months
+    closed support requests                  1 year    (with their messages; open ones are kept)
 
 Messages are kept until the member or the account deletes them, and deleted
 accounts are purged after their grace period by the account-erasure flow, so
@@ -31,6 +32,7 @@ from app.core.config import settings
 from app.domains.admin.models import AuditEvent, ModerationReport
 from app.domains.notifications.models import Notification
 from app.domains.social.models import NewsReport
+from app.domains.support.models import SupportTicket
 
 # audit_events actions that are security or sign-in records for a member's own account.
 SECURITY_ACTIONS: tuple[str, ...] = (
@@ -132,6 +134,15 @@ async def purge_expired(db: AsyncSession, now: datetime | None = None) -> dict[s
             Notification,
             [Notification.created_at < cutoff(settings.RETENTION_NOTIFICATION_DAYS)],
             settings.RETENTION_NOTIFICATION_DAYS,
+        ),
+        (
+            "support_tickets",  # messages go with their ticket (ON DELETE CASCADE)
+            SupportTicket,
+            [
+                SupportTicket.status.in_(("RESOLVED", "CLOSED")),
+                SupportTicket.updated_at < cutoff(settings.RETENTION_SUPPORT_DAYS),
+            ],
+            settings.RETENTION_SUPPORT_DAYS,
         ),
     ]
     for name, model, conditions, days in plan:

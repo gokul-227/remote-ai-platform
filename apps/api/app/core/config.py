@@ -536,6 +536,7 @@ class Settings(BaseSettings):
     RETENTION_STAFF_AUDIT_DAYS: int = 1095  # staff audit logs: 3 years
     RETENTION_SECURITY_LOG_DAYS: int = 365  # security and sign-in logs: 1 year
     RETENTION_NOTIFICATION_DAYS: int = 183  # notifications: 6 months
+    RETENTION_SUPPORT_DAYS: int = 365  # closed support requests: 1 year
     RETENTION_BATCH_SIZE: int = 1000
 
     # ── Payments ──────────────────────────────────────────────────────────────
