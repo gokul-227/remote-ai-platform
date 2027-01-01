@@ -10373,9 +10373,9 @@ paths:
           - type: string
             maxLength: 100
           - type: 'null'
-          description: Name, headline, role or location
+          description: Name, headline, role, skill or location
           title: Q
-        description: Name, headline, role or location
+        description: Name, headline, role, skill or location
       - name: sort
         in: query
         required: false

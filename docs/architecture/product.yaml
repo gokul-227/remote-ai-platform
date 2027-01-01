@@ -249,7 +249,7 @@ features:
   - route: invitations
     label: Invitations
   - route: suggestions
-    label: People you may know
+    label: Discover
   - route: member
     label: member
   - route: messenger
