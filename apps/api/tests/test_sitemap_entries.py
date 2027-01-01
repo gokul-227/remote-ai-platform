@@ -13,6 +13,7 @@ async def _jobs(**overrides) -> list[uuid.UUID]:
 
     from app.domains.jobs.models import JobPost
 
+    overrides.setdefault("last_seen_at", datetime.now(UTC))
     ids = []
     async with TestingSessionLocal() as db:
         for _ in range(overrides.pop("n", 1)):
@@ -79,7 +80,7 @@ async def test_sources_that_prohibit_search_syndication_are_not_in_sitemap(db):
 
 
 @pytest.mark.asyncio
-async def test_sitemap_lists_only_jobs_posted_in_the_last_90_days(client: AsyncClient):
+async def test_sitemap_lists_only_jobs_posted_in_the_last_30_days(client: AsyncClient):
     from datetime import timedelta
 
     fresh = await _jobs(posted_at=datetime.now(UTC) - timedelta(days=10))
@@ -105,7 +106,7 @@ async def test_job_list_filters_by_location_text(client: AsyncClient):
     async with TestingSessionLocal() as db:
         rows = [
             JobPost(title="Platform role", slug=f"p-{uuid.uuid4().hex[:8]}", description="Build and maintain remote collaboration tools for engineering teams.",
-                    company_name="C", source="ARBEITNOW", location=where)
+                    company_name="C", source="ARBEITNOW", location=where, is_remote=True)
             for where in ("Berlin, Germany", "Austin, USA")
         ]
         db.add_all(rows)
@@ -165,3 +166,23 @@ async def test_short_job_is_not_syndicated(db):
     db.add(JobPost(title="Public", slug="short-role", description="Apply now", company_name="C", source="DIRECT"))
     await db.flush()
     assert await JobRepository(db).sitemap_count() == 0
+
+
+@pytest.mark.asyncio
+async def test_sitemap_global_cap_after_dedup(db, monkeypatch):
+    from datetime import timedelta
+
+    from app.domains.jobs.repository import JobRepository, settings
+
+    now = datetime.now(UTC)
+    monkeypatch.setattr(settings, "SITEMAP_JOB_CAP", 2)
+    await _jobs(last_seen_at=now - timedelta(days=8))
+    await _jobs(last_seen_at=None)
+    await _jobs(posted_at=now - timedelta(days=31))
+    await _jobs(dedup_key="same", posted_at=now - timedelta(days=2))
+    newest = await _jobs(dedup_key="same", posted_at=now - timedelta(days=1))
+    other = await _jobs(posted_at=now - timedelta(days=3))
+    await _jobs(posted_at=now - timedelta(days=4))
+    repo = JobRepository(db)
+    assert [r[0] for r in await repo.sitemap_entries(0, 10)] == newest + other
+    assert await repo.sitemap_count() == 2

@@ -18,6 +18,7 @@ export type PublicJob = {
   location?: string | null;
   is_remote?: boolean | null;
   posted_at?: string;
+  last_seen_at?: string | null;
   expired_at?: string | null;
   external_url?: string | null;
   source?: string | null;
@@ -268,3 +269,14 @@ export const snippet = (text: string, context: string, max = 160) => {
   const sep = !flat || /[.!?…]$/.test(flat) ? " " : ". ";
   return summary(`${flat}${flat ? sep : ""}${context}`, max);
 };
+
+export function indexableJob(job: PublicJob) {
+  const seen = job.last_seen_at ?? (job.source === "DIRECT" ? job.posted_at : undefined);
+  const day = 86_400_000;
+  return !!seen && Date.parse(seen) >= Date.now() - 14 * day &&
+    !!job.posted_at && Date.parse(job.posted_at) >= Date.now() - 60 * day &&
+    !job.expired_at && permitsGoogleJobs(job.source) &&
+    !!job.title.trim() && !!job.company_name.trim() &&
+    (job.description?.trim().length ?? 0) >= 40 &&
+    !!job.posted_at && Date.parse(job.posted_at) <= Date.now();
+}

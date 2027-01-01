@@ -352,12 +352,9 @@ async def list_sitemap_entries(
     limit: int = Query(1000, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
 ) -> list[JobSitemapEntry]:
-    """Every publicly listed job's id and dates, for the sitemap (SEO-01). The
-    job list caps pages at 100 full postings; this returns small rows so the
-    sitemap covers the whole public inventory cheaply. Public: the same jobs
-    the anonymous list shows."""
+    """Newest eligible jobs after deduplication and the global sitemap cap."""
     response.headers["Cache-Control"] = "public, max-age=900"
-    key = f"sitemap:{skip}:{limit}"
+    key = f"sitemap:v2:{skip}:{limit}"
     cached = await _seo_cache.get_json(key)
     if cached is None:
         rows = await JobRepository(db).sitemap_entries(skip=skip, limit=limit)
@@ -374,7 +371,7 @@ async def sitemap_bucket(
 ) -> list[JobSitemapEntry]:
     """A complete, stable UUID partition, not an offset into changing inventory."""
     response.headers["Cache-Control"] = "public, max-age=900"
-    key = f"sitemap-bucket:v1:{bucket}"
+    key = f"sitemap-bucket:v2:{bucket}"
     cached = await _seo_cache.get_json(key)
     if cached is None:
         try:

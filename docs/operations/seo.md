@@ -113,7 +113,7 @@ and breadcrumbs. Recent jobs can close between refreshes.
   preserves the previous copy. The first generation can fail if the API is unavailable.
 - People, companies, groups, events and posts use chunks of 5,000. Jobs use 256 UUID buckets.
   The jobs sitemap covers every
-  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
+  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (30), seen within seven days and capped at the newest 50,000 distinct jobs (`SITEMAP_JOB_CAP`), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
 
 ### Indexing notifications (`apps/api/app/services/search/indexing.py`)
 

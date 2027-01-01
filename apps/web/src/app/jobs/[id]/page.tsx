@@ -9,18 +9,14 @@ import { notFound } from "next/navigation";
 import { RichText } from "@/figma/richtext";
 import { SITE_URL, fetchPublicJob, jobHighlights, jobPostingJsonLd, summary } from "@/lib/site";
 import { DESCRIPTION_MAX, TITLE_MAX, buildTitle } from "@/lib/seoContent";
-import { permitsGoogleJobs, jobSourceName } from "@/lib/jobSources";
+import { indexableJob } from "@/lib/site";
+import { jobSourceName } from "@/lib/jobSources";
 import { PLACES, placeMatches, topicsForJob } from "@/lib/seo";
 import { fetchLandingJobs, topicFilter, topicHeading } from "@/lib/landing";
 import { JobList } from "../../remote-jobs/JobList";
 import { JobSource } from "@/components/JobSource";
 
-function indexableJob(job: import("@/lib/site").PublicJob) {
-  return !job.expired_at && permitsGoogleJobs(job.source) &&
-    !!job.title.trim() && !!job.company_name.trim() &&
-    (job.description?.trim().length ?? 0) >= 40 &&
-    !!job.posted_at && Date.parse(job.posted_at) <= Date.now();
-}
+
 
 const employerSlug = (name: string) =>
   name

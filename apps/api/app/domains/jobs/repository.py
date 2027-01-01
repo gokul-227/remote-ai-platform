@@ -536,12 +536,8 @@ class JobRepository:
     async def sitemap_entries(
         self, skip: int, limit: int
     ) -> list[tuple[uuid.UUID, datetime, datetime]]:
-        """id/posted/updated of every publicly listed job (any location), oldest
-        first so pages stay stable while new jobs arrive."""
-        stmt = self._filtered(select(JobPost.id, JobPost.posted_at, JobPost.updated_at)).where(
-            *self._sitemap_scope()
-        )
-        stmt = stmt.order_by(JobPost.posted_at.asc(), JobPost.id.asc()).offset(skip).limit(limit)
+        jobs = self._sitemap_jobs()
+        stmt = select(jobs).order_by(jobs.c.posted_at.desc(), jobs.c.id.desc()).offset(skip).limit(limit)
         return [(r[0], r[1], r[2]) for r in (await self.db.execute(stmt)).all()]
 
     async def sitemap_bucket(self, bucket: int) -> list[tuple[uuid.UUID, datetime, datetime]]:
@@ -551,20 +547,36 @@ class JobRepository:
         The UUID primary key supports this range without a catalogue-wide sort.
         """
         lower = uuid.UUID(int=bucket << 120)
-        stmt = self._filtered(select(JobPost.id, JobPost.posted_at, JobPost.updated_at)).where(
-            *self._sitemap_scope(), JobPost.id >= lower
-        )
+        jobs = self._sitemap_jobs()
+        stmt = select(jobs).where(jobs.c.id >= lower)
         if bucket < 255:
-            stmt = stmt.where(JobPost.id < uuid.UUID(int=(bucket + 1) << 120))
-        rows = (await self.db.execute(stmt.order_by(JobPost.id).limit(50001))).all()
+            stmt = stmt.where(jobs.c.id < uuid.UUID(int=(bucket + 1) << 120))
+        rows = (await self.db.execute(stmt.order_by(jobs.c.id).limit(50001))).all()
         if len(rows) > 50000:
             raise ValueError("Sitemap bucket exceeds 50000 URLs; subdivide UUID ranges")
         return [(r[0], r[1], r[2]) for r in rows]
 
     async def sitemap_count(self) -> int:
         """Count the same public, syndication-eligible rows as sitemap_entries."""
-        stmt = self._filtered(select(func.count(JobPost.id))).where(*self._sitemap_scope())
+        stmt = select(func.count()).select_from(self._sitemap_jobs())
         return int((await self.db.scalar(stmt)) or 0)
+
+    def _sitemap_jobs(self):
+        rank = func.row_number().over(
+            partition_by=(JobPost.dedup_key, case((JobPost.dedup_key.is_(None), JobPost.id))),
+            order_by=(JobPost.posted_at.desc(), JobPost.id.desc()),
+        ).label("position")
+        candidates = self._filtered(
+            select(JobPost.id, JobPost.posted_at, JobPost.updated_at, rank)
+        ).where(*self._sitemap_scope()).subquery()
+        c = candidates.c
+        return (
+            select(c.id, c.posted_at, c.updated_at)
+            .where(c.position == 1)
+            .order_by(c.posted_at.desc(), c.id.desc())
+            .limit(max(0, settings.SITEMAP_JOB_CAP))
+            .subquery()
+        )
 
     @staticmethod
     def _sitemap_scope() -> tuple:
@@ -573,6 +585,8 @@ class JobRepository:
         return (
             JobPost.source.not_in(SEARCH_SYNDICATION_BLOCKED_SOURCES),
             JobPost.posted_at >= fresh,
+            func.coalesce(JobPost.last_seen_at, case((JobPost.source == "DIRECT", JobPost.posted_at)))
+            >= datetime.now(UTC) - timedelta(days=7),
             JobPost.posted_at <= datetime.now(UTC),
             func.length(func.trim(JobPost.title)) > 0,
             func.length(func.trim(JobPost.company_name)) > 0,
@@ -1413,7 +1427,7 @@ class JobRepository:
             return "gone"
         if expired_at is not None:
             return "gone" if older(expired_at, settings.JOB_GONE_AFTER_DAYS) else "expired"
-        if older(posted_at, settings.SITEMAP_JOB_MAX_AGE_DAYS + settings.JOB_GONE_AFTER_DAYS):
+        if older(posted_at, 90 + settings.JOB_GONE_AFTER_DAYS):
             return "gone"
         return "live"
 
