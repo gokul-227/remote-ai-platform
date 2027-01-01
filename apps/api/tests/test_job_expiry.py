@@ -144,3 +144,27 @@ def test_employer_search_lets_the_employer_index_drive_the_plan():
     assert "END) || '') = " in with_employer
     # Without an employer the workplace index stays usable.
     assert "|| ''" not in sql(is_remote=True)
+
+
+def test_location_index_is_left_alone_when_a_keyword_drives_the_search() -> None:
+    """Keyword + place must walk the full-text index (4 s -> 0.1 s on 830K live jobs)."""
+    from types import SimpleNamespace
+
+    from sqlalchemy import func, select
+    from sqlalchemy.dialects import postgresql
+
+    from app.domains.jobs.models import JobPost
+    from app.domains.jobs.repository import JobRepository
+
+    dialect = postgresql.dialect()
+    repo = JobRepository(  # type: ignore[arg-type]
+        SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=dialect))
+    )
+
+    def sql(**filters: object) -> str:
+        stmt = repo._filtered(select(func.count()).select_from(JobPost), **filters)
+        return str(stmt.compile(dialect=dialect))
+
+    for location in ("germany|deutschland", "some town"):
+        assert "lower(job_posts.location) || ''" in sql(query="python", location=location)
+        assert "lower(job_posts.location) || ''" not in sql(location=location)
