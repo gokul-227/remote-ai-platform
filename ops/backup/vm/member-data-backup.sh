@@ -5,7 +5,7 @@
 # Remote AI Platform: every table except the data of SKIP_DATA (imported jobs, news and values
 #   computed from them; they are imported or computed again), plus the job and news rows that
 #   member data points to and every job posted by an employer here.
-# AI Software Modernizer and Meet Date Party: the whole database.
+# AI Software Modernizer and Meet Date Party: the whole databases.
 # Stored files (CVs, archives, photos) stay in the nightly backup.
 #
 # Settings: /opt/rap/backup.env (root-only), as for rap-backup.sh. Never prints credentials.
@@ -64,8 +64,10 @@ for t in job_posts news_items; do
 done
 
 docker exec acf-postgres pg_dump -U acf_owner -d acf -Fc --no-owner --no-privileges </dev/null > "$work/b/acf.dump"
-docker exec "${MDP_DB_CONTAINER:-mdp-db-1}" pg_dump -U postgres -d mdp -Fc --no-owner --no-privileges </dev/null > "$work/b/mdp.dump"
-for d in rap acf mdp; do
+for db in mdp dating; do
+  docker exec "${MDP_DB_CONTAINER:-mdp-db-1}" pg_dump -U postgres -d "$db" -Fc --no-owner --no-privileges </dev/null > "$work/b/$db.dump"
+done
+for d in rap acf mdp dating; do
   n="$(docker exec -i "$RAP_DB" pg_restore --list < "$work/b/$d.dump" | grep -c 'TABLE DATA' || true)"
   [ "${n:-0}" -gt 0 ] || { echo "member data: $d dump has no table data" >&2; exit 1; }
 done

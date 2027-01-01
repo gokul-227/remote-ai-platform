@@ -103,4 +103,4 @@ Check that a fresh snapshot restores: `sudo env TMPDIR=/var/tmp RESTORE_TEST=1 /
 
 To restore, decrypt the archive as `restore.sh` does and load it into an empty database in the order of the
 restore test in the script: extensions, `pre-data`, `data`, the two `.copy` files, then `post-data`. The
-import tasks fill jobs and news again. `acf.dump` and `mdp.dump` are ordinary `pg_restore` archives.
+import tasks fill jobs and news again. `acf.dump`, `mdp.dump` and `dating.dump` are ordinary `pg_restore` archives.
