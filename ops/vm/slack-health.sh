@@ -21,7 +21,7 @@ if [ -r "$ENV_FILE" ]; then
   # Only the variables this script needs, without executing the file.
   while IFS='=' read -r key value; do
     case "$key" in
-      SLACK_BOT_TOKEN|SLACK_CHANNEL_ALERTS_CRITICAL|POSTGRES_USER|POSTGRES_DB)
+      SLACK_BOT_TOKEN|SLACK_CHANNEL_ALERTS_CRITICAL|SLACK_OPS_ENABLED|SLACK_DRY_RUN|POSTGRES_USER|POSTGRES_DB)
         value="${value%\"}"; value="${value#\"}"
         export "$key=$value" ;;
     esac

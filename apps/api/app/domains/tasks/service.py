@@ -222,6 +222,7 @@ class TaskService:
                 await slack.post(
                     "critical",
                     f":skull: Task moved to dead letters: {run.task_name}",
+                    event="queue.dead_letter",
                     fields={
                         "run_id": str(run.id),
                         "attempts": run.attempts,

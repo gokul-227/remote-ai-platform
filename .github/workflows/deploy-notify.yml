@@ -2,8 +2,8 @@ name: Deploy notifications (Slack)
 
 # Posts start / success / failure of every deploy workflow to #deploys.
 # Secret SLACK_BOT_TOKEN and variable SLACK_CHANNEL_DEPLOYS; without them this
-# job prints "skipped" and succeeds. workflow_run always runs the default
-# branch's copy of this file.
+# job prints "skipped" and succeeds. Repository variables SLACK_OPS_ENABLED=false or
+# SLACK_DRY_RUN=true silence it. workflow_run always runs the default branch's copy of this file.
 on:
   workflow_run:
     workflows:
@@ -31,6 +31,8 @@ jobs:
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL_DEPLOYS }}
+          SLACK_OPS_ENABLED: ${{ vars.SLACK_OPS_ENABLED || 'true' }}
+          SLACK_DRY_RUN: ${{ vars.SLACK_DRY_RUN || 'false' }}
           WF: ${{ github.event.workflow_run.name }}
           ACTION: ${{ github.event.action }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}

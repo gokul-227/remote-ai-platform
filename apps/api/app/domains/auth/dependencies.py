@@ -34,16 +34,18 @@ def record_auth_failure(kind: str) -> None:
     """Count rejected bearer tokens; a burst inside 10 minutes posts to #security."""
     import time
 
-    from app.services import slack
+    from app.services import slack, slack_events
 
     now = time.monotonic()
     _auth_failures.append(now)
     while _auth_failures and _auth_failures[0] < now - 600:
         _auth_failures.pop(0)
-    if len(_auth_failures) >= settings.SLACK_AUTH_FAILURE_BURST:
+    burst = slack_events.threshold("security.auth_failures") or settings.SLACK_AUTH_FAILURE_BURST
+    if len(_auth_failures) >= burst:
         slack.notify(
             "security",
             f":rotating_light: {len(_auth_failures)} rejected sign-in tokens in 10 minutes",
+            event="security.auth_failures",
             dedup_key="auth-failure-burst",
             fields={"latest": kind},
         )
@@ -129,6 +131,10 @@ async def authenticate_bearer_token(
             )
     if user.role == UserRole.ADMIN:
         await _record_staff_sign_in(user, identity, request)
+    # Retention: the first authenticated request of a day after the sign-up day.
+    from app.domains.analytics.service import note_returning_session
+
+    await note_returning_session(repo.db, user.id, user.created_at)
     # Attribute any AI calls made while serving this request to this user.
     set_ai_actor(user.id, repo.db, unlimited=user.role == UserRole.ADMIN)
     # Which staff act as global administrators on member endpoints (OD-2).
@@ -314,6 +320,7 @@ def require_role(*allowed_roles: UserRole) -> Callable:
                 slack.notify(
                     "security",
                     ":no_entry: Non-staff account tried a staff endpoint",
+                    event="security.staff_denied",
                     dedup_key=f"staff-denied:{current_user.id}",
                     fields={"user": str(current_user.id), "path": request.url.path[:200]},
                 )
@@ -338,6 +345,9 @@ def require_role(*allowed_roles: UserRole) -> Callable:
             from app.domains.admin.staff import enforce_staff_scope
 
             await enforce_staff_scope(request, current_user.id, db)
+            from app.domains.admin import staff_devices
+
+            await staff_devices.note(request, current_user.id, db)
         return current_user
 
     return role_checker

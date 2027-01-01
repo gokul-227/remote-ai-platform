@@ -208,7 +208,8 @@ async def test_signup_and_spike(sent, monkeypatch):
         await db.commit()
     await slack.drain()
     sign = channels(sent, "C_SIGN")
-    assert sign.count(f"[{settings.APP_ENV}] :wave: New sign-up (@corp.example)") == 2
+    assert len(sign) == 1
+    assert "corp.example" not in sign[0]
     assert any("spike" in t for t in sign)
     assert any("spike" in t for t in channels(sent, "C_SEC"))
 
@@ -361,3 +362,64 @@ def test_bucket_bytes_sums_pages(monkeypatch):
     monkeypatch.setattr(settings, "COST_BUCKETS", "")
     monkeypatch.setattr(boto3, "client", lambda *a, **k: Fake())
     assert ops._bucket_bytes() == {"a": 11}
+
+
+@pytest.mark.asyncio
+async def test_delivery_controls_and_support_privacy(sent, monkeypatch):
+    monkeypatch.setattr(settings, "SLACK_OPS_ENABLED", False)
+    assert not await slack.post("critical", "disabled")
+    monkeypatch.setattr(settings, "SLACK_OPS_ENABLED", True)
+    monkeypatch.setattr(settings, "SLACK_DRY_RUN", True)
+    assert not await slack.post("critical", "preview")
+    assert not sent
+    monkeypatch.setattr(settings, "SLACK_DRY_RUN", False)
+    monkeypatch.setattr(settings, "SLACK_CHANNEL_SUPPORT", "C_HELP")
+    for _ in range(2):
+        slack.audit_hook("support.ticket.update", "ticket", "t", None,
+                         {"severity": "URGENT", "reason": "private"})
+    await slack.drain()
+    assert len(sent) == 1
+    assert sent[0][0] == "C_HELP"
+    assert "private" not in sent[0][1]
+
+
+@pytest.mark.asyncio
+async def test_transient_delivery(sent, monkeypatch):
+    from unittest.mock import AsyncMock, call
+
+    replies = iter([429, 503, 200])
+
+    def handler(request):
+        assert json.loads(request.content)["blocks"][0]["type"] == "section"
+        return httpx.Response(next(replies), headers={"Retry-After": "4"}, json={"ok": True})
+
+    sleep = AsyncMock()
+    monkeypatch.setattr(slack.asyncio, "sleep", sleep)
+    monkeypatch.setattr(slack, "_transport", httpx.MockTransport(handler))
+    assert await slack.post("critical", "retry")
+    assert sleep.await_args_list == [call(4), call(2)]
+
+
+@pytest.mark.asyncio
+async def test_digest_failed_probe_is_not_zero(sent, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(settings, "SLACK_CHANNEL_KPIS", "C_SIGN")
+    db = AsyncMock()
+    db.scalar.side_effect = RuntimeError
+    with pytest.raises(RuntimeError):
+        await ops.daily_kpi_digest(db)
+    assert not sent
+
+
+@pytest.mark.asyncio
+async def test_monday_growth(sent, monkeypatch):
+    monday = datetime(2026, 12, 28, tzinfo=UTC)
+    monkeypatch.setattr(ops, "_now", lambda: monday)
+    monkeypatch.setattr(settings, "SLACK_CHANNEL_KPIS", "C_SIGN")
+    async with TestingSessionLocal() as db:
+        await ops.daily_kpi_digest(db)
+    weekly, daily = channels(sent, "C_SIGN")
+    assert "Weekly growth" in weekly
+    assert "first profile completions (7 d)*: 0" in weekly
+    assert "support tickets (24 h)*: 0" in daily

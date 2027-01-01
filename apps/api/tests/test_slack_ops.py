@@ -617,6 +617,11 @@ async def test_billing_events_post_to_payments(outbox, monkeypatch):
     from app.domains.billing import service as billing
 
     monkeypatch.setattr(settings, "SLACK_CHANNEL_PAYMENTS", "C_PAY")
+    monkeypatch.setattr(settings, "BILLING_ENABLED", False)
+    billing.billing_alert("invoice.payment_failed", {"id": "in_disabled"})
+    await slack.drain()
+    assert not outbox
+    monkeypatch.setattr(settings, "BILLING_ENABLED", True)
     billing.billing_alert(
         "checkout.session.completed",
         {"id": "cs_1", "payment_status": "paid", "amount_total": 1900, "currency": "eur"},
@@ -709,3 +714,12 @@ def test_alert_buttons_have_unique_action_ids():
     ids = [e["action_id"] for e in blocks[0]["elements"]]
     assert len(ids) == len(set(ids)) == 3
     assert all(i.startswith("rap_alert") for i in ids)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("enabled", "dry"), [(False, False), (True, True)])
+async def test_suppress_responses(outbox, monkeypatch, enabled, dry):
+    monkeypatch.setattr(settings, "SLACK_OPS_ENABLED", enabled)
+    monkeypatch.setattr(settings, "SLACK_DRY_RUN", dry)
+    assert not await slack.respond(RESPONSE_URL, {"text": "test"})
+    assert not outbox

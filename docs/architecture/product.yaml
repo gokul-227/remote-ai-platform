@@ -415,6 +415,8 @@ features:
     prefix: /api/v1/files
   - domain: github
     prefix: /api/v1/github
+  - domain: slack_connect
+    prefix: /api/v1/slack-connect
   - domain: browser
     prefix: /api/v1/browser
   - domain: browser.library
@@ -491,8 +493,12 @@ features:
     prefix: /api/v1/admin/operations
   - domain: admin.sentry_webhook
     prefix: /api/v1/ops
+  - domain: admin.slack_events
+    prefix: /api/v1/admin/slack-events
   - domain: analytics
     prefix: /api/v1/analytics
+  - domain: analytics.growth
+    prefix: /api/v1/admin
   - domain: health
     prefix: /health
   - domain: tasks
@@ -562,7 +568,11 @@ api:
     prefix: /admin
   - domain: admin.sentry_webhook
     prefix: /ops
+  - domain: admin.slack_events
+    prefix: /admin/slack-events
   - domain: admin.staff
+    prefix: /admin
+  - domain: analytics.growth
     prefix: /admin
   - domain: analytics
     prefix: /analytics
@@ -680,6 +690,8 @@ api:
     prefix: /public
   - domain: slack
     prefix: /slack
+  - domain: slack_connect
+    prefix: /slack-connect
   - domain: social.admin
     prefix: /admin/feed
   - domain: social
@@ -836,7 +848,8 @@ infrastructure:
     status: active
   - id: slack
     name: Slack
-    technology: Owner alerts and the /rap staff command (chat.postMessage, slash command, interactivity)
+    technology: Owner alerts, the /rap staff command, and the organisations' Slack app (OAuth, incoming webhook,
+      events)
     group: saas
     status: active
   - id: resend

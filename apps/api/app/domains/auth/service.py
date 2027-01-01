@@ -6,6 +6,8 @@ profile) lives in this app's own `users` table. Tokens are verified in
 `supabase_auth.verify_supabase_token`; this module never issues tokens.
 """
 
+import uuid
+
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -85,6 +87,24 @@ async def _workos_verified_identity(
     ), _profile_prefill(wos_user)
 
 
+
+async def _record_signup(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    provider: str,
+    identity: SupabaseIdentity,
+    referred: bool,
+    touch: dict[str, str] | None = None,
+) -> None:
+    """signup_completed (with first-touch attribution from the request) and, when the
+    identity provider has verified the address, email_verified. Server side only."""
+    props: dict[str, object] = dict(touch or {})
+    props["provider"] = provider
+    props["referred"] = referred
+    await emit_analytics_event(db, "signup_completed", user_id, props)
+    if identity.email_verified is True:
+        await emit_analytics_event(db, "email_verified", user_id, {"provider": provider})
+
 class AuthService:
     def __init__(self, user_repo: UserRepository, touch: dict[str, str] | None = None):
         self.touch = touch or {}
@@ -156,7 +176,9 @@ class AuthService:
                 is_active=True,
             )
         )
-        await emit_analytics_event(self.user_repo.db, "signup_completed", created.id, {**self.touch, "provider": "supabase"})
+        await _record_signup(
+            self.user_repo.db, created.id, "supabase", identity, self.user_repo.referred, self.touch
+        )
         return created
 
     async def _user_for_linked_identity(self, identity: SupabaseIdentity) -> User:
@@ -218,7 +240,9 @@ class AuthService:
                     is_active=True,
                 )
             )
-            await emit_analytics_event(db, "signup_completed", user.id, {**self.touch, "provider": identity.provider})
+            await _record_signup(
+                db, user.id, identity.provider, identity, self.user_repo.referred, self.touch
+            )
             logger.info("Account created from extra issuer", provider=identity.provider)
         else:
             await _fill_placeholder_name(db, user, prefill.get("full_name"))
@@ -269,6 +293,7 @@ def _security_alert(title: str, user_id: object) -> None:
     slack.notify(
         "security",
         f":warning: {title}",
+        event="security.identity_conflict",
         dedup_key=f"identity-conflict:{user_id}",
         fields={"user_id": str(user_id)},
     )

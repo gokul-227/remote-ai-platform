@@ -180,6 +180,9 @@ async def github_complete(
         db.add(GithubConnection(user_id=current_user.id, github_login=login, scopes=scopes, token_encrypted=encrypt(token)))
     else:
         conn.github_login, conn.scopes, conn.token_encrypted = login, scopes, encrypt(token)
+    from app.domains.analytics.service import emit_analytics_event
+
+    await emit_analytics_event(db, "integration_used", current_user.id, {"integration": "github", "action": "connected"})
     await db.commit()
     return {"result": "connected"}
 

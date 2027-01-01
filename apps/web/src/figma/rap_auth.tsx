@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { rememberInvite } from "@/lib/referral";
 import { registrationRoute, takeReturnTo } from "./live";
 import * as workos from "@/lib/workos";
+import { track } from "@/lib/analytics";
 import { OAuthIcon } from "./oauth_icons";
 
 const OAUTH_LABELS: [OAuthProvider, string][] = [
@@ -83,6 +84,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     setBusy(true);
     try {
       await requestCode();
+      if (join) track("signup_started", { method: "email" });
       if (join)
         localStorage.setItem(
           "pending_registration",
@@ -159,6 +161,7 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
     setError("");
     // Keep the "Find work"/"Hire talent" choice for the account the provider creates.
     if (join) rememberOAuthSignUp("ENGINEER", name.trim());
+    if (join) track("signup_started", { method: provider });
     if (workos.WORKOS_ENABLED) {
       try {
         window.location.assign(await workos.startOAuth(provider, `${window.location.origin}/auth/callback`));

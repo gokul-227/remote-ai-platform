@@ -55,11 +55,18 @@ def pages(path):
         page += 1
 
 
+def _suppressed():
+    """SLACK_OPS_ENABLED=false or SLACK_DRY_RUN=true: print instead of posting."""
+    on = os.environ.get("SLACK_OPS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+    dry = os.environ.get("SLACK_DRY_RUN", "false").lower() not in {"0", "false", "no", "off"}
+    return not on or dry
+
+
 def slack(lines):
     if not lines:
         return
     text = "\n".join(lines)[:3900]
-    if not (SLACK and CHANNEL):
+    if not (SLACK and CHANNEL) or _suppressed():
         print(text)
         return
     body = json.dumps({"channel": CHANNEL, "text": text, "unfurl_links": False}).encode()

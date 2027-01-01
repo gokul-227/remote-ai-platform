@@ -149,11 +149,14 @@ components:
   - id: slack
     name: Slack
     type: external
-    technology: Owner alerts and the /rap staff command (chat.postMessage, slash command, interactivity)
+    technology: Owner alerts, the /rap staff command, and the organisations' Slack app (OAuth, incoming webhook, events)
     group: saas
     detect:
       - setting: SLACK_BOT_TOKEN
       - setting: SLACK_SIGNING_SECRET
+      - setting: SLACK_CONNECT_CLIENT_SECRET
+      - setting: SLACK_CONNECT_SIGNING_SECRET
+      - setting: SLACK_CONNECT_REDIRECT_URL
 
   - id: resend
     name: Resend

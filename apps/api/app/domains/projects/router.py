@@ -13,7 +13,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.money import MONEY_MAX
 from app.core.schemas import HttpUrlListIn
-from app.domains.analytics.service import emit_analytics_event
+from app.domains.analytics.service import emit_analytics_event, emit_first_value
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.auth.staff_access import acts_as_admin, staff_bypass
@@ -331,6 +331,9 @@ async def record_activity(
             project_id=project_id, actor_id=actor_id, action=action, payload=payload or {}
         )
     )
+    from app.domains.slack_connect import service as slack_connect
+
+    await slack_connect.on_project_activity(db, project_id, action)
 
 
 @router.get("", response_model=list[ProjectOut])
@@ -410,9 +413,8 @@ async def create_project(
             )
         db.add(ProjectMember(project_id=project.id, user_id=member_id))
     await record_activity(db, project.id, current_user.id, "PROJECT_CREATED")
-    await emit_analytics_event(
-        db, "project_created", current_user.id, {"project_id": str(project.id)}
-    )
+    await emit_analytics_event(db, "project_created", current_user.id)
+    await emit_first_value(db, current_user.id, "project_created", current_user.created_at)
     return project
 
 

@@ -5456,6 +5456,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/slack-events:
+    get:
+      tags:
+      - Admin Slack
+      summary: List Policies
+      operationId: list_policies_api_v1_admin_slack_events_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPoliciesOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/slack-events/{event}:
+    put:
+      tags:
+      - Admin Slack
+      summary: Set Policy
+      operationId: set_policy_api_v1_admin_slack_events__event__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPolicyIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPolicyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/backups:
     get:
       tags:
@@ -9865,7 +9914,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ConnectionOut'
+                $ref: '#/components/schemas/app__domains__network__schemas__ConnectionOut'
         '422':
           description: Validation Error
           content:
@@ -9901,7 +9950,7 @@ paths:
             application/json:
               schema:
                 anyOf:
-                - $ref: '#/components/schemas/ConnectionOut'
+                - $ref: '#/components/schemas/app__domains__network__schemas__ConnectionOut'
                 - $ref: '#/components/schemas/BlockedOut'
                 title: Response Update Connection Api V1 Connections  Connection Id  Patch
         '422':
@@ -16507,7 +16556,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CompleteOut'
+                $ref: '#/components/schemas/app__domains__github__router__CompleteOut'
         '422':
           description: Validation Error
           content:
@@ -19054,7 +19103,8 @@ paths:
 
         `user_id` is never accepted from the client — it is derived solely from
         the bearer token (null for unauthenticated visitors), so a caller cannot
-        attribute events to another user's account.
+        attribute events to another user's account. Only interaction events are
+        accepted here (CLIENT_EVENTS); state changes are recorded by the server.
       operationId: create_event_api_v1_analytics_events_post
       requestBody:
         content:
@@ -19069,6 +19119,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsEventResponse'
+        '204':
+          description: 'Not recorded: the browser sent Do Not Track or Global Privacy Control'
         '422':
           description: Validation Error
           content:
@@ -19098,6 +19150,38 @@ paths:
                 $ref: '#/components/schemas/AnalyticsSummaryResponse'
       security:
       - HTTPBearer: []
+  /api/v1/admin/growth:
+    get:
+      tags:
+      - Admin Growth
+      summary: Growth
+      description: Sign-ups, activation, retention cohorts, funnel, features, sources and support (staff).
+      operationId: growth_api_v1_admin_growth_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 7
+          default: 90
+          title: Days
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrowthOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/analytics/views:
     post:
       tags:
@@ -20613,6 +20697,171 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/slack-connect/organisations/{company_id}:
+    get:
+      tags:
+      - Slack (organisations)
+      summary: Connection Status
+      operationId: connection_status_api_v1_slack_connect_organisations__company_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__slack_connect__router__ConnectionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - Slack (organisations)
+      summary: Set Kinds
+      operationId: set_kinds_api_v1_slack_connect_organisations__company_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KindsIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__slack_connect__router__ConnectionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Slack (organisations)
+      summary: Disconnect
+      operationId: disconnect_api_v1_slack_connect_organisations__company_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__slack_connect__router__ConnectionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/slack-connect/organisations/{company_id}/install:
+    post:
+      tags:
+      - Slack (organisations)
+      summary: Install
+      operationId: install_api_v1_slack_connect_organisations__company_id__install_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Company Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/slack-connect/complete:
+    post:
+      tags:
+      - Slack (organisations)
+      summary: Complete
+      operationId: complete_api_v1_slack_connect_complete_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__slack_connect__router__CompleteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/slack-connections:
+    get:
+      tags:
+      - Admin Slack
+      summary: Admin List
+      operationId: admin_list_api_v1_admin_slack_connections_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AdminConnectionOut'
+                type: array
+                title: Response Admin List Api V1 Admin Slack Connections Get
+      security:
+      - HTTPBearer: []
 components:
   schemas:
     AIReportOut:
@@ -20826,6 +21075,61 @@ components:
       - details
       - created_at
       title: ActivityLogResponse
+    AdminConnectionOut:
+      properties:
+        company_id:
+          type: string
+          title: Company Id
+        company_name:
+          type: string
+          title: Company Name
+        team_name:
+          type: string
+          title: Team Name
+        channel_name:
+          type: string
+          title: Channel Name
+        status:
+          type: string
+          title: Status
+        scopes:
+          type: string
+          title: Scopes
+        kinds:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Kinds
+        connected_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Connected At
+        revoked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revoked At
+        last_delivery_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Delivery At
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+      type: object
+      required:
+      - company_id
+      - company_name
+      - team_name
+      - channel_name
+      - status
+      - scopes
+      - kinds
+      title: AdminConnectionOut
     AdminEntitlement:
       properties:
         user_name:
@@ -21689,6 +21993,15 @@ components:
       - full_name
       - role
       title: AuthorSummary
+    AuthorizeOut:
+      properties:
+        authorize_url:
+          type: string
+          title: Authorize Url
+      type: object
+      required:
+      - authorize_url
+      title: AuthorizeOut
     BadgesIn:
       properties:
         user_ids:
@@ -22733,6 +23046,37 @@ components:
       - task_description
       - code_snippet
       title: CodeReviewRequest
+    Cohort:
+      properties:
+        week_start:
+          type: string
+          title: Week Start
+        size:
+          type: integer
+          title: Size
+        d1:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: D1
+        d7:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: D7
+        d30:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: D30
+      type: object
+      required:
+      - week_start
+      - size
+      - d1
+      - d7
+      - d30
+      title: Cohort
     CommentIn:
       properties:
         body:
@@ -23426,19 +23770,6 @@ components:
       - code
       - state
       title: CompleteIn
-    CompleteOut:
-      properties:
-        result:
-          type: string
-          enum:
-          - connected
-          - expired
-          - failed
-          title: Result
-      type: object
-      required:
-      - result
-      title: CompleteOut
     ConfirmIn:
       properties:
         token:
@@ -23469,40 +23800,6 @@ components:
       required:
       - receiver_id
       title: ConnectionCreate
-    ConnectionOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        sender_id:
-          type: string
-          format: uuid
-          title: Sender Id
-        receiver_id:
-          type: string
-          format: uuid
-          title: Receiver Id
-        status:
-          type: string
-          title: Status
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-        updated_at:
-          type: string
-          format: date-time
-          title: Updated At
-      type: object
-      required:
-      - id
-      - sender_id
-      - receiver_id
-      - status
-      - created_at
-      - updated_at
-      title: ConnectionOut
     ConnectionStatusUpdate:
       properties:
         status:
@@ -24128,6 +24425,19 @@ components:
       type: object
       title: CursorIn
       description: 'Where the caller''s caret is: a text selection (Docs) or an active cell (Sheets).'
+    DayCount:
+      properties:
+        day:
+          type: string
+          title: Day
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - day
+      - count
+      title: DayCount
     DeadLetterOut:
       properties:
         id:
@@ -25830,6 +26140,123 @@ components:
       - group_id
       - organizer_id
       title: EventOut
+    EventPoliciesOut:
+      properties:
+        ops_enabled:
+          type: boolean
+          title: Ops Enabled
+        dry_run:
+          type: boolean
+          title: Dry Run
+        billing_enabled:
+          type: boolean
+          title: Billing Enabled
+        events:
+          items:
+            $ref: '#/components/schemas/EventPolicyOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - ops_enabled
+      - dry_run
+      - billing_enabled
+      - events
+      title: EventPoliciesOut
+    EventPolicyIn:
+      properties:
+        enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled
+        threshold:
+          anyOf:
+          - type: integer
+            maximum: 1000000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Threshold
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: EventPolicyIn
+    EventPolicyOut:
+      properties:
+        event:
+          type: string
+          title: Event
+        label:
+          type: string
+          title: Label
+        channel:
+          type: string
+          title: Channel
+        channel_configured:
+          type: boolean
+          title: Channel Configured
+        severity:
+          type: string
+          title: Severity
+        external:
+          type: boolean
+          title: External
+          default: false
+        billing_gated:
+          type: boolean
+          title: Billing Gated
+          default: false
+        enabled_override:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled Override
+        effective_enabled:
+          type: boolean
+          title: Effective Enabled
+        threshold_default:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Default
+        threshold_override:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Override
+        threshold_effective:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Effective
+        threshold_unit:
+          type: string
+          title: Threshold Unit
+          default: ''
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - event
+      - label
+      - channel
+      - channel_configured
+      - severity
+      - effective_enabled
+      title: EventPolicyOut
     EventUpdate:
       properties:
         title:
@@ -26507,6 +26934,21 @@ components:
       - current
       - reached
       title: FunnelStage
+    FunnelStep:
+      properties:
+        step:
+          type: string
+          title: Step
+        count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Count
+      type: object
+      required:
+      - step
+      - count
+      title: FunnelStep
     FunnelSummaryRow:
       properties:
         event_name:
@@ -26985,6 +27427,111 @@ components:
           title: Banner Url
       type: object
       title: GroupUpdate
+    GrowthOut:
+      properties:
+        days:
+          type: integer
+          title: Days
+        since:
+          type: string
+          title: Since
+        events_recorded_since:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Events Recorded Since
+        signups_total:
+          type: integer
+          title: Signups Total
+        signups_daily:
+          items:
+            $ref: '#/components/schemas/DayCount'
+          type: array
+          title: Signups Daily
+        signups_weekly:
+          items:
+            $ref: '#/components/schemas/DayCount'
+          type: array
+          title: Signups Weekly
+        activation_eligible:
+          type: integer
+          title: Activation Eligible
+        activated:
+          type: integer
+          title: Activated
+        activation_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Activation Rate
+        returning_members:
+          type: integer
+          title: Returning Members
+        funnel:
+          items:
+            $ref: '#/components/schemas/FunnelStep'
+          type: array
+          title: Funnel
+        cohorts:
+          items:
+            $ref: '#/components/schemas/Cohort'
+          type: array
+          title: Cohorts
+        top_features:
+          items:
+            $ref: '#/components/schemas/NamedCount'
+          type: array
+          title: Top Features
+        key_actions:
+          items:
+            $ref: '#/components/schemas/NamedCount'
+          type: array
+          title: Key Actions
+        signup_sources:
+          items:
+            $ref: '#/components/schemas/NamedCount'
+          type: array
+          title: Signup Sources
+        referred_signups:
+          type: integer
+          title: Referred Signups
+        visit_sources:
+          items:
+            $ref: '#/components/schemas/NamedCount'
+          type: array
+          title: Visit Sources
+        support_weekly:
+          items:
+            $ref: '#/components/schemas/DayCount'
+          type: array
+          title: Support Weekly
+        support_by_category:
+          items:
+            $ref: '#/components/schemas/NamedCount'
+          type: array
+          title: Support By Category
+      type: object
+      required:
+      - days
+      - since
+      - events_recorded_since
+      - signups_total
+      - signups_daily
+      - signups_weekly
+      - activation_eligible
+      - activated
+      - activation_rate
+      - returning_members
+      - funnel
+      - cohorts
+      - top_features
+      - key_actions
+      - signup_sources
+      - referred_signups
+      - visit_sources
+      - support_weekly
+      - support_by_category
+      title: GrowthOut
     HTTPValidationError:
       properties:
         detail:
@@ -28760,6 +29307,25 @@ components:
       - url
       - provider
       title: JoinLink
+    KindsIn:
+      properties:
+        run_completed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Run Completed
+        approvals:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Approvals
+        team_activity:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Team Activity
+      type: object
+      title: KindsIn
     LandingCompany:
       properties:
         name:
@@ -30103,6 +30669,19 @@ components:
       - project_id
       - project_title
       title: MyTaskOfferOut
+    NamedCount:
+      properties:
+        name:
+          type: string
+          title: Name
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - name
+      - count
+      title: NamedCount
     NewsFeedOut:
       properties:
         id:
@@ -37707,6 +38286,19 @@ components:
       required:
       - authorize_url
       title: AuthorizeUrlOut
+    app__domains__github__router__CompleteOut:
+      properties:
+        result:
+          type: string
+          enum:
+          - connected
+          - expired
+          - failed
+          title: Result
+      type: object
+      required:
+      - result
+      title: CompleteOut
     app__domains__network__contacts__AuthorizeIn:
       properties:
         redirect_uri:
@@ -37757,6 +38349,40 @@ components:
       required:
       - url
       title: AuthorizeUrlOut
+    app__domains__network__schemas__ConnectionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        sender_id:
+          type: string
+          format: uuid
+          title: Sender Id
+        receiver_id:
+          type: string
+          format: uuid
+          title: Receiver Id
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - sender_id
+      - receiver_id
+      - status
+      - created_at
+      - updated_at
+      title: ConnectionOut
     app__domains__network__schemas__InviteOut:
       properties:
         id:
@@ -37849,6 +38475,79 @@ components:
       - job_id
       - saved
       title: SavedOut
+    app__domains__slack_connect__router__CompleteOut:
+      properties:
+        result:
+          type: string
+          enum:
+          - connected
+          - expired
+          - failed
+          title: Result
+        company_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Id
+      type: object
+      required:
+      - result
+      title: CompleteOut
+    app__domains__slack_connect__router__ConnectionOut:
+      properties:
+        configured:
+          type: boolean
+          title: Configured
+        connected:
+          type: boolean
+          title: Connected
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        team_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Team Name
+        channel_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Name
+        scopes:
+          items:
+            type: string
+          type: array
+          title: Scopes
+          default: []
+        kinds:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Kinds
+          default: {}
+        connected_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Connected At
+        last_delivery_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Delivery At
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+      type: object
+      required:
+      - configured
+      - connected
+      title: ConnectionOut
     app__domains__social__schemas__CommentCreate:
       properties:
         content:

@@ -67,6 +67,7 @@ def _denied(slack_user_id: str, text: str) -> None:
     slack.notify(
         "security",
         ":no_entry: /rap refused: Slack user is not linked to active staff",
+        event="security.slack_denied",
         dedup_key=f"slack-denied:{slack_user_id}",
         fields={"slack user": slack_user_id, "command": text.split(" ", 1)[0][:40]},
     )

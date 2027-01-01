@@ -29,9 +29,16 @@ WATCH_FILES = ["/home/opc/.ssh/authorized_keys", "/root/.ssh/authorized_keys", "
 TOKEN_EXPIRY = {"GitHub watch token (rap-security-watch)": "2027-02-25"}
 
 
+def _suppressed():
+    """SLACK_OPS_ENABLED=false or SLACK_DRY_RUN=true: print instead of posting."""
+    on = os.environ.get("SLACK_OPS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+    dry = os.environ.get("SLACK_DRY_RUN", "false").lower() not in {"0", "false", "no", "off"}
+    return not on or dry
+
+
 def slack(text):
     tok, ch = os.environ.get("SLACK_BOT_TOKEN"), os.environ.get("SLACK_CHANNEL_SECURITY")
-    if not (tok and ch):
+    if not (tok and ch) or _suppressed():
         print(text)
         return
     req = urllib.request.Request("https://slack.com/api/chat.postMessage",

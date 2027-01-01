@@ -34,7 +34,10 @@ from app.domains.admin.operations_router import router as admin_operations_route
 from app.domains.admin.portfolio_router import router as admin_portfolio_router
 from app.domains.admin.router import router as admin_router
 from app.domains.admin.sentry_webhook import router as sentry_webhook_router
+from app.domains.admin.slack_events_router import router as admin_slack_events_router
 from app.domains.admin.staff_router import router as admin_staff_router
+from app.domains.analytics.context import AnalyticsContextMiddleware
+from app.domains.analytics.growth import router as growth_router
 from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
 from app.domains.applications.analytics import router as hiring_analytics_router
@@ -97,6 +100,8 @@ from app.domains.search.router import router as search_router
 from app.domains.seo.router import router as seo_router
 from app.domains.slack.router import admin_router as slack_admin_router
 from app.domains.slack.router import router as slack_router
+from app.domains.slack_connect.router import admin_router as slack_connect_admin_router
+from app.domains.slack_connect.router import router as slack_connect_router
 from app.domains.social.admin_router import router as admin_feed_router
 from app.domains.social.router import router as social_router
 from app.domains.support.router import router as support_router
@@ -268,15 +273,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
 
     async def _refresh_flag_overrides() -> None:
-        """Keep staff feature-flag overrides current on every API instance."""
+        """Keep staff feature-flag overrides and Slack event policies current on every API instance."""
         from app.core.feature_flags import refresh_overrides
+        from app.services import slack_events
 
         while True:
-            try:
-                async with AsyncSessionFactory() as flag_db:
-                    await refresh_overrides(flag_db)
-            except Exception as exc:  # table missing before migration, DB blip: keep env values
-                logger.debug("feature flag refresh skipped", error=type(exc).__name__)
+            for refresh in (refresh_overrides, slack_events.refresh):
+                try:
+                    async with AsyncSessionFactory() as flag_db:
+                        await refresh(flag_db)
+                except Exception as exc:  # table missing before migration, DB blip: keep env values
+                    logger.debug("staff override refresh skipped", error=type(exc).__name__)
             await asyncio.sleep(60)
 
     flag_refresher = asyncio.create_task(_refresh_flag_overrides())
@@ -333,6 +340,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIDMiddleware)
     # RAP-F-021: the organisation a multi-organisation member chose for this request.
     app.add_middleware(ActiveOrganisationMiddleware)
+    # Do Not Track / Global Privacy Control and first-touch sign-up attribution (analytics).
+    app.add_middleware(AnalyticsContextMiddleware)
 
     # ── Exception handlers ────────────────────────────────────────────────────
     register_exception_handlers(app)
@@ -383,6 +392,7 @@ def create_app() -> FastAPI:
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
     app.include_router(admin_staff_router, prefix=prefix)
+    app.include_router(admin_slack_events_router, prefix=prefix)
     app.include_router(admin_backup_router, prefix=prefix)
     app.include_router(backup_ops_router, prefix=prefix)
     app.include_router(admin_router, prefix=prefix)
@@ -418,6 +428,7 @@ def create_app() -> FastAPI:
     app.include_router(groups_router, prefix=prefix)
     app.include_router(quality_router, prefix=prefix)
     app.include_router(analytics_router, prefix=prefix)
+    app.include_router(growth_router, prefix=prefix)
     app.include_router(member_analytics_router, prefix=prefix)
     app.include_router(mfa_router, prefix=prefix)
     app.include_router(sentry_webhook_router, prefix=prefix)
@@ -430,6 +441,8 @@ def create_app() -> FastAPI:
     app.include_router(events_router, prefix=prefix)
     app.include_router(slack_router, prefix=prefix)
     app.include_router(slack_admin_router, prefix=prefix)
+    app.include_router(slack_connect_router, prefix=prefix)
+    app.include_router(slack_connect_admin_router, prefix=prefix)
 
     return app
 

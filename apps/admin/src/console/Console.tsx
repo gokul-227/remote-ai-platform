@@ -12,6 +12,7 @@ import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, B
 import { OperationsInventory } from "./inventory";
 import { Background } from "./background";
 import { Backups, ServiceCatalogue } from "./catalogue";
+import { GrowthScreen } from "./growth";
 import { FeatureFlags, StaffRoles } from "./staff";
 import { PlatformOperations, ProjectPortfolio } from "./operations";
 import { DeployStatus } from "./dashboard";
@@ -67,6 +68,14 @@ const SECTIONS: {
     icon: "home",
     blurb: "Operations at a glance",
     groups: [{ label: "", items: [["overview", "Operations overview", "chart"]] }],
+  },
+  {
+    name: "Growth",
+    accent: "teal",
+    tab: "Growth",
+    icon: "chart",
+    blurb: "Sign-ups, activation, retention and sources",
+    groups: [{ label: "", items: [["growth", "Growth", "chart"]] }],
   },
   {
     name: "User Management",
@@ -239,6 +248,7 @@ const SECTIONS: {
 /** One line under each page title: what the screen is for. */
 export const DESCRIPTIONS: Record<string, string> = {
   overview: "Key figures, open queues, service health and the live deploy in one place.",
+  growth: "Sign-ups, activation, retention cohorts, funnel, feature use, sources and support, from the platform's own data.",
   users: "Find any member account, open its details and change access with a recorded reason.",
   staff: "Who has staff access and which console roles they hold.",
   companies: "Organisations on the platform, who owns each one and what they run.",
@@ -280,6 +290,7 @@ export const DESCRIPTIONS: Record<string, string> = {
 /** API area behind each screen; a role that cannot read it does not see the screen (the API still decides). */
 export const AREAS: Record<string, string> = {
   overview: "dashboard",
+  growth: "growth",
   users: "users",
   staff: "me",
   companies: "companies",
@@ -519,6 +530,7 @@ export default function Console() {
   const section = SECTIONS.find((x) => x.name === here.section) ?? SECTIONS[0];
   const view: Record<string, ReactNode> = {
     overview: <Overview />,
+    growth: <GrowthScreen />,
     users: <People writable={writable} meId={me.id} />,
     staff: <StaffRoles writable={writable} meId={me.id} />,
     companies: <Organisations />,

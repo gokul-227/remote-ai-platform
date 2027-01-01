@@ -42,6 +42,10 @@
 - User links must be http(s); demo URLs reject private/loopback addresses; demos render in a sandboxed frame.
 - Blocks are private; reporters are never revealed.
 - Contacts import sends invites only with signed, rate-limited tokens.
+- Product analytics ([analytics/EVENTS.md](../analytics/EVENTS.md)): a closed event list with a per-event
+  property allow-list enforced in code; no cookies or identifiers for signed-out visitors; members are an
+  HMAC id in PostHog; Do Not Track / Global Privacy Control stop all browser events and all forwarding;
+  no session replay, autocapture or personal content; account deletion detaches analytics rows.
 
 ## Public legal pages
 

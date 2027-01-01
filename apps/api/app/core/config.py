@@ -650,6 +650,16 @@ class Settings(BaseSettings):
     TURN_HOST: str = ""  # e.g. relay.example.invalid
     TURN_TTL_SECONDS: int = 3600
 
+    # Product analytics (docs/analytics/EVENTS.md): allow-listed events are forwarded to
+    # PostHog EU from the server after the change commits. Empty POSTHOG_KEY = forwarding
+    # off (events still land in the product's own analytics_events table for the Growth
+    # screen). ANALYTICS_ID_SALT keys the opaque member id; empty = no person profiles.
+    # Infisical holds the project key as POSTHOG_KEY_RAP; either name works.
+    POSTHOG_KEY: str = Field(default="", validation_alias=AliasChoices("POSTHOG_KEY", "POSTHOG_KEY_RAP"))
+    POSTHOG_HOST: str = "https://eu.i.posthog.com"
+    POSTHOG_TIMEOUT_SECONDS: float = 2.0
+    ANALYTICS_ID_SALT: str = ""
+
     # Member analytics: salt for hashing anonymous viewers (never stored raw).
     # Empty = anonymous views are not counted at all; signed-in views still are.
     VIEW_HASH_SECRET: str = ""
@@ -663,6 +673,9 @@ class Settings(BaseSettings):
     # ── Slack (owner notifications; app/services/slack.py) ───────────────────
     # Disabled while SLACK_BOT_TOKEN is empty; a channel with an empty id is skipped.
     SLACK_BOT_TOKEN: str = ""
+    SLACK_OPS_ENABLED: bool = True
+    SLACK_DRY_RUN: bool = False
+    SLACK_CHANNEL_SUPPORT: str = ""
     SLACK_CHANNEL_ALERTS_CRITICAL: str = ""
     SLACK_CHANNEL_ALERTS_ERRORS: str = ""
     SLACK_CHANNEL_DEPLOYS: str = ""
@@ -688,6 +701,25 @@ class Settings(BaseSettings):
     SLACK_SIGNUP_SPIKE_PER_HOUR: int = 25
     # Failed bearer authentications from one client IP inside 10 minutes.
     SLACK_AUTH_FAILURE_BURST: int = 30
+    # Requests whose every AI provider failed, inside 10 minutes, before #alerts-errors hears.
+    SLACK_AI_FAILURE_BURST: int = 5
+    # Tasks QUEUED for longer than SLACK_QUEUE_BACKLOG_MINUTES at or above this count.
+    SLACK_QUEUE_BACKLOG: int = 50
+    SLACK_QUEUE_BACKLOG_MINUTES: int = 30
+    # A member-count milestone every this many members (0 = off) in the daily digest.
+    SLACK_USER_MILESTONE_STEP: int = 100
+    # ── Customer Slack app (app/domains/slack_connect): organisations add RAP to their
+    # own workspace. Separate Slack app from the staff /rap app. Off until registered:
+    # every endpoint answers 503 while the client id, secret, signing secret or
+    # encryption key is empty, or SLACK_CONNECT_ENABLED is false.
+    SLACK_CONNECT_ENABLED: bool = False
+    SLACK_CONNECT_CLIENT_ID: str = ""
+    SLACK_CONNECT_CLIENT_SECRET: str = ""
+    SLACK_CONNECT_SIGNING_SECRET: str = ""
+    SLACK_CONNECT_ENCRYPTION_KEY: str = ""  # any long random string; encrypts stored tokens
+    SLACK_CONNECT_REDIRECT_URL: str = ""  # empty -> https://<api host>/api/v1/slack-connect/callback
+    SLACK_CONNECT_STATE_MINUTES: int = 10
+    SLACK_CONNECT_REPLAY_SECONDS: int = 300  # signed requests older than this are refused
     # UptimeRobot (and any monitor) webhook relay: POST /ops/uptime-hook?token=...
     UPTIME_HOOK_TOKEN: str = ""
 

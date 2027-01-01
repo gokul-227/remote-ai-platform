@@ -46,6 +46,22 @@ async def _owned_keys(db: AsyncSession, user: User) -> set[str]:
     return {key for key in await db.scalars(versions.union(current)) if key}
 
 
+async def _revoke_slack(db: AsyncSession, user_id: object) -> None:
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.slack_connect import service as slack_connect
+    from app.domains.slack_connect.models import SlackConnection
+
+    rows = (
+        await db.scalars(
+            select(SlackConnection)
+            .join(CompanyProfile, CompanyProfile.id == SlackConnection.company_id)
+            .where(CompanyProfile.user_id == user_id, SlackConnection.status == "active")
+        )
+    ).all()
+    for conn in rows:
+        await slack_connect.disconnect(db, conn)
+
+
 async def erase_account(db: AsyncSession, user: User) -> None:
     """Delete the account and its data, then the identity-provider user.
 
@@ -89,6 +105,19 @@ async def erase_account(db: AsyncSession, user: User) -> None:
         )
     for link in linked:
         await db.delete(link)
+    # Organisation profiles (and their Slack connection) cascade with the account:
+    # revoke each Slack token first, so it stops working at Slack too (RAP-SL-04).
+    await _revoke_slack(db, user.id)
+    # Product analytics rows have no foreign key (visitors have no user): detach them
+    # so only anonymous, allow-listed counts remain after erasure.
+    from app.domains.analytics.models import AnalyticsEvent
+
+    await db.execute(
+        update(AnalyticsEvent)
+        .where(AnalyticsEvent.user_id == user.id)
+        .values(user_id=None)
+        .execution_options(synchronize_session=False)
+    )
     await db.delete(user)
     await db.commit()
     logger.info("Account deleted", user_id=user_id)

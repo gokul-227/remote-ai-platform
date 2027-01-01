@@ -1,5 +1,6 @@
 import { firstTouchHeaders } from "./firstTouch";
 import { inviteHeaders, rememberInvite } from "./referral";
+import { attributionHeaders, clearAttribution } from "./attribution";
 import axios from "axios";
 import { createClient, type Session } from "@supabase/supabase-js";
 
@@ -37,9 +38,10 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
  */
 export async function fetchBackendUser(session: Pick<Session, "access_token">) {
   const res = await axios.get(`${API_URL}/api/v1/auth/me`, {
-    headers: { Authorization: `Bearer ${session.access_token}`, ...inviteHeaders(), ...firstTouchHeaders() },
+    headers: { Authorization: `Bearer ${session.access_token}`, ...inviteHeaders(), ...firstTouchHeaders(), ...attributionHeaders() },
   });
   rememberInvite("");
+  clearAttribution();
   return res.data;
 }
 

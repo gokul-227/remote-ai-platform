@@ -9,7 +9,8 @@ import { Jobs, Profile, Company } from "./rap_jobs";
 import { Btn, Card } from "./rap_kit";
 import { ProfileView } from "./PeopleProfile";
 import { AuthFlow } from "./rap_auth";
-import { AppShell } from "./rap_shell";
+import { AppShell, catalog } from "./rap_shell";
+import { trackOnce } from "@/lib/analytics";
 
 // Screens load when first opened: a visitor on the job list doesn't download
 // the admin console, project boards or workspace. Jobs, sign-in and the shell
@@ -242,6 +243,10 @@ export function readRoute(): { route: string; id: string | null } {
   };
 }
 
+const CATALOG_ROUTES = new Set(
+  Object.values(catalog).flatMap((area) => area.groups.flatMap((g) => g.items.map(([route]) => route))),
+);
+
 function App() {
   const { user, updateUser, loading } = useAuth();
   const [loc, setLoc] = useState(readRoute);
@@ -286,6 +291,12 @@ function App() {
   };
   // Visitors land on public job discovery rather than a members-only home feed.
   const r = !user && (loc.route === "feed" || loc.route === "home") ? "jobs" : loc.route;
+  // Feature adoption: the first visit to each catalog screen in a tab session (no content, just the screen).
+  useEffect(() => {
+    if (!user?.id) return;
+    if (r === "onboarding") trackOnce("onboarding", "onboarding_started", { step: loc.id === "resume" ? "resume" : "profile" });
+    else if (CATALOG_ROUTES.has(r)) trackOnce(`f:${r}`, "feature_used", { feature: r });
+  }, [r, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Account settings belong to a signed-in member: a visitor signs in first and comes back here.
   const accountOnly = !user && !loading && ACCOUNT_ROUTES.includes(r);
   if (accountOnly) return <AuthFlow key="login" route="login" go={go} />;

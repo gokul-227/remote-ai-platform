@@ -19,7 +19,7 @@ export const OPERATOR = {
   contactEmail: CONTACT_EMAIL,
 } as const;
 
-export const LAST_UPDATED = "25 December 2026";
+export const LAST_UPDATED = "31 December 2026";
 
 export type Fact = { fact: string | null; label: string };
 export type Block = string | string[] | Fact;
@@ -101,6 +101,7 @@ export const PRIVACY: Section[] = [
         "Email delivery providers",
         "AI model providers",
         "Error monitoring and security providers",
+        "A product analytics provider hosted in the EU (PostHog), which receives only the event counts described under “Product analytics”",
         "Payment processing and tax calculation providers (only if you buy a paid feature)",
       ],
       "For legal reasons: when required by law or legal process, or to protect the rights, safety and property of our members, the public or Remote AI Platform.",
@@ -158,6 +159,20 @@ export const PRIVACY: Section[] = [
     h: "Children",
     body: [
       `Remote AI Platform is a professional service and is not directed at children. You must be at least 16 years old to use it. If you believe a child has given us personal data, ${write} and we will delete it.`,
+    ],
+  },
+  {
+    h: "Product analytics",
+    body: [
+      "To understand which parts of the service people use and where sign-up gets stuck, we record a short list of product events, such as “a visit started on a job page”, “an account was created”, “a profile was set up”, “a search was run” or “a screen was opened”. The full list is published in our repository (docs/analytics/EVENTS.md).",
+      [
+        "Visitors who are not signed in: one event per visit with the kind of page (for example “job page”) and where the visit came from (search engine, social site, another site or direct). No cookie, no identifier, no IP address and no page address is stored, so visits cannot be linked to each other or to you.",
+        "Members: events are linked to your account in our own database and appear in your data download. If we send them to our analytics provider, your account is replaced by a one-way code that does not reveal who you are.",
+        "Campaign links: if you arrive through a link tagged with a campaign (utm_source, utm_medium, utm_campaign, utm_content), those tags are kept in your browser tab's session storage until you sign up, and recorded once with your sign-up. Search keywords (utm_term) are never kept.",
+        "Never collected for analytics: your name, email address, messages, profile or resume text, the words you search for, files, prompts to the assistant or your precise location. We do not use session recording or heatmaps.",
+      ],
+      "If your browser sends Do Not Track or Global Privacy Control, the website sends no analytics events, and nothing from your visit is sent to our analytics provider. Records the service needs to run (for example that your account exists) are still kept.",
+      "When you delete your account, its analytics events are detached from it and only anonymous counts remain.",
     ],
   },
   {
@@ -609,7 +624,7 @@ export const COOKIES: Section[] = [
   {
     h: "Our approach",
     body: [
-      "Remote AI Platform does not use advertising cookies, analytics cookies or cross-site tracking. We only store what is strictly necessary to make the Service work, so no cookie consent banner is needed.",
+      "Remote AI Platform does not use advertising cookies, analytics cookies or cross-site tracking. We store what is needed to make the Service work, plus two short-lived session-storage entries for anonymous visit counting described below; no cookies are set for analytics, so no cookie consent banner is needed.",
     ],
   },
   {
@@ -619,8 +634,10 @@ export const COOKIES: Section[] = [
         "Sign-in session: keeps you signed in between visits. Removed when you sign out.",
         "Interface preferences: small settings such as the job or conversation you last opened, so the site picks up where you left off.",
         "Notifications: if you turn on push notifications, your browser stores the subscription needed to deliver them.",
+        "Visit marker (session storage): notes that this browser tab already counted its visit, so a visit is counted once. It holds no identifier and is deleted when you close the tab.",
+        "Campaign tags (session storage): if you arrived through a tagged campaign link, the tags and the kind of page you landed on, kept until you sign up or close the tab. See “Product analytics” in our Privacy Policy.",
       ],
-      "This information is kept in your browser's local storage and is not used to track you across other websites.",
+      "This information is kept in your browser's local or session storage and is not used to track you across other websites. If your browser sends Do Not Track or Global Privacy Control, no analytics events are sent.",
     ],
   },
   {

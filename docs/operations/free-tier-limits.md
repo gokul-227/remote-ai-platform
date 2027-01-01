@@ -16,6 +16,7 @@ relying on them. `cost_guard` (every 6 h) posts to `#costs` at 70 % and 90 %.
 | Slack | Alerts | Free workspace (90-day history) | rate limit per channel |
 | GlitchTip, Uptime Kuma | Self-hosted on the VM | VM resources only | — |
 | UptimeRobot | Off-VM uptime | 50 monitors, 5-minute interval | — |
+| PostHog (EU cloud) | Product analytics, server-side forwarding only | 1M events/month | Off without `POSTHOG_KEY`; one visit / screen / returning-day event per session or day ([analytics/EVENTS.md](../analytics/EVENTS.md#volume-and-cost)) |
 
 ## AI providers: can the free chain carry the load?
 

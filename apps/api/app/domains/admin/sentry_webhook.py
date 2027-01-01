@@ -81,5 +81,11 @@ async def sentry_webhook(request: Request) -> Response:
     summary = _summary(request.headers.get("sentry-hook-resource", ""), payload)
     if summary is not None:
         text, dedup, fields = summary
-        slack.notify("errors", text, dedup_key=dedup, fields={k: v for k, v in fields.items() if v})
+        slack.notify(
+            "errors",
+            text,
+            event="errors.sentry",
+            dedup_key=dedup,
+            fields={k: v for k, v in fields.items() if v},
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

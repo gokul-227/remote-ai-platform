@@ -200,6 +200,10 @@ async def bulk_post(
         published += 1
         results.append(RowResult(row=line, title=title, ok=True, errors=[], job_id=str(job.id)))
     valid = sum(r.ok for r in results)
+    if body.publish:
+        from app.domains.slack_connect import service as slack_connect
+
+        slack_connect.on_bulk_import(company.id, published, len(results) - published, True)
     return BulkOut(
         published=published,
         valid=valid,

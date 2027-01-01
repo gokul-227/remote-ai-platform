@@ -518,6 +518,7 @@ def _alert_degradations(services: dict[str, ServiceCheckResult]) -> None:
             slack.notify(
                 "critical",
                 f":red_circle: {result.service} is {result.status}",
+                event="health.degraded",
                 dedup_key=f"health:{key}:{result.status}",
                 fields={"component": key, "detail": detail, "env": settings.APP_ENV},
             )

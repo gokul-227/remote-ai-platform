@@ -160,12 +160,27 @@ button that maps to a confirm-type command asks for confirmation first. To add b
 | `#deploys` | `SLACK_CHANNEL_DEPLOYS` (repo variable) | Deploy, CI, API image, CodeQL and Release runs (`deploy-notify.yml`) |
 | `#backups` | `SLACK_CHANNEL_BACKUPS` | Every backup/restore report, missed backups |
 | `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures (with buttons), board discovery, daily import summary |
-| `#signups` | `SLACK_CHANNEL_SIGNUPS` | Each new account and spikes; fallback for `#payments`, `#kpis`, `#seo` |
+| `#signups` | `SLACK_CHANNEL_SIGNUPS` | Hourly signup spikes only; fallback for `#payments`, `#kpis`, `#seo` |
 | `#security` | `SLACK_CHANNEL_SECURITY` | Role/staff/flag changes, session revocations, rejected-token bursts, non-staff accounts on staff endpoints, refused `/rap` users |
 | `#costs` | `SLACK_CHANNEL_COSTS` | Free-tier usage, Postgres size included, at 70 % / 90 % |
 | `#seo` | `SLACK_CHANNEL_SEO` | Weekly Search Console report (Mondays 07:30 UTC) |
 | `#payments` | `SLACK_CHANNEL_PAYMENTS` | New purchases, invoices paid, new and cancelled subscriptions, failed payments, refunds, Stripe Tax off |
 | `#kpis` | `SLACK_CHANNEL_KPIS` | Daily digest at 07:05 UTC: users, sign-ups, jobs live, imports, active subscriptions, revenue, Postgres size |
+
+### Shared portfolio workspace
+
+The owner's workspace has six shared channels. Point several settings at the same channel id:
+
+| Portfolio channel | RAP settings |
+| --- | --- |
+| `#portfolio-incidents` | `SLACK_CHANNEL_ALERTS_CRITICAL`, `SLACK_CHANNEL_ALERTS_ERRORS`, `SLACK_CHANNEL_BACKUPS`, `SLACK_CHANNEL_JOB_IMPORTS`, `SLACK_CHANNEL_COSTS` |
+| `#portfolio-deployments` | `SLACK_CHANNEL_DEPLOYS` (GitHub repository variable) |
+| `#portfolio-security` | `SLACK_CHANNEL_SECURITY` |
+| `#portfolio-growth` | `SLACK_CHANNEL_SIGNUPS`, `SLACK_CHANNEL_KPIS`, `SLACK_CHANNEL_SEO`, `SLACK_CHANNEL_PAYMENTS` |
+| `#portfolio-support` | `SLACK_CHANNEL_SUPPORT` |
+| `#mdp-moderation` | not used by RAP |
+
+Every message starts with `RAP · <severity>`, so RAP's alerts can be told apart in a shared channel.
 
 Senders: API and worker (`app/services/slack.py`, `app/worker/ops.py`), the relay for GlitchTip and Uptime
 Kuma (`infra/ops/slack-relay`, `http://slack-relay:8080/<channel>`), GitHub Actions (`deploy-notify.yml`),
@@ -221,6 +236,105 @@ None of these can be set up from the repo. Each one needs the owner in that serv
 Slack's "Send emails to this channel" needs a paid Slack plan. On the free plan, add the **Incoming Webhooks**
 feature to RAP Alerts and create one webhook per target channel; store the URLs in Infisical, not in the repo.
 
+## Event policies (staff console)
+
+Every API and worker message names an event from `apps/api/app/services/slack_events.py`. The event sets
+the channel, the severity in the message header and, for some, a threshold. A test fails if code posts
+without a registered event.
+
+- `GET /api/v1/admin/slack-events` lists every event: channel (and whether its id is configured),
+  severity, on/off and threshold with defaults and overrides. Events posted outside the API (deploy
+  notices, VM health, VM and GitHub security watches) are listed read-only.
+- `PUT /api/v1/admin/slack-events/{event}` with `{"enabled": false|true|null, "threshold": n|null,
+  "reason": "..."}` switches an event or sets its threshold. `null` returns to the default. Only
+  `ops_admin` or `super_admin` can change these. Each change is written to the audit log
+  (`slack_event.update`, with before, after and reason) and announced in `#security`. That
+  announcement cannot be switched off.
+- The defaults come from settings: `SLACK_AUTH_FAILURE_BURST`, `SLACK_SIGNUP_SPIKE_PER_HOUR`,
+  `SLACK_AI_FAILURE_BURST` (5 per 10 min), `SLACK_QUEUE_BACKLOG` (50 tasks) with
+  `SLACK_QUEUE_BACKLOG_MINUTES` (30), `SLACK_USER_MILESTONE_STEP` (100 members, 0 = off) and
+  `COST_WARN_PERCENT`. Overrides live in `slack_event_policies`. The API reloads them every 60 s and
+  the worker reloads them on use, at most every 60 s.
+- Payment events (`payment.*`) stay quiet while `BILLING_ENABLED` is false, whatever the policy says.
+  The relay's `/payments` route is also quiet then.
+
+New producers in this release:
+
+- `security.staff_new_device`: staff sign-in from a browser/OS the account has not used before.
+  Version numbers are ignored. Only a hash and a coarse label are stored (`staff_devices`), never
+  the IP address. The first device an account uses is recorded without an alert.
+- `support.critical`: a SAFETY ticket opened, or a ticket raised to URGENT. Carries ids only.
+- `ai.provider_failure`: a burst of requests where every AI provider in the chain failed.
+- `queue.backlog`: tasks still queued after the configured number of minutes, checked with the
+  heartbeat loop.
+- `growth.milestone`: the member count passed a multiple of the step. Posted once with the daily digest.
+
+Digests report real database counts only. Zero is shown as zero. Feedback and enterprise inquiries come
+in as support tickets in this product, so the support-ticket count includes them.
+
+## Slack for organisations (customer app)
+
+Status: **built, waiting for Slack app registration.** It is off until the owner registers the app
+and sets the secrets below. Until then every endpoint answers 503 and the status says
+`configured: false`.
+
+An organisation's owner or admins add **Remote AI Platform** to their own Slack workspace and pick one
+channel. RAP then posts three kinds of message there, each of which can be switched off:
+`run_completed` (bulk job upload finished, AI project plan ready), `approvals` (work waiting for
+approval, approved, changes requested, plan approved) and `team_activity` (invites, joins, role
+changes, removals, jobs posted or closed, contract offers, company page edits). A message carries the
+kind, the project or organisation name and a link back to RAP. It never contains message bodies,
+submission summaries, review notes, member names or email addresses. Mentions are escaped.
+
+- **App:** separate from RAP Alerts. Manifest: `ops/slack/customer-manifest.yaml`. Code: `apps/api/app/domains/slack_connect/`.
+- **Scopes:** `incoming-webhook` only. Slack returns a webhook for the chosen channel and a token that
+  can only post there. RAP refuses an install that returns any other scope or a webhook outside
+  `https://hooks.slack.com/services/`.
+- **OAuth:** `POST /slack-connect/organisations/{id}/install` (owner/admin) creates a one-time state,
+  bound to that member and that organisation. It is stored as a SHA-256 hash and expires after
+  `SLACK_CONNECT_STATE_MINUTES`. Slack redirects to `/slack-connect/callback`, which connects
+  nothing: it puts code and state in the URL fragment, and the signed-in member finishes with
+  `POST /slack-connect/complete`. That member must own the state and still be owner/admin. Another
+  member's state is refused and left unused.
+- **Storage:** the token and webhook URL are encrypted with Fernet. The key is derived (HKDF) from
+  `SLACK_CONNECT_ENCRYPTION_KEY`. API responses, the audit log and the staff view never include them.
+- **Events:** `POST /slack-connect/events`. Each request is checked against
+  `SLACK_CONNECT_SIGNING_SECRET` (v0 HMAC) and must be inside a replay window of
+  `SLACK_CONNECT_REPLAY_SECONDS` (300 s). Slack event ids are kept for a day so a retried delivery
+  is dropped. `app_uninstalled` and `tokens_revoked` revoke that workspace's connections and leave
+  every other workspace untouched.
+- **Disconnect:** `DELETE /slack-connect/organisations/{id}` calls `auth.revoke` and deletes the
+  encrypted secrets. If Slack reports the webhook as gone (`channel_not_found`,
+  `channel_is_archived`, `no_service`, `invalid_token`), the connection is revoked the same way.
+  Deleting the owner's account (which removes the organisation profile) revokes the token first too.
+- **Tenant isolation:** one connection per organisation. Producers look the connection up by the
+  organisation that owns the event. A non-member gets 404 and a recruiter or member gets 403.
+- **Audit and staff view:** `slack_connect.connected`, `.updated` and `.disconnected` are written to
+  the audit log against the organisation. `GET /admin/slack-connections` lists every connection
+  (workspace and channel name, status, kinds, last delivery, last error) without secrets.
+- **Delivery:** each delivery runs in the background with its own session and is retried up to 3
+  times on 5xx, network errors and 429 (when `Retry-After` is 30 s or less). It records
+  `last_delivery_at` or `last_error`. `SLACK_OPS_ENABLED=false` and `SLACK_DRY_RUN=true` also stop
+  customer delivery.
+
+Secrets (Infisical names, no values in the repo): `SLACK_CONNECT_CLIENT_ID`,
+`SLACK_CONNECT_CLIENT_SECRET`, `SLACK_CONNECT_SIGNING_SECRET`, `SLACK_CONNECT_ENCRYPTION_KEY`. Then
+set `SLACK_CONNECT_ENABLED=true`. `SLACK_CONNECT_REDIRECT_URL` is optional and must match the
+manifest. Tests: `apps/api/tests/test_slack_connect.py`. Slack is fully mocked there.
+
+## Kill switch and dry run
+
+- `SLACK_OPS_ENABLED=false` stops every sender: API and worker posts, `/rap` responses, the relay
+  (`200 suppressed`), `infra/ops/slack-notify.sh` (deploy notices, VM health) and the VM and GitHub
+  security watches. `/rap` requests themselves are still verified and answered inline.
+- `SLACK_DRY_RUN=true` runs the same checks (policy, dedup, rate limit) without contacting Slack. Each
+  post that would go out is logged as `Slack dry run` with its channel and event.
+- GitHub Actions reads both from repository variables. On the VM they come from `/opt/rap/.env`.
+- Delivery is logged as `Slack delivered`, `Slack delivery failed` or `Slack event switched off`,
+  with the channel, event and attempt count. A transient failure (network, 5xx, 429 with
+  `Retry-After` of 30 s or less) is retried twice with backoff. Dedup and the per-channel rate limit
+  are per process. Grouped alerts (imports, dead letters, milestones) use Redis across processes.
+
 ## Operations
 
 - **Turn `/rap` off:** clear `SLACK_SIGNING_SECRET` (every request then gets 401) or remove the command from the
@@ -230,3 +344,10 @@ feature to RAP Alerts and create one webhook per target channel; store the URLs 
 - **Audit:** `/rap audit slack.`, or the console audit log filtered by `slack.`.
 - **Rotate the signing secret:** regenerate it in Slack, update Infisical, restart. Unclicked confirmation
   buttons stop working, because they are signed with it.
+
+### Support ticket classification
+
+Daily and weekly digests count tickets with the exact subjects `Feedback` and
+`Enterprise inquiry` (case insensitive) separately within total support.
+Other subjects count only toward total support. Enterprise inquiries trigger
+`growth.inquiry` with a ticket reference. No message content is forwarded.

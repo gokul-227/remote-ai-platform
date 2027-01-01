@@ -77,6 +77,9 @@ async def save_job(
     )
     if not existing:
         db.add(SavedJob(user_id=current_user.id, job_id=job_id))
+        from app.domains.analytics.service import emit_first_value
+
+        await emit_first_value(db, current_user.id, "job_saved", current_user.created_at)
     return {"job_id": job_id, "saved": True}
 
 

@@ -19,6 +19,7 @@ logger = get_logger(__name__)
 class UserRepository:
     def __init__(self, db: AsyncSession, referral: str | None = None):
         self.referral = referral
+        self.referred = False
         self.db = db
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
@@ -55,35 +56,40 @@ class UserRepository:
             if inviter and inviter != user.id:
                 self.db.add(MemberReferral(member_id=user.id, inviter_id=inviter))
                 await self.db.flush()
-        await self._announce_signup(user)
+                self.referred = True
+                from app.domains.analytics.service import emit_analytics_event
+
+                await emit_analytics_event(self.db, "referral_attributed", user.id, {"channel": "invite_link"})
+        await self._announce_signup()
         return user
 
-    async def _announce_signup(self, user: User) -> None:
-        """#signups: one line per new account (email domain only) and an hourly spike alert."""
+    async def _announce_signup(self) -> None:
+        """#signups: hourly aggregate spike alerts only."""
         from datetime import UTC, datetime, timedelta
 
         from app.core.config import settings
-        from app.services import slack
+        from app.services import slack, slack_events
 
         if not slack.enabled():
             return
         try:
-            domain = (user.email or "").rsplit("@", 1)[-1]
-            slack.notify("signups", f":wave: New sign-up (@{domain})")
             since = datetime.now(UTC) - timedelta(hours=1)
             recent = await self.db.scalar(
                 select(func.count()).select_from(User).where(User.created_at >= since)
             )
-            if (recent or 0) > settings.SLACK_SIGNUP_SPIKE_PER_HOUR:
+            limit = slack_events.threshold("growth.signup_spike") or settings.SLACK_SIGNUP_SPIKE_PER_HOUR
+            if (recent or 0) > limit:
                 slack.notify(
                     "signups",
                     f":chart_with_upwards_trend: Sign-up spike: {recent} in the last hour "
-                    f"(threshold {settings.SLACK_SIGNUP_SPIKE_PER_HOUR})",
+                    f"(threshold {limit})",
+                    event="growth.signup_spike",
                     dedup_key=f"signup-spike:{datetime.now(UTC):%Y%m%d%H}",
                 )
                 slack.notify(
                     "security",
                     f":warning: Sign-up spike ({recent}/h) - check for automated account creation",
+                    event="security.signup_spike",
                     dedup_key=f"signup-spike:{datetime.now(UTC):%Y%m%d%H}",
                 )
         except Exception:  # noqa: BLE001 - an alert must never fail a sign-up
