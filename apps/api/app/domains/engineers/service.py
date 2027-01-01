@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import BackgroundTasks, UploadFile
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.llm_client import AIProviderError, AIQuotaExceededError
@@ -283,6 +283,12 @@ class EngineerService:
         profile.resume_url = filename
         # The draft belongs to this file. Keep member-edited profile fields intact.
         profile.parsed_resume_data = None
+        # Explanations of how the old resume matched jobs go with it (F072).
+        await self.repo.db.execute(
+            delete(AIReport).where(
+                AIReport.user_id == user_id, AIReport.report_type == "resume_match"
+            )
+        )
         await self.repo.db.flush()
         # The request commits before sending the response. A failed commit discards its tasks.
         if background is not None and previous and _resume_object_key(previous) != filename:

@@ -27,6 +27,7 @@ FROZEN = {
     "project_progress_summary": ("1", "696d05d697ea"),
     "project_risk_analysis": ("1", "9c0ad04dfaed"),
     "quality_review": ("1", "bc6e45c17250"),
+    "resume_match": ("1", "64c444c724d7"),
     "resume_parser": ("1", "f77fe5a64cf7"),
     "shortlist_summary": ("1", "ad3a17f37802"),
 }

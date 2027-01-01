@@ -50,6 +50,17 @@ whether it has Summary, Experience, Education and Skills sections and contact de
 the job's skills it mentions. It lists concrete fixes, such as a skill that is on your profile but missing from
 your CV. It is free, uses no AI and stores nothing (`POST /api/v1/jobs/{id}/ats-check`).
 
+The same card answers **How does my resume match this job?** with the AI: what matches, what is missing and
+what to change in your resume first. Every point quotes the job text or your resume; the server checks that
+each quote really occurs there and drops any point that adds a number or claims a job skill your resume does not
+show, and it never gives a score. It is one AI call from your weekly allowance; email addresses, phone numbers
+and links are removed from your resume before it is sent, and the resume and job are passed as untrusted data.
+The result is saved, so opening it again costs nothing; it is deleted when you upload a new resume and with your
+account. A job whose description is too short to compare, a CV without readable text, a used-up allowance and an
+AI outage each get their own message (`GET`/`POST /api/v1/jobs/{id}/resume-match`). Its evaluation set is
+`resume_match` in `app/services/ai/evals.py`. Signed-out visitors see one line on the job page saying members can
+use it.
+
 **Tailor my profile for this job** (on a job page) asks the AI for clearer wording of your headline, summary and
 experience descriptions for that job, using only what your profile already says. It is one AI call from your
 weekly allowance. Suggestions are shown next to your current text; nothing changes until you accept one, and you

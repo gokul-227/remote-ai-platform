@@ -222,6 +222,7 @@ export default async function JobPage({ params }: Props) {
               Sign in
             </a>
           </p>
+          <p className="mt-3 text-sm text-slate-600">Members with a resume can see how it matches this job.</p>
         </aside>
       </div>
       <div className="rap-pub-match mt-8 rounded-xl bg-navy p-6 text-white">

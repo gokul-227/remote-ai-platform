@@ -41,8 +41,8 @@ features:
     step: 3
     personas: [visitor, professional]
     screens: [jobs, jobdetail, saved, search, companies, company]
-    api: [jobs, jobs.ats, jobs.bulk, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
-    uses: [job-boards, job-cache]
+    api: [jobs, jobs.ats, jobs.resume_match, jobs.bulk, jobs.preferences, jobs.saved_searches, saved_jobs, matching, search, seo]
+    uses: [job-boards, job-cache, ai-providers]
   - id: matching
     icon: concepts/sparkles
     name: AI matching
