@@ -63,7 +63,7 @@ const Earnings = lazy(() => import("./rap_work").then((m) => ({ default: m.Earni
 const CoPayments = lazy(() => import("./rap_work").then((m) => ({ default: m.CoPayments })));
 const TaskMarketplace = lazy(() => import("./rap_work").then((m) => ({ default: m.TaskMarketplace })));
 const WorkLedger = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.WorkLedger })));
-const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
+const Meetings = lazy(() => import("./meetings/MeetingsPage").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./rap_collab").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
 const Assistant = lazy(() => import("./rap_collab").then((m) => ({ default: m.Assistant })));
