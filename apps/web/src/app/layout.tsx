@@ -40,6 +40,7 @@ import "@/figma/styles/jobmore-journey.css";
 import "@/figma/styles/account-journey.css";
 import "@/figma/styles/inbox-journey.css";
 import "@/figma/styles/community-journey.css";
+import "@/figma/styles/assistant-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

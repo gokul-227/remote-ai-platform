@@ -101,14 +101,6 @@ body { font-family: var(--rap-font-text); -webkit-font-smoothing: antialiased; }
 @media (prefers-reduced-motion: reduce) { .rap-go > button { transition: none; } }
 
 /* ---- Explore everything: each goal in its own colour ---- */
-.rap-journey { padding: 20px; border-radius: 22px; color: #fff; background: #0757e0; }
-.rap-journey:nth-of-type(2) { background: #0a7d5c; }
-.rap-journey:nth-of-type(3) { background: #a85700; }
-.rap-journey:nth-of-type(4) { background: #4a2fe8; }
-:root:root .rap-journey :is(h3, h3 *, button, button span, svg) { color: #fff; }
-:root:root .rap-journey h3 { font-size: 21px; }
-:root:root .rap-journey :is(.rap-nav-icon, button > span:first-child) { background: rgb(255 255 255 / .2); }
-:root:root .rap-journey button:hover { background: rgb(255 255 255 / .14); }
 
 /* Messages keeps its heading for screen readers only: the chats need the room. */
 :root:root .rap-messages-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -308,15 +300,6 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 :root:root .rap-main .rap-li-cover { position: relative; isolation: isolate; overflow: hidden; min-height: 240px; background: #1a2b8a; }
 :root:root .rap-li-cover::before, :root:root .rap-li-cover::after { content: none; }
 
-:root:root .rap-chat-intro { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 16px; min-height: 420px; width: 100%; max-width: none; margin: 0; padding: clamp(20px, 3vw, 36px); border-radius: 26px; text-align: left; color: #fff; background: #1c1478; }
-:root:root .rap-chat-intro::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #1c1478 10%, rgb(28 20 120 / .8) 48%, rgb(28 20 120 / .05)); }
-:root:root .rap-chat-intro > p { font-size: clamp(28px, 3.4vw, 48px); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: #fff; }
-:root:root .rap-chat-intro .rap-chat-chips { justify-content: flex-start; margin: 0; }
-:root:root .rap-chat-intro .rap-chat-chips button { min-height: 44px; padding-inline: 16px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 600; color: #1c1478; background: #fff; transition: transform .25s var(--rap-ease-glide); }
-:root:root .rap-chat-intro .rap-chat-chips button:hover { transform: translateY(-3px); }
-:root:root .rap-chat-intro :is(a, .rap-link-btn) { color: #fff; text-decoration: underline; }
-:root:root .rap-dock-panel .rap-chat-intro { min-height: 300px; padding: 18px; }
-:root:root .rap-dock-panel .rap-chat-intro > p { font-size: 28px; }
 
 :root:root .rap-mtg-launch { position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 28px; padding: clamp(22px, 3vw, 38px); color: #fff; background: #b0145c; }
 :root:root .rap-mtg-launch::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, #b0145c 8%, rgb(176 20 92 / .88) 46%, rgb(255 98 150 / .15)); }
@@ -332,7 +315,6 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 :root:root .rap-mtg-date { color: #fff; background: #b0145c; border-radius: 16px; }
 :root:root .rap-mtg-date * { color: #fff; }
 :root:root .rap-company-logo { position: relative; z-index: 2; }
-:root:root .rap-chat-intro :is(a, button):not(.rap-chat-chips *) { color: #fff !important; text-decoration: underline; }
 @media (max-width: 720px) { :root:root .rap-mtg-launch::after { background: linear-gradient(0deg, rgb(176 20 92 / .94) 30%, rgb(176 20 92 / .62)); } }
 :root:root :has(> .rap-empty-photo) > h1 { margin: 0; font-size: clamp(34px, 4.4vw, 64px); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: #fff; }
 :root:root .people-missing:has(> .rap-empty-photo) { min-height: min(72vh, 620px); }

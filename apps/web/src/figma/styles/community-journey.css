@@ -61,7 +61,8 @@
 .rap-cm-card[data-co] .rap-cm-pic::after { border-radius: inherit; }
 .rap-cm-card[data-co]:hover .rap-cm-pic > .rap-pic-photo { scale: 1; }
 .rap-cm-card[data-co] .rap-cm-body { padding-top: 44px; }
-:root:root .rap-cm-answer [data-control] { flex: 1; min-height: 52px; border-radius: 17px; font-size: 16px; }
+.rap-cm-answer > * { flex: 1; }
+:root:root .rap-cm-answer [data-control] { flex: 1; width: 100%; min-height: 52px; border-radius: 17px; font-size: 16px; }
 
 /* the next event, large */
 @media (min-width: 900px) {

@@ -68,7 +68,7 @@ const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default:
 const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./account/Support").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
-const Assistant = lazy(() => import("./rap_collab").then((m) => ({ default: m.Assistant })));
+const Assistant = lazy(() => import("./assistant/Assistant").then((m) => ({ default: m.Assistant })));
 const Office = lazy(() => import("./rap_office").then((m) => ({ default: m.Office })));
 const Files = lazy(() => import("./rap_files").then((m) => ({ default: m.Files })));
 const SharedFile = lazy(() => import("./rap_files").then((m) => ({ default: m.SharedFile })));

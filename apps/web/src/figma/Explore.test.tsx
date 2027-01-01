@@ -43,10 +43,10 @@ it("offers start-here journeys as numbered steps", () => {
 
 it("filters by words in the description and recovers from no results", () => {
   render(<Explore />);
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "calendar" } });
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search features" }), { target: { value: "calendar" } });
   expect(screen.getByRole("button", { name: /Timeline/ })).toBeTruthy();
   expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search features" }), { target: { value: "zzzz" } });
   fireEvent.click(screen.getByRole("button", { name: "Show everything" }));
   expect(screen.getByRole("region", { name: "Account" })).toBeTruthy();
 });

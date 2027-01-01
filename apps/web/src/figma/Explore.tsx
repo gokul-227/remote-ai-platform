@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Photo, type PhotoName } from "@/components/Photo";
 import { useAuth } from "@/lib/auth";
+import { CommunityHead } from "./community/parts";
+import { EmptyState } from "./States";
 import { goRoute } from "./live";
-import { Card, Ic, PageHeader, cx } from "./rap_kit";
+import { Btn, Ic } from "./rap_kit";
 import { catalog } from "./rap_shell";
-import { navTone } from "./tone";
 
 /**
  * One plain sentence per screen in the navigation catalog: what you can do there.
@@ -73,10 +75,10 @@ export const FEATURE_HELP: Record<string, string> = {
 };
 
 /** Start-here journeys: the most common things people come to do, as short steps. */
-const JOURNEYS: { title: string; icon: string; steps: [route: string, label: string][] }[] = [
+const JOURNEYS: { title: string; photo: PhotoName; steps: [route: string, label: string][] }[] = [
   {
     title: "Find a remote job",
-    icon: "briefcase",
+    photo: "typing",
     steps: [
       ["onboarding", "Set up your profile"],
       ["recs", "See jobs that fit you"],
@@ -86,7 +88,7 @@ const JOURNEYS: { title: string; icon: string; steps: [route: string, label: str
   },
   {
     title: "Hire someone",
-    icon: "users",
+    photo: "handshake",
     steps: [
       ["coprofile", "Set up your organisation page"],
       ["postjob", "Post a job"],
@@ -96,7 +98,7 @@ const JOURNEYS: { title: string; icon: string; steps: [route: string, label: str
   },
   {
     title: "Work with a team",
-    icon: "board",
+    photo: "notes",
     steps: [
       ["projects", "Start a project board"],
       ["docs", "Write a shared document"],
@@ -106,7 +108,7 @@ const JOURNEYS: { title: string; icon: string; steps: [route: string, label: str
   },
   {
     title: "Grow your network",
-    icon: "globe",
+    photo: "pair",
     steps: [
       ["suggestions", "Connect with people"],
       ["groups", "Join a group"],
@@ -122,53 +124,40 @@ const PUBLIC_ROUTES = new Set(["jobs", "engineers", "companies", "groups", "even
 export function Explore() {
   const { user } = useAuth();
   const [q, setQ] = useState("");
-  const areas = useMemo(() => {
-    const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    return Object.entries(catalog)
-      .map(([name, area]) => ({
-        name,
-        area,
-        items: area.groups
-          .flatMap((g) => g.items.map((item) => ({ item, group: g.label })))
-          .filter(({ item: [route, label], group }) => {
-            const text = [name, group, label, FEATURE_HELP[route] ?? ""].join(" ").toLowerCase();
-            return words.every((w) => text.includes(w));
-          }),
-      }))
-      .filter((a) => a.items.length);
-  }, [q]);
-  const open = (route: string) => goRoute(route);
+  const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const areas = Object.entries(catalog)
+    .map(([name, area]) => ({
+      name,
+      items: area.groups
+        .flatMap((g) => g.items.map((item) => ({ item, group: g.label })))
+        .filter(({ item: [route, label], group }) => {
+          const text = [name, group, label, FEATURE_HELP[route] ?? ""].join(" ").toLowerCase();
+          return words.every((w) => text.includes(w));
+        }),
+    }))
+    .filter((a) => a.items.length);
   return (
-    <div className="space-y-4">
-      <PageHeader
+    <div className="rap-gig rap-ac rap-cm rap-ex">
+      <CommunityHead
+        tone="blue"
+        title="What do you want to do?"
+        sub="Everything in one place."
         art="home"
-        title="Explore everything"
-        sub="Every part of Remote AI Platform on one page. Pick what you want to do, or search for a feature."
+        search={{ label: "Search features", value: q, onChange: setQ }}
+        action={user && <Btn onClick={() => goRoute("assistant")}>Ask the assistant</Btn>}
       />
-      <Card>
-        <h2 className="text-lg font-bold">Start here</h2>
-        <p className="text-sm text-slate-600">Four common goals, each as a few short steps.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {JOURNEYS.map((j) => (
-            <section key={j.title} className="rap-journey" aria-label={j.title}>
-              <h3 className="flex items-center gap-2 font-semibold">
-                <span className="rap-nav-icon" data-tone={navTone(j.icon)} aria-hidden="true">
-                  <Ic n={j.icon} s={18} />
-                </span>
-                {j.title}
-              </h3>
-              <ol className="mt-2 space-y-1">
-                {j.steps.map(([route, label], i) => (
+      {!words.length && (
+        <div className="rap-ex-goals">
+          {JOURNEYS.map((j, k) => (
+            <section key={j.title} data-tone={k} aria-label={j.title}>
+              <Photo name={j.photo} />
+              <h2>{j.title}</h2>
+              <ol>
+                {j.steps.map(([route, label]) => (
                   <li key={route}>
-                    <button
-                      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-slate-100"
-                      onClick={() => open(route)}
-                    >
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-link">
-                        {i + 1}
-                      </span>
-                      <span className="flex-1">{label}</span>
-                      <Ic n="right" s={14} />
+                    <button type="button" onClick={() => goRoute(route)}>
+                      {label}
+                      <Ic n="right" s={18} />
                     </button>
                   </li>
                 ))}
@@ -176,62 +165,40 @@ export function Explore() {
             </section>
           ))}
         </div>
-      </Card>
-      <Card>
-        <label className="flex items-center gap-2 rounded-full bg-slate-100 px-3">
-          <Ic n="search" s={16} />
-          <span className="sr-only">Search features</span>
-          <input
-            type="search"
-            className="min-h-11 w-full bg-transparent outline-none"
-            placeholder="Search features, for example “contracts” or “calendar”"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
-        {!areas.length && (
-          <p role="status" className="mt-4 text-center text-sm text-slate-600">
-            No feature matches “{q}”.{" "}
-            <button className="font-semibold text-link" onClick={() => setQ("")}>
-              Show everything
-            </button>
-          </p>
-        )}
-      </Card>
-      {areas.map(({ name, area, items }) => (
-        <Card key={name}>
-          <section aria-label={name}>
-            <h2 className="text-lg font-bold">{name}</h2>
-            <p className="text-sm text-slate-600">{area.blurb}</p>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {items.map(({ item: [route, label, icon], group }) => {
-                const locked = !user && !PUBLIC_ROUTES.has(route);
-                return (
-                  <li key={route}>
-                    <button
-                      className={cx(
-                        "flex h-full min-h-11 w-full items-start gap-3 rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50",
-                      )}
-                      onClick={() => open(route)}
-                    >
-                      <span className="rap-nav-icon shrink-0" data-tone={navTone(icon)} aria-hidden="true">
-                        <Ic n={icon} s={20} />
-                      </span>
-                      <span className="min-w-0">
-                        {group && group !== label && (
-                          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{group}</span>
-                        )}
-                        <span className="block font-semibold">{label}</span>
-                        <span className="block text-sm text-slate-600">{FEATURE_HELP[route]}</span>
-                        {locked && <span className="mt-1 block text-xs font-semibold text-link">Sign in to use</span>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </Card>
+      )}
+      {!areas.length && (
+        <EmptyState
+          icon="search"
+          title={`No feature matches “${q}”`}
+          text="Try another word, like “calendar”."
+          action={<Btn onClick={() => setQ("")}>Show everything</Btn>}
+        />
+      )}
+      {areas.map(({ name, items }, k) => (
+        <section key={name} aria-label={name} className="rap-ex-area">
+          <h2>{name}</h2>
+          <ul data-wide={words.length ? "" : undefined}>
+            {items.map(({ item: [route, label, icon] }) => (
+              <li key={route}>
+                <button type="button" title={FEATURE_HELP[route]} onClick={() => goRoute(route)}>
+                  <span data-tone={k % 6} aria-hidden="true">
+                    <Ic n={icon} s={26} />
+                  </span>
+                  <span>
+                    <b>{label}</b>
+                    {!!words.length && <small>{FEATURE_HELP[route]}</small>}
+                  </span>
+                  {!user && !PUBLIC_ROUTES.has(route) && (
+                    <em>
+                      <Ic n="lock" s={15} />
+                      <span className="sr-only">Sign in to use</span>
+                    </em>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   );
