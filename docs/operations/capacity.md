@@ -64,6 +64,10 @@ process the others wait for the first, across workers a short Redis lock lets on
 compute while the others poll the shared tier for up to five seconds, then compute
 themselves. Signed-out `GET /api/v1/search` answers go through the same cache for 60
 seconds; signed-in searches include private groups and are never cached.
+Keyword facets read the newest-matches window (JOB_KEYWORD_COUNT_CAP ids) once per
+facet scope and count within those ids only; repeating the keyword condition next to
+them made PostgreSQL rescan every keyword match per window row (a common word with two
+filters: 3.7 s -> 1.2 s at 300K live jobs, `tests/test_postgres_keyword_facets.py`).
 No proxy caching overrides are added; preserve application response semantics.
 
 Production retention budget remains the existing configured value. This change
