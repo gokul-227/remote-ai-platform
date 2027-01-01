@@ -3506,6 +3506,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}/resume-match:
+    get:
+      tags:
+      - Jobs
+      summary: Saved Resume Match
+      description: The saved explanation for my current resume and this job. No AI call.
+      operationId: saved_resume_match_api_v1_jobs__job_id__resume_match_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeMatch'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Jobs
+      summary: Explain Resume Match
+      description: 'Explain how my resume matches this job: one AI call, or none when it is already saved.'
+      operationId: explain_resume_match_api_v1_jobs__job_id__resume_match_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeMatch'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/engineers/me/tailor/{job_id}:
     post:
       tags:
@@ -29101,6 +29160,25 @@ components:
       - id
       - created_at
       title: MatchAlertOut
+    MatchPoint:
+      properties:
+        point:
+          type: string
+          title: Point
+        job_quote:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Quote
+        resume_quote:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resume Quote
+      type: object
+      required:
+      - point
+      title: MatchPoint
     MatchQualityBand:
       properties:
         band:
@@ -32716,6 +32794,53 @@ components:
     ReputationReviewOut:
       additionalProperties: true
       type: object
+    ResumeMatch:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        prompt_version:
+          type: string
+          title: Prompt Version
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        matches:
+          items:
+            $ref: '#/components/schemas/MatchPoint'
+          type: array
+          title: Matches
+        missing:
+          items:
+            $ref: '#/components/schemas/MatchPoint'
+          type: array
+          title: Missing
+        changes:
+          items:
+            $ref: '#/components/schemas/MatchPoint'
+          type: array
+          title: Changes
+        dropped:
+          type: integer
+          title: Dropped
+      type: object
+      required:
+      - id
+      - job_id
+      - prompt_version
+      - matches
+      - missing
+      - changes
+      - dropped
+      title: ResumeMatch
     ResumeUploadResponse:
       properties:
         resume_url:
