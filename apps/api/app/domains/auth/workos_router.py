@@ -268,6 +268,8 @@ async def logout(
             await workos_client.revoke_all_sessions(identity.user_id)
         elif identity.session_id:
             await workos_client.revoke_session(identity.session_id)
-    except Exception as exc:  # noqa: BLE001 - sign-out on this device still succeeds
+    except workos_client.PROVIDER_ERRORS as exc:
         logger.warning("WorkOS session revoke failed", error=type(exc).__name__)
+    except Exception:  # noqa: BLE001 - sign-out on this device still succeeds
+        logger.exception("WorkOS session revoke raised an unexpected error")
     return None

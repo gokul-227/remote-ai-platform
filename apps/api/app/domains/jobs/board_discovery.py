@@ -145,8 +145,10 @@ async def fetch_seed_lists(client: httpx.AsyncClient) -> set[tuple[str, str]]:
             r = await client.get(url)
             r.raise_for_status()
             found |= extract_boards(r.text)
-        except Exception as exc:
+        except (httpx.HTTPError, ValueError) as exc:
             logger.warning("Seed list unreadable", url=url, error=type(exc).__name__)
+        except Exception:  # noqa: BLE001 - one list must not stop discovery
+            logger.exception("Seed list raised an unexpected error", url=url)
     return found
 
 
@@ -192,7 +194,10 @@ async def probe(client: httpx.AsyncClient, source: str, token: str) -> tuple[str
         if not await robots.allowed(client, url):
             return "robots_blocked", None
         r = await client.get(url)
-    except Exception:
+    except httpx.HTTPError:
+        return "error", None
+    except Exception:  # noqa: BLE001 - one board must not stop the run
+        logger.exception("Board probe raised an unexpected error", source=source)
         return "error", None
     if r.status_code in (404, 410) or 300 <= r.status_code < 400:
         return "not_found", None

@@ -58,6 +58,11 @@ class WorkOSError(Exception):
         self.code = code
 
 
+# What a WorkOS call is expected to fail with: an error answer, a network fault, or a body or id
+# that is not what we expect. Anything else is a fault in our code and reaches error tracking.
+PROVIDER_ERRORS: tuple[type[Exception], ...] = (WorkOSError, httpx.HTTPError, ValueError, KeyError)
+
+
 def is_configured() -> bool:
     return bool(settings.WORKOS_CLIENT_ID and settings.WORKOS_API_KEY)
 

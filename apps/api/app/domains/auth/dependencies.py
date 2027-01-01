@@ -6,9 +6,11 @@ import hashlib
 from collections.abc import Callable
 from datetime import UTC
 
+import jwt
 import structlog
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -245,14 +247,23 @@ async def get_current_user(
             detail=str(e),
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
+    except SQLAlchemyError as e:
+        # The database, not the token, failed: answering 401 would sign the member out.
+        logger.exception("Authentication could not reach the database")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Sign-in is temporarily unavailable. Please try again shortly.",
+        ) from e
     except Exception as e:
-        # Anything else here (a raw jwt/jose decode error on a malformed
-        # token, a SQLAlchemy error surfaced from get_or_create_user_from_token
-        # or db.refresh, ...) is NOT authored by this app and must never be
-        # echoed to the client: those messages can carry SQL fragments, table/
-        # column names, driver/connection details, or library-internal state.
-        # Log the real exception server-side; return a generic 401 detail.
-        logger.warning("Authentication failed with an unexpected error", error=str(e), exc_info=e)
+        # Anything else here (a raw jwt decode error on a malformed token, a bug) is NOT authored
+        # by this app and must never be echoed to the client: such messages can carry SQL
+        # fragments, driver details or library-internal state. A token the library rejects is
+        # expected; anything else is logged with its traceback so it reaches error tracking.
+        # Either way the client gets a generic 401.
+        if isinstance(e, jwt.PyJWTError):
+            logger.warning("Authentication refused a token", error=type(e).__name__)
+        else:
+            logger.exception("Authentication failed with an unexpected error")
         record_auth_failure("unexpected error")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -29,6 +29,11 @@ small, tested changes; never commit secrets (see [secrets-and-config](../operati
 - User-supplied links must be http(s) (`HttpUrlIn` server-side, `safeHref` client-side).
 - New user-linked tables must be classified in the data export (`auth/export.py`); a test fails otherwise.
 - Background work is a Celery task recorded in `task_runs`; never rely on Redis as the record.
+- Catch the errors you expect (a provider's error answer, a network fault, a bad body) and handle them
+  quietly; a broad `except Exception` kept for best-effort work logs with `logger.exception` (no personal
+  data in the fields) so the fault reaches Sentry, and the member sees the same answer. WorkOS calls list
+  their expected errors in `workos_client.PROVIDER_ERRORS`. A database fault while checking a sign-in is
+  503, never a 401 that would sign the member out.
 
 ## Frontend
 

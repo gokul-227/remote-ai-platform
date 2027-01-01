@@ -69,7 +69,10 @@ async def _workos_verified_identity(
     try:
         wos_user = await workos_client.get_user(identity.user_id)
     except Exception as exc:  # noqa: BLE001 - logged; never echo provider internals
-        logger.warning("WorkOS user lookup failed", error=type(exc).__name__)
+        if isinstance(exc, workos_client.PROVIDER_ERRORS):
+            logger.warning("WorkOS user lookup failed", error=type(exc).__name__)
+        else:
+            logger.exception("WorkOS user lookup raised an unexpected error")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Sign-in is temporarily unavailable. Please try again shortly.",
@@ -252,8 +255,10 @@ async def _fill_provider_name(user: User, identity: SupabaseIdentity) -> None:
     if identity.provider == "workos" and workos_client.is_configured():
         try:
             name = _profile_prefill(await workos_client.get_user(identity.user_id)).get("full_name")
-        except Exception as exc:  # noqa: BLE001 - best effort; sign-in must not fail on this
+        except workos_client.PROVIDER_ERRORS as exc:
             logger.info("WorkOS profile lookup for display name failed", error=type(exc).__name__)
+        except Exception:  # noqa: BLE001 - best effort; sign-in must not fail on this
+            logger.exception("WorkOS profile lookup for display name raised an unexpected error")
     if name:
         user.full_name = name
 
