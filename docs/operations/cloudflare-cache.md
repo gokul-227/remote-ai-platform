@@ -42,6 +42,8 @@ for 30 days are removed) and Caddy's `(kept_chunks)` snippet serves any chunk fo
 before asking Next. A page cached before a deploy therefore keeps working after it; no purge
 is needed for that. Purge the cache (Caching → Configuration → Purge Everything) only when a
 page must change at once, for example after removing content for legal reasons.
+Also purge after a release that renames or removes files in `apps/web/public` (logos, icons): unlike chunks
+those are not kept, so a page cached before the release would show a broken image.
 
 ## Cloudflare rule the coordinator has to add
 
