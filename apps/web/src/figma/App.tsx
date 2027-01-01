@@ -20,9 +20,9 @@ const MyNetwork = lazy(() => import("./People").then((m) => ({ default: m.MyNetw
 const Discover = lazy(() => import("./People").then((m) => ({ default: m.Discover })));
 const Invitations = lazy(() => import("./People").then((m) => ({ default: m.InvitationsScreen })));
 const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.MemberScreen })));
-const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
+const Events = lazy(() => import("./community/Events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
-const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
+const Groups = lazy(() => import("./community/Groups").then((m) => ({ default: m.Groups })));
 const Messenger = lazy(() => import("./inbox/Messages").then((m) => ({ default: m.Messages })));
 const Notifications = lazy(() => import("./account/Notifications").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));

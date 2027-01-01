@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi } from "./live";
-import { Btn } from "./rap_kit";
+import { Btn, Ic } from "./rap_kit";
 
 export function PrivateGroupAccess({ groupId, onApproved }: { groupId: string; onApproved: () => void }) {
   const membership = useApi<{ status: string | null }>(`/groups/${groupId}/membership`);
@@ -29,36 +29,49 @@ export function PrivateGroupAccess({ groupId, onApproved }: { groupId: string; o
       setBusy(false);
     }
   }
+  const again = (
+    <Btn v="gray" onClick={reload}>
+      Check again
+    </Btn>
+  );
   return (
-    <section className="mt-4 grid justify-items-center gap-3" aria-label="Private group access">
-      <h2>Private group</h2>
-      {error && <p role="alert">{error}</p>}
+    <section className="rap-cm-ask rap-cm-door" aria-label="Private group access">
+      <Ic n="lock" s={44} />
       {!!membership.error ? (
-        <p role="alert">
-          Unable to load your membership. <button onClick={reload}>Retry</button>
-        </p>
-      ) : membership.loading ? (
-        <p>Checking membership…</p>
+        <>
+          <h1>We couldn’t check your access</h1>
+          {again}
+        </>
+      ) : membership.loading && !status ? (
+        <h1 role="status">Checking membership…</h1>
       ) : status === "pending" ? (
         <>
-          <p>Your request is pending administrator approval. Posts and members remain private.</p>
-          <Btn disabled={busy} onClick={() => act("leave")}>
-            Cancel request
-          </Btn>
-          <button onClick={reload}>Check approval</button>
+          <h1>Request sent</h1>
+          <p>The group’s admins decide. You get a notification when you’re in.</p>
+          <div className="rap-gig-acts">
+            {again}
+            <Btn v="gray" disabled={busy} onClick={() => act("leave")}>
+              Cancel request
+            </Btn>
+          </div>
         </>
       ) : status === "banned" ? (
-        <p>Your access to this group is restricted.</p>
+        <>
+          <h1>You can’t open this group</h1>
+          <p>Your access to this group is restricted.</p>
+        </>
       ) : status === "active" ? (
-        <p>Opening group…</p>
+        <h1 role="status">Opening group…</h1>
       ) : (
         <>
-          <p>Request membership to view this group.</p>
+          <h1>This group is private</h1>
+          <p>Ask to join. Its admins say yes or no.</p>
           <Btn disabled={busy} onClick={() => act("join")}>
-            Request to join
+            Ask to join
           </Btn>
         </>
       )}
+      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

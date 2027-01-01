@@ -49,7 +49,7 @@ import {
   statusOf,
 } from "./live";
 import { ErrorState, LoadingState } from "./NetworkStates";
-import { Groups } from "./rap_social";
+import { Groups } from "./community/Groups";
 import { Ic, Av, Lg, Btn, Card, Tag, Tabs, cx, Field, inputCls, Notice, PageHeader } from "./rap_kit";
 
 const nav = (h: string) => {

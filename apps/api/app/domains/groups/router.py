@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.domains.auth.dependencies import get_current_user
+from app.domains.auth.display import display_name
 from app.domains.auth.models import User
 from app.domains.groups.models import Group, GroupMembership, GroupPost
 from app.domains.groups.schemas import (
@@ -29,6 +30,7 @@ from app.domains.groups.schemas import (
 )
 from app.domains.groups.visibility import public_group_ids
 from app.domains.network.router import user_summaries
+from app.services.notifications import notify_user
 
 logger = structlog.get_logger(__name__)
 
@@ -247,6 +249,15 @@ async def join_group(
 
     if not group.is_private:
         group.member_count = (group.member_count or 0) + 1
+    else:
+        admins = await db.scalars(select(GroupMembership.user_id).where(
+            GroupMembership.group_id == group_id, GroupMembership.role == "admin", GroupMembership.status == "active"
+        ))
+        for admin_id in admins.all():
+            await notify_user(
+                db, admin_id, f"{display_name(current_user.full_name)} asks to join {group.name}",
+                "Open your group and choose Manage to answer.", "group_request",
+            )
 
     await db.commit()
     await db.refresh(membership)
@@ -391,11 +402,16 @@ async def update_member_status(
     if user_id == group.owner_id and body.status != "active":
         raise HTTPException(status_code=409, detail="The owner must remain active")
     if target.status != body.status:
+        was_pending = target.status == "pending"
         delta = int(body.status == "active") - int(target.status == "active")
         group.member_count = max(0, group.member_count + delta)
         target.status = body.status
         # Restoring a banned account never restores its former admin powers.
         target.role = "member"
+        if was_pending and body.status == "active":
+            await notify_user(
+                db, user_id, f"Welcome to {group.name}", "Your request was accepted. Say hello.", "group_welcome"
+            )
     await db.commit()
     await db.refresh(target)
     return MembershipResponse.model_validate(target)
