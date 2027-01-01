@@ -10,7 +10,7 @@ export function Dashboard() {
     ["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED", "INVITED"].includes(a.application.status),
   ).length;
   const stat: Record<string, string> = {
-    recs: matches.data ? `${matches.data.length} roles matched to you` : "",
+    recs: matches.data ? `${matches.data.length} ${matches.data.length === 1 ? "role" : "roles"} matched to you` : "",
     applications: apps.data ? `${active} active` : "",
     workspace: "",
   };

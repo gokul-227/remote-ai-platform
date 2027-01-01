@@ -177,7 +177,7 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
     >
       {step === 4 && <ReferralCard />}
       {step < 4 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rap-page-note mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">Profile setup is optional. You can return from Settings.</p>
           <Btn v="outline" disabled={busy} onClick={() => visit("home")}>
             Set up later
