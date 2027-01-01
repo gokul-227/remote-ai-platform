@@ -196,7 +196,8 @@ async def test_himalayas_persistent_429_keeps_fetched_jobs(monkeypatch):
     agg = pb.HimalayasAggregator()
     jobs = await agg.fetch_jobs(limit=50)
     assert len(jobs) == 2
-    assert agg.partial_error == "HTTP 429"
+    assert agg.partial_error == "HTTP 429 (rate limited); resumes at job 3 on the next run"
+    assert agg.next_cursor["sweep"] == "c2"
 
 
 @pytest.mark.asyncio

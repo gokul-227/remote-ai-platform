@@ -12,20 +12,24 @@ default to large employers whose public boards were verified live.
 import asyncio
 import html
 import re
+import time
 from datetime import UTC, datetime
 
 import httpx
 
 from app.core.config import settings
+from app.domains.jobs.aggregators import base as aggregator_base
 from app.domains.jobs.aggregators import robots
 from app.domains.jobs.aggregators.ats_links import extract_boards
 from app.domains.jobs.aggregators.base import (
+    TRANSIENT_ERRORS,
     BaseAggregator,
     SourceDisabledError,
     SourceFetchError,
     parse_posted_at,
     request_with_retry,
     require_list,
+    retry_after_seconds,
 )
 from app.domains.jobs.aggregators.board_lists import configured_boards
 from app.domains.jobs.schemas import JobPostCreate
@@ -556,10 +560,24 @@ class JobicyAggregator(_Board):
 
 
 class HimalayasAggregator(_Board):
+    """Himalayas' browse API, newest first, 20 per page behind opaque cursors.
+
+    Polite and resumable (F085): one request every MIN_GAP_SECONDS, twice as slow for
+    the rest of a run after a 429; a Retry-After that does not fit the run's time
+    budget ends the run instead of waiting past it. The sweep position is saved in
+    the import checkpoint (`next_cursor`), so the next run continues where this one
+    stopped, after first reading the new postings at the head of the feed.
+    """
+
     source_name = "HIMALAYAS"
+    URL = "https://himalayas.app/jobs/api"
+    PAGE_SIZE = 20
+    MIN_GAP_SECONDS = 2.0  # 30 requests a minute at most
+    HEAD_MAX_PAGES = 25  # New postings read before resuming the sweep
+    ATTEMPTS = 3
 
     async def fetch_jobs(self, limit: int = 100) -> list[JobPostCreate]:
-        items = await _cursor_jobs("https://himalayas.app/jobs/api", limit, 20, self)
+        items = await self._walk(limit)
         out = []
         for it in items[:limit]:
             restrictions = it.get("locationRestrictions") or []
@@ -580,6 +598,128 @@ class HimalayasAggregator(_Board):
             if job:
                 out.append(job)
         return out
+
+    async def _walk(self, limit: int) -> list[dict]:
+        state = self.cursor or {}
+        sweep = state.get("sweep") if isinstance(state.get("sweep"), str) else None
+        done = int(state.get("swept") or 0) if sweep else 0
+        newest = state.get("newest") if isinstance(state.get("newest"), str) else None
+        self._gap = self.MIN_GAP_SECONDS
+        self._last: float | None = None
+        items: list[dict] = []
+        seen_ids: set[str] = set()
+        top: str | None = None
+
+        def keep(batch: list[dict]) -> None:
+            nonlocal top
+            for it in batch:
+                key = it.get("guid") or it.get("applicationLink")
+                if not key or str(key) not in seen_ids:
+                    seen_ids.add(str(key))
+                    items.append(it)
+                stamp = it.get("pubDate")
+                if isinstance(stamp, str) and (top is None or stamp > top):
+                    top = stamp
+
+        async with httpx.AsyncClient(timeout=TIMEOUT, headers={"User-Agent": robots.user_agent()}) as client:
+            stop: str | None = None
+            if sweep and newest:
+                # Changes first: postings newer than the last run's newest, then resume.
+                cursor: str | None = None
+                for _ in range(self.HEAD_MAX_PAGES):
+                    page = await self._page(client, cursor, len(items))
+                    if isinstance(page, str):
+                        stop = page
+                        break
+                    batch, cursor = page
+                    fresh = [it for it in batch if not isinstance(it.get("pubDate"), str) or it["pubDate"] > newest]
+                    keep(fresh)
+                    if len(fresh) < len(batch) or not cursor or len(items) >= limit:
+                        break
+            cursor = sweep
+            walked: set[str] = set()
+            while stop is None and len(items) < limit:
+                page = await self._page(client, cursor, len(items))
+                if isinstance(page, str):
+                    stop = page
+                    break
+                batch, next_cursor = page
+                keep(batch)
+                done += len(batch)
+                if not batch or not next_cursor:
+                    cursor = None  # The sweep reached the end of the feed.
+                    break
+                if next_cursor in walked:
+                    self.page_failed(SourceFetchError("repeated pagination cursor"), len(items))
+                    cursor = None
+                    break
+                walked.add(next_cursor)
+                cursor = next_cursor
+            else:
+                if stop is None and cursor is not None:
+                    stop = "limit"
+        finished = stop is None and cursor is None
+        self.next_cursor = {
+            "sweep": None if finished else cursor,
+            "swept": 0 if finished else done,
+            "newest": max(filter(None, [newest, top]), default=None),
+        }
+        if not finished and stop not in (None, "limit"):
+            self.partial_error = f"{stop}; resumes at job {done + 1:,} on the next run"
+        return items[:limit]
+
+    async def _page(
+        self, client: httpx.AsyncClient, cursor: str | None, fetched: int
+    ) -> tuple[list[dict], str | None] | str:
+        """One page, or why the run stops here: out of time or rate limited (with the
+        checkpoint kept). Other failures behave as on every board (page_failed)."""
+        params: dict[str, str | int] = {"limit": self.PAGE_SIZE}
+        if cursor:
+            params["cursor"] = cursor
+        for attempt in range(1, self.ATTEMPTS + 1):
+            if not await self._wait(self._gap if self._last is not None else 0.0):
+                return "stopped before the time limit"
+            self._last = time.monotonic()
+            try:
+                response = await client.get(self.URL, params=params)
+            except TRANSIENT_ERRORS as exc:
+                if attempt == self.ATTEMPTS:
+                    self.page_failed(exc, fetched)
+                    return type(exc).__name__
+                continue
+            if response.status_code == 429:
+                self._gap *= 2  # Slower for the rest of this run.
+                hinted = retry_after_seconds(response.headers.get("retry-after"))
+                wait = hinted if hinted is not None else self._gap * 2**attempt
+                if (
+                    attempt == self.ATTEMPTS
+                    or wait > aggregator_base.RETRY_MAX_WAIT_SECONDS
+                    or not await self._wait(wait)
+                ):
+                    return "HTTP 429 (rate limited)"
+                continue
+            if response.status_code in (502, 503, 504) and attempt < self.ATTEMPTS:
+                continue
+            try:
+                response.raise_for_status()
+                payload = response.json()
+                batch = require_list(payload, "jobs")
+            except Exception as exc:
+                self.page_failed(exc, fetched)
+                return str(exc) if isinstance(exc, SourceFetchError) else type(exc).__name__
+            next_cursor = payload.get("nextCursor")
+            return batch, next_cursor if isinstance(next_cursor, str) and next_cursor else None
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    async def _wait(self, seconds: float) -> bool:
+        """Sleep until `seconds` after the last request; False if that passes the deadline."""
+        due = (self._last if self._last is not None else time.monotonic()) + seconds
+        if self.deadline is not None and due >= self.deadline:
+            return False
+        delay = due - time.monotonic()
+        if delay > 0:
+            await aggregator_base._sleep(delay)
+        return True
 
 
 class WorkingNomadsAggregator(_Board):

@@ -1756,8 +1756,10 @@ export function JobSources() {
     }[]
   >("/admin/sync-logs");
   const [show, setShow] = useState<"all" | "ok" | "failed">("all");
+  // A partial run saved what it fetched and resumes from its checkpoint: a note, not a failure.
+  const partial = (s: { error_message: string | null }) => !!s.error_message?.startsWith("partial run");
   const failed = (s: { status: string; error_message: string | null }) =>
-    toneOf(s.status) === "red" || !!s.error_message;
+    toneOf(s.status) === "red" || (!!s.error_message && !partial(s));
   const inView = useMemo(
     () => q.data?.filter((s) => show === "all" || failed(s) === (show === "failed")),
     [q.data, show],
@@ -1845,7 +1847,7 @@ export function JobSources() {
                     {s.jobs_updated.toLocaleString()}
                   </td>
                   <td className="num">{(s.duration_ms / 1000).toFixed(1)} s</td>
-                  <td className="error">{s.error_message ?? ""}</td>
+                  <td className={partial(s) && !failed(s) ? "muted" : "error"}>{s.error_message ?? ""}</td>
                 </tr>
               ))}
             </tbody>
