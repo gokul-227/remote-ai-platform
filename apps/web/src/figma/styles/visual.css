@@ -902,7 +902,7 @@ details[open] > summary:not([data-plain])::after {
   margin-bottom: 16px;
 }
 .rap-app .rap-head-tint > .rap-head-art { max-width: 24%; opacity: 0.95; }
-.rap-app .rap-head-tint > :not(.rap-head-art) { position: relative; z-index: 1; }
+.rap-app .rap-head-tint > :not(.rap-head-art, .rap-head-photo) { position: relative; z-index: 1; }
 .rap-app .rap-apps-hero.rap-head-tint { padding: 20px 24px; margin-bottom: 16px; }
 .rap-app .rap-apps-hero.rap-head-tint > :is(h1, p) { padding-right: min(26%, 200px); }
 .rap-app .rap-notif-head .rap-notif-row > div:first-child { padding-right: min(26%, 200px); }

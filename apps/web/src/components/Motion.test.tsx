@@ -38,7 +38,7 @@ describe("motion pieces", () => {
   });
 
   it("Marquee hides its loop copy from readers and keyboards", () => {
-    render(<Marquee label="This week">{<a href="/x">Job</a>}</Marquee>);
+    render(<Marquee label="This week">{<a href="https://example.com/x">Job</a>}</Marquee>);
     expect(screen.getAllByRole("link", { name: "Job" })).toHaveLength(1);
   });
 

@@ -105,8 +105,8 @@
     --rap-primary-text: var(--rap-primary-hover);
   }
   :root[data-theme="dark"] & {
-    --rap-bg: #1c1c1d;
-    --rap-surface: #252728;
+    --rap-bg: var(--rap-bg);
+    --rap-surface: var(--rap-surface);
   }
   & button[data-control] {
     border-radius: 6px;

@@ -150,7 +150,7 @@ export function Explore() {
         <p className="text-sm text-slate-600">Four common goals, each as a few short steps.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {JOURNEYS.map((j) => (
-            <section key={j.title} className="rounded-xl border border-slate-200 p-3" aria-label={j.title}>
+            <section key={j.title} className="rap-journey" aria-label={j.title}>
               <h3 className="flex items-center gap-2 font-semibold">
                 <span className="rap-nav-icon" data-tone={navTone(j.icon)} aria-hidden="true">
                   <Ic n={j.icon} s={18} />

@@ -1160,7 +1160,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         )
       ) : (
         <>
-          <header className="rap-discovery-hero" data-cat="rose">
+          <header className="rap-discovery-hero rap-head-visual" data-cat="rose">
             <div className="rap-discovery-copy">
               <span className="rap-discovery-kicker">
                 <Ic n="users" s={15} /> Communities
@@ -1176,9 +1176,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
                 </span>
               </div>
             </div>
-            <div className="rap-discovery-art" aria-hidden="true">
-              <Art name="groups" />
-            </div>
+            <Art name="groups" className="rap-head-art" />
             <Btn icon="plus" onClick={() => setCreate(true)}>
               Create group
             </Btn>

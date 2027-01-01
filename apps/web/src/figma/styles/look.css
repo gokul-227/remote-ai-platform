@@ -1,0 +1,115 @@
+/* The product's look on EVERY screen (design standard 108): sky field, photo heads, big rounded cards, worded tabs,
+   solid menu tiles. Loaded last; `:root:root` lifts shared rules over per-page files. Colours come from
+   brand-tokens.css. Motion: transform and opacity only, off with reduced motion. */
+:root { --rap-head-scrim: linear-gradient(95deg, #0757e0 0%, rgb(31 77 255 / .88) 42%, rgb(25 160 255 / .18) 88%); --rap-ease-glide: cubic-bezier(.2, .8, .2, 1); }
+body { font-family: var(--rap-font-text); -webkit-font-smoothing: antialiased; }
+:root:root :is(h1, h2, h3) { font-family: var(--rap-font-display); letter-spacing: var(--rap-font-tracking-title); text-wrap: balance; }
+:root:root :is(body, .rap-app, .rap-public, .rap-main) { background-color: var(--rap-bg); }
+:root:root .rap-tabs :is(button)[aria-selected="true"] { font-weight: 700; }
+
+/* ---- Top bar: places with words ---- */
+@media (min-width: 1100px) {
+  :root:root .rap-top .rap-primary { gap: 4px; align-items: center; }
+  :root:root .rap-top .rap-primary > button { width: auto; min-width: 0; height: 44px; padding: 0 16px; display: inline-flex; flex-direction: row; align-items: center; gap: 9px; border: 0; border-radius: 15px; }
+  :root:root .rap-top .rap-primary > button::after { display: none; }
+  :root:root .rap-top .rap-primary .rap-tab-label { position: static; display: inline; width: auto; height: auto; clip: auto; clip-path: none; margin: 0; overflow: visible; font-size: 16px; font-weight: 600; }
+  :root:root .rap-top .rap-primary > button:is(.selected, [aria-current]) { background: var(--rap-blue); color: #fff; box-shadow: none; }
+  :root:root .rap-top .rap-primary > button:is(.selected, [aria-current]) :is(svg, .rap-tab-label) { color: #fff; }
+}
+
+/* ---- Photo page heads ---- */
+:root:root .rap-head-visual:has(> .rap-head-photo), :root:root .rap-hero:has(> .rap-head-photo) { position: relative; isolation: isolate; display: flex; flex-flow: column; align-items: flex-start; justify-content: flex-end; gap: 16px; min-height: 250px; padding: 32px; overflow: hidden; border: 0; border-radius: 30px; color: #fff; background: var(--rap-blue); box-shadow: none; }
+:root:root .rap-hero:has(> .rap-head-photo) { min-height: 400px; }
+.rap-head-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo)::before { content: ""; display: block; position: absolute; inset: 0; z-index: -1; opacity: 1; transform: none; background: var(--rap-head-scrim); animation: none; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo)::after { display: none; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) > * { flex: 0 1 auto; margin-inline: 0; padding-inline: 0; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) :is(h1, h1 *, p, .rap-hero-eyebrow) { color: #fff; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) h1 { max-width: 18ch; margin: 0; font-size: clamp(34px, 4vw, 56px); font-weight: 800; line-height: 1; letter-spacing: var(--rap-font-tracking-display); }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) p { max-width: 46ch; margin: 10px 0 0; font-size: 18px; line-height: 1.4; }
+:root:root .rap-head-visual.rap-head-slim:has(> .rap-head-photo) { min-height: 190px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rap-head-photo { animation: rap-drift 16s var(--rap-ease-glide) both; }
+  @keyframes rap-drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+}
+@media (max-width: 720px) {
+  :root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) { min-height: 210px; padding: 22px; border-radius: 24px; }
+  :root { --rap-head-scrim: linear-gradient(0deg, #0757e0 0%, rgb(31 77 255 / .82) 55%, rgb(25 160 255 / .3) 100%); }
+}
+/* Buttons on a photo: the main one white, the others glass. */
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) :is(.rap-head-actions, .rap-hero-actions) :is(button, a), :root:root .rap-discovery-hero:has(> .rap-head-photo) > button { min-height: 48px; padding-inline: 22px; border: 0; border-radius: 15px; background: rgb(255 255 255 / .2); color: #fff; font-size: 16px; font-weight: 700; backdrop-filter: blur(8px); box-shadow: none; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) :is(.rap-head-actions, .rap-hero-actions) :is(button, a):last-child, :root:root .rap-hero:has(> .rap-head-photo) .rap-hero-actions > :first-child:not(:only-child), :root:root .rap-discovery-hero:has(> .rap-head-photo) > button { background: #fff; color: #0757d8; }
+:root:root .rap-hero:has(> .rap-head-photo) .rap-hero-actions > :last-child:not(:only-child) { background: rgb(255 255 255 / .2); color: #fff; }
+:root:root :is(.rap-head-visual, .rap-hero):has(> .rap-head-photo) :is(.rap-head-actions, .rap-hero-actions) :is(button, a) svg { color: inherit; }
+
+/* ---- Left menu: solid coloured tiles, roomy rows ---- */
+:root:root :is(.rap-nav, .rap-prail-row) { min-height: 54px; gap: 13px; border-radius: 16px; font-size: 16px; font-weight: 600; }
+:root:root .rap-nav.selected { background: var(--rap-surface); box-shadow: none; }
+:root:root :is(.rap-sidebar, .rap-prail-links) :is(.rap-nav-icon, .rap-prail-icon) { width: 42px; height: 42px; border-radius: 13px; color: #fff !important; background: var(--tone-grad, var(--rap-cat-blue-grad)) !important; }
+:root:root :is(.rap-sidebar, .rap-prail-links) :is(.rap-nav-icon, .rap-prail-icon) svg { color: #fff !important; }
+:root:root .rap-sidebar { background: transparent; border: 0; box-shadow: none; }
+
+/* ---- Cards ---- */
+:root:root :is(.rap-card, .rap-panel) { border: 0; border-radius: 24px; box-shadow: none; }
+:root:root .rap-card h2 { font-size: 22px; font-weight: 700; }
+:root:root .rap-btn { border-radius: 13px; }
+:root:root .rap-rail-card { border: 0; border-radius: 24px; padding: 20px; background: var(--rap-surface); }
+:root:root .rap-rail-head h3 { font-size: 20px; font-weight: 700; }
+
+/* ---- Tinted heads (notifications, apps, search): the same photo, their controls stay readable on it ---- */
+:root:root .rap-head-tint:has(> .rap-head-photo) { position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 30px; padding: 32px; color: #fff; background: var(--rap-blue) !important; }
+:root:root .rap-head-tint:has(> .rap-head-photo)::before { content: ""; display: block; position: absolute; inset: 0; z-index: -1; background: var(--rap-head-scrim); }
+:root:root .rap-head-tint:has(> .rap-head-photo) :is(h1, h1 + p) { color: #fff; }
+:root:root .rap-head-tint:has(> .rap-head-photo) h1 { font-size: clamp(34px, 4vw, 56px); font-weight: 800; line-height: 1; letter-spacing: var(--rap-font-tracking-display); }
+:root:root .rap-notif-head .rap-notif-row:hover { background: none; }
+:root:root .rap-notif-head button { color: var(--rap-text); background: var(--rap-surface); }
+:root:root .rap-notif-head button[aria-pressed="true"], :root:root .rap-notif-head button[aria-selected="true"] { color: #fff; background: var(--rap-ink); }
+
+/* Discovery heads: kicker and counts */
+:root:root .rap-discovery-hero :is(.rap-discovery-kicker, .rap-discovery-stats > span) { color: #fff; background: rgb(255 255 255 / .2); border: 0; box-shadow: none; }
+:root:root .rap-discovery-hero :is(.rap-discovery-kicker, .rap-discovery-stats > span) :is(b, svg) { color: #fff; }
+
+/* Covers without an own picture: a deep field instead of a pale wash */
+:root:root { --rap-gradient-cover: radial-gradient(70% 120% at 85% 10%, #19c8ff 0%, #19c8ff00 70%), linear-gradient(120deg, #0866ff, #4a2fe8); }
+
+/* ---- Public home ---- */
+:root:root .rap-public .rap-v4-hero.rap-home-hero { min-height: 640px; align-items: center; padding: clamp(24px, 4vw, 60px); border-radius: 36px; background: linear-gradient(95deg, #0757e0 0%, rgb(31 77 255 / .9) 40%, rgb(25 160 255 / .2) 90%), url("/photos/skyline-1280.avif") 70% 50% / cover; }
+:root:root .rap-public .rap-home-hero h1 { max-width: 9ch; font-size: clamp(48px, 6.6vw, 92px); font-weight: 800; line-height: .94; letter-spacing: var(--rap-font-tracking-display); }
+:root:root .rap-public .rap-home-hero > div > p { font-size: 20px; line-height: 1.4; }
+:root:root .rap-public .rap-home-hero .rap-pub-search { padding: 8px; border-radius: 20px; background: #fff; box-shadow: var(--rap-shadow-photo); }
+:root:root .rap-public .rap-home-hero .rap-pub-search input { min-height: 54px; border: 0; border-radius: 14px; box-shadow: none; font-size: 18px; }
+:root:root .rap-public .rap-home-hero .rap-pub-search button { min-height: 54px; padding-inline: 28px; border-radius: 14px; background: var(--rap-blue) !important; color: #fff !important; box-shadow: none; font-size: 17px; font-weight: 700; }
+:root:root .rap-public .rap-home-hero :is(.rap-pub-cta, .rap-v4-hero-signin) { min-height: 52px; padding-inline: 24px; border-radius: 15px; font-size: 16px; font-weight: 700; }
+:root:root .rap-public .rap-home-hero .rap-v4-hero-preview { border-radius: 26px; }
+:root:root .rap-public :is(h2) { font-size: clamp(26px, 3vw, 42px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+@media (max-width: 720px) { :root:root .rap-public .rap-v4-hero.rap-home-hero { min-height: 0; border-radius: 26px; background-image: linear-gradient(0deg, #0757e0 20%, rgb(31 77 255 / .75)), url("/photos/skyline-640.avif"); } }
+
+/* ---- Home: the main areas as colour tiles ---- */
+.rap-go { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.rap-go > button { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 138px; padding: 18px 16px; border-radius: 22px; text-align: left; color: #fff; background: #0757e0; transition: transform .25s var(--rap-ease-glide); }
+.rap-go > button:nth-child(2) { background: #4a2fe8; }
+.rap-go > button:nth-child(3) { background: #0a7d5c; }
+.rap-go > button:nth-child(4) { background: #a85700; }
+.rap-go > button:nth-child(5) { background: #c92a63; }
+.rap-go > button:nth-child(6) { background: #0b2a66; }
+.rap-go > button:hover { transform: translateY(-4px); }
+.rap-go > button:active { transform: scale(.97); }
+.rap-go span { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.rap-go small { display: block; margin-top: 3px; font-size: 14px; font-weight: 500; }
+.rap-go svg { color: #fff; }
+@media (max-width: 1500px) { .rap-go { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rap-go > button { min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { .rap-go > button { transition: none; } }
+
+/* ---- Explore everything: each goal in its own colour ---- */
+.rap-journey { padding: 20px; border-radius: 22px; color: #fff; background: #0757e0; }
+.rap-journey:nth-of-type(2) { background: #0a7d5c; }
+.rap-journey:nth-of-type(3) { background: #a85700; }
+.rap-journey:nth-of-type(4) { background: #4a2fe8; }
+:root:root .rap-journey :is(h3, h3 *, button, button span, svg) { color: #fff; }
+:root:root .rap-journey h3 { font-size: 21px; }
+:root:root .rap-journey :is(.rap-nav-icon, button > span:first-child) { background: rgb(255 255 255 / .2); }
+:root:root .rap-journey button:hover { background: rgb(255 255 255 / .14); }
+
+/* Messages keeps its heading for screen readers only: the chats need the room. */
+:root:root .rap-messages-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 720px) { :root:root .rap-app .rap-dock .rap-dock-bubble { width: 36px; height: 36px; margin-top: -4px; } }

@@ -229,7 +229,7 @@ export function Home() {
         <PageHeader
           art="home"
         title={first ? `Welcome, ${first}` : "Welcome"}
-          sub={`${today} · ${greeting}. Your jobs, conversations, network and work in one place.`}
+          sub={`${greeting}. Here is what is waiting for you.`}
           actions={
             <>
               <Btn v="gray" icon="edit" onClick={() => goRoute("feed/compose")}>
@@ -242,7 +242,27 @@ export function Home() {
           }
         />
 
-        {user && <ReferralCard />}
+        <nav className="rap-go" aria-label="Main areas">
+          {(
+            [
+              ["jobs", "Jobs", "briefcase", "Find and apply"],
+              ["network", "Network", "users", accepted ? `${accepted} ${accepted === 1 ? "connection" : "connections"}` : "Meet people"],
+              ["projects", "Projects", "board", "Plan the work"],
+              ["files", "Files", "folder", "Docs and sheets"],
+              ["meetings", "Meetings", "video", upcoming.length ? `${upcoming.length} coming up` : "Plan a call"],
+              ["assistant", "Assistant", "spark", "Ask anything"],
+            ] as const
+          ).map(([route, label, icon, hint]) => (
+            <button key={route} type="button" onClick={() => goRoute(route)}>
+              <Ic n={icon} s={28} />
+              <span>
+                {label}
+                <small>{hint}</small>
+              </span>
+            </button>
+          ))}
+        </nav>
+
         {showAllSet && (
           <Card c="mb-4">
             <div className="rap-all-set flex flex-wrap items-center gap-3" role="status">
@@ -347,6 +367,8 @@ export function Home() {
             loading={meetings.loading}
           />
         </div>
+
+        {user && <ReferralCard />}
 
         <div className="grid gap-4 min-[1660px]:grid-cols-3">
           <div className="grid content-start gap-4 sm:grid-cols-2 min-[1660px]:grid-cols-2 min-[1660px]:col-span-2">

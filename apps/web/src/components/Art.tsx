@@ -285,7 +285,24 @@ const SCENES: Record<ArtName, () => ReactNode> = {
  * A picture for a page head, a hero, an empty state or the sign-in panel. `className` sizes it;
  * the viewBox keeps the 360×220 shape so it never shifts the layout.
  */
+/** Page heads and heroes show a real photo of remote work (CC0, sources in design/IMAGE-SOURCES.md) that fills the
+ * head behind its title; visual layer look.css adds the scrim. Every other place keeps the drawn scene. */
+const HEAD_PHOTO: Partial<Record<ArtName, string>> = {
+  home: "skyline", jobs: "skyline", hiring: "boardroom", people: "typing", network: "typing", companies: "towers",
+  groups: "boardroom", events: "boardroom", work: "signing", projects: "screen", files: "desk", docs: "desk",
+  inbox: "blinds", notifications: "blinds", alerts: "blinds", assistant: "lamp", tools: "screen", guides: "plant",
+  salary: "signing", account: "bright", help: "plant", search: "lamp", pricing: "bright", trust: "towers", auth: "skyline",
+  lost: "lamp",
+};
+export const isHeadArt = (className?: string) => !!className && /\brap-(head|hero)-art\b/.test(className);
+export const headPhoto = (name: ArtName) => `/photos/${HEAD_PHOTO[name] ?? "skyline"}`;
+
 export function Art({ name, className }: { name: ArtName; className?: string }) {
+  if (isHeadArt(className))
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- pre-sized AVIF; the head has a fixed height, so no shift
+      <img className="rap-head-photo" data-art={name} src={`${headPhoto(name)}-1280.avif`} srcSet={`${headPhoto(name)}-640.avif 640w, ${headPhoto(name)}-1280.avif 1200w`} sizes="(max-width: 720px) 100vw, 1100px" alt="" decoding="async" />
+    );
   return (
     <svg className={className ? `rap-art ${className}` : "rap-art"} viewBox="0 0 360 220" width="360" height="220"
       aria-hidden="true" focusable="false" data-art={name}>

@@ -184,7 +184,7 @@ export function Events({ id }: { id?: string | null } = {}) {
     <div className="v2-page rap-community">
       {!id ? (
         <>
-          <header className="rap-discovery-hero" data-cat="rose">
+          <header className="rap-discovery-hero rap-head-visual" data-cat="rose">
             <div className="rap-discovery-copy">
               <span className="rap-discovery-kicker">
                 <Ic n="calendar" s={15} /> Learn and connect
@@ -200,9 +200,7 @@ export function Events({ id }: { id?: string | null } = {}) {
                 </span>
               </div>
             </div>
-            <div className="rap-discovery-art" aria-hidden="true">
-              <Art name="events" />
-            </div>
+            <Art name="events" className="rap-head-art" />
             <Btn icon="plus" onClick={create}>
               {user ? "Create event" : "Sign up to host"}
             </Btn>
