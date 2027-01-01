@@ -308,6 +308,25 @@ interface Turn {
 }
 
 type Ability = { name: string; kind: string; effect?: string | null; description: string };
+/**
+ * Tool descriptions are written for the model (ids, enum values, the list of screen names).
+ * People see the plain part only: "Take me to a screen", not "screen must be one of: home, feed…".
+ */
+export function plainAbility(text: string): string {
+  let t = text.split(/\s+\w+ must be one of\b/)[0];
+  t = t.replace(/\s*\([^)]*\b[A-Z]{3,}\b[^)]*\)/g, ""); // "(kind DOC/SHEET/SLIDES)", "(visibility PUBLIC, …)"
+  t = t.replace(/\s*\(by [^)]*\bids?\)/gi, ""); // "(by channel id)"
+  t = t.replace(/,? (?:with|and) their ids\b/gi, "");
+  t = t.replace(/ by (?:user )?id\b/gi, "");
+  t = t
+    .replace(/\bfor the user\b/gi, "for you")
+    .replace(/\bthe user\b/gi, "you")
+    .replace(/\bfile metadata using current permissions\b/gi, "details of a file you can open")
+    .replace(/\ban authori[sz]ed /gi, "a ")
+    .replace(/\bauthori[sz]ed /gi, "");
+  t = t.trim();
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
 /** Everything the assistant can do, from the live list; loaded only when opened. */
 function AssistantAbilities() {
   const [open, setOpen] = useState(false);
@@ -338,7 +357,7 @@ function AssistantAbilities() {
                 <h3 className="text-sm font-semibold">{title}</h3>
                 <ul className="list-disc pl-5 text-slate-600">
                   {items.map((t) => (
-                    <li key={t.name}>{t.description}</li>
+                    <li key={t.name}>{plainAbility(t.description)}</li>
                   ))}
                 </ul>
               </section>

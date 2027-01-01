@@ -66,4 +66,9 @@ describe("Job pipeline", () => {
     fireEvent.change(await screen.findByLabelText("Move Ada to"), { target: { value: "hired" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("already decided");
   });
+  it("moves focus to the pipeline when it opens, so the choice visibly does something", async () => {
+    mocks.get.mockResolvedValue({ data: pipeline("applied") });
+    render(<JobPipeline jobId="j1" title="Designer" />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pipeline: Designer" }));
+  });
 });
