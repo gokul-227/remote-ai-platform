@@ -67,6 +67,7 @@ class AnalyticsService:
     async def get_funnel_summary(self) -> AnalyticsSummaryResponse:
         rows = await self.repository.summary_by_event_and_day()
         return AnalyticsSummaryResponse(
+            origins=await self.repository.signup_origins(),
             rows=[
                 FunnelSummaryRow(event_name=event_name, day=str(day), count=count)
                 for event_name, day, count in rows

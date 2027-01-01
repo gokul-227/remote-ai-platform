@@ -392,7 +392,7 @@ const FUNNEL: [string, string][] = [
 
 /** Phase 10: funnel event totals over the last 30 days (first-party events, PRODUCT_METRICS.md). */
 export function Funnel() {
-  const q = useLoad<{ rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
+  const q = useLoad<{ origins?: Record<string, string | number>[]; rows: { event_name: string; day: string; count: number }[] }>("/analytics/events/summary");
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
   const total = (name: string) =>
     (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
@@ -437,6 +437,20 @@ export function Funnel() {
           </tbody>
         </table>
       )}
+      {q.data && <section>
+        <h3>Where members come from</h3>
+        {!q.data.origins?.length ? <p>No sign-ups in the last 30 days.</p> :
+          <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="Signup sources">
+            <table><caption>Top 50 sources over 30 days</caption>
+              <thead><tr>{["Landing page", "Referrer", "Source", "Medium", "Campaign", "Sign-ups"].map(h =>
+                <th scope="col" key={h}>{h}</th>)}</tr></thead>
+              <tbody>{q.data.origins.map((row, i) => <tr key={i}>
+                {["landing", "referrer", "utm_source", "utm_medium", "utm_campaign", "count"].map(k =>
+                  <td key={k}>{row[k]}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>}
+      </section>}
       <p className="muted">Events, not people. Sign-up, profile, search and match are recorded from 13 Dec 2026.</p>
     </div>
   );

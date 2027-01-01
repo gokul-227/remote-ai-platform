@@ -1,5 +1,6 @@
 "use client";
 
+import { firstTouchHeaders } from "@/lib/firstTouch";
 import { useLayoutEffect } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { markMember } from "@/figma/theme";
@@ -7,6 +8,7 @@ import { markMember } from "@/figma/theme";
 function GuestAppearance() {
   const { user, loading } = useAuth();
   useLayoutEffect(() => {
+    firstTouchHeaders();
     // Wait for the stored session to hydrate, or a member would see a flash of
     // the light theme before the boot script's choice is confirmed.
     if (!user && !loading) {

@@ -13,6 +13,7 @@ it("sums the last 30 days of each funnel event and ignores older days", async ()
   const today = new Date().toISOString().slice(0, 10);
   api.mockResolvedValue({
     data: {
+      origins: [{ landing: "/remote-jobs", utm_source: "newsletter", count: 2 }],
       rows: [
         { event_name: "signup_completed", day: today, count: 7 },
         { event_name: "signup_completed", day: "2020-01-01", count: 500 },
@@ -22,6 +23,7 @@ it("sums the last 30 days of each funnel event and ignores older days", async ()
   });
   render(<Funnel />);
   expect(await screen.findByText("7")).toBeTruthy();
+  expect(screen.getByText("newsletter")).toBeTruthy();
   expect(screen.getByText("3")).toBeTruthy();
   expect(screen.queryByText("507")).toBeNull();
 });

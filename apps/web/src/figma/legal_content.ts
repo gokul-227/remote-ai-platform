@@ -23,6 +23,7 @@ export type Section = { h: string; body: Block[] };
 const write = `write to ${CONTACT_EMAIL}`;
 
 export const PRIVACY: Section[] = [
+  { h: "How you found us", body: ["We use session storage in this tab to remember the first public page, the referring website’s host and campaign source, medium and name. We record these with sign-up to understand which pages and campaigns help people find us. This adds no cookies."] },
   {
     h: "Who we are",
     body: [

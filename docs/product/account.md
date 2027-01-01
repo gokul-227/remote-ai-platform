@@ -96,3 +96,4 @@ Open **Account › Privacy & data**.
 - **Delete account**: type DELETE to confirm. Deletion is refused while you have signed contracts or
   payment records; contact support in that case. Live subscriptions are cancelled at the end of the paid
   period. Details: [privacy and data handling](privacy-and-data.md).
+The signup event includes validated first-touch campaign fields, external referring host and public landing path from tab session storage. Staff can review the top 50 combinations over 30 days in the funnel.
