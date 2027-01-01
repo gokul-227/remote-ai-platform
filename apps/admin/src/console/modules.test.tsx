@@ -77,11 +77,11 @@ it("reviews identity with verifier notes", async () => {
 });
 it("dismisses a moderation report with the decision note", async () => {
   api.mockResolvedValue({
-    data: [{ id: "r", target_type: "POST", target_id: "post", reason: "Spam", status: "OPEN", created_at: now }],
+    data: [{ id: "r", target_type: "POST", target_id: "post", target_label: "Hiring event", reason: "Spam", status: "OPEN", created_at: now }],
   });
   render(<Moderation writable />);
   fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-  await confirm();
+  await confirm("Reviewed by staff", "Dismiss report: Hiring event");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/moderation/reports/r", {
       method: "PATCH",
@@ -195,6 +195,7 @@ it("lists risk flags with their reasons and closes one without acting on the ite
   render(<Moderation writable />);
   fireEvent.click(await screen.findByRole("button", { name: /Risk flags/ }));
   expect(await screen.findByText("Uses a phrase common in scams: “gift card”.")).toBeTruthy();
+  expect(screen.getByText("1 shown")).toBeTruthy();
   expect(screen.getByText("Send a gift card")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Mark reviewed" }));
   await confirm();

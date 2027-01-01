@@ -1250,6 +1250,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
   const all = q.data ?? [];
   const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
+  const shown = show === "flags" ? flags.data?.length : q.data ? rows.length : undefined;
   const sort = useSort(rows, {
     target: (r) => r.target_type,
     reason: (r) => r.reason,
@@ -1275,7 +1276,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
           ]}
         />
         <span className="muted toolbar-count" aria-live="polite">
-          {rows.length.toLocaleString()} shown
+          {shown !== undefined && `${shown.toLocaleString()} shown`}
         </span>
       </div>
       {show === "flags" && <RiskFlagList q={flags} writable={writable} />}
@@ -1372,7 +1373,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
       )}
       {pending && (
         <ReasonDialog
-          title={pending.action ? `${human(DECISION_FOR[pending.r.target_type])}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}` : "Dismiss report"}
+          title={`${pending.action ? human(DECISION_FOR[pending.r.target_type]) : "Dismiss report"}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}`}
           danger={pending.action}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
