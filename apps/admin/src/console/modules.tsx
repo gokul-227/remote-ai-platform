@@ -3087,7 +3087,7 @@ interface SearchStatus {
   configured: boolean;
   error?: string;
   period_days?: number;
-  sitemaps?: { path: string; last_read: string; submitted: number; indexed: number; errors: number }[];
+  sitemaps?: { path: string; last_read: string; submitted: number; errors: number }[];
   clicks?: number;
   impressions?: number;
   average_position?: number | null;
@@ -3219,11 +3219,11 @@ export function GoogleSearch() {
               <div className="card kpi metric accent-teal" key={m.path}>
                 <span className="kpi-label">
                   <Ic n="layers" s={16} />
-                  Pages indexed / in sitemap
+                  Pages in sitemap
                 </span>
-                <strong>
-                  {m.indexed.toLocaleString()} / {m.submitted.toLocaleString()}
-                </strong>
+                <strong>{m.submitted.toLocaleString()}</strong>
+                {/* Google no longer reports an indexed count per sitemap (F089). */}
+                <span className="muted">How many are indexed: Search Console → Pages (link below).</span>
               </div>
             ))}
           </div>

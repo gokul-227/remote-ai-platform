@@ -145,8 +145,10 @@ impressions, average position, top queries/pages).
 
 `ops.seo_weekly_report` (Beat, Mondays 07:30 UTC) posts last week's clicks and impressions (with the
 change against the week before), average position, top 5 queries, top 3 pages and sitemap
-submitted/indexed/errors to `#seo` (`SLACK_CHANNEL_SEO`), or `#signups` when that is empty. Off until
-`SEO_WEEKLY_REPORT_ENABLED=true` (Infisical). Search Console data lags about 3 days, so the window ends 3
+submitted URLs and errors to `#seo` (`SLACK_CHANNEL_SEO`), or `#signups` when that is empty. Off until
+`SEO_WEEKLY_REPORT_ENABLED=true` (Infisical). Google retired the per-sitemap "indexed" count (it reads 0 for
+most sites), so neither the report nor the console shows it: the indexed figure is in Search Console →
+Pages. Search Console data lags about 3 days, so the window ends 3
 days ago. A failed call posts one warning a week.
 
 **Granting access** (owner, once): it reuses `GOOGLE_INDEXING_CREDENTIALS_B64` with the read-only
@@ -176,7 +178,7 @@ landing pages waited up to 45 s for `landing-stats`.
 ## Weekly checks (about 15 minutes)
 
 1. **Sitemaps** (Indexing → Sitemaps): `sitemap.xml` status "Success", read in the last few days;
-   submitted vs indexed is not falling. Fetch `https://remoteaiplatform.com/sitemap.xml` and confirm
+   the submitted count is in line with the site (indexed counts are on the Pages report, not here). Fetch `https://remoteaiplatform.com/sitemap.xml` and confirm
    `sitemaps/landing/0.xml` and the jobs chunks answer 200.
 2. **Pages** (Indexing → Pages): look at the "Why pages aren't indexed" reasons. Expect "Excluded by
    noindex" (thin landing pages, restricted sources, search results) and "Not found (404)/410" for

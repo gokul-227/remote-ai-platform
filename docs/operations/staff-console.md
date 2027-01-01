@@ -117,7 +117,7 @@ See [billing](billing.md).
 | Service catalogue | Components, where they run, dependencies, runbooks and backups |
 | Backups | Recent backups and restore checks (ok means a backup within 26 hours and a verified restore within 35 days) |
 | Usage & limits | Database size, users, emails, live jobs, posts, AI calls and import runs against free-tier limits ([free-tier limits](free-tier-limits.md)) |
-| Google search | Search Console impressions, clicks, position, indexed pages, top searches and pages (needs `GOOGLE_INDEXING_CREDENTIALS_B64`) |
+| Google search | Search Console impressions, clicks, position, pages in the sitemap (the indexed count is in Search Console → Pages), top searches and pages (needs `GOOGLE_INDEXING_CREDENTIALS_B64`) |
 
 ### Compliance & Audit
 
