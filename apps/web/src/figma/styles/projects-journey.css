@@ -94,3 +94,39 @@
   .rap-pj-head .rap-pj-actions { grid-area: actions; }
   .rap-pj-head .rap-pj-add-people { display: none; }
 }
+
+/* Summary numbers: one colour each. White text holds 4.5:1 on every stop. */
+:root:root .rap-bd-stat[data-tone] { position: relative; overflow: hidden; padding: 18px; border-radius: 18px; color: #fff; box-shadow: 0 16px 28px -22px rgb(10 28 74 / .7); animation: rap-pj-in .35s ease backwards; transition: transform .18s; }
+:root:root .rap-bd-stat[data-tone]:hover { transform: translateY(-2px); }
+:root:root .rap-bd-stat[data-tone]::after { content: ""; position: absolute; right: -28px; bottom: -40px; width: 110px; height: 110px; border-radius: 50%; background: rgb(255 255 255 / .1); pointer-events: none; }
+:root:root .rap-bd-stat[data-tone="check"] { background: linear-gradient(135deg, #0a6644, #0b6f7a); }
+:root:root .rap-bd-stat[data-tone="edit"] { background: linear-gradient(135deg, #0757e0, #4a3bd6); animation-delay: .05s; }
+:root:root .rap-bd-stat[data-tone="plus"] { background: linear-gradient(135deg, #5b2fd6, #9a24a8); animation-delay: .1s; }
+:root:root .rap-bd-stat[data-tone="calendar"] { background: linear-gradient(135deg, #a84300, #b3203f); animation-delay: .15s; }
+:root:root .rap-bd-stat[data-tone] > span { color: #fff; background: rgb(255 255 255 / .2); }
+:root:root .rap-bd-stat[data-tone] p { color: #fff; font-size: 14px; }
+:root:root .rap-bd-stat[data-tone] p b { color: #fff; font-size: 18px; }
+:root:root .rap-bd-summary > section { padding: 20px; border-radius: 18px; }
+
+/* Nothing here yet: a drawing, a few words, the next step. */
+.rap-pj-nothing { display: grid; justify-items: center; gap: 8px; padding: 32px 20px; border-radius: 20px; text-align: center; color: var(--pj-ink); background: radial-gradient(120% 140% at 0 0, rgb(7 87 224 / .16), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgb(91 47 214 / .18), transparent 55%), var(--rap-surface); }
+.rap-pj-nothing > svg { width: 150px; height: 110px; color: var(--pj-accent); overflow: visible; }
+.rap-pj-nothing[data-art="release"] > svg { color: var(--pj-accent-2); }
+.rap-pj-nothing > b { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.rap-pj-nothing > p { font-size: 15px; color: var(--pj-mute); }
+.rap-pj-nothing .rap-pj-primary { margin-top: 8px; min-height: 44px; }
+.rap-pj-hole { fill: var(--rap-surface); }
+.rap-pj-drop-in { animation: rap-pj-drop-in .7s var(--rap-ease-glide, ease) backwards .1s; }
+.rap-pj-lift { animation: rap-pj-lift 3s ease-in-out infinite; }
+.rap-pj-draw { stroke-dasharray: 1; animation: rap-pj-draw 1.2s ease backwards .15s; }
+@keyframes rap-pj-drop-in { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes rap-pj-lift { 50% { transform: translateY(-5px); } }
+@keyframes rap-pj-draw { from { stroke-dashoffset: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .rap-bd-stat[data-tone], .rap-pj-drop-in, .rap-pj-lift, .rap-pj-draw { animation: none; }
+}
+/* Reports: the two charts share the row. */
+:root:root .rap-bd-reports > .rap-bd-burn { grid-column: auto; padding: 20px; border-radius: 18px; }
+:root:root .rap-bd-reports > :not(.rap-bd-burn) { border-radius: 18px; }
+@media (min-width: 901px) { :root:root .rap-bd-reports { align-items: stretch; } }

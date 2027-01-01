@@ -12,6 +12,7 @@ import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll, TitleBand } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
+import { Nothing } from "./boards/Nothing";
 import { IssueDialog } from "./boards/IssueDialog";
 import { useBackToClose } from "./boards/useBackToClose";
 import { CalendarView, ListView, SummaryView, TimelineView } from "./boards/Views";
@@ -415,7 +416,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
     </select>
   );
   const removeProject = async () => {
-    if (!(await sure("Delete this project?", "Delete project", "Its board and tasks are removed for everyone."))) return;
+    if (!(await sure("Delete this project?", "Delete project", "Its board and tasks are removed for everyone.")))
+      return;
     try {
       await api.delete(`/projects/${pid}`);
       setPid(null);
@@ -1225,7 +1227,9 @@ export function ProjectBurndown({
       {query.error ? (
         <p role="alert">Could not load burndown. Try refreshing.</p>
       ) : !query.loading && !points.length ? (
-        <p className="rap-bd-none">Nothing recorded yet. Start a sprint and the chart fills in as work is done.</p>
+        <Nothing art="burndown" title="Nothing recorded yet">
+          <p>Start a sprint and the line falls as work is done.</p>
+        </Nothing>
       ) : null}
       {!!points.length && (
         <>
@@ -1355,7 +1359,7 @@ export function ProjectReleases({
     <section className="rap-bd-releases" aria-label="Project releases">
       <header>
         <p>Group work items into a version, set a date, and publish it when everything in it is done.</p>
-        {query.data?.can_manage && !editing && (
+        {query.data?.can_manage && !!query.data.releases.length && !editing && (
           <button type="button" className="rap-bd-btn is-primary" onClick={() => edit("new")}>
             Create version
           </button>
@@ -1442,10 +1446,14 @@ export function ProjectReleases({
         </form>
       )}
       {!query.loading && query.data && !query.data.releases.length && !editing && (
-        <div className="rap-bd-drop">
-          <b>No versions yet</b>
-          <p>A version is a set of finished work that you ship together, such as “1.0” or “March launch”.</p>
-        </div>
+        <Nothing art="release" title="No versions yet">
+          <p>Ship finished work together, such as “1.0” or “March launch”.</p>
+          {query.data.can_manage && (
+            <button type="button" className="rap-pj-primary" onClick={() => edit("new")}>
+              Create version
+            </button>
+          )}
+        </Nothing>
       )}
       {!!query.data?.releases.length && (
         <div className="rap-bd-table">

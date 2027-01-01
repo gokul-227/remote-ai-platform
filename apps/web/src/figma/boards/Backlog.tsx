@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Nothing } from "./Nothing";
 import { Btn, Field, Ic, Modal, cx, inputCls } from "../rap_kit";
 import {
   Assignee,
@@ -201,13 +202,16 @@ export function BacklogView({
                   </li>
                 ))}
               </ul>
-              {!g.rows.length && (
+              {!g.rows.length && g.id === "backlog" && (
+                <Nothing art="backlog" title="Your backlog is empty">
+                  <p>Add the next piece of work below.</p>
+                </Nothing>
+              )}
+              {!g.rows.length && g.id !== "backlog" && (
                 <p className="rap-bd-drop">
                   {g.sprint
                     ? "Plan this sprint: drag items here, or select them and choose Move to."
-                    : g.id === "backlog"
-                      ? "Your backlog is empty. Create the next piece of work below."
-                      : "Finished work appears here."}
+                    : "Finished work appears here."}
                 </p>
               )}
               {g.id !== "done" &&

@@ -1,4 +1,12 @@
-import { AboutProject, ActivityPanel, MembersPanel, type People, type Settings, SettingsPanel } from "./ProjectPanels";
+import {
+  AboutProject,
+  ActivityPanel,
+  MembersPanel,
+  type People,
+  type Settings,
+  SettingsPanel,
+  projectStatus,
+} from "./ProjectPanels";
 import { type Issue, statusLabel } from "./boards/kit";
 import { ProjectDemos } from "./ProjectDemos";
 import { useState } from "react";
@@ -132,8 +140,15 @@ export function ProjectWorkspace({
               <h2 className="text-xl font-bold">{dd.project.title}</h2>
               <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{dd.project.description}</p>
               <p className="mt-3 text-sm">
-                <Tag>{dd.project.status}</Tag>{" "}
-                <span className="text-slate-500">created {new Date(dd.project.created_at).toLocaleDateString()}</span>
+                <Tag>{projectStatus(dd.project.status)}</Tag>{" "}
+                <span className="text-slate-500">
+                  since{" "}
+                  {new Date(dd.project.created_at).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </span>
               </p>
             </div>
           </Card>
