@@ -4,8 +4,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "131_domain_method"
-down_revision = "130_analytics_visitor_key"
+revision = "134_domain_method"
+down_revision = "133_slack_rls"
 branch_labels = None
 depends_on = None
 

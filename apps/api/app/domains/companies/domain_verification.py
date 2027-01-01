@@ -15,6 +15,7 @@ while the website is still on that domain. Free-mail and shared-hosting domains 
 
 import asyncio
 import hashlib
+import logging
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -37,6 +38,7 @@ from app.domains.companies.access import resolve_company_for, role_in
 from app.domains.companies.models import CompanyDomainCheck, CompanyProfile
 from app.services.email.outbox import email_enabled, enqueue_email, render_email
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/companies", tags=["Company Profiles"])
 
 MANAGERS = frozenset({"owner", "admin"})
@@ -102,18 +104,29 @@ def website_domain(company: CompanyProfile) -> str | None:
     return normalise_domain(company.website or "")
 
 
-def fresh(when: datetime | None) -> bool:
+# A DNS record or file is looked up again every month by itself (recheck_domains), with two weeks to put a lost
+# one back. A mailbox can't be checked again without asking, so that proof lasts a year.
+RECHECK_AFTER = timedelta(days=30)
+PUBLISHED_PROOF_TTL = timedelta(days=44)
+PROOF_TTL = timedelta(days=365)
+
+
+def proof_ttl(method: str | None) -> timedelta:
+    return PUBLISHED_PROOF_TTL if method in {"dns", "file"} else PROOF_TTL
+
+
+def fresh(when: datetime | None, method: str | None = None) -> bool:
     if when is None:
         return False
     if when.tzinfo is None:
         when = when.replace(tzinfo=UTC)
-    return timedelta(0) <= datetime.now(UTC) - when < timedelta(days=30)
+    return timedelta(0) <= datetime.now(UTC) - when < proof_ttl(method)
 
 
 def badge_domain(company: CompanyProfile) -> str | None:
     """The verified domain, while it is still the website's domain (or a parent of it)."""
     verified, site = company.verified_domain, website_domain(company)
-    if not verified or not site or not fresh(company.domain_verified_at):
+    if not verified or not site or not fresh(company.domain_verified_at, company.domain_method):
         return None
     return verified if site == verified or site.endswith(f".{verified}") else None
 
@@ -225,11 +238,10 @@ async def _verify(
         raise HTTPException(409, "Start a new check.")
     if db.get_bind().dialect.name == "postgresql":
         await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(check.domain))))
-    existing = await db.scalar(select(CompanyProfile.id).where(
-        CompanyProfile.id != company.id,
-        CompanyProfile.verified_domain == check.domain,
-        CompanyProfile.domain_verified_at > datetime.now(UTC) - timedelta(days=30),
+    others = await db.scalars(select(CompanyProfile).where(
+        CompanyProfile.id != company.id, CompanyProfile.verified_domain == check.domain
     ))
+    existing = next((c.id for c in others if badge_domain(c)), None)
     if existing:
         check.method = "join"
         check.token_hash = check.email = check.dns_value = None
@@ -336,24 +348,9 @@ async def check_dns(
     if check is None or check.method not in {"dns", "file"}:
         raise HTTPException(409, "Start a DNS check first.")
     if check.method == "file":
-        import httpx
-
-        from app.domains.social.news import _default_fetch
-
-        try:
-            response = await asyncio.wait_for(
-                _default_fetch(f"https://{check.domain}/.well-known/rap-verify.txt", redirects=False), 10
-            )
-        except (httpx.HTTPError, TimeoutError):
-            response = None
-        if not response or response.status_code != 200 or response.content.strip() != (
-            f"{VALUE_PREFIX}{check.dns_value}".encode()
-        ):
+        if not await _file_has(check.domain, check.dns_value or ""):
             raise HTTPException(409, "Check the file path and contents. Serve it over HTTPS without redirects.")
-        values = [response.text]
-    else:
-        values = await lookup_txt(f"{RECORD_PREFIX}.{check.domain}")
-    if f"{VALUE_PREFIX}{check.dns_value}" not in [v.strip() for v in values]:
+    elif not await _record_has(check.domain, check.dns_value or ""):
         raise HTTPException(
             409,
             "We couldn't find the record yet. Check its name and value; DNS changes can take up to an hour.",
@@ -438,3 +435,74 @@ async def request_invite(
     await record_audit_event(db, "company.join.requested", "company", str(owner.id),
                              user.id, "MEMBER", {})
     return _status(company, None)
+
+
+async def _file_has(domain: str, value: str) -> bool:
+    import httpx
+
+    from app.domains.social.news import _default_fetch
+
+    try:
+        response = await asyncio.wait_for(
+            _default_fetch(f"https://{domain}/.well-known/rap-verify.txt", redirects=False), 10
+        )
+    except (httpx.HTTPError, TimeoutError):
+        return False
+    return response.status_code == 200 and response.content.strip() == f"{VALUE_PREFIX}{value}".encode()
+
+
+async def _record_has(domain: str, value: str) -> bool:
+    found = await lookup_txt(f"{RECORD_PREFIX}.{domain}")
+    return f"{VALUE_PREFIX}{value}" in [v.strip() for v in found]
+
+
+async def recheck_domains(db: AsyncSession, limit: int = 200) -> dict[str, int]:
+    """Nightly: look up published proofs again a month after the last success. A proof that is gone keeps its
+    badge for the rest of PUBLISHED_PROOF_TTL; the owner is told once."""
+    from app.domains.notifications.models import Notification
+
+    now = datetime.now(UTC)
+    due = list(await db.scalars(
+        select(CompanyProfile).where(
+            CompanyProfile.domain_method.in_(("dns", "file")),
+            CompanyProfile.domain_verified_at < now - RECHECK_AFTER,
+            CompanyProfile.domain_verified_at > now - PUBLISHED_PROOF_TTL,
+        ).order_by(CompanyProfile.domain_verified_at).limit(limit)
+    ))
+    out = {"renewed": 0, "missing": 0}
+    for company in due:
+        if not badge_domain(company):
+            continue
+        proof = await db.scalar(select(CompanyDomainCheck).where(
+            CompanyDomainCheck.company_id == company.id,
+            CompanyDomainCheck.domain == company.verified_domain,
+            CompanyDomainCheck.method == company.domain_method,
+            CompanyDomainCheck.used_at.is_not(None),
+        ).order_by(CompanyDomainCheck.used_at.desc()).limit(1))
+        value = (proof.dns_value if proof else None) or ""
+        has = _file_has if company.domain_method == "file" else _record_has
+        try:
+            found = bool(value) and await has(company.verified_domain or "", value)
+        except Exception:
+            logger.warning("Domain proof lookup failed", exc_info=True)
+            continue
+        if found:
+            company.domain_verified_at = now
+            out["renewed"] += 1
+        else:
+            out["missing"] += 1
+            since = company.domain_verified_at or now
+            if now - since.replace(tzinfo=since.tzinfo or UTC) < RECHECK_AFTER + timedelta(days=3):
+                continue  # may only be a short outage: look again tomorrow before telling anyone
+            told = await db.scalar(select(Notification.id).where(
+                Notification.user_id == company.user_id, Notification.kind == "company_domain_missing",
+                Notification.created_at > now - PUBLISHED_PROOF_TTL,
+            ).limit(1))
+            if not told:
+                db.add(Notification(
+                    user_id=company.user_id, kind="company_domain_missing", title="Your domain proof is gone",
+                    body=f"We no longer find the proof for {company.verified_domain}. Put it back or confirm the "
+                         "domain again on your organization page, or the badge disappears within two weeks.",
+                ))
+        await db.commit()
+    return out

@@ -420,6 +420,19 @@ def import_news_task(run_id: str, source: str, limit: int | None = None, **_: An
     return runtime.run(import_news_async(_uuid(run_id), source, limit=limit))
 
 
+@shared_task(name="companies.recheck_domains")
+def recheck_company_domains() -> dict[str, Any]:
+    """Nightly: renew company domain badges whose DNS record or file is still there."""
+
+    async def go() -> dict[str, Any]:
+        from app.domains.companies.domain_verification import recheck_domains
+
+        async with runtime.session_factory()() as db:
+            return await recheck_domains(db)
+
+    return runtime.run(go())
+
+
 @shared_task(name="news.purge_expired")
 def purge_expired_news() -> dict[str, Any]:
     """Nightly: external posts older than 30 days are deleted. Member posts

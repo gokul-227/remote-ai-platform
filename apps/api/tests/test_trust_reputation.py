@@ -278,7 +278,7 @@ async def test_proof_expiry_and_staff_revocation(client, test_user, auth_headers
     first = await client.post(url, headers=auth_headers, json=data)
     assert first.status_code == 201
     badge = await db.scalar(select(UserVerification).where(UserVerification.user_id == test_user.id))
-    badge.verified_at = datetime.now(UTC) - timedelta(days=31)
+    badge.verified_at = datetime.now(UTC) - timedelta(days=366)
     await db.commit()
     assert (await client.get(f"{url}/{test_user.id}", headers=auth_headers)).json() == []
     renewed = await client.post(url, headers=auth_headers, json=data)

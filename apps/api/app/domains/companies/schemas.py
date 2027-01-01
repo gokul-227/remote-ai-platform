@@ -65,7 +65,7 @@ class CompanyProfileResponse(CompanyProfileBase):
 
         site = normalise_domain(self.website or "")
         verified = self.verified_domain
-        if not verified or not site or not fresh(self.domain_verified_at) or not (
+        if not verified or not site or not fresh(self.domain_verified_at, self.domain_method) or not (
             site == verified or site.endswith(f".{verified}")
         ):
             self.domain_method = None

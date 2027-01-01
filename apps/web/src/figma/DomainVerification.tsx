@@ -81,13 +81,13 @@ export function DomainVerificationCard() {
       {s.verified_domain ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <Tag v="green">{s.domain_method === "email" ? "Company email confirmed" : "Domain confirmed"}</Tag>{" "}
-          <b>{s.verified_domain}</b> {s.domain_verified_at && new Date(s.domain_verified_at).toLocaleDateString()}. Renew every 30 days.
+          <b>{s.verified_domain}</b> {s.domain_verified_at && new Date(s.domain_verified_at).toLocaleDateString()}. {s.domain_method === "email" ? "Lasts one year." : "We check it again every month; keep it in place."}
         </p>
       ) : !s.website_domain ? (
         <p className="mt-2 text-sm text-slate-600">Add your website above, then verify its domain.</p>
       ) : (
         <p className="mt-2 text-sm text-slate-600">
-          Confirm a mailbox or prove domain control for <b>{s.website_domain}</b>. Checks last 30 days.
+          Confirm a mailbox or prove domain control for <b>{s.website_domain}</b>. It takes a few minutes and nobody has to review it.
         </p>
       )}
       {pending?.method === "dns" && !s.verified_domain && (

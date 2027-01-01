@@ -182,9 +182,13 @@ async def test_file_proof(client, company_token, monkeypatch):
     assert (await client.post(URL + "/check", headers=me)).status_code == 409
 
 
-def test_monthly_proof_and_disposable_domains():
-    assert not dv.fresh(datetime.now(UTC) - timedelta(days=30))
-    assert dv.fresh(datetime.now(UTC))
+def test_proof_periods_and_disposable_domains():
+    def ago(days):
+        return datetime.now(UTC) - timedelta(days=days)
+
+    for days, method, ok in ((0, "dns", True), (43, "dns", True), (45, "file", False),
+                             (300, "email", True), (300, None, True), (366, "email", False)):
+        assert dv.fresh(ago(days), method) is ok, (days, method)
     assert dv.is_shared("mail.mailinator.com")
     assert dv.is_shared("sub.mailnesia.com")
     assert dv.normalise_domain("https://[bad") is None
@@ -265,3 +269,42 @@ async def test_company_attempt_limit_covers_checks_and_confirmations(client, com
         ("/api/v1/companies/verify-domain/confirm", {"token": "x" * 30}),
     ):
         assert (await client.post(path, headers=me, json=body)).status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_published_proofs_renew_themselves(client, company_token, db, monkeypatch):
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.notifications.models import Notification
+
+    me = await _org(client, company_token)
+    value = (await client.post(URL, headers=me, json={"method": "dns"})).json()["pending"]["record_value"]
+    found = [value]
+
+    async def lookup(name):
+        return found
+
+    monkeypatch.setattr(dv, "lookup_txt", lookup)
+    assert (await client.post(URL + "/check", headers=me)).status_code == 200
+    company = await db.scalar(select(CompanyProfile).where(CompanyProfile.verified_domain == "acme-example.com"))
+
+    async def run(age: int) -> dict[str, int]:
+        company.domain_verified_at = datetime.now(UTC) - timedelta(days=age)
+        await db.commit()
+        return await dv.recheck_domains(db)
+
+    async def told() -> int:
+        return len(list(await db.scalars(select(Notification).where(Notification.kind == "company_domain_missing"))))
+
+    assert await run(5) == {"renewed": 0, "missing": 0}
+    assert await run(31) == {"renewed": 1, "missing": 0}
+    assert dv.badge_domain(company) == "acme-example.com"
+    assert datetime.now(UTC) - company.domain_verified_at.replace(tzinfo=UTC) < timedelta(minutes=1)
+    found.clear()
+    assert await run(31) == {"renewed": 0, "missing": 1}
+    assert await told() == 0  # may only be a short outage
+    assert dv.badge_domain(company) == "acme-example.com"
+    await run(34)
+    await run(35)
+    assert await told() == 1
+    assert await run(45) == {"renewed": 0, "missing": 0}
+    assert dv.badge_domain(company) is None

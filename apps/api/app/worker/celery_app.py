@@ -64,6 +64,10 @@ celery_app.conf.update(
             "task": "auth.backfill_display_names",
             "schedule": crontab(hour=5, minute=40),
         },
+        "recheck-company-domains": {
+            "task": "companies.recheck_domains",
+            "schedule": crontab(hour=5, minute=25),
+        },
         "prune-runs": {"task": "tasks.prune_runs", "schedule": crontab(hour=4, minute=5)},
         # RAP-F-008: idempotent; fills cents for rows written before 110_money_cents (no-op after).
         "backfill-money-cents": {

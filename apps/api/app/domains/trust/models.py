@@ -56,9 +56,9 @@ class UserTrustScore(Base):
 
 
 def current_proof():
-    """Only account proofs need periodic renewal."""
+    """Account proofs last a year; the other kinds stay until staff change them."""
     return (
         UserVerification.verification_type.notin_(("EMAIL", "GITHUB", "LINKEDIN"))
         | (UserVerification.status != "VERIFIED")
-        | (UserVerification.verified_at > datetime.now(UTC) - timedelta(days=30))
+        | (UserVerification.verified_at > datetime.now(UTC) - timedelta(days=365))
     )
