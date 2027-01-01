@@ -405,16 +405,8 @@ export function Jobs() {
           inPanel={!!panelSlot}
         />
       </div>
-      <JobFilterPanel
-        value={filters}
-        onChange={setFilters}
-        facets={facets}
-        total={total}
-        open={panelOpen && !panelSlot}
-        onClose={() => setPanelOpen(false)}
-        onSave={engineer ? () => saveSearch() : undefined}
-      />
-      {panelSlot &&
+      {/* One copy only: two would share the radio groups, and the browser keeps one choice per group. */}
+      {panelSlot ? (
         createPortal(
           <JobFilterPanel
             inline
@@ -427,7 +419,18 @@ export function Jobs() {
             onSave={engineer ? () => saveSearch() : undefined}
           />,
           panelSlot,
-        )}
+        )
+      ) : (
+        <JobFilterPanel
+          value={filters}
+          onChange={setFilters}
+          facets={facets}
+          total={total}
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          onSave={engineer ? () => saveSearch() : undefined}
+        />
+      )}
       {!!recent.error && !!Object.keys(apiParams).length && (
         <button className="rap-link-btn" onClick={recent.reload}>
           Couldn’t load job alerts. Retry
