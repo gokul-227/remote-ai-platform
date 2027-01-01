@@ -62,7 +62,7 @@ export function PeopleCarousel({
   return (
     <section aria-label="People you may know" className="rap-panel p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3>People you may know</h3>
+        <h2>People you may know</h2>
         {!grid && (
           <button className="text-sm font-semibold text-link" onClick={() => goRoute("suggestions")}>
             See all
@@ -125,7 +125,7 @@ export function JobsForYou() {
   return (
     <section aria-label="Jobs for you" className="rap-panel p-4">
       <div className="mb-2 flex items-center justify-between">
-        <h3>{matched.length ? "Jobs for you" : "New remote jobs"}</h3>
+        <h2>{matched.length ? "Jobs for you" : "New remote jobs"}</h2>
         <button className="text-sm font-semibold text-link" onClick={() => goRoute(matched.length ? "recs" : "jobs")}>
           See all
         </button>
@@ -165,7 +165,7 @@ export function PeopleRail() {
   return (
     <section aria-label="Suggested people" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>People you may know</h3>
+        <h2>People you may know</h2>
         <button onClick={() => goRoute("suggestions")}>See all</button>
       </div>
       {people.map((p) => (
@@ -215,7 +215,7 @@ export function JobsRail() {
   return (
     <section aria-label="Jobs for you" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>{matched.length ? "Jobs for you" : "New remote jobs"}</h3>
+        <h2>{matched.length ? "Jobs for you" : "New remote jobs"}</h2>
         <button onClick={() => goRoute(matched.length ? "recs" : "jobs")}>See all</button>
       </div>
       {jobs.map((j) => (
@@ -250,7 +250,7 @@ export function EventsRail() {
   return (
     <section aria-label="Upcoming events" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Upcoming events</h3>
+        <h2>Upcoming events</h2>
         <button onClick={() => goRoute("events")}>See all</button>
       </div>
       {events.map((e) => {
@@ -294,7 +294,7 @@ export function NewsRail() {
   return (
     <section aria-label="Tech news" className="rap-rail-card rap-news-rail">
       <div className="rap-rail-head">
-        <h3>Tech news</h3>
+        <h2>Tech news</h2>
       </div>
       {items.map((n) => (
         <a key={n.id} href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">

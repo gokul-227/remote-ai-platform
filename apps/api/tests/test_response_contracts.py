@@ -21,6 +21,7 @@ TYPED = [
     ("/api/v1/projects/task-offers", "get"),
     ("/api/v1/projects/my-offers", "get"),
     ("/api/v1/projects/my-tasks", "get"),
+    ("/api/v1/projects/client-work", "get"),
     ("/api/v1/projects/reputation/{user_id}", "get"),
     ("/api/v1/projects/{project_id}", "get"),
     ("/api/v1/projects/{project_id}/ledger", "get"),

@@ -203,3 +203,64 @@
 .rap-hire-score[data-good="true"] { color: var(--jj-good); background: var(--jj-good-soft); }
 @media (max-width: 720px) { :root:root .rap-main:is([data-screen="candidates"], [data-screen="cojobs"], [data-screen="postjob"], [data-screen="codash"], [data-screen="ride"], [data-screen="onboarding"], [data-screen="suggestions"], [data-screen="engineers"], [data-screen="invitations"], [data-screen="network"]) .rap-page-head { padding-inline: 16px; } }
 .rap-postcard-main .rap-postcard-note { padding: 12px 14px; border-radius: 16px; background: var(--jj-soft); }
+/* Bold title band, used by hiring and freelance screens. */
+:root:root .rap-band.rap-ac-hero { min-height: 150px; margin: 0 0 16px; padding-block: 22px; }
+:root:root .rap-band.rap-ac-hero h1 { color: #fff; font-size: clamp(34px, 4.6vw, 60px); line-height: 1; letter-spacing: -.055em; }
+:root:root .rap-band .rap-ac-art { width: min(220px, 28%); }
+.rap-band-do, .rap-band-do > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+:root:root .rap-band .rap-band-do :is(button, a) { min-height: 50px; padding-inline: 20px; border: 0; border-radius: 17px; font-size: 17px; font-weight: 700; color: #0a1c4a !important; background: #fff !important; }
+/* The hiring overview opens in colour. */
+:root:root .rap-hh-steps button { color: #fff; background: linear-gradient(120deg, #0757e0, #5a2be0); }
+:root:root .rap-hh-steps button:nth-child(2) { background: linear-gradient(120deg, #7a2ee0, #b8195f); }
+:root:root .rap-hh-steps button:nth-child(3) { background: linear-gradient(120deg, #00695c, #0b57a8); }
+:root:root .rap-hh-steps :is(b, svg) { color: #fff; }
+/* Hiring numbers */
+.rap-ha { margin: 0 0 18px; padding: 28px; border-radius: 32px; color: var(--jj-ink); background: var(--rap-surface); }
+.rap-ha-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+:root:root .rap-ha h2 { margin: 0; font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; letter-spacing: -.04em; color: var(--jj-ink); }
+:root:root .rap-ha h3 { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; color: var(--jj-ink); }
+.rap-ha-top > div { display: flex; gap: 6px; }
+.rap-ha-top button { min-height: 44px; padding: 0 16px; border-radius: 99px; font-size: 16px; font-weight: 700; color: var(--jj-ink); background: var(--jj-soft); }
+.rap-ha-top button[aria-pressed="true"] { color: #fff; background: #0757e0; }
+.rap-ha p { margin: 14px 0 0; font-size: 16px; color: var(--jj-mute); }
+.rap-ha :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.rap-ha-path { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.rap-ha-path li { position: relative; isolation: isolate; display: grid; align-content: end; min-height: 190px; padding: 18px; overflow: hidden; border-radius: 24px; color: #fff; background: #0a2a78; }
+.rap-ha-path li > i { position: absolute; z-index: -1; inset: auto 0 0; height: calc(var(--part) * 100%); background: linear-gradient(180deg, #2468ea, #5a2be0); transform-origin: bottom; }
+.rap-ha-path b { font-size: clamp(34px, 4vw, 56px); font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+.rap-ha-path span { margin-top: 4px; font-size: 17px; font-weight: 700; }
+.rap-ha-path small { font-size: 15px; color: #fff; }
+.rap-ha-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; }
+.rap-ha-two > div { min-width: 0; }
+.rap-ha-from { display: grid; gap: 14px; }
+.rap-ha-from li { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 17px; }
+.rap-ha-from i { grid-column: 1 / -1; height: 12px; border-radius: 99px; background: linear-gradient(90deg, #00897b, #0757e0) 0 / calc(var(--part) * 100%) 100% no-repeat, var(--jj-soft); transform-origin: left; }
+.rap-ha-jobs { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.rap-ha-jobs a { display: grid; gap: 2px; padding: 12px 16px; border-radius: 18px; color: var(--jj-ink); background: var(--jj-soft); text-decoration: none; transition: transform .2s; }
+.rap-ha-jobs a:hover { transform: translateX(3px); }
+.rap-ha-jobs b { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.rap-ha-jobs span { font-size: 15px; color: var(--jj-mute); }
+@media (prefers-reduced-motion: no-preference) {
+  .rap-ha-path li > i { animation: rap-ha-up .8s calc(var(--i) * 80ms) var(--rap-ease-glide) both; }
+}
+@keyframes rap-ha-up { from { transform: scaleY(0); } }
+@media (max-width: 720px) {
+  :root:root .rap-band.rap-ac-hero { min-height: 104px; }
+  .rap-ha { padding: 20px 16px; }
+  .rap-ha-path { grid-auto-flow: row; }
+  .rap-ha-path li { grid-template-columns: 62px 1fr auto; align-items: center; min-height: 64px; padding: 8px 16px; }
+  .rap-ha-path li > i { inset: 0 auto 0 0; width: calc(var(--part) * 100%); height: auto; }
+  .rap-ha-path span { margin: 0; }
+  .rap-ha-path b { font-size: 32px; }
+  .rap-ha-two { grid-template-columns: 1fr; }
+}
+/* Company page editor */
+:root:root .company-editor { padding: 0 28px 28px; overflow: hidden; border: 0; border-radius: 32px; }
+:root:root .company-editor .company-preview { margin-inline: -28px; padding-inline: 28px; }
+:root:root .company-editor .rap-member-cover { height: 150px; margin-inline: -28px; background: radial-gradient(60% 130% at 96% 0, #ff4f9a, transparent 60%), linear-gradient(115deg, #0636a8, #7a2ee0); }
+:root:root .company-editor h2 { font-size: 30px; font-weight: 800; letter-spacing: -.04em; }
+:root:root .company-editor label { font-size: 16px; font-weight: 700; color: var(--jj-ink); }
+:root:root .company-editor :is(input, select, textarea) { min-height: 54px; padding-inline: 16px; border: 2px solid var(--jj-line); border-radius: 16px; font-size: 17px; }
+:root:root .company-editor > button { min-height: 54px; padding-inline: 28px; border-radius: 18px; font-size: 17px; }
+:root:root .company-editor .company-preview .mb-4 { align-items: flex-end; margin-top: -44px; }
+:root:root .company-editor .company-preview .mb-4 > div.min-w-0 { padding-top: 52px; }

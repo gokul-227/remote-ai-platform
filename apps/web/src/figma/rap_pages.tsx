@@ -1,3 +1,4 @@
+import { EmptyState } from "./States";
 import { ApplySheet } from "./ApplySheet";
 import { JobMatch } from "./JobMatch";
 import { Art } from "@/components/Art";
@@ -5,21 +6,14 @@ import { useOutboundApply } from "./useOutboundApply";
 import { DomainVerificationCard } from "./DomainVerification";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { SeatsNote } from "./rap_billing_extras";
-import { WORKSPACE_GROUPS, catalog, navTone } from "./rap_shell";
 import { ApplySuccess, type Applied } from "./ApplySuccess";
-import { TEMPLATES, previewOf, type TemplateKind } from "./workspace_templates";
-import { DocArt } from "./files/art";
-import type { DocPreview } from "./files/model";
-import { SlideView } from "./office/SlideView";
-import { WORKSPACE_APPS } from "./WorkspaceBar";
 import { OrganisationAudit } from "./OrganisationAudit";
-import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
 import { JobHeading, JobBody } from "./JobHeading";
 import { AtsCheckCard } from "./AtsCheck";
 import { TailorCvCard } from "./TailorCv";
 import { JobSource } from "@/components/JobSource";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ABOUT,
   CONTACT,
@@ -37,7 +31,6 @@ import {
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { enabledProviders } from "@/lib/workos";
 import {
   useApi,
   type ApiJob,
@@ -46,25 +39,12 @@ import {
   rememberReturnTo,
   safeHref,
   isMember,
-    displayName,
+  displayName,
   statusOf,
 } from "./live";
 import { ErrorState, LoadingState } from "./NetworkStates";
-import { Groups } from "./rap_social";
-import {
-  Ic,
-  Av,
-  Lg,
-  Btn,
-  Card,
-  Tag,
-  Tabs,
-        cx,
-  Field,
-  inputCls,
-  Notice,
-  PageHeader,
-} from "./rap_kit";
+import { Groups } from "./community/Groups";
+import { Ic, Av, Lg, Btn, Card, Tag, Tabs, cx, Field, inputCls, Notice, PageHeader, TitleBand } from "./rap_kit";
 
 const nav = (h: string) => {
   goRoute(h);
@@ -213,7 +193,8 @@ export function JobDetail() {
                   <ShareButtons
                     url={`${window.location.origin}/jobs/${j.id}`}
                     title={j.title || "Remote job"}
-                    label="Share this job"
+                    label="Send this job to a friend"
+                    feature="share_job"
                   />
                 </div>
               )}
@@ -347,723 +328,6 @@ export function JobDetail() {
         />
       )}
       {prompt}
-      <Notice text={notice} onDismiss={() => setNotice("")} />
-    </Wrap>
-  );
-}
-
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-};
-type WsDoc = {
-  id: string;
-  kind: "DOC" | "SHEET" | "SLIDES";
-  title: string;
-  owner_id: string;
-  updated_at: string;
-  my_role: string;
-};
-const WS_KIND: Record<string, [string, string, string]> = {
-  DOC: ["Document", "file", "rap-ws-doc"],
-  SHEET: ["Spreadsheet", "grid", "rap-ws-sheet"],
-  SLIDES: ["Presentation", "layers", "rap-ws-slides"],
-};
-const ago = (iso: string) => {
-  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 1) return "Just now";
-  if (m < 60) return `${m} min ago`;
-  if (m < 1440) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString();
-};
-
-/** One line per Workspace tool for the launcher. A test fails if a tool in the navigation
- * catalog has no description, so the hub always shows every tool the sidebar offers. */
-export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
-  projects: "Issues, sprints and Kanban boards for your projects",
-  backlog: "Plan sprints and prioritise work",
-  timeline: "Milestones and dates on a timeline",
-  docs: "Write and edit documents together",
-  sheets: "Spreadsheets with formulas and charts",
-  slides: "Build and present slide decks",
-  files: "Upload, organise and share files",
-  repos: "Code, commits, pull requests and issues",
-  quality: "Diffs, line comments and AI review for pull requests",
-  browser: "Tabs, bookmarks and sandboxed browsing of public sites",
-};
-export const workspaceTools = () =>
-  catalog.Workplace.groups
-    .filter((g) => WORKSPACE_GROUPS.includes(g.label))
-    .map((g) => ({ label: g.label, items: g.items.filter(([route]) => route !== "workspace") }))
-    .filter((g) => g.items.length);
-
-/* Microsoft 365-style start: quick-create tiles, templates, every tool, recent and shared files. */
-function WorkspaceHome({ onError }: { onError: (m: string) => void }) {
-  const { user } = useAuth();
-  const docsQ = useApi<(WsDoc & { preview?: DocPreview | null })[]>(user ? "/documents" : null, { preview: true });
-  const projectsQ = useApi<unknown[]>(user ? "/projects" : null);
-  const docs = docsQ.data ?? [];
-  const [expanded, setExpanded] = useState(false);
-  const openDoc = (id: string, kind: string) => {
-    try {
-      sessionStorage.setItem("rap-doc-id", id);
-    } catch {
-      /* storage unavailable */
-    }
-    nav(`${kind === "SHEET" ? "sheets" : kind === "SLIDES" ? "slides" : "docs"}/${encodeURIComponent(id)}`);
-  };
-  const create = async (kind: TemplateKind, title?: string, content?: Record<string, unknown>) => {
-    try {
-      const r = await api.post<WsDoc>("/documents", {
-        kind,
-        title: title ?? `Untitled ${WS_KIND[kind][0].toLowerCase()}`,
-        ...(content ? { content } : {}),
-      });
-      openDoc(r.data.id, kind);
-    } catch (e) {
-      onError(extractErrorMessage(e, "Couldn’t create the file."));
-    }
-  };
-  const n = (kind: string) => docs.filter((d) => d.kind === kind).length;
-  const plural = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
-  const live: Record<string, string> = {
-    projects: projectsQ.data ? plural(projectsQ.data.length, "board") : "",
-    docs: docsQ.data ? plural(n("DOC"), "document") : "",
-    sheets: docsQ.data ? plural(n("SHEET"), "spreadsheet") : "",
-    slides: docsQ.data ? plural(n("SLIDES"), "presentation") : "",
-  };
-  const tiles: [string, string, string, () => void][] = [
-    ["Document", "file", "rap-ws-doc", () => create("DOC")],
-    ["Spreadsheet", "grid", "rap-ws-sheet", () => create("SHEET")],
-    ["Presentation", "layers", "rap-ws-slides", () => create("SLIDES")],
-    ["Board", "columns", "rap-ws-board", () => nav("projects")],
-    ["Meeting", "video", "rap-ws-meet", () => nav("meetings")],
-  ];
-  const shown = docs.slice(0, expanded ? 12 : 4);
-  const shared = docs.filter((d) => d.owner_id !== user?.id).slice(0, 6);
-  const card = (d: WsDoc & { preview?: DocPreview | null }) => (
-    <li key={d.id} data-kind={d.kind}>
-      <button type="button" onClick={() => openDoc(d.id, d.kind)} aria-label={`Open ${d.title}`}>
-        <span className="rap-apps-thumb">
-          <DocArt kind={d.kind} preview={d.preview} name={d.title} />
-        </span>
-        <span className="rap-apps-name">
-          <span className={cx("rap-ws-ficon", WS_KIND[d.kind]?.[2])} aria-hidden>
-            <Ic n={WS_KIND[d.kind]?.[1] ?? "file"} s={13} />
-          </span>
-          <b>{d.title}</b>
-        </span>
-        <small>
-          {d.owner_id === user?.id ? "You" : "Shared with you"} · {ago(d.updated_at)}
-        </small>
-      </button>
-    </li>
-  );
-  return (
-    <>
-      <section aria-label="Your apps" className="rap-apps-launch">
-        {WORKSPACE_APPS.filter((a) => a.route !== "workspace").map((a) => (
-          <button key={a.route} type="button" onClick={() => nav(a.route)}>
-            <span className="rap-app-icon rap-apps-icon" data-app={a.tone} aria-hidden>
-              <Ic n={a.icon} s={26} />
-            </span>
-            <b>{a.label}</b>
-            <span className="rap-apps-kind">{a.kind}</span>
-            <small>{live[a.route] || WORKSPACE_TOOL_BLURBS[a.route]}</small>
-          </button>
-        ))}
-      </section>
-      {docs.length > 0 && (
-        <section aria-label="Recent work" className="rap-apps-block">
-          <div className="rap-apps-head">
-            <h2>Recent</h2>
-            {docs.length > 4 && (
-              <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? "Show fewer files" : `Show all ${Math.min(12, docs.length)} recent files`}
-              </button>
-            )}
-          </div>
-          <ul className="rap-apps-files">{shown.map(card)}</ul>
-        </section>
-      )}
-      {!!docsQ.error && (
-        <div role="alert" className="rap-apps-alert">
-          <span>Couldn’t load your recent and shared files.</span>
-          <button type="button" onClick={docsQ.reload}>
-            Retry files
-          </button>
-        </div>
-      )}
-      {!docsQ.error && !docs.length && (
-        <p className="rap-apps-empty">
-          {docsQ.loading ? "Loading…" : "Files you create or open appear here. Start one below."}
-        </p>
-      )}
-      <section aria-label="Create new" className="rap-apps-block">
-        <div className="rap-apps-head">
-          <h2>Create new</h2>
-        </div>
-        <div className="rap-ws-create">
-          {tiles.map(([label, icon, tone, go]) => (
-            <button key={label} type="button" onClick={go} aria-label={`New ${label.toLowerCase()}`}>
-              <span className={cx("rap-ws-ficon", tone)} aria-hidden>
-                <Ic n={icon} s={20} />
-              </span>
-              <b>{label}</b>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section aria-labelledby="ws-templates" className="rap-apps-block">
-        <div className="rap-apps-head">
-          <h2 id="ws-templates">Start from a template</h2>
-        </div>
-        <ul className="rap-apps-templates">
-          {TEMPLATES.map((t) => (
-            <li key={t.id} data-kind={t.kind}>
-              <button type="button" onClick={() => create(t.kind, t.title, t.content)} title={t.blurb}>
-                <span className="rap-apps-thumb">
-                  {t.kind === "SLIDES" ? (
-                    <SlideView slide={(t.content as any).slides[0]} theme={(t.content as any).theme} />
-                  ) : (
-                    <DocArt kind={t.kind} preview={previewOf(t)} name={t.title} />
-                  )}
-                </span>
-                <b>{t.title}</b>
-                <small>
-                  {WS_KIND[t.kind][0]} · {t.blurb}
-                </small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {!docsQ.error && shared.length > 0 && (
-        <section aria-label="Shared with you" className="rap-apps-block">
-          <div className="rap-apps-head">
-            <h2>Shared with you</h2>
-          </div>
-          <ul className="rap-apps-files">{shared.map(card)}</ul>
-        </section>
-      )}
-      <section aria-labelledby="ws-tools" className="rap-apps-block">
-        <div className="rap-apps-head">
-          <h2 id="ws-tools">All tools</h2>
-        </div>
-        <div className="rap-apps-tools">
-          {workspaceTools().map((g) => (
-            <div key={g.label}>
-              <h3>{g.label}</h3>
-              <ul>
-                {g.items.map(([route, label, icon]) => (
-                  <li key={route}>
-                    <button type="button" onClick={() => nav(route)}>
-                      <span className="rap-nav-icon rap-tool-tile" data-tone={navTone(icon)} aria-hidden>
-                        <Ic n={icon} s={18} />
-                      </span>
-                      <span>
-                        <b>{label}</b>
-                        <small>{WORKSPACE_TOOL_BLURBS[route]}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-    </>
-  );
-}
-
-export function Workspace() {
-  // Live: my tasks, active contracts, offers, reputation; the timer logs real time to a task's work ledger.
-  const { user } = useAuth();
-  const eng = isMember(user);
-  const tasksQ = useApi<any[]>(eng ? "/projects/my-tasks" : null);
-  const offersQ = useApi<any[]>(eng ? "/projects/my-offers" : null);
-  const contractsQ = useApi<any[]>(user ? "/contracts/me" : null);
-  const repQ = useApi<any>(eng ? `/projects/reputation/${user!.id}` : null);
-  const projectsQ = useApi<any[]>(user ? "/projects" : null);
-  const [run, setRun] = useState(false);
-  const [secs, setSecs] = useState(0);
-  const [taskId, setTaskId] = useState("");
-  const [note, setNote] = useState("");
-  const [notice, setNotice] = useState("");
-  useEffect(() => {
-    if (!run) return;
-    const t = setInterval(() => setSecs((x) => x + 1), 1000);
-    return () => clearInterval(t);
-  }, [run]);
-  const clock =
-    String(Math.floor(secs / 3600)).padStart(2, "0") +
-    ":" +
-    String(Math.floor((secs % 3600) / 60)).padStart(2, "0") +
-    ":" +
-    String(secs % 60).padStart(2, "0");
-  const tasks = (tasksQ.data ?? []).filter((t: any) => t.task.status !== "COMPLETED");
-  const active = (contractsQ.data ?? []).filter((c: any) => c.status === "ACTIVE");
-  const pendingOffers = (offersQ.data ?? []).filter((o: any) => o.offer.status === "OFFERED").length;
-  const prog = (c: any) =>
-    c.milestones?.length
-      ? Math.round(
-          (c.milestones.filter((m: any) => ["APPROVED", "PAID"].includes(m.status)).length / c.milestones.length) * 100,
-        )
-      : 0;
-  const logTime = async () => {
-    const minutes = Math.max(1, Math.round(secs / 60));
-    if (!taskId) {
-      setNotice("Choose the task you worked on.");
-      return;
-    }
-    try {
-      await api.post(`/projects/tasks/${taskId}/ledger`, {
-        duration_minutes: Math.min(minutes, 1440),
-        description: note.trim() || "Tracked with the workspace timer",
-      });
-      setRun(false);
-      setSecs(0);
-      setNote("");
-      setNotice(`Logged ${minutes} minute${minutes > 1 ? "s" : ""}`);
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "Couldn't log that time."));
-    }
-  };
-  const stats: any[] = eng
-    ? [
-        ["Open tasks", String(tasks.length), `${pendingOffers} new offer${pendingOffers === 1 ? "" : "s"}`],
-        [
-          "Active contracts",
-          String(active.length),
-          `${(contractsQ.data ?? []).filter((c: any) => ["OFFERED", "SIGNED", "DRAFT"].includes(c.status)).length} awaiting signature`,
-        ],
-        [
-          "Completion rate",
-          repQ.data?.completion_rate != null ? `${repQ.data.completion_rate}%` : "—",
-          "Assigned tasks done",
-        ],
-        [
-          "Client rating",
-          repQ.data?.average_rating != null ? repQ.data.average_rating.toFixed(1) : "—",
-          `${repQ.data?.rating_count ?? 0} contract-linked reviews`,
-        ],
-      ]
-    : [
-        ["Projects", String((projectsQ.data ?? []).length), "On your boards"],
-        ["Active contracts", String(active.length), "With professionals"],
-        [
-          "Awaiting signature",
-          String((contractsQ.data ?? []).filter((c: any) => ["OFFERED", "SIGNED", "DRAFT"].includes(c.status)).length),
-          "Offers sent",
-        ],
-        ["Completed", String((contractsQ.data ?? []).filter((c: any) => c.status === "COMPLETED").length), "Contracts"],
-      ];
-  return (
-    <div className="rap-apps">
-      <header className="rap-apps-hero rap-head-tint" data-cat="amber">
-        <Art name="projects" className="rap-head-art" />
-        <h1>Workplace</h1>
-        <p>
-          {greeting()}
-          {user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Your files, boards, code and work in one place.
-        </p>
-      </header>
-      <div className="rap-apps-cols">
-        <div className="rap-apps-main">
-          <WorkspaceHome onError={setNotice} />
-        </div>
-        <aside className="rap-apps-side" aria-label="Your work">
-          <Card c="rounded-xl" p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">Your work</h2>
-            <div className="rap-apps-stats">
-              {stats.map((x) => (
-                <div key={x[0]}>
-                  <p>{x[0]}</p>
-                  <b>{x[1]}</b>
-                  <small>{x[2]}</small>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <>
-            <Card c="rounded-xl" p="p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[17px] font-bold">My tasks</h2>
-                <button className="text-sm text-link" onClick={() => nav("taskmarket")}>
-                  Task offers →
-                </button>
-              </div>
-              {tasks.map((t: any) => (
-                <div key={t.task.id} className="flex items-center gap-3 border-t border-slate-100 py-3 text-[15px]">
-                  <Ic n="board" s={18} c="text-slate-500" />
-                  <span className="flex-1">
-                    {t.task.title}
-                    <span className="block text-xs text-slate-500">
-                      {t.project_title} - {t.task.status.replace(/_/g, " ").toLowerCase()}
-                    </span>
-                  </span>
-                  {t.latest_submission && (
-                    <Tag t="gray">{t.latest_submission.status.replace(/_/g, " ").toLowerCase()}</Tag>
-                  )}
-                </div>
-              ))}
-              {!tasksQ.loading && !tasks.length && (
-                <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
-                  No open tasks. Accept a task offer to get started.
-                </p>
-              )}
-            </Card>
-
-            <Card c="rounded-xl" p="p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[17px] font-bold">Your projects</h2>
-                <button className="text-sm text-link" onClick={() => nav("projects")}>
-                  Open board →
-                </button>
-              </div>
-              {(projectsQ.data ?? []).map((p: any) => (
-                <div key={p.id} className="flex items-center gap-3 border-t border-slate-100 py-3">
-                  <Lg name={p.title || p.name || "Project"} s={36} />
-                  <span className="flex-1 font-semibold">{p.title || p.name}</span>
-                  <Tag t="gray">{(p.status || "").toLowerCase()}</Tag>
-                </div>
-              ))}
-              {!projectsQ.loading && !(projectsQ.data ?? []).length && (
-                <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">No projects yet.</p>
-              )}
-            </Card>
-          </>
-          <Card c="rounded-xl" p="p-5">
-            <h2 className="mb-3 text-[17px] font-bold">Active contracts</h2>
-            {active.map((c: any) => {
-              const other = c.client_id === user?.id ? c.worker : c.client;
-              return (
-                <div key={c.id} className="flex items-center gap-4 border-t border-slate-100 py-3">
-                  <Lg name={other?.full_name || c.title} s={44} />
-                  <div className="min-w-0 flex-1">
-                    <button
-                      onClick={() => nav("contracts")}
-                      className="text-[15px] font-semibold text-link hover:underline"
-                    >
-                      {c.title}
-                    </button>
-                    <p className="text-sm text-slate-500">{other?.full_name || ""}</p>
-                    <div className="mt-1 h-2 rounded-full bg-slate-100">
-                      <div className="h-2 rounded-full bg-brand" style={{ width: prog(c) + "%" }} />
-                    </div>
-                  </div>
-                  <span className="text-sm font-semibold">{prog(c)}%</span>
-                </div>
-              );
-            })}
-            {!contractsQ.loading && !active.length && (
-              <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">No active contracts.</p>
-            )}
-          </Card>
-          {eng && (
-            <Card c="rounded-xl" p="p-5">
-              <h2 className="mb-2 text-[17px] font-bold">Time tracker</h2>
-              <p className="text-4xl font-bold tabular-nums">{clock}</p>
-              <select
-                aria-label="Task"
-                className={cx(inputCls, "my-3")}
-                value={taskId}
-                onChange={(e) => setTaskId(e.target.value)}
-              >
-                <option value="">Choose a task…</option>
-                {tasks.map((t: any) => (
-                  <option key={t.task.id} value={t.task.id}>
-                    {t.task.title}
-                  </option>
-                ))}
-              </select>
-              <input
-                aria-label="What did you work on?"
-                placeholder="What did you work on?"
-                className={cx(inputCls, "mb-3")}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <div className="flex gap-2">
-                <Btn v={run ? "danger" : "primary"} icon={run ? "clock" : "play"} full onClick={() => setRun(!run)}>
-                  {run ? "Pause" : secs ? "Resume" : "Start timer"}
-                </Btn>
-                {secs > 0 && (
-                  <Btn v="gray" onClick={logTime}>
-                    Log time
-                  </Btn>
-                )}
-              </div>
-            </Card>
-          )}
-          <Card c="rounded-xl" p="p-5">
-            <h2 className="mb-2 text-[17px] font-bold">Upcoming</h2>
-            {[
-              ...(tasksQ.data ?? [])
-                .filter((t: any) => t.task.deadline)
-                .map((t: any) => [t.task.title, new Date(t.task.deadline), "check"]),
-              ...active.flatMap((c: any) =>
-                (c.milestones || [])
-                  .filter((m: any) => m.due_date && !["APPROVED", "PAID"].includes(m.status))
-                  .map((m: any) => [`${m.title} · ${c.title}`, new Date(m.due_date), "calendar"]),
-              ),
-            ]
-              .sort((a: any, b: any) => a[1] - b[1])
-              .slice(0, 5)
-              .map((x: any) => (
-                <div key={x[0]} className="flex items-center gap-3 py-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-link">
-                    <Ic n={x[2]} s={18} />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">{x[0]}</p>
-                    <p className="text-xs text-slate-500">{x[1].toLocaleDateString()}</p>
-                  </div>
-                </div>
-              ))}
-            {![...(tasksQ.data ?? []).filter((t: any) => t.task.deadline), ...active].length && (
-              <p className="text-sm text-slate-500">No upcoming deadlines.</p>
-            )}
-          </Card>
-        </aside>
-      </div>
-      <Notice text={notice} onDismiss={() => setNotice("")} />
-    </div>
-  );
-}
-
-export function Security() {
-  // Live: trust score, verifications (request + status), sign out everywhere. Controls with no backend are not shown.
-  const { user, logout } = useAuth();
-  const trust = useApi<any>(user ? `/trust/scores/${user.id}` : null);
-  const ver = useApi<any[]>(user ? `/trust/verifications/${user.id}` : null);
-  const [notice, setNotice] = useState("");
-  const [find, setFind] = useState("");
-  const [methods, setMethods] = useState<string[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void enabledProviders().then((p) => live && setMethods(p));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const TYPES = [
-    ["EMAIL", "Email", "Confirm your email with your sign-in provider, then request a check"],
-    ["GITHUB", "GitHub", "Sign in with GitHub, then request a check"],
-    ["LINKEDIN", "LinkedIn", "Sign in with LinkedIn, then request a check"],
-    ["SKILL_ASSESSMENT", "Skill assessment", "Have your key skills assessed"],
-  ].filter(
-    // A check that needs a sign-in method we don't offer could never finish.
-    ([k]) => !(k === "GITHUB" || k === "LINKEDIN") || !methods || (methods as string[]).includes(k.toLowerCase()),
-  );
-  const proof = (t: string) => (ver.data ?? []).find((v: any) => v.verification_type === t);
-  const request = async (t: string) => {
-    try {
-      const result = await api.post<{ status: string }>("/trust/verifications", { verification_type: t });
-      ver.reload();
-      trust.reload();
-      setNotice(result.data.status === "VERIFIED" ? "Check complete."
-          : t === "GITHUB" || t === "LINKEDIN"
-            ? `Almost done: sign in with ${t === "GITHUB" ? "GitHub" : "LinkedIn"} once, and this check completes by itself.`
-            : "Requested for staff review.");
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "Couldn't request that verification."));
-    }
-  };
-  const signOutAll = async () => {
-    try {
-      await api.post("/auth/logout-all");
-    } catch {}
-    await logout({ everywhere: true });
-    nav("login");
-  };
-  const verified = (ver.data ?? []).filter((v: any) => v.status === "VERIFIED").length;
-  if (!user)
-    return (
-      <Wrap>
-        <Card c="rounded-xl p-10 text-center">
-          <h2>Sign in to manage your security</h2>
-          <Btn c="mt-4" onClick={() => nav("login")}>
-            Sign in
-          </Btn>
-        </Card>
-      </Wrap>
-    );
-  return (
-    <Wrap w="max-w-none">
-      <PageHeader
-        art="trust"
-        title="Security & verification"
-        sub="Protect your account and build trust with verified credentials"
-      />
-      <Card c="mb-4">
-        <h2>Find a security setting</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">
-          Manage verification, review account protection and end active sessions.
-        </p>
-        <input
-          type="search"
-          aria-label="Search security settings"
-          placeholder="Search security settings"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-          className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
-        />
-        <div className="rap-setting-tiles">
-          {(
-            [
-              ["verifications", "shieldcheck", "Verifications", "Identity, GitHub and skills checks"],
-              ["signed in", "lock", "Active sessions", "Where you are signed in"],
-              ["", "settings", "All security settings", "Show every security section"],
-            ] as const
-          ).map(([f, icon, label, desc]) => (
-            <button key={label} type="button" onClick={() => setFind(f)}>
-              <span className="rap-fb-chip" aria-hidden>
-                <Ic n={icon} s={18} />
-              </span>
-              <span>
-                {label}
-                <small className="rap-fb-desc">{desc}</small>
-              </span>
-              <Ic n="right" s={16} />
-            </button>
-          ))}
-        </div>
-      </Card>
-      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          ["Trust score", trust.data ? `${Math.round(trust.data.overall_score)} / 100` : "—", "shieldcheck"],
-          ["Verifications", `${verified} of ${TYPES.length}`, "check"],
-          ["Reviews", String(trust.data?.review_count ?? 0), "star"],
-          ["Sign-in", "Email code or account provider", "lock"],
-        ].map((x: any) => (
-          <Card key={x[0]} c="rap-kpi min-w-0 rounded-xl" p="p-4">
-            <div className="flex items-center justify-between gap-2 text-slate-500">
-              <span className="text-sm">{x[0]}</span>
-              <Ic n={x[2]} s={18} c="shrink-0 text-link" />
-            </div>
-            <p className="rap-sec-stat mt-1 font-bold">{x[1]}</p>
-          </Card>
-        ))}
-      </div>
-      {!!find &&
-        ![
-          "verifications email identity github linkedin skills",
-          "where you are signed in sessions device logout",
-          "how trust is calculated score reviews",
-          "how we protect you protection payments audit password",
-        ].some((section) => section.includes(find.toLowerCase())) && (
-          <Card c="mb-4">
-            <h2>No matching settings</h2>
-            <p className="mt-1 text-sm text-slate-500">Try verification, sessions or trust.</p>
-            <Btn c="mt-3" onClick={() => setFind("")}>
-              Clear search
-            </Btn>
-          </Card>
-        )}
-      <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <div hidden={!!find && !"verifications email identity github linkedin skills".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">Verifications</h2>
-            {TYPES.map(([k, l, d]) => {
-              const row = proof(k);
-              const st = row?.status;
-              return (
-                <div key={k} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{l}</p>
-                    <p className="text-sm text-slate-500">{d}</p>
-                  </div>
-                  {st === "VERIFIED" ? (
-                    <Tag v="green">
-                      {l} confirmed {row.verified_at && new Date(row.verified_at).toLocaleDateString()}
-                    </Tag>
-                  ) : st && st !== "REJECTED" && (k === "GITHUB" || k === "LINKEDIN") ? (
-                    <Tag v="blue">Sign in with {l} to finish</Tag>
-                  ) : st && (st === "REJECTED" || k === "SKILL_ASSESSMENT") ? (
-                    <Tag v="gray">{st === "REJECTED" ? "Contact support" : "Awaiting review"}</Tag>
-                  ) : (
-                    <Btn v="outline" sm onClick={() => request(k)}>
-                      Request<span className="sr-only"> {l} verification</span>
-                    </Btn>
-                  )}
-                </div>
-              );
-            })}
-          </Card>
-        </div>
-        <div hidden={!!find && !"two-step sign-in 2fa mfa authenticator code".includes(find.toLowerCase())}>
-          <TwoStepCard />
-        </div>
-        <div hidden={!!find && !"where you are signed in sessions device logout".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
-            <div className="flex items-center gap-3 border-t border-slate-100 py-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
-                <Ic n="lock" s={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">This browser</p>
-                <p className="truncate text-sm text-slate-500">{user.email}</p>
-              </div>
-              <Tag v="blue">This device</Tag>
-            </div>
-            <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
-              Signed in somewhere you don’t recognise? End every session at once.
-            </p>
-            <Btn v="outline" c="mt-3" onClick={signOutAll}>
-              Sign out everywhere
-            </Btn>
-          </Card>
-        </div>
-        <div hidden={!!find && !"how trust is calculated score reviews".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">How trust is calculated</h2>
-            {(trust.data?.score_breakdown?.factors ?? []).map((f: any) => (
-              <div key={f.category} className="flex justify-between border-t border-slate-100 py-3 text-sm">
-                <span className="font-medium">
-                  {f.category}
-                  <span className="block text-xs font-normal text-slate-500">{f.detail}</span>
-                </span>
-                <span className="text-slate-500">
-                  {f.points} / {f.max}
-                </span>
-              </div>
-            ))}
-            {!(trust.data?.score_breakdown?.factors ?? []).length && (
-              <p className="text-sm text-slate-500">
-                Your trust score builds as you complete verifications and deliver reviewed work.
-              </p>
-            )}
-          </Card>
-        </div>
-        <div hidden={!!find && !"how we protect you protection payments audit password".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">How we protect you</h2>
-            {[
-              [
-                "No payments through the platform yet",
-                "Remote AI doesn’t hold or transfer money. Agree terms in a signed contract before any work or payment.",
-                "wallet",
-              ],
-              ["Audit logging", "Sensitive admin actions are recorded.", "history"],
-              ["Verified profiles", "Request identity and skill verification above.", "shieldcheck"],
-              ["Passwordless sign-in", "Email codes or a trusted account provider — no password to leak.", "lock"],
-            ].map((x: any) => (
-              <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
-                  <Ic n={x[2]} s={18} />
-                </span>
-                <div>
-                  <p className="font-semibold">{x[0]}</p>
-                  <p className="text-sm text-slate-500">{x[1]}</p>
-                </div>
-              </div>
-            ))}
-          </Card>
-        </div>
-      </div>
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </Wrap>
   );
@@ -1229,17 +493,25 @@ export function Search() {
   const [edit, setEdit] = useState<{ q: string; v: string }>({ q: q0, v: q0 });
   const draft = edit.q === q0 ? edit.v : q0;
   const setDraft = (v: string) => setEdit({ q: q0, v });
-  const submit = (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-    const next = draft.trim();
+  // Results follow the typing after a short pause; Enter and the button search at once.
+  const typing = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(typing.current), []);
+  const commit = (text: string) => {
+    const next = text.trim();
     try {
       sessionStorage.setItem("rap-search", next);
     } catch {}
+    setEdit({ q: next, v: text });
     setQ0(next);
   };
+  const submit = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    window.clearTimeout(typing.current);
+    commit(draft);
+  };
   return (
-    <Wrap w="max-w-[900px]">
-      <div className="rap-search-head">
+    <div className="rap-gig rap-ac rap-sr">
+      <div className="rap-ac-hero" data-tone="blue">
         <h1>{q0 ? `Results for “${q0}”` : "Search"}</h1>
         <form role="search" onSubmit={submit} className="rap-search-page-form">
           <label htmlFor="rap-search-page-q" className="sr-only">
@@ -1249,21 +521,18 @@ export function Search() {
             id="rap-search-page-q"
             type="search"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setDraft(v);
+              window.clearTimeout(typing.current);
+              typing.current = window.setTimeout(() => commit(v), 400);
+            }}
             placeholder="Search people, jobs, companies…"
             className={inputCls}
           />
           <Btn icon="search">Search</Btn>
         </form>
         <Tabs items={tabs} v={t} set={setT} label="Search categories" />
-        <label className="rap-search-category">
-          Search in
-          <select value={t} onChange={(event) => setT(event.target.value)}>
-            {tabs.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
       </div>
       <div className="mt-4 space-y-3" aria-live="polite" aria-busy={r.loading || undefined}>
         {r.loading && (
@@ -1282,8 +551,7 @@ export function Search() {
           </Card>
         )}
         {q0.trim().length < 2 && (
-          <Card c="rap-search-start rounded-xl">
-            <p className="text-slate-500">Type at least two characters to search people, jobs and companies.</p>
+          <div>
             <ul className="rap-search-kinds">
               {tabs
                 .filter((x) => x !== "All")
@@ -1297,13 +565,13 @@ export function Search() {
                         document.getElementById("rap-search-page-q")?.focus();
                       }}
                     >
-                      <Ic n={SEARCH_KIND_ICON[x] ?? "search"} s={20} />
+                      <Ic n={SEARCH_KIND_ICON[x] ?? "search"} s={30} />
                       <span>{x}</span>
                     </button>
                   </li>
                 ))}
             </ul>
-          </Card>
+          </div>
         )}
         {q0.trim().length < 2 && <SearchStart tab={t} />}
         {visibleGroups.map(([name, hits]) => {
@@ -1321,7 +589,7 @@ export function Search() {
                         <Lg name={h.name} s={48} r={8} />
                       ) : (
                         <span className="rap-area-icon">
-                          <Ic n="file" s={20} />
+                          <Ic n={SEARCH_KIND_ICON[name] ?? "file"} s={24} />
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
@@ -1343,14 +611,17 @@ export function Search() {
           );
         })}
         {r.data && !groups.some(([, hits]) => hits.length) && (
-          <Card c="rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
-              <Btn v="outline" sm onClick={() => goRoute("jobs")}>
-                Browse all jobs
+          <EmptyState
+            icon="search"
+            title={`No results for “${q0}”`}
+            text="Try fewer or simpler words."
+            action={<Btn onClick={() => goRoute("jobs")}>Browse all jobs</Btn>}
+            secondary={
+              <Btn v="gray" onClick={() => goRoute("engineers")}>
+                Find people
               </Btn>
-            </div>
-          </Card>
+            }
+          />
         )}
         {r.data && groups.some(([, hits]) => hits.length) && !visibleGroups.length && (
           <Card c="rounded-xl">
@@ -1360,7 +631,7 @@ export function Search() {
           </Card>
         )}
       </div>
-    </Wrap>
+    </div>
   );
 }
 
@@ -1440,13 +711,17 @@ export function CoProfile() {
   };
   return (
     <Wrap w="max-w-[900px]">
-      <PageHeader
+      <TitleBand
+        title={exists ? "Your company page" : "Set up your company page"}
+        tone="violet"
         art="companies"
-        title="Your company page"
-        sub={
-          exists
-            ? "This is how candidates see your organisation"
-            : "Set up your organisation so candidates can learn about your team"
+        action={
+          exists &&
+          orgId && (
+            <Btn icon="eye" onClick={() => goRoute(`company/${orgId}`)}>
+              See as visitors
+            </Btn>
+          )
         }
       />
       {loading ? (

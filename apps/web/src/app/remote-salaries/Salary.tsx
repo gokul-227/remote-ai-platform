@@ -11,6 +11,7 @@ import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
 import { Art } from "@/components/Art";
+import { placesWithPay } from "./SalaryPlace";
 
 const read = cache(() => snapshot());
 const root = "/remote-salaries";
@@ -145,6 +146,16 @@ export async function Salary({ role }: { role?: string }) {
               </Link>
             </nav>
             {data && groups.map((g) => <PayCard key={g.currency + g.period} group={g} updated={data.updated} />)}
+            {placesWithPay(data, role!).length > 0 && (
+              <nav className="salaryCard" aria-label="By country and region">
+                <h2 className="text-xl font-bold">{topic.name} salaries by country and region</h2>
+                {placesWithPay(data, role!).map((p) => (
+                  <Link key={p.slug} href={`${root}/${role}/in/${p.slug}`}>
+                    {topic.name} salaries in {p.name}
+                  </Link>
+                ))}
+              </nav>
+            )}
             {data && (
               <section className="salaryCard">
                 <h2 className="text-xl font-bold">Recent {topic.name} jobs with pay listed</h2>

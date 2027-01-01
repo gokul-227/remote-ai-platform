@@ -481,7 +481,7 @@ export function CallRoom({ meeting, onLeave, onEnd }: { meeting: Meeting; onLeav
                           </p>
                         ))}
                         {me === meeting.organizer_id && (
-                          <MeetingAdmission meeting={roster.data} host onReload={roster.reload} />
+                          <MeetingAdmission meeting={roster.data} onReload={roster.reload} />
                         )}
                       </>
                     )

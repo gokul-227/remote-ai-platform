@@ -48,7 +48,8 @@ clear the source's checkpoint cursor in the console (or set it to `{}`).
 3. reads `JOB_BOARD_SEED_URLS` (optional public lists; robots.txt checked);
 4. validates up to `JOB_BOARD_VALIDATE_PER_RUN` pending candidates with one
    request each, one request per ATS per `JOB_BOARD_HOST_INTERVAL_SECONDS`
-   (1 s; robots.txt Crawl-delay wins), all within
+   (1 s, or the source's own wider gap, e.g. Workable 5 s; robots.txt
+   Crawl-delay wins), all within
    `JOB_BOARD_DISCOVERY_BUDGET_SECONDS`. Live boards are copied to
    `job_source_boards` (`origin` says where they came from); a 404/410 or a
    redirect away from the board `JOB_BOARD_DEAD_AFTER_404S` (3) times, a day

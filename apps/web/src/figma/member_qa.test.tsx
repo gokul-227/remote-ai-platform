@@ -7,7 +7,7 @@ import { Notice } from "./rap_kit";
 import { WorkspaceBar } from "./WorkspaceBar";
 import { NewsRail } from "./FeedCards";
 import { Projects } from "./rap_projects";
-import { HelpCenter } from "./rap_enterprise";
+import { HelpCenter } from "./account/Help";
 
 const mocks = vi.hoisted(() => ({ put: vi.fn(), del: vi.fn(), resources: {} as Record<string, unknown> }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", role: "ENGINEER" } }) }));

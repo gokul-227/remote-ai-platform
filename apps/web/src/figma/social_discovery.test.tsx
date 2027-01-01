@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Notifications } from "./rap_social";
 import { Messenger } from "./inbox/Messages";
+import { Notifications } from "./account/Notifications";
 
 const { goRoute, useApi, post } = vi.hoisted(() => ({ goRoute: vi.fn(), useApi: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me" } }) }));

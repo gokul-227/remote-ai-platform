@@ -153,7 +153,7 @@ test("the assistant chat is available everywhere and honest when AI is down", as
 test("meetings: a member can schedule a meeting before having connections", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Meet Me", email: unique("meet") });
   await page.goto("/#meetings");
-  await expect(page.getByText("No upcoming meetings")).toBeVisible();
+  await expect(page.getByText("Nothing planned yet")).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Schedule", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Schedule a meeting" })).toBeVisible();
 });

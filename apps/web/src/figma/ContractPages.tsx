@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { Deliverables } from "./rap_collab";
 import { displayName, goRoute, isMember, statusOf, useApi } from "./live";
 import { ProfileSection } from "./ProfileSection";
-import { Av, Btn, Field, Ic, Modal, Notice, cx, inputCls } from "./rap_kit";
+import { Av, Btn, Field, Ic, Modal, Notice, cx, inputCls, TitleBand } from "./rap_kit";
 import { FeedbackModal, useFeedbackTargets, type FeedbackTarget } from "./rap_work";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
@@ -105,14 +105,17 @@ export function Contracts() {
   if (offering && isMember(user)) return <NewOffer hire={hire} onBack={() => setOffering(false)} />;
   return (
     <div className="rap-ct">
-      <header className="rap-ct-head">
-        <h1>Contracts</h1>
-        {isMember(user) && (
-          <Btn icon="plus" onClick={() => setOffering(true)}>
-            New offer
-          </Btn>
-        )}
-      </header>
+      <TitleBand
+        title="Contracts"
+        art="docs"
+        action={
+          isMember(user) && (
+            <Btn icon="plus" onClick={() => setOffering(true)}>
+              New offer
+            </Btn>
+          )
+        }
+      />
       <div className="rap-co-tabs" role="group" aria-label="Which contracts">
         {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
           <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>

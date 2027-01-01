@@ -788,7 +788,7 @@
   padding-top: 8px;
   border-top: 1px solid var(--rap-border);
 }
-.rap-tree-group h4 {
+.rap-tree-group h3 {
   padding: 4px 8px;
   font-size: 17px;
   line-height: 20px;
@@ -1058,7 +1058,7 @@
     align-items: center;
     padding: 8px 4px;
   }
-  .rap-sidebar:not(.open) :is(.rap-section-head, .rap-tree-group h4, footer, .rap-guest-cta, .rap-prail) {
+  .rap-sidebar:not(.open) :is(.rap-section-head, .rap-tree-group h3, footer, .rap-guest-cta, .rap-prail) {
     display: none;
   }
   .rap-sidebar:not(.open) .rap-rail-action {

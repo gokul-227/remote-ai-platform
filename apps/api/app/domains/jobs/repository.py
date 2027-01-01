@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.domains.applications.models import JobApplication
 from app.domains.jobs.derive import (
+    COUNTRIES,
     DERIVE_VERSION,
     PAY_ANY,
     PAY_FLOOR_SCALE,
@@ -49,6 +50,7 @@ from app.domains.jobs.models import JobCatalogueStat, JobEmployerStat, JobPost
 from app.domains.jobs.public_pay import MIN_PUBLIC_PAY_SAMPLE, quote
 from app.domains.jobs.schemas import JobPostCreate, JobPostUpdate
 from app.domains.jobs.source_policy import SEARCH_SYNDICATION_BLOCKED_SOURCES
+from app.domains.jobs.work_hours import HOURS, hours_clause, open_to_clause
 
 # Must stay identical to FTS_EXPR in alembic/versions/070_jobs_scale_storage.py.
 JOB_FTS_EXPR = (
@@ -834,6 +836,12 @@ class JobRepository:
             stmt = stmt.where(
                 JobPost.tz_min <= tz + TZ_OVERLAP_HOURS, JobPost.tz_max >= tz - TZ_OVERLAP_HOURS
             )
+
+        if (hours := f.get("hours")) in HOURS:
+            # Working-hours pages: the band the posting names lies inside the window.
+            stmt = stmt.where(hours_clause(hours))
+        if (open_to := (f.get("open_to") or "").upper()) in COUNTRIES:
+            stmt = stmt.where(open_to_clause(open_to))
 
         if want("verified"):
             from app.domains.companies.models import CompanyProfile
@@ -1822,7 +1830,7 @@ FILTER_KEYS = frozenset(
         "training", "query", "skills", "is_remote", "job_type", "experience_level", "min_salary",
         "max_salary", "salary_currency", "salary_period", "source", "company_id", "location",
         "workplace", "seniority", "country", "region", "industry", "job_function", "language",
-        "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "verified", "posted_since", "added_since", "employer",
+        "company", "posted_within", "has_salary", "apply", "visa_sponsorship", "tz", "hours", "open_to", "verified", "posted_since", "added_since", "employer",
         "city", "title", "near_lat", "near_lng", "radius_km", "min_salary_yearly", "benefits",
         "easy_apply", "few_applicants", "in_network", "network_user_id",
     }

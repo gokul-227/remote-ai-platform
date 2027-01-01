@@ -110,7 +110,7 @@ export function formatPay(j: ApiJob): string {
   const lo = pos(salary ? j.salary_min : j.budget_min),
     hi = pos(salary ? j.salary_max : j.budget_max);
   if (lo == null && hi == null) return "";
-  const sym = !j.currency || j.currency === "USD" ? "$" : `${j.currency} `;
+  const sym = { USD: "$", EUR: "€", GBP: "£" }[j.currency || "USD"] ?? `${j.currency} `;
   const f = (n: number) => `${sym}${n >= 10000 ? Math.round(n / 1000) + "K" : n.toLocaleString()}`;
   const amount = lo != null && hi != null && lo !== hi ? `${f(lo)} - ${f(hi)}` : f((lo ?? hi) as number);
   // Some sources tag hourly rates as yearly; a "yearly" figure under 1,000 is not a salary, so show no period.

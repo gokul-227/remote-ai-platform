@@ -215,6 +215,34 @@ class MyAssignedTaskOut(BaseModel):
     latest_submission: WorkSubmissionOut | None = None
 
 
+class WorkPersonOut(BaseModel):
+    """Public-safe details of the professional an offer or a piece of work belongs to."""
+
+    id: uuid.UUID
+    full_name: str | None = None
+    avatar_url: str | None = None
+    headline: str | None = None
+
+
+class SentTaskOfferOut(MyTaskOfferOut):
+    person: WorkPersonOut | None = None
+
+
+class WorkToCheckOut(BaseModel):
+    submission: WorkSubmissionOut
+    task: ProjectTaskOut
+    project_id: str
+    project_title: str
+    person: WorkPersonOut | None = None
+
+
+class ClientWorkOut(BaseModel):
+    """The client side of task work: offers sent out, and work handed in by others."""
+
+    offers: list[SentTaskOfferOut]
+    submissions: list[WorkToCheckOut]
+
+
 class ReputationReviewOut(BaseModel):
     """Rating and comment are public; project and reviewer only for the person reviewed."""
 

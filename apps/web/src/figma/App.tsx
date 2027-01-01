@@ -1,5 +1,6 @@
 import { FirstRun } from "./FirstRun";
 import { InvitePrompt } from "./ReferralCard";
+import { SureHost } from "./sure";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { AUTH_ROUTES, goRoute, rememberReturnTo } from "./live";
 import { SignupAlert } from "@/components/SignupAlert";
@@ -20,11 +21,11 @@ const MyNetwork = lazy(() => import("./People").then((m) => ({ default: m.MyNetw
 const Discover = lazy(() => import("./People").then((m) => ({ default: m.Discover })));
 const Invitations = lazy(() => import("./People").then((m) => ({ default: m.InvitationsScreen })));
 const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.MemberScreen })));
-const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
+const Events = lazy(() => import("./community/Events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
-const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
+const Groups = lazy(() => import("./community/Groups").then((m) => ({ default: m.Groups })));
 const Messenger = lazy(() => import("./inbox/Messages").then((m) => ({ default: m.Messages })));
-const Notifications = lazy(() => import("./rap_social").then((m) => ({ default: m.Notifications })));
+const Notifications = lazy(() => import("./account/Notifications").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));
 const Dashboard = lazy(() => import("./home/dashboard").then((m) => ({ default: m.Dashboard })));
 const Recs = lazy(() => import("./home/recs").then((m) => ({ default: m.Recs })));
@@ -43,10 +44,10 @@ const PersonPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.
 const Profile = lazy(() => import("./ProfilePage").then((m) => ({ default: m.Profile })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
 const ContractSign = lazy(() => import("./ContractPages").then((m) => ({ default: m.ContractSign })));
-const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
+const Workspace = lazy(() => import("./workplace/Workplace").then((m) => ({ default: m.Workspace })));
 const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
 const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
-const Security = lazy(() => import("./rap_pages").then((m) => ({ default: m.Security })));
+const Security = lazy(() => import("./account/Security").then((m) => ({ default: m.Security })));
 const Search = lazy(() => import("./rap_pages").then((m) => ({ default: m.Search })));
 const CoProfile = lazy(() => import("./rap_pages").then((m) => ({ default: m.CoProfile })));
 const Terms = lazy(() => import("./rap_pages").then((m) => ({ default: m.Terms })));
@@ -56,24 +57,26 @@ const NotFound = lazy(() => import("./rap_pages").then((m) => ({ default: m.NotF
 const GroupDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.GroupDetail })));
 const Projects = lazy(() => import("./rap_projects").then((m) => ({ default: m.Projects })));
 const TalentMatching = lazy(() => import("./rap_talent").then((m) => ({ default: m.TalentMatching })));
-const Work = lazy(() => import("./rap_work").then((m) => ({ default: m.Work })));
-const Talent = lazy(() => import("./rap_work").then((m) => ({ default: m.Talent })));
+const Work = lazy(() => import("./FreelanceFind").then((m) => ({ default: m.Work })));
+const Talent = lazy(() => import("./FreelanceHire").then((m) => ({ default: m.Talent })));
 const Contracts = lazy(() => import("./ContractPages").then((m) => ({ default: m.Contracts })));
-const Earnings = lazy(() => import("./rap_work").then((m) => ({ default: m.Earnings })));
-const CoPayments = lazy(() => import("./rap_work").then((m) => ({ default: m.CoPayments })));
-const TaskMarketplace = lazy(() => import("./rap_work").then((m) => ({ default: m.TaskMarketplace })));
-const WorkLedger = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.WorkLedger })));
+const Earnings = lazy(() => import("./FreelanceMoney").then((m) => ({ default: m.Earnings })));
+const CoPayments = lazy(() => import("./FreelanceMoney").then((m) => ({ default: m.CoPayments })));
+const Proposals = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Proposals })));
+const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Deliveries })));
+const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
+const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default: m.WorkLedger })));
 const Meetings = lazy(() => import("./meetings/MeetingsPage").then((m) => ({ default: m.Meetings })));
-const Support = lazy(() => import("./rap_collab").then((m) => ({ default: m.Support })));
+const Support = lazy(() => import("./account/Support").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
-const Assistant = lazy(() => import("./rap_collab").then((m) => ({ default: m.Assistant })));
+const Assistant = lazy(() => import("./assistant/Assistant").then((m) => ({ default: m.Assistant })));
 const Office = lazy(() => import("./rap_office").then((m) => ({ default: m.Office })));
 const Files = lazy(() => import("./rap_files").then((m) => ({ default: m.Files })));
 const SharedFile = lazy(() => import("./rap_files").then((m) => ({ default: m.SharedFile })));
 const Browser = lazy(() => import("./rap_collab").then((m) => ({ default: m.Browser })));
 const GithubConnect = lazy(() => import("./rap_collab").then((m) => ({ default: m.GithubConnect })));
 const Explore = lazy(() => import("./Explore").then((m) => ({ default: m.Explore })));
-const HelpCenter = lazy(() => import("./rap_enterprise").then((m) => ({ default: m.HelpCenter })));
+const HelpCenter = lazy(() => import("./account/Help").then((m) => ({ default: m.HelpCenter })));
 
 /** Administration now lives in the separate staff console. */
 function AdminMoved() {
@@ -131,36 +134,19 @@ function SignInFirst({ title }: { title: string }) {
   );
 }
 
-function SupportPage() {
-  const { user, loading } = useAuth();
-  return (
-    <>
-      <Support />
-      {!user && !loading && (
-        <Card c="mt-3 flex flex-wrap items-center justify-center gap-3">
-          <Btn onClick={() => goRoute("login")}>Sign in to contact support</Btn>
-          <Btn v="gray" onClick={() => goRoute("help")}>
-            Browse help articles
-          </Btn>
-        </Card>
-      )}
-    </>
-  );
-}
-
 export const REG: Record<string, any> = {
-  submissions: () => <TaskMarketplace initial="submissions" />,
-  reviews: () => <TaskMarketplace initial="reviews" />,
+  submissions: Deliveries,
+  reviews: Reviews,
   worklog: WorkLedger,
   help: HelpCenter,
   explore: Explore,
   meetings: Meetings,
-  support: SupportPage,
+  support: Support,
   assistant: Assistant,
   channels: Channels,
   files: Files,
   sharedfile: () => <SharedFile token={readRoute().id} />,
-  freelancework: () => <Recs kind="freelance" />,
+  freelancework: () => <Work matched />,
   docs: () => <Office initial="DOC" />,
   sheets: () => <Office initial="SHEET" />,
   slides: () => <Office initial="SLIDES" />,
@@ -187,7 +173,7 @@ export const REG: Record<string, any> = {
   search: Search,
   coprofile: CoProfile,
   copayments: CoPayments,
-  taskmarket: TaskMarketplace,
+  taskmarket: Proposals,
   terms: Terms,
   privacy: Privacy,
   impressum: Impressum,
@@ -252,11 +238,50 @@ const safeDecode = (s: string) => {
   }
 };
 
+/** The names shown in the menu, as people would type them, for screens whose address differs. */
+export const PLAIN_NAMES: Record<string, string> = {
+  messages: "messenger",
+  inbox: "messenger",
+  chat: "messenger",
+  people: "suggestions",
+  connections: "network",
+  freelance: "work",
+  freelancers: "talent",
+  workplace: "workspace",
+  communities: "groups",
+  dashboard: "dash",
+  insights: "dash",
+  boards: "projects",
+  tasks: "projects",
+  github: "repos",
+  plans: "billing",
+  plan: "billing",
+  account: "settings",
+  proposals: "taskmarket",
+  offers: "taskmarket",
+  applicants: "candidates",
+  deliveries: "submissions",
+  diary: "worklog",
+  board: "projects",
+  tools: "workspace",
+  discover: "suggestions",
+  tracker: "applications",
+  payments: "earnings",
+  time: "worklog",
+};
+
 export function readRoute(): { route: string; id: string | null } {
   const raw = (window.location.hash || "#feed").slice(1) || "feed";
   // "#settings?github=connected": the query is for the screen, not part of the route.
   const [head, ...rest] = raw.split("?")[0].split("/");
-  const route = head.toLowerCase() || "feed";
+  const typed = head.toLowerCase() || "feed";
+  const route = PLAIN_NAMES[typed] ?? typed;
+  if (route !== typed)
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}#${route}${raw.slice(head.length)}`,
+    );
   let id = rest.length ? safeDecode(rest.join("/")) : null;
   const spec = ID_ROUTES[route];
   if (spec) {
@@ -277,7 +302,10 @@ export function readRoute(): { route: string; id: string | null } {
   }
   return {
     route,
-    id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile"].includes(route) ? id : null,
+    id:
+      spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile", "taskmarket"].includes(route)
+        ? id
+        : null,
   };
 }
 
@@ -321,6 +349,13 @@ function App() {
   useEffect(() => {
     const f = () => withViewTransition(() => setLoc((from) => moveTo(readRoute(), from)));
     window.addEventListener("hashchange", f);
+    // A click between the first render and this listener would otherwise change the address but not the screen.
+    queueMicrotask(() =>
+      setLoc((from) => {
+        const now = readRoute();
+        return now.route === from.route && now.id === from.id ? from : moveTo(now, from);
+      }),
+    );
     return () => window.removeEventListener("hashchange", f);
   }, []);
   const go = (x: string) => {
@@ -333,7 +368,8 @@ function App() {
   // Feature adoption: the first visit to each catalog screen in a tab session (no content, just the screen).
   useEffect(() => {
     if (!user?.id) return;
-    if (r === "onboarding") trackOnce("onboarding", "onboarding_started", { step: loc.id === "resume" ? "resume" : "profile" });
+    if (r === "onboarding")
+      trackOnce("onboarding", "onboarding_started", { step: loc.id === "resume" ? "resume" : "profile" });
     else if (CATALOG_ROUTES.has(r)) trackOnce(`f:${r}`, "feature_used", { feature: r });
   }, [r, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Account settings belong to a signed-in member: a visitor signs in first and comes back here.
@@ -351,6 +387,7 @@ function App() {
   return (
     <AppShell r={r} go={go}>
       {user && <SignupAlert key={`signup-${user.id}`} created={user.created_at} />}
+      <SureHost />
       {user && <InvitePrompt key={`invite-${user.id}`} />}
       {/* Remount when the resource changes so a screen never shows the previous one. */}
       <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>

@@ -1,9 +1,14 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, displayName } from "./live";
-import { Btn } from "./rap_kit";
+import { Av, Btn } from "./rap_kit";
 
-type Member = { id: string; user_id: string; role: string; member?: { full_name?: string } };
+type Member = {
+  id: string;
+  user_id: string;
+  role: string;
+  member?: { full_name?: string; avatar_url?: string | null };
+};
 
 export function GroupModeration({
   groupId,
@@ -37,76 +42,94 @@ export function GroupModeration({
       setBusy(false);
     }
   }
+  const TABS = [
+    ["Requests", "Waiting for you"],
+    ["Members", "Members and roles"],
+    ["Banned", "Removed"],
+  ] as const;
+  const EMPTY: Record<string, string> = {
+    Requests: "Nobody is waiting. New requests appear here.",
+    Members: "No members yet.",
+    Banned: "Nobody has been removed.",
+  };
   return (
-    <section aria-label="Group moderation" className="grid gap-3">
-      <h2>Membership moderation</h2>
-      <div className="flex gap-2">
-        {["Requests", "Members", "Banned"].map((t) => (
+    <section aria-label="Group moderation">
+      <h2>People</h2>
+      <div className="rap-cm-chips" role="group" aria-label="Which people">
+        {TABS.map(([id, name]) => (
           <button
-            key={t}
-            aria-pressed={tab === t}
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
             onClick={() => {
-              setTab(t);
+              setTab(id);
               setPage(1);
             }}
           >
-            {t}
+            {name}
           </button>
         ))}
       </div>
       {!!(error || list.error) && (
-        <p role="alert">
-          {error || "Unable to load memberships."} <button onClick={list.reload}>Retry</button>
+        <p role="alert" className="rap-gig-error">
+          {error || "We couldn’t load this list."}{" "}
+          <button type="button" className="underline" onClick={list.reload}>
+            Try again
+          </button>
         </p>
       )}
-      {list.loading && <p>Loading memberships…</p>}
-      {!list.loading && !list.error && !list.data?.length && <p>No {tab.toLowerCase()}.</p>}
-      {!list.error &&
-        list.data?.map((m) => (
-          <div className="flex flex-wrap items-center gap-3 rounded border p-3" key={m.id}>
-            <span>
-              {displayName(m.member)} · {m.role}
-            </span>
-            {m.user_id !== ownerId && (
-              <>
-                {requests ? (
-                  <>
+      {list.loading && !list.data && <p role="status">Loading…</p>}
+      {!list.loading && !list.error && !list.data?.length && <p className="rap-ac-card rap-cm-text">{EMPTY[tab]}</p>}
+      <ul className="rap-cm-mod">
+        {!list.error &&
+          list.data?.map((m) => {
+            const name = displayName(m.member ?? "");
+            return (
+              <li key={m.id} className="rap-ac-card">
+                <Av name={name} src={m.member?.avatar_url} s={52} />
+                <a href={`#member/${m.user_id}`}>{name}</a>
+                {m.user_id === ownerId ? (
+                  <span>Owner</span>
+                ) : requests ? (
+                  <div>
                     <Btn
-                      sm
                       disabled={busy}
+                      aria-label={`Accept ${name}`}
                       onClick={() =>
                         act(() => api.patch(`/groups/${groupId}/members/${m.user_id}/status`, { status: "active" }))
                       }
                     >
-                      Approve
+                      Accept
                     </Btn>
                     <Btn
-                      sm
+                      v="gray"
                       disabled={busy}
+                      aria-label={`Decline ${name}`}
                       onClick={() => act(() => api.delete(`/groups/${groupId}/membership-requests/${m.user_id}`))}
                     >
                       Decline
                     </Btn>
-                  </>
+                  </div>
                 ) : (
-                  <>
+                  <div>
                     {tab === "Members" && (
                       <select
-                        aria-label={`Role for ${m.member?.full_name || "member"}`}
+                        aria-label={`Role for ${name}`}
                         value={m.role}
                         disabled={busy}
                         onChange={(e) =>
                           act(() => api.patch(`/groups/${groupId}/members/${m.user_id}/role`, { role: e.target.value }))
                         }
                       >
-                        {["member", "moderator", "admin"].map((role) => (
-                          <option key={role}>{role}</option>
-                        ))}
+                        <option value="member">Member</option>
+                        <option value="moderator">Moderator</option>
+                        <option value="admin">Admin</option>
                       </select>
                     )}
                     <Btn
-                      sm
+                      v="gray"
                       disabled={busy}
+                      aria-label={tab === "Banned" ? `Let ${name} back in` : `Remove ${name}`}
                       onClick={() =>
                         act(() =>
                           api.patch(`/groups/${groupId}/members/${m.user_id}/status`, {
@@ -115,23 +138,24 @@ export function GroupModeration({
                         )
                       }
                     >
-                      {tab === "Banned" ? "Restore as member" : "Ban"}
+                      {tab === "Banned" ? "Let back in" : "Remove"}
                     </Btn>
-                  </>
+                  </div>
                 )}
-              </>
-            )}
-          </div>
-        ))}
-      <div className="flex gap-2">
-        <Btn sm disabled={page === 1 || busy} onClick={() => setPage(page - 1)}>
-          Previous
-        </Btn>
-        <span>Page {page}</span>
-        <Btn sm disabled={busy || (list.data?.length ?? 0) < 20} onClick={() => setPage(page + 1)}>
-          Next
-        </Btn>
-      </div>
+              </li>
+            );
+          })}
+      </ul>
+      {(page > 1 || (list.data?.length ?? 0) >= 20) && (
+        <nav aria-label="People pages" className="rap-gig-acts">
+          <Btn v="gray" disabled={page === 1 || busy} onClick={() => setPage(page - 1)}>
+            Previous
+          </Btn>
+          <Btn v="gray" disabled={busy || (list.data?.length ?? 0) < 20} onClick={() => setPage(page + 1)}>
+            Next
+          </Btn>
+        </nav>
+      )}
     </section>
   );
 }

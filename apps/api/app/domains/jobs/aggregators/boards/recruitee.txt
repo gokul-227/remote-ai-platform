@@ -16,3 +16,24 @@ linkurious
 miaplaza
 on2it
 prenosis
+
+# Added 2027-01-01: 17 of 1564 candidates kept (board answered and at least one
+# posting is remote by its own field or wording). Candidates: links in public HN 'Who is hiring?'
+# comments (Algolia HN API, since 2025-06) and employer names from public remote-job feeds.
+autexis
+epilot
+gro
+hardrockdigital
+holepunch
+indg
+limeflight
+netzbest
+ontargetcommunications
+santanaconsulting
+softgames
+somniosoftware
+tameson
+testerwork
+tether
+transperfect
+wellis

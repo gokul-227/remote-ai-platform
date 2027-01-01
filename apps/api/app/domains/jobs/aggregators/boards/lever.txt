@@ -251,3 +251,47 @@ yardstick
 zerotier
 zoox
 zopa
+
+# Added 2027-01-01: 40 of 1566 candidates kept (board answered and at least one
+# posting is remote by its own field or wording). Candidates: links in public HN 'Who is hiring?'
+# comments (Algolia HN API, since 2025-06) and employer names from public remote-job feeds.
+agiloft
+airalo
+astreya
+azul
+bounteous
+brafton
+cagents
+conversica
+crossfit
+energyrecovery
+entrata
+filevine
+fullscript
+innodata
+levelai
+lsa-hr
+massive-rocket
+modeln
+modernlife
+netomi
+networkconnex
+okendo
+pigment
+pocketfm
+projectkittyhawk
+provectus
+raya
+revinate
+saviynt
+sitetracker
+slate
+stardog
+superside
+thinkahead
+tsmg
+uvcyber
+vergesense
+weloglobal
+z1tech
+zensurance

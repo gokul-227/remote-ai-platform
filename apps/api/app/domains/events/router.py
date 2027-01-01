@@ -18,6 +18,9 @@ from app.domains.auth.models import User
 from app.domains.events.models import Event, EventRsvp
 from app.domains.groups.models import Group, GroupMembership
 from app.domains.groups.visibility import public_group_ids
+from app.domains.network.members import listed_member
+from app.domains.network.models import UserBlock
+from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -102,6 +105,12 @@ class EventOut(BaseModel):
     is_full: bool = False
 
 
+class GuestOut(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    avatar_url: str | None = None
+
+
 class RsvpIn(BaseModel):
     status: Literal["going", "interested", "none"]
 
@@ -125,6 +134,21 @@ async def _can_see(db: AsyncSession, event: Event, user: User | None) -> bool:
             )
         )
     )
+
+
+def _plan(event: Event) -> tuple[datetime, str | None, str | None]:
+    """When and where, comparable whether the time came from the database (SQLite: naive) or a request."""
+    at = event.starts_at
+    return (at if at.tzinfo else at.replace(tzinfo=UTC), event.location, event.online_url)
+
+
+async def _tell_guests(db: AsyncSession, event: Event, title: str, body: str) -> None:
+    """Everyone who answered (except the host) hears about a change that affects their plans."""
+    guests = await db.scalars(
+        select(EventRsvp.user_id).where(EventRsvp.event_id == event.id, EventRsvp.user_id != event.organizer_id)
+    )
+    for user_id in guests.all():
+        await notify_user(db, user_id, title, body, "event_update")
 
 
 async def _out(db: AsyncSession, event: Event, user: User | None) -> EventOut:
@@ -238,6 +262,36 @@ async def get_event(
     return await _out(db, event, user)
 
 
+@router.get("/{event_id}/guests", response_model=list[GuestOut])
+async def event_guests(
+    event_id: uuid.UUID,
+    limit: int = Query(24, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[GuestOut]:
+    """Who is going, for signed-in members. Members who left the member list are shown only to the host."""
+    event = await db.get(Event, event_id)
+    if event is None or not await _can_see(db, event, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+    stmt = (
+        select(User)
+        .join(EventRsvp, EventRsvp.user_id == User.id)
+        .where(EventRsvp.event_id == event.id, EventRsvp.status == "going", User.is_active.is_(True))
+        .order_by(EventRsvp.created_at, User.id)
+        .limit(limit)
+    )
+    if user.id != event.organizer_id:
+        stmt = stmt.where(
+            or_(listed_member(), User.id == user.id),
+            User.id.not_in(select(UserBlock.blocked_id).where(UserBlock.blocker_id == user.id)),
+            User.id.not_in(select(UserBlock.blocker_id).where(UserBlock.blocked_id == user.id)),
+        )
+    return [
+        GuestOut(id=u.id, full_name=display_name(u.full_name), avatar_url=u.avatar_url)
+        for u in await db.scalars(stmt)
+    ]
+
+
 @router.patch("/{event_id}", response_model=EventOut)
 async def update_event(
     event_id: uuid.UUID,
@@ -272,9 +326,19 @@ async def update_event(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, "Capacity cannot be below the going count"
             )
+    before = _plan(event)
+    was_cancelled = event.is_cancelled
     for key, value in changes.items():
         setattr(event, key, value)
     await db.flush()
+    if event.is_cancelled != was_cancelled:
+        if event.is_cancelled:
+            await _tell_guests(db, event, f"Cancelled: {event.title}", "The host cancelled this event.")
+        else:
+            await _tell_guests(db, event, f"Back on: {event.title}", "The host restored this event. See the details.")
+    elif not event.is_cancelled and _plan(event) != before:
+        what = "a new time" if _plan(event)[0] != before[0] else "a new place or link"
+        await _tell_guests(db, event, f"Changed: {event.title}", f"This event has {what}. See the details.")
     return await _out(db, event, user)
 
 

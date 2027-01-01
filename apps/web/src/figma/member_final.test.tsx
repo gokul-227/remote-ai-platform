@@ -4,11 +4,12 @@ import { InviteBanner, InviteLink } from "./NetworkColdStart";
 import { PeopleRail } from "./FeedCards";
 import { FollowButton } from "./CompanyFollow";
 import { CompanyPosts } from "./CompanyPosts";
-import { Groups, Notifications } from "./rap_social";
+import { Groups } from "./community/Groups";
 import { Messenger } from "./inbox/Messages";
+import { Notifications } from "./account/Notifications";
 import { ProfileHistory } from "./ProfileHistory";
 import { Saved } from "./rap_home";
-import { Events } from "./rap_events";
+import { Events } from "./community/Events";
 import { UpgradeSheetView } from "./rap_upgrade";
 import { SalaryTool, TextTool } from "../app/tools/Tools";
 import { LaunchPlans } from "../app/pricing/LaunchPlans";
@@ -172,8 +173,7 @@ it("can find a community beyond the first page when creating an event", async ()
   get.mockImplementation(async (path, { params }) => ({
     data: path === "/events" ? [] : { groups: [{ id: "g", name: params.search || "Team" }], total: 101 },
   }));
-  render(<Events />);
-  fireEvent.click(screen.getAllByText("Create event")[0]);
+  render(<Events id="new" />);
   fireEvent.change(await screen.findByLabelText("Find a community"), { target: { value: "Design" } });
   expect(await screen.findByRole("option", { name: "Design" })).toBeVisible();
 });

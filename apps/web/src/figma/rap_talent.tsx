@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Av, Btn, Card, Ic, Modal, Notice, PageHeader } from "./rap_kit";
+import { Av, Btn, Card, Ic, Modal, Notice, TitleBand, } from "./rap_kit";
 import { JobMatch } from "./JobMatch";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -101,9 +101,11 @@ export function TalentMatching() {
   const noPostings = !postings.loading && !postings.error && !postings.data?.length;
   return (
     <div className="v2-page talent-matches">
-      <PageHeader
+      <TitleBand
         title="Suggested people"
-        actions={
+        tone="pink"
+        art="people"
+        action={
           // The empty state carries its own "Post a job" call to action; never show two.
           noPostings ? undefined : (
             <Btn icon="plus" onClick={() => goRoute("postjob")}>

@@ -66,7 +66,10 @@
 .rap-ib-msg[data-grouped] + .rap-ib-msg[data-grouped] time { display: none; }
 .rap-ib-compose { flex: none; padding: 8px 12px 12px; border-top: 1px solid var(--ib-line); }
 .rap-ib-compose .rap-composer { border-radius: 18px; }
-.rap-ib-compose .rap-composer button[aria-label^="Send"] { width: 40px; height: 40px; border-radius: 12px; }
+.rap-ib-compose .rap-composer button[aria-label^="Send"] { width: 40px; height: 40px; margin-left: auto; border-radius: 12px; }
+.rap-ib-compose .rap-composer .ml-auto + button[aria-label^="Send"] { margin-left: 0; }
+/* the box around it already shows the focus */
+:root:root .rap-composer textarea:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
 .rap-ib-error { margin: 0 4px 6px; font-size: 14px; font-weight: 600; color: #b3123a; }
 :root[data-theme="dark"] .rap-ib-error { color: #ff9aae; }
 .rap-ib-share-note { margin: 6px 4px 0; font-size: 13px; color: var(--ib-mute); }
@@ -145,6 +148,7 @@
   .rap-ib-bubble-wrap { max-width: 84%; }
   .rap-ib-compose { padding: 6px 8px 8px; }
   :root:root .rap-ib-channels { border-radius: 0; }
+  .rap-ib-compose .rap-composer .ml-auto + button[aria-label^="Send"] { margin-left: auto; }
   .rap-ib-compose .rap-composer .sm\:inline { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

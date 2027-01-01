@@ -33,6 +33,7 @@ import {
   fontName,
   type RibbonTab,
 } from "./ribbon";
+import { sure } from "../sure";
 
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72];
 /** Font sizes are shown in points, as in Word, and kept in pixels. */
@@ -300,10 +301,14 @@ export function DocEditor({ doc, editable, onChange, dirty, onReviewed, onPropos
         accept=".docx"
         hidden
         aria-label="Import a Word document"
-        onChange={(e) => {
+        onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f && (editor.isEmpty || window.confirm("Replace this document with the file? You can undo this.")))
+          if (
+            f &&
+            (editor.isEmpty ||
+              (await sure("Replace this document with the file?", "Replace", "You can undo this.", true)))
+          )
             void openWord(editor, f);
         }}
       />

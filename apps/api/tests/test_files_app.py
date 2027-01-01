@@ -510,3 +510,68 @@ def test_preview_origin_requires_configured_bucket_key_and_host(monkeypatch):
     assert storage.preview_storage_origin(url, "files", "own/file.pdf") == "https://objects.example"
     for other in (url.replace(".example", ".example.evil"), url.replace("files", "other"), url.replace("own", "x")):
         assert storage.preview_storage_origin(other, "files", "own/file.pdf") is None
+
+
+async def _me(client: AsyncClient, h: dict[str, str]) -> str:
+    return (await client.get("/api/v1/auth/me", headers=h)).json()["id"]
+
+
+async def _titles(client: AsyncClient, h: dict[str, str]) -> list[str]:
+    res = await client.get("/api/v1/notifications", headers=h)
+    body = res.json()
+    return [n["title"] for n in (body if isinstance(body, list) else body["items"])]
+
+
+async def test_sharing_names_people_and_tells_them(client: AsyncClient, storage) -> None:
+    owner = await _signup(client, "share-owner@example.com")
+    friend = await _signup(client, "share-friend@example.com")
+    friend_id = await _me(client, friend)
+    node = (
+        await client.post(
+            "/api/v1/files/upload", headers=owner, files={"file": ("plan.txt", b"plan", "text/plain")}
+        )
+    ).json()
+    url = f"/api/v1/files/{node['id']}"
+
+    body = {"principal_type": "user", "principal_id": friend_id, "role": "commenter"}
+    res = await client.post(f"{url}/shares", headers=owner, json=body)
+    assert res.status_code == 201, res.text
+    assert res.json()["name"] == "F"
+    # Changing the role is not news.
+    await client.post(f"{url}/shares", headers=owner, json={**body, "role": "editor"})
+    assert (await _titles(client, friend)).count("Shared with you") == 1
+    assert [s["name"] for s in (await client.get(f"{url}/shares", headers=owner)).json()] == ["F"]
+
+    await client.post(f"{url}/comments", headers=friend, json={"body": "Looks good"})
+    comments = (await client.get(f"{url}/comments", headers=owner)).json()
+    assert comments[0]["author_name"] == "F"
+    assert "New comment on “plan.txt”" in await _titles(client, owner)
+
+    review = await client.post(
+        f"{url}/reviews", headers=owner, json={"reviewer_id": friend_id, "version": 1}
+    )
+    assert review.status_code == 201, review.text
+    assert "A file needs your approval" in await _titles(client, friend)
+    await client.post(
+        f"{url}/reviews/{review.json()['id']}/decision", headers=friend,
+        json={"decision": "approved", "comment": "Fine"},
+    )
+    assert "Answer on your file" in await _titles(client, owner)
+
+
+async def test_blocked_people_cannot_be_given_files(client: AsyncClient, storage) -> None:
+    owner = await _signup(client, "block-owner@example.com")
+    other = await _signup(client, "block-other@example.com")
+    other_id = await _me(client, other)
+    blocked = await client.post("/api/v1/blocks", headers=owner, json={"user_id": other_id})
+    assert blocked.status_code < 300, blocked.text
+    node = (
+        await client.post(
+            "/api/v1/files/upload", headers=owner, files={"file": ("a.txt", b"a", "text/plain")}
+        )
+    ).json()
+    res = await client.post(
+        f"/api/v1/files/{node['id']}/shares", headers=owner,
+        json={"principal_type": "user", "principal_id": other_id},
+    )
+    assert res.status_code == 403

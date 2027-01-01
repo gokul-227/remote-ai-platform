@@ -16,6 +16,7 @@ import { holdImport } from "./io";
 import { APP_NAME, KIND_LABEL, KIND_ROUTE, type DocFile, type Kind } from "./model";
 import { KindIcon, OpenFile } from "./Shell";
 import { SlideView } from "./SlideView";
+import { sure } from "../sure";
 
 const ACCEPT: Record<Kind, string> = { DOC: ".docx", SHEET: ".xlsx,.csv", SLIDES: "" };
 const BLURB: Record<Kind, string> = {
@@ -175,8 +176,8 @@ function Start({
       danger: true,
       line: true,
       off: d.my_role !== "OWNER",
-      run: () => {
-        if (window.confirm(`Delete “${d.title}”? This can’t be undone.`))
+      run: async () => {
+        if (await sure(`Move “${d.title}” to Trash?`, "Move to Trash", "You can restore it for 30 days."))
           void act(() => api.delete(`/documents/${d.id}`), "Couldn’t delete this file.");
       },
     },

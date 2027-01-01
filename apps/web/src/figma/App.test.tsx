@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
 
@@ -12,6 +13,21 @@ describe("Figma Make app", () => {
   it("renders the app shell on the default route", () => {
     render(<App />);
     expect(screen.getByRole("navigation", { name: /main navigation/i })).toBeInTheDocument();
+  });
+
+  it("follows a click that lands between the first render and the address listener", async () => {
+    // A sibling's layout effect runs after App has read the address and before its own effect listens.
+    const EarlyClick = () => {
+      useLayoutEffect(() => window.history.replaceState(null, "", "#login"), []);
+      return null;
+    };
+    render(
+      <>
+        <App />
+        <EarlyClick />
+      </>,
+    );
+    expect(await screen.findByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
   });
 
   it("renders the sign-in flow on #login", () => {

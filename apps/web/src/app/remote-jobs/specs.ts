@@ -1,6 +1,26 @@
 /** Which landing page a URL is, and what it links to (pure; tested in specs.test.ts). */
 import { PLACES, TOPICS, placeBySlug, topicBySlug, type Place, type Topic } from "@/lib/seo";
-import { ROLES, SKILLS, placeFilter, roleSkill, topicFilter, topicHeading, type Employer } from "@/lib/landing";
+import {
+  ROLES,
+  SKILLS,
+  pairFilter,
+  placeFilter,
+  roleSkill,
+  topicFilter,
+  topicHeading,
+  visaFilter,
+  type Employer,
+} from "@/lib/landing";
+import {
+  HOURS_HUB,
+  HOURS_PAIRS,
+  VISA_PATH,
+  findPair,
+  hoursName,
+  pairHeading,
+  pairPath,
+  windowLabel,
+} from "@/lib/workHours";
 import type { LandingSpec } from "./Landing";
 
 const ROOT: [string, string][] = [
@@ -167,6 +187,44 @@ export function employerSpec(e: Employer | null, others: Employer[] = []): Landi
           .slice(0, 20)
           .map((o) => ({ href: `/remote-jobs/at/${o.slug}`, label: `${o.name} (${o.count})` })),
       },
+    ],
+  };
+}
+
+const hoursLinks = (except?: string) =>
+  HOURS_PAIRS.filter((p) => pairPath(p) !== except).map((p) => ({ href: pairPath(p), label: pairHeading(p) }));
+
+/** Remote jobs whose ad mentions visa sponsorship. The wording never promises it. */
+export function visaSpec(): LandingSpec {
+  const heading = "Remote jobs that mention visa sponsorship";
+  return {
+    path: VISA_PATH,
+    heading,
+    subject: "remote roles whose ad mentions visa sponsorship",
+    filter: visaFilter,
+    trail: [...ROOT, [heading, VISA_PATH]],
+    note:
+      "Each ad mentions visa sponsorship or visa support. That is what the ad says, not a promise: ask the employer what they offer for your country before you apply.",
+    related: [{ title: "Working hours", links: hoursLinks() }],
+  };
+}
+
+/** Remote jobs on one region's hours, open to people in one country (lib/workHours.ts). */
+export function hoursSpec(hours: string, slug: string): LandingSpec | null {
+  const p = findPair(hours, slug);
+  if (!p) return null;
+  const path = pairPath(p);
+  const heading = pairHeading(p);
+  return {
+    path,
+    heading,
+    subject: `remote roles on ${hoursName(p.hours)} hours open to people in ${p.name}`,
+    filter: pairFilter(p),
+    trail: [...ROOT, ["Jobs by working hours", HOURS_HUB], [heading, path]],
+    note: `Each ad names working hours between ${windowLabel(p.hours)} and is open worldwide, in ${p.name}'s region or in ${p.name}. Check each listing for contract and tax rules.`,
+    related: [
+      { title: "Other working hours", links: hoursLinks(path) },
+      { title: "More", links: [{ href: VISA_PATH, label: "Remote jobs that mention visa sponsorship" }] },
     ],
   };
 }

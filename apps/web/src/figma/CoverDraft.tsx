@@ -6,6 +6,7 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
+import { sure } from "./sure";
 
 type Draft = { text: string; prompt_version: string; check: string[] };
 
@@ -22,7 +23,7 @@ export function CoverDraftButton({
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<string[]>([]);
   const draft = async () => {
-    if (hasText && !window.confirm("Replace your cover note with an AI draft?")) return;
+    if (hasText && !(await sure("Replace your cover note with an AI draft?", "Replace", undefined, true))) return;
     setBusy(true);
     setError(null);
     try {

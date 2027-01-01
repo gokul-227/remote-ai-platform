@@ -204,3 +204,10 @@ paired
 paperpile
 patients
 patriot-software
+
+# Added 2027-01-01: 3 candidates kept (board answered and at least one posting is remote by
+# its own field or wording); about half the 209 candidates could not be checked (Workable answered 429). Candidates: links in public HN 'Who is hiring?'
+# comments (Algolia HN API, since 2025-06) and employer names from public remote-job feeds.
+fioneer
+intetics-2
+weekday-1

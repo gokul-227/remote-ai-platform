@@ -7,6 +7,7 @@ import { useApi, timeAgo, displayName } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Failed } from "./collab_shared";
 import { MessageText } from "./Composer";
+import { sure } from "./sure";
 
 /* Slack-style extras for a channel: who is in it, pinned messages, and each member's saved messages. */
 
@@ -49,7 +50,7 @@ export function ChannelPeople({
   };
   const remove = async (p: Person) => {
     const self = p.user_id === user?.id;
-    if (self && !window.confirm(`Leave #${channel.name}? You can be added again later.`)) return;
+    if (self && !(await sure(`Leave #${channel.name}?`, "Leave channel", "You can be added again later."))) return;
     try {
       await api.delete(`/channels/${channel.id}/members/${p.user_id}`);
       setProblem("");

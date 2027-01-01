@@ -24,7 +24,7 @@ describe("Jobs section states", () => {
     let calls = 0;
     get.mockImplementation((p: string) => (p === "/matching/recommendations" && calls++ === 0 ? fail() : ok([])));
     render(<Recs />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Recommended jobs" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Jobs for you" })).toBeInTheDocument();
     expect(await screen.findByText("We couldn’t load your matches")).toBeInTheDocument();
     expect(screen.queryByText("No matches yet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -215,6 +215,7 @@ it("starts a review in one click, confirms a rejection and says what happened", 
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   await vi.waitFor(() => expect(screen.getByRole("button", { name: "Reject" })).not.toBeDisabled());
   fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  await new Promise((r) => setTimeout(r, 20));
   expect(patch).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "Reject" }));
   expect(await screen.findByText("Rejected. The application has left your list.")).toBeInTheDocument();

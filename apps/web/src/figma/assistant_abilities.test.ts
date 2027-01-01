@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
-import { plainAbility } from "./rap_collab";
+import { plainAbility } from "./assistant/Assistant";
 
 it("shows people the plain part of a tool description, not ids, enums or screen names", () => {
   expect(plainAbility("Take me to a screen. screen must be one of: home, feed, notifysettings, privacydata")).toBe(
