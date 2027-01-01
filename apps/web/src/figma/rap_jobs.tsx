@@ -278,6 +278,7 @@ export function Jobs() {
           }}
           className="rap-jobs-search-row"
           role="search"
+          aria-label="Find jobs"
         >
           <div className="rap-search-field">
             <Ic n="search" s={18} />

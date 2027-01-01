@@ -7705,6 +7705,22 @@ paths:
                 title: Response List My Task Offers Api V1 Projects My Offers Get
       security:
       - HTTPBearer: []
+  /api/v1/projects/client-work:
+    get:
+      tags:
+      - Projects
+      summary: List Client Work
+      description: Offers my organisation sent, and the newest version of every piece of work handed in to it.
+      operationId: list_client_work_api_v1_projects_client_work_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientWorkOut'
+      security:
+      - HTTPBearer: []
   /api/v1/projects/my-tasks:
     get:
       tags:
@@ -23069,6 +23085,24 @@ components:
       required:
       - plan
       title: CheckoutIn
+    ClientWorkOut:
+      properties:
+        offers:
+          items:
+            $ref: '#/components/schemas/SentTaskOfferOut'
+          type: array
+          title: Offers
+        submissions:
+          items:
+            $ref: '#/components/schemas/WorkToCheckOut'
+          type: array
+          title: Submissions
+      type: object
+      required:
+      - offers
+      - submissions
+      title: ClientWorkOut
+      description: 'The client side of task work: offers sent out, and work handed in by others.'
     CodeDeliverableCreate:
       properties:
         milestone_id:
@@ -34477,6 +34511,29 @@ components:
       - included
       - available
       title: SeatsOut
+    SentTaskOfferOut:
+      properties:
+        offer:
+          $ref: '#/components/schemas/TaskAssignmentOfferOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+        person:
+          anyOf:
+          - $ref: '#/components/schemas/WorkPersonOut'
+          - type: 'null'
+      type: object
+      required:
+      - offer
+      - task
+      - project_id
+      - project_title
+      title: SentTaskOfferOut
     ServiceCheckResult:
       properties:
         service:
@@ -36809,6 +36866,10 @@ components:
         basis:
           type: string
           title: Basis
+        currency:
+          type: string
+          title: Currency
+          default: USD
       type: object
       required:
       - kind
@@ -36816,7 +36877,7 @@ components:
       - basis
       title: Terms
       description: |-
-        Suggested terms for the proposal form (USD, like the form). `amount` is None when there is no
+        Suggested terms for the proposal form, in the client's currency where known. `amount` is None when there is no
         basis for one; `basis` always says where the number comes from.
     TestimonialIn:
       properties:
@@ -37781,6 +37842,32 @@ components:
       required:
       - reason
       title: WorkLedgerVoid
+    WorkPersonOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+      type: object
+      required:
+      - id
+      title: WorkPersonOut
+      description: Public-safe details of the professional an offer or a piece of work belongs to.
     WorkSubmissionCreate:
       properties:
         summary:
@@ -37888,6 +37975,29 @@ components:
       required:
       - status
       title: WorkSubmissionReview
+    WorkToCheckOut:
+      properties:
+        submission:
+          $ref: '#/components/schemas/WorkSubmissionOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+        person:
+          anyOf:
+          - $ref: '#/components/schemas/WorkPersonOut'
+          - type: 'null'
+      type: object
+      required:
+      - submission
+      - task
+      - project_id
+      - project_title
+      title: WorkToCheckOut
     WorkspaceLimitsOut:
       properties:
         contracts:

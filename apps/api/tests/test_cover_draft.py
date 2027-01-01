@@ -152,11 +152,12 @@ def test_terms_come_from_the_budget_or_the_profile_rate():
         "kind": "fixed",
         "amount": 500.0,
         "basis": "The middle of the client's budget ($400 to $600).",
+        "currency": "USD",
     }
     assert suggest_terms(_project(salary_period="project", salary_max=800), profile).amount == 800.0
     euro = suggest_terms(_project(salary_period="project", salary_max=800, currency="EUR"), profile)
-    assert euro.amount is None
-    assert "in EUR" in euro.basis
+    assert (euro.amount, euro.currency) == (800.0, "EUR")
+    assert "EUR 800" in euro.basis
     assert suggest_terms(_project(salary_period="project"), profile).amount is None
     hourly = suggest_terms(_project(salary_period="hour", salary_min=30, salary_max=40), profile)
     assert (hourly.kind, hourly.amount) == ("hourly", 55.0)
@@ -178,7 +179,7 @@ async def test_proposal_draft_fills_text_and_terms_and_sends_nothing(
     assert res.status_code == 200, res.text
     body = res.json()
     assert body["text"] == "I would build it in Python."
-    assert body["terms"] == {"kind": "hourly", "amount": 50.0, "basis": "Your hourly rate from your profile."}
+    assert body["terms"] == {"kind": "hourly", "amount": 50.0, "basis": "Your hourly rate from your profile.", "currency": "USD"}
     assert "do not state a price" in calls[0][1]
     assert (await db.scalars(select(JobApplication))).all() == []
     usage = (await db.scalars(select(AIUsageLog).where(AIUsageLog.user_id == test_user.id))).all()

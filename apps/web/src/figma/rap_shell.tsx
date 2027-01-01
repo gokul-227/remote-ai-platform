@@ -104,9 +104,9 @@ export const catalog: Record<string, Area> = {
           ["freelancework", "Best matches", "spark"],
           ["taskmarket", "Proposals and offers", "inbox"],
           ["contracts", "Contracts", "file"],
-          ["submissions", "Submitted work", "check"],
+          ["submissions", "Deliveries", "check"],
           ["worklog", "Work diary", "clock"],
-          ["earnings", "Payment records", "wallet"],
+          ["earnings", "Your earnings", "wallet"],
           ["reviews", "Reviews", "star"],
         ],
       },
@@ -561,6 +561,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           </button>
           <form
             role="search"
+            aria-label="Search everything"
             onSubmit={(e) => {
               e.preventDefault();
               runSearch("All");
@@ -818,7 +819,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
               {[...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }])].map(
                 (g) => (
                   <div key={g.label || section} className="rap-tree-group">
-                    {g.label && <h4>{g.label}</h4>}
+                    {g.label && <h3>{g.label}</h3>}
                     {nav(g.items)}
                   </div>
                 ),

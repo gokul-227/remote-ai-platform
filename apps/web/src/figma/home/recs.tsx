@@ -2,12 +2,12 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useApi, toFigmaJob, goRoute, statusOf } from "../live";
 import { Ic, Lg, Btn, Card, Tag, Tabs, Notice } from "../rap_kit";
-import { AI_TAB, WorkTabs } from "../rap_work";
 import { Empty, LoadError, Loading, Page } from "./shared";
 
-export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
-  /* Live */ const [filter, setFilter] = useState("All");
-  const matches = useApi<any[]>("/matching/recommendations", { limit: 50, kind });
+/** Jobs matched to the profile. Freelance projects have their own matches: FreelanceFind `Work matched`. */
+export function Recs() {
+  const [filter, setFilter] = useState("All");
+  const matches = useApi<any[]>("/matching/recommendations", { limit: 50, kind: "all" });
   const jobIds = (matches.data ?? []).flatMap((m) => (m.job?.id ? [m.job.id] : []));
   const savedQ = useApi<any[]>(jobIds.length ? "/saved-jobs" : null, { limit: 100, job_ids: jobIds });
   const saved = new Set((savedQ.data ?? []).map((j: any) => j.id));
@@ -36,18 +36,11 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
   return (
     <Page
       art="jobs"
-      title={kind === "freelance" ? "Best matches" : "Recommended jobs"}
+      title="Recommended jobs"
       sub="Compare your skills, experience, role, timezone, availability, rate and remote preferences."
     >
       {!!savedQ.error && <LoadError what="your saved jobs" onRetry={savedQ.reload} />}
-      {kind === "freelance" ? (
-        <WorkTabs
-          items={["Best matches", "Most recent", "Saved", AI_TAB].map((k) => ({ key: k, label: k }))}
-          v={AI_TAB}
-        />
-      ) : (
-        <Tabs items={["All", "Contract", "Full-time"]} v={filter} set={setFilter} />
-      )}
+      <Tabs items={["All", "Contract", "Full-time"]} v={filter} set={setFilter} />
       <div className="mt-5 space-y-4">
         {matches.loading && (
           <Card>
@@ -91,11 +84,6 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
                 </div>
                 <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
               </div>
-              {kind === "freelance" && (
-                <p className="mt-2 text-sm">
-                  {[j.post && `Posted ${j.post}`, j.type, j.lvl, m.job.timeline].filter(Boolean).join(" · ")}
-                </p>
-              )}
               {!!m.matching_skills?.length && (
                 <p className="mt-2 text-sm">Matched skills · {m.matching_skills.slice(0, 5).join(", ")}</p>
               )}
@@ -137,11 +125,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
             <Empty
               icon="star"
               text="No matches yet"
-              body={
-                kind === "freelance"
-                  ? "New contract and freelance projects that fit your skills and preferences appear here. You can also browse every open project."
-                  : "Add your skills and work preferences and we’ll match you with roles as they’re posted."
-              }
+              body={"Add your skills and work preferences and we’ll match you with roles as they’re posted."}
               action="Update job preferences"
               to="onboarding"
             />

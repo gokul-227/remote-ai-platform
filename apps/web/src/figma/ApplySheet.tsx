@@ -1,18 +1,16 @@
 "use client";
 // The one way to apply, on every screen size: who you are, your files, the employer's questions, a note, send.
 // It replaces a four-step dialog on computers and a shorter one on phones that could not attach a CV.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { AttachFiles, MAX_FILES, useAttachments } from "./AttachFiles";
 import { CoverDraftButton } from "./CoverDraft";
 import { ScreeningField, type ScreeningQ } from "./ScreeningField";
-import { displayName, goRoute, safeHref, toFigmaJob, useApi, type ApiJob } from "./live";
+import { displayName, goRoute, safeHref, toFigmaJob, type ApiJob } from "./live";
 import { ApplicationsLeft, paymentRequired } from "./rap_billing";
-import { Av, Btn, Ic, Lg, Modal, cx, inputCls } from "./rap_kit";
+import { Av, Btn, Lg, Modal, cx, inputCls } from "./rap_kit";
 import type { Applied } from "./ApplySuccess";
-
-type MyFile = { id: string; name: string; kind: string; mime: string | null };
-const MAX_FILES = 3;
 
 export function ApplySheet({
   job,
@@ -29,38 +27,17 @@ export function ApplySheet({
   const { user } = useAuth();
   const fj = toFigmaJob(job);
   const questions: ScreeningQ[] = job.screening_questions ?? [];
-  const filesQ = useApi<MyFile[]>("/files", { view: "mine", sort: "updated", limit: 50 });
-  const [added, setAdded] = useState<MyFile[]>([]);
-  const files = [...added, ...(filesQ.data ?? []).filter((f) => f.kind === "file" && !added.some((a) => a.id === f.id))];
-  const [picked, setPicked] = useState<string[]>([]);
+  const attach = useAttachments();
+  const { files, picked } = attach;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState<"" | "upload" | "send">("");
-  const [uploadError, setUploadError] = useState("");
+  const [sending, setSending] = useState(false);
+  const busy = sending || attach.uploading;
   const [sendError, setSendError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
   const open = questions.filter((q) => q.required !== false && !(answers[q.id] ?? "").trim()).length;
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy("upload");
-    setUploadError("");
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const { data } = await api.post<{ id: string }>("/files/upload", form);
-      setAdded((list) => [{ id: data.id, name: file.name, kind: "file", mime: file.type }, ...list]);
-      setPicked((ids) => [...ids, data.id].slice(-MAX_FILES));
-    } catch (e) {
-      setUploadError(extractErrorMessage(e, "We couldn’t upload that file."));
-    } finally {
-      setBusy("");
-      if (input.current) input.current.value = "";
-    }
-  };
-
   const send = async () => {
-    setBusy("send");
+    setSending(true);
     setSendError("");
     try {
       await api.post(`/applications/jobs/${job.id}`, {
@@ -80,7 +57,7 @@ export function ApplySheet({
         onClose();
       }
     }
-    setBusy("");
+    setSending(false);
   };
 
   return (
@@ -110,45 +87,7 @@ export function ApplySheet({
 
       <section className="rap-apply-part">
         <h4>CV and files <small>optional, up to {MAX_FILES}</small></h4>
-        <div className="rap-apply-files" data-testid="apply-attachments">
-          <input
-            ref={input}
-            type="file"
-            hidden
-            aria-label="Upload a CV or portfolio"
-            onChange={(e) => void upload(e.target.files?.[0])}
-          />
-          <button
-            type="button"
-            className="rap-apply-upload"
-            disabled={!!busy || picked.length >= MAX_FILES}
-            onClick={() => input.current?.click()}
-          >
-            <Ic n="upload" s={20} />
-            {busy === "upload" ? "Uploading…" : "Upload CV"}
-          </button>
-          {files.slice(0, 20).map((f) => {
-            const on = picked.includes(f.id);
-            return (
-              <label key={f.id} className={cx("rap-apply-file", on && "is-on")}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={!on && picked.length >= MAX_FILES}
-                  onChange={() => setPicked((ids) => (on ? ids.filter((x) => x !== f.id) : [...ids, f.id]))}
-                />
-                <Ic n={on ? "check" : "file"} s={18} />
-                <span>{f.name}</span>
-              </label>
-            );
-          })}
-        </div>
-        {uploadError && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError}</p>}
-        {!!filesQ.error && (
-          <button type="button" className="rap-link-btn" onClick={filesQ.reload}>
-            Couldn’t load your files. Retry
-          </button>
-        )}
+        <AttachFiles of={attach} button="Upload CV" label="Upload a CV or portfolio" disabled={sending} />
       </section>
 
       {!!questions.length && (
@@ -191,8 +130,8 @@ export function ApplySheet({
         <div aria-live="polite">
           {open > 0 ? `${open} ${open === 1 ? "answer" : "answers"} still needed` : <ApplicationsLeft />}
         </div>
-        <Btn disabled={!!busy || open > 0} onClick={() => void send()}>
-          {busy === "send" ? "Sending…" : "Submit application"}
+        <Btn disabled={busy || open > 0} onClick={() => void send()}>
+          {sending ? "Sending…" : "Submit application"}
         </Btn>
       </div>
     </Modal>
