@@ -224,27 +224,24 @@ class JobService:
     async def search_jobs_cached(self, query: JobSearchQuery) -> tuple[list[dict], int]:
         """One page of matching jobs plus the total number of matches."""
         key = json.dumps(query.model_dump(mode="json"), sort_keys=True)
-        cached = await list_cache.aget(key)
-        if cached is not None:
-            jobs_json, total = cached
-            return jobs_json, int(total)
-        jobs = await self.search_jobs(query)
-        stored = await self._stored_facets(query)
-        total = int(stored["total"]) if stored else await self.repo.count(**query.filters())
-        serialized = [JobPostResponse.model_validate(job).model_dump(mode="json") for job in jobs]
-        await list_cache.aput(key, [serialized, total], shared_ttl=settings.JOB_LIST_CACHE_SECONDS)
-        return serialized, total
+
+        async def compute() -> list[Any]:
+            jobs = await self.search_jobs(query)
+            stored = await self._stored_facets(query)
+            total = int(stored["total"]) if stored else await self.repo.count(**query.filters())
+            return [[JobPostResponse.model_validate(job).model_dump(mode="json") for job in jobs], total]
+
+        jobs_json, total = await list_cache.cached(key, compute, shared_ttl=settings.JOB_LIST_CACHE_SECONDS)
+        return jobs_json, int(total)
 
     async def facets_cached(self, query: JobSearchQuery) -> dict:
         """Facet counts for the filters: the in-process/Redis cache, then the
         Celery-precomputed table for common searches, then a live count."""
-        key = facets_key(query)
-        cached = await list_cache.aget(key)
-        if cached is not None:
-            return dict(cached)
-        result = await self._stored_facets(query) or await self.compute_facets(query)
-        await list_cache.aput(key, result, shared_ttl=settings.JOB_FACETS_CACHE_SECONDS)
-        return result
+        async def compute() -> dict:
+            return await self._stored_facets(query) or await self.compute_facets(query)
+
+        result = await list_cache.cached(facets_key(query), compute, shared_ttl=settings.JOB_FACETS_CACHE_SECONDS)
+        return dict(result)
 
     async def compute_facets(self, query: JobSearchQuery) -> dict:
         return {

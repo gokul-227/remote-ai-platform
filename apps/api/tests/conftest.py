@@ -43,6 +43,9 @@ def event_loop():
 
 @pytest.fixture(autouse=True)
 async def init_db():
+    from app.domains.jobs import list_cache
+
+    list_cache.clear()  # Cached pages never outlive the database they were read from.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield

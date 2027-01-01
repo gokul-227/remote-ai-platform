@@ -59,6 +59,11 @@ up to another 60s in local cache. Aggregate read models converge by refresh/expi
 With the shared tier on, an unreachable Redis means lists read the database
 (nothing in memory can be proven current); corrupt JSON is a cache miss. Without
 the tier (local, one process), job changes empty the local cache as before.
+Equal searches that miss at the same moment are computed once (single flight): in a
+process the others wait for the first, across workers a short Redis lock lets one
+compute while the others poll the shared tier for up to five seconds, then compute
+themselves. Signed-out `GET /api/v1/search` answers go through the same cache for 60
+seconds; signed-in searches include private groups and are never cached.
 No proxy caching overrides are added; preserve application response semantics.
 
 Production retention budget remains the existing configured value. This change

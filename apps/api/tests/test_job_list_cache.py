@@ -139,8 +139,14 @@ class _FakeRedis:
     async def get(self, key):
         return self.store.get(key)
 
-    async def set(self, key, value, ex=None):
+    async def set(self, key, value, ex=None, nx=False):
+        if nx and key in self.store:
+            return None
         self.store[key] = value.encode() if isinstance(value, str) else value
+        return True
+
+    async def delete(self, key):
+        self.store.pop(key, None)
 
     async def incr(self, key):
         self.store[key] = str(int(self.store.get(key, b"0")) + 1).encode()
@@ -198,3 +204,98 @@ async def test_unreachable_redis_reads_the_database_and_retries_the_bump(monkeyp
     monkeypatch.setattr(list_cache, "_pending_change", True)
     assert await list_cache.aget("page") is None
     assert list_cache._pending_change is True
+
+
+@pytest.mark.asyncio
+async def test_equal_requests_at_the_same_moment_compute_once(client: AsyncClient, monkeypatch):
+    """F061: a burst of the same search runs its queries once; the rest share the result."""
+    import asyncio
+
+    from app.domains.jobs.service import JobService
+
+    calls = 0
+    real = JobService.search_jobs
+
+    async def slow(self, *a, **kw):
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0.05)
+        return await real(self, *a, **kw)
+
+    monkeypatch.setattr(JobService, "search_jobs", slow)
+    pages = await asyncio.gather(*[client.get("/api/v1/jobs", params={"limit": 3}) for _ in range(8)])
+    assert {p.status_code for p in pages} == {200}
+    assert len({p.text for p in pages}) == 1
+    assert calls == 1
+
+
+@pytest.mark.asyncio
+async def test_a_failed_leader_lets_the_waiting_requests_compute():
+    import asyncio
+
+    from app.domains.jobs import list_cache
+
+    started = asyncio.Event()
+
+    async def failing():
+        started.set()
+        await asyncio.sleep(0.01)
+        raise RuntimeError("database hiccup")
+
+    async def working():
+        return ["page"]
+
+    leader = asyncio.create_task(list_cache.cached("k", failing))
+    await started.wait()
+    follower = asyncio.create_task(list_cache.cached("k", working))
+    with pytest.raises(RuntimeError):
+        await leader
+    assert await follower == ["page"]
+    assert not list_cache._inflight
+
+
+@pytest.mark.asyncio
+async def test_another_worker_computing_the_page_is_awaited_not_repeated(monkeypatch):
+    """Across workers: the one holding the Redis lock computes, the others read its result."""
+    import asyncio
+
+    from app.domains.jobs import list_cache
+
+    shared = _FakeRedis()
+    monkeypatch.setattr(list_cache, "_shared", lambda: shared)
+    monkeypatch.setattr(list_cache, "_POLL_SECONDS", 0.01)
+    assert await list_cache.aget("k") is None  # fixes the generation for this context
+    shared.store[list_cache._lock_key("k")] = b"other-worker"
+    calls = 0
+
+    async def compute():
+        nonlocal calls
+        calls += 1
+        return ["mine"]
+
+    async def other_worker_finishes():
+        await asyncio.sleep(0.03)
+        await shared.set(list_cache._shared_key((0, "k")), '["theirs"]')
+
+    list_cache.clear()
+    _, value = await asyncio.gather(other_worker_finishes(), list_cache.cached("k", compute))
+    assert value == ["theirs"]
+    assert calls == 0
+
+
+@pytest.mark.asyncio
+async def test_a_stuck_lock_holder_never_blocks_longer_than_the_wait(monkeypatch):
+    from app.domains.jobs import list_cache
+
+    shared = _FakeRedis()
+    monkeypatch.setattr(list_cache, "_shared", lambda: shared)
+    monkeypatch.setattr(list_cache, "LOCK_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(list_cache, "_POLL_SECONDS", 0.01)
+    assert await list_cache.aget("k") is None
+    shared.store[list_cache._lock_key("k")] = b"gone-worker"
+
+    async def compute():
+        return ["fresh"]
+
+    assert await list_cache.cached("k", compute) == ["fresh"]
+    assert await list_cache.aget("k") == ["fresh"]
