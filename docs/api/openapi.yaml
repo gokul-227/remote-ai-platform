@@ -27008,6 +27008,11 @@ components:
           - type: string
           - type: 'null'
           title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
         body:
           type: string
           title: Body
@@ -38746,6 +38751,11 @@ components:
           type: string
           format: date-time
           title: Created At
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
       type: object
       required:
       - id
