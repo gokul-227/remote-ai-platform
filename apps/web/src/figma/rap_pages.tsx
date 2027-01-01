@@ -704,7 +704,8 @@ export function JobDetail() {
                   <ShareButtons
                     url={`${window.location.origin}/jobs/${j.id}`}
                     title={j.title || "Remote job"}
-                    label="Share this job"
+                    label="Send this job to a friend"
+                    feature="share_job"
                   />
                 </div>
               )}

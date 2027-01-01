@@ -133,7 +133,8 @@ export default async function JobPage({ params }: Props) {
               <ShareButtons
                 url={`${site}/jobs/${job.id}`}
                 title={`${job.title} at ${job.company_name}`}
-                label="Share this job"
+                label="Send this job to a friend"
+                feature="share_job"
               />
             </div>
             {highlights.length > 0 && (
