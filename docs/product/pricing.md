@@ -5,9 +5,10 @@ No payment or plan selection is needed. Existing usage quotas still apply, and
 no feature needs a paid plan while billing is off.
 
 Open **Plans and pricing** in the account menu or the public footer. The same
-plans appear at `/pricing`, `/upgrade` and in **Billing & plans**. While billing
-is off they show each plan's planned limits and "Free during launch", but no
-price: prices are shown only once billing is switched on, and they are then the
+plans appear at `/pricing` and `/upgrade`; **Billing & plans** shows your own plan
+with **Compare plans**. While billing is off they show each plan's planned limits
+and "Free during launch" (Business too: there is no sales contact while nothing is
+sold), but no price: prices are shown only once billing is switched on, and they are then the
 prices below, monthly or yearly (a year costs the same as ten months).
 
 | Plan     |                                           Monthly |       Yearly |
