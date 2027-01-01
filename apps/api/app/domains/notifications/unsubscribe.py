@@ -76,7 +76,7 @@ def verify(user_id: str, scope: str, token: str) -> uuid.UUID | None:
     except ValueError:
         return None
     expected = sign(parsed, scope)
-    if expected is None or not hmac.compare_digest(expected, token):
+    if expected is None or not hmac.compare_digest(expected.encode(), token.encode()):
         return None
     return parsed
 
