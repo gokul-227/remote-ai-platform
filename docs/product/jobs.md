@@ -302,3 +302,5 @@ On a normal source refresh, the bounds, currency and period of a pay quote
 are replaced together. An omitted bound cannot carry over from another
 currency or period. Board imports without a three-letter currency omit the
 unlabelled quote. Historical postings are unchanged until refreshed.
+
+Salary imports, filters and public guides exclude amounts outside the period and currency bands in derive.py and ranges wider than fourfold. Unlisted currencies use the base band. Recompute version 3 revisits stored salaries in batches.

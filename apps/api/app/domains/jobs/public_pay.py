@@ -4,7 +4,7 @@ import math
 import re
 from statistics import median
 
-from app.domains.jobs.derive import MAX_YEARLY_SALARY, MIN_YEARLY_SALARY, SALARY_PERIODS
+from app.domains.jobs.derive import SALARY_PERIODS, plausible_pay
 
 MIN_PUBLIC_PAY_SAMPLE = 5
 _ALIASES = {
@@ -24,6 +24,6 @@ def quote(
     bounds = [float(v) for v in (lo, hi) if v is not None]
     if not bounds or not all(math.isfinite(v) and v > 0 for v in bounds) or bounds[0] > bounds[-1]:
         return None
-    if unit == "year" and any(v < MIN_YEARLY_SALARY or v > MAX_YEARLY_SALARY for v in bounds):
+    if not plausible_pay(lo, hi, code, unit):
         return None
     return code, unit, median(bounds)

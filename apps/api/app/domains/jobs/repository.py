@@ -33,7 +33,11 @@ from app.core.config import settings
 from app.domains.applications.models import JobApplication
 from app.domains.jobs.derive import (
     DERIVE_VERSION,
+    PAY_LIMITS,
+    PAY_SCALE,
     STATED_FIELDS,
+    plausible_pay,
+    yearly,
 )
 from app.domains.jobs.diversity import WINDOW, employer_rounds
 from app.domains.jobs.landing_places import CATALOGUE_PATTERNS
@@ -50,6 +54,16 @@ JOB_FTS_EXPR = (
 
 
 # A partial range or a new currency replaces the whole previous quote.
+def _valid_pay():
+    lo = func.coalesce(JobPost.salary_min, JobPost.salary_max)
+    hi = func.coalesce(JobPost.salary_max, JobPost.salary_min)
+    scale = case(PAY_SCALE, value=func.upper(JobPost.currency), else_=1)
+    period = func.lower(JobPost.salary_period)
+    floor = case({k: v[0] for k, v in PAY_LIMITS.items()}, value=period, else_=1)
+    ceiling = case({k: v[1] for k, v in PAY_LIMITS.items()}, value=period, else_=2_000_000)
+    return (lo >= floor * scale) & (hi >= lo) & (hi <= ceiling * scale) & (hi <= lo * 4)
+
+
 PAY_FIELDS = ("salary_min", "salary_max", "salary_period", "currency")
 
 # Search-filter columns derived on import (derive.py); stored as derived.
@@ -162,6 +176,11 @@ class JobRepository:
                 job.skills = value
             elif hasattr(job, field):
                 setattr(job, field, value)
+        if updates.keys() & set(PAY_FIELDS):
+            if not plausible_pay(job.salary_min, job.salary_max, job.currency, job.salary_period):
+                job.salary_min = job.salary_max = None
+            job.salary_min_yearly = yearly(job.salary_min, job.salary_period)
+            job.salary_max_yearly = yearly(job.salary_max, job.salary_period)
         await self.db.flush()
         await self.db.refresh(job)
         return job
@@ -693,6 +712,7 @@ class JobRepository:
         if yearly_min := (None if skip_facet == "salary_yearly" else f.get("min_salary_yearly")):
             # Annualised pay in the posting's own currency: never converted.
             stmt = stmt.where(
+                _valid_pay(),
                 func.upper(JobPost.currency) == (f.get("salary_currency") or "USD").upper(),
                 JobPost.salary_max_yearly >= yearly_min,
             )
@@ -723,13 +743,14 @@ class JobRepository:
             stmt = stmt.where(JobPost.posted_at > since)
 
         if want("has_salary"):
-            stmt = stmt.where(or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)))
+            stmt = stmt.where(_valid_pay())
 
         # Salary bounds compare like with like (SEARCH-01): only jobs whose salary
         # is stated in the requested currency and period. Nothing is converted.
         min_salary, max_salary = f.get("min_salary"), f.get("max_salary")
         if min_salary is not None or max_salary is not None:
             stmt = stmt.where(
+                _valid_pay(),
                 func.upper(JobPost.currency) == (f.get("salary_currency") or "").upper(),
                 func.lower(JobPost.salary_period) == (f.get("salary_period") or "").lower(),
             )
@@ -1739,7 +1760,7 @@ def flag_conditions(filters: dict[str, Any]) -> dict[str, list[tuple[Any, Any]]]
             for key, days in POSTED_WITHIN.items()
         ],
         "has_salary": [
-            (True, or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)))
+            (True, _valid_pay())
         ],
         "apply": [
             ("platform", JobPost.source == "DIRECT"),

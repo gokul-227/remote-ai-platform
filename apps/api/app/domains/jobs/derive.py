@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Bump when the rules change: the backfill task re-derives rows with an older version.
-DERIVE_VERSION = 2
+DERIVE_VERSION = 3
 
 WORKPLACE_TYPES = ("remote", "hybrid", "onsite")
 SENIORITY_LEVELS = ("internship", "entry", "associate", "mid_senior", "director", "executive")
@@ -367,6 +367,24 @@ _NON_PAY = re.compile(
 )
 
 
+PAY_LIMITS = {
+    "hour": (5, 1000), "day": (40, 5000), "week": (200, 20_000),
+    "month": (500, 100_000), "year": (5_000, 1_000_000),
+    "project": (1, 2_000_000),
+}
+# Broad nominal bands, not exchange rates.
+PAY_SCALE = {"JPY": 100, "INR": 30, "KRW": 1000, "SEK": 10, "NOK": 10,
+             "DKK": 7, "MXN": 10, "BRL": 4, "PLN": 4, "CHF": 1}
+
+
+def plausible_pay(lo, hi, currency, period) -> bool:
+    low = lo if lo is not None else hi
+    high = hi if hi is not None else lo
+    scale = PAY_SCALE.get((currency or "").upper(), 1)
+    floor, ceiling = PAY_LIMITS.get((period or "").lower(), (1, 2_000_000))
+    return low is not None and floor * scale <= low <= high <= min(low * 4, ceiling * scale)
+
+
 def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
     """(min, max, currency, period) only for an explicit amount with a currency and
     a plausible range; `$5` or `401k` never counts."""
@@ -388,9 +406,7 @@ def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
             continue
         if period != "hour" and (before.strip() or not m.group("hi")) and not _PAY.search(context):
             continue
-        bounds = {"hour": (5, 1000), "day": (40, 5000), "week": (200, 20_000),
-                  "month": (500, 100_000), "year": (10_000, 2_000_000)}[period]  # fmt: skip
-        if not (bounds[0] <= lo <= bounds[1] and hi <= bounds[1] and hi <= lo * 4):
+        if not plausible_pay(lo, hi, currency, period):
             continue
         return lo, hi, currency[:3], period
     return None
@@ -685,8 +701,9 @@ def derive_fields(
     d.job_type = employment_type(job_type, title)
     d.seniority = stated.get("seniority") or seniority(experience_level, title)
     if salary_min is not None or salary_max is not None:
-        d.salary_min, d.salary_max = salary_min, salary_max
-        d.salary_period, d.currency = salary_period, currency
+        if plausible_pay(salary_min, salary_max, currency, salary_period):
+            d.salary_min, d.salary_max = salary_min, salary_max
+            d.salary_period, d.currency = salary_period, currency
     else:
         parsed = salary_from_text(description)
         if parsed:
@@ -764,7 +781,7 @@ def derive_for_create(job: Any) -> dict[str, Any]:
     )
     out = filter_columns(d)
     out["job_type"] = d.job_type or "unspecified"
-    if job.salary_min is None and job.salary_max is None and d.salary_min is not None:
+    if (job.salary_min, job.salary_max) != (d.salary_min, d.salary_max):
         out.update(
             salary_min=d.salary_min,
             salary_max=d.salary_max,

@@ -71,7 +71,7 @@ async def backfill_filters(
             }
             if d.job_type and job.job_type == "unspecified":
                 values["job_type"] = d.job_type
-            if job.salary_min is None and job.salary_max is None and d.salary_min is not None:
+            if (job.salary_min, job.salary_max) != (d.salary_min, d.salary_max):
                 values.update(
                     salary_min=d.salary_min,
                     salary_max=d.salary_max,

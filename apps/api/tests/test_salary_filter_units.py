@@ -20,6 +20,7 @@ async def _seed():
     async with TestingSessionLocal() as db:
         db.add_all([
             job("Yearly USD", 90000, 120000, "USD", "year"),
+            job("Invalid", 90000, 900000, "USD", "year"),
             job("Hourly USD", 60, 80, "USD", "hour"),
             job("Yearly EUR", 95000, 110000, "EUR", "year"),
             job("Unknown period", 100000, 100000, "USD", None),
@@ -64,3 +65,12 @@ async def test_no_salary_filter_still_lists_every_job(client: AsyncClient):
     await _seed()
     titles = await _titles(client, limit=100)
     assert {"Yearly USD", "Hourly USD", "Yearly EUR", "Unknown period"} <= titles
+
+
+@pytest.mark.parametrize(("period", "value"), [("hour", 2000), ("day", 6000), ("month", 120000), ("year", 3000000)])
+def test_pay_limits(period, value):
+    from app.domains.jobs.public_pay import quote
+
+    assert quote(value, None, "USD", period) is None
+    assert quote(value, None, "JPY", period)
+    assert quote(10000, 40001, "USD", "year") is None
