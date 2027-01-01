@@ -1525,17 +1525,18 @@ export function Security() {
   const [notice, setNotice] = useState("");
   const [find, setFind] = useState("");
   const TYPES = [
-    ["IDENTITY", "Identity", "Confirm who you are with a government ID"],
-    ["GITHUB", "GitHub", "Link your GitHub account and public work"],
-    ["LINKEDIN", "LinkedIn", "Link your professional history"],
+    ["EMAIL", "Email", "Confirm your email with your sign-in provider, then request a check"],
+    ["GITHUB", "GitHub", "Sign in with GitHub, then request a check"],
+    ["LINKEDIN", "LinkedIn", "Sign in with LinkedIn, then request a check"],
     ["SKILL_ASSESSMENT", "Skill assessment", "Have your key skills assessed"],
   ];
-  const status = (t: string) => (ver.data ?? []).find((v: any) => v.verification_type === t)?.status;
+  const proof = (t: string) => (ver.data ?? []).find((v: any) => v.verification_type === t);
   const request = async (t: string) => {
     try {
-      await api.post("/trust/verifications", { verification_type: t });
+      const result = await api.post<{ status: string }>("/trust/verifications", { verification_type: t });
       ver.reload();
-      setNotice("Verification requested — we’ll review it shortly.");
+      trust.reload();
+      setNotice(result.data.status === "VERIFIED" ? "Check complete." : "Requested for staff review.");
     } catch (e) {
       setNotice(extractErrorMessage(e, "Couldn't request that verification."));
     }
@@ -1617,7 +1618,7 @@ export function Security() {
       </div>
       {!!find &&
         ![
-          "verifications identity github linkedin skills",
+          "verifications email identity github linkedin skills",
           "where you are signed in sessions device logout",
           "how trust is calculated score reviews",
           "how we protect you protection payments audit password",
@@ -1631,19 +1632,24 @@ export function Security() {
           </Card>
         )}
       <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <div hidden={!!find && !"verifications identity github linkedin skills".includes(find.toLowerCase())}>
+        <div hidden={!!find && !"verifications email identity github linkedin skills".includes(find.toLowerCase())}>
           <Card p="p-4">
             <h2 className="mb-2 text-[17px] font-bold">Verifications</h2>
             {TYPES.map(([k, l, d]) => {
-              const st = status(k);
+              const row = proof(k);
+              const st = row?.status;
               return (
                 <div key={k} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{l}</p>
                     <p className="text-sm text-slate-500">{d}</p>
                   </div>
-                  {st ? (
-                    <Tag v={st === "VERIFIED" ? "green" : "gray"}>{st.charAt(0) + st.slice(1).toLowerCase()}</Tag>
+                  {st === "VERIFIED" ? (
+                    <Tag v="green">
+                      {l} confirmed {row.verified_at && new Date(row.verified_at).toLocaleDateString()}
+                    </Tag>
+                  ) : st && (st === "REJECTED" || k === "SKILL_ASSESSMENT") ? (
+                    <Tag v="gray">{st === "REJECTED" ? "Contact support" : "Awaiting review"}</Tag>
                   ) : (
                     <Btn v="outline" sm onClick={() => request(k)}>
                       Request<span className="sr-only"> {l} verification</span>

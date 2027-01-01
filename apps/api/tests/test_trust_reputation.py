@@ -223,3 +223,38 @@ async def test_cannot_review_uninvolved_user_on_unrelated_project(
         headers={"Authorization": f"Bearer {victim_res.json()['access_token']}"},  # visible to its owner
     )
     assert victim_score_res.json()["review_count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_email_evidence(client, auth_headers, monkeypatch):
+    from dataclasses import replace
+
+    from app.domains.auth import supabase_auth
+
+    verify = supabase_auth.verify_access_token
+    url = "/api/v1/trust/verifications"
+    for confirmed in (False, True, True):
+        monkeypatch.setattr(supabase_auth, "verify_access_token",
+                            lambda token, confirmed=confirmed: replace(verify(token), confirmed_email=confirmed))
+        res = await client.post(url, headers=auth_headers, json={"verification_type": "EMAIL"})
+        if not confirmed:
+            assert res.status_code == 409
+        else:
+            assert res.status_code == 201
+            assert res.json()["verified_at"]
+            assert res.json()["status"] == "VERIFIED"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("provider", "kind"), [("github", "GITHUB"), ("LinkedInOAuth", "LINKEDIN")])
+async def test_provider_evidence(client, auth_headers, monkeypatch, provider, kind):
+    from dataclasses import replace
+
+    from app.domains.auth import supabase_auth
+
+    verify = supabase_auth.verify_access_token
+    monkeypatch.setattr(supabase_auth, "verify_access_token",
+                        lambda token: replace(verify(token), sign_in_provider=provider))
+    res = await client.post("/api/v1/trust/verifications", headers=auth_headers,
+                            json={"verification_type": kind})
+    assert res.json()["status"] == "VERIFIED"

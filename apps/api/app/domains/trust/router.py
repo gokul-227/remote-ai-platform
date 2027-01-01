@@ -7,7 +7,7 @@ and managing verification badges.
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +23,7 @@ from app.domains.engineers.router import _engineer_applied_to_company
 from app.domains.projects.models import ProjectMember, ProjectReview
 from app.domains.projects.router import require_project_access
 from app.domains.trust.eligibility import counting_review_ids
-from app.domains.trust.models import UserVerification
+from app.domains.trust.models import UserVerification, current_proof
 from app.domains.trust.schemas import (
     ProjectReviewResponse,
     ReviewCreate,
@@ -292,7 +292,7 @@ async def get_verifications(
     everyone else sees verified badges only."""
     await _visible_user_or_404(db, user_id, current_user)
     full = current_user is not None and (current_user.id == user_id or acts_as_admin(current_user))
-    query = select(UserVerification).where(UserVerification.user_id == user_id)
+    query = select(UserVerification).where(UserVerification.user_id == user_id, current_proof())
     if not full:
         query = query.where(UserVerification.status == "VERIFIED")
     result = await db.execute(query.order_by(UserVerification.created_at.desc()).offset(skip).limit(limit))
@@ -310,6 +310,7 @@ async def get_verifications(
 )
 async def create_verification(
     data: VerificationCreate,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> VerificationResponse:
@@ -321,6 +322,50 @@ async def create_verification(
     TrustService.calculate_trust_score, which only awards verification points
     for status == "VERIFIED".
     """
+    from app.core.rate_limiter import check_bucket
+    from app.domains.auth.service import _workos_verified_identity
+
+    kind = data.verification_type
+    identity = request.state.auth_identity
+    allowed, _, _ = await check_bucket("trust-proof", str(current_user.id), 10, 3600)
+    if not allowed:
+        raise HTTPException(429, "Try again in an hour.")
+    proven = kind in {"GITHUB", "LINKEDIN"} and identity.sign_in_provider in (
+        ("github", "GitHubOAuth") if kind == "GITHUB" else ("linkedin", "linkedin_oidc", "LinkedInOAuth")
+    )
+    if kind == "EMAIL":
+        confirmed = identity.confirmed_email
+        if identity.verify_email_with_provider:
+            identity, _ = await _workos_verified_identity(identity)
+            confirmed = identity.email_verified
+        if not confirmed or not identity.email or identity.email.lower() != current_user.email.lower():
+            raise HTTPException(409, "Confirm your email with your sign-in provider, then sign in again.")
+        proven = True
+    if proven:
+        await db.scalar(select(User.id).where(User.id == current_user.id).with_for_update())
+        badge = await db.scalar(select(UserVerification).where(
+            UserVerification.user_id == current_user.id,
+            UserVerification.verification_type == kind,
+        ).order_by(UserVerification.created_at.desc()).limit(1).with_for_update())
+        if badge is None:
+            badge = UserVerification(user_id=current_user.id, verification_type=kind)
+            db.add(badge)
+        elif badge.status == "REJECTED":
+            raise HTTPException(409, "Contact support to review this decision.")
+        elif badge.status == "VERIFIED" and await db.scalar(
+            select(UserVerification.id).where(UserVerification.id == badge.id, current_proof())
+        ):
+            return VerificationResponse.model_validate(badge)
+        badge.status = "VERIFIED"
+        badge.verified_at = func.now()
+        badge.verifier_notes = "Confirmed by sign-in provider"
+        await db.flush()
+        await db.refresh(badge)
+        await record_audit_event(db, "trust.verification.verified", "user_verification",
+                                 str(badge.id), current_user.id, "SYSTEM", {"verification_type": kind})
+        await TrustService.calculate_trust_score(current_user.id, db)
+        return VerificationResponse.model_validate(badge)
+
     verification = UserVerification(
         user_id=current_user.id,
         verification_type=data.verification_type,
