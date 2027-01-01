@@ -76,7 +76,7 @@ if ! curl -fsS --max-time 2 http://localhost:9000/minio/health/live >/dev/null 2
   echo "stop it afterwards with: docker compose -p rap-gate -f infra/docker/docker-compose.yml down -v"
 fi
 # CI enforced 80% backend coverage; keep the same floor.
-step api-tests     in_dir "$API" "$PY/pytest" -q -p no:cacheprovider --cov=app --cov-fail-under=80
+step api-tests     bash ops/deploy/api-tests.sh
 # The SQLite suite skips PostgreSQL-only tests (plans, CTEs, locks, cascades): run them on PG 17.
 step api-postgres  bash ops/deploy/pg-tests.sh
 wait "$web_pid"
