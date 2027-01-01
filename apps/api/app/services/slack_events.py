@@ -99,6 +99,7 @@ EVENTS: dict[str, Event] = {
     "security.signup_spike": Event("security", "warning", "Sign-up spike (possible automation)"),
     # support
     "support.critical": Event("support", "critical", "Urgent or safety support ticket"),
+    "growth.inquiry": Event("support", "info", "Enterprise inquiry"),
     # business digests and growth
     "growth.signup_spike": Event(
         "signups", "info", "Sign-up spike", "SLACK_SIGNUP_SPIKE_PER_HOUR", "sign-ups per hour"

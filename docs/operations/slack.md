@@ -344,3 +344,10 @@ manifest. Tests: `apps/api/tests/test_slack_connect.py`. Slack is fully mocked t
 - **Audit:** `/rap audit slack.`, or the console audit log filtered by `slack.`.
 - **Rotate the signing secret:** regenerate it in Slack, update Infisical, restart. Unclicked confirmation
   buttons stop working, because they are signed with it.
+
+### Support ticket classification
+
+Daily and weekly digests count tickets with the exact subjects `Feedback` and
+`Enterprise inquiry` (case insensitive) separately within total support.
+Other subjects count only toward total support. Enterprise inquiries trigger
+`growth.inquiry` with a ticket reference. No message content is forwarded.

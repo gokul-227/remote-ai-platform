@@ -444,8 +444,15 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
             f"support tickets ({label})": await count(
                 select(func.count()).select_from(SupportTicket).where(SupportTicket.created_at >= start)
             ),
-            # Feedback and enterprise inquiries arrive as support tickets in this product
-            # (no separate form or table), so they are inside the count above.
+            **{
+                f"{kind} ({label})": await count(
+                    select(func.count()).select_from(SupportTicket).where(
+                        SupportTicket.created_at >= start,
+                        func.lower(SupportTicket.subject) == subject,
+                    )
+                )
+                for kind, subject in (("feedback", "feedback"), ("enterprise inquiries", "enterprise inquiry"))
+            },
         }
 
     if now.weekday() == 0:

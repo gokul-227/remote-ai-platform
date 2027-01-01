@@ -112,6 +112,13 @@ async def open_ticket(
     db.add(SupportMessage(ticket_id=t.id, author_id=current_user.id, body=payload.body, created_at=_now()))
     await db.flush()
     await db.refresh(t)
+    if t.subject.lower() == "enterprise inquiry":
+        from app.services import slack
+
+        slack.notify(
+            "support", "Enterprise inquiry", event="growth.inquiry",
+            dedup_key=f"inquiry:{t.id}", fields={"ticket": str(t.id)},
+        )
     if t.category == "SAFETY":
         from app.services import slack
 

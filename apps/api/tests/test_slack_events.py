@@ -416,6 +416,8 @@ async def test_member_milestone_in_daily_digest(posts, monkeypatch):
     # Zero counts are reported as zero, not left out.
     daily = [p for p in posts if "Daily KPIs" in p["text"]][0]["text"]
     assert "*support tickets (24 h)*: 0" in daily
+    assert "*feedback (24 h)*: 0" in daily
+    assert "*enterprise inquiries (24 h)*: 0" in daily
     # No new milestone the next day (in another process: no in-memory dedup).
     slack.reset()
     slack_events.set_policies({"growth.milestone": (None, 3)})
@@ -425,3 +427,25 @@ async def test_member_milestone_in_daily_digest(posts, monkeypatch):
     async with TestingSessionLocal() as db:
         await ops.daily_kpi_digest(db)
     assert not [p for p in posts if "members reached" in p["text"]]
+
+
+@pytest.mark.asyncio
+async def test_inquiry_and_feedback_counts(client: AsyncClient, posts, auth_headers):
+    from app.worker import ops
+
+    for subject in ("Enterprise inquiry", "Feedback"):
+        res = await client.post(
+            "/api/v1/support/tickets",
+            json={"subject": subject, "category": "OTHER", "body": "confidential details"},
+            headers=auth_headers,
+        )
+        assert res.status_code == 201
+    await slack.drain()
+    alerts = [p for p in posts if p["channel"] == "C_SUP"]
+    assert len(alerts) == 1
+    assert "confidential" not in str(alerts)
+    async with TestingSessionLocal() as db:
+        await ops.daily_kpi_digest(db)
+    daily = next(p["text"] for p in posts if "Daily KPIs" in p["text"])
+    assert "*feedback (24 h)*: 1" in daily
+    assert "*enterprise inquiries (24 h)*: 1" in daily
