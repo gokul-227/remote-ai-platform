@@ -315,7 +315,7 @@ def _landing_key(
     # Fields can themselves contain "|" (notably country aliases). Preserve
     # their boundaries and distinguish absent filters from literal strings.
     params = json.dumps([query, job_type, location, employer], separators=(",", ":"))
-    return f"landing:v5:{kind}:{params}"
+    return f"landing:v6:{kind}:{params}"
 _seo_cache = RedisCache("seo")
 
 
@@ -410,7 +410,7 @@ async def landing_count(
         "job_type": job_type,
         "location": location,
         "employer": employer,
-        "is_remote": True,
+        "is_remote": None,
     }
     repo = JobRepository(db)
     total = await repo.count(**filters)
@@ -436,7 +436,7 @@ async def landing_stats(
     stats = await _seo_cache.get_json(key)
     if stats is None:
         stats = await JobRepository(db).landing_stats(
-            query=query, job_type=job_type, location=location, employer=employer, is_remote=True
+            query=query, job_type=job_type, location=location, employer=employer, is_remote=None
         )
         await _seo_cache.set_json(key, stats, ttl_seconds=SEO_CACHE_TTL)
     return JobLandingStats.model_validate(stats)

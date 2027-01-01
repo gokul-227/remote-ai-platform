@@ -316,3 +316,12 @@ async def test_training_groups_only_count_live_roles(client: AsyncClient):
     groups = (await client.get("/api/v1/jobs/training-groups")).json()
     assert groups == [{"language": "de", "country": "DE", "count": 4}]
     assert len((await client.get("/api/v1/jobs?training=true")).json()) == 4
+
+
+@pytest.mark.asyncio
+async def test_public_totals_include_unknown_work_style(client: AsyncClient):
+    await _job(is_remote=None, title="Translator")
+    await _job(is_remote=False, title="Translator")
+    for endpoint in ("landing-count", "landing-stats"):
+        result = await client.get(f"/api/v1/jobs/{endpoint}?query=Translator")
+        assert result.json()["total"] == 2
