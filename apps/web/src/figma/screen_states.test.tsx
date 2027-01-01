@@ -111,7 +111,7 @@ describe("#repos", () => {
     unmount();
     h.res["/github/status"] = { data: { configured: false, connected: false } };
     render(<Repos />);
-    expect(screen.getByText(/isn’t set up on this server yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Connecting your own GitHub account is not available yet/)).toBeInTheDocument();
     fireEvent.click((await screen.findAllByRole("button", { name: /octo\/app/ }))[0]);
     expect(goRoute).toHaveBeenCalledWith("repos/octo/app");
   });
@@ -301,23 +301,24 @@ describe("#group", () => {
 });
 
 describe("#quality", () => {
-  it("asks for input, reports an AI failure and shows a finished review", async () => {
+  it("needs only code, keeps it on an AI failure and shows a finished review", async () => {
     render(<CodeReview />);
     fireEvent.click(screen.getByRole("tab", { name: "Paste code" }));
-    expect(screen.getByText("Run a review to see scores, findings and suggested fixes.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Run review" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Describe the task and paste the code to review.");
+    expect(screen.getByText("Paste code, then Run review")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run review" })).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("What should this code do?"), { target: { value: "Add numbers" } });
     fireEvent.change(screen.getByPlaceholderText(/paste/i), { target: { value: "def add(a, b): return a + b" } });
     h.post.mockRejectedValueOnce(fail(503));
     fireEvent.click(screen.getByRole("button", { name: "Run review" }));
     expect(await screen.findByText(/The AI review is unavailable right now/)).toBeInTheDocument();
+    expect(screen.getByText("The review didn’t run")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/paste/i)).toHaveValue("def add(a, b): return a + b");
+    expect(h.post).toHaveBeenLastCalledWith("/quality/review-code", expect.objectContaining({ task_description: "" }));
 
     h.post.mockResolvedValueOnce({
       data: { overall_score: 91, grade: "A", verdict: "good_quality", summary: "Clean and correct.", findings: [] },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Run review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Clean and correct.")).toBeInTheDocument();
     expect(screen.getByText("91")).toBeInTheDocument();
     expect(screen.getByText("Grade A · good quality")).toBeInTheDocument();

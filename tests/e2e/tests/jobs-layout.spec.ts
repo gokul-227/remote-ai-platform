@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "./settled";
 import { API, apiAs, signUp, unique } from "./support";
 
 test("populated Jobs uses full-page scrolling and opens details at the top on desktop and phone", async ({
@@ -51,6 +52,7 @@ test("populated Jobs uses full-page scrolling and opens details at the top on de
   await expect(details).toBeVisible();
   await expect(details.getByRole("button", { name: "Back to results" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await settled(page);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });

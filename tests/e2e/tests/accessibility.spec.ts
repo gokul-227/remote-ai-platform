@@ -10,13 +10,17 @@ for (const route of ["#login", "#register", "#jobs", "#engineers", "#companies",
     await page.waitForLoadState("networkidle");
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
+    expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(" ")}`)).toEqual(
+      [],
+    );
   });
 }
 
 test("the account menu is a keyboard-operable dialog", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Keys", email: unique("keys") });
   await page.goto("/#jobs");
+  // A menu closes when the page changes, so open it once Jobs is there.
+  await expect(page.getByRole("heading", { level: 1, name: "Find your next job" })).toBeVisible();
   const trigger = page.getByRole("button", { name: "Your account" });
   await trigger.focus();
   await page.keyboard.press("Enter");

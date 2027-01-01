@@ -46,7 +46,10 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   const drawer = page.getByRole("dialog", { name: "Menu" });
   for (const item of ["Dashboard", "AI assistant", "Settings and privacy"])
     await expect(drawer.getByRole("button", { name: item, exact: true })).toBeVisible();
-  await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Workplace", exact: true }).click();
+  await drawer
+    .getByRole("navigation", { name: "Places" })
+    .getByRole("button", { name: "Workplace", exact: true })
+    .click();
   await mobile.getByRole("button", { name: "Menu" }).click();
   await expect(
     page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Files", exact: true }),
@@ -57,10 +60,8 @@ test("a member creates a private project board without an organisation page", as
   await member(page);
   await page.goto("/#projects");
   const create = async () => {
-    await page.getByRole("button", { name: "Create project" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Create project" });
-    await dialog.getByLabel("Project name").fill("Visibility launch");
-    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByLabel("Name your first project").fill("Visibility launch");
+    await page.getByRole("button", { name: "Create project" }).click();
   };
   // Owner decision 2026-12-20: no organization page is needed (or published) for a board.
   await expect(page.getByTestId("org-setup")).toHaveCount(0);
@@ -115,7 +116,7 @@ test("notification settings are one click from the Account section", async ({ pa
     .getByRole("button", { name: "Notification settings" })
     .click();
   await expect(page).toHaveURL(/#notifysettings/);
-  await expect(page.getByLabel("Digest frequency")).toBeVisible();
+  await expect(page.getByLabel("Email for Messages and mentions")).toBeVisible();
 });
 
 const ADMIN = process.env.E2E_ADMIN_BASE_URL;

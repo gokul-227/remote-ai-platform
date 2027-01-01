@@ -130,7 +130,10 @@ export function BoardView({
   onStatus,
   onCreate,
   onComplete,
+  startAdding = false,
 }: {
+  /** An empty board opens with the first task's box ready in To do. */
+  startAdding?: boolean;
   rows: Issue[];
   /** Everything on this board before filters; limits count this, so a filter never hides an overload. */
   scope?: Issue[];
@@ -144,7 +147,7 @@ export function BoardView({
 }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState("");
-  const [adding, setAdding] = useState("");
+  const [adding, setAdding] = useState(() => (startAdding && by === "none" ? "/todo" : ""));
   const [title, setTitle] = useState("");
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [now] = useState(() => Date.now());

@@ -7788,6 +7788,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/members:
+    post:
+      tags:
+      - Projects
+      summary: Add Member
+      description: The owner adds a connection (or contract party) to the board; they are told.
+      operationId: add_member_api_v1_projects__project_id__members_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberAdd'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/app__domains__projects__router__MemberOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/members/{user_id}:
+    delete:
+      tags:
+      - Projects
+      summary: Remove Member
+      description: |-
+        The owner removes someone, or a member leaves. People on the board through a contract
+        stay while the contract does.
+      operationId: remove_member_api_v1_projects__project_id__members__user_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/projects/task-offers:
     get:
       tags:
@@ -23359,8 +23430,9 @@ components:
       properties:
         task_description:
           type: string
-          minLength: 1
+          maxLength: 2000
           title: Task Description
+          default: ''
         code_snippet:
           type: string
           minLength: 1
@@ -23372,7 +23444,6 @@ components:
           default: python
       type: object
       required:
-      - task_description
       - code_snippet
       title: CodeReviewRequest
     Cohort:
@@ -30390,6 +30461,16 @@ components:
           default: false
       type: object
       title: MeetingSecurity
+    MemberAdd:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+      type: object
+      required:
+      - user_id
+      title: MemberAdd
     MemberCardOut:
       properties:
         id:
@@ -32590,6 +32671,12 @@ components:
             format: uuid
           type: array
           title: Member Ids
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
         plan:
           anyOf:
           - additionalProperties: true
@@ -38996,6 +39083,20 @@ components:
       required:
       - content
       title: CommentCreate
+    app__domains__projects__router__MemberOut:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        role:
+          type: string
+          title: Role
+      type: object
+      required:
+      - user_id
+      - role
+      title: MemberOut
     app__domains__saved_jobs__router__SavedOut:
       properties:
         job_id:

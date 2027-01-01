@@ -157,7 +157,7 @@ class QualityEngineAgent:
         """
         prompt = (
             f"Language: {language}\n\n"
-            f"Task Context: {task_description[:500]}\n\n"
+            f"Task Context: {task_description[:500] or 'Not given: judge the code on its own.'}\n\n"
             f"Code to Review:\n```{language}\n{code_snippet[:4000]}\n```"
         )
 
@@ -228,4 +228,6 @@ class QualityEngineAgent:
             "complexity_analysis": {},
             "suggestions": [],
             "requires_revision": False,
+            # The numbers above are placeholders, not a review: callers that show a score must refuse it.
+            "unavailable": True,
         }

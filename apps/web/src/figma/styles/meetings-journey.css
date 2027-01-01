@@ -156,3 +156,12 @@
   .rap-mt *, .rap-rec * { animation: none !important; transition: none !important; }
 }
 .rap-mt-more > summary::after, .rap-mt-more > summary::before { display: none !important; content: none !important; }
+/* Very narrow phones: nothing may be wider than the screen. */
+@media (max-width: 400px) {
+  .rap-mt, .rap-mt > *, .rap-mt-agenda, .rap-mt-agenda > * { grid-template-columns: minmax(0, 1fr); }
+  .rap-mt-agenda > [data-next] .rap-mt-card, .rap-mt-card { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .rap-mt-when { min-height: 0; }
+  .rap-mt-path, .rap-mt-acts, .rap-mt-actions { flex-wrap: wrap; }
+  .rap-mt-tabs { gap: 6px; }
+  .rap-mt-tabs > button { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 15px; }
+}

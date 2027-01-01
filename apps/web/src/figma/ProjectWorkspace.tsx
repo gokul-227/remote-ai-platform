@@ -1,4 +1,12 @@
-import { AboutProject, ActivityPanel, MembersPanel, type People, type Settings, SettingsPanel } from "./ProjectPanels";
+import {
+  AboutProject,
+  ActivityPanel,
+  MembersPanel,
+  type People,
+  type Settings,
+  SettingsPanel,
+  projectStatus,
+} from "./ProjectPanels";
 import { type Issue, statusLabel } from "./boards/kit";
 import { ProjectDemos } from "./ProjectDemos";
 import { useState } from "react";
@@ -15,6 +23,8 @@ type Detail = {
   milestones: { id: string; title: string; status: string; due_date?: string | null }[];
   tasks: { id: string; status: string; assignee_id?: string | null }[];
   member_ids: string[];
+  owner_id?: string | null;
+  can_delete?: boolean;
   people: People;
 };
 type Workspace = {
@@ -38,7 +48,10 @@ export function ProjectWorkspace({
   onOpen,
   onChanged,
   onDelete,
+  initialTab,
 }: {
+  /** The tab to open on, e.g. "Members" from the board's people button. */
+  initialTab?: string;
   projectId: string;
   items: Issue[];
   onOpen: (id: string) => void;
@@ -50,6 +63,7 @@ export function ProjectWorkspace({
   const q = useApi<Workspace>(`/projects/${projectId}/workspace`);
   const detail = useApi<Detail>(`/projects/${projectId}`);
   const [tab, setTab] = useState(() => {
+    if (initialTab && WORKSPACE_TABS.includes(initialTab)) return initialTab;
     const t = new URLSearchParams(window.location.hash.split("?")[1] || "").get("tab");
     return t && WORKSPACE_TABS.includes(t) ? t : "Overview";
   });
@@ -126,8 +140,15 @@ export function ProjectWorkspace({
               <h2 className="text-xl font-bold">{dd.project.title}</h2>
               <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{dd.project.description}</p>
               <p className="mt-3 text-sm">
-                <Tag>{dd.project.status}</Tag>{" "}
-                <span className="text-slate-500">created {new Date(dd.project.created_at).toLocaleDateString()}</span>
+                <Tag>{projectStatus(dd.project.status)}</Tag>{" "}
+                <span className="text-slate-500">
+                  since{" "}
+                  {new Date(dd.project.created_at).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </span>
               </p>
             </div>
           </Card>
@@ -193,7 +214,20 @@ export function ProjectWorkspace({
       {["Members", "Activity", "Settings"].includes(tab) && dd && (
         <div className="rap-pg-split">
           <div>
-            {tab === "Members" && <MembersPanel ids={dd.member_ids} people={dd.people} items={items} />}
+            {tab === "Members" && (
+              <MembersPanel
+                projectId={projectId}
+                ids={dd.member_ids}
+                people={dd.people}
+                items={items}
+                ownerId={dd.owner_id}
+                canManage={!!dd.can_delete}
+                onChange={() => {
+                  detail.reload();
+                  onChanged();
+                }}
+              />
+            )}
             {tab === "Activity" && (
               <ActivityPanel projectId={projectId} people={dd.people} items={items} onOpen={onOpen} />
             )}

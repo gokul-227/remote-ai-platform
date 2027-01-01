@@ -31,8 +31,8 @@ for (const width of [390, 1440]) {
     await page.getByRole("link", { name: "Create a free profile from this resume" }).click();
     await registerHere(page);
     await expect(page).toHaveURL(/#onboarding\/resume$/);
-    await expect(page.getByRole("button", { name: "Import with AI" })).toBeDisabled();
-    await page.getByRole("button", { name: "Look around first" }).click();
+    await expect(page.getByLabel("Resume file")).toBeAttached();
+    await page.getByRole("button", { name: "Set up later" }).click();
     await expect(page.getByRole("heading", { name: "Invite colleagues" })).toBeVisible();
     await page.getByRole("button", { name: "Share invite" }).click();
     await expect(page.getByText(/\/join\?ref=[\w-]{24}/)).toBeVisible();

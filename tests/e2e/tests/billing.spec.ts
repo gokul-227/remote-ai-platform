@@ -30,8 +30,8 @@ test("checkout and portal do not exist while billing is off", async ({ page, req
   ).toBe(404);
   expect((await request.post(`${API}/api/v1/billing/portal`, { headers })).status()).toBe(404);
   await page.goto("/#billing");
-  await expect(page.getByRole("heading", { level: 1, name: "Billing & plans" })).toBeVisible();
-  await expect(page.getByText(/Nothing can be bought or charged now/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your plan" })).toBeVisible();
+  await expect(page.getByText("Free during launch").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Buy|Choose|Subscribe)/ })).toHaveCount(0);
 });
 

@@ -43,7 +43,7 @@ test("members connect, exchange messages and see the conversation after reload",
     await expect(sender.getByRole("button", { name: "Connected", exact: true })).toBeVisible();
 
     const send = async (page: Page, text: string) => {
-      await page.getByRole("textbox", { name: "Message", exact: true }).fill(text);
+      await page.getByRole("textbox", { name: /^Message / }).fill(text);
       await page.getByRole("button", { name: "Send message", exact: true }).click();
       await expect(page.getByRole("log").getByText(text, { exact: true })).toBeVisible();
     };
@@ -51,7 +51,7 @@ test("members connect, exchange messages and see the conversation after reload",
     const greeting = "Could you review the illustration?";
     await send(sender, greeting);
     await recipient.goto("/#messenger");
-    await recipient.getByRole("button", { name: /Alice Sender/ }).click();
+    await recipient.getByRole("button", { name: /^Alice Sender just now/ }).click();
     await expect(recipient.getByRole("log").getByText(greeting, { exact: true })).toBeVisible();
     const reply = "Yes, I can review it today.";
     await send(recipient, reply);

@@ -264,3 +264,10 @@
 :root:root .company-editor > button { min-height: 54px; padding-inline: 28px; border-radius: 18px; font-size: 17px; }
 :root:root .company-editor .company-preview .mb-4 { align-items: flex-end; margin-top: -44px; }
 :root:root .company-editor .company-preview .mb-4 > div.min-w-0 { padding-top: 52px; }
+@media (max-width: 400px) {
+  .rap-pj .rap-pj-form, .rap-pj .rap-pj-form > section { grid-template-columns: minmax(0, 1fr); }
+  .rap-pj .rap-pj-form > * { min-width: 0; }
+  .rap-pj .rap-pj-form fieldset { min-width: 0; }
+  :root:root .rap-pj .rap-pj-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  :root:root .rap-pj .rap-pj-choice { flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 15px; }
+}

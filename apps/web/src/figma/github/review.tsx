@@ -348,6 +348,15 @@ export function PullFiles({
         </ul>
       </aside>
       <div className="rap-gh-changes">
+        {user && (
+          <ReviewPath
+            done={
+              1 +
+              (comments.some((c) => c.mine) ? 1 : 0) +
+              (Object.values(reviews).some((r) => typeof r === "object" && "score" in r) ? 1 : 0)
+            }
+          />
+        )}
         <div className="rap-gh-bar">
           <span>
             Showing <b>{list.length} changed files</b> with <b className="is-add">{plus} additions</b> and{" "}
@@ -356,7 +365,7 @@ export function PullFiles({
           {user && (
             <button type="button" className="rap-gh-btn is-ai" disabled={busy} onClick={() => void reviewAll()}>
               <Oi n="spark" s={14} />
-              {busy ? "Reviewing…" : "Review changes with AI"}
+              {busy ? "Reviewing…" : list.length > 1 ? "Review all with AI" : "Review with AI"}
             </button>
           )}
           {htmlUrl && (
@@ -434,7 +443,7 @@ export function PullFiles({
                     AI {r.score}/100 · {r.grade}
                   </span>
                 )}
-                {user && f.patch && f.additions > 0 && (
+                {user && f.patch && f.additions > 0 && (list.length > 1 || r) && (
                   <button type="button" className="rap-gh-btn" disabled={r === "busy"} onClick={() => void review(f)}>
                     <Oi n="spark" s={13} />
                     {r === "busy" ? "Reviewing…" : r ? "Review again" : "Review with AI"}
@@ -475,5 +484,20 @@ export function PullFiles({
         })}
       </div>
     </div>
+  );
+}
+
+/** The steps of a review, shown as a path so a first-timer knows what happens after opening one. */
+export function ReviewPath({ done = 0, steps }: { done?: number; steps?: string[] }) {
+  const names = steps ?? ["Open changes", "Comment on lines", "AI review", "Approve on GitHub"];
+  return (
+    <ol className="rap-cj-path" aria-label="Review steps">
+      {names.map((n, i) => (
+        <li key={n} data-done={i < done || undefined} aria-current={i === done ? "step" : undefined}>
+          <span aria-hidden>{i < done ? "✓" : i + 1}</span>
+          {n}
+        </li>
+      ))}
+    </ol>
   );
 }

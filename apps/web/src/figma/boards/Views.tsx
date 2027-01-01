@@ -262,7 +262,7 @@ export function SummaryView({
             ["calendar", `${dueSoon.length} due`, "late or in the next 7 days"],
           ] as const
         ).map(([icon, value, sub]) => (
-          <div key={icon} className="rap-bd-stat">
+          <div key={icon} className="rap-bd-stat" data-tone={icon}>
             <span>
               <Ic n={icon} s={20} />
             </span>

@@ -15,7 +15,7 @@ class SubmissionEvaluationRequest(BaseModel):
 
 
 class CodeReviewRequest(BaseModel):
-    task_description: str = Field(..., min_length=1)
+    task_description: str = Field(default="", max_length=2000)
     code_snippet: str = Field(..., min_length=1)
     language: str = Field(default="python", max_length=50)
 
