@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Loading, error, empty and populated states for app screens that had no test (PAGE_LEDGER.md):
@@ -247,6 +247,26 @@ describe("#dash", () => {
     render(<Dashboard />);
     expect(screen.getByText("Remote Copywriter")).toBeInTheDocument();
     expect(screen.getByText("1 role matched to you")).toBeInTheDocument();
+  });
+});
+
+describe("#dash insights", () => {
+  it("counts how far applications got and which missing skills come back most", () => {
+    const row = (status: string) => ({ application: { status } });
+    h.res["/applications/me"] = { data: ["SUBMITTED", "REVIEWING", "SHORTLISTED", "WITHDRAWN"].map(row) };
+    const match = (id: string, missing_skills: string[]) => ({
+      id,
+      overall_score: 80,
+      missing_skills,
+      job: { id, title: id },
+    });
+    h.res["/matching/recommendations"] = { data: [match("A", ["Go", "Rust"]), match("B", ["Go"])] };
+    render(<Dashboard />);
+    const steps = within(screen.getByRole("region", { name: "Your applications" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["3Applied", "2In review", "1Interview", "0Yes"]);
+    const learn = within(screen.getByRole("region", { name: "Worth learning next" })).getAllByRole("listitem");
+    expect(learn.map((s) => s.textContent)).toEqual(["Goin 2 of 2 matches", "Rustin 1 of 2 matches"]);
+    delete h.res["/applications/me"];
   });
 });
 

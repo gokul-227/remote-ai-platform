@@ -2,12 +2,20 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 // Jobs › Job alerts (flows.md broken #11): list, open, pause and delete saved searches in one place.
-const h = vi.hoisted(() => ({ patch: vi.fn(), del: vi.fn(), reload: vi.fn(), go: vi.fn(), rows: [] as unknown[] }));
+const h = vi.hoisted(() => ({
+  post: vi.fn(),
+  patch: vi.fn(),
+  del: vi.fn(),
+  reload: vi.fn(),
+  go: vi.fn(),
+  rows: [] as unknown[],
+}));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada" } }) }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn(async () => ({ data: {} })),
     put: vi.fn(),
+    post: (...a: unknown[]) => h.post(...a),
     patch: (...a: unknown[]) => h.patch(...a),
     delete: (...a: unknown[]) => h.del(...a),
   },
@@ -26,6 +34,7 @@ vi.mock("./live", async (orig) => ({
 import { JobAlerts, alertLink } from "./home/alerts";
 
 beforeEach(() => {
+  h.post.mockReset().mockResolvedValue({});
   h.patch.mockReset().mockResolvedValue({});
   h.del.mockReset().mockResolvedValue({});
   h.go.mockReset();
@@ -60,4 +69,23 @@ it("shows an empty state that leads to job search", () => {
   expect(screen.getByText("No job alerts yet")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Search jobs" })).toBeInTheDocument();
   expect(alertLink({ is_remote: true })).toBe("jobs");
+});
+
+it("creates an alert on the page itself", async () => {
+  render(<JobAlerts />);
+  const button = screen.getByRole("button", { name: "Create alert" });
+  expect(button).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Which job?"), { target: { value: " Python " } });
+  fireEvent.change(screen.getByLabelText("Where?"), { target: { value: "Berlin" } });
+  fireEvent.click(screen.getByRole("button", { name: "Every week" }));
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(h.post).toHaveBeenCalledWith("/jobs/saved-searches", {
+      name: "Python in Berlin",
+      params: { query: "Python", location: "Berlin", is_remote: null },
+      alerts: true,
+      frequency: "weekly",
+    }),
+  );
+  expect(h.reload).toHaveBeenCalled();
 });
