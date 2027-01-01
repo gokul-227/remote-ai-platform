@@ -23,7 +23,12 @@ the posting and job board. Active filters appear as chips you can remove.
 
 ### How to save a search
 
-Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**.
+Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**. An alert
+covers the same jobs as the search on screen (a search for hybrid or on-site jobs, or one sorted over every
+workplace, alerts on those too). It counts jobs that are new on the site since the last alert (an imported job
+is new from when we first stored it, if its posting is at most a week old), names the newest five, newest first,
+each linked to its public job page, and links to the search; both open signed out. Each job is in one alert
+only, there is no email when nothing is new, and every alert email has a one-click unsubscribe link.
 
 A **match alert** (under **Recommended for you**) tells you, daily or weekly, about new jobs that match your
 profile at a score you choose (60% to 90% or more). Each alert counts the new jobs above that score and names

@@ -52,6 +52,7 @@ def _job(title: str, skills: list[str], posted: datetime) -> JobPost:
         workplace_type="remote",
         skills=skills,
         posted_at=posted,
+        created_at=posted,  # a job is new to alerts from when it was first stored
     )
 
 

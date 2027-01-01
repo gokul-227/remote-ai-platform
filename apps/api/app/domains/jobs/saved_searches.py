@@ -1,8 +1,8 @@
 """Saved job searches and their alerts.
 
 "Save this search" stores the search's filters; `send_job_alerts` (Celery Beat,
-hourly) tells each member with alerts on how many new jobs match since the last
-alert, through `notify_user` with kind "job_alert" — so the member's
+hourly) tells each member with alerts on how many jobs new on the site match since the
+last alert, naming the newest few with links to their public pages, through `notify_user` with kind "job_alert" — so the member's
 notification preferences for the "job" category decide in-app, email
 (immediate/digest/off) and push. Mounted before the jobs router so
 `/jobs/saved-searches` is never shadowed by `/jobs/{job_id}`.
@@ -37,13 +37,44 @@ MATCH_SHOWN = 3  # jobs named in the alert
 FREQUENCIES = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
 
 
+# Sort orders that show every workplace on the jobs screen, not only remote jobs.
+ALL_WORKPLACE_SORTS = {"remote_first", "all"}
+ALERT_JOBS_SHOWN = 5  # newest new jobs named (and linked) in a saved-search alert
+
+
+def _all_workplaces(params: dict[str, Any]) -> bool:
+    """The jobs screen's rule (GET /jobs): remote-only unless the search picks a workplace, is a
+    training search, sorts over every workplace or turns the remote flag off explicitly."""
+    return bool(
+        params.get("training")
+        or params.get("workplace")
+        or params.get("sort") in ALL_WORKPLACE_SORTS
+        or ("is_remote" in params and params["is_remote"] is None)
+    )
+
+
 def clean_params(params: dict[str, Any]) -> dict[str, Any]:
-    """Validated filters only (unknown keys, paging and defaults dropped)."""
+    """Validated filters only (unknown keys, paging and defaults dropped). A sort that shows every
+    workplace is kept, so the alert and its link cover the same jobs as the search."""
     try:
         q = JobSearchQuery.model_validate(params)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail="Invalid search filters") from exc
-    return q.model_dump(mode="json", exclude_none=True, exclude=PAGING)
+    out = q.model_dump(mode="json", exclude_none=True, exclude=PAGING)
+    if params.get("sort") in ALL_WORKPLACE_SORTS:
+        out["sort"] = params["sort"]
+    if _all_workplaces(params):
+        out.pop("is_remote", None)
+    return out
+
+
+def alert_filters(params: dict[str, Any]) -> dict[str, Any]:
+    """The repository filters of a saved search: the jobs its screen shows (ValidationError for
+    filters that are no longer valid)."""
+    filters = JobSearchQuery.model_validate(params).filters()
+    if _all_workplaces(params):
+        filters["is_remote"] = None
+    return filters
 
 
 class SavedSearchIn(BaseModel):
@@ -218,7 +249,7 @@ async def _send_match_alert(
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == row.user_id))
     if profile is None:
         return 0
-    jobs = await repo.search(limit=MATCH_POOL, sort="recent", posted_since=since)
+    jobs = await repo.search(limit=MATCH_POOL, sort="recent", added_since=since)
     if not jobs:
         return 0
     ids = [job.id for job in jobs]
@@ -287,7 +318,7 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
     now = now or datetime.now(UTC)
     repo = JobRepository(db)
     sent = checked = 0
-    counts: dict[tuple[str, str], int] = {}
+    found: dict[tuple[str, str], tuple[int, list[tuple[str, str]]]] = {}
     last_ts = func.coalesce(SavedJobSearch.last_notified_at, SavedJobSearch.created_at)
     due = or_(
         *[
@@ -318,24 +349,43 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
                 sent += await _send_match_alert(db, repo, row, since, now)
                 continue
             try:
-                filters = JobSearchQuery.model_validate(row.params).filters()
-                if filters.get("training"):
-                    filters["is_remote"] = None
+                filters = alert_filters(row.params)
             except ValidationError:
                 continue
             memo = (json.dumps(filters, sort_keys=True, default=str), since.isoformat())
-            if memo not in counts:
-                counts[memo] = await repo.count(**filters, posted_since=since)
-            n = counts[memo]
+            if memo not in found:
+                # Only jobs new on the site since the last alert, newest first.
+                n = await repo.count(**filters, added_since=since)
+                newest = (
+                    await repo.search(
+                        limit=ALERT_JOBS_SHOWN, sort="recent", **filters, added_since=since
+                    )
+                    if n
+                    else []
+                )
+                found[memo] = (
+                    n,
+                    [(f"{j.title} at {j.company_name}", f"jobs/{j.id}") for j in newest],
+                )
+            n, jobs = found[memo]
             if n:
+                more = n - len(jobs)
+                body = "\n".join(
+                    [
+                        "New jobs match your saved search:",
+                        *(text for text, _path in jobs),
+                        *([f"and {more} more."] if more > 0 else []),
+                    ]
+                )
                 await notify_user(
                     db,
                     row.user_id,
                     f"{n} new job{'s' if n != 1 else ''} for “{row.name}”",
-                    "New jobs match your saved search.",
+                    body,
                     kind="job_alert",
                     email_event_key=f"job_alert:{row.id}:{now:%Y%m%d%H}",
                     email_link=search_link(row.params),
+                    email_items=jobs,
                 )
                 sent += 1
         await db.commit()

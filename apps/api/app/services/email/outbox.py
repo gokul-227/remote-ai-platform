@@ -45,7 +45,11 @@ _FONT = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
 def render_email(
-    title: str, body: str, link_path: str | None = None, unsubscribe_url: str | None = None
+    title: str,
+    body: str,
+    link_path: str | None = None,
+    unsubscribe_url: str | None = None,
+    items: list[tuple[str, str]] | None = None,
 ) -> str:
     """A branded, escaped HTML message (table layout for email clients). Titles and
     bodies contain other users' text (job titles, names), so everything is escaped."""
@@ -64,6 +68,18 @@ def render_email(
             f'style="display:inline-block;background:{_BLUE};color:#ffffff;text-decoration:none;'
             f'font-weight:600;padding:12px 20px;border-radius:8px">Open Remote AI Platform</a></p>'
         )
+    # Linked lines under the body (the jobs a job alert names): (text, site path).
+    listed = ""
+    if items and site:
+        rows = "".join(
+            f'<li><a href="{html_lib.escape(site + "/" + path.lstrip("/"))}" '
+            f'style="color:{_BLUE}">{html_lib.escape(text)}</a></li>'
+            for text, path in items
+        )
+        listed = (
+            '<ul style="margin:16px 0 0;padding-left:20px;font-size:15px;line-height:1.6">'
+            f"{rows}</ul>"
+        )
     return "\n".join(
         [
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
@@ -76,6 +92,7 @@ def render_email(
             # Line breaks survive (digests list one notification per line); each line escaped.
             f'<p style="margin:0;font-size:15px;line-height:1.5">'
             f'{"<br>".join(html_lib.escape(line) for line in body.splitlines())}</p>',
+            listed,
             button,
             "</td></tr>",
             f'<tr><td style="padding:16px 4px;font-size:12px;color:{_MUTED}">You receive this because of '
