@@ -330,3 +330,15 @@ async def test_taiwan_off_switch(tw, monkeypatch):
     monkeypatch.setattr(settings, "TAIWANJOBS_ENABLED", False)
     with pytest.raises(SourceDisabledError):
         await od.TaiwanJobsAggregator().fetch_jobs()
+
+
+@pytest.mark.asyncio
+async def test_taiwan_job_cap_stops_between_postcodes(tw, monkeypatch):
+    _, seen = tw
+    monkeypatch.setattr(settings, "TAIWANJOBS_MAX_JOBS_PER_RUN", 2)
+    agg = od.TaiwanJobsAggregator()
+    jobs = await agg.fetch_jobs(limit=10000)
+    # The first postcode is read whole (3 vacancies), then the run stops.
+    assert len(jobs) == 3
+    assert [r.url.params["zipno"] for r in seen if r.url.path != "/robots.txt"] == ["100"]
+    assert agg.next_cursor["queue"][0] == "103"
