@@ -66,6 +66,7 @@ it("reviews identity with verifier notes", async () => {
   expect(api).toHaveBeenCalledWith("/trust/verifications?status=ALL&limit=200");
   expect(screen.getByRole("button", { name: /^Waiting\s*1$/ })).toBeTruthy();
   expect(screen.getByText("Pat Doe")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Verify Identity for pat@example.test?" })).toBeTruthy();
   await confirm();
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
@@ -281,4 +282,20 @@ it("keeps internal notes separate from replies and preserves the unsent draft", 
   });
   fireEvent.click(toggle);
   expect(screen.getByLabelText<HTMLTextAreaElement>("Internal note for staff").value).toBe("Staff only");
+});
+
+it("distinguishes revoking a verified credential from rejecting a new request", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.includes("company-proofs") ? [] : [
+      { id: "v", user_id: "member", verification_type: "EDUCATION", status: "VERIFIED", created_at: now },
+    ],
+  }));
+  render(<Verifications writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+  await confirm("Evidence expired", "Revoke Education for member?");
+  expect(await screen.findByText("Decision saved — Education for member.")).toBeTruthy();
+  expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
+    method: "PATCH",
+    json: { status: "REJECTED", verifier_notes: "Evidence expired" },
+  });
 });

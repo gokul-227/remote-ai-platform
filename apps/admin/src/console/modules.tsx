@@ -2137,7 +2137,7 @@ export function Verifications({ writable }: { writable: boolean }) {
   const proofs = useLoad<{
     id: string; name: string; domain: string; method: string | null; confirmed: string; active: boolean;
   }[]>("/trust/company-proofs");
-  const [revoke, setRevoke] = useState<string | null>(null);
+  const [revoke, setRevoke] = useState<{ id: string; domain: string } | null>(null);
   const q = useLoad<
     {
       id: string;
@@ -2169,22 +2169,31 @@ export function Verifications({ writable }: { writable: boolean }) {
     status: (v) => stage(v.status),
     submitted: (v) => v.created_at,
   });
-  const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
+  type Decision = "Verify" | "Reject" | "Revoke";
+  const [pending, setPending] = useState<{ id: string; target: string; action: Decision } | null>(null);
+  function review(v: NonNullable<typeof q.data>[number], action: Decision) {
+    setResult("");
+    setPending({ id: v.id, action, target: `${human(v.verification_type)} for ${v.user_email ?? v.user_id}` });
+  }
+  const [result, setResult] = useState("");
   return (
     <Section title="Identity verification">
+      {result && <p role="status">{result}</p>}
       <h2>Company checks</h2>
       <State loading={proofs.loading} error={proofs.error} retry={proofs.reload} />
+      {proofs.data?.length === 0 && <p className="muted">No confirmed company domains to review.</p>}
       {Array.isArray(proofs.data) && proofs.data.map((p) => (
         <div className="row" key={p.id}>
           <span>{p.name} · {p.domain} · {p.method ?? "Previous check"} · <At iso={p.confirmed} />
             {!p.active && " · Inactive"}</span>
-          <button className="btn" disabled={!writable} onClick={() => setRevoke(p.id)}>Revoke</button>
+          <button className="btn" disabled={!writable} onClick={() => setRevoke(p)}>Revoke</button>
         </div>
       ))}
       {revoke && (
-        <ReasonDialog title="Revoke company confirmation" onCancel={() => setRevoke(null)}
+        <ReasonDialog danger title={`Revoke confirmation for ${revoke.domain}?`} onCancel={() => setRevoke(null)}
           onConfirm={async (reason) => {
-            await api(`/trust/company-proofs/${revoke}`, { method: "DELETE", json: { reason } });
+            await api(`/trust/company-proofs/${revoke.id}`, { method: "DELETE", json: { reason } });
+            setResult(`Revoked confirmation for ${revoke.domain}.`);
             setRevoke(null);
             proofs.reload();
           }} />
@@ -2265,7 +2274,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                           className="btn primary"
                           disabled={!writable}
                           aria-label={`Verify ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
-                          onClick={() => setPending({ id: v.id, status: "VERIFIED" })}
+                          onClick={() => review(v, "Verify")}
                         >
                           Verify
                         </button>
@@ -2273,7 +2282,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                           className="btn"
                           disabled={!writable}
                           aria-label={`Reject ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
-                          onClick={() => setPending({ id: v.id, status: "REJECTED" })}
+                          onClick={() => review(v, "Reject")}
                         >
                           Reject
                         </button>
@@ -2282,7 +2291,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                       <span className="muted" title={v.verifier_notes ?? undefined}>
                         {v.status === "VERIFIED" && (
                           <button className="btn" disabled={!writable}
-                            onClick={() => setPending({ id: v.id, status: "REJECTED" })}>Revoke</button>
+                            onClick={() => review(v, "Revoke")}>Revoke</button>
                         )}
                         {v.reviewed_by_name ? `By ${v.reviewed_by_name}` : "Decided"}
                       </span>
@@ -2296,13 +2305,15 @@ export function Verifications({ writable }: { writable: boolean }) {
       )}
       {pending && (
         <ReasonDialog
-          title={pending.status === "VERIFIED" ? "Verify credential" : "Reject credential"}
+          title={`${pending.action} ${pending.target}?`}
+          danger={pending.action !== "Verify"}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
             await api(`/trust/verifications/${pending.id}/review`, {
               method: "PATCH",
-              json: { status: pending.status, verifier_notes: note },
+              json: { status: pending.action === "Verify" ? "VERIFIED" : "REJECTED", verifier_notes: note },
             });
+            setResult(`Decision saved — ${pending.target}.`);
             setPending(null);
             q.reload();
           }}
