@@ -87,7 +87,8 @@ references all ok. It found that `restore.sh` created only the first extension u
 `vm/member-data-backup.sh` runs every hour (`member-data-backup.timer`) and stores a small encrypted
 archive under `member-data/` in the same off-site bucket (newest 30 kept, newest 6 on the VM). It holds
 all tables of Remote AI Platform without the imported jobs and news, and the whole databases of AI
-Software Modernizer and Meet Date Party. Stored files are only in the nightly backup.
+Software Modernizer and Meet Date Party, and `server-config.tar`: the settings, secrets, timers and firewall a new
+server needs. Stored files are only in the nightly backup.
 
 Install or update it on the VM:
 

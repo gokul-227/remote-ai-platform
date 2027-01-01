@@ -276,14 +276,21 @@ class JobService:
         employers = await self.repo.refresh_employer_stats()
         return {"searches": computed, "employers": employers}
 
+    async def retire_stopped_sources(self) -> int:
+        """Nightly only, never after an import: one failed or empty run must not expire a source's jobs."""
+        retired = 0
+        for source in await self.repo.stopped_sources(settings.JOB_UNSEEN_EXPIRY_DAYS):
+            expired = await self.repo.expire_unseen_jobs(source)
+            retired += expired
+            logger.info(f"{source}: stopped answering, expired its last {expired} jobs")
+        await self.repo.db.commit()
+        return retired
+
     async def maintain_catalogue(self) -> dict[str, int]:
         """Retention after imports: drop imported jobs older than JOB_RETENTION_DAYS (hide
         them if someone applied), then trim to the database size budget."""
         removed, hidden = await self.repo.purge_old_imported_jobs(settings.JOB_RETENTION_DAYS)
         removed += await self.repo.trim_to_size_budget(settings.DATABASE_SIZE_BUDGET_MB)
-        for source in await self.repo.stopped_sources(settings.JOB_UNSEEN_EXPIRY_DAYS):
-            expired = await self.repo.expire_unseen_jobs(source)
-            logger.info(f"{source}: stopped answering, expired its last {expired} jobs")
         await self.repo.db.commit()
         if removed or hidden:
             logger.info(

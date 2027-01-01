@@ -191,7 +191,9 @@ async def test_jobs_of_a_stopped_source_expire_with_the_nightly_maintenance(clie
     async with TestingSessionLocal() as db:
         repo = JobRepository(db)
         assert "WORKINGNOMADS" in await repo.stopped_sources(30)
-        await JobService(repo).maintain_catalogue()
+        await JobService(repo).maintain_catalogue()  # also runs after every import: changes nothing here
+        assert (await db.get(JobPost, ids[0])).expired_at is None
+        assert await JobService(repo).retire_stopped_sources() >= 1
     async with TestingSessionLocal() as db:
         jobs = [await db.get(JobPost, i) for i in ids]
     # The running source expires its own unseen jobs after its next import.

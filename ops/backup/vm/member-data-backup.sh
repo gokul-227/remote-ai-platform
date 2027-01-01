@@ -63,13 +63,26 @@ for t in job_posts news_items; do
   [ -z "$refs" ] || rap -c "COPY (SELECT $cols FROM $t WHERE id IN ($refs)) TO STDOUT" </dev/null > "$work/b/rap-$t.copy"
 done
 
-docker exec acf-postgres pg_dump -U acf_owner -d acf -Fc --no-owner --no-privileges </dev/null > "$work/b/acf.dump"
+# With privileges: this app signs in as its own limited user, so the grants must come back too.
+docker exec acf-postgres pg_dump -U acf_owner -d acf -Fc --no-owner </dev/null > "$work/b/acf.dump"
 for db in mdp dating; do
   docker exec "${MDP_DB_CONTAINER:-mdp-db-1}" pg_dump -U postgres -d "$db" -Fc --no-owner --no-privileges </dev/null > "$work/b/$db.dump"
 done
 for d in rap acf mdp dating; do
   n="$(docker exec -i "$RAP_DB" pg_restore --list < "$work/b/$d.dump" | grep -c 'TABLE DATA' || true)"
   [ "${n:-0}" -gt 0 ] || { echo "member data: $d dump has no table data" >&2; exit 1; }
+done
+# What a new server needs besides the data: settings, secrets, compose files, timers, firewall. The
+# archive is encrypted, and the code comes from the repositories (docs/operations/server-rebuild.md).
+( cd "${CONFIG_ROOT:-/}" && shopt -s nullglob && tar --ignore-failed-read -cf "$work/b/server-config.tar" \
+    opt/rap/{.env,backup.env,github-watch.env,ops} opt/rap/state/{current,previous} \
+    opt/mdp/{.env,db.env,tunnel.env,tag.env,backup.env,docker-compose.yml,deploy-from-ci.sh} \
+    home/opc/acf/{public.env,secrets.env,deployed.sha} home/opc/.ssh/authorized_keys \
+    usr/local/lib/{acf-backup,member-data,restore-drill} usr/local/sbin/*.sh \
+    etc/systemd/system/{rap,acf,member,restore,log-retention,uptrack}*.{service,timer} \
+    etc/firewalld etc/fail2ban etc/ssh/sshd_config.d etc/dnf/automatic.conf 2>/dev/null ) || true
+for f in opt/rap/.env opt/mdp/.env opt/mdp/docker-compose.yml home/opc/acf/secrets.env; do
+  tar -tf "$work/b/server-config.tar" "$f" >/dev/null 2>&1 || { echo "server config: $f is missing" >&2; exit 1; }
 done
 ( cd "$work/b" && sha256sum -- * > "$work/SUMS" && mv "$work/SUMS" SHA256SUMS )
 

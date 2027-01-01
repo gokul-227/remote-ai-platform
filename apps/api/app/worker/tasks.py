@@ -258,7 +258,9 @@ async def maintain_catalogue_async(run_id: uuid.UUID) -> dict[str, Any]:
 
     async def work() -> dict[str, Any]:
         async with factory() as db:
-            stats = await JobService(JobRepository(db)).maintain_catalogue()
+            service = JobService(JobRepository(db))
+            stats = await service.maintain_catalogue()
+            stats["stopped_sources_expired"] = await service.retire_stopped_sources()
             await db.commit()
             # Retry identity-provider erasures that failed at account deletion (DATA-04).
             from app.domains.auth.erasure import retry_pending_erasures
