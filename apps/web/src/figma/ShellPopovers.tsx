@@ -46,6 +46,14 @@ type Conv = {
   updated_at?: string | null;
 };
 
+/** The inbox holds every way to talk: the doors stay at the top of the panel, above the recent chats. */
+const INBOX_DOORS: [route: string, label: string, icon: string][] = [
+  ["messenger", "Messages", "chat"],
+  ["channels", "Channels", "inbox"],
+  ["meetings", "Meetings", "calendar"],
+  ["calls", "Calls", "video"],
+];
+
 export function MessagesPopover({ go }: { go: Go }) {
   const q = useApi<Conv[]>("/conversations");
   const rows = (q.data ?? []).slice(0, 8);
@@ -59,6 +67,17 @@ export function MessagesPopover({ go }: { go: Go }) {
   };
   return (
     <>
+      <nav className="rap-pop-doors" aria-label="Inbox">
+        {INBOX_DOORS.map(([route, label, icon]) => (
+          <button type="button" key={route} data-door={route} onClick={() => go(route)}>
+            <span aria-hidden="true">
+              <Ic n={icon} s={22} />
+            </span>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <h3 className="rap-pop-label">Recent chats</h3>
       {q.loading && !q.data && <Skeleton label="Loading chats" />}
       {!!q.error && !q.data && (
         <div role="alert" className="rap-pop-empty">

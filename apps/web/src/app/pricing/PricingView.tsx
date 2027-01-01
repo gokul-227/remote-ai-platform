@@ -26,8 +26,8 @@ export function freeFeatures(l?: CatalogLimits | null): string[] {
       ? `${l.free_proposals_monthly} proposals a month on freelance projects`
       : "Monthly proposals on freelance projects",
     l?.free_storage_mb
-      ? `Workspace: boards, documents, spreadsheets, slides and ${gb(l.free_storage_mb)} of files`
-      : "Workspace: boards, documents, spreadsheets, slides and files",
+      ? `Workplace: boards, documents, spreadsheets, slides and ${gb(l.free_storage_mb)} of files`
+      : "Workplace: boards, documents, spreadsheets, slides and files",
   ];
 }
 

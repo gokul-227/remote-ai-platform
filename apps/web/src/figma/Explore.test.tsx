@@ -30,7 +30,7 @@ it("is itself a routed screen listed in the catalog", () => {
 it("lists every area and opens a feature on click", () => {
   render(<Explore />);
   for (const area of Object.keys(catalog)) expect(screen.getByRole("region", { name: area })).toBeTruthy();
-  fireEvent.click(within(screen.getByRole("region", { name: "Work" })).getByRole("button", { name: /Contracts/ }));
+  fireEvent.click(within(screen.getByRole("region", { name: "Freelance" })).getByRole("button", { name: /Contracts/ }));
   expect(goRoute).toHaveBeenCalledWith("contracts");
 });
 

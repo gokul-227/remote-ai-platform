@@ -69,7 +69,7 @@ through Brevo, every alert goes to Slack, and `/opt/rap/.env` is rendered from I
 `ops/vm/render-env.sh`. Resume parsing runs on the worker (`engineers.parse_resume`, A-07): the upload answers "processing", the app polls the profile's `resume_parse_status`, and a per-upload token stops an older parse from overwriting a newer one (`RESUME_PARSE_IN_WORKER=false` parses inline). Money movement is gated off
 (`MARKETPLACE_PAYMENTS_ENABLED`); contract/milestone state rules live in `app/domains/contracts/lifecycle.py`.
 The frontend is a hash-routed client app in `apps/web/src/figma` (routes in `App.tsx`; the navigation
-catalog — five places (Home, Jobs, Work, People, Inbox) plus Account, with their groups — and the shell live in `rap_shell.tsx`, shell styles in `styles/fb-shell.css`), styled via its own
+catalog — five places (Home, People, Jobs, Freelance, Workplace), the Inbox behind the message icon, plus Account, with their groups — and the shell live in `rap_shell.tsx`, shell styles in `styles/fb-shell.css`), styled via its own
 CSS/Tailwind utilities — not a component library. A new screen needs a route in `App.tsx`, an entry in the
 catalog, a feature in `tools/architecture/product.yaml`, and (if the assistant should open it) an entry in
 `SCREENS` in `apps/api/app/domains/assistant/tools.py`.

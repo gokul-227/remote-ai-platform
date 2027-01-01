@@ -1504,10 +1504,10 @@ export function Messenger() {
         </div>
       </header>
       <div className="rap-panel rap-msgr rap-fill-pane">
-        {listHidden && <h2 className="sr-only">Chats</h2>}
+        {listHidden && <h2 className="sr-only">Messages</h2>}
         <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
           <div className="rap-msgr-head">
-            <h2 className="!text-2xl">Chats</h2>
+            <h2 className="!text-2xl">Messages</h2>
             <button
               aria-label="New message"
               title="New message"

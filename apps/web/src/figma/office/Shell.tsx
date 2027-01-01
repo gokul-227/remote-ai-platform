@@ -121,8 +121,8 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
         <button
           type="button"
           className="rap-of-act"
-          title="Workspace apps"
-          aria-label="Workspace apps"
+          title="Workplace apps"
+          aria-label="Workplace apps"
           aria-expanded={apps}
           onClick={() => setApps(!apps)}
         >

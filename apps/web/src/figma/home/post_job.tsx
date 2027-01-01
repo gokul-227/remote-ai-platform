@@ -19,12 +19,17 @@ const readDraft = (owner?: string): Draft => {
     return {};
   }
 };
+/** Freelance opens this form as #postjob/project: same form, with a fixed-price project picked first. */
+const asProject = () => window.location.hash === "#postjob/project";
+
 export function PostJob() {
+  const word = asProject() ? "project" : "job";
+  const Word = asProject() ? "Project" : "Job";
   const { user } = useAuth();
   const [draft] = useState(() => readDraft(user?.id));
   const kept = <T,>(key: string, start: T): T => (draft[key] === undefined ? start : (draft[key] as T));
   const [title, setTitle] = useState(kept("title", ""));
-  const [kind, setKind] = useState(kept("kind", "Contract"));
+  const [kind, setKind] = useState(asProject() ? "Fixed price project" : kept("kind", "Contract"));
   const [level, setLevel] = useState(kept("level", "Senior"));
   const [desc, setDesc] = useState(kept("desc", ""));
   const [skills, setSkills] = useState<string[]>(kept("skills", []));
@@ -118,9 +123,9 @@ export function PostJob() {
   const preview = toFigmaJob({ ...posting, id: "", company_name: coName, company_logo: company.data?.logo_url });
   // What the job still needs, in the order of the page. Each one is a button that leads to its field.
   const needs: [field: string, text: string][] = [
-    needsOrg && !coName.trim() && ["pj-org-name", "Add the name this job is posted under."],
-    title.trim().length < 2 && ["pj-job-title", "Add a job title."],
-    !desc.trim() && ["pj-description", "Add a description of the job."],
+    needsOrg && !coName.trim() && ["pj-org-name", `Add the name this ${word} is posted under.`],
+    title.trim().length < 2 && ["pj-job-title", `Add a ${word} title.`],
+    !desc.trim() && ["pj-description", `Add a description of the ${word}.`],
     !remote && !place.trim() && ["pj-place", "Add where the job is (city and country)."],
     rate && !(Number(rate) > 0) && ["pj-pay", "Enter the pay as a number, or leave it empty."],
     upTo && !(Number(upTo) >= Number(rate || NaN)) && ["pj-pay-max", "The highest pay must be at least the lowest."],
@@ -150,7 +155,7 @@ export function PostJob() {
       setDone(data ?? {});
       window.scrollTo?.({ top: 0 });
     } catch (e) {
-      setErr(extractErrorMessage(e, "We couldn't publish this job."));
+      setErr(extractErrorMessage(e, `We couldn't publish this ${word}.`));
     } finally {
       setBusy(false);
     }
@@ -159,7 +164,7 @@ export function PostJob() {
   // Every state keeps the page's one h1 (F090), not only the form.
   if (company.loading || (company.error && statusOf(company.error) !== 404))
     return (
-      <Page title="Post a job">
+      <Page title={`Post a ${word}`}>
         {company.loading ? (
           <Loading text="Loading your organisation…" />
         ) : (
@@ -181,21 +186,21 @@ export function PostJob() {
   );
   const card = (
     <>
-      <JobHeading as="h2" job={{ ...preview.raw, ...posting, title: preview.t || "Job title" }} />
+      <JobHeading as="h2" job={{ ...preview.raw, ...posting, title: preview.t || `${Word} title` }} />
       <div className="rap-job-about">
-        <h3>About the job</h3>
+        <h3>About the {word}</h3>
         <JobBody job={preview.raw} />
       </div>
     </>
   );
   if (done)
     return (
-      <Page title="Post a job" w="max-w-[900px]">
+      <Page title={`Post a ${word}`} w="max-w-[900px]">
         <div className="rap-pj-done">
           <span className="rap-celebrate">
             <Ic n="check" s={34} />
           </span>
-          <h2>{done.risk_status === "HELD" ? "Job sent for a short check" : "Job published"}</h2>
+          <h2>{done.risk_status === "HELD" ? `${Word} sent for a short check` : `${Word} published`}</h2>
           <p>
             {done.risk_status === "HELD"
               ? "Our team looks at it before people can see it. You can already invite people."
@@ -211,7 +216,7 @@ export function PostJob() {
             </Btn>
             {done.id && (
               <Btn v="gray" icon="eye" onClick={() => visit(`jobdetail/${encodeURIComponent(done.id!)}`)}>
-                View the job
+                View the {word}
               </Btn>
             )}
             <Btn
@@ -241,7 +246,7 @@ export function PostJob() {
       </Page>
     );
   return (
-    <Page title="Post a job" w="max-w-none" act={!needsOrg && <OrgSwitcher />}>
+    <Page title={`Post a ${word}`} w="max-w-none" act={!needsOrg && <OrgSwitcher />}>
       <div className="rap-pj">
         <form
           className="rap-pj-form"
@@ -252,7 +257,7 @@ export function PostJob() {
           }}
         >
           <section>
-            <h2>The job</h2>
+            <h2>The {word}</h2>
             {needsOrg && (
               <div>
                 <label className={lbl} htmlFor="pj-org-name">
@@ -273,7 +278,7 @@ export function PostJob() {
             )}
             <div>
               <label className={lbl} htmlFor="pj-job-title">
-                Job title
+                {Word} title
               </label>
               <input
                 id="pj-job-title"
@@ -483,7 +488,7 @@ export function PostJob() {
               {seen ? "Keep writing" : "Preview"}
             </button>
             <Btn type="submit" v="primary" icon="send" disabled={busy}>
-              {busy ? "Publishing…" : "Publish job"}
+              {busy ? "Publishing…" : `Publish ${word}`}
             </Btn>
           </div>
         </form>

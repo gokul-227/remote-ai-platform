@@ -392,7 +392,7 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   browser: "Tabs, bookmarks and sandboxed browsing of public sites",
 };
 export const workspaceTools = () =>
-  catalog.Work.groups
+  catalog.Workplace.groups
     .filter((g) => WORKSPACE_GROUPS.includes(g.label))
     .map((g) => ({ label: g.label, items: g.items.filter(([route]) => route !== "workspace") }))
     .filter((g) => g.items.length);
@@ -663,7 +663,7 @@ export function Workspace() {
     <div className="rap-apps">
       <header className="rap-apps-hero rap-head-tint" data-cat="amber">
         <Art name="projects" className="rap-head-art" />
-        <h1>Apps</h1>
+        <h1>Workplace</h1>
         <p>
           {greeting()}
           {user ? `, ${displayName(user as any).split(" ")[0]}` : ""}. Your files, boards, code and work in one place.

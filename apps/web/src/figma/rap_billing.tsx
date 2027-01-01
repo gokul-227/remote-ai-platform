@@ -188,7 +188,7 @@ function PlanCards({
         <b className="block">Free</b>
         <span className="rap-plan-price">€0</span>
         <p className="mt-1 text-xs text-slate-600">
-          Job search, your profile, matches, messaging with connections, groups, events and Workspace.
+          Job search, your profile, matches, messaging with connections, groups, events and Workplace.
         </p>
       </li>
       {items.map((item) => {

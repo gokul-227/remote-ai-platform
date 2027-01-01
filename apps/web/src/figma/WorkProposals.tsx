@@ -72,7 +72,7 @@ export function ProposalList({ tab }: { tab?: string }) {
           <h2>
             No {tab.toLowerCase()} {page || q.data?.length === 100 ? "on this page" : "yet"}
           </h2>
-          <Btn onClick={() => goRoute("work")}>Find work</Btn>
+          <Btn onClick={() => goRoute("work")}>Find projects</Btn>
         </Card>
       )}
       {list.map(({ job, application: a }) => (
