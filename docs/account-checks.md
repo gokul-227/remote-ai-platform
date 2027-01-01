@@ -5,3 +5,5 @@ Company managers can confirm a mailbox, publish the DNS challenge or serve the e
 In the staff verification queue, use Revoke to withdraw a confirmation. Company revocation cancels pending challenges and records the reason.
 
 When WorkOS returns the sign-in method during OAuth, request the account check within 15 minutes using the same session. Only the supported method is cached against a token fingerprint.
+
+If another organization has an active confirmation for the domain, a successful check offers Ask to join for 15 minutes. Only selecting that option shares your account email with the owner. Membership still requires an invitation.

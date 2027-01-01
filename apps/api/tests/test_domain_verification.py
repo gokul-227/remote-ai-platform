@@ -187,3 +187,31 @@ def test_monthly_proof_and_disposable_domains():
     assert dv.fresh(datetime.now(UTC))
     assert dv.is_shared("mail.mailinator.com")
     assert dv.normalise_domain("https://[bad") is None
+
+
+@pytest.mark.asyncio
+async def test_second_proof_offers_join_only(client, company_token, test_user, db, monkeypatch):
+    from app.domains.companies.models import CompanyProfile
+    from app.domains.notifications.models import Notification
+
+    owner = CompanyProfile(user_id=test_user.id, name="Original", website="https://acme-example.com",
+                           verified_domain="acme-example.com", domain_method="dns",
+                           domain_verified_at=datetime.now(UTC))
+    db.add(owner)
+    await db.commit()
+    me = await _org(client, company_token)
+    start = await client.post(URL, headers=me, json={"method": "dns"})
+    assert (await client.post(URL + "/join", headers=me)).status_code == 409
+
+    async def lookup(name):
+        return [start.json()["pending"]["record_value"]]
+
+    monkeypatch.setattr(dv, "lookup_txt", lookup)
+    result = (await client.post(URL + "/check", headers=me)).json()
+    assert result["verified_domain"] is None
+    assert result["pending"]["method"] == "join"
+    assert (await client.post(URL + "/join", headers=me)).status_code == 200
+    assert (await client.post(URL + "/join", headers=me)).status_code == 409
+    assert await db.scalar(select(Notification).where(
+        Notification.user_id == test_user.id, Notification.kind == "company_join_request"
+    ))

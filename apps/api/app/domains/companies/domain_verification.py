@@ -225,7 +225,13 @@ async def _verify(
         CompanyProfile.domain_verified_at > datetime.now(UTC) - timedelta(days=30),
     ))
     if existing:
-        raise HTTPException(409, "Ask your organization’s administrator to invite you to join.")
+        check.method = "join"
+        check.token_hash = check.email = check.dns_value = None
+        check.created_by = user.id
+        check.expires_at = datetime.now(UTC) + timedelta(minutes=15)
+        await record_audit_event(db, "company.join.offered", "company", str(existing),
+                                 user.id, "MEMBER", {})
+        return
     company.domain_method = check.method
     await record_audit_event(db, "company.domain.confirmed", "company", str(company.id),
                              user.id, "MEMBER", {"method": check.method})
@@ -348,7 +354,7 @@ async def check_dns(
         )
     await _verify(db, user, company, check)
     await db.flush()
-    return _status(company, None)
+    return _status(company, check if check.method == "join" else None)
 
 
 @router.post("/verify-domain/confirm", response_model=DomainStatus)
@@ -377,7 +383,7 @@ async def confirm_email(
         raise HTTPException(409, "The organization's website changed since this link was sent.")
     await _verify(db, user, company, check)
     await db.flush()
-    return _status(company, None)
+    return _status(company, check if check.method == "join" else None)
 
 
 @router.delete("/me/verify-domain", response_model=DomainStatus)
@@ -398,3 +404,31 @@ async def _limit(user: User) -> None:
     allowed, _, _ = await check_bucket("domain-proof", str(user.id), 30, 3600)
     if not allowed:
         raise HTTPException(429, "Try again in an hour.")
+
+
+@router.post("/me/verify-domain/join", response_model=DomainStatus)
+async def request_invite(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> DomainStatus:
+    from app.domains.notifications.models import Notification
+
+    await _limit(user)
+    company = await _managed(db, user)
+    await db.refresh(company, with_for_update=True)
+    check = await _pending(db, company)
+    if (not check or check.method != "join" or check.created_by != user.id
+            or check.domain != website_domain(company)):
+        raise HTTPException(409, "Complete a new company check first.")
+    owner = await db.scalar(select(CompanyProfile).where(
+        CompanyProfile.verified_domain == check.domain, CompanyProfile.id != company.id,
+    ).order_by(CompanyProfile.domain_verified_at.desc()))
+    if not owner or badge_domain(owner) != check.domain:
+        raise HTTPException(409, "Complete a new company check first.")
+    check.used_at = datetime.now(UTC)
+    db.add(Notification(
+        user_id=owner.user_id, kind="company_join_request", title="Request to join your organization",
+        body=f"{user.email} asked to join. If you recognize this person, invite them from your organization page.",
+    ))
+    await record_audit_event(db, "company.join.requested", "company", str(owner.id),
+                             user.id, "MEMBER", {})
+    return _status(company, None)

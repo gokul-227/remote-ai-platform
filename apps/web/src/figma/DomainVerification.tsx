@@ -14,7 +14,7 @@ type Status = {
   domain_method?: string | null;
   domain_verified_at: string | null;
   pending: {
-    method: "dns" | "email" | "file";
+    method: "dns" | "email" | "file" | "join";
     domain: string;
     record_name: string | null;
     record_value: string | null;
@@ -48,7 +48,7 @@ export function DomainVerificationCard() {
       .post<Status>("/companies/verify-domain/confirm", { token })
       .then((r) => {
         setStatus(r.data);
-        setMsg({ ok: true, text: `Company email confirmed for ${r.data.verified_domain ?? "your domain"}.` });
+        if (r.data.pending?.method !== "join") setMsg({ ok: true, text: `Company email confirmed for ${r.data.verified_domain ?? "your domain"}.` });
       })
       .catch((e) => setMsg({ ok: false, text: extractErrorMessage(e, "We couldn’t confirm this link.") }))
       .finally(() => {
@@ -100,6 +100,15 @@ export function DomainVerificationCard() {
             Value: <code className="break-all">{pending.record_value}</code>
           </p>
           <p className="text-slate-500">Open until {new Date(pending.expires_at).toLocaleDateString()}.</p>
+        </div>
+      )}
+      {pending?.method === "join" && (
+        <div className="mt-3 text-sm">
+          <p>Request an invitation within 15 minutes. The organization owner will see your account email.</p>
+          <Btn type="button" sm disabled={busy}
+            onClick={() => run(() => api.post<Status>(URL + "/join"), "Invitation requested.", "Try a new check.")}>
+            Ask to join
+          </Btn>
         </div>
       )}
       {pending?.method === "file" && !s.verified_domain && (
