@@ -11,7 +11,6 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
     String,
@@ -23,6 +22,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
+from app.core.money import Money, exact_money
 
 
 class Contract(Base):
@@ -45,7 +45,7 @@ class Contract(Base):
     scope_description: Mapped[str] = mapped_column(Text, nullable=False)
     # FIXED, HOURLY, MONTHLY
     rate_type: Mapped[str] = mapped_column(String(30), default="FIXED", nullable=False)
-    rate_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    rate_amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
     # The same amount exactly, in cents (RAP-F-008, migration 110_money_cents). Written with every
     # rate_amount write (see `to_cents` below); read instead of the float when MONEY_READ_CENTS is on.
     rate_amount_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -82,7 +82,7 @@ class ContractMilestone(Base):
         index=True,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
     amount_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # exact copy (RAP-F-008)
     # PENDING, IN_PROGRESS, DELIVERED, APPROVED, PAID
     status: Mapped[str] = mapped_column(String(30), default="PENDING", nullable=False)
@@ -103,7 +103,7 @@ MILESTONE_ORDER = (
 )
 
 
-def to_cents(amount: float | None) -> int | None:
+def to_cents(amount: float | Decimal | None) -> int | None:
     """Whole cents of an amount entered in currency units, rounded half up on its decimal form
     (12.345 -> 1235; 0.1 + 0.2 -> 30), the way the backfill rounds the stored floats."""
     if amount is None:
@@ -111,8 +111,8 @@ def to_cents(amount: float | None) -> int | None:
     return int((Decimal(repr(float(amount))) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def from_cents(cents: int | None, fallback: float) -> float:
-    return fallback if cents is None else cents / 100
+def from_cents(cents: int | None, fallback: float | Decimal) -> float:
+    return float(fallback) if cents is None else cents / 100
 
 
 # Dual write: every ORM insert or update of an amount keeps its cents column equal to it.
@@ -126,3 +126,6 @@ def _contract_cents(_mapper: Any, _conn: Any, target: Contract) -> None:
 @event.listens_for(ContractMilestone, "before_update")
 def _milestone_cents(_mapper: Any, _conn: Any, target: ContractMilestone) -> None:
     target.amount_cents = to_cents(target.amount)
+
+
+exact_money(Contract.rate_amount, ContractMilestone.amount)

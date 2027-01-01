@@ -31,6 +31,8 @@ volumes:
   redis_data:
   caddy_data:
   caddy_config:
+  # _next/static chunks of every recent web release (F064): cached pages keep working after a deploy.
+  next_static:
 
 x-api-image: &api-image
   image: ${RAP_IMAGE:-ghcr.io/gokul-227/remote-ai-platform-api:latest}
@@ -203,6 +205,18 @@ services:
       # Exempts this server's own page rendering from the per-client API rate limit.
       # Without it, crawler traffic turns public job pages and sitemaps into 500s.
       INTERNAL_PUBLIC_READ_TOKEN: ${INTERNAL_PUBLIC_READ_TOKEN:?set it in Infisical prod:/vm and re-render the env}
+    # Add this release's chunks to the shared volume (Caddy serves them from there) and drop
+    # chunks no release has written for 30 days, then start the server.
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /next-static/_next/static &&
+        cp -R apps/web/.next/static/. /next-static/_next/static/ &&
+        find /next-static/_next/static -type f -mtime +30 -delete;
+        exec node apps/web/server.js
+    volumes:
+      - next_static:/next-static
     restart: unless-stopped
     networks:
       - edge
@@ -302,6 +316,7 @@ services:
       GOMEMLIMIT: 300MiB
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - next_static:/srv/next-static:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

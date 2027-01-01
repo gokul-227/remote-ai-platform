@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -20,6 +21,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
+from app.core.money import Money, exact_money
 
 
 class Project(Base):
@@ -53,7 +55,7 @@ class Project(Base):
         JSON().with_variant(JSONB, "postgresql"), default=list, nullable=False
     )
     timeline: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    budget: Mapped[float | None] = mapped_column(Float, nullable=True)
+    budget: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -97,7 +99,7 @@ class Milestone(Base):
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="TODO", nullable=False)
     due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+    amount: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
 
 
 class TaskComment(Base):
@@ -260,7 +262,7 @@ class PaymentTransaction(Base):
     payee_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="ESCROWED", nullable=False, index=True)
     provider: Mapped[str] = mapped_column(String(30), default="SANDBOX", nullable=False)
@@ -428,3 +430,6 @@ class SprintSnapshot(Base):
     total_hours: Mapped[float] = mapped_column(Float)
     remaining_hours: Mapped[float] = mapped_column(Float)
     unestimated_tasks: Mapped[int] = mapped_column(Integer)
+
+
+exact_money(Project.budget, Milestone.amount, PaymentTransaction.amount)

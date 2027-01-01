@@ -42,6 +42,9 @@ class AnalyticsEvent(Base):
     properties: Mapped[dict[str, Any]] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), default=dict, nullable=False
     )
+    # Events from a browser without an account: the same salted daily hash as content views
+    # (no IP or user agent stored), so staff dashboards can count people, not events (F065).
+    visitor_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

@@ -21135,6 +21135,11 @@ components:
             $ref: '#/components/schemas/FunnelSummaryRow'
           type: array
           title: Rows
+        people_30_days:
+          additionalProperties:
+            type: integer
+          type: object
+          title: People 30 Days
         origins:
           items:
             additionalProperties:
@@ -23615,6 +23620,7 @@ components:
           default: FIXED
         rate_amount:
           type: number
+          maximum: 9999999999.99
           exclusiveMinimum: 0.0
           title: Rate Amount
         currency:
@@ -23660,6 +23666,7 @@ components:
           title: Title
         amount:
           type: number
+          maximum: 9999999999.99
           exclusiveMinimum: 0.0
           title: Amount
         due_date:
@@ -23846,6 +23853,7 @@ components:
         rate_amount:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             exclusiveMinimum: 0.0
           - type: 'null'
           title: Rate Amount
@@ -26451,6 +26459,10 @@ components:
         count:
           type: integer
           title: Count
+        people:
+          type: integer
+          title: People
+          default: 0
       type: object
       required:
       - event_name
@@ -29634,6 +29646,7 @@ components:
         amount:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             minimum: 0.0
           - type: 'null'
           title: Amount
@@ -31475,6 +31488,7 @@ components:
         budget:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             minimum: 0.0
           - type: 'null'
           title: Budget

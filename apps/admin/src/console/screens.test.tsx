@@ -22,6 +22,7 @@ vi.mock("@/lib/client", () => ({ api, ApiError }));
 import {
   AiUsage,
   AssistantActivity,
+  Funnel,
   GoogleSearch,
   JobSources,
   Organisations,
@@ -370,5 +371,43 @@ describe("#overview", () => {
     render(<Overview />);
     expect(await screen.findByText("Open support tickets")).toBeTruthy();
     expect(await screen.findByText("Container status is unavailable.")).toBeTruthy();
+  });
+});
+
+describe("#sources partial runs", () => {
+  it("lists a rate-limited run that resumes later as clean, not failed", async () => {
+    const run = (id: string, error_message: string | null, status = "SUCCESS") => ({
+      id, source: "HIMALAYAS", status, jobs_fetched: 40, jobs_inserted: 2, jobs_updated: 38,
+      error_message, duration_ms: 900, created_at: "2026-12-01T10:00:00Z",
+    });
+    serve({
+      "/admin/sync-logs": [
+        run("p1", "partial run: HTTP 429 (rate limited); resumes at job 41 on the next run"),
+        run("f1", "HTTP 503", "FAILED"),
+      ],
+    });
+    render(<JobSources />);
+    const note = await screen.findByText(/resumes at job 41 on the next run/);
+    expect(note.className).toBe("muted");
+    expect(screen.getByRole("button", { name: /^Failed/ }).textContent).toBe("Failed1");
+    expect(screen.getByRole("button", { name: /^Clean/ }).textContent).toBe("Clean1");
+  });
+});
+
+describe("#analytics funnel", () => {
+  it("shows people next to events and says crawlers are left out", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    serve({
+      "/analytics/events/summary": {
+        rows: [{ event_name: "signup_completed", day, count: 7, people: 4 }],
+        people_30_days: { signup_completed: 4 },
+        origins: [],
+      },
+    });
+    render(<Funnel />);
+    const row = (await screen.findByText("Signed up")).closest("tr")!;
+    expect([...row.querySelectorAll("td.num")].map((c) => c.textContent)).toEqual(["4", "7"]);
+    expect(screen.getByRole("columnheader", { name: "People" })).toBeTruthy();
+    expect(screen.getByText(/known crawlers left out/)).toBeTruthy();
   });
 });

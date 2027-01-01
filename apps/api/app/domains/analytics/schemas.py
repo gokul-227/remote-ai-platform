@@ -68,9 +68,15 @@ class AnalyticsEventResponse(BaseModel):
 class FunnelSummaryRow(BaseModel):
     event_name: str
     day: str
+    # How many times it happened (events, not people).
     count: int
+    # How many people: distinct members, plus distinct browsers without an account that ran
+    # our script (known crawlers are never recorded). Browsers count once per day.
+    people: int = 0
 
 
 class AnalyticsSummaryResponse(BaseModel):
     rows: list[FunnelSummaryRow]
+    # Distinct people per event over the last 30 days (see FunnelSummaryRow.people).
+    people_30_days: dict[str, int] = Field(default_factory=dict)
     origins: list[dict[str, str | int]] = Field(default_factory=list)

@@ -124,6 +124,8 @@ class JobRepository:
         self.db = db
         self.expired_job_ids: list[uuid.UUID] = []
         self._keyword_ctes: dict[str, Any] = {}
+        # Keyword facet windows already read in this request (see _keyword_window).
+        self._window_ids: dict[tuple[str, str | None], list[uuid.UUID]] = {}
 
     async def get_by_id(self, job_id: uuid.UUID) -> JobPost | None:
         stmt = select(JobPost).where(JobPost.id == job_id)
@@ -1057,14 +1059,13 @@ class JobRepository:
         cols: list[Any] = [FACET_COLUMNS[f] for f in columns]
         labels: list[Any] = [c.label(f"c{i}") for i, c in enumerate(cols)]
         group = func.grouping(*cols).label("g") if cols else literal(0).label("g")
-        inner = self._filtered(
+        inner = await self._scoped(
             select(
                 *labels, group, func.count().label("n"), *[fc for _, _, fc in flag_cols]
             ).select_from(JobPost),
-            skip_facet=skip,
-            **filters,
+            filters,
+            skip,
         )
-        inner = self._keyword_window(inner, filters, skip)
         if cols:
             inner = inner.group_by(func.grouping_sets(*cols, text("()")))
         sub = inner.subquery()
@@ -1106,6 +1107,28 @@ class JobRepository:
                 continue
             out[facet].append({"value": value, "count": int(row["n"] or 0)})
         return out
+
+    async def _scoped(self, stmt: Select, filters: dict[str, Any], skip: str | None) -> Select:
+        """`stmt` limited to the rows a facet counts: the filters with `skip` left out,
+        within the newest-matches window (_keyword_window).
+
+        On PostgreSQL a keyword window is read once and its ids reused by every facet query
+        of the request. The ids already satisfy every filter, so the facet query needs
+        nothing else: repeating the keyword condition next to them made PostgreSQL rescan
+        the keyword matches once per window row (4 s for a common word at 300K live jobs)."""
+        if filters.get("query") and self._pg():
+            # Leaving out a facet whose filter is not set changes nothing: share that window.
+            scope = skip if skip and filters.get(skip) is not None else None
+            key = (repr(sorted(filters.items(), key=lambda kv: kv[0])), scope)
+            if key not in self._window_ids:
+                window = (
+                    self._filtered(select(JobPost.id), skip_facet=scope, **filters)
+                    .order_by(*self._newest_first(keyword=True))
+                    .limit(settings.JOB_KEYWORD_COUNT_CAP)
+                )
+                self._window_ids[key] = list((await self.db.scalars(window)).all())
+            return stmt.where(JobPost.id.in_(self._window_ids[key]))
+        return self._keyword_window(self._filtered(stmt, skip_facet=skip, **filters), filters, skip)
 
     def _keyword_window(self, stmt: Select, filters: dict[str, Any], skip: str | None) -> Select:
         """Keyword searches count facets among the first JOB_KEYWORD_COUNT_CAP
@@ -1174,12 +1197,10 @@ class JobRepository:
         with that facet's own filter left out."""
         column = getattr(JobPost, name)
         if self._pg():
-            sub = self._keyword_window(
-                self._filtered(select(column.label("arr")), skip_facet=name, **filters).where(
-                    column.is_not(None)
-                ),
-                filters,
-                name,
+            sub = (
+                await self._scoped(
+                    select(column.label("arr")).where(column.is_not(None)), filters, name
+                )
             ).subquery()
             elem = func.jsonb_array_elements_text(sub.c.arr).table_valued("value").alias("s")
             stmt = (

@@ -18,6 +18,10 @@ One query, typed result groups, every group filtered by what the caller may see:
 Matching is case-insensitive substring (`ILIKE`); on PostgreSQL the trigram GIN
 indexes from migration 060 make those scans cheap. Signed-out callers only get
 the public groups. Literal `%` and `_` in the query are escaped.
+
+Signed-out answers are the same for everyone, so they are shared for
+SIGNED_OUT_CACHE_SECONDS through the job list cache (single flight, cleared by job
+changes); signed-in answers include private groups and are never cached.
 """
 
 import uuid
@@ -41,6 +45,7 @@ from app.domains.engineers.schemas import EngineerPublicProfileResponse, Enginee
 from app.domains.events.models import Event
 from app.domains.files.models import FileNode
 from app.domains.groups.models import Group, GroupMembership
+from app.domains.jobs import list_cache
 from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.router import job_for_viewer, job_read_headers
 from app.domains.jobs.schemas import JobPostResponse
@@ -326,6 +331,24 @@ async def global_search(
     """Unified search across public jobs, people and organisations, plus the caller's
     own projects, documents and channels when signed in."""
     job_read_headers(response)
+    if user is not None:
+        return await _search(db, user, q, is_remote, skip, limit)
+
+    async def compute() -> dict[str, Any]:
+        return (await _search(db, None, q, is_remote, skip, limit)).model_dump(mode="json")
+
+    key = ("global-search:v1", q, is_remote, skip, limit)
+    return GlobalSearchResponse.model_validate(
+        await list_cache.cached(key, compute, shared_ttl=SIGNED_OUT_CACHE_SECONDS)
+    )
+
+
+SIGNED_OUT_CACHE_SECONDS = 60
+
+
+async def _search(
+    db: AsyncSession, user: User | None, q: str, is_remote: bool, skip: int, limit: int
+) -> GlobalSearchResponse:
     job_repo = JobRepository(db)
     engineer_repo = EngineerRepository(db)
     pattern = _pattern(q)

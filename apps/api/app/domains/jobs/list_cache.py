@@ -19,12 +19,21 @@ request's response starts (PublishJobChangesMiddleware), so the poster's next
 list, on any worker, misses every older entry in memory and in Redis. Job
 changes made outside a request (imports, expiry on the Celery worker) reach
 lists within the TTL, as before.
+
+Single flight (`cached`): equal requests that miss at the same moment compute the
+page once. In one process the others await the first one's result; across workers a
+short Redis lock lets one worker compute while the rest poll the shared tier for up
+to LOCK_WAIT_SECONDS, then compute themselves (a slow or failed leader never blocks
+them for longer). A leader that fails or is cancelled lets its waiters compute.
 """
 
+import asyncio
 import hashlib
 import json
+import secrets
 import time
 from collections import OrderedDict
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from typing import Any
 
@@ -171,6 +180,86 @@ async def aput(key: Any, value: Any, shared_ttl: int = SHARED_TTL_SECONDS) -> No
         await client.set(_shared_key((gen, key)), json.dumps(value, default=str), ex=shared_ttl)
     except Exception:
         return
+
+
+LOCK_SECONDS = 15
+LOCK_WAIT_SECONDS = 5.0
+_POLL_SECONDS = 0.05
+_inflight: dict[Any, asyncio.Future[Any]] = {}
+
+
+async def cached(key: Any, compute: Callable[[], Awaitable[Any]], shared_ttl: int = SHARED_TTL_SECONDS) -> Any:
+    """The cached value for `key`, else `compute()` run once for every concurrent caller."""
+    value = await aget(key)
+    if value is not None:
+        return value
+    pending = _inflight.get(key)
+    if pending is not None:
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            if not pending.cancelled():
+                raise  # This request itself was cancelled.
+        # The leader failed: compute here, so its error or disconnect is not shared.
+        return await _compute_and_store(key, compute, shared_ttl)
+    future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+    _inflight[key] = future
+    try:
+        value = await _compute_and_store(key, compute, shared_ttl)
+    except BaseException:
+        future.cancel()
+        raise
+    else:
+        future.set_result(value)
+        return value
+    finally:
+        if _inflight.get(key) is future:
+            del _inflight[key]
+
+
+async def _compute_and_store(key: Any, compute: Callable[[], Awaitable[Any]], shared_ttl: int) -> Any:
+    client = _shared()
+    lock = await _lock(client, key) if client is not None else None
+    if lock is False:
+        # Another worker is computing this page: read its result when it lands.
+        deadline = time.monotonic() + LOCK_WAIT_SECONDS
+        while time.monotonic() < deadline:
+            await asyncio.sleep(_POLL_SECONDS)
+            value = await aget(key)
+            if value is not None:
+                return value
+    try:
+        value = await compute()
+        await aput(key, value, shared_ttl=shared_ttl)
+        return value
+    finally:
+        if isinstance(lock, str):
+            await _unlock(client, key, lock)
+
+
+def _lock_key(key: Any) -> str:
+    gen = (_read_generation.get() or {}).get(key)
+    return _shared_key((gen, key)) + ":lock"
+
+
+async def _lock(client: Any, key: Any) -> str | bool | None:
+    """A token when this worker holds the lock, False when another one does, None if unknown."""
+    token = secrets.token_hex(8)
+    try:
+        taken = await client.set(_lock_key(key), token, nx=True, ex=LOCK_SECONDS)
+    except Exception:
+        return None
+    return token if taken else False
+
+
+async def _unlock(client: Any, key: Any, token: str) -> None:
+    try:
+        name = _lock_key(key)
+        held = await client.get(name)
+        if held is not None and (held.decode() if isinstance(held, bytes) else held) == token:
+            await client.delete(name)
+    except Exception:
+        return  # It expires on its own.
 
 
 def _changed() -> None:

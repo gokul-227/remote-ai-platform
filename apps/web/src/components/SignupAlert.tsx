@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const key = "rap.jobAlert";
@@ -35,6 +34,8 @@ export function SignupAlert({ created }: { created?: string }) {
   async function save(t: Topic) {
     set("saving");
     try {
+      // Loaded on demand: public landing pages render this for every visitor (F063).
+      const { default: api } = await import("@/lib/api");
       await api.post("/jobs/saved-searches", { name: t.name, frequency: "weekly", alerts: true,
         params: { training: t.training, query: t.query, job_type: t.jobType ? [t.jobType] : undefined, location: t.location } });
       set("saved");

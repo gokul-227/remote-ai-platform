@@ -1,7 +1,9 @@
 import { firstTouchHeaders } from "./firstTouch";
 import { inviteMoment } from "./referral";
 import axios from "axios";
-import { supabase } from "@/lib/supabase";
+// The Supabase client (~80 kB gzipped) is loaded only when a session must be refreshed or
+// ended: public pages import this module for sign-up prompts and never need it (F063).
+const loadSupabase = () => import("@/lib/supabase").then((m) => m.supabase);
 import { WORKOS_ENABLED, refreshTokens } from "@/lib/workos";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -60,7 +62,7 @@ function refreshAccessToken(): Promise<string> {
       if (tokens.refresh_token) localStorage.setItem("remote_ai_platform_refresh_token", tokens.refresh_token);
       return tokens.access_token;
     }
-    const { data, error: refreshError } = await supabase.auth.refreshSession();
+    const { data, error: refreshError } = await (await loadSupabase()).auth.refreshSession();
     if (refreshError || !data.session) throw refreshError || new Error("No session");
     const { access_token, refresh_token } = data.session;
     localStorage.setItem("remote_ai_platform_token", access_token);
@@ -159,7 +161,7 @@ api.interceptors.response.use(
           if (config.headers) config.headers.Authorization = `Bearer ${current}`;
           return api(config);
         }
-        if (!WORKOS_ENABLED) await supabase.auth.signOut();
+        if (!WORKOS_ENABLED) await (await loadSupabase()).auth.signOut();
         try {
           localStorage.removeItem("remote_ai_platform_token");
           localStorage.removeItem("remote_ai_platform_refresh_token");

@@ -106,11 +106,19 @@ NAV and Bundesagentur listings link to arbeidsplassen.no / arbeitsagentur.de.
 * **429 / 502 / 503 / 504 and transient transport errors** (`RemoteProtocolError`,
   timeouts, connect/read errors) are retried by `request_with_retry`: 4 attempts,
   `Retry-After` honoured (capped at 60 s), otherwise exponential backoff with
-  jitter. Used by Bundesagentur, JobTech, NAV, France Travail, USAJOBS,
-  Himalayas and Jobicy.
+  jitter. Used by Bundesagentur, JobTech, NAV, France Travail, USAJOBS and Jobicy.
+* **Himalayas** is paced: one request every 2 s (at most 30 a minute), twice as
+  slow for the rest of a run after a 429. A `Retry-After` longer than 60 s, or one
+  that would pass the run's time budget, ends the run instead of waiting. The
+  sweep position is kept in the checkpoint (`incremental.sweep`, `swept`,
+  `newest`): the next run first reads postings newer than the last run's newest
+  (up to 25 pages), then resumes the sweep. A rate-limited or out-of-time run,
+  even one that fetched nothing, is SUCCESS with
+  `partial run: HTTP 429 (rate limited); resumes at job N on the next run`, and
+  the staff console lists it under Clean, not Failed.
 * **A page that still fails** keeps every job fetched before it and checkpoints at
   that page (Bundesagentur: partition + page; JobTech: the window; NAV: the
-  page id; France Travail: the window is not advanced). The run is SUCCESS with
+  page id; France Travail: the window is not advanced; Himalayas: the cursor). The run is SUCCESS with
   `partial run: <category>` in the sync log, so it does not alert Slack; a
   partial sweep never expires unseen jobs. Only a failure before any job was
   fetched is a FAILED run.

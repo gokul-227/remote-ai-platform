@@ -54,6 +54,7 @@ class AnalyticsService:
         event_name: str,
         user_id: uuid.UUID | None,
         properties: dict[str, Any] | None = None,
+        visitor_key: str | None = None,
     ) -> AnalyticsEvent:
         if event_name not in EVENT_NAMES:
             raise PlatformException(
@@ -62,15 +63,16 @@ class AnalyticsService:
                 "INVALID_EVENT_NAME",
             )
         clean_properties = _sanitize_properties(properties or {})
-        return await self.repository.record_event(event_name, user_id, clean_properties)
+        return await self.repository.record_event(event_name, user_id, clean_properties, visitor_key)
 
     async def get_funnel_summary(self) -> AnalyticsSummaryResponse:
         rows = await self.repository.summary_by_event_and_day()
         return AnalyticsSummaryResponse(
             origins=await self.repository.signup_origins(),
+            people_30_days=await self.repository.people_last_30_days(),
             rows=[
-                FunnelSummaryRow(event_name=event_name, day=str(day), count=count)
-                for event_name, day, count in rows
+                FunnelSummaryRow(event_name=event_name, day=str(day), count=count, people=people)
+                for event_name, day, count, people in rows
             ]
         )
 

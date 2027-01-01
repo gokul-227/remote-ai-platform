@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.crawlers import is_known_crawler
 from app.core.database import get_db
 from app.domains.analytics.models import ContentView
 from app.domains.applications.models import JobApplication
@@ -38,6 +39,12 @@ Kind = Literal["profile", "job", "post"]
 class ViewIn(BaseModel):
     kind: Kind
     target_id: uuid.UUID
+
+
+def visitor_key(request: Request, day: date) -> str | None:
+    """A browser without an account, as a salted hash that changes every day (no IP or user
+    agent is stored); None without VIEW_HASH_SECRET."""
+    return _viewer_key(request, None, day)
 
 
 def _viewer_key(request: Request, user: User | None, day: date) -> str | None:
@@ -83,6 +90,8 @@ async def record_view(
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     day = datetime.now(UTC).date()
+    if user is None and is_known_crawler(request.headers.get("user-agent")):
+        return Response(status_code=status.HTTP_204_NO_CONTENT)  # Not a person (F065).
     key = _viewer_key(request, user, day)
     if key is not None and await _countable(db, body.kind, body.target_id, user):
         if db.bind is not None and db.bind.dialect.name == "postgresql":

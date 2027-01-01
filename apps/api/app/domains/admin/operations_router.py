@@ -175,7 +175,7 @@ async def list_contracts(
             "title": c.title,
             "status": c.status,
             "rate_type": c.rate_type,
-            "rate_amount": c.rate_amount,
+            "rate_amount": float(c.rate_amount),
             "currency": c.currency,
             "client": who(c.client_id),
             "worker": who(c.worker_id),

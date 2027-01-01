@@ -9,17 +9,23 @@ No third-party analytics vendor is involved; events are stored in this
 app's own database (see `app/domains/analytics/models.py`).
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.crawlers import is_known_crawler
 from app.core.database import get_db
 from app.domains.analytics.repository import AnalyticsRepository
 from app.domains.analytics.schemas import (
+    EVENT_NAMES,
     AnalyticsEventCreate,
     AnalyticsEventResponse,
     AnalyticsSummaryResponse,
 )
 from app.domains.analytics.service import AnalyticsService
+from app.domains.analytics.views import visitor_key
 from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
 
@@ -37,6 +43,7 @@ async def get_analytics_service(db: AsyncSession = Depends(get_db)) -> Analytics
 )
 async def create_event(
     data: AnalyticsEventCreate,
+    request: Request,
     current_user: User | None = Depends(get_optional_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> AnalyticsEventResponse:
@@ -48,10 +55,19 @@ async def create_event(
     """
     if data.event_name == "signup_completed":
         raise HTTPException(status_code=422, detail="Server event")
+    if data.event_name not in EVENT_NAMES:
+        await service.record_event(data.event_name, None)  # Raises the usual 422.
+    if current_user is None and is_known_crawler(request.headers.get("user-agent")):
+        # A crawler that rendered the page is not a person: acknowledged, not recorded (F065).
+        return AnalyticsEventResponse(
+            id=uuid.uuid4(), event_name=data.event_name, user_id=None, properties={},
+            created_at=datetime.now(UTC),
+        )
     event = await service.record_event(
         event_name=data.event_name,
         user_id=current_user.id if current_user else None,
         properties=data.properties,
+        visitor_key=None if current_user else visitor_key(request, datetime.now(UTC).date()),
     )
     return AnalyticsEventResponse.model_validate(event)
 
