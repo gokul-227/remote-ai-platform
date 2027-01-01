@@ -4,7 +4,8 @@ import { InviteBanner, InviteLink } from "./NetworkColdStart";
 import { PeopleRail } from "./FeedCards";
 import { FollowButton } from "./CompanyFollow";
 import { CompanyPosts } from "./CompanyPosts";
-import { Groups, Messenger } from "./rap_social";
+import { Groups } from "./rap_social";
+import { Messenger } from "./inbox/Messages";
 import { Notifications } from "./account/Notifications";
 import { ProfileHistory } from "./ProfileHistory";
 import { Saved } from "./rap_home";
@@ -130,11 +131,11 @@ it("keeps chat drafts separate even when switching back", async () => {
         : [],
   }));
   render(<Messenger />);
-  fireEvent.change(await screen.findByLabelText("Message"), { target: { value: "Only for Ada" } });
-  fireEvent.click(screen.getByRole("button", { name: /Grace/ }));
-  expect(screen.getByLabelText("Message")).toHaveValue("");
-  fireEvent.click(screen.getByRole("button", { name: /Ada/ }));
-  expect(screen.getByLabelText("Message")).toHaveValue("Only for Ada");
+  fireEvent.change(await screen.findByLabelText("Message Ada"), { target: { value: "Only for Ada" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Grace/ }));
+  expect(await screen.findByLabelText("Message Grace")).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: /^Ada/ }));
+  expect(await screen.findByLabelText("Message Ada")).toHaveValue("Only for Ada");
 });
 
 it("reaches older saves and goes back when removing the final row", async () => {

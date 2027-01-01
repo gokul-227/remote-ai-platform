@@ -23,7 +23,7 @@ const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.
 const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
 const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
-const Messenger = lazy(() => import("./rap_social").then((m) => ({ default: m.Messenger })));
+const Messenger = lazy(() => import("./inbox/Messages").then((m) => ({ default: m.Messages })));
 const Notifications = lazy(() => import("./account/Notifications").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));
 const Dashboard = lazy(() => import("./home/dashboard").then((m) => ({ default: m.Dashboard })));
@@ -262,7 +262,10 @@ export function readRoute(): { route: string; id: string | null } {
   }
   return {
     route,
-    id: spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile", "taskmarket"].includes(route) ? id : null,
+    id:
+      spec || ["docs", "sheets", "slides", "events", "meetings", "feed", "coprofile", "taskmarket"].includes(route)
+        ? id
+        : null,
   };
 }
 
@@ -325,7 +328,8 @@ function App() {
   // Feature adoption: the first visit to each catalog screen in a tab session (no content, just the screen).
   useEffect(() => {
     if (!user?.id) return;
-    if (r === "onboarding") trackOnce("onboarding", "onboarding_started", { step: loc.id === "resume" ? "resume" : "profile" });
+    if (r === "onboarding")
+      trackOnce("onboarding", "onboarding_started", { step: loc.id === "resume" ? "resume" : "profile" });
     else if (CATALOG_ROUTES.has(r)) trackOnce(`f:${r}`, "feature_used", { feature: r });
   }, [r, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Account settings belong to a signed-in member: a visitor signs in first and comes back here.

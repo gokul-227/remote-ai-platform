@@ -2,11 +2,8 @@ import { Photo, photoFor } from "@/components/Photo";
 import { Art } from "@/components/Art";
 import { CompanyBranding } from "./rap_billing_extras";
 import { StoriesRail } from "./StoriesRail";
-import type { ReactNode } from "react";
-import { MessageCreditNote } from "./rap_billing_extras";
 import { PrivateGroupAccess } from "./PrivateGroupAccess";
 import { GuestCommunity } from "./GuestCommunity";
-import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
 import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
 import { Composer, MessageText } from "./Composer";
@@ -15,13 +12,13 @@ import { ForYouStream } from "./ForYouStream";
 import { FeedTopics } from "./FeedTopics";
 import { CompanyPosts } from "./CompanyPosts";
 import { PostImagePicker, PostImageView, type PostImageDraft } from "./PostImage";
-import { Fragment, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { EmptyState, ErrorState, LoadingState } from "./NetworkStates";
 import { Ic, Av, Btn, Card, Tag, Modal, cx, Notice, Lg } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { useApi, useWide, dateTime, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
+import { useApi, dateTime, timeAgo, goRoute, safeHref, statusOf, displayName } from "./live";
 const go = (r: string) => {
   goRoute(r);
 };
@@ -555,17 +552,12 @@ export function Feed() {
         <div className="rap-panel rap-composer-card">
           <div className="flex items-center gap-2">
             <Av name={me} s={40} src={user?.avatar_url} />
-            <button
-              onClick={() => write()}
-              className="rap-composer-pill"
-            >
+            <button onClick={() => write()} className="rap-composer-pill">
               What&apos;s on your mind, {first}?
             </button>
           </div>
           <div className="rap-composer-actions">
-            <button
-              onClick={() => write(true)}
-            >
+            <button onClick={() => write(true)}>
               <Ic n="image" c="rap-ic-photo" />
               Photo
             </button>
@@ -763,12 +755,7 @@ export function Feed() {
           <Av name={me} s={52} src={user?.avatar_url} />
           <div>
             <b>{me}</b>
-            <select
-              aria-label="Post visibility"
-              value={audience}
-              onChange={(e) => setAudience(e.target.value)}
-              
-            >
+            <select aria-label="Post visibility" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option>Public</option>
               <option>Connections</option>
             </select>
@@ -1363,381 +1350,6 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         </form>
       </Modal>
       <Notice text={notice} onDismiss={() => setNotice("")} />
-    </div>
-  );
-}
-export function Messenger() {
-  /* Live: /conversations + messages */ const { user } = useAuth();
-  const convs = useApi<any[]>("/conversations");
-  const [who, setWho] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [selection, setSelection] = useState<{ conversation: string; ids: string[] } | null>(null);
-  const [sending, setSending] = useState(false);
-  const [messageState, setMessageState] = useState<{ conversation: string; messages: any[] } | null>(null);
-  const [info, setInfo] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [only, setOnly] = useState<"all" | "unread">("all");
-  const [loadFailed, setLoadFailed] = useState<string | null>(null);
-  const [startErr, setStartErr] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
-  const list = (convs.data ?? []).filter(
-    (c: any) =>
-      (c.other_participant?.full_name || "").toLowerCase().includes(q.toLowerCase()) &&
-      (only === "all" || c.unread_count > 0),
-  );
-  const unreadConversations = (convs.data ?? []).filter((c: any) => (c.unread_count ?? 0) > 0).length;
-  // Phones show the list first and one chat at a time; wide screens show both, with the latest chat open.
-  const wide = useWide();
-  const cur = (convs.data ?? []).find((c: any) => c.id === who) || (wide ? list[0] : undefined);
-  const draft = drafts[cur?.id] ?? "";
-  const err = errors[cur?.id];
-  const setErr = (message: string) => setErrors((old) => ({ ...old, [cur.id]: message }));
-  const setDraft = (value: string) => setDrafts((old) => ({ ...old, [cur.id]: value.slice(0, 10000) }));
-  const listHidden = !wide && (!!cur || !convs.data?.length);
-  const msgsLoaded = !!cur && messageState?.conversation === cur.id;
-  const msgs = msgsLoaded ? (messageState?.messages ?? []) : [];
-  const setMsgs = (value: any[] | ((previous: any[]) => any[])) => {
-    if (!cur) return;
-    setMessageState((previous) => ({
-      conversation: cur.id,
-      messages:
-        typeof value === "function"
-          ? value(previous && previous.conversation === cur.id ? previous.messages : [])
-          : value,
-    }));
-  };
-  const name = displayName(cur?.other_participant);
-  const attachmentIds = selection?.conversation === cur?.id ? (selection?.ids ?? []) : [];
-  const setAttachmentIds = (ids: string[]) => setSelection(cur ? { conversation: cur.id, ids } : null);
-  useEffect(() => {
-    let to = new URLSearchParams(window.location.search).get("to");
-    try {
-      to ||= sessionStorage.getItem("rap-contact-id");
-      if (to) sessionStorage.removeItem("rap-contact-id");
-    } catch {
-      // The inbox and URL links still work without session storage.
-    }
-    if (to) {
-      api
-        .post("/conversations", { participant_id: to })
-        .then((r) => {
-          convs.reload();
-          setWho(r.data.id);
-        })
-        .catch((e) =>
-          setStartErr(extractErrorMessage(e, "Couldn’t start that conversation. Try again from their profile.")),
-        );
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!cur) return;
-    let live = true;
-    const id = cur.id;
-    let request = 0;
-    const load = () => {
-      const current = ++request;
-      return api
-        .get(`/conversations/${id}/messages`)
-        .then((r) => {
-          if (!live || current !== request) return;
-          setMsgs(r.data);
-          setLoadFailed(null);
-        })
-        .catch(() => live && current === request && setLoadFailed(id));
-    };
-    load();
-    // Poll for new messages only while the tab is visible.
-    const t = setInterval(() => {
-      if (!document.hidden) load();
-    }, 8000);
-    return () => {
-      live = false;
-      clearInterval(t);
-    };
-  }, [cur?.id, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const send = async () => {
-    if (!draft.trim() || !cur || sending) return;
-    setSending(true);
-    setErr("");
-    try {
-      const r = await api.post(`/conversations/${cur.id}/messages`, {
-        content: draft.trim(),
-        attachment_ids: attachmentIds,
-      });
-      setMessageState((prev) =>
-        prev && prev.conversation === cur.id && !prev.messages.some((m) => m.id === r.data.id)
-          ? { ...prev, messages: [...prev.messages, r.data] }
-          : prev,
-      );
-      setDrafts((old) => (old[cur.id] === draft ? { ...old, [cur.id]: "" } : old));
-      setSelection((old) => (old?.conversation === cur.id ? null : old));
-      setReloadKey((k) => k + 1);
-      convs.reload();
-    } catch (e) {
-      setErr(extractErrorMessage(e, "Message not sent. Try again."));
-    } finally {
-      setSending(false);
-    }
-  };
-  return (
-    <div className="rap-messages-page">
-      <header className="rap-messages-heading">
-        <div>
-          <span className="rap-discovery-kicker">
-            <Ic n="chat" s={15} /> Stay in touch
-          </span>
-          <h1>Messages</h1>
-          <p>Keep conversations and shared work moving.</p>
-        </div>
-        <div className="rap-messages-summary">
-          <span>
-            <b>{(convs.data ?? []).length}</b>
-            <small>Conversations</small>
-          </span>
-          <span>
-            <b>{unreadConversations}</b>
-            <small>Unread</small>
-          </span>
-        </div>
-      </header>
-      <div className="rap-panel rap-msgr rap-fill-pane">
-        {listHidden && <h2 className="sr-only">Messages</h2>}
-        <aside className={cx("rap-msgr-list", listHidden ? "hidden" : "flex")} aria-label="Conversations">
-          <div className="rap-msgr-head">
-            <h2 className="!text-2xl">Messages</h2>
-            <button
-              aria-label="New message"
-              title="New message"
-              onClick={() => go("network")}
-              className="rap-msgr-icon"
-            >
-              <Ic n="edit" s={18} />
-            </button>
-          </div>
-          <label className="rap-msgr-search">
-            <Ic n="search" s={16} />
-            <input
-              type="search"
-              aria-label="Search conversations"
-              placeholder="Search conversations"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
-          <div role="tablist" aria-label="Show chats" className="rap-msgr-pills">
-            {(
-              [
-                ["all", "All"],
-                ["unread", "Unread"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                role="tab"
-                aria-selected={only === k}
-                onClick={() => setOnly(k)}
-                className="rap-msgr-pill"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="rap-msgr-rows">
-            {list.map((c: any) => {
-              const unread = c.unread_count > 0;
-              const when = c.last_message?.created_at || c.updated_at;
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setWho(c.id)}
-                  aria-current={cur?.id === c.id ? "true" : undefined}
-                  className={cx("rap-msgr-row", unread && "rap-msgr-unread")}
-                >
-                  <Av name={displayName(c.other_participant)} src={c.other_participant?.avatar_url} s={56} />
-                  <div className="min-w-0 flex-1">
-                    <div className="rap-msgr-row-top">
-                      <b className="truncate">{displayName(c.other_participant)}</b>
-                      {when && <time>{timeAgo(when)}</time>}
-                    </div>
-                    <p className="rap-msgr-preview">
-                      {c.last_message?.sender_id === user?.id && c.last_message ? "You: " : ""}
-                      {c.last_message?.content || "Start a conversation"}
-                    </p>
-                  </div>
-                  {unread && (
-                    <span className="rap-msgr-dot" aria-label={`${c.unread_count} unread`}>
-                      {c.unread_count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            {!convs.loading && !convs.error && !list.length && (
-              <div className="rap-msgr-none">
-                <Ic n="chat" s={28} />
-                <p>
-                  {only === "unread" ? "No unread chats. " : "No conversations yet. "}Message someone from{" "}
-                  <button className="font-semibold text-link" onClick={() => go("network")}>
-                    your network
-                  </button>
-                  .
-                </p>
-              </div>
-            )}
-          </div>
-        </aside>
-        <section className={cx("flex-1 flex-col min-w-0", wide || listHidden ? "flex" : "hidden")}>
-          {startErr && (
-            <p role="alert" className="px-5 pt-3 text-sm text-red-600">
-              {startErr}
-            </p>
-          )}
-          {cur ? (
-            <>
-              <header className="rap-msgr-thread-head">
-                {!wide && (
-                  <button aria-label="Back to chats" className="rap-msgr-back" onClick={() => setWho(null)}>
-                    <Ic n="right" s={22} c="rotate-180" />
-                  </button>
-                )}
-                <Av name={name} src={cur.other_participant?.avatar_url} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-[15px] font-bold">{name}</h2>
-                  <p className="truncate text-xs text-slate-500">
-                    {cur.other_participant?.headline || "Your professional network"}
-                  </p>
-                </div>
-                <button
-                  aria-label="Conversation details"
-                  aria-expanded={info}
-                  aria-controls="rap-msgr-info"
-                  onClick={() => setInfo(!info)}
-                  className="text-link p-2"
-                >
-                  <Ic n="user" />
-                </button>
-              </header>
-              {info && (
-                <div id="rap-msgr-info" className="bg-brand-soft p-5 text-sm">
-                  <b>{name}</b>
-                  <p className="mt-1 text-slate-600">
-                    Keep your conversations focused on professional opportunities and delivery.
-                  </p>
-                  {cur.other_participant?.engineer_profile_id && (
-                    <button
-                      className="mt-3 text-link"
-                      onClick={() => {
-                        go(`engineer/${encodeURIComponent(String(cur.other_participant.engineer_profile_id))}`);
-                      }}
-                    >
-                      View profile →
-                    </button>
-                  )}
-                </div>
-              )}
-              <div className="rap-msgr-thread" role="log" aria-live="polite" aria-label={`Messages with ${name}`}>
-                {msgs.map((m: any, i: number) => {
-                  const mine = m.sender_id === user?.id;
-                  const day = m.created_at ? new Date(m.created_at).toDateString() : "";
-                  const prev = i > 0 && msgs[i - 1].created_at ? new Date(msgs[i - 1].created_at).toDateString() : "";
-                  return (
-                    <Fragment key={m.id}>
-                      {day && day !== prev && (
-                        <div className="rap-msgr-day" role="separator">
-                          <span>
-                            {new Date(m.created_at).toLocaleDateString(undefined, {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                            })}
-                          </span>
-                        </div>
-                      )}
-                      <div className={cx("rap-msgr-msg", mine ? "rap-msgr-mine" : "rap-msgr-theirs")}>
-                        {!mine && <Av name={name} src={cur.other_participant?.avatar_url} s={28} />}
-                        <div className="min-w-0">
-                          <div title={timeAgo(m.created_at)} className="rap-bubble">
-                            <MessageText text={m.content || ""} />
-                          </div>
-                          <MessageAttachments conversationId={cur.id} messageId={m.id} attachments={m.attachments} />
-                        </div>
-                      </div>
-                    </Fragment>
-                  );
-                })}
-                {!msgsLoaded && loadFailed !== cur.id && <LoadingState text="Loading messages…" />}
-                {loadFailed === cur.id && (
-                  <ErrorState text="We couldn’t load these messages." retry={() => setReloadKey((k) => k + 1)} />
-                )}
-                {msgsLoaded && !msgs.length && loadFailed !== cur.id && (
-                  <div className="rap-msgr-hello">
-                    <Av name={name} src={cur.other_participant?.avatar_url} s={72} />
-                    <b>{name}</b>
-                    <p>No messages yet — say hello.</p>
-                  </div>
-                )}
-              </div>
-              {err && (
-                <p role="alert" className="px-5 text-sm text-red-600">
-                  {err}
-                </p>
-              )}
-              <AttachmentPicker key={cur.id} selected={attachmentIds} onChange={setAttachmentIds} disabled={sending} />
-              <MessageCreditNote
-                participants={[String(cur.participant_one_id), String(cur.participant_two_id)]}
-                conversationId={String(cur.id)}
-                refresh={msgs.length}
-              />
-              <div className="rap-msgr-composer">
-                <Composer
-                  key={cur.id}
-                  compact
-                  label="Message"
-                  placeholder="Write a message…"
-                  value={draft.slice(0, 10000)}
-                  onChange={setDraft}
-                  onSend={send}
-                  sending={sending}
-                  sendLabel="Send message"
-                />
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-              {convs.loading && !convs.data ? (
-                <LoadingState text="Loading conversations…" />
-              ) : convs.error && !convs.data ? (
-                <ErrorState text="We couldn’t load your conversations." retry={convs.reload} />
-              ) : (
-                <>
-                  <span className="rap-msgr-art" aria-hidden>
-                    <Ic n="chat" s={40} />
-                  </span>
-                  <h3 className="text-xl font-bold">
-                    {(convs.data ?? []).length ? "No conversation selected" : "No conversations yet"}
-                  </h3>
-                  <p className="max-w-sm text-sm text-slate-500">
-                    {(convs.data ?? []).length
-                      ? "No chats match this view. Show all chats or start a new one."
-                      : "Choose a connection from your network or find people in the professional directory."}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Btn icon="plus" onClick={() => go("network")}>
-                      New message
-                    </Btn>
-                    {!convs.data?.length && (
-                      <Btn v="outline" icon="search" onClick={() => go("engineers")}>
-                        Find people
-                      </Btn>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }

@@ -21,7 +21,7 @@ from app.domains.auth.dependencies import authenticate_bearer_token, get_current
 from app.domains.auth.display import display_name, has_real_name
 from app.domains.auth.models import User
 from app.domains.engineers.models import EngineerProfile
-from app.domains.files.attachments import accessible_file, accessible_files
+from app.domains.files.attachments import accessible_file, accessible_files, share_for_viewing
 from app.domains.files.schemas import DownloadLink
 from app.domains.network.models import Connection, Conversation, MemberInvite, Message, UserBlock
 from app.domains.network.schemas import (
@@ -59,6 +59,8 @@ class ConversationCreate(BaseModel):
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=10000)
     attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    # Give the other person view access in Files to the attached files they could not open yet.
+    share_attachments: bool = False
 
 
 async def notify(
@@ -537,6 +539,8 @@ async def send_message(
     from app.domains.billing.team import charge_first_message
 
     await charge_first_message(db, current_user.id, other, conversation.id)
+    if data.share_attachments:
+        await share_for_viewing(db, list(files.values()), current_user, user_ids=[other])
     message = Message(
         attachment_ids=[str(n) for n in attachment_ids],
         conversation_id=conversation.id,

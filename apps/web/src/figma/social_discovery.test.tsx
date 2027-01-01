@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Messenger } from "./rap_social";
+import { Messenger } from "./inbox/Messages";
 import { Notifications } from "./account/Notifications";
 
 const { goRoute, useApi, post } = vi.hoisted(() => ({ goRoute: vi.fn(), useApi: vi.fn(), post: vi.fn() }));
@@ -14,13 +14,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("offers the directory and the network from empty chats without creating a conversation", () => {
+it("picks a person for a new message in place, without leaving Messages or creating a conversation", () => {
   useApi.mockReturnValue({ data: [] });
   render(<Messenger />);
-  fireEvent.click(screen.getByRole("button", { name: "Find people" }));
-  expect(goRoute).toHaveBeenLastCalledWith("engineers");
-  fireEvent.click(screen.getByText("New message"));
-  expect(goRoute).toHaveBeenLastCalledWith("network");
+  fireEvent.click(screen.getAllByRole("button", { name: /New message/ })[0]);
+  expect(screen.getByRole("searchbox", { name: "Search people by name" })).toBeInTheDocument();
+  expect(goRoute).not.toHaveBeenCalled();
   expect(post).not.toHaveBeenCalled();
 });
 
