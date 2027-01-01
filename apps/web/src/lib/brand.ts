@@ -15,6 +15,9 @@ export const BRAND = {
   dark: "#1C1C1D",
 } as const;
 
+/** Our public page on LinkedIn: in the footer and in the structured data. */
+export const LINKEDIN_URL = "https://www.linkedin.com/company/remote-ai-platform/";
+
 /** schema.org Organization for the operator of the site (home page). */
 export function organizationJsonLd(siteUrl: string, contactEmail?: string | null) {
   return {
@@ -24,6 +27,7 @@ export function organizationJsonLd(siteUrl: string, contactEmail?: string | null
     name: BRAND.name,
     url: `${siteUrl}/`,
     logo: { "@type": "ImageObject", url: `${siteUrl}/icons/icon-512.png`, width: 512, height: 512 },
+    sameAs: [LINKEDIN_URL],
     ...(contactEmail
       ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: contactEmail } }
       : {}),
