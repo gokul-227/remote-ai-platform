@@ -324,6 +324,7 @@ ignore:
     - pyjwt
     - httpx
     - dnspython        # public DNS TXT lookups for company domain verification
+    - disposable-email-domains  # local list of throwaway mail domains
     - litellm          # drawn as the API -> AI providers edge
     - pypdf
     - python-docx
