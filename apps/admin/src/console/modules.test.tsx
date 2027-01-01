@@ -255,3 +255,29 @@ it("names the job outcome on job scam flags", async () => {
     }),
   );
 });
+
+it("keeps internal notes separate from replies and preserves the unsent draft", async () => {
+  const ticket = {
+    id: "t", subject: "Profile help", category: "ACCOUNT", severity: "NORMAL",
+    status: "OPEN", created_at: now, sla_due_at: now,
+  };
+  api.mockImplementation(async (path: string) => ({
+    data: path.endsWith("/t") ? { ticket, messages: [] } : [ticket],
+  }));
+  render(<Support writable meId="staff" />);
+  fireEvent.click(await screen.findByRole("button", { name: ticket.subject }));
+  const toggle = await screen.findByRole("checkbox", { name: /Internal note/ });
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText("Internal note for staff"), { target: { value: "Staff only" } });
+  fireEvent.click(toggle);
+  const reply = screen.getByLabelText<HTMLTextAreaElement>("Reply");
+  expect(reply.value).toBe("");
+  fireEvent.change(reply, { target: { value: "Open settings" } });
+  fireEvent.click(screen.getByText("Send reply"));
+  await screen.findByText("Reply sent.");
+  expect(api).toHaveBeenCalledWith("/admin/support/tickets/t/messages", {
+    method: "POST", json: { body: "Open settings", internal: false },
+  });
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Internal note for staff").value).toBe("Staff only");
+});

@@ -641,8 +641,12 @@ function TicketPanel({
   onChanged: () => void;
 }) {
   const q = useLoad<TicketDetail>(`/admin/support/tickets/${id}`);
-  const [body, setBody] = useState("");
+  const [response, setResponse] = useState("");
+  const [note, setNote] = useState("");
   const [internal, setInternal] = useState(false);
+  const body = internal ? note : response;
+  const setBody = internal ? setNote : setResponse;
+  const [feedback, setFeedback] = useState("");
   const [sending, setSending] = useState(false);
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
@@ -651,10 +655,12 @@ function TicketPanel({
   const t = q.data.ticket;
   const reply = async () => {
     setErr("");
+    setFeedback("");
     setSending(true);
     try {
       await api(`/admin/support/tickets/${id}/messages`, { method: "POST", json: { body, internal } });
       setBody("");
+      setFeedback(internal ? "Internal note added." : "Reply sent.");
       q.reload();
       onChanged();
     } catch (e) {
@@ -752,18 +758,29 @@ function TicketPanel({
         style={{ width: "100%", height: 80 }}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        aria-label="Reply"
+        disabled={!writable || sending}
+        aria-label={internal ? "Internal note for staff" : "Reply"}
         placeholder={internal ? "Write a note for staff" : "Write a reply to the requester"}
       />
       <div className="row" style={{ justifyContent: "space-between", marginTop: 6 }}>
         <label>
-          <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note
+          <input
+            type="checkbox"
+            disabled={!writable || sending}
+            checked={internal}
+            onChange={(e) => {
+              setInternal(e.target.checked);
+              setErr("");
+              setFeedback("");
+            }}
+          /> Internal note
           (requester never sees it)
         </label>
         <button className="btn primary" disabled={!writable || sending || !body.trim()} onClick={reply}>
           {sending ? "Sending…" : internal ? "Add note" : "Send reply"}
         </button>
       </div>
+      {feedback && <p role="status">{feedback}</p>}
       {err && (
         <p className="error" role="alert">
           {err}
