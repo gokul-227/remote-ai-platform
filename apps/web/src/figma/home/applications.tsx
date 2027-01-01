@@ -9,6 +9,9 @@ import { openJob, visit, LoadError, Loading, Page } from "./shared";
 import { SavedList } from "./saved";
 
 const STATUS_LABEL: Record<string, string> = {
+  OPENED: "Opened application",
+  EXTERNAL_APPLIED: "Applied",
+  DECLINED: "Not for me",
   INVITED: "Invited",
   SUBMITTED: "Applied",
   APPLIED: "Applied",
@@ -32,10 +35,10 @@ const statusTone = (s: string) =>
           : "blue";
 // One job tracker (spec gap 1): saved jobs and every application stage behind status pills.
 const TRACKER: Record<string, string[]> = {
-  "In progress": ["INVITED"],
-  Applied: ["SUBMITTED", "APPLIED", "REVIEWING"],
+  "In progress": ["INVITED", "OPENED"],
+  Applied: ["EXTERNAL_APPLIED", "SUBMITTED", "APPLIED", "REVIEWING"],
   Interview: ["SHORTLISTED"],
-  Archived: ["WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
+  Archived: ["DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
 };
 export function Applications({ initial }: { initial?: string } = {}) {
   /* Live */ const [picked, setTab] = useState<string | null>(initial ?? null);
@@ -51,6 +54,10 @@ export function Applications({ initial }: { initial?: string } = {}) {
     note: a.application.cover_note || "",
     expires: a.application.invite_expires_at as string | null,
   }));
+  const external = useApi<{ id: string; title: string; company: string; status: string }[]>("/applications/external");
+  for (const item of external.data ?? []) {
+    if (item.status) rows.push({ ...item, jobId: item.id, note: "", expires: null });
+  }
   const [declining, setDeclining] = useState<any>(null);
   const [declineReason, setDeclineReason] = useState("NOT_INTERESTED");
   const [revising, setRevising] = useState<any>(null);
@@ -117,6 +124,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
         </p>
       )}
       <div className={cx("rap-myjobs-list", tab === "Saved" && "hidden")}>
+        {!!external.error && <LoadError what="external applications" onRetry={external.reload} />}
         {apps.loading && <Loading text="Loading your applications…" />}
         {!apps.loading && !!apps.error && !apps.data && <LoadError what="your applications" onRetry={apps.reload} />}
         {shown.map((x) => (
@@ -130,10 +138,12 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 <p className="text-sm text-slate-500">{x.company}</p>
               </div>
               <span className={cx("rap-status-pill", statusTone(x.status))}>{statusLabel(x.status)}</span>
+              {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
+                <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
               <Btn v="gray" onClick={() => setSelected(x)}>
                 View details
-              </Btn>
-              {!["WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status) && (
+              </Btn>}
+              {!["OPENED", "EXTERNAL_APPLIED", "DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status) && (
                 <Btn v="outline" onClick={() => setWithdraw(x)}>
                   Withdraw
                 </Btn>

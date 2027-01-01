@@ -70,6 +70,7 @@ export async function fetchLandingJobs(
   page = 1,
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
   const p = params(filter);
+  p.set("sort", "remote_first");
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
   try {

@@ -73,3 +73,4 @@ class FunnelSummaryRow(BaseModel):
 
 class AnalyticsSummaryResponse(BaseModel):
     rows: list[FunnelSummaryRow]
+    origins: list[dict[str, str | int]] = Field(default_factory=list)

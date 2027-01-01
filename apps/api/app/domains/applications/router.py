@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.domains.analytics.models import AnalyticsEvent
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.applications.models import JobApplication
 from app.domains.applications.schemas import (
@@ -100,6 +101,52 @@ ALLOWED_TRANSITIONS = {
     "REJECTED": set(),
     "WITHDRAWN": set(),
 }
+
+
+@router.post("/external/{job_id}")
+async def external_apply(
+    job_id: uuid.UUID,
+    answer: Literal["opened", "yes", "later", "no"] = "opened",
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    job = await db.get(JobPost, job_id)
+    if not job or not job.external_url or job.is_deleted or not job.is_active or job.expired_at:
+        raise HTTPException(status_code=404, detail="External job unavailable")
+    # Serialize retries for this member. Stable event IDs make each milestone unique.
+    await db.execute(select(User.id).where(User.id == current_user.id).with_for_update())
+    key = f"{current_user.id}/{job_id}"
+    event_id = uuid.uuid5(uuid.NAMESPACE_URL, f"outbound/{key}")
+    event = await db.get(AnalyticsEvent, event_id)
+    if event is None:
+        if answer != "opened":
+            raise HTTPException(status_code=409, detail="Open the application first")
+        event = AnalyticsEvent(id=event_id, user_id=current_user.id, event_name="outbound_apply",
+                               properties={"job_id": str(job_id), "status": "OPENED"})
+        db.add(event)
+    elif event.properties["status"] != "EXTERNAL_APPLIED":
+        stage = {"yes": "EXTERNAL_APPLIED", "no": "DECLINED"}.get(answer, "OPENED")
+        event.properties = {**event.properties, "status": stage}
+        if answer == "yes":
+            db.add(AnalyticsEvent(id=uuid.uuid5(uuid.NAMESPACE_URL, f"confirmed/{key}"),
+                                  user_id=current_user.id, event_name="external_confirmed",
+                                  properties={"job_id": str(job_id)}))
+    await db.flush()
+    return {"status": event.properties["status"]}
+
+
+@router.get("/external")
+async def external_tracker(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[dict[str, str]]:
+    events = (await db.scalars(
+        select(AnalyticsEvent).where(
+            AnalyticsEvent.user_id == current_user.id, AnalyticsEvent.event_name == "outbound_apply"
+        ).order_by(AnalyticsEvent.created_at.desc()).limit(100)
+    )).all()
+    stages = {uuid.UUID(e.properties["job_id"]): e.properties["status"] for e in events}
+    jobs = await db.scalars(select(JobPost).where(JobPost.id.in_(stages), ~JobPost.is_deleted, JobPost.is_active))
+    return [{"id": str(j.id), "title": j.title, "company": j.company_name, "status": stages[j.id]} for j in jobs]
 
 
 @router.get("/me", response_model=list[MyApplicationOut])

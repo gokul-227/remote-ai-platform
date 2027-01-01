@@ -9,7 +9,7 @@ No third-party analytics vendor is involved; events are stored in this
 app's own database (see `app/domains/analytics/models.py`).
 """
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -46,6 +46,8 @@ async def create_event(
     the bearer token (null for unauthenticated visitors), so a caller cannot
     attribute events to another user's account.
     """
+    if data.event_name == "signup_completed":
+        raise HTTPException(status_code=422, detail="Server event")
     event = await service.record_event(
         event_name=data.event_name,
         user_id=current_user.id if current_user else None,

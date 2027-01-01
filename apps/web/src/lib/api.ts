@@ -1,3 +1,4 @@
+import { firstTouchHeaders } from "./firstTouch";
 import { inviteMoment } from "./referral";
 import axios from "axios";
 import { supabase } from "@/lib/supabase";
@@ -109,6 +110,7 @@ api.interceptors.request.use(async (config) => {
       }
     }
     if (token && config.headers) {
+      if (config.url?.endsWith("/auth/me")) Object.assign(config.headers, firstTouchHeaders());
       config.headers.Authorization = `Bearer ${token}`;
     }
   }

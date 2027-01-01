@@ -178,7 +178,9 @@ async def test_activation_funnel_events_are_recorded_server_side(client: AsyncCl
 
     # A first sign-in with an identity the app has never seen creates the account.
     headers = {"Authorization": f"Bearer {mint_token(str(uuid.uuid4()), 'funnel@example.com')}"}
+    headers["X-Rap-Landing"] = '{"landing":"/remote-jobs","utm_source":"news"}'
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    headers.pop("X-Rap-Landing")
     assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 200
     body = {"headline": "Writer", "skills": ["Python"]}
     assert (await client.post("/api/v1/engineers/me", json=body, headers=headers)).status_code == 201
@@ -189,5 +191,35 @@ async def test_activation_funnel_events_are_recorded_server_side(client: AsyncCl
     rows = (await db.scalars(select(AnalyticsEvent).where(AnalyticsEvent.user_id == uuid.UUID(me["id"])))).all()
     names = [r.event_name for r in rows]
     assert names.count("signup_completed") == 1
+    assert rows[names.index("signup_completed")].properties["utm_source"] == "news"
+    assert (await client.post("/api/v1/analytics/events", json={"event_name": "signup_completed"})).status_code == 422
     assert names.count("profile_completed") == 1  # only the first profile, not later saves
     assert names.count("match_viewed") == 1
+
+
+def test_first_touch_validation():
+    from app.domains.analytics.attribution import first_touch
+
+    assert first_touch('{"landing":"/jobs/private","utm_source":"news","utm_medium":"a@b.co"}') == {
+        "utm_source": "news"
+    }
+    assert not first_touch('{"referrer":"remoteaiplatform.com","utm_campaign":"123456789"}')
+    assert not first_touch("[]")
+
+
+@pytest.mark.asyncio
+async def test_external_apply_once(client: AsyncClient, auth_headers: dict[str, str], db: AsyncSession):
+    from app.domains.jobs.models import JobPost
+
+    job = JobPost(title="Writer", company_name="Test", description="Role", slug="external-writer",
+                  source="ARBEITNOW", external_url="https://example.org/jobs")
+    db.add(job)
+    await db.commit()
+    url = "/api/v1/applications/external"
+    for answer in ["opened", "opened", "later", "yes", "yes"]:
+        response = await client.post(f"{url}/{job.id}", params={"answer": answer}, headers=auth_headers)
+        assert response.status_code == 200
+    rows = (await client.get(url, headers=auth_headers)).json()
+    assert [r["status"] for r in rows] == ["EXTERNAL_APPLIED"]
+    names = (await db.scalars(select(AnalyticsEvent.event_name))).all()
+    assert names.count("outbound_apply") == names.count("external_confirmed") == 1

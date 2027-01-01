@@ -83,7 +83,8 @@ async def _workos_verified_identity(
 
 
 class AuthService:
-    def __init__(self, user_repo: UserRepository):
+    def __init__(self, user_repo: UserRepository, touch: dict[str, str] | None = None):
+        self.touch = touch or {}
         self.user_repo = user_repo
 
     async def get_or_create_user(self, identity: SupabaseIdentity) -> User:
@@ -152,7 +153,7 @@ class AuthService:
                 is_active=True,
             )
         )
-        await emit_analytics_event(self.user_repo.db, "signup_completed", created.id, {"provider": "supabase"})
+        await emit_analytics_event(self.user_repo.db, "signup_completed", created.id, {**self.touch, "provider": "supabase"})
         return created
 
     async def _user_for_linked_identity(self, identity: SupabaseIdentity) -> User:
@@ -214,7 +215,7 @@ class AuthService:
                     is_active=True,
                 )
             )
-            await emit_analytics_event(db, "signup_completed", user.id, {"provider": identity.provider})
+            await emit_analytics_event(db, "signup_completed", user.id, {**self.touch, "provider": identity.provider})
             logger.info("Account created from extra issuer", provider=identity.provider)
         else:
             await _fill_placeholder_name(db, user, prefill.get("full_name"))

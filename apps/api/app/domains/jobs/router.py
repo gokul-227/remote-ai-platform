@@ -148,7 +148,7 @@ def job_search_query(
         None, description="Employer has one of your connections (signed in only)"
     ),
     diverse: bool = Query(False, description="Mix employers in the first 100 offset results"),
-    sort: str = Query("recent", pattern="^(recent|relevant|salary)$"),
+    sort: str = Query("recent", pattern="^(recent|relevant|salary|remote_first|all)$"),
     skip: int = Query(
         0, ge=0, le=settings.JOB_LIST_MAX_SKIP, description="Offset; deeper pages use `after`"
     ),
@@ -178,7 +178,9 @@ def job_search_query(
     return JobSearchQuery(
         query=query.strip() if query and query.strip() else None,
         # Remote-only stays the default; an explicit workplace choice replaces it.
-        is_remote=is_remote if is_remote is not None else (None if places else True),
+        is_remote=is_remote if is_remote is not None else (
+            None if places or sort in {"remote_first", "all"} else True
+        ),
         workplace=places,
         job_type=_clean([t.lower() for t in job_type or []], EMPLOYMENT_TYPES),
         experience_level=experience_level,
@@ -350,12 +352,9 @@ async def list_sitemap_entries(
     limit: int = Query(1000, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
 ) -> list[JobSitemapEntry]:
-    """Every publicly listed job's id and dates, for the sitemap (SEO-01). The
-    job list caps pages at 100 full postings; this returns small rows so the
-    sitemap covers the whole public inventory cheaply. Public: the same jobs
-    the anonymous list shows."""
+    """Newest eligible jobs after deduplication and the global sitemap cap."""
     response.headers["Cache-Control"] = "public, max-age=900"
-    key = f"sitemap:{skip}:{limit}"
+    key = f"sitemap:v2:{skip}:{limit}"
     cached = await _seo_cache.get_json(key)
     if cached is None:
         rows = await JobRepository(db).sitemap_entries(skip=skip, limit=limit)
@@ -372,7 +371,7 @@ async def sitemap_bucket(
 ) -> list[JobSitemapEntry]:
     """A complete, stable UUID partition, not an offset into changing inventory."""
     response.headers["Cache-Control"] = "public, max-age=900"
-    key = f"sitemap-bucket:v1:{bucket}"
+    key = f"sitemap-bucket:v2:{bucket}"
     cached = await _seo_cache.get_json(key)
     if cached is None:
         try:
@@ -557,6 +556,22 @@ async def get_job_by_id(
     if hidden and not is_admin and not await _owns_job(db, job, current_user):
         raise HTTPException(status_code=404, detail="Job post not found")
     return (await _with_promotions(db, [job_for_viewer(job, current_user)]))[0]
+
+
+@router.get("/{job_id}/alternatives")
+async def job_alternatives(job_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> list[dict[str, str]]:
+    repo = JobRepository(db)
+    if await repo.availability(job_id) not in {"gone", "expired"}:
+        raise HTTPException(status_code=404, detail="No closed job found")
+    role, company = (await db.execute(
+        select(JobPost.job_function, JobPost.company_name).where(JobPost.id == job_id)
+    )).one_or_none() or (None, None)
+    matches = await repo.search(limit=4, job_function=[role]) if role else []
+    if not matches and company:
+        matches = await repo.search(limit=4, employer=company)
+    if not matches:
+        matches = await repo.search(limit=4)
+    return [{"id": str(j.id), "title": j.title} for j in matches if j.id != job_id][:3]
 
 
 @router.get("/{job_id}/availability", response_model=JobAvailability)

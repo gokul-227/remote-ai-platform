@@ -67,9 +67,7 @@ JobPosting is emitted only for sources that allow Google for Jobs (`lib/jobSourc
 ### Status codes
 
 - Unknown pages and unknown job ids: 404.
-- Recently expired jobs (≤ `JOB_GONE_AFTER_DAYS`, 30 days): 200 with a "no longer available" notice,
-  `noindex,follow`, no JobPosting.
-- Long-gone jobs (removed, hidden, expired > 30 days ago, or posted > 120 days ago): **410 Gone**, from
+- Expired, removed, hidden or older than 120 days — **410 Gone** with live alternatives from
   `apps/web/src/proxy.ts` via `GET /api/v1/jobs/{id}/availability`. It fails open (normal page) if the
   API is slow.
 - `www.` → apex and `http` → `https`: 301 at Cloudflare. Hash URLs (`/#jobdetail/<id>`) are app
@@ -113,7 +111,7 @@ and breadcrumbs. Recent jobs can close between refreshes.
   preserves the previous copy. The first generation can fail if the API is unavailable.
 - People, companies, groups, events and posts use chunks of 5,000. Jobs use 256 UUID buckets.
   The jobs sitemap covers every
-  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (90), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
+  live, syndication-eligible job posted in the last `SITEMAP_JOB_MAX_AGE_DAYS` (30), seen within seven days and capped at the newest 50,000 distinct jobs (`SITEMAP_JOB_CAP`), with `lastmod` = the job's `updated_at`, which moves only when its content changes (a routine "still listed" refresh does not).
 
 ### Indexing notifications (`apps/api/app/services/search/indexing.py`)
 
@@ -222,7 +220,7 @@ JobPosting JSON-LD is emitted only when all hold: the source allows syndication 
 TELECOMMUTE`) are always present; `validThrough`, `employmentType`, `baseSalary` and
 `applicantLocationRequirements` only when the listing states them. `src/lib/structuredData.test.ts`
 validates every JSON-LD type the site emits (JobPosting, BreadcrumbList, Article, Organization, WebSite).
-Expired jobs drop the JSON-LD at once, answer 410 after 30 days, and are sent to Google as `URL_DELETED`.
+Expired jobs drop the JSON-LD at once, answer 410 immediately, and are sent to Google as `URL_DELETED`.
 
 ## Changing things safely
 

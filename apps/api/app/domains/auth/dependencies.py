@@ -16,6 +16,7 @@ from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import AuthenticationError
+from app.domains.analytics.attribution import first_touch
 from app.domains.auth import supabase_auth
 from app.domains.auth.models import User, UserRole
 from app.domains.auth.repository import UserRepository
@@ -70,7 +71,8 @@ async def authenticate_bearer_token(
     if request and request.method == "GET" and request.url.path == "/api/v1/auth/me":
         referral = request.headers.get("x-rap-referral")
     repo = UserRepository(db, referral)
-    user = await AuthService(repo).get_or_create_user(identity)
+    touch = first_touch(request.headers.get("x-rap-landing")) if request else {}
+    user = await AuthService(repo, touch).get_or_create_user(identity)
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

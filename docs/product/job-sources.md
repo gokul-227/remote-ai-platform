@@ -78,7 +78,7 @@ public API without a partner agreement), Switzerland's job-room.ch (robots.txt:
 * Imported jobs posted more than 180 days ago are excluded from listings and
   search at once (repository filter) and deleted by the nightly
   `jobs.maintain_catalogue` task (hidden instead when someone applied/saved).
-* Sitemaps list only jobs posted within `SITEMAP_JOB_MAX_AGE_DAYS` (90) and
+* Sitemaps list only jobs posted within `SITEMAP_JOB_MAX_AGE_DAYS` (30), seen within seven days and capped at the newest 50,000 distinct jobs (`SITEMAP_JOB_CAP`) and
   never sources blocked from syndication.
 * Jobs older than the window are dropped before storage, so back-fills do not
   churn the database.

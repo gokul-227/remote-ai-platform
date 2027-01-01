@@ -166,7 +166,7 @@ export default async function Home() {
             <aside className="rap-v4-hero-preview" aria-labelledby="hero-latest">
               <div className="rap-v4-hero-preview-head">
                 <h2 id="hero-latest">Just posted</h2>
-                <Link href="/remote-jobs">See all</Link>
+                <Link href="/remote-jobs?sort=all">All jobs by date</Link>
               </div>
               {latest.unavailable ? (
                 <form method="get" action="/" role="alert" className="p-4 text-sm text-slate-600">
