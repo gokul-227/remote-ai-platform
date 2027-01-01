@@ -1,3 +1,4 @@
+import { workStyle } from "@/lib/workStyle";
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { permitsGoogleJobs } from "./jobSources";
 
@@ -15,7 +16,7 @@ export type PublicJob = {
   company_name: string;
   description: string;
   location?: string | null;
-  is_remote?: boolean;
+  is_remote?: boolean | null;
   posted_at?: string;
   expired_at?: string | null;
   external_url?: string | null;
@@ -69,7 +70,7 @@ export function jobHighlights(job: PublicJob): [string, string][] {
         : f((job.salary_min || job.salary_max)!);
     out.push(["Salary", `${range} ${unit}`]);
   }
-  const workplace = job.workplace_type ? cap(job.workplace_type) : job.is_remote ? "Remote" : null;
+  const workplace = workStyle(job);
   if (workplace) out.push(["Workplace", workplace]);
   if (job.location) out.push(["Location", job.location]);
   const countries = inferCountries(job.location);

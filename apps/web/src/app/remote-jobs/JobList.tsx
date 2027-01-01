@@ -1,3 +1,4 @@
+import { jobPlace } from "@/lib/workStyle";
 import { JobSource } from "@/components/JobSource";
 import { TrackedLink } from "@/components/TrackedLink";
 import { Ic } from "@/figma/icons";
@@ -34,7 +35,7 @@ export function JobList({ jobs, retryHref }: { jobs: PublicJob[]; retryHref?: st
             <div className="rap-pub-job-meta">
               <span className="rap-pub-meta-chip" data-tone={j.is_remote ? "green" : "blue"}>
                 <Ic n={j.is_remote ? "globe" : "pin"} s={13} />
-                {j.location || (j.is_remote ? "Remote" : "On-site")}
+                {jobPlace(j)}
               </span>
               {j.posted_at ? (
                 <span className="rap-pub-meta-chip" data-tone="purple">

@@ -53,7 +53,7 @@ class JobPost(Base):
     company_name: Mapped[str] = mapped_column(String(255), nullable=False)
     company_logo: Mapped[str | None] = mapped_column(Text, nullable=True)
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    is_remote: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_remote: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     job_type: Mapped[str] = mapped_column(
         String(50), default="unspecified", nullable=False

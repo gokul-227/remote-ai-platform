@@ -37,12 +37,24 @@ async def backfill_filters(
         if not rows:
             break
         for job in rows:
+            remote = job.is_remote
+            location = job.location
+            source = (job.source or "").upper()
+            # Older feeds fabricated flags and sometimes a fallback location.
+            if source in {"THEMUSE", "ARBEITNOW"} and location == "Remote":
+                location = None
+            if source in {"THEMUSE", "JOBTECH"} or (source == "ARBEITNOW" and remote):
+                remote = None
+            if remote is False and source in {
+                "GREENHOUSE", "LEVER", "ASHBY", "NAV", "BUNDESAGENTUR", "USAJOBS"
+            }:
+                remote = None
             d = derive_fields(
                 title=job.title,
                 description=job.description,
                 company_name=job.company_name,
-                location=job.location,
-                is_remote=job.is_remote,
+                location=location,
+                is_remote=remote,
                 job_type=None if job.job_type == "unspecified" else job.job_type,
                 experience_level=job.experience_level,
                 salary_min=job.salary_min,
@@ -66,6 +78,8 @@ async def backfill_filters(
             # updated_at kept: a backfill is not a content change (sitemap lastmod).
             values: dict[str, Any] = {
                 **filter_columns(d),
+                "location": location,
+                "is_remote": remote,
                 "derived_version": DERIVE_VERSION,
                 "updated_at": JobPost.updated_at,
             }

@@ -151,7 +151,7 @@ class StreamJobOut(BaseModel):
     company_name: str
     company_logo: str | None = None
     location: str | None = None
-    is_remote: bool
+    is_remote: bool | None
     job_type: str
     posted_at: datetime | None = None
 

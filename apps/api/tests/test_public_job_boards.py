@@ -322,7 +322,7 @@ async def test_explicit_onsite_flag_wins_over_remote_words_and_missing_location(
     unknown = pb.GreenhouseAggregator()._job(
         ext_id="unknown", title="Designer", company="Acme", url=None, description="D", location=None
     )
-    assert unknown.is_remote is False
+    assert unknown.is_remote is None
     assert unknown.location == "Not specified"
 
 
@@ -401,3 +401,11 @@ async def test_sources_requiring_permission_are_disabled_even_with_reachable_end
     for adapter in (pb.WorkingNomadsAggregator, pb.AdzunaAggregator, TheMuseAggregator):
         with pytest.raises(SourceDisabledError):
             await adapter().fetch_jobs()
+
+
+def test_unstated_style():
+    from app.domains.jobs.schemas import JobPostBase
+
+    job = JobPostBase(title="Designer", description="Design")
+    assert job.location is None
+    assert job.is_remote is None

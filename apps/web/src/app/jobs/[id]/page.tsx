@@ -1,3 +1,4 @@
+import { jobPlace } from "@/lib/workStyle";
 import type { Metadata } from "next";
 import { JobApplyLink } from "@/components/JobApplyLink";
 import { JobSignupBenefits } from "@/components/JobSignupBenefits";
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function JobPage({ params }: Props) {
   const job = await fetchPublicJob((await params).id);
   if (!job) notFound();
-  const where = job.location || (job.is_remote ? "Remote" : "On-site");
+  const where = jobPlace(job);
   const site = SITE_URL || "https://remoteaiplatform.com";
   const highlights = jobHighlights(job);
   const topics = topicsForJob(job);

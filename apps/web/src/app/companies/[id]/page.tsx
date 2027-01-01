@@ -1,3 +1,4 @@
+import { jobPlace } from "@/lib/workStyle";
 import type { Metadata } from "next";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { socialMetadata } from "@/lib/share";
@@ -85,7 +86,7 @@ export default async function CompanyPage({ params }: Props) {
                 <Link href={`/jobs/${j.id}`} className="font-semibold text-brand hover:underline">
                   {j.title}
                 </Link>
-                <p className="text-sm text-slate-600">{j.location || (j.is_remote ? "Remote" : "On-site")}</p>
+                <p className="text-sm text-slate-600">{jobPlace(j)}</p>
               </li>
             ))}
           </ul>

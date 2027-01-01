@@ -82,7 +82,8 @@ class USAJobsAggregator(BaseAggregator):
         company = self.clean_text(item.get("OrganizationName") or "US Federal Government")
         details = (item.get("UserArea") or {}).get("Details") or {}
         description = self.clean_rich_text(details.get("JobSummary") or title) or title
-        remote = bool(details.get("RemoteIndicator")) or bool(item.get("RemoteIndicator"))
+        flag = details.get("RemoteIndicator", item.get("RemoteIndicator"))
+        remote = flag if isinstance(flag, bool) else None
         location = self.clean_text(item.get("PositionLocationDisplay")) or "United States"
         pay = (item.get("PositionRemuneration") or [{}])[0] or {}
         period = _PERIODS.get(str(pay.get("RateIntervalCode") or ""))

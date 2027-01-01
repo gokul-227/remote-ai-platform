@@ -5,6 +5,7 @@
  * map records into the field shapes the Figma markup already reads, so the
  * screens stay visually identical while showing real data.
  */
+import { jobPlace } from "@/lib/workStyle";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -21,7 +22,8 @@ export interface ApiJob {
   company_name?: string | null;
   company_logo?: string | null;
   location?: string | null;
-  is_remote?: boolean;
+  workplace_type?: string | null;
+  is_remote?: boolean | null;
   job_type?: string | null;
   experience_level?: string | null;
   salary_min?: number | null;
@@ -124,7 +126,7 @@ export function toFigmaJob(j: ApiJob): FigmaJob {
     id: j.id,
     t: j.title,
     co: j.company_name || "Company",
-    loc: j.location || (j.is_remote ? "Remote" : "On-site"),
+    loc: jobPlace(j),
     type: j.job_type && j.job_type !== "unspecified" ? sentence(j.job_type) : "",
     pay: formatPay(j),
     post: timeAgo(j.posted_at),

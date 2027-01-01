@@ -20,8 +20,8 @@ class JobPostBase(BaseModel):
     # rejects a request where it's still missing after that derivation.
     company_name: str | None = Field(default=None, max_length=255)
     company_logo: str | None = None
-    location: str | None = "Remote"
-    is_remote: bool = True
+    location: str | None = None
+    is_remote: bool | None = None
     # "unspecified" / None when the source doesn't say; never guessed.
     job_type: str = "unspecified"
     experience_level: str | None = None

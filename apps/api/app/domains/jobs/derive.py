@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Bump when the rules change: the backfill task re-derives rows with an older version.
-DERIVE_VERSION = 3
+DERIVE_VERSION = 4
 
 WORKPLACE_TYPES = ("remote", "hybrid", "onsite")
 SENIORITY_LEVELS = ("internship", "entry", "associate", "mid_senior", "director", "executive")

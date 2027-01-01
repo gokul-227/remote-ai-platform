@@ -1,3 +1,4 @@
+import { workStyle } from "@/lib/workStyle";
 import { safeHref, toFigmaJob, type ApiJob } from "./live";
 import { Lg, Tag, RichText } from "./rap_kit";
 
@@ -15,18 +16,7 @@ export function JobHeading({
   };
 }) {
   const fj = toFigmaJob(job);
-  const workplace =
-    job.workplace_type === "hybrid"
-      ? "Hybrid"
-      : job.workplace_type === "onsite"
-        ? "On-site"
-        : job.workplace_type === "remote"
-          ? "Remote"
-          : job.is_remote == null
-            ? null
-            : job.is_remote
-              ? "Remote"
-              : "On-site";
+  const workplace = workStyle(job);
   const terms = [job.timeline, job.remote_preference === "Any" ? "Any time zone" : job.remote_preference]
     .filter(Boolean)
     .join(" · ");

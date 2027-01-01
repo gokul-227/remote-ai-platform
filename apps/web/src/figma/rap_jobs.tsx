@@ -1,3 +1,4 @@
+import { workStyle } from "@/lib/workStyle";
 import { CoverDraftButton } from "./CoverDraft";
 import { ScreeningField, type ScreeningQ } from "./ScreeningField";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
@@ -594,13 +595,7 @@ export function Jobs() {
             </p>
             <ul className="rap-job-chips" aria-label="Job highlights">
               {[
-                jobsQ.data?.find((j) => j.id === sel.id)?.workplace_type === "hybrid"
-                  ? "Hybrid"
-                  : sel.raw.is_remote === false
-                    ? "On-site"
-                    : sel.raw.is_remote
-                      ? "Remote"
-                      : "",
+                workStyle(sel.raw),
                 sel.type,
                 sel.lvl,
                 sel.pay,

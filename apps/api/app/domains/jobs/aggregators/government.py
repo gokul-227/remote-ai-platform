@@ -183,7 +183,7 @@ class BundesagenturAggregator(_Board):
         addr = (places[0] or {}).get("adresse") or {}
         geo = (places[0] or {}).get("koordinaten") or (it.get("arbeitsort") or {}).get("koordinaten") or {}
         where = ", ".join(x for x in (addr.get("ort"), addr.get("region"), "Germany") if x)
-        home = bool(it.get("homeofficemoeglich"))
+        home = it.get("homeofficemoeglich")
         low, high = it.get("gehaltsspanneVon"), it.get("gehaltsspanneBis")
         yearly = it.get("verguetungsangabe") == "JAHRESGEHALT"
         title = it.get("stellenangebotsTitel") or it.get("titel") or it.get("beruf") or ""
@@ -197,7 +197,7 @@ class BundesagenturAggregator(_Board):
             ),
             location=where,
             job_type="full-time" if it.get("arbeitszeitVollzeit") else None,
-            remote=None if home else False,
+            remote=False if home is False else None,
             salary=(low, high, "EUR") if yearly else (None, None, None),
             posted_at=it.get("datumErsteVeroeffentlichung")
             or it.get("aktuelleVeroeffentlichungsdatum"),
@@ -320,7 +320,7 @@ class JobTechAggregator(_Board):
             description=(it.get("description") or {}).get("text") or "",
             location=where,
             job_type=(it.get("working_hours_type") or {}).get("label"),
-            remote=True if "distans" in model or "remote" in model else None,
+            remote=True if model.strip() in {"distans", "distansarbete", "remote"} else None,
             posted_at=it.get("publication_date"),
             city=addr.get("municipality") or addr.get("city"),
             coords=(lonlat[1], lonlat[0]) if len(lonlat) == 2 else None,

@@ -54,9 +54,9 @@ class TheMuseAggregator(BaseAggregator):
                     raw_loc = (
                         locations[0].get("name")
                         if (locations and isinstance(locations[0], dict))
-                        else "Remote"
+                        else ""
                     )
-                    loc_str = self.clean_text(str(raw_loc) if raw_loc is not None else "Remote")
+                    loc_str = self.clean_text(str(raw_loc) if raw_loc is not None else "")
 
                     skills = self.extract_skills(f"{title} {description}")
 
@@ -65,7 +65,7 @@ class TheMuseAggregator(BaseAggregator):
                         description=description or title,
                         company_name=company,
                         location=loc_str,
-                        is_remote="flexible" in loc_str.lower() or "remote" in loc_str.lower(),
+                        is_remote=True if "remote" in loc_str.lower() else None,
                         job_type="unspecified",
                         experience_level=None,
                         skills=skills,

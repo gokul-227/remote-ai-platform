@@ -34,9 +34,9 @@ TIMEOUT = httpx.Timeout(20.0)
 REMOTE_WORDS = ("remote", "anywhere", "distributed", "worldwide", "work from home")
 
 
-def _remote(*parts: str | None) -> bool:
+def _remote(*parts: str | None) -> bool | None:
     text = " ".join(p for p in parts if p).lower()
-    return any(w in text for w in REMOTE_WORDS)
+    return True if any(w in text for w in REMOTE_WORDS) else None
 
 
 def _boards(raw: str) -> list[str]:
