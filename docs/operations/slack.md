@@ -272,6 +272,55 @@ New producers in this release:
 Digests report real database counts only. Zero is shown as zero. Feedback and enterprise inquiries come
 in as support tickets in this product, so the support-ticket count includes them.
 
+## Slack for organisations (customer app)
+
+Status: **built, waiting for Slack app registration.** It is off until the owner registers the app
+and sets the secrets below. Until then every endpoint answers 503 and the status says
+`configured: false`.
+
+An organisation's owner or admins add **Remote AI Platform** to their own Slack workspace and pick one
+channel. RAP then posts three kinds of message there, each of which can be switched off:
+`run_completed` (bulk job upload finished, AI project plan ready), `approvals` (work waiting for
+approval, approved, changes requested, plan approved) and `team_activity` (invites, joins, role
+changes, removals, jobs posted or closed, contract offers, company page edits). A message carries the
+kind, the project or organisation name and a link back to RAP. It never contains message bodies,
+submission summaries, review notes, member names or email addresses. Mentions are escaped.
+
+- **App:** separate from RAP Alerts. Manifest: `ops/slack/customer-manifest.yaml`. Code: `apps/api/app/domains/slack_connect/`.
+- **Scopes:** `incoming-webhook` only. Slack returns a webhook for the chosen channel and a token that
+  can only post there. RAP refuses an install that returns any other scope or a webhook outside
+  `https://hooks.slack.com/services/`.
+- **OAuth:** `POST /slack-connect/organisations/{id}/install` (owner/admin) creates a one-time state,
+  bound to that member and that organisation. It is stored as a SHA-256 hash and expires after
+  `SLACK_CONNECT_STATE_MINUTES`. Slack redirects to `/slack-connect/callback`, which connects
+  nothing: it puts code and state in the URL fragment, and the signed-in member finishes with
+  `POST /slack-connect/complete`. That member must own the state and still be owner/admin. Another
+  member's state is refused and left unused.
+- **Storage:** the token and webhook URL are encrypted with Fernet. The key is derived (HKDF) from
+  `SLACK_CONNECT_ENCRYPTION_KEY`. API responses, the audit log and the staff view never include them.
+- **Events:** `POST /slack-connect/events`. Each request is checked against
+  `SLACK_CONNECT_SIGNING_SECRET` (v0 HMAC) and must be inside a replay window of
+  `SLACK_CONNECT_REPLAY_SECONDS` (300 s). Slack event ids are kept for a day so a retried delivery
+  is dropped. `app_uninstalled` and `tokens_revoked` revoke that workspace's connections and leave
+  every other workspace untouched.
+- **Disconnect:** `DELETE /slack-connect/organisations/{id}` calls `auth.revoke` and deletes the
+  encrypted secrets. If Slack reports the webhook as gone (`channel_not_found`,
+  `channel_is_archived`, `no_service`, `invalid_token`), the connection is revoked the same way.
+- **Tenant isolation:** one connection per organisation. Producers look the connection up by the
+  organisation that owns the event. A non-member gets 404 and a recruiter or member gets 403.
+- **Audit and staff view:** `slack_connect.connected`, `.updated` and `.disconnected` are written to
+  the audit log against the organisation. `GET /admin/slack-connections` lists every connection
+  (workspace and channel name, status, kinds, last delivery, last error) without secrets.
+- **Delivery:** each delivery runs in the background with its own session and is retried up to 3
+  times on 5xx, network errors and 429 (when `Retry-After` is 30 s or less). It records
+  `last_delivery_at` or `last_error`. `SLACK_OPS_ENABLED=false` and `SLACK_DRY_RUN=true` also stop
+  customer delivery.
+
+Secrets (Infisical names, no values in the repo): `SLACK_CONNECT_CLIENT_ID`,
+`SLACK_CONNECT_CLIENT_SECRET`, `SLACK_CONNECT_SIGNING_SECRET`, `SLACK_CONNECT_ENCRYPTION_KEY`. Then
+set `SLACK_CONNECT_ENABLED=true`. `SLACK_CONNECT_REDIRECT_URL` is optional and must match the
+manifest. Tests: `apps/api/tests/test_slack_connect.py`. Slack is fully mocked there.
+
 ## Kill switch and dry run
 
 - `SLACK_OPS_ENABLED=false` stops every sender: API and worker posts, `/rap` responses, the relay

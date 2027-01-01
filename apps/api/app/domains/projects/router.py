@@ -331,6 +331,9 @@ async def record_activity(
             project_id=project_id, actor_id=actor_id, action=action, payload=payload or {}
         )
     )
+    from app.domains.slack_connect import service as slack_connect
+
+    await slack_connect.on_project_activity(db, project_id, action)
 
 
 @router.get("", response_model=list[ProjectOut])

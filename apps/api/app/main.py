@@ -98,6 +98,8 @@ from app.domains.search.router import router as search_router
 from app.domains.seo.router import router as seo_router
 from app.domains.slack.router import admin_router as slack_admin_router
 from app.domains.slack.router import router as slack_router
+from app.domains.slack_connect.router import admin_router as slack_connect_admin_router
+from app.domains.slack_connect.router import router as slack_connect_router
 from app.domains.social.admin_router import router as admin_feed_router
 from app.domains.social.router import router as social_router
 from app.domains.support.router import router as support_router
@@ -434,6 +436,8 @@ def create_app() -> FastAPI:
     app.include_router(events_router, prefix=prefix)
     app.include_router(slack_router, prefix=prefix)
     app.include_router(slack_admin_router, prefix=prefix)
+    app.include_router(slack_connect_router, prefix=prefix)
+    app.include_router(slack_connect_admin_router, prefix=prefix)
 
     return app
 

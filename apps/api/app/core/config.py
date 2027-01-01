@@ -698,6 +698,18 @@ class Settings(BaseSettings):
     SLACK_QUEUE_BACKLOG_MINUTES: int = 30
     # A member-count milestone every this many members (0 = off) in the daily digest.
     SLACK_USER_MILESTONE_STEP: int = 100
+    # ── Customer Slack app (app/domains/slack_connect): organisations add RAP to their
+    # own workspace. Separate Slack app from the staff /rap app. Off until registered:
+    # every endpoint answers 503 while the client id, secret, signing secret or
+    # encryption key is empty, or SLACK_CONNECT_ENABLED is false.
+    SLACK_CONNECT_ENABLED: bool = False
+    SLACK_CONNECT_CLIENT_ID: str = ""
+    SLACK_CONNECT_CLIENT_SECRET: str = ""
+    SLACK_CONNECT_SIGNING_SECRET: str = ""
+    SLACK_CONNECT_ENCRYPTION_KEY: str = ""  # any long random string; encrypts stored tokens
+    SLACK_CONNECT_REDIRECT_URL: str = ""  # empty -> https://<api host>/api/v1/slack-connect/callback
+    SLACK_CONNECT_STATE_MINUTES: int = 10
+    SLACK_CONNECT_REPLAY_SECONDS: int = 300  # signed requests older than this are refused
     # UptimeRobot (and any monitor) webhook relay: POST /ops/uptime-hook?token=...
     UPTIME_HOOK_TOKEN: str = ""
 

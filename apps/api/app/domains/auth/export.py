@@ -273,6 +273,16 @@ EXCLUDED: dict[tuple[str, str], str] = {
     ): "staff permissions are operational records, not the user's personal data",
     ("slack_identities", "user_id"): "staff Slack link for /rap, an operational record",
     ("staff_devices", "user_id"): "hashed staff sign-in devices, a security record",
+    (
+        "slack_connections",
+        "installed_by_id",
+    ): "the organisation's Slack connection, an organisation record (no personal data)",
+    ("slack_oauth_states", "user_id"): "one-time Slack install states, deleted on use or expiry",
+    (
+        "slack_connections",
+        "company_id",
+    ): "the organisation's Slack connection: channel name and encrypted credentials, no personal data",
+    ("slack_oauth_states", "company_id"): "one-time Slack install states, deleted on use or expiry",
     ("slack_link_codes", "user_id"): "short-lived staff linking codes, not personal data",
 }
 

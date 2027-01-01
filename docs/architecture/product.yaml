@@ -415,6 +415,8 @@ features:
     prefix: /api/v1/files
   - domain: github
     prefix: /api/v1/github
+  - domain: slack_connect
+    prefix: /api/v1/slack-connect
   - domain: browser
     prefix: /api/v1/browser
   - domain: browser.library
@@ -684,6 +686,8 @@ api:
     prefix: /public
   - domain: slack
     prefix: /slack
+  - domain: slack_connect
+    prefix: /slack-connect
   - domain: social.admin
     prefix: /admin/feed
   - domain: social
@@ -840,7 +844,8 @@ infrastructure:
     status: active
   - id: slack
     name: Slack
-    technology: Owner alerts and the /rap staff command (chat.postMessage, slash command, interactivity)
+    technology: Owner alerts, the /rap staff command, and the organisations' Slack app (OAuth, incoming webhook,
+      events)
     group: saas
     status: active
   - id: resend

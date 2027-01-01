@@ -1,0 +1,28 @@
+# Slack app manifest for the customer app "Remote AI Platform" (organisations add it to
+# their own workspace; docs/operations/slack.md#slack-for-organisations). Separate from
+# the staff "RAP Alerts" app. Status: awaiting Slack app registration (owner).
+# Apply: api.slack.com/apps -> Create New App -> From a manifest -> paste -> Create,
+# then Manage Distribution -> activate public distribution.
+display_information:
+  name: Remote AI Platform
+  description: Approvals, finished runs and team activity from your Remote AI Platform organisation
+  background_color: "#1d4ed8"
+features:
+  bot_user:
+    display_name: Remote AI Platform
+    always_online: false
+oauth_config:
+  redirect_urls:
+    - https://api.remoteaiplatform.com/api/v1/slack-connect/callback
+  scopes:
+    bot:
+      - incoming-webhook   # the only scope: post to the one channel the installer picks
+settings:
+  event_subscriptions:
+    request_url: https://api.remoteaiplatform.com/api/v1/slack-connect/events
+    bot_events: []         # app_uninstalled and tokens_revoked are always delivered
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

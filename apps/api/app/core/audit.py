@@ -85,4 +85,8 @@ async def record_audit_event(
     from app.services import slack
 
     slack.audit_hook(action, resource_type, event.resource_id, actor_id, event.payload or {})
+    if resource_type == "organisation_team":
+        from app.domains.slack_connect import service as slack_connect
+
+        slack_connect.on_team_audit(action, event.resource_id)
     return event
