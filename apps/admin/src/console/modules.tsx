@@ -2166,7 +2166,7 @@ export function Verifications({ writable }: { writable: boolean }) {
     q.data?.filter((v) => stage(v.status) === s && !(s === "WAITING" && automatic(v))).length;
   const f = useFilter(
     inView,
-    (v) => `${v.verification_type} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
+    (v) => `${v.verification_type} ${v.user_id} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
   );
   const sort = useSort(f.shown, {
     type: (v) => v.verification_type,
@@ -2266,6 +2266,12 @@ export function Verifications({ writable }: { writable: boolean }) {
                   </td>
                   <td>
                     <Badge status={stage(v.status)} />
+                    {v.verifier_notes?.trim() && (
+                      <details className="review-notes">
+                        <summary>Review notes</summary>
+                        <p>{v.verifier_notes}</p>
+                      </details>
+                    )}
                   </td>
                   <td className="time">
                     <At iso={v.created_at} />
@@ -2293,7 +2299,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                         </button>
                       </div>
                     ) : (
-                      <span className="muted" title={v.verifier_notes ?? undefined}>
+                      <span className="muted row">
                         {v.status === "VERIFIED" && (
                           <button className="btn" disabled={!writable}
                             onClick={() => review(v, "Revoke")}>Revoke</button>

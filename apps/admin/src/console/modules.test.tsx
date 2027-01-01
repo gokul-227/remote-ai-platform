@@ -300,3 +300,19 @@ it("distinguishes revoking a verified credential from rejecting a new request", 
     json: { status: "REJECTED", verifier_notes: "Evidence expired" },
   });
 });
+
+it("lets staff expand review notes and search by the displayed member ID", async () => {
+  api.mockImplementation(async (path: string) => ({
+    data: path.includes("company-proofs") ? [] : [
+      { id: "v", user_id: "member-42", verification_type: "EDUCATION", status: "REJECTED",
+        verifier_notes: "Document expired", created_at: now },
+    ],
+  }));
+  render(<Verifications writable />);
+  fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "member-42" } });
+  const toggle = screen.getByText("Review notes");
+  fireEvent.click(toggle);
+  expect(screen.getByText("Document expired").closest("details")?.open).toBe(true);
+  fireEvent.click(toggle);
+  expect(toggle.closest("details")?.open).toBe(false);
+});

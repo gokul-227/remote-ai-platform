@@ -3014,3 +3014,14 @@ dl.facts dd {
 .first-steps .btn {
   min-height: 44px;
 }
+
+.review-notes summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+}
+.review-notes p {
+  max-width: min(32ch, 55vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
