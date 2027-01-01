@@ -33,8 +33,12 @@ from app.core.config import settings
 from app.domains.applications.models import JobApplication
 from app.domains.jobs.derive import (
     DERIVE_VERSION,
+    PAY_ANY,
+    PAY_FLOOR_SCALE,
     PAY_LIMITS,
+    PAY_MAX_SPREAD,
     PAY_SCALE,
+    PAY_SPREAD,
     STATED_FIELDS,
     plausible_pay,
     yearly,
@@ -53,17 +57,28 @@ JOB_FTS_EXPR = (
 )
 
 
-# A partial range or a new currency replaces the whole previous quote.
-def _valid_pay():
+def _valid_pay() -> Any:
+    """SQL twin of derive.plausible_pay, for rows stored before it existed."""
     lo = func.coalesce(JobPost.salary_min, JobPost.salary_max)
     hi = func.coalesce(JobPost.salary_max, JobPost.salary_min)
-    scale = case(PAY_SCALE, value=func.upper(JobPost.currency), else_=1)
-    period = func.lower(JobPost.salary_period)
-    floor = case({k: v[0] for k, v in PAY_LIMITS.items()}, value=period, else_=1)
-    ceiling = case({k: v[1] for k, v in PAY_LIMITS.items()}, value=period, else_=2_000_000)
-    return (lo >= floor * scale) & (hi >= lo) & (hi <= ceiling * scale) & (hi <= lo * 4)
+    code, period = func.upper(JobPost.currency), func.lower(JobPost.salary_period)
+    floor = case({k: v[0] for k, v in PAY_LIMITS.items()}, value=period, else_=PAY_ANY[0])
+    ceiling = case({k: v[1] for k, v in PAY_LIMITS.items()}, value=period, else_=PAY_ANY[1])
+    known = and_(
+        lo >= floor * case(PAY_FLOOR_SCALE, value=code, else_=1),
+        hi <= ceiling * case(PAY_SCALE, value=code, else_=1),
+    )
+    return and_(
+        # Stated first so the partial pay indexes still apply.
+        or_(JobPost.salary_min.is_not(None), JobPost.salary_max.is_not(None)),
+        lo > 0,
+        hi >= lo,
+        hi <= lo * case(PAY_MAX_SPREAD, value=period, else_=PAY_SPREAD),
+        or_(JobPost.currency.is_(None), code.not_in(list(PAY_SCALE)), known),
+    )
 
 
+# A partial range or a new currency replaces the whole previous quote.
 PAY_FIELDS = ("salary_min", "salary_max", "salary_period", "currency")
 
 # Search-filter columns derived on import (derive.py); stored as derived.

@@ -24,6 +24,7 @@ def quote(
     bounds = [float(v) for v in (lo, hi) if v is not None]
     if not bounds or not all(math.isfinite(v) and v > 0 for v in bounds) or bounds[0] > bounds[-1]:
         return None
-    if not plausible_pay(lo, hi, code, unit):
+    # Published medians use narrow ranges only: a wide one says little about typical pay.
+    if not plausible_pay(lo, hi, code, unit) or bounds[-1] > bounds[0] * 4:
         return None
     return code, unit, median(bounds)

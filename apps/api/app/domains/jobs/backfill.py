@@ -18,7 +18,7 @@ from app.domains.jobs.derive import (
     STATED_FIELDS,
     derive_fields,
     filter_columns,
-    salary_was_guessed,
+    not_pay_in_text,
 )
 from app.domains.jobs.models import JobPost
 
@@ -55,8 +55,8 @@ async def backfill_filters(
                 "GREENHOUSE", "LEVER", "ASHBY", "NAV", "BUNDESAGENTUR", "USAJOBS"
             }:
                 remote = None
-            guessed = source != "DIRECT" and salary_was_guessed(
-                job.description, job.salary_min, job.salary_max, job.currency, job.salary_period
+            misread = source != "DIRECT" and not_pay_in_text(
+                job.description, job.salary_min, job.salary_max, job.currency
             )
             d = derive_fields(
                 title=job.title,
@@ -66,10 +66,10 @@ async def backfill_filters(
                 is_remote=remote,
                 job_type=None if job.job_type == "unspecified" else job.job_type,
                 experience_level=job.experience_level,
-                salary_min=None if guessed else job.salary_min,
-                salary_max=None if guessed else job.salary_max,
-                salary_period=None if guessed else job.salary_period,
-                currency=None if guessed else job.currency,
+                salary_min=None if misread else job.salary_min,
+                salary_max=None if misread else job.salary_max,
+                salary_period=None if misread else job.salary_period,
+                currency=None if misread else job.currency,
                 source=job.source,
                 # Values a source stated (not in derived_fields) are kept; derived
                 # ones are recomputed with the current rules.

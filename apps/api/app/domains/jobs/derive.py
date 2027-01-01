@@ -16,6 +16,7 @@ salary has no salary. The same function backfills stored rows
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -324,7 +325,7 @@ _ISO = r"USD|EUR|GBP|CAD|AUD|CHF|INR|SEK|NOK|DKK|PLN|BRL|SGD|NZD|JPY|MXN"
 _AMOUNT = r"\d{1,3}(?:[.,\s]\d{3})+|\d+(?:\.\d+)?\s*[kK]?|\d+"
 _SALARY_RE = re.compile(
     rf"(?P<cur>(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))\s?(?P<lo>{_AMOUNT})"
-    rf"(?:\s*(?:-|–|—|to)\s*(?:(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))?\s?(?P<hi>{_AMOUNT}))?",
+    rf"(?:\s*(?P<sep>-|–|—|to|and)\s*(?:(?:US\$|C\$|A\$|[$€£₹])|(?:\b(?:{_ISO})\b\s?))?\s?(?P<hi>{_AMOUNT}))?",
     re.IGNORECASE,
 )
 
@@ -371,68 +372,97 @@ PAY_LIMITS = {
     "hour": (5, 1000), "day": (40, 5000), "week": (200, 20_000),
     "month": (500, 100_000), "year": (5_000, 1_000_000),
     "project": (1, 2_000_000),
-}
-# Broad nominal bands, not exchange rates.
-PAY_SCALE = {"JPY": 100, "INR": 30, "KRW": 1000, "SEK": 10, "NOK": 10,
-             "DKK": 7, "MXN": 10, "BRL": 4, "PLN": 4, "CHF": 1}
+}  # fmt: skip
+PAY_ANY = (1, 2_000_000)
+# Rough units per US dollar, only to judge plausibility: never used to convert pay.
+PAY_SCALE = {
+    "USD": 1, "EUR": 1, "GBP": 1, "CAD": 1, "AUD": 1, "CHF": 1, "SGD": 1, "NZD": 1,
+    "PLN": 4, "BRL": 5, "ILS": 4, "RON": 4, "DKK": 7, "HKD": 8, "CNY": 7, "SEK": 10, "NOK": 10,
+    "MXN": 18, "ZAR": 18, "CZK": 22, "THB": 33, "TWD": 32, "TRY": 40, "PHP": 57, "INR": 85,
+    "JPY": 150, "HUF": 350, "KRW": 1400,
+}  # fmt: skip
+# Wages are lower in many of these countries, so the floor rises more slowly than the ceiling.
+PAY_FLOOR_SCALE = {code: max(1, scale // 4) for code, scale in PAY_SCALE.items()}
+# Highest over lowest. Gig work states wide hourly ranges ("$6 to $65 per hour").
+PAY_MAX_SPREAD = {"hour": 12}
+PAY_SPREAD = 9
 
 
-def plausible_pay(lo, hi, currency, period) -> bool:
+def plausible_pay(
+    lo: float | None, hi: float | None, currency: str | None, period: str | None
+) -> bool:
+    """False for pay no posting means (1 to 150,000 a year; 70 a year). A currency we do not
+    know is judged by its spread only."""
     low = lo if lo is not None else hi
     high = hi if hi is not None else lo
-    scale = PAY_SCALE.get((currency or "").upper(), 1)
-    floor, ceiling = PAY_LIMITS.get((period or "").lower(), (1, 2_000_000))
-    return low is not None and floor * scale <= low <= high <= min(low * 4, ceiling * scale)
+    unit = (period or "").lower()
+    if low is None or high is None or not 0 < low <= high:
+        return False
+    if high > low * PAY_MAX_SPREAD.get(unit, PAY_SPREAD):
+        return False
+    code = (currency or "").upper()
+    if code not in PAY_SCALE:
+        return True
+    floor, ceiling = PAY_LIMITS.get(unit, PAY_ANY)
+    return bool(low >= floor * PAY_FLOOR_SCALE[code] and high <= ceiling * PAY_SCALE[code])
+
+
+def _quotes(text: str) -> Iterator[tuple[float, float, str, str | None, bool | None]]:
+    """(low, high, currency, period, context) for each amount in the text. Context is True next
+    to a pay word, False where the same clause names another kind of money, else None."""
+    for m in _SALARY_RE.finditer((text or "")[:6000]):
+        cur_raw = m.group("cur").strip().lower()
+        currency = (_CURRENCY_SYMBOLS.get(cur_raw) or cur_raw.upper())[:3]
+        before = m.string[max(0, m.start() - 200):m.start()]
+        lo = _amount(m.group("lo"))
+        # "$50k and $10k" is two amounts; "between $50k and $70k" is one range.
+        ranged = m.group("hi") and (
+            m.group("sep").lower() != "and" or re.search(r"\bbetween\s*$", before, re.I)
+        )
+        hi = _amount(m.group("hi")) if ranged else lo
+        if lo is None or hi is None or lo <= 0:
+            continue
+        end = m.end() if ranged or not m.group("hi") else m.start("sep")
+        after = m.string[end:end + 40]
+        tail = re.split(r"[.;!?\n|]|[$€£₹]|\d|\s+plus\b|\+(?!\s*/)", after, maxsplit=1)[0]
+        # The words of this amount only: from the last stop or the amount before it.
+        clause = re.split(r"[.;!?\n|$€£₹]", before)[-1]
+        pay: bool | None = None
+        if _NON_PAY.search(clause):
+            pay = False
+        elif _PAY.search(clause):
+            pay = True  # "Salary range: $140,000 - $175,000 (bonus eligible)"
+        elif _NON_PAY.search(tail.split(",")[0]):
+            pay = False
+        elif _PAY.search(before) or _PAY.search(tail):
+            pay = True
+        elif not clause.strip(" -•*\t") and (ranged or _period(tail) == "hour"):
+            pay = True  # a line that is only the quote
+        yield min(lo, hi), max(lo, hi), currency, _period(tail), pay
 
 
 def salary_from_text(text: str) -> tuple[float, float, str, str] | None:
     """(min, max, currency, period) only for an explicit amount with a currency and
     a plausible range; `$5` or `401k` never counts."""
-    for m in _SALARY_RE.finditer(text[:6000]):
-        cur_raw = m.group("cur").strip().lower()
-        currency = _CURRENCY_SYMBOLS.get(cur_raw) or cur_raw.upper()
-        lo = _amount(m.group("lo"))
-        hi = _amount(m.group("hi")) if m.group("hi") else lo
-        if lo is None or hi is None or lo <= 0:
+    for lo, hi, currency, period, pay in _quotes(text):
+        if period is None or pay is False or (pay is None and period != "hour"):
             continue
-        if hi < lo:
-            lo, hi = hi, lo
-        # Keep context within one clause and stop before another amount.
-        before = re.split(r"[.;!?\n|]", m.string[max(0, m.start() - 80):m.start()])[-1]
-        tail = re.split(r"[.;!?\n|]|[$€£₹]|\d|\s+plus\b|\+", m.string[m.end():m.end() + 40], maxsplit=1)[0]
-        period = _period(tail)
-        context = f"{before} {tail}"
-        if period is None or _NON_PAY.search(context):
-            continue
-        if period != "hour" and (before.strip() or not m.group("hi")) and not _PAY.search(context):
-            continue
-        if not plausible_pay(lo, hi, currency, period):
-            continue
-        return lo, hi, currency[:3], period
+        if plausible_pay(lo, hi, currency, period):
+            return lo, hi, currency, period
     return None
 
 
-def salary_was_guessed(
-    text: str, lo: float | None, hi: float | None, currency: str | None, period: str | None
-) -> bool:
-    """True when stored pay is exactly what rules v2 read from the text. Those rules took any
-    amount followed by a period, so the pay must be derived again instead of trusted."""
+def not_pay_in_text(text: str, lo: float | None, hi: float | None, currency: str | None) -> bool:
+    """True when the text shows a stored figure only as other money (a budget, a bonus). Rules v2
+    took any amount followed by a period, so such pay must be derived again, not trusted."""
     if lo is None or hi is None:
         return False
-    for m in _SALARY_RE.finditer((text or "")[:6000]):
-        cur_raw = m.group("cur").strip().lower()
-        a = _amount(m.group("lo"))
-        b = _amount(m.group("hi")) if m.group("hi") else a
-        if a is None or b is None:
-            continue
-        tail = m.string[m.end():m.end() + 40].split(".")[0].split("\n")[0]
-        if (
-            (min(a, b), max(a, b)) == (float(lo), float(hi))
-            and (_CURRENCY_SYMBOLS.get(cur_raw) or cur_raw.upper())[:3] == (currency or "").upper()
-            and _period(tail) == (period or "").lower()
-        ):
-            return True
-    return False
+    seen = [
+        pay
+        for a, b, code, _period_name, pay in _quotes(text)
+        if (a, b) == (float(lo), float(hi)) and code == (currency or "").upper()
+    ]
+    return bool(seen) and all(pay is False for pay in seen)
 
 
 # ── location / timezone ─────────────────────────────────────────────────────
@@ -730,6 +760,13 @@ def derive_fields(
         ):
             d.salary_min, d.salary_max = salary_min, salary_max
             d.salary_period, d.currency = salary_period, currency
+        elif parsed := salary_from_text(description):
+            # A feed that mislabels the period ("70 per year" for $70/hour) keeps its figures.
+            lo, hi, code, period = parsed
+            stated_pay = [v for v in (salary_min, salary_max) if v is not None]
+            if min(stated_pay) <= hi and lo <= max(stated_pay) and plausible_pay(salary_min, salary_max, code, period):
+                d.salary_min, d.salary_max = salary_min, salary_max
+                d.salary_period, d.currency = period, code
     else:
         parsed = salary_from_text(description)
         if parsed:

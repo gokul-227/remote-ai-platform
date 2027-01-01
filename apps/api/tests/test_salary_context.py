@@ -65,7 +65,7 @@ def test_pay(label, amount):
 )
 def test_non_pay(label):
     assert salary_from_text(f"{label}: $50,000 per year") is None
-    assert salary_from_text(f"Pay $50 per hour in {label}") is None
+    assert salary_from_text(f"Pay $50 per hour. {label}: $90 per hour") == (50, 50, "USD", "hour")
 
 
 def test_separate_amounts():
