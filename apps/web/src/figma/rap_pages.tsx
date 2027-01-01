@@ -4,7 +4,7 @@ import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
-import { catalog, navTone } from "./rap_shell";
+import { WORKSPACE_GROUPS, catalog, navTone } from "./rap_shell";
 import { ProfileImageControl } from "./ProfileImages";
 import { TEMPLATES, previewOf, type TemplateKind } from "./workspace_templates";
 import { DocArt } from "./files/art";
@@ -1078,7 +1078,8 @@ export const WORKSPACE_TOOL_BLURBS: Record<string, string> = {
   browser: "Tabs, bookmarks and sandboxed browsing of public sites",
 };
 export const workspaceTools = () =>
-  catalog.Workspace.groups
+  catalog.Work.groups
+    .filter((g) => WORKSPACE_GROUPS.includes(g.label))
     .map((g) => ({ label: g.label, items: g.items.filter(([route]) => route !== "workspace") }))
     .filter((g) => g.items.length);
 

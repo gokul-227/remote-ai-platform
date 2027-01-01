@@ -7,7 +7,7 @@ test("visitors in the app get public discovery and a way in, not a fake account"
   await page.goto("/#jobs");
   await expect(page).toHaveURL(/\/(#feed)?$|#jobs/);
   await expect(page.getByLabel("Search jobs")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Join" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Your account" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Messages" })).toHaveCount(0);
   await expect(tabs(page).getByRole("button", { name: "Workspace", exact: true })).toHaveCount(0);
@@ -18,7 +18,7 @@ test("one member account sees every section, never admin", async ({ browser }) =
   for (const as of ["professional", "organisation"] as const) {
     const page = await (await browser.newContext()).newPage();
     await signUp(page, { as, name: `Nav ${as}`, email: unique(`nav${as}`) });
-    for (const area of ["Home", "Network", "Jobs", "Work", "Workspace"])
+    for (const area of ["Home", "Jobs", "Work", "People", "Inbox"])
       await expect(tabs(page).getByRole("button", { name: area, exact: true })).toBeVisible();
     for (const tool of [/^Messages/, /^Notifications/])
       await expect(page.getByRole("banner").getByRole("button", { name: tool })).toBeVisible();
@@ -37,7 +37,7 @@ test("signing in returns you to the page you were on", async ({ browser, request
   test.skip(!jobs.length, "needs at least one job in the stack");
   const visitor = await (await browser.newContext({ baseURL })).newPage();
   await visitor.goto(`/#jobdetail/${jobs[0].id}`);
-  await visitor.locator(".rap-auth-link", { hasText: "Sign in" }).click();
+  await visitor.locator(".rap-auth-link", { hasText: "Log in" }).click();
   await signIn(visitor, email, { navigate: false });
   await expect(visitor).toHaveURL(new RegExp(`#jobdetail/${jobs[0].id}$`));
 });

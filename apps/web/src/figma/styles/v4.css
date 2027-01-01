@@ -74,7 +74,6 @@ h4 {
 }
 table,
 .tabular,
-.rap-badge,
 time,
 [data-numeric] {
   font-variant-numeric: tabular-nums;
@@ -116,76 +115,8 @@ time,
 }
 
 /* ---- 4. Shell ----------------------------------------------------------- */
-.rap-top {
-  height: var(--topbar-h);
-  box-shadow: 0 1px 0 var(--divider), 0 1px 2px rgba(0, 0, 0, 0.06);
-  padding: 0 16px;
-}
-.rap-brand-search > button:first-child svg,
-.rap-brand-search > button:first-child img {
-  width: 40px;
-  height: 40px;
-}
-.rap-brand-search form {
-  width: 240px;
-  padding: 0 12px;
-  height: 40px;
-  border-radius: 999px;
-  background: var(--bg-input);
-}
-.rap-brand-search form:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 0;
-}
-.rap-brand-search input {
-  width: 100%;
-  font-size: 15px;
-}
-.rap-search-drop {
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-menu);
-}
-.rap-tools > button {
-  width: 40px;
-  height: 40px;
-  background: var(--bg-pressed);
-  transition: background-color var(--motion);
-}
-.rap-tools > button:hover {
-  background: #d8dadf;
-}
-:root[data-theme="dark"] .rap-tools > button:hover {
-  background: #4e4f50;
-}
-.rap-menu {
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-menu);
-}
 
 /* Left rail rows: 36px icon, hover background, selected = tint + brand text. */
-.rap-sidebar .rap-nav {
-  min-height: 44px;
-  border-radius: var(--radius-card);
-  font-size: 15px;
-  font-weight: 500;
-}
-.rap-sidebar .rap-nav:hover {
-  background: var(--bg-hover);
-}
-.rap-sidebar .rap-nav.selected {
-  background: var(--brand-tint);
-  color: var(--brand-text);
-  font-weight: 600;
-}
-.rap-sidebar .rap-nav-icon {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-}
-.rap-sidebar footer {
-  font-size: 12px;
-  line-height: 16px;
-}
 
 /* Cards everywhere: one elevation and an 8px radius. */
 .rap-right .rap-panel,
@@ -200,22 +131,7 @@ time,
     --topbar-h: 48px;
     --rap-topbar: 48px;
   }
-  .rap-top {
-    height: 48px;
-    padding: 0 12px;
-  }
-  .rap-brand-search > button:first-child svg,
-  .rap-brand-search > button:first-child img {
-    width: 36px;
-    height: 36px;
-  }
-  .rap-tools > button {
-    width: 40px;
-    height: 40px;
-  }
-  .rap-mobile button {
-    min-height: 48px;
-  }
+
 }
 
 /* No decorative rainbow accent borders on cards and rails (v4: one elevation, no ornament). */
@@ -233,35 +149,6 @@ time,
 }
 
 /* Rail: the signed-in person first (36px avatar row), then the section title and its shortcuts. */
-.rap-sidebar .rap-rail-me {
-  min-height: 52px;
-  margin-bottom: 4px;
-  padding: 8px;
-  gap: 12px;
-  font-size: 15px;
-  border-radius: var(--radius-card);
-}
-.rap-sidebar .rap-rail-me:hover {
-  background: var(--bg-hover);
-}
-.rap-sidebar .rap-section-head {
-  padding: 8px 8px 8px;
-  border-top: 1px solid var(--divider);
-  margin-top: 4px;
-}
-.rap-sidebar .rap-section-head h2 {
-  font-size: 20px;
-  line-height: 24px;
-}
-.rap-sidebar .rap-section-head .rap-area-icon {
-  display: none;
-}
-.rap-sidebar .rap-tree-group h4 {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  padding: 12px 8px 4px;
-}
 
 /* ---- 5. Workspace launcher: each app is a named, obvious tile ---------- */
 .rap-apps-launch {
@@ -1019,16 +906,6 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
 
 /* Top-bar section tabs at 901-1200px: the old "hide the tab labels" rule also matched the icon's
    span, leaving only the active underline. Keep the icon; narrower tabs give the search pill room. */
-@media (max-width: 1200px) {
-  .rap-primary button .rap-tab-icon {
-    display: inline-grid;
-  }
-}
-@media (max-width: 1279px) {
-  .rap-app .rap-primary {
-    max-width: 480px;
-  }
-}
 
 /* Related cards under full-width work pages: the card title truncates and "See all" stays on one line. */
 .rap-app .rap-work-related .rap-rail-head {

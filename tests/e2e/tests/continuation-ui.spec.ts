@@ -45,9 +45,9 @@ for (const theme of ["light", "dark"] as const) {
 test("all tools search filters accessible member routes", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Tool Finder", email: unique("tool-finder") });
   await page.goto("/#events");
-  await page.getByRole("button", { name: "All features", exact: true }).click();
-  const dialog = page.getByRole("dialog").last();
-  await dialog.getByLabel("Find a tool").fill("Events");
+  await page.getByRole("banner").getByRole("button", { name: "Menu", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Menu" });
+  await dialog.getByLabel("Search menu").fill("Events");
   await dialog.getByRole("button", { name: "Events", exact: true }).click();
   await expect(page).toHaveURL(/#events$/);
   await expect(dialog).toBeHidden();
@@ -58,12 +58,10 @@ test("Enter opens a matching tool without reopening the menu over it", async ({ 
   await page.goto("/#feed");
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    // Phones reach the tool finder through the Menu tab; wider screens have it in the top bar.
-    if (width < 768) {
-      await page.getByRole("button", { name: "Menu", exact: true }).click();
-      await page.getByRole("button", { name: "Browse all tools", exact: true }).click();
-    } else await page.getByRole("button", { name: "All features", exact: true }).click();
-    const finder = page.getByLabel("Find a tool");
+    // Phones have no menu button in the top row; the menu search is checked on wide screens.
+    if (width < 680) continue;
+    await page.getByRole("banner").getByRole("button", { name: "Menu", exact: true }).click();
+    const finder = page.getByLabel("Search menu");
     await finder.fill("delete account");
     await finder.press("Enter");
     await expect(page).toHaveURL(/#privacydata$/);

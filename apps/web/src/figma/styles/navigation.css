@@ -105,23 +105,9 @@
 }
 
 /* ---- Section rails: one compact list ---- */
-.rap-app .rap-sidebar:not(.rap-sidebar-home) .rap-nav {
-  min-height: 44px;
-}
-.rap-app .rap-sidebar:not(.rap-sidebar-home) .rap-nav-icon {
-  width: 32px;
-  height: 32px;
-}
 
 /* ---- Workspace: full width, app bar on top, no section rail ---- */
-.rap-app-suite {
-  --rail: 0px;
-}
-@media (min-width: 901px) {
-  .rap-app-suite .rap-sidebar:not(.open) {
-    display: none;
-  }
-}
+
 .rap-wsbar {
   position: sticky;
   top: 56px;

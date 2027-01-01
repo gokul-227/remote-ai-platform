@@ -4,12 +4,12 @@ import { apiAs, signUp, unique } from "./support";
 /* Journeys for the platform features added in the expansion: navigation tree and
    launcher, Docs/Sheets/Slides, channels, meetings, support and the assistant. */
 
-test("top tabs open a section and Workspace shows its apps in one bar", async ({ page }) => {
+test("top tabs open a place and Work shows its apps in one bar", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Nav Tree", email: unique("navtree") });
   const tabs = page.getByRole("navigation", { name: "Main navigation" });
-  for (const area of ["Home", "Network", "Jobs", "Work", "Workspace"])
+  for (const area of ["Home", "Jobs", "Work", "People", "Inbox"])
     await expect(tabs.getByRole("button", { name: area, exact: true })).toBeVisible();
-  await tabs.getByRole("button", { name: "Workspace", exact: true }).click();
+  await tabs.getByRole("button", { name: "Work", exact: true }).click();
   await expect(page).toHaveURL(/#workspace$/);
   const apps = page.getByRole("navigation", { name: "Workspace apps" });
   for (const [app, route] of [
@@ -22,21 +22,21 @@ test("top tabs open a section and Workspace shows its apps in one bar", async ({
     await expect(page.getByRole("heading", { level: 1, name: app, exact: true })).toBeVisible();
     await expect(apps.getByRole("button", { name: app, exact: true })).toHaveAttribute("aria-current", "page");
   }
-  // Messages and notifications are round buttons on the right; Create and All features open as panels.
+  // Messages and notifications are round buttons on the right that open popovers with "See all".
   await page
     .getByRole("banner")
     .getByRole("button", { name: /^Notifications/ })
     .click();
+  await page.getByRole("dialog", { name: "Notifications" }).getByRole("button", { name: "See all notifications" }).click();
   await expect(page).toHaveURL(/#notifications$/);
   await page
     .getByRole("banner")
     .getByRole("button", { name: /^Messages/ })
     .click();
+  await page.getByRole("dialog", { name: "Chats" }).getByRole("button", { name: "See all in Messages" }).click();
   await expect(page).toHaveURL(/#messenger$/);
-  await page.getByRole("button", { name: "All features" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "All features" }).getByRole("button", { name: "Contracts" }),
-  ).toBeVisible();
+  await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Contracts" })).toBeVisible();
 });
 
 test("the Jobs menu moves between job search and recommended jobs", async ({ page }) => {

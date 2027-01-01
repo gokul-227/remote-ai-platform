@@ -30,9 +30,7 @@
     right: auto;
     left: calc(var(--rail) - 72px);
   }
-  .rap-app:has(.rap-main[data-screen="channels"]) .rap-sidebar:not(.open) {
-    padding-bottom: 88px;
-  }
+
 }
 
 /* The rounded search and address boxes show focus on the box, not on the input inside it. */

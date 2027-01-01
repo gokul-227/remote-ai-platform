@@ -14,64 +14,145 @@ import { MemberListNotice } from "./MemberListing";
 import { ProfileRail } from "./ProfileRail";
 import { WorkspaceBar, isWorkspaceRoute } from "./WorkspaceBar";
 import { PremiumEntry, UpgradeSheet } from "./rap_upgrade";
-// Enterprise navigation: seven sections, each with named groups of screens.
-// The menu (top-left) lists every section; the sidebar shows only the section
-// in use. Notifications, messages and the assistant live in the top bar and the
-// floating dock, not in the menu. Staff tools live in the separate console.
+import { MessagesPopover, NotificationsPopover } from "./ShellPopovers";
+// Navigation: five places (Home, Jobs, Work, People, Inbox) as top-bar tabs, plus the account menu
+// (Account, not a tab). Each place has named groups of screens; the left panel shows the place in use.
+// Every old route stays in one place (audit-reports/redesign/rap/flows.md section 4.1).
 type NavItem = [route: string, label: string, icon: string];
-// Notifications is a top-bar tab, not a catalog section: its rail lists its own screens instead of
-// the previous section's (the live audit found Home's links under Notifications).
-const NOTIFICATION_RAIL: { label: string; items: NavItem[] }[] = [
-  {
-    label: "",
-    items: [
-      ["notifications", "All notifications", "bell"],
-      ["notifysettings", "Notification settings", "settings"],
-    ],
-  },
-];
 type Area = { icon: string; blurb: string; groups: { label: string; items: NavItem[] }[] };
+export const PLACES = ["Home", "Jobs", "Work", "People", "Inbox"] as const;
 export const catalog: Record<string, Area> = {
   Home: {
     icon: "home",
-    blurb: "Updates from your network and your day at a glance",
+    blurb: "What to do next, and updates from your network",
     groups: [
       {
         label: "",
         items: [
           ["feed", "Home", "home"],
-          ["feed/social", "Social feed", "users"],
           ["home", "Dashboard", "chart"],
           ["assistant", "AI assistant", "spark"],
         ],
       },
     ],
   },
-  Network: {
-    icon: "users",
-    blurb: "Connections, people, company pages, groups and events",
+  Jobs: {
+    icon: "briefcase",
+    blurb: "Find a job, apply, track it, and hire",
     groups: [
       {
         label: "",
         items: [
-          ["profile", "My profile", "user"],
-          ["network", "My network", "users"],
+          ["jobs", "Search jobs", "search"],
+          ["recs", "Jobs for you", "spark"],
+          ["saved", "Saved jobs", "bookmark"],
+          ["applications", "Job tracker", "file"],
+          ["dash", "Career insights", "chart"],
+        ],
+      },
+      {
+        label: "Hiring",
+        items: [
+          ["codash", "Hiring overview", "chart"],
+          ["cojobs", "My job postings", "briefcase"],
+          ["candidates", "Applicants", "users"],
+          ["ride", "Suggested people", "target"],
+        ],
+      },
+    ],
+  },
+  Work: {
+    icon: "board",
+    blurb: "Projects, files, documents and freelance work",
+    groups: [
+      {
+        label: "Projects",
+        items: [
+          ["workspace", "All tools", "waffle"],
+          ["projects", "Board", "columns"],
+          ["backlog", "Backlog", "list"],
+          ["timeline", "Timeline", "timeline"],
+        ],
+      },
+      {
+        label: "Files",
+        items: [
+          ["files", "Files", "folder"],
+          ["docs", "Docs", "file"],
+          ["sheets", "Sheets", "grid"],
+          ["slides", "Slides", "play"],
+        ],
+      },
+      {
+        label: "Tools",
+        items: [
+          ["browser", "Browser", "globe"],
+          ["repos", "GitHub", "code"],
+          ["quality", "Code review", "shieldcheck"],
+        ],
+      },
+      {
+        label: "Freelance",
+        items: [
+          ["work", "Find work", "search"],
+          ["freelancework", "Best matches", "spark"],
+          ["taskmarket", "Proposals and offers", "inbox"],
+          ["contracts", "Contracts", "file"],
+          ["submissions", "Submitted work", "check"],
+          ["worklog", "Work diary", "clock"],
+          ["earnings", "Payment records", "wallet"],
+          ["reviews", "Reviews", "star"],
+        ],
+      },
+      {
+        label: "Hire freelancers",
+        items: [
+          ["talent", "Find freelancers", "users"],
+          ["copayments", "Payments to freelancers", "dollar"],
+          ["pools", "Talent pools", "bookmark"],
+        ],
+      },
+    ],
+  },
+  People: {
+    icon: "users",
+    blurb: "Connections, organisations, groups and events",
+    groups: [
+      {
+        label: "",
+        items: [
+          ["network", "Connections", "users"],
           ["suggestions", "People you may know", "plus"],
-          ["companies", "Company pages", "building"],
+          ["invitations", "Invitations", "inbox"],
+          ["engineers", "Find people", "search"],
+          ["feed/social", "Feed", "list"],
+        ],
+      },
+      {
+        label: "Organisations",
+        items: [
+          ["companies", "Organisations", "building"],
+          ["coprofile", "Your organisation", "briefcase"],
+        ],
+      },
+      {
+        label: "Communities",
+        items: [
           ["groups", "Groups", "globe"],
           ["events", "Events", "calendar"],
         ],
       },
     ],
   },
-  Messages: {
-    icon: "chat",
-    blurb: "Chats, channels, meetings and calls",
+  Inbox: {
+    icon: "inbox",
+    blurb: "Notifications, messages, channels and meetings",
     groups: [
       {
-        label: "Communicate",
+        label: "",
         items: [
-          ["messenger", "Chats", "chat"],
+          ["notifications", "Notifications", "bell"],
+          ["messenger", "Messages", "chat"],
           ["channels", "Channels", "inbox"],
         ],
       },
@@ -84,107 +165,14 @@ export const catalog: Record<string, Area> = {
       },
     ],
   },
-  Jobs: {
-    icon: "briefcase",
-    blurb: "Find a job, track applications and hire",
-    groups: [
-      {
-        label: "",
-        items: [
-          ["jobs", "Search jobs", "search"],
-          ["recs", "Recommended jobs", "spark"],
-          ["saved", "Saved jobs", "bookmark"],
-          ["applications", "Job tracker", "file"],
-          ["dash", "My career insights", "chart"],
-        ],
-      },
-      {
-        label: "Hiring",
-        items: [
-          ["codash", "Hiring overview", "chart"],
-          ["cojobs", "Job postings", "briefcase"],
-          ["candidates", "Applicants", "users"],
-          ["pools", "Talent pools", "bookmark"],
-          ["ride", "Recommended talent", "target"],
-        ],
-      },
-    ],
-  },
-  Work: {
-    icon: "zap",
-    blurb: "Find freelance work, deliver it and manage your finances",
-    groups: [
-      {
-        label: "Find work",
-        items: [
-          ["work", "Find work", "search"],
-          ["freelancework", "Best matches", "spark"],
-          ["taskmarket", "Proposals and offers", "inbox"],
-        ],
-      },
-      {
-        label: "Deliver work",
-        items: [
-          ["contracts", "Your contracts", "file"],
-          ["submissions", "Submitted work", "check"],
-          ["worklog", "Work diary", "clock"],
-        ],
-      },
-      {
-        label: "Manage finances",
-        items: [
-          ["earnings", "Payment records", "wallet"],
-          ["reviews", "Reviews", "star"],
-        ],
-      },
-      {
-        label: "Hire talent",
-        items: [
-          ["talent", "Find freelancers", "users"],
-          ["copayments", "Payments to freelancers", "dollar"],
-        ],
-      },
-    ],
-  },
-  Workspace: {
-    icon: "board",
-    blurb: "Boards, files, documents, browser and code",
-    groups: [
-      { label: "", items: [["workspace", "All apps", "waffle"]] },
-      {
-        label: "Projects",
-        items: [
-          ["projects", "Board", "columns"],
-          ["backlog", "Backlog", "list"],
-          ["timeline", "Timeline", "timeline"],
-        ],
-      },
-      {
-        label: "Office",
-        items: [
-          ["files", "Files", "folder"],
-          ["docs", "Docs", "file"],
-          ["sheets", "Sheets", "grid"],
-          ["slides", "Slides", "play"],
-        ],
-      },
-      {
-        label: "Web and code",
-        items: [
-          ["browser", "Browser", "globe"],
-          ["repos", "GitHub", "code"],
-          ["quality", "Code review", "shieldcheck"],
-        ],
-      },
-    ],
-  },
   Account: {
     icon: "settings",
-    blurb: "Settings, security and support",
+    blurb: "Your profile, settings, security and help",
     groups: [
       {
         label: "Settings",
         items: [
+          ["profile", "Your profile", "user"],
           ["settings", "Account settings", "settings"],
           ["onboarding", "Profile setup & job preferences", "edit"],
           ["billing", "Billing & plans", "wallet"],
@@ -204,17 +192,11 @@ export const catalog: Record<string, Area> = {
     ],
   },
 };
+// The Work groups that make up the workspace suite (boards, files, office, tools).
+export const WORKSPACE_GROUPS = ["Projects", "Files", "Tools"];
 // Routes also available from contextual controls, outside the section rails.
 const extraTools: Record<string, NavItem[]> = {
-  Home: [
-    ["search", "Search everything", "search"],
-    ["notifications", "All notifications", "bell"],
-  ],
-  Network: [
-    ["invitations", "Invitations", "inbox"],
-    ["engineers", "Find people", "search"],
-    ["coprofile", "My company page", "briefcase"],
-  ],
+  Home: [["search", "Search everything", "search"]],
   Jobs: [["postjob", "Post a job", "plus"]],
 };
 const aliases: Record<string, string> = {
@@ -262,41 +244,49 @@ export function findTools(query: string) {
 const sections: Record<string, string[][]> = Object.fromEntries(
   Object.entries(catalog).map(([name, a]) => [name, a.groups.flatMap((g) => g.items)]),
 );
-// Facebook-style primary action at the top of a section rail (Groups: "Create new group").
+// Primary action at the top of a section panel (blue-soft "Create" style button).
 const RAIL_ACTION: Record<string, [route: string, label: string]> = {
   Jobs: ["postjob", "Post a job"],
-  Messages: ["meetings", "Schedule meeting"],
+  Inbox: ["meetings", "Schedule a meeting"],
+  Work: ["projects", "New project board"],
 };
-// Screens reached from inside another screen belong to that screen's section.
+// Screens reached from inside another screen belong to that screen's place.
 const HOME_OF: Record<string, string> = {
   jobdetail: "Jobs",
   postjob: "Jobs",
-  engineer: "Network",
-  engineers: "Network",
-  member: "Network",
-  invitations: "Network",
-  coprofile: "Network",
-  company: "Network",
-  group: "Network",
+  engineer: "People",
+  member: "People",
+  company: "People",
+  group: "People",
   contractsign: "Work",
   search: "Home",
-  project: "Workspace",
-  sharedfile: "Workspace",
+  project: "Work",
+  sharedfile: "Work",
 };
+// Chat screens carry their own list title, so the panel heading is for screen readers only there.
+const CHAT_ROUTES = new Set(["messenger", "channels", "meetings", "calls"]);
 const MENU_TITLES: Record<string, string> = {
   account: "Your account",
   create: "Create",
-  all: "All features",
+  all: "Menu",
+  messages: "Chats",
+  notifications: "Notifications",
 };
-// Quick "create" actions in the top bar, so the main features are one click away.
+// The one Create list (top-bar menu on computers, the + button on phones).
 const CREATE: NavItem[] = [
-  ["feed", "Post an update", "edit"],
-  ["postjob", "Post a job", "briefcase"],
-  ["projects", "Project board", "board"],
+  ["feed", "Post", "edit"],
+  ["postjob", "Job", "briefcase"],
+  ["events", "Event", "calendar"],
+  ["groups", "Group", "globe"],
+  ["meetings", "Meeting", "video"],
   ["docs", "Document", "file"],
-  ["meetings", "Meeting", "calendar"],
+  ["sheets", "Sheet", "grid"],
+  ["slides", "Slides", "play"],
+  ["projects", "Project board", "board"],
+  ["files", "Upload a file", "folder"],
   ["assistant", "Ask the assistant", "spark"],
 ];
+const RECENT_KEY = "rap-recent-searches";
 type ShellPerson = { id: string; full_name?: string };
 type ShellConnection = { sender_id: string; sender?: ShellPerson; receiver?: ShellPerson };
 
@@ -375,6 +365,15 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   useDialogFocus(menuBox, !!menu, () => setMenu(""));
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  // Recent searches on this device (shown when the search box is focused and empty).
+  const [recent, setRecent] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  });
   // Live suggestions: the query settles for 250 ms before the API is asked.
   const [settled, setSettled] = useState("");
   useEffect(() => {
@@ -458,45 +457,49 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         <span>{label}</span>
       </button>
     ));
-  // Top-bar section tabs (Facebook/LinkedIn style); each opens its section's first screen.
+  // Top-bar tabs: the five places. Each opens its place's first screen.
   const tabs: [route: string, label: string, icon: string, area: string][] =
     role === "GUEST"
       ? [
           ["jobs", "Jobs", "briefcase", "Explore"],
           ["engineers", "People", "users", "Explore"],
-          ["companies", "Companies", "building", "Explore"],
+          ["companies", "Organisations", "building", "Explore"],
         ]
       : [
           ["feed", "Home", "home", "Home"],
-          ["network", "Network", "users", "Network"],
           ["jobs", "Jobs", "briefcase", "Jobs"],
-          ["work", "Work", "zap", "Work"],
-          ["messenger", "Messages", "chat", "Messages"],
-          ["notifications", "Notifications", "bell", "Notifications"],
-          ["workspace", "Workspace", "board", "Workspace"],
+          ["workspace", "Work", "board", "Work"],
+          ["network", "People", "users", "People"],
+          ["notifications", "Inbox", "inbox", "Inbox"],
         ];
-  // Facebook layout: sections in the centre, messages and notifications as round buttons on the right.
-  const isTool = (area: string) => area === "Messages" || area === "Notifications";
-  const tabBadge = (area: string) =>
-    area === "Messages" ? badges.messages : area === "Notifications" ? badges.notifications : 0;
+  const tabBadge = (area: string) => (area === "Inbox" ? badges.notifications + badges.messages : 0);
   const badge = (n: number) =>
     n > 0 ? (
       <span className="rap-badge" aria-hidden="true">
         {n > 99 ? "99+" : n}
       </span>
     ) : null;
-  const activeTab = r === "notifications" ? "Notifications" : section;
-  const home = !!user && section === "Home" && r !== "notifications";
-  // Guests' tabs share one area, so the route decides which one is current.
+  const activeTab = section;
+  const home = !!user && section === "Home";
   const toolHits =
     user && q.trim().length > 1
       ? findTools(q)
           .flatMap((group) => group.items)
           .slice(0, 3)
       : [];
-  const runSearch = (tab: string) => {
+  const runSearch = (tab: string, text = q) => {
+    const term = text.trim();
+    if (term) {
+      const next = [term, ...recent.filter((x) => x !== term)].slice(0, 6);
+      setRecent(next);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        /* storage is optional */
+      }
+    }
     try {
-      sessionStorage.setItem("rap-search", q.trim());
+      sessionStorage.setItem("rap-search", term);
       sessionStorage.setItem("rap-search-tab", tab);
     } catch {
       /* Storage is optional for navigation. */
@@ -520,18 +523,25 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     if (screen) document.title = `${screen} | Remote AI Platform`;
   }, [screen]);
   const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
+  const toggle = (name: string) => setMenu(menu === name ? "" : name);
+  const openTab = (p: string, area: string) => {
+    choose(area);
+    setDrawer(false);
+    go(p);
+  };
+  const chatScreen = CHAT_ROUTES.has(r);
+  const account = (
+    <AccountMenu me={me} avatar={user?.avatar_url} go={go} theme={theme} setTheme={setTheme} signOut={signOut} />
+  );
   return (
     <div className={cx("rap-app", home && "rap-app-feed", suite && "rap-app-suite")}>
       <header className="rap-top">
         <div className="rap-brand-search">
-          <button aria-label="Remote AI home" onClick={() => go(user ? "feed" : "jobs")}>
-            <Brand s={40} />
-          </button>
-          <button className="rap-phone-search" aria-label="Open search" onClick={() => go("search")}>
-            <Ic n="search" s={19} />
-            <span>Search</span>
+          <button className="rap-top-logo" aria-label="Remote AI Platform home" onClick={() => go(user ? "feed" : "jobs")}>
+            <Brand s={40} decorative />
           </button>
           <form
+            role="search"
             onSubmit={(e) => {
               e.preventDefault();
               runSearch("All");
@@ -543,143 +553,193 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             onKeyDown={(e) => {
               if (e.key === "Escape") setSearchOpen(false);
             }}
+            className={cx(searchOpen && "open")}
           >
-            <Ic n="search" s={19} />
+            <Ic n="search" s={16} />
             <input
-              aria-label="Search Remote AI"
-              placeholder="Search Remote AI"
+              aria-label="Search Remote AI Platform"
+              placeholder="Search Remote AI Platform"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            {searchOpen && q.trim().length > 1 && (
+            {searchOpen && (
               <div className="rap-search-drop" aria-label="Search suggestions">
-                {toolHits.map(([path, label, icon]) => (
-                  <button
-                    type="button"
-                    className="rap-search-hit"
-                    key={path}
-                    onClick={() => {
-                      setSearchOpen(false);
-                      setQ("");
-                      go(path);
-                    }}
-                  >
-                    <Ic n={icon} s={18} />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
-                    <span className="rap-search-hit-kind">Tool</span>
+                <div className="rap-search-drop-head">
+                  <button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+                    <Ic n="back" s={20} />
                   </button>
-                ))}
-                {liveHits.map((h) => (
-                  <button
-                    key={`${h.kind}:${h.key}`}
-                    type="button"
-                    className="rap-search-hit"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      if (h.route.startsWith("/")) window.location.assign(h.route);
-                      else go(h.route.replace(/^#/, ""));
-                    }}
-                  >
-                    <Ic n={h.icon} s={18} />
-                    <span className="min-w-0 flex-1 truncate">{h.title}</span>
-                    <span className="rap-search-hit-kind">{h.kind}</span>
-                  </button>
-                ))}
-                {(
-                  [
-                    ["All", "search", `See all results for “${q.trim()}”`],
-                    ["People", "users", `${q.trim()} in People`],
-                    ["Jobs", "briefcase", `${q.trim()} in Jobs`],
-                    ["Companies", "building", `${q.trim()} in Companies`],
-                  ] as const
-                ).map(([tab, icon, label]) => (
-                  <button key={tab} type="button" onClick={() => runSearch(tab)}>
-                    <Ic n={icon} s={18} />
-                    <span>{label}</span>
-                  </button>
-                ))}
+                </div>
+                {q.trim().length < 2 && (
+                  <>
+                    <p className="rap-search-drop-label">Recent searches</p>
+                    {recent.length ? (
+                      recent.map((x) => (
+                        <button
+                          type="button"
+                          key={x}
+                          className="rap-search-hit"
+                          onClick={() => {
+                            setQ(x);
+                            runSearch("All", x);
+                          }}
+                        >
+                          <span className="rap-search-hit-icon">
+                            <Ic n="clock" s={18} />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{x}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="rap-search-drop-none">No recent searches</p>
+                    )}
+                  </>
+                )}
+                {q.trim().length > 1 && (
+                  <>
+                    {toolHits.map(([path, label, icon]) => (
+                      <button
+                        type="button"
+                        className="rap-search-hit"
+                        key={path}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setQ("");
+                          go(path);
+                        }}
+                      >
+                        <span className="rap-search-hit-icon">
+                          <Ic n={icon} s={18} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                        <span className="rap-search-hit-kind">Tool</span>
+                      </button>
+                    ))}
+                    {liveHits.map((h) => (
+                      <button
+                        key={`${h.kind}:${h.key}`}
+                        type="button"
+                        className="rap-search-hit"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          if (h.route.startsWith("/")) window.location.assign(h.route);
+                          else go(h.route.replace(/^#/, ""));
+                        }}
+                      >
+                        <span className="rap-search-hit-icon">
+                          <Ic n={h.icon} s={18} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{h.title}</span>
+                        <span className="rap-search-hit-kind">{h.kind}</span>
+                      </button>
+                    ))}
+                    {(
+                      [
+                        ["All", "search", `See all results for “${q.trim()}”`],
+                        ["People", "users", `${q.trim()} in People`],
+                        ["Jobs", "briefcase", `${q.trim()} in Jobs`],
+                        ["Companies", "building", `${q.trim()} in Organisations`],
+                      ] as const
+                    ).map(([tab, icon, label]) => (
+                      <button key={tab} type="button" className="rap-search-hit" onClick={() => runSearch(tab)}>
+                        <span className="rap-search-hit-icon">
+                          <Ic n={icon} s={18} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             )}
           </form>
         </div>
         <nav className="rap-primary" aria-label="Main navigation">
-          {tabs
-            .filter((t) => !isTool(t[3]))
-            .map(([p, l, i, area], index) => (
-              <button
-                key={p}
-                title={l}
-                aria-current={isActive(p, area) ? "page" : undefined}
-                className={isActive(p, area) ? "active" : ""}
-                onClick={() => {
-                  if (area !== "Notifications") choose(area);
-                  go(p);
-                }}
-              >
-                <span className="rap-tab-icon" data-tone={index}>
-                  <NavIc n={i} s={26} on={isActive(p, area)} />
-                  {badge(tabBadge(area))}
-                </span>
-                <span>{l}</span>
-              </button>
-            ))}
+          {tabs.map(([p, l, i, area]) => (
+            <button
+              key={p}
+              title={l}
+              aria-label={tabBadge(area) ? `${l}, ${tabBadge(area)} new` : l}
+              aria-current={isActive(p, area) ? "page" : undefined}
+              className={isActive(p, area) ? "active" : ""}
+              onClick={() => openTab(p, area)}
+            >
+              <span className="rap-tab-icon">
+                <NavIc n={i} s={24} on={isActive(p, area)} />
+                {badge(tabBadge(area))}
+              </span>
+              <span className="rap-tab-label">{l}</span>
+            </button>
+          ))}
         </nav>
         <div className="rap-tools">
           {!user && (
             <>
               <button className="rap-auth-link" onClick={() => go("login")}>
-                Sign in
+                Log in
               </button>
               <button className="rap-auth-join" onClick={() => go("register")}>
-                Join
+                Create account
               </button>
             </>
           )}
           {user && (
             <>
               <button
+                className="rap-tool-phone"
                 aria-label="Create"
                 title="Create"
                 aria-expanded={menu === "create"}
-                onClick={() => setMenu(menu === "create" ? "" : "create")}
+                onClick={() => toggle("create")}
               >
-                <Ic n="plus" s={21} />
+                <Ic n="plus" s={20} />
+              </button>
+              <button className="rap-tool-phone" aria-label="Search" title="Search" onClick={() => go("search")}>
+                <Ic n="search" s={20} />
               </button>
               <button
-                aria-label="All features"
-                title="All features"
+                className="rap-tool-wide"
+                aria-label="Menu"
+                title="Menu"
                 aria-expanded={menu === "all"}
                 onClick={() => {
                   setToolSearch("");
-                  setMenu(menu === "all" ? "" : "all");
+                  toggle("all");
                 }}
               >
-                <Ic n="waffle" s={21} />
+                <Ic n="waffle" s={20} />
               </button>
-              {tabs
-                .filter((t) => isTool(t[3]))
-                .map(([p, l, i, area]) => (
-                  <button
-                    key={p}
-                    title={l}
-                    aria-label={tabBadge(area) ? `${l}, ${tabBadge(area)} unread` : l}
-                    aria-current={isActive(p, area) ? "page" : undefined}
-                    className="rap-tool-tab"
-                    onClick={() => {
-                      if (area !== "Notifications") choose(area);
-                      go(p);
-                    }}
-                  >
-                    <NavIc n={i} s={21} on />
-                    {badge(tabBadge(area))}
-                  </button>
-                ))}
+              <button
+                aria-label={badges.messages ? `Messages, ${badges.messages} unread` : "Messages"}
+                title="Messages"
+                aria-expanded={menu === "messages"}
+                onClick={() => toggle("messages")}
+              >
+                <NavIc n="chat" s={20} on />
+                {badge(badges.messages)}
+              </button>
+              <button
+                className="rap-tool-wide"
+                aria-label={badges.notifications ? `Notifications, ${badges.notifications} unread` : "Notifications"}
+                title="Notifications"
+                aria-expanded={menu === "notifications"}
+                onClick={() => toggle("notifications")}
+              >
+                <NavIc n="bell" s={20} on />
+                {badge(badges.notifications)}
+              </button>
+              <button
+                className="rap-tool-wide rap-tool-me"
+                aria-label="Your account"
+                title="Your account"
+                aria-expanded={menu === "account"}
+                onClick={() => toggle("account")}
+              >
+                <Av name={me} s={40} src={user?.avatar_url} />
+                <span className="rap-tool-chevron" aria-hidden="true">
+                  <Ic n="down" s={12} />
+                </span>
+              </button>
             </>
-          )}
-          {user && (
-            <button aria-label="Your account" onClick={() => setMenu(menu ? "" : "account")}>
-              <Av name={me} s={40} src={user?.avatar_url} />
-            </button>
           )}
         </div>
       </header>
@@ -693,46 +753,42 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
         aria-label={drawer ? "Menu" : undefined}
         className={cx("rap-sidebar", drawer && "open", home && "rap-sidebar-home")}
       >
+        {drawer && user && <div className="rap-drawer-account">{account}</div>}
         {drawer && (
-          <nav className="rap-drawer-sections" aria-label="Sections">
+          <nav className="rap-drawer-sections" aria-label="Places">
             {tabs.map(([p, l, i, area]) => (
               <button
                 key={p}
                 aria-current={isActive(p, area) ? "page" : undefined}
                 className={isActive(p, area) ? "active" : ""}
-                onClick={() => {
-                  if (area !== "Notifications") choose(area);
-                  go(p);
-                }}
+                onClick={() => openTab(p, area)}
               >
-                <Ic n={i} s={20} />
+                <span className="rap-nav-icon" data-tone={navTone(i)}>
+                  <Ic n={i} s={20} />
+                </span>
                 <span>{l}</span>
                 {badge(tabBadge(area))}
               </button>
             ))}
           </nav>
         )}
-        {/* Home has the profile card instead of a section list; every other section has one short list. */}
+        {/* Home has the profile card instead of a section list; every other place has its panel. */}
         {home && !drawer && <ProfileRail name={me} src={user?.avatar_url} route={r} />}
         {!(home && !drawer) && (
           <>
-            {/* v4 rail: the person first, then the current section's shortcuts. */}
-            {user && !drawer && section !== "Messages" && (
-              <button className="rap-person rap-rail-me" onClick={() => go("profile")}>
-                <Av name={me} s={36} src={user?.avatar_url} />
-                <span className="min-w-0 truncate font-semibold">{me}</span>
-              </button>
-            )}
-            {/* Messages: the Chats/Channels pane carries its own title, so the rail title stays for screen readers only. */}
-            <div className={cx("rap-section-head", section === "Messages" && !drawer && "sr-only")}>
-              <span className="rap-area-icon">
-                <Ic n={r === "notifications" ? "bell" : (catalog[section]?.icon ?? "layers")} s={20} />
-              </span>
-              <div>
-                {/* The page's own header is its one h1; the rail names the section (h2). */}
-                <h2>{r === "notifications" ? "Notifications" : section}</h2>
-                {r !== "notifications" && catalog[section] && <p>{catalog[section].blurb}</p>}
-              </div>
+            <div className={cx("rap-section-head", chatScreen && !drawer && "sr-only")}>
+              {/* The page's own header is its one h1; the panel names the place (h2). */}
+              <h2>{section}</h2>
+              {user && !drawer && (
+                <button
+                  className="rap-section-settings"
+                  aria-label={`${section} settings`}
+                  title="Settings"
+                  onClick={() => go(section === "Inbox" ? "notifysettings" : "settings")}
+                >
+                  <Ic n="settings" s={20} />
+                </button>
+              )}
             </div>
             {user && !home && !drawer && RAIL_ACTION[section] && (
               <button className="rap-rail-action" onClick={() => go(RAIL_ACTION[section][0])}>
@@ -740,45 +796,28 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 {RAIL_ACTION[section][1]}
               </button>
             )}
-            <nav
-              aria-label={`${r === "notifications" ? "Notifications" : section} navigation`}
-              className="rap-section-nav"
-            >
-              {(r === "notifications"
-                ? NOTIFICATION_RAIL
-                : [...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }])]
-              ).map((g) => (
-                <div key={g.label || section} className="rap-tree-group">
-                  {g.label && <h4>{g.label}</h4>}
-                  {nav(g.items)}
-                </div>
-              ))}
+            <nav aria-label={`${section} navigation`} className="rap-section-nav">
+              {[...(catalog[section]?.groups ?? [{ label: "", items: (visible[section] ?? []) as NavItem[] }])].map(
+                (g) => (
+                  <div key={g.label || section} className="rap-tree-group">
+                    {g.label && <h4>{g.label}</h4>}
+                    {nav(g.items)}
+                  </div>
+                ),
+              )}
             </nav>
           </>
         )}
         {!user && (
           <div className="rap-guest-cta">
             <p>Join to apply, message and hire.</p>
-            <button onClick={() => go("register")}>Create a free account</button>
-            <button onClick={() => go("login")}>Sign in</button>
+            <button onClick={() => go("register")}>Create new account</button>
+            <button onClick={() => go("login")}>Log in</button>
           </div>
-        )}
-        {user && (
-          <button
-            className="rap-explore-tools"
-            onClick={() => {
-              setDrawer(false);
-              setToolSearch("");
-              setMenu("all");
-            }}
-          >
-            <Ic n="waffle" s={19} /> Browse all tools
-          </button>
         )}
         <footer>
           <button onClick={() => go("privacy")}>Privacy</button> · <button onClick={() => go("terms")}>Terms</button> ·{" "}
-          <button onClick={() => go("help")}>Help</button>
-          <Logo h={24} />
+          <button onClick={() => go("help")}>Help</button> · <span>Remote AI Platform</span>
         </footer>
       </aside>
       {user && r !== "assistant" && <AssistantDock go={go} />}
@@ -786,7 +825,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
       <main
         className={cx("rap-main", home && "rap-main-feed", railed && !wideWorkspace && "rap-main-railed")}
         data-screen={r}
-        data-section={r === "notifications" ? "Notifications" : section}
+        data-section={section}
       >
         {suite && <WorkspaceBar r={r} go={go} />}
         <div className="rap-content" data-route={r} key={r}>
@@ -842,37 +881,31 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                   <Ic n="search" s={18} />
                 </button>
               </div>
-              {contacts.length
-                ? contacts.map((p) => (
-                    <button
-                      className="rap-contact"
-                      key={p.id}
-                      onClick={() => {
-                        sessionStorage.setItem("rap-contact-id", p.id);
-                        go("messenger");
-                      }}
-                    >
-                      <Av name={displayName(p)} s={37} />
-                      <span>{displayName(p)}</span>
-                    </button>
-                  ))
-                : null}
+              {contacts.map((p) => (
+                <button
+                  className="rap-contact"
+                  key={p.id}
+                  onClick={() => {
+                    sessionStorage.setItem("rap-contact-id", p.id);
+                    go("messenger");
+                  }}
+                >
+                  <Av name={displayName(p)} s={36} />
+                  <span>{displayName(p)}</span>
+                </button>
+              ))}
             </>
           )}
         </aside>
       )}
       <nav className="rap-mobile" aria-label="Mobile navigation">
-        {(user
-          ? tabs.filter((t) => ["Home", "Network", "Jobs", "Messages", "Notifications"].includes(t[3]))
-          : tabs
-        ).map(([p, l, i, area]) => (
+        {tabs.map(([p, l, i, area]) => (
           <button
             key={p}
+            aria-label={tabBadge(area) ? `${l}, ${tabBadge(area)} new` : l}
             aria-current={isActive(p, area) ? "page" : undefined}
-            onClick={() => {
-              if (area !== "Notifications") choose(area);
-              go(p);
-            }}
+            className={isActive(p, area) ? "active" : ""}
+            onClick={() => openTab(p, area)}
           >
             <span className="rap-tab-icon">
               <NavIc n={i} s={24} on={isActive(p, area)} />
@@ -881,8 +914,16 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             <span>{l}</span>
           </button>
         ))}
-        <button aria-label="Menu" aria-controls="rap-sidebar" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
-          <Ic n={drawer ? "x" : "menu"} s={24} />
+        <button
+          aria-label="Menu"
+          aria-controls="rap-sidebar"
+          aria-expanded={drawer}
+          className={drawer ? "active" : ""}
+          onClick={() => setDrawer(!drawer)}
+        >
+          <span className="rap-tab-icon">
+            <Ic n={drawer ? "x" : "menu"} s={24} />
+          </span>
           <span>Menu</span>
         </button>
       </nav>
@@ -894,132 +935,67 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
             role="dialog"
             aria-modal="true"
             aria-label={MENU_TITLES[menu]}
-            className={cx("rap-menu", menu === "all" && "wide")}
+            className={cx("rap-menu", menu === "all" && "wide", `rap-menu-${menu}`)}
             onClick={(e) => e.stopPropagation()}
           >
+            <span className="rap-sheet-grab" aria-hidden="true" />
             <div className="rap-menu-head">
               <h2>{MENU_TITLES[menu]}</h2>
               <button aria-label="Close menu" onClick={closeTools}>
-                <Ic n="x" />
+                <Ic n="x" s={20} />
               </button>
             </div>
             {menu === "create" ? (
-              <div className="rap-create-grid">
-                {CREATE.map(([path, label, icon]) => (
-                  <button key={path} className="rap-create-tile" onClick={() => go(path)}>
-                    <span className="rap-app-tile-icon">
-                      <Ic n={icon} s={22} />
-                    </span>
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+              <div className="rap-create-list">{nav(CREATE)}</div>
+            ) : menu === "messages" ? (
+              <MessagesPopover go={go} />
+            ) : menu === "notifications" ? (
+              <NotificationsPopover go={go} onRead={unreadN.reload} />
             ) : menu === "all" ? (
-              <>
-                <input
-                  aria-label="Find a tool"
-                  type="search"
-                  onKeyDown={(event) => {
-                    const matches = toolGroups.flatMap((group) => group.items);
-                    if (event.key === "Enter" && matches.length === 1) {
-                      // Focus returns to the launcher. Avoid activating it a second time.
-                      event.preventDefault();
-                      closeTools();
-                      go(matches[0][0]);
-                    }
-                  }}
-                  placeholder="Find a tool"
-                  value={toolSearch}
-                  onChange={(event) => setToolSearch(event.target.value)}
-                  className="mb-4 w-full rounded-full bg-slate-100 px-4 py-3 text-sm"
-                />
-                {!toolSearch.trim() && (
-                  <ul className="rap-app-tiles" aria-label="Apps">
-                    {Object.entries(catalog)
-                      .map(([name, area]) => [name, area, area.groups[0]?.items[0]] as const)
-                      .filter(([, , first]) => first)
-                      .map(([name, area, first]) => (
-                        <li key={name}>
-                          <button className="rap-app-tile" onClick={() => go(first![0])}>
-                            <span className="rap-app-tile-icon">
-                              <Ic n={area.icon} s={24} />
-                            </span>
-                            <span>{name}</span>
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                <div className="rap-menu-grid">
+              <div className="rap-menu-cols">
+                <div className="rap-menu-main">
+                  <div className="rap-menu-search">
+                    <Ic n="search" s={16} />
+                    <input
+                      aria-label="Search menu"
+                      type="search"
+                      onKeyDown={(event) => {
+                        const matches = toolGroups.flatMap((group) => group.items);
+                        if (event.key === "Enter" && matches.length === 1) {
+                          // Focus returns to the launcher. Avoid activating it a second time.
+                          event.preventDefault();
+                          closeTools();
+                          go(matches[0][0]);
+                        }
+                      }}
+                      placeholder="Search menu"
+                      value={toolSearch}
+                      onChange={(event) => setToolSearch(event.target.value)}
+                    />
+                  </div>
                   {toolGroups.map(({ name, area, items }) => (
-                    <section key={name} className="rap-area">
-                      <div className="rap-area-head">
-                        <span className="rap-area-icon">
-                          <Ic n={area.icon} s={18} />
-                        </span>
-                        <div>
-                          <h3>{name}</h3>
-                          <p>{area.blurb}</p>
-                        </div>
-                      </div>
+                    <section key={name} className="rap-area" aria-label={name}>
+                      <h3>{name}</h3>
+                      <p className="rap-area-blurb">{area.blurb}</p>
                       {nav(items)}
                     </section>
                   ))}
+                  {!toolGroups.length && (
+                    <p role="status" className="rap-pop-none">
+                      Nothing in the menu matches.{" "}
+                      <button className="font-semibold text-link" onClick={() => setToolSearch("")}>
+                        Show everything
+                      </button>
+                    </p>
+                  )}
                 </div>
-                {!toolGroups.length && (
-                  <p role="status" className="p-4 text-sm text-slate-500">
-                    No tools match your search.{" "}
-                    <button className="font-semibold text-link" onClick={() => setToolSearch("")}>
-                      Show all tools
-                    </button>
-                  </p>
-                )}
-              </>
+                <section className="rap-menu-create" aria-label="Create">
+                  <h3>Create</h3>
+                  {nav(CREATE)}
+                </section>
+              </div>
             ) : (
-              <>
-                <button className="rap-person" onClick={() => go("profile")}>
-                  <Av name={me} s={48} src={user?.avatar_url} />
-                  <b>{me}</b>
-                </button>
-                {user && <AccountFigures go={go} />}
-                <div className="rap-divider" />
-                {nav([
-                  ["profile", "My profile", "user"],
-                  ["settings", "Account settings", "settings"],
-                  ["help", "Help center", "question"],
-                ])}
-                <div className="rap-divider" />
-                <Link className="rap-nav" href="/pricing">
-                  <span className="rap-nav-icon">
-                    <Ic n="wallet" s={22} />
-                  </span>
-                  <span>Plans and pricing</span>
-                </Link>
-                <p className="rap-side-label">Appearance</p>
-                <div className="rap-theme" role="radiogroup" aria-label="Appearance">
-                  {(
-                    [
-                      ["light", "Light"],
-                      ["dark", "Dark"],
-                      ["system", "Device"],
-                    ] as const
-                  ).map(([k, l]) => (
-                    <button key={k} role="radio" aria-checked={theme === k} onClick={() => setTheme(k)}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-                {user ? (
-                  <button className="rap-nav" onClick={signOut}>
-                    <span className="rap-nav-icon">
-                      <Ic n="lock" s={22} />
-                    </span>
-                    <span>Sign out</span>
-                  </button>
-                ) : (
-                  nav([["login", "Sign in", "lock"]])
-                )}
-              </>
+              account
             )}
           </div>
         </div>
@@ -1029,28 +1005,76 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   );
 }
 
-/** Account menu: plan, and the member's own counts. */
-function AccountFigures({ go }: { go: (route: string) => void }) {
-  const conns = useApi<unknown[]>("/connections", { status: "ACCEPTED", limit: 200 });
-  const saved = useApi<unknown[]>("/saved-jobs", { limit: 100 });
-  const apps = useApi<unknown[]>("/applications/me", { limit: 100 });
-  const stat = (label: string, value: number | undefined, route: string) => (
-    <button className="rap-card-stat" onClick={() => go(route)}>
-      <span>{label}</span>
-      <b>{value ?? "—"}</b>
-    </button>
-  );
+/** Account menu (popover on computers, top of the menu drawer on phones). */
+function AccountMenu({
+  me,
+  avatar,
+  go,
+  theme,
+  setTheme,
+  signOut,
+}: {
+  me: string;
+  avatar?: string | null;
+  go: (route: string) => void;
+  theme: string;
+  setTheme: (t: "light" | "dark" | "system") => void;
+  signOut: () => void;
+}) {
+  const row = (icon: string, label: string, onClick: () => void, href?: string) =>
+    href ? (
+      <Link className="rap-nav" href={href}>
+        <span className="rap-nav-icon rap-nav-icon-grey">
+          <Ic n={icon} s={20} />
+        </span>
+        <span>{label}</span>
+      </Link>
+    ) : (
+      <button className="rap-nav" onClick={onClick}>
+        <span className="rap-nav-icon rap-nav-icon-grey">
+          <Ic n={icon} s={20} />
+        </span>
+        <span>{label}</span>
+      </button>
+    );
   return (
-    <>
-      <p className="px-3 pb-2">
+    <div className="rap-account">
+      <div className="rap-account-card">
+        <button className="rap-person" onClick={() => go("profile")}>
+          <Av name={me} s={36} src={avatar ?? undefined} />
+          <span className="min-w-0">
+            <b className="block truncate">{me}</b>
+            <span className="rap-account-see">See your profile</span>
+          </span>
+        </button>
         <PremiumEntry where="account_menu" />
-      </p>
-      <div className="rap-card-stats">
-        {stat("Connections", conns.data?.length, "network")}
-        {stat("Saved jobs", saved.total ?? saved.data?.length, "saved")}
-        {stat("Applications", apps.data?.length, "applications")}
       </div>
-    </>
+      {row("settings", "Settings and privacy", () => go("settings"))}
+      {row("question", "Help and support", () => go("help"))}
+      {row("wallet", "Plans and pricing", () => {}, "/pricing")}
+      <div className="rap-account-display">
+        <span className="rap-nav-icon rap-nav-icon-grey" aria-hidden="true">
+          <Ic n="moon" s={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p id="rap-display-label">Display</p>
+          <div className="rap-theme" role="radiogroup" aria-labelledby="rap-display-label">
+            {(
+              [
+                ["light", "Light"],
+                ["dark", "Dark"],
+                ["system", "Automatic"],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} role="radio" aria-checked={theme === k} onClick={() => setTheme(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {row("logout", "Log out", signOut)}
+    </div>
   );
 }
 

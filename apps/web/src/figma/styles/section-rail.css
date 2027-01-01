@@ -1,17 +1,5 @@
 /* Section pages (Jobs, Work, Network, Messages, Account) reserve the same right column as Home. */
-@media (min-width: 1201px) {
-  .rap-app .rap-main-railed {
-    padding-right: 320px;
-  }
-}
-@media (min-width: 1440px) {
-  .rap-app .rap-main-railed {
-    padding-right: 360px;
-  }
-}
-.rap-app .rap-main-railed .rap-content {
-  max-width: none;
-}
+
 .rap-right-section .rap-rail-figure {
   margin: 2px 0 8px;
   color: var(--rap-text-2);

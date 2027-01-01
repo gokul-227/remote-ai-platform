@@ -1,7 +1,7 @@
 # Features
 
 One member account does everything; staff use a separate console ([staff console manual](../operations/staff-console.md)).
-The navigation has seven sections: Home, Network, Jobs, Work, Messages, Notifications and Workspace.
+The navigation has five places: Home, Jobs, Work (projects, files, documents, tools and freelance work), People (connections, organisations, groups, events) and Inbox (notifications, messages, channels, meetings), plus the account menu.
 Status reflects the code; "partial" items are labelled honestly in the product.
 
 | Area | What members can do | Status |

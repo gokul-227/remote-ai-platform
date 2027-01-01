@@ -37,6 +37,9 @@ export const P: Record<string, string> = {
   flag: "M4 22V4|M4 4h13l-2 4 2 4H4",
   menu: "M3 6h18|M3 12h18|M3 18h18",
   down: "M6 9l6 6 6-6",
+  back: "M19 12H5|M12 19l-7-7 7-7",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4|M16 17l5-5-5-5|M21 12H9",
   right: "M9 6l6 6-6 6",
   x: "M6 6l12 12|M18 6L6 18",
   car: "M5 16l1.5-6A2 2 0 0 1 8.4 8.5h7.2a2 2 0 0 1 1.9 1.5L19 16|M3 16h18v3H3z|M7 19v2|M17 19v2",
@@ -116,6 +119,7 @@ const SOLID: Record<string, string> = {
   bell: "M12 2.2A6.8 6.8 0 0 0 5.2 9c0 5.6-2.8 7.2-2.8 8.9h19.2c0-1.7-2.8-3.3-2.8-8.9A6.8 6.8 0 0 0 12 2.2zM8.8 19.4a3.2 3.2 0 0 0 6.4 0z",
   board:
     "M3 5.2A2.2 2.2 0 0 1 5.2 3h3v18h-3A2.2 2.2 0 0 1 3 18.8zM9.8 3h4.4v18H9.8zM15.8 3h3A2.2 2.2 0 0 1 21 5.2v13.6a2.2 2.2 0 0 1-2.2 2.2h-3z",
+  inbox: "M5.2 3.6h13.6l3.6 8V19a2 2 0 0 1-2 2H3.6a2 2 0 0 1-2-2v-7.4zm.9 1.9-2.6 5.9h5l1.6 2.6h3.8l1.6-2.6h5l-2.6-5.9z",
   building: "M3.6 2.6h12v6h5v13H3.6zm3 4v2h2.4v-2zm4 0v2H13v-2zm-4 4v2h2.4v-2zm4 0v2H13v-2zm-4 4v2h2.4v-2zm4 0v2H13v-2zm5 0v2H18v-2z",
 };
 export function NavIc({ n, s = 24, on = false }: { n: string; s?: number; on?: boolean }) {

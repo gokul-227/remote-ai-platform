@@ -31,7 +31,7 @@ test("email code sign-up, refresh, sign-out and sign-in with WorkOS", async ({ p
   expect(refreshToken).toBeTruthy();
 
   await page.getByRole("button", { name: "Your account" }).click();
-  await page.getByRole("button", { name: /sign out/i }).click();
+  await page.getByRole("button", { name: /^log out$/i }).click();
   await expect(page).toHaveURL(/#login/);
   expect(await page.evaluate(() => localStorage.getItem("remote_ai_platform_refresh_token"))).toBeNull();
   // The WorkOS session was revoked: its refresh token no longer works.

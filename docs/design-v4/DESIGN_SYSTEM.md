@@ -43,15 +43,23 @@ Motion: 150ms ease-out on hover/menus only; `prefers-reduced-motion` turns anima
 Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in `src/figma/icons.tsx`
 (20px nav, 16px inline).
 
-## Shell (`src/figma/rap_shell.tsx`)
-- Top bar 56px (48px under 768px): logo 40px, 240px pill search with grouped suggestions, centre tabs
-  (Home, Network, Jobs, Work, Workspace) with 3px brand underline, right round 40px buttons: Create,
-  All features, Messages, Notifications (badge), Account menu (profile, settings, help, theme, sign out).
-- Left rail: Home shows the LinkedIn-style profile card; every other section starts with the person
-  (avatar + name), then the section title and its grouped shortcuts (44px rows, 36px icon, selected =
-  tint + brand text), then legal footer.
-- Right rail (Home and section pages): real cards only (people you may know, jobs, events, contacts).
-- Mobile: bottom tab bar (Home, Network, Jobs, Messages, Notifications, Menu), menu opens full-height.
+## Shell (`src/figma/rap_shell.tsx`, styles only in `src/figma/styles/fb-shell.css`)
+- Five places, Facebook-style (owner decision 2027-01-01): **Home, Jobs, Work, People, Inbox**, plus the
+  account menu. Every old route sits in one place (`catalog`; `shell_places.test.tsx` checks none is lost).
+- Top bar 56px, white, `0 2px 4px rgba(0,0,0,.1)`: logo 40px, 240px round search pill (focus opens the white
+  panel with a back arrow and recent searches), five 112px icon tabs (filled blue icon and 3px underline on
+  the current one; tooltip and accessible name on each), right round 40px buttons: Menu (608px popover:
+  every place on the left, the one Create list on the right), Messages and Notifications (360px popovers
+  with "See all"; red count badge), account photo with chevron (profile card, Settings and privacy, Help
+  and support, Plans and pricing, Display light/dark/automatic, Log out).
+- Left panel 360px: Home shows the profile column on the grey page; other places show a white panel with the
+  place title (24 bold), a round settings button, a blue-soft primary action, then grouped rows (44px,
+  36px round icon; current row grey with a blue icon circle). 680-1099px: icons only; right column hidden.
+- Right column 360px on Home (people, jobs, news, events, contacts); section pages show their related column
+  from 1500px.
+- Phones (under 680px): top row with logo and round Create, Search and Messages buttons (36px, 44px touch
+  area); bottom tabs Home, Jobs, Work, People, Inbox, Menu (current one blue with a bar); popovers become
+  bottom sheets with a grab bar; Menu opens the account menu, places and the current place's screens.
 
 ## Components
 Existing kit (`src/figma/rap_kit.tsx`, `States.tsx`, `ui/*` where present): `Btn` (primary, gray, soft,

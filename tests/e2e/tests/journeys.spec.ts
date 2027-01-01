@@ -224,7 +224,7 @@ test("signing out ends the session; signing out everywhere revokes other devices
   const phoneToken = await tokenOf(phone);
 
   await laptop.getByRole("button", { name: "Your account" }).click();
-  await laptop.getByRole("button", { name: /sign out/i }).click();
+  await laptop.getByRole("button", { name: /^log out$/i }).click();
   await expect(laptop).toHaveURL(/#login/);
   expect(await laptop.evaluate(() => localStorage.getItem("remote_ai_platform_token"))).toBeNull();
 

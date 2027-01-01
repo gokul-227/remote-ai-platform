@@ -1,0 +1,1145 @@
+/* ==========================================================================
+ * App shell (owner decision 2027-01-01: Facebook-style look). The ONLY place that styles the top bar,
+ * tabs, round tool buttons, popovers, the left panel, the right column and the phone navigation
+ * (rap_shell.tsx, ShellPopovers.tsx). Older shell rules were deleted from index.css and styles/*.
+ * Sizes: top bar 56, tabs ~112 wide, round buttons 40 (36 on phones, 44 hit area), popovers 360
+ * (menu 608), left panel 360, right column 360. Colours come from --rap-* tokens only.
+ * ======================================================================== */
+
+.rap-app {
+  --rail: 360px;
+  --shell-right: 360px;
+  min-height: 100vh;
+  background: var(--rap-bg);
+  color: var(--rap-text);
+}
+
+/* ---- Top bar ------------------------------------------------------------ */
+.rap-top {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: var(--rap-z-navigation);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: var(--rap-topbar);
+  padding: 0 16px;
+  background: var(--rap-surface);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.rap-brand-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rap-top-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.rap-brand-search form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 50px;
+  background: var(--rap-surface-2);
+  color: var(--rap-text-2);
+}
+.rap-brand-search form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--rap-text);
+  font-size: 15px;
+  line-height: 20px;
+}
+/* The pill shows the focus ring, not the input inside it. */
+.rap-brand-search form input:focus-visible,
+.rap-menu-search input:focus-visible {
+  outline: none;
+}
+.rap-brand-search form input::placeholder {
+  color: var(--rap-text-2);
+}
+.rap-brand-search form:focus-within {
+  outline: 2px solid var(--rap-focus);
+  outline-offset: 0;
+}
+/* Focused search: the white panel opens over the logo with a back arrow and recent searches. */
+.rap-search-drop {
+  position: absolute;
+  top: -8px;
+  left: -56px;
+  z-index: -1;
+  width: 320px;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 56px 8px 8px;
+  border-radius: 0 0 8px 8px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+  color: var(--rap-text);
+}
+.rap-brand-search:has(form.open) .rap-top-logo {
+  visibility: hidden;
+}
+.rap-search-drop-head {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.rap-search-drop-head button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--rap-text-2);
+}
+.rap-search-drop-head button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-search-drop-label {
+  padding: 8px 8px 4px;
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-search-drop-none {
+  padding: 8px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-search-hit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.rap-search-hit:hover,
+.rap-search-hit:focus-visible {
+  background: var(--rap-surface-hover);
+}
+.rap-search-hit-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-search-hit-kind {
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+/* ---- Centre tabs ---------------------------------------------------------- */
+.rap-primary {
+  display: flex;
+  align-self: stretch;
+  justify-content: center;
+}
+.rap-primary > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 100%;
+  color: var(--rap-text-2);
+}
+.rap-primary > button::before {
+  content: "";
+  position: absolute;
+  inset: 4px 2px;
+  border-radius: 8px;
+  transition: background-color var(--rap-duration-fast) var(--rap-ease-standard);
+}
+.rap-primary > button:hover::before {
+  background: var(--rap-surface-hover);
+}
+.rap-primary > button.active {
+  color: var(--rap-primary);
+}
+:root[data-theme="dark"] .rap-primary > button.active {
+  color: var(--rap-primary-text);
+}
+.rap-primary > button.active::before {
+  background: transparent;
+}
+.rap-primary > button.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+}
+.rap-primary > button:focus-visible {
+  outline-offset: -4px;
+}
+.rap-tab-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.rap-tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Right round buttons and badges -------------------------------------- */
+.rap-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.rap-tools > button:not(.rap-auth-link, .rap-auth-join) {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  transition: background-color var(--rap-duration-fast) var(--rap-ease-standard);
+}
+.rap-tools > button:not(.rap-auth-link, .rap-auth-join):hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-tools > button[aria-expanded="true"] {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-tools > .rap-tool-me {
+  background: none;
+}
+.rap-tool-chevron {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--rap-surface);
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-tool-phone {
+  display: none !important;
+}
+.rap-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--rap-danger);
+  color: #fff;
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rap-auth-link,
+.rap-auth-join {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rap-auth-link {
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-auth-link:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-auth-join {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-auth-join:hover {
+  background: var(--rap-primary-hover);
+}
+
+/* ---- Popovers (menu, chats, notifications, account, create) --------------- */
+.rap-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--rap-z-popover);
+  background: transparent;
+}
+.rap-menu {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 68px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-menu);
+  color: var(--rap-text);
+}
+.rap-menu.wide {
+  width: 608px;
+  background: var(--rap-bg);
+}
+.rap-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 8px;
+}
+.rap-menu-head h2 {
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.rap-menu-head button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text-2);
+}
+.rap-menu-head button:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-sheet-grab {
+  display: none;
+}
+.rap-menu-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 8px;
+  align-items: start;
+}
+.rap-menu-main,
+.rap-menu-create {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+}
+.rap-menu-create {
+  position: sticky;
+  top: 0;
+}
+.rap-menu-create h3 {
+  padding: 4px 8px 8px;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.rap-menu-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 4px;
+  padding: 0 12px;
+  border-radius: 50px;
+  background: var(--rap-surface-2);
+  color: var(--rap-text-2);
+}
+.rap-menu-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--rap-text);
+  font-size: 15px;
+}
+.rap-menu-search:focus-within {
+  outline: 2px solid var(--rap-focus);
+}
+.rap-area {
+  padding: 8px 0;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-area:first-of-type {
+  border-top: 0;
+}
+.rap-area h3 {
+  padding: 4px 8px 0;
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-area-blurb {
+  padding: 0 8px 4px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-pop-none {
+  padding: 12px 8px;
+  color: var(--rap-text-2);
+  font-size: 15px;
+}
+
+/* Menu rows: 36-44 px high, round 36 px icon, hover fill. Shared by the panel, menus and Create. */
+.rap-menu .rap-nav,
+.rap-sidebar .rap-nav,
+.rap-drawer-sections > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--rap-text);
+  text-align: left;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.rap-menu .rap-nav:hover,
+.rap-sidebar .rap-nav:hover,
+.rap-drawer-sections > button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-menu .rap-nav-icon,
+.rap-sidebar .rap-nav-icon,
+.rap-drawer-sections .rap-nav-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.rap-nav-icon-grey,
+.rap-menu-create .rap-nav-icon,
+.rap-create-list .rap-nav-icon {
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+
+/* Popover lists: chats and notifications. */
+.rap-pop-list {
+  display: flex;
+  flex-direction: column;
+}
+.rap-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.rap-pop-skel {
+  pointer-events: none;
+}
+.rap-pop-row:hover,
+.rap-pop-row:focus-visible {
+  background: var(--rap-surface-hover);
+}
+.rap-pop-title {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rap-pop-sub,
+.rap-pop-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.rap-pop-text {
+  color: var(--rap-text);
+  font-size: 15px;
+  line-height: 20px;
+  -webkit-line-clamp: 3;
+}
+.rap-pop-row.unread .rap-pop-title,
+.rap-pop-row.unread .rap-pop-sub {
+  color: var(--rap-text);
+  font-weight: 700;
+}
+.rap-pop-time {
+  display: block;
+  margin-top: 2px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-pop-row.unread .rap-pop-time {
+  color: var(--rap-primary-text);
+  font-weight: 600;
+}
+.rap-pop-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-pop-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rap-primary);
+}
+.rap-pop-pills {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 8px;
+}
+.rap-pop-pills button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-pop-pills button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-pop-pills button[aria-pressed="true"] {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+.rap-pop-error {
+  padding: 0 8px 8px;
+  color: var(--rap-danger-text);
+  font-size: 13px;
+}
+.rap-pop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  color: var(--rap-text-2);
+  text-align: center;
+}
+.rap-pop-empty b {
+  color: var(--rap-text);
+  font-size: 17px;
+  line-height: 20px;
+}
+.rap-pop-empty p {
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-pop-foot {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-pop-foot button {
+  width: 100%;
+  height: 36px;
+  border-radius: 6px;
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-pop-foot button:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-btn-secondary {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-btn-secondary:hover {
+  background: var(--rap-surface-pressed);
+}
+
+/* Account popover: profile card first, then rows, Display choice, Log out. */
+.rap-account {
+  display: flex;
+  flex-direction: column;
+}
+.rap-account-card {
+  margin: 0 0 8px;
+  padding: 4px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+}
+.rap-account-card .rap-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 17px;
+  line-height: 20px;
+}
+.rap-account-card .rap-person:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-account-see {
+  display: block;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-account-card > :not(.rap-person) {
+  margin: 0 8px 8px;
+}
+.rap-account-display {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px;
+}
+.rap-account-display p {
+  margin: 8px 0 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.rap-theme {
+  display: flex;
+  gap: 4px;
+}
+.rap-theme button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-theme button:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-theme button[aria-checked="true"] {
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+}
+
+/* ---- Left panel ------------------------------------------------------------ */
+.rap-sidebar {
+  position: fixed;
+  top: var(--rap-topbar);
+  bottom: 0;
+  left: 0;
+  z-index: var(--rap-z-sticky);
+  display: flex;
+  flex-direction: column;
+  width: var(--rail);
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--rap-surface);
+  box-shadow: var(--rap-shadow-card);
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+}
+.rap-sidebar:hover {
+  scrollbar-color: var(--rap-border) transparent;
+}
+/* Home: no card, the column sits on the grey page. */
+.rap-sidebar-home {
+  background: transparent;
+  box-shadow: none;
+}
+.rap-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 8px 8px;
+}
+.rap-section-head h2 {
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.rap-section-settings {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-section-settings:hover {
+  background: var(--rap-surface-pressed);
+}
+.rap-rail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  margin: 4px 8px 8px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-rail-action:hover {
+  filter: brightness(0.97);
+}
+.rap-section-nav {
+  display: flex;
+  flex-direction: column;
+}
+.rap-tree-group + .rap-tree-group {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-tree-group h4 {
+  padding: 4px 8px;
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* The screen in use: grey row, blue icon circle. */
+.rap-sidebar .rap-nav.selected {
+  background: var(--rap-surface-hover);
+}
+.rap-sidebar:not(.rap-sidebar-home) .rap-nav-icon {
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-sidebar .rap-nav.selected .rap-nav-icon {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-sidebar-home .rap-nav {
+  min-height: 52px;
+}
+.rap-sidebar footer {
+  margin-top: auto;
+  padding: 16px 8px 8px;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  line-height: 16px;
+}
+.rap-sidebar footer button:hover {
+  text-decoration: underline;
+}
+.rap-guest-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--rap-bg);
+}
+.rap-guest-cta p {
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-guest-cta button {
+  height: 36px;
+  border-radius: 6px;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-guest-cta button:first-of-type {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-drawer-scrim,
+.rap-drawer-sections,
+.rap-drawer-account {
+  display: none;
+}
+
+/* ---- Main area and right column ------------------------------------------- */
+.rap-main {
+  min-height: 100vh;
+  padding: var(--rap-topbar) 0 0 var(--rail);
+}
+.rap-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  /* Bottom room for the assistant bubble, so it never covers the last content. */
+  padding: 16px 32px 112px;
+}
+.rap-main-feed {
+  padding-right: var(--shell-right);
+}
+.rap-main-feed .rap-content {
+  max-width: 680px;
+  padding: 16px 0 112px;
+}
+.rap-main-railed {
+  padding-right: 0;
+}
+.rap-app-suite .rap-main {
+  padding-left: 0;
+}
+.rap-app-suite .rap-sidebar:not(.open) {
+  display: none;
+}
+.rap-right {
+  position: fixed;
+  top: var(--rap-topbar);
+  right: 0;
+  bottom: 0;
+  width: var(--shell-right);
+  padding: 16px 16px 16px 8px;
+  overflow-y: auto;
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+}
+.rap-right:hover {
+  scrollbar-color: var(--rap-border) transparent;
+}
+.rap-right h3 {
+  color: var(--rap-text-2);
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-right-section {
+  display: none;
+}
+.rap-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+}
+.rap-contact:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-mobile {
+  display: none;
+}
+
+/* Section pages show their related column only where there is room. */
+@media (min-width: 1500px) {
+  .rap-main-railed {
+    padding-right: 320px;
+  }
+  .rap-right-section {
+    display: block;
+    width: 320px;
+  }
+  .rap-work-related {
+    display: block;
+  }
+}
+
+/* ---- 1100 to 1259: narrower tabs --------------------------------------- */
+@media (max-width: 1259px) {
+  .rap-primary > button {
+    width: clamp(64px, 8vw, 112px);
+  }
+  .rap-brand-search form {
+    width: 40px;
+    padding: 0 12px;
+  }
+  .rap-brand-search form input {
+    width: 0;
+  }
+  .rap-brand-search form.open,
+  .rap-brand-search form:focus-within {
+    width: 240px;
+  }
+  .rap-brand-search form.open input,
+  .rap-brand-search form:focus-within input {
+    width: auto;
+  }
+}
+
+/* ---- 680 to 1099: no right column, the left panel becomes icons ------------ */
+@media (max-width: 1099px) {
+  .rap-app {
+    --rail: 72px;
+    --shell-right: 0px;
+  }
+  .rap-right {
+    display: none;
+  }
+  .rap-sidebar:not(.open) {
+    align-items: center;
+    padding: 8px 4px;
+  }
+  .rap-sidebar:not(.open) :is(.rap-section-head, .rap-tree-group h4, footer, .rap-guest-cta, .rap-prail) {
+    display: none;
+  }
+  .rap-sidebar:not(.open) .rap-rail-action {
+    width: 44px;
+    height: 44px;
+    margin: 4px 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  .rap-sidebar:not(.open) .rap-nav {
+    justify-content: center;
+    width: 56px;
+    padding: 4px;
+  }
+  .rap-sidebar:not(.open) .rap-nav > span:not(.rap-nav-icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .rap-sidebar-home:not(.open) {
+    display: none;
+  }
+  .rap-app-feed .rap-main {
+    padding-left: 0;
+  }
+  .rap-main-feed .rap-content {
+    padding: 16px 16px 112px;
+  }
+}
+
+/* Under 900 the assistant button sits in the top bar, left of the tools. */
+@media (max-width: 900px) {
+  .rap-app:has(.rap-dock) .rap-tools {
+    padding-left: 48px;
+  }
+}
+
+/* ---- Phones and small tablets (under 680) ---------------------------------- */
+@media (max-width: 679px) {
+  .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
+    top: 10px;
+    right: 148px;
+  }
+  .rap-app {
+    --rail: 0px;
+  }
+  .rap-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 12px;
+  }
+  .rap-primary,
+  .rap-brand-search form,
+  .rap-tool-wide {
+    display: none !important;
+  }
+  .rap-tool-phone {
+    display: grid !important;
+  }
+  .rap-tools {
+    gap: 8px;
+  }
+  .rap-tools > button:not(.rap-auth-link, .rap-auth-join) {
+    width: 36px;
+    height: 36px;
+  }
+  /* 44 px touch area around the 36 px circle. */
+  .rap-tools > button::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .rap-auth-link,
+  .rap-auth-join {
+    padding: 0 10px;
+  }
+  .rap-sidebar:not(.open) {
+    display: none;
+  }
+  .rap-sidebar.open {
+    top: var(--rap-topbar);
+    right: 0;
+    bottom: 56px;
+    z-index: var(--rap-z-dialog);
+    width: auto;
+    padding: 8px 8px 16px;
+    background: var(--rap-bg);
+    box-shadow: none;
+  }
+  .rap-sidebar.open .rap-section-nav,
+  .rap-sidebar.open .rap-drawer-sections,
+  .rap-sidebar.open .rap-drawer-account,
+  .rap-sidebar.open .rap-section-head {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--rap-surface);
+    box-shadow: var(--rap-shadow-card);
+  }
+  .rap-sidebar.open .rap-section-head {
+    flex-direction: row;
+  }
+  .rap-main {
+    padding-bottom: 56px;
+  }
+  .rap-content,
+  .rap-main-feed .rap-content {
+    padding: 8px 0 112px;
+  }
+  .rap-mobile {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--rap-z-navigation);
+    display: flex;
+    height: 56px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--rap-surface);
+    box-shadow: 0 -1px 0 var(--rap-border);
+  }
+  .rap-mobile > button {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    color: var(--rap-text-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+  .rap-mobile > button.active {
+    color: var(--rap-primary-text);
+  }
+  .rap-mobile > button.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 8px;
+    left: 8px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: currentColor;
+  }
+  .rap-mobile > button > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* Popovers become bottom sheets with a grab bar. */
+  .rap-overlay {
+    background: var(--rap-scrim);
+  }
+  .rap-menu,
+  .rap-menu.wide {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    max-height: 85vh;
+    padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+  }
+  .rap-sheet-grab {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: 2px;
+    background: var(--rap-border);
+  }
+  .rap-menu-cols {
+    grid-template-columns: 1fr;
+  }
+  .rap-menu-create {
+    position: static;
+  }
+  .rap-theme {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rap-primary > button::before,
+  .rap-tools > button {
+    transition: none;
+  }
+}
