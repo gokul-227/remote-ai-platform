@@ -241,13 +241,66 @@ async def _task_run_model():  # noqa: ANN202
     return TaskRun
 
 
+# One catalogue import at a time: two big ones together filled the worker's memory and
+# both of its processes. PostgreSQL drops the lock by itself when a worker dies.
+IMPORT_SLOT_KEY = 7_241_093_553
+IMPORT_WAIT_SECONDS = 60
+
+
+async def _take_import_slot(run_id: uuid.UUID) -> Any:
+    """The connection that holds the slot, False when it is taken, True where the
+    database has no advisory locks (tests on SQLite)."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import text, update
+
+    factory = runtime.session_factory()
+    engine = factory.kw["bind"]
+    if engine.dialect.name != "postgresql":
+        return True
+    conn = await engine.connect()
+    try:
+        # AUTOCOMMIT: an open transaction for the whole import would hold back vacuum.
+        await conn.execution_options(isolation_level="AUTOCOMMIT")
+        if await conn.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": IMPORT_SLOT_KEY}):
+            return conn
+        # Still waiting, not lost: keeps the stale-run check from sending it again.
+        model = await _task_run_model()
+        await conn.execute(
+            update(model).where(model.id == run_id).values(updated_at=datetime.now(UTC))
+        )
+    except BaseException:
+        await conn.close()
+        raise
+    await conn.close()
+    return False
+
+
+async def _free_import_slot(conn: Any) -> None:
+    from sqlalchemy import text
+
+    try:
+        await conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": IMPORT_SLOT_KEY})
+    finally:
+        await conn.close()
+
+
 # Big catalogue sweeps: fetching stops at JOB_IMPORT_FETCH_BUDGET_SECONDS, saving
 # needs the rest; still inside the 3-hour slot.
 @shared_task(name=TASK_IMPORT_SOURCE, bind=True, soft_time_limit=3300, time_limit=3500)
 def import_source(
     self, run_id: str, source: str, limit: int | None = None, **_: Any
 ) -> dict[str, Any]:  # noqa: ANN001
-    return runtime.run(import_source_async(_uuid(run_id), source, limit))
+    slot = runtime.run(_take_import_slot(_uuid(run_id)))
+    if slot is False:
+        # Another import is running. Waiting in the queue, not in this process, keeps a
+        # worker process free for e-mails, notifications and the other short tasks.
+        raise self.retry(countdown=IMPORT_WAIT_SECONDS, max_retries=None)
+    try:
+        return runtime.run(import_source_async(_uuid(run_id), source, limit))
+    finally:
+        if slot is not True:
+            runtime.run(_free_import_slot(slot))
 
 
 async def maintain_catalogue_async(run_id: uuid.UUID) -> dict[str, Any]:
