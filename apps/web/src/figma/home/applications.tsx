@@ -242,7 +242,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
         )}
       </Modal>
       <Modal open={!!declining} onClose={() => setDeclining(null)} title="Decline invitation">
-        <Field label="Reason (shared with the organization)">
+        <Field label="Reason (shared with the organisation)">
           <select className={inputCls} value={declineReason} onChange={(e) => setDeclineReason(e.target.value)}>
             <option value="NOT_INTERESTED">Not interested in this role</option>
             <option value="NOT_AVAILABLE">Not available right now</option>
@@ -276,7 +276,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             onChange={(e) => setRevision(e.target.value)}
           />
         </Field>
-        <p className="mt-2 text-sm text-slate-500">You can edit until the organization starts reviewing it.</p>
+        <p className="mt-2 text-sm text-slate-500">You can edit until the organisation starts reviewing it.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Btn v="gray" onClick={() => setRevising(null)}>
             Cancel

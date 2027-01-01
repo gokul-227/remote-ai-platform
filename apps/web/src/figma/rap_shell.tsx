@@ -430,7 +430,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           Explore: [
             ["jobs", "Discover jobs", "briefcase"],
             ["engineers", "Discover professionals", "search"],
-            ["companies", "Explore companies", "building"],
+            ["companies", "Explore organisations", "building"],
             ["explore", "Everything you can do", "compass"],
             ["help", "Help center", "question"],
           ],

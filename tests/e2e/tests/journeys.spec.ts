@@ -25,7 +25,7 @@ async function asUser(browser: Browser, email: string): Promise<Page> {
 
 test("an organisation signs up, sets up its profile and publishes a job", async ({ page, request }) => {
   await signUp(page, { as: "organisation", ...org });
-  await page.getByLabel("Organization name").fill(`Northwind ${run}`);
+  await page.getByLabel("Organisation name").fill(`Northwind ${run}`);
   await page.getByLabel("Industry").fill("Design");
   await page.getByRole("button", { name: /create company profile/i }).click();
   await expect(page.getByText("Company profile saved.")).toBeVisible();

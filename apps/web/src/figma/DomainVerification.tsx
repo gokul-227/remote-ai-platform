@@ -104,7 +104,7 @@ export function DomainVerificationCard() {
       )}
       {pending?.method === "join" && (
         <div className="mt-3 text-sm">
-          <p>Request an invitation within 15 minutes. The organization owner will see your account email.</p>
+          <p>Request an invitation within 15 minutes. The organisation owner will see your account email.</p>
           <Btn type="button" sm disabled={busy}
             onClick={() => run(() => api.post<Status>(URL + "/join"), "Invitation requested.", "Try a new check.")}>
             Ask to join

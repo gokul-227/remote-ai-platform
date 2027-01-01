@@ -216,7 +216,7 @@ export function Settings({ initial }: { initial?: string } = {}) {
                       <b>Show my profile publicly</b>
                       <p className="mt-1 text-sm font-normal text-slate-500">
                         When off, your profile is hidden from the directory, search, candidate matching and shared
-                        links. Organizations you apply to can still see it, and the member list shows only your name and
+                        links. Organisations you apply to can still see it, and the member list shows only your name and
                         photo.
                       </p>
                     </span>

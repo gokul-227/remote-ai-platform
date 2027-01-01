@@ -13,7 +13,7 @@ const NOTIFY_CATEGORIES: [string, string][] = [
   ["meeting", "Meetings"],
   ["connection", "Connections"],
   ["group", "Communities"],
-  ["organisation", "Organization membership"],
+  ["organisation", "Organisation membership"],
   ["support", "Support"],
   ["system", "Platform"],
 ];
