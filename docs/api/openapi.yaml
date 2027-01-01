@@ -20741,6 +20741,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/events/{event_id}/guests:
+    get:
+      tags:
+      - events
+      summary: Event Guests
+      description: Who is going, for signed-in members. Members who left the member list are shown only to the host.
+      operationId: event_guests_api_v1_events__event_id__guests_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 24
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GuestOut'
+                title: Response Event Guests Api V1 Events  Event Id  Guests Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/events/{event_id}/rsvp:
     put:
       tags:
@@ -27709,6 +27751,25 @@ components:
       - support_weekly
       - support_by_category
       title: GrowthOut
+    GuestOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+      type: object
+      required:
+      - id
+      - full_name
+      title: GuestOut
     HTTPValidationError:
       properties:
         detail:
@@ -30039,6 +30100,10 @@ components:
         waiting_room:
           type: boolean
           title: Waiting Room
+          default: false
+        audio_only:
+          type: boolean
+          title: Audio Only
           default: false
       type: object
       required:
