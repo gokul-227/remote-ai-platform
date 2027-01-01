@@ -610,20 +610,13 @@ code {
   background: color-mix(in srgb, var(--accent, var(--rap-danger)) 16%, var(--panel));
   color: var(--accent-ink, var(--rap-danger-text));
 }
-.card.rail-promo {
-  color: #fff;
-  border: 0;
-  background: linear-gradient(135deg, #0b66c3 0%, #1d8f4e 62%, #00a3a3 100%);
-  box-shadow: var(--rap-shadow-2);
-}
 .rail-promo h2 {
-  color: #fff;
   font-size: 17px;
 }
 .rail-promo p {
-  color: rgb(255 255 255 / 0.88);
+  color: var(--muted);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 16px;
 }
 .rail-promo-top {
   display: flex;
@@ -638,7 +631,7 @@ code {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0.85;
+  color: var(--muted);
 }
 .rail-art {
   width: 56px;
@@ -657,8 +650,8 @@ code {
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.18);
-  color: #fff;
+  background: var(--chip);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -723,7 +716,7 @@ code {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0.85;
+  color: var(--muted);
 }
 .empty-art {
   width: 180px;
@@ -2972,6 +2965,26 @@ dl.facts dd {
   .dialog-actions .btn {
     flex: 1;
     white-space: normal;
+  }
+}
+/* Phones (under 680): cards run edge to edge with square corners and an 8 px grey gap;
+   headings and text between cards keep the 12 px reading inset. */
+@media (max-width: 679px) {
+  .main {
+    padding-inline: 12px;
+  }
+  .main > .page-head,
+  .page > section > :is(.card, .toolbar, .grid, .kpi-grid, .queue-grid, .dash-cols, .figure-grid) {
+    margin-inline: -12px;
+  }
+  .main > .page-head,
+  .page > section > :is(.card, .toolbar),
+  .page > section > :is(.grid, .kpi-grid, .queue-grid, .dash-cols, .figure-grid) > * {
+    border-radius: 0;
+  }
+  .main > .page-head,
+  .page > section > :is(.card, .toolbar, .grid, .kpi-grid, .queue-grid, .dash-cols, .figure-grid) {
+    margin-bottom: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
