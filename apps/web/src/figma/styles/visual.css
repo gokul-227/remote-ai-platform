@@ -877,3 +877,33 @@ details[open] > summary:not([data-plain])::after {
   .rap-app .rap-apps-hero.rap-head-tint > :is(h1, p),
   .rap-app .rap-notif-head .rap-notif-row > div:first-child { padding-right: 88px; }
 }
+
+/* ---------- Navigation: every shortcut keeps its own colour tile (Facebook-style), the current one is solid ---------- */
+.rap-app .rap-sidebar:not(.rap-sidebar-home) .rap-nav-icon[data-tone],
+.rap-app .rap-drawer-sections .rap-nav-icon[data-tone] {
+  background: var(--tone-soft);
+  color: var(--tone-fg);
+}
+.rap-app .rap-sidebar .rap-nav.selected .rap-nav-icon[data-tone] {
+  background: var(--rap-primary);
+  color: var(--rap-on-primary);
+}
+.rap-app .rap-sidebar-home .rap-nav .rap-nav-icon[data-tone] {
+  background: var(--tone-soft) !important;
+  color: var(--tone-fg) !important;
+}
+.rap-app .rap-sidebar-home .rap-nav .rap-nav-icon[data-tone] svg { fill: none; }
+.rap-app .rap-sidebar-home .rap-nav.selected .rap-nav-icon[data-tone] {
+  background: var(--rap-primary) !important;
+  color: var(--rap-on-primary) !important;
+}
+.rap-prail-icon[data-tone] { background: var(--tone-soft); color: var(--tone-fg); }
+.rap-prail-row[aria-current="page"] .rap-prail-icon[data-tone] { background: var(--rap-primary); color: var(--rap-on-primary); }
+/* Stories row: the create card and the "All jobs" card carry the brand colour instead of blank white. */
+.rap-app .rap-story.rap-story-create .rap-story-me {
+  background: var(--rap-glow-head), var(--rap-gradient-cover);
+}
+.rap-app .rap-story.rap-story-more {
+  background: var(--rap-glow-head), var(--rap-gradient-head);
+  border: 1px solid var(--rap-border-subtle);
+}
