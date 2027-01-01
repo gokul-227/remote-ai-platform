@@ -68,9 +68,10 @@ export const cappedHeader = (res: Response) => res.headers.get("x-total-count-ca
 export async function fetchLandingJobs(
   filter: LandingFilter,
   page = 1,
+  sort: "remote_first" | "all" = "remote_first",
 ): Promise<{ jobs: PublicJob[]; total: number; capped?: boolean; unavailable?: true }> {
   const p = params(filter);
-  p.set("sort", "remote_first");
+  p.set("sort", sort);
   p.set("limit", String(PAGE_SIZE));
   p.set("skip", String((page - 1) * PAGE_SIZE));
   try {

@@ -260,3 +260,12 @@ it("bounds the job hub HTML at the public count cap", async () => {
   expect(html).toContain('href="/remote-jobs?page=2"');
   expect(html).not.toContain('href="/remote-jobs?page=100"');
 });
+
+it("keeps all-jobs ordering when paging through a topic", async () => {
+  const html = renderToStaticMarkup(await LandingPage({
+    spec: topicSpec("python"), searchParams: Promise.resolve({ sort: "all", page: "2" }),
+  }));
+  expect(data.landingJobs).toHaveBeenCalledWith({ query: "python" }, 2, "all");
+  expect(html).toContain('href="/remote-jobs/python?page=3&amp;sort=all"');
+  expect(html).toContain("Remote first");
+});

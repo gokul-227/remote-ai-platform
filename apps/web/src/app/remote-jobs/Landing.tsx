@@ -79,10 +79,13 @@ export async function landingMetadata(spec: LandingSpec | null, searchParams: Se
 
 export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | null; searchParams: Search }) {
   if (!spec) notFound();
-  const page = parsePage((await searchParams).page);
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const all = params.sort === "all";
+  const href = (n: number) => pageHref(spec.path, n) + (all ? (n > 1 ? "&sort=all" : "?sort=all") : "");
   if (!page) notFound();
   const [{ jobs, total, capped, unavailable }, stats, inventory] = await Promise.all([
-    fetchLandingJobs(spec.filter, page),
+    all ? fetchLandingJobs(spec.filter, page, "all") : fetchLandingJobs(spec.filter, page),
     fetchLandingStats(spec.filter),
     spec.filter.employer ? null : snapshot(),
   ]);
@@ -90,7 +93,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
     return (
       <PublicFrame wide>
         <h1 className="text-3xl font-bold">{spec.heading}</h1>
-        <JobList jobs={jobs} retryHref={pageHref(spec.path, page)} />
+        <JobList jobs={jobs} retryHref={href(page)} />
         <Link className="font-semibold underline" href="/remote-jobs">
           Browse all remote jobs
         </Link>
@@ -135,6 +138,12 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
           <h2 id="open-roles-heading" className="mb-3 text-xl font-bold">
             Open roles
           </h2>
+          <p className="mb-3 text-sm">
+            {all ? "All jobs by date" : "Remote first"} ·{" "}
+            <Link className="underline" href={all ? spec.path : `${spec.path}?sort=all`}>
+              {all ? "Remote first" : "All jobs by date"}
+            </Link>
+          </p>
           {thin && (
             <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
               Fewer than {MIN_INDEXABLE_JOBS} {spec.subject} are open right now. Browse more listings in{" "}
@@ -156,7 +165,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
             {page > 1 ? (
               <a
                 rel="prev"
-                href={pageHref(spec.path, page - 1)}
+                href={href(page - 1)}
                 className="inline-flex min-h-11 items-center font-semibold text-brand underline"
               >
                 ← Newer jobs
@@ -170,7 +179,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
             {page < last ? (
               <a
                 rel="next"
-                href={pageHref(spec.path, page + 1)}
+                href={href(page + 1)}
                 className="inline-flex min-h-11 items-center font-semibold text-brand underline"
               >
                 Older jobs →
