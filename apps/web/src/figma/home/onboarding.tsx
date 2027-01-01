@@ -379,6 +379,9 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
                 <Btn v="outline" onClick={() => visit("recs")}>
                   See recommended jobs
                 </Btn>
+                <Btn v="soft" onClick={() => visit("explore")}>
+                  Explore everything
+                </Btn>
               </div>
             </div>
           )}

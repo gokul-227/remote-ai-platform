@@ -47,6 +47,13 @@ it("offers recommended jobs as the next step once the profile is saved", async (
   expect(mocks.goRoute).toHaveBeenCalledWith("recs");
 });
 
+it("points a new member to every feature once the profile is saved", async () => {
+  render(<Onboarding />);
+  await save();
+  fireEvent.click(screen.getByText("Explore everything"));
+  expect(mocks.goRoute).toHaveBeenCalledWith("explore");
+});
+
 it("requires a retry after a load error and updates existing fields without replacing the profile", async () => {
   mocks.user.has_professional_profile = true;
   mocks.api.get
