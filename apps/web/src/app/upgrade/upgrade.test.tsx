@@ -122,6 +122,14 @@ describe("compare plans", () => {
     );
   });
 
+  it("shows hiring as free on every plan while the hiring paywall is off (F022)", () => {
+    render(<UpgradeView catalog={{ ...catalog, hiring_paywall: false }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("free for everyone right now");
+    expect(screen.getByRole("row", { name: /Post jobs/ })).toHaveTextContent(/^Post jobs and freelance projects(Yes){5}$/);
+    expect(screen.getByRole("row", { name: /Applicant pipeline/ })).toHaveTextContent(/(Yes){5}$/);
+    expect(screen.queryByText(/hiring starts with Max/)).toBeNull();
+  });
+
   it("uses number-free wording when the API's limits are missing", () => {
     render(<UpgradeView catalog={{ ...catalog, limits: undefined }} />);
     expect(screen.getByRole("row", { name: /Job applications/ })).toHaveTextContent("A weekly allowance");

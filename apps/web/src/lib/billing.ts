@@ -23,6 +23,8 @@ export type Catalog = {
   /** Stripe Tax on: VAT is worked out at checkout. Off: prices are final amounts. */
   tax_calculated?: boolean;
   items: CatalogItem[];
+  /** False while billing is on without the hiring paywall: hiring is free for everyone, so copy must not sell it. */
+  hiring_paywall?: boolean;
   /** Free-plan allowances from the API (absent when the API is unreachable). */
   limits?: CatalogLimits | null;
 };
@@ -77,4 +79,16 @@ export async function fetchCatalog(): Promise<Catalog> {
   }
 }
 
-export { amount, plans, features, labels, price, contact, slug } from "../../../../shared/plans";
+export {
+  amount,
+  plans,
+  features,
+  labels,
+  price,
+  contact,
+  slug,
+  listNames,
+  planNames,
+  paidPlanNames,
+  pricedPlanNames,
+} from "../../../../shared/plans";

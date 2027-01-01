@@ -278,3 +278,33 @@ async def test_recruiter_features_a_job_with_the_owners_plan(client: AsyncClient
         ).all()
     assert owners == [employer.id]  # the owner's plan pays, not the recruiter
     assert any("Featured" in str(row.payload) for row in logged)
+
+
+async def test_catalog_says_whether_hiring_is_paid(client: AsyncClient, billing_on, monkeypatch):  # noqa: F811
+    """F022: billing on without the paywall must be safe to switch on: the catalogue tells the
+    pricing pages that hiring is free, so they never sell it."""
+    assert (await client.get("/api/v1/billing/catalog")).json()["hiring_paywall"] is False
+    monkeypatch.setattr(settings, "HIRING_PAYWALL_ENABLED", True)
+    assert (await client.get("/api/v1/billing/catalog")).json()["hiring_paywall"] is True
+    monkeypatch.setattr(settings, "BILLING_ENABLED", False)
+    assert (await client.get("/api/v1/billing/catalog")).json()["hiring_paywall"] is False
+
+
+async def test_candidate_search_names_a_plan_on_sale_with_paywall_off(client: AsyncClient, billing_on):  # noqa: F811
+    employer = await make_user(UserRole.COMPANY)
+    r = await client.get("/api/v1/billing/candidates", headers=hdr(employer))
+    assert r.status_code == 402
+    assert "Hire Pro" not in r.json()["detail"]
+    assert "Ultra" in r.json()["detail"]
+
+
+def test_hiring_messages_name_plans_from_the_price_list():
+    """F070: plan names in hiring messages come from plans.json through the launch catalogue."""
+    from app.domains.billing import hiring
+    from app.domains.billing.catalog import LAUNCH_ITEMS
+
+    hire = [i["name"] for i in LAUNCH_ITEMS if i["billing_interval"] == "month" and i["grants"].get("applicant_pipeline")]
+    assert hire == ["Max", "Ultra"]
+    assert "needs Max or Ultra for your organisation" in hiring.PLAN_REQUIRED
+    assert hiring.PRO_REQUIRED == "Searching all candidates is part of Ultra. Choose Ultra on the Pricing page."
+    assert "choose Ultra for up to 25 active jobs" in hiring.JOB_LIMIT_REACHED

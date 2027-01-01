@@ -73,6 +73,21 @@ describe("pricing page", () => {
     expect(screen.queryByText(/free trial|Pro Max/i)).toBeNull();
   });
 
+  it("does not sell hiring while billing is on without the hiring paywall (F022)", () => {
+    render(<PricingView catalog={{ ...catalog(true), hiring_paywall: false }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("free for everyone right now, on any plan");
+    expect(screen.queryByText("Hiring starts here")).toBeNull();
+    expect(screen.queryByText("For teams hiring at scale")).toBeNull();
+    expect(screen.getByText(/add capacity, visibility on top/)).toBeInTheDocument();
+    expect(screen.getByTestId("plan-launch_plus_monthly")).toHaveTextContent("For job seekers");
+  });
+
+  it("names the plans from the one price list (F070)", () => {
+    render(<PricingView catalog={catalog(true)} />);
+    expect(screen.getByText(/Plus, Pro, Max and Ultra add capacity, visibility and hiring/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Compare Free, Plus, Pro, Max and Ultra" })).toBeInTheDocument();
+  });
+
   it("is honest: free core features, VAT note, labelled placements and terms links", () => {
     render(<PricingView catalog={catalog(true)} />);
     expect(screen.getByText(/Search and view every job/)).toBeInTheDocument();

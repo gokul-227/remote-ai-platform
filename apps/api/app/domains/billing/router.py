@@ -20,6 +20,7 @@ from app.core.schemas import HttpUrlIn
 from app.domains.auth.dependencies import get_current_user, get_optional_user
 from app.domains.auth.models import User
 from app.domains.billing import grants, placements, service, team
+from app.domains.billing.hiring import paywall_on
 from app.domains.billing.models import (
     Entitlement,
     Invoice,
@@ -83,6 +84,9 @@ class CatalogOut(BaseModel):
     prices_include_vat: bool = True
     # False: prices are final gross amounts; no tax is calculated at checkout.
     tax_calculated: bool = False
+    # False: hiring (posting jobs, applicants, offers) is free for everyone, whatever the plan,
+    # so pricing copy must not sell it (F022: billing can be on with the paywall off).
+    hiring_paywall: bool = False
     items: list[PlanOut]
     limits: LimitsOut | None = None
 
@@ -206,6 +210,7 @@ async def catalog(db: AsyncSession = Depends(get_db)) -> CatalogOut:
     return CatalogOut(
         enabled=settings.BILLING_ENABLED,
         tax_calculated=settings.STRIPE_TAX_ENABLED,
+        hiring_paywall=paywall_on(),
         items=[PlanOut.model_validate(p) for p in plans],
         limits=free_limits(plans),
     )
@@ -486,7 +491,7 @@ async def candidate_search(
     # The organisation's Hire Pro covers its owner, admins and recruiters (D-26); the add-on is personal.
     from app.domains.billing.hiring import (
         HIRE_PRO,
-        paywall_on,
+        PRO_REQUIRED,
         record_benefit_use,
         require_hiring_for,
     )
@@ -494,7 +499,7 @@ async def candidate_search(
     company = None
     if not await grants.has_entitlement(db, user.id, "candidate_search"):
         if not paywall_on():
-            raise HTTPException(402, "Candidate search is part of Hire Pro or the Candidate database add-on")
+            raise HTTPException(402, PRO_REQUIRED)
         company = await require_hiring_for(db, user, key=HIRE_PRO, strict=True)
     await record_benefit_use(db, user, company, "Candidate search", q)
     from app.domains.engineers.models import EngineerProfile

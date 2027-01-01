@@ -22166,6 +22166,10 @@ components:
           type: boolean
           title: Tax Calculated
           default: false
+        hiring_paywall:
+          type: boolean
+          title: Hiring Paywall
+          default: false
         items:
           items:
             $ref: '#/components/schemas/PlanOut'
