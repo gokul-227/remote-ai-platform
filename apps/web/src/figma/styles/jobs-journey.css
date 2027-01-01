@@ -177,4 +177,4 @@
   :root:root .rap-jobs-search .rap-jobs-top { padding-right: 0; margin-bottom: 14px; }
   .rap-jobs-art { right: -26px; width: 140px; opacity: .4; }
 }
-:root:root .rap-app .rap-jobs-search .rap-quick-filters > :is(button[aria-pressed="false"], select, label, div) { color: var(--jj-ink); background: var(--rap-surface) !important; }
+:root:root .rap-app .rap-jobs-search .rap-quick-filters > :is(button[aria-pressed="false"], select, label, div) { color: var(--jj-ink); background-color: var(--rap-surface) !important; }
