@@ -61,7 +61,7 @@ export function StoriesRail({ onCreate }: { onCreate: () => void }) {
           <span className="rap-story-plus" aria-hidden>
             <Ic n="briefcase" s={20} />
           </span>
-          <span className="rap-story-create-label">All remote jobs</span>
+          <span className="rap-story-create-label">All jobs</span>
         </button>
       )}
     </section>

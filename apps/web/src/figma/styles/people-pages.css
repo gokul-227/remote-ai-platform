@@ -390,6 +390,21 @@
   background: var(--rap-primary-soft);
   color: var(--rap-primary-text);
 }
+/* Create new account: the one green button (a darker green than the usual one keeps white text at 5:1). */
+.rap-auth-page .rap-auth-switch.rap-auth-create {
+  width: auto;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 0 16px;
+  background: #247a18;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+.rap-auth-page .rap-auth-switch.rap-auth-create:hover {
+  background: #1d6513;
+  text-decoration: none;
+}
 .rap-auth-switch:hover,
 .rap-auth-foot button:hover {
   text-decoration: underline;

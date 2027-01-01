@@ -1108,40 +1108,4 @@
   }
 }
 /* Home left card: coloured cover and icon tiles, like the other section rails. */
-.rap-prail .rap-prail-cover {
-  background-color: #5b45e8;
-  background-size: cover;
-  background-position: center;
-}
-.rap-prail .rap-prail-cover:not([style]) {
-  background-image:
-    radial-gradient(circle at 88% 20%, rgb(255 255 255 / 0.28) 0 26px, transparent 27px),
-    linear-gradient(120deg, #0866ff, #6548c7 60%, #00a3a3);
-}
-.rap-prail .rap-prail-links button svg,
-.rap-prail .rap-prail-links button[aria-current] svg {
-  width: 32px;
-  height: 32px;
-  padding: 7px;
-  border-radius: 50%;
-  color: #fff;
-  background: #0866ff;
-}
-.rap-prail .rap-prail-links button:nth-child(2) svg {
-  background: #7c3aed;
-}
-.rap-prail .rap-prail-links button:nth-child(3) svg {
-  background: #168739;
-}
-.rap-prail .rap-prail-links button:nth-child(4) svg {
-  background: #c2570c;
-}
-.rap-prail .rap-prail-links button:nth-child(5) svg {
-  background: #0b7285;
-}
-.rap-prail .rap-prail-links button:nth-child(6) svg {
-  background: #d6204e;
-}
-.rap-prail .rap-prail-links button:nth-child(7) svg {
-  background: #b45309;
-}
+

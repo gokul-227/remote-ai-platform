@@ -896,6 +896,95 @@
 }
 
 /* Section pages show their related column only where there is room. */
+/* Home's left column: no card, 52px rows with 36px icons (the member first), then their numbers. */
+.rap-prail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 16px;
+}
+.rap-prail-links {
+  display: flex;
+  flex-direction: column;
+}
+.rap-prail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--rap-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+}
+.rap-prail-row:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-prail-row[aria-current="page"] {
+  background: var(--rap-surface-3);
+}
+.rap-prail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+}
+.rap-prail-text small {
+  overflow: hidden;
+  color: var(--rap-text-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rap-prail-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rap-surface-3);
+  color: var(--rap-text);
+}
+.rap-prail-row[aria-current="page"] .rap-prail-icon {
+  background: var(--rap-primary);
+  color: #fff;
+}
+.rap-prail-stats {
+  padding-top: 8px;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-prail-stats h2 {
+  margin: 4px 8px;
+  color: var(--rap-text-2);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.rap-prail-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--rap-text-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+.rap-prail-stat:hover {
+  background: var(--rap-surface-hover);
+}
+.rap-prail-stat b {
+  color: var(--rap-primary-text);
+}
+
 @media (min-width: 1500px) {
   .rap-main-railed {
     padding-right: 320px;

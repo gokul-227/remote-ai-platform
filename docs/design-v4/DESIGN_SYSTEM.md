@@ -52,7 +52,8 @@ Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in 
   every place on the left, the one Create list on the right), Messages and Notifications (360px popovers
   with "See all"; red count badge), account photo with chevron (profile card, Settings and privacy, Help
   and support, Plans and pricing, Display light/dark/automatic, Log out).
-- Left panel 360px: Home shows the profile column on the grey page; other places show a white panel with the
+- Left panel 360px: Home shows the profile column on the grey page with no card (the member, then 52px
+  shortcut rows with 36px round icons, then **Your numbers**); other places show a white panel with the
   place title (24 bold), a round settings button, a blue-soft primary action, then grouped rows (44px,
   36px round icon; current row grey with a blue icon circle). 680-1099px: icons only; right column hidden.
 - Right column 360px on Home (people, jobs, news, events, contacts); section pages show their related column
@@ -60,6 +61,10 @@ Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in 
 - Phones (under 680px): top row with logo and round Create, Search and Messages buttons (36px, 44px touch
   area); bottom tabs Home, Jobs, Work, People, Inbox, Menu (current one blue with a bar); popovers become
   bottom sheets with a grab bar; Menu opens the account menu, places and the current place's screens.
+
+- Sign-in (`rap_auth.tsx`): product name in blue with its sentence and three points on the left; a 396px card
+  on the right with the email field and its button first, "or", the other sign-in buttons, then one green
+  **Create new account** (#247A18, white text 5.4:1, darker than the usual green so it passes contrast).
 
 ## Components
 Existing kit (`src/figma/rap_kit.tsx`, `States.tsx`, `ui/*` where present): `Btn` (primary, gray, soft,

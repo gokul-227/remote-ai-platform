@@ -16,8 +16,8 @@ it("keeps email available while checking sign-in options and hides the divider w
   expect(screen.getByRole("status")).toHaveTextContent("Checking sign-in options");
   expect(screen.getByRole("button", { name: "Email me a sign-in code" })).toBeEnabled();
   await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
-  expect(screen.queryByText("or use an email code")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /New here/ }));
+  expect(screen.queryByText("or", { exact: true })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create new account" }));
   expect(go).toHaveBeenCalledWith("register");
 });
 
@@ -26,6 +26,10 @@ it("explains provider discovery failures and keeps registration available", asyn
   render(<AuthFlow route="register" go={vi.fn()} />);
   expect(await screen.findByText(/couldn’t check which options/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Email me a sign-up code" })).toBeEnabled();
+  // Email first, then the other ways to sign in.
+  const email = screen.getByRole("button", { name: "Email me a sign-up code" });
+  const google = screen.getByRole("button", { name: "Continue with Google" });
+  expect(email.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("confirms deletion when returning from the delete dialog", async () => {

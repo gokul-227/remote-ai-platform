@@ -588,19 +588,15 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
 .rap-netcard:nth-child(n) .rap-netcard-cover,
 .rap-app .rap-main :is(.rap-netcard-cover, .rap-group-cover, .rap-pymk-cover),
 .rap-app .rap-main :is(.rap-netcard-cover, .rap-group-cover, .rap-pymk-cover)[data-tone],
-.rap-prail .rap-prail-cover:not([style]),
 .rap-pymk-cover,
 .rap-company-cover,
 .rap-pw-cover,
 .rap-person-context-art {
   background: #c9d7f2 !important;
 }
-:root[data-theme="dark"] :is(.rap-member-cover, .rap-li-cover, .rap-netcard-cover, .rap-group-cover, .rap-pymk-cover, .rap-prail-cover, .rap-company-cover, .rap-pw-cover) {
-  background: #3a4a66 !important;
-}
+
 .rap-netcard-cover::after,
-.rap-group-cover::after,
-.rap-prail-cover::after {
+.rap-group-cover::after {
   display: none;
 }
 .rap-event-cover[data-tone] {
