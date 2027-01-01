@@ -106,3 +106,8 @@ renders text and original vector shapes. It never requests user-hosted images.
 The preview API and community sitemaps share visibility filters. Private
 groups retain the original app handoff. External sites may cache a preview
 after a visibility change.
+
+Signed-out visitors who open **Groups** or **Events** see what the community offers, the largest
+public groups and the next public events, read from `GET /api/v1/public/community` (public groups
+and upcoming public events only, the same visibility filters as the sitemaps, cached for five
+minutes). Joining, posting and RSVP still need a free account.
