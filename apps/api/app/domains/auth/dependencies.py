@@ -125,6 +125,8 @@ async def authenticate_bearer_token(
                 detail=MFA_REQUIRED,
                 headers={"WWW-Authenticate": "Bearer", "X-MFA-Required": "1"},
             )
+    if user.role == UserRole.ADMIN:
+        await _record_staff_sign_in(user, identity, request)
     # Attribute any AI calls made while serving this request to this user.
     set_ai_actor(user.id, repo.db, unlimited=user.role == UserRole.ADMIN)
     # Which staff act as global administrators on member endpoints (OD-2).
@@ -132,6 +134,36 @@ async def authenticate_bearer_token(
 
     await load_staff_scope(repo.db, user)
     return user
+
+
+# Staff sign-in sessions already recorded by this process (saves a Redis round trip per request).
+_staff_sessions_seen: set[str] = set()
+STAFF_SIGN_IN_GROUP_SECONDS = 12 * 3600
+
+
+async def _record_staff_sign_in(user: User, identity: object, request: Request | None) -> None:
+    """Record a staff account's sign-in session once (F086). A session is the provider's session
+    id; tokens without one are grouped per account for 12 hours."""
+    session = getattr(identity, "session_id", None) or "no-session-id"
+    key = f"{user.id}:{session}"
+    if key in _staff_sessions_seen:
+        return
+    from app.core.security_events import STAFF_SIGN_IN, record_security_event
+
+    if len(_staff_sessions_seen) > 10_000:
+        _staff_sessions_seen.clear()
+    _staff_sessions_seen.add(key)
+    await record_security_event(
+        STAFF_SIGN_IN,
+        actor_id=user.id,
+        actor_role=UserRole.ADMIN.value,
+        resource_id=str(user.id),
+        payload={"provider": getattr(identity, "provider", None),
+                 "two_step": bool(user.mfa_enabled)},
+        request=request,
+        dedup_key=hashlib.sha256(key.encode()).hexdigest()[:32],
+        dedup_seconds=STAFF_SIGN_IN_GROUP_SECONDS,
+    )
 
 
 def _session_revoked(user: User, issued_at: int | None) -> bool:
@@ -273,6 +305,18 @@ def require_role(*allowed_roles: UserRole) -> Callable:
                     ":no_entry: Non-staff account tried a staff endpoint",
                     dedup_key=f"staff-denied:{current_user.id}",
                     fields={"user": str(current_user.id), "path": request.url.path[:200]},
+                )
+                from app.core.security_events import STAFF_ACCESS_DENIED, record_security_event
+
+                await record_security_event(
+                    STAFF_ACCESS_DENIED,
+                    actor_id=current_user.id,
+                    actor_role=current_user.role.value,
+                    resource_id=str(current_user.id),
+                    payload={"reason": "not_staff", "method": request.method,
+                             "path": request.url.path[:200]},
+                    request=request,
+                    dedup_key=f"{current_user.id}:{request.url.path[:200]}",
                 )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

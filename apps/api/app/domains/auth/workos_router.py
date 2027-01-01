@@ -15,7 +15,7 @@ import hashlib
 import random
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Security, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -133,6 +133,19 @@ def _code_error(exc: workos_client.WorkOSError) -> HTTPException:
     )
 
 
+async def _sign_in_failed(request: Request, method: str, reason: str) -> None:
+    """A security event (F086): categories only, never the address or the code."""
+    from app.core.security_events import SIGN_IN_FAILED, client_key, record_security_event
+
+    await record_security_event(
+        SIGN_IN_FAILED,
+        payload={"method": method, "reason": reason},
+        request=request,
+        dedup_key=f"{method}:{client_key(request)}",
+        dedup_seconds=60,
+    )
+
+
 @router.get("/config", response_model=ProviderConfig)
 async def provider_config() -> ProviderConfig:
     """Which sign-in provider the apps should use. Public; no secrets."""
@@ -170,12 +183,16 @@ async def send_code(
 
 
 @router.post("/magic-auth/verify", response_model=TokensOut)
-async def verify_code(body: VerifyIn, _: None = Depends(_require_workos)) -> TokensOut:
+async def verify_code(
+    body: VerifyIn, request: Request, _: None = Depends(_require_workos)
+) -> TokensOut:
     email = str(body.email).strip().lower()
     await _per_email_limit("verify", email, CODE_VERIFIES_PER_EMAIL)
     try:
         tokens = await workos_client.verify_magic_auth_code(email, body.code)
     except workos_client.WorkOSError as exc:
+        if exc.status < 500 and exc.status != 429:
+            await _sign_in_failed(request, "email_code", "wrong_or_expired_code")
         raise _code_error(exc) from exc
     return TokensOut(**tokens)
 
@@ -194,11 +211,14 @@ async def authorize(body: AuthorizeIn, _: None = Depends(_require_workos)) -> di
 
 
 @router.post("/callback", response_model=TokensOut)
-async def oauth_callback(body: CallbackIn, _: None = Depends(_require_workos)) -> TokensOut:
+async def oauth_callback(
+    body: CallbackIn, request: Request, _: None = Depends(_require_workos)
+) -> TokensOut:
     try:
         tokens = await workos_client.exchange_code(body.code, body.code_verifier)
     except workos_client.WorkOSError as exc:
         if exc.status < 500:
+            await _sign_in_failed(request, "oauth", "not_completed")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Sign-in was cancelled or didn't complete. Choose another method or try again.",

@@ -1,6 +1,15 @@
 import { LaunchPlans } from "../pricing/LaunchPlans";
 import Link from "next/link";
-import { contact, priceLabel, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
+import {
+  contact,
+  listNames,
+  paidPlanNames,
+  priceLabel,
+  pricedPlanNames,
+  type Catalog,
+  type CatalogItem,
+  type CatalogLimits,
+} from "@/lib/billing";
 
 const gb = (mb: number) => `${Math.round(mb / 1024)} GB`;
 
@@ -22,30 +31,34 @@ export function freeFeatures(l?: CatalogLimits | null): string[] {
   ];
 }
 
-/** Who each paid launch plan is for (OD-RAP-01); hiring starts at Max. */
+/** Who each paid launch plan is for (OD-RAP-01); hiring starts at Max. Hiring lines show only while the paywall is on. */
 const FOR: Record<string, string> = {
   launch_plus_monthly: "For job seekers",
   launch_pro_monthly: "For professionals and freelancers",
   launch_max_monthly: "Hiring starts here",
   launch_ultra_monthly: "For teams hiring at scale",
 };
+const HIRING_LINES = new Set(["launch_max_monthly", "launch_ultra_monthly"]);
 
 function Item({
   item,
   yearly,
   enabled,
   tone,
+  hiringPaid = true,
 }: {
   item: CatalogItem;
   yearly?: CatalogItem;
   enabled: boolean;
   tone: number;
+  hiringPaid?: boolean;
 }) {
   const available = enabled && item.is_active;
+  const forWho = hiringPaid || !HIRING_LINES.has(item.slug) ? FOR[item.slug] : undefined;
   return (
     <li className="rap-plan" data-tone={tone} data-testid={`plan-${item.slug}`}>
       <div className="rap-plan-top">
-        {FOR[item.slug] && <p className="rap-plan-for">{FOR[item.slug]}</p>}
+        {forWho && <p className="rap-plan-for">{forWho}</p>}
         <h3>{item.name}</h3>
         <p className="rap-plan-price">{priceLabel(item)}</p>
         {yearly && <p className="text-sm">or {priceLabel(yearly)}</p>}
@@ -72,6 +85,9 @@ function Item({
 /** Public pricing (server-rendered from the live catalogue). */
 export function PricingView({ catalog }: { catalog: Catalog }) {
   if (!catalog.enabled) return <LaunchPlans offline={!catalog.items.length} underHero />;
+  // Billing on without the hiring paywall (F022): hiring is free, so nothing here may sell it.
+  const hiringPaid = catalog.hiring_paywall !== false;
+  const paid = listNames(paidPlanNames);
   return (
     <article className="rap-pricing">
       <section className="rap-pub-hero rap-price-hero">
@@ -79,13 +95,13 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
           <h1 className="text-3xl font-bold sm:text-4xl">Pricing</h1>
           <p className="mt-3 max-w-2xl text-[17px]">
             Searching and viewing jobs is free, and so are your first{" "}
-            {catalog.limits?.free_applications_weekly ?? "few"} applications each week. Plus, Pro, Max and Ultra add
-            capacity, visibility and hiring on top of a free product you can use without paying. Monthly, or yearly for
+            {catalog.limits?.free_applications_weekly ?? "few"} applications each week. {paid} add
+            capacity, visibility{hiringPaid ? " and hiring" : ""} on top of a free product you can use without paying. Monthly, or yearly for
             the price of ten months; cancel any time.
           </p>
           <p className="mt-2">
             <Link className="rap-price-compare" href="/upgrade">
-              Compare Free, Plus, Pro, Max and Ultra
+              Compare {listNames(pricedPlanNames)}
             </Link>
           </p>
         </div>
@@ -93,6 +109,11 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">
           Paid features are coming soon. Nothing can be bought or charged yet.
+        </p>
+      )}
+      {!hiringPaid && (
+        <p role="status" className="mt-4 rounded-lg bg-sky-50 p-4 text-sky-900">
+          Posting jobs, reviewing applicants and sending offers are free for everyone right now, on any plan.
         </p>
       )}
 
@@ -133,6 +154,7 @@ export function PricingView({ catalog }: { catalog: Catalog }) {
                 )}
                 enabled={catalog.enabled}
                 tone={i}
+                hiringPaid={hiringPaid}
               />
             ))}
         </ul>

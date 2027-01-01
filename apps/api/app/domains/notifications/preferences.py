@@ -93,6 +93,7 @@ async def build_digests(
 
     A user's items are sent when the oldest is older than their digest window.
     """
+    from app.domains.notifications.unsubscribe import ALL, unsubscribe_url
     from app.services.email.outbox import email_enabled, enqueue_email, render_email
 
     if not email_enabled():
@@ -128,6 +129,7 @@ async def build_digests(
             f"{len(items)} new notification{'s' if len(items) != 1 else ''}",
             f"{lines}{more}",
             "#notifications",
+            unsubscribe_url(user_id, ALL),
         )
         # Tie deduplication to this batch, not wall-clock minute.
         slot = str(items[0].id)

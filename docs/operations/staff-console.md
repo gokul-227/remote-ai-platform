@@ -117,14 +117,14 @@ See [billing](billing.md).
 | Service catalogue | Components, where they run, dependencies, runbooks and backups |
 | Backups | Recent backups and restore checks (ok means a backup within 26 hours and a verified restore within 35 days) |
 | Usage & limits | Database size, users, emails, live jobs, posts, AI calls and import runs against free-tier limits ([free-tier limits](free-tier-limits.md)) |
-| Google search | Search Console impressions, clicks, position, indexed pages, top searches and pages (needs `GOOGLE_INDEXING_CREDENTIALS_B64`) |
+| Google search | Search Console impressions, clicks, position, pages in the sitemap (the indexed count is in Search Console → Pages), top searches and pages (needs `GOOGLE_INDEXING_CREDENTIALS_B64`) |
 
 ### Compliance & Audit
 
 | Screen | What it does |
 | --- | --- |
 | Audit log | Who did what, when and why. Search a person, action or target, or pick an area; each entry opens to its raw record |
-| Security events | Sign-in, user-administration and bootstrap events |
+| Security events | Failed sign-ins (wrong or expired email code, unfinished Google/GitHub/Microsoft sign-in, wrong two-step code or lockout: `auth.sign_in_failed`, grouped per client per minute), staff sign-ins (`auth.staff_sign_in`, once per sign-in session), denied staff access (`auth.staff_access_denied`: a member on a staff endpoint, or a staff role outside its area; grouped per 10 minutes), user-administration and bootstrap events. No email addresses or codes are stored |
 
 ## Rules
 

@@ -32,6 +32,8 @@ Non-production senders prefix messages with `[<APP_ENV>]`.
 | --- | --- | --- | --- |
 | Health component | `/health/ready` or `/health/dependencies` DOWN/DEGRADED | critical | per component+state per `SLACK_DEDUP_SECONDS` (900) |
 | Stale heartbeat | newest heartbeat older than `WORKER_HEARTBEAT_STALE_SECONDS` (180) | critical | every 15 min while stale |
+
+Heartbeat counts ("1/1 fresh heartbeats") include only processes heard from in the last 24 hours: each restart is a new process, so older rows are gone processes, not missing workers. A worker or scheduler silent for longer still shows as down.
 | Dead letter | run reached `max_attempts`; staff retry | critical | per task per 15 min; every retry |
 | Incident opened / resolved | console | critical | every event |
 | Backup report | `POST /api/v1/ops/backups/report` | backups (+ critical if failed) | every event |
@@ -71,6 +73,11 @@ any monitor.
 - Deploy messages: delete repo variable `SLACK_CHANNEL_DEPLOYS`.
 
 ## Access to the ops tools
+
+The public error-report host (`ERRORS_HOST` in `infra/docker/Caddyfile`) accepts only the Sentry ingest
+paths, answers `robots.txt` with `Disallow: /` and sends `X-Robots-Tag: noindex, nofollow` on every reply. The
+web app does not load the error reporter for known crawlers (`apps/web/src/lib/crawler.ts`), so search
+engines neither fetch the SDK nor discover the host.
 
 GlitchTip (`127.0.0.1:8001`) and Uptime Kuma (`127.0.0.1:3001`) listen on the VM's loopback only. Reach
 them through an SSH tunnel; admin passwords are `GLITCHTIP_ADMIN_PASSWORD` and

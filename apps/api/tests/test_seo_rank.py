@@ -161,7 +161,7 @@ async def test_weekly_report_posts_summary(monkeypatch):
             "average_position": 18.2,
             "top_queries": [{"key": "remote python jobs", "clicks": 9, "impressions": 300, "position": 7.1}],
             "top_pages": [],
-            "sitemaps": [{"path": "s", "submitted": 10, "indexed": 4, "errors": 0, "last_read": None}],
+            "sitemaps": [{"path": "s", "submitted": 10, "errors": 0, "last_read": None}],
         }
 
     posted: list[tuple] = []
@@ -180,6 +180,10 @@ async def test_weekly_report_posts_summary(monkeypatch):
     assert channel == "signups"  # no #seo channel configured
     assert "120 clicks (+20% vs previous 7 days)" in text
     assert "remote python jobs" in kw["fields"]["top queries"]
+    # F089: no retired "indexed" number; the report says where the real count is.
+    assert "indexed" not in out
+    assert "reported indexed" not in kw["fields"]["sitemaps"]
+    assert "Search Console > Pages" in kw["fields"]["sitemaps"]
 
 
 @pytest.mark.asyncio

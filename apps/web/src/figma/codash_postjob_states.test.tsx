@@ -132,3 +132,18 @@ it("explains the public organization requirement before job entry", () => {
   expect(screen.getByTestId("org-setup")).toHaveTextContent("public company page");
   expect(document.getElementById("pj-job-title")).toBeNull();
 });
+
+describe("#postjob heading (F090)", () => {
+  it.each([
+    ["loading", { loading: true }],
+    ["error", { error: { response: { status: 500 } } }],
+    ["no organization", { data: null }],
+    ["form", { data: { name: "Acme" } }],
+  ])("has exactly one h1 while %s", (_state, res) => {
+    h.res["/companies/me"] = res as Res;
+    render(<PostJob />);
+    const h1s = screen.getAllByRole("heading", { level: 1 });
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0]).toHaveTextContent("Post a job");
+  });
+});

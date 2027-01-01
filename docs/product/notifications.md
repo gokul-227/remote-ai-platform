@@ -22,3 +22,12 @@ Open **Account › Notification settings**.
   if you blocked notifications for the site, or if the deployment has not configured push.
 
 Select **Save notification settings**.
+
+## How to unsubscribe from an email
+
+Every optional email (notification emails and digests) has an **Unsubscribe from these emails** link at
+the bottom, and mail apps that show an unsubscribe button use the same link. It works without signing in.
+The link opens a page with an **Unsubscribe** button; nothing changes until you select it. A link in a
+notification email turns email off for that category; a link in a digest turns email off for every
+category. In-app notifications stay on, and you can turn email back on in notification settings. Emails
+you need about your account, such as a failed payment or a domain check you asked for, have no link.

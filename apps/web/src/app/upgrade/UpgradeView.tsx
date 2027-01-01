@@ -15,7 +15,12 @@ const num = (g: Grants, key: string) => (typeof g[key] === "number" ? (g[key] as
 const yes = (g: Grants, key: string) => (g[key] ? "Yes" : "No");
 
 /** What each plan includes: its grants from the catalogue (billing/catalog.py), Free's allowances from `limits`. */
-export function rows(limits: CatalogLimits | null | undefined, grants: Grants[], freeSeats = 1): [string, string[]][] {
+export function rows(
+  limits: CatalogLimits | null | undefined,
+  grants: Grants[],
+  freeSeats = 1,
+  hiringPaid = true,
+): [string, string[]][] {
   const ai = limits?.free_ai_calls_weekly;
   const storage = typeof limits?.free_storage_mb === "number" ? gb(limits.free_storage_mb) : "Included";
   const proposals =
@@ -43,10 +48,15 @@ export function rows(limits: CatalogLimits | null | undefined, grants: Grants[],
     row("Profile insights and plan badge", "No", (g) => yes(g, "profile_insights")),
     row("Priority applicant flag", "No", (g) => yes(g, "priority_applicant")),
     row("Files in Workspace", storage, (g) => (num(g, "storage_quota_mb") ? gb(num(g, "storage_quota_mb")) : storage)),
-    row("Post jobs and freelance projects", "No", (g) =>
-      num(g, "active_jobs_limit") ? `Up to ${num(g, "active_jobs_limit")} active` : "No",
-    ),
-    row("Applicant pipeline with AI match scores", "No", (g) => yes(g, "applicant_pipeline")),
+    // Billing on without the hiring paywall (F022): hiring is free on every plan, Free included.
+    hiringPaid
+      ? row("Post jobs and freelance projects", "No", (g) =>
+          num(g, "active_jobs_limit") ? `Up to ${num(g, "active_jobs_limit")} active` : "No",
+        )
+      : row("Post jobs and freelance projects", "Yes", () => "Yes"),
+    hiringPaid
+      ? row("Applicant pipeline with AI match scores", "No", (g) => yes(g, "applicant_pipeline"))
+      : row("Applicant pipeline with AI match scores", "Yes", () => "Yes"),
     row("Branded company page", "No", (g) => yes(g, "employer_branding")),
     row("Messages to people you aren't connected with", "No", (g) =>
       num(g, "messaging_credits_monthly") ? `${num(g, "messaging_credits_monthly")} a month` : "No",
@@ -75,9 +85,12 @@ function Cta({ item, name, enabled }: { item?: CatalogItem; name: string; enable
 export function UpgradeView({ catalog }: { catalog: Catalog }) {
   if (!catalog.enabled) return <LaunchPlans offline={!catalog.items.length} compare />;
   const cols = PLANS.map((p) => ({ ...p, m: find(catalog, p.monthly) }));
+  const hiringPaid = catalog.hiring_paywall !== false;
   const table = rows(
     catalog.limits,
     cols.map((c) => c.m?.entitlements ?? {}),
+    1,
+    hiringPaid,
   );
   return (
     <article className="rap-pricing">
@@ -86,14 +99,19 @@ export function UpgradeView({ catalog }: { catalog: Catalog }) {
           <h1 className="text-3xl font-bold sm:text-4xl">Compare plans</h1>
           <p className="mt-3 max-w-2xl text-[17px]">
             Free covers searching, your profile, applying and your workspace. Plus and Pro are for professionals and
-            freelancers who want more AI help, no application limit and more proposals; hiring starts with Max, and
-            Ultra is for teams hiring at scale. Pay monthly, or yearly for the price of ten months.
+            freelancers who want more AI help, no application limit and more proposals
+            {hiringPaid ? "; hiring starts with Max, and Ultra is for teams hiring at scale" : ""}. Pay monthly, or yearly for the price of ten months.
           </p>
         </div>
       </section>
       {!catalog.enabled && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900">
           Paid features are coming soon. Nothing can be bought or charged yet.
+        </p>
+      )}
+      {!hiringPaid && (
+        <p role="status" className="mt-4 rounded-lg bg-sky-50 p-4 text-sky-900">
+          Posting jobs, reviewing applicants and sending offers are free for everyone right now, on any plan.
         </p>
       )}
       <div className="rap-compare overflow-x-auto">

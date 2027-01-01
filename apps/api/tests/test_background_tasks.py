@@ -150,6 +150,41 @@ async def test_heartbeats_report_liveness(recorder: Recorder):
 
 
 @pytest.mark.asyncio
+async def test_heartbeats_older_than_a_day_are_not_counted(recorder: Recorder, monkeypatch):
+    """F088: every restart is a new process id; day-old rows are processes that are gone."""
+    from app.domains.tasks.models import WorkerHeartbeat
+    from app.worker import ops
+
+    async with TestingSessionLocal() as db:
+        service = TaskService(db, dispatcher=recorder)
+        for wid, hours in (("worker:old1", 30), ("worker:old2", 72), ("worker:recent", 2)):
+            await service.heartbeat(wid, "worker", ["default"])
+            hb = await db.get(WorkerHeartbeat, wid)
+            hb.last_seen_at = datetime.now(UTC) - timedelta(hours=hours)
+        await service.heartbeat("worker:now", "worker", ["default"])
+        await service.heartbeat("scheduler:gone", "scheduler", [])
+        (await db.get(WorkerHeartbeat, "scheduler:gone")).last_seen_at = datetime.now(UTC) - timedelta(days=3)
+        await db.commit()
+
+        live = await service.liveness(timedelta(seconds=60))
+        assert live["worker"]["count"] == 2  # the live process and one from two hours ago
+        assert live["worker"]["fresh"] == 1
+        # A scheduler silent for days still shows as known and down, not as "no data".
+        assert live["scheduler"]["count"] == 0
+        assert live["scheduler"]["fresh"] == 0
+        assert live["scheduler"]["newest_age_seconds"] > 2 * 86400
+
+        posted: list[str] = []
+
+        async def fake_post(channel, text, **kw):  # noqa: ANN001
+            posted.append(text)
+
+        monkeypatch.setattr(ops.slack, "post", fake_post)
+        assert (await ops.check_liveness(db))["stale"] == ["scheduler"]
+        assert "No fresh scheduler heartbeat" in posted[0]
+
+
+@pytest.mark.asyncio
 async def test_import_task_lifecycle_records_run_and_checkpoint(monkeypatch, recorder: Recorder):
     """The async body of the Celery import task, driven without a broker."""
     from app.domains.jobs import service as jobs_service

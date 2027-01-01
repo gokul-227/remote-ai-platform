@@ -19,7 +19,7 @@ import {
 } from "@/lib/landing";
 import { snapshot, published } from "@/lib/landingSnapshot";
 import { PLACES, TOPICS, topicBySlug, topicForSearch } from "@/lib/seo";
-import { buildDescription, buildTitle, isIndexableInSnapshot, monthYear, shortMonthYear } from "@/lib/seoContent";
+import { buildDescription, buildTitle, isIndexableInSnapshot, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
@@ -38,8 +38,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const q = searchTerm(sp.q ?? sp.query);
   const page = parsePage(sp.page);
   const stats = q ? null : await fetchLandingStats({});
-  const shortMonth = shortMonthYear(stats?.latest_posted_at);
-  const longMonth = monthYear(stats?.latest_posted_at);
+  const { short: shortMonth, long: longMonth } = titleMonth();
   const path = q ? "/remote-jobs" : pageHref("/remote-jobs", page ?? 1);
   const title = q
     ? buildTitle({ heading: `Remote jobs matching “${q}”`, month: shortMonth })

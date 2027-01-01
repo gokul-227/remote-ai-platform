@@ -550,6 +550,10 @@ async def send_contact_invites(
                 f"{inviter_name} invited you to Remote AI Platform",
                 _invite_html(inviter_name, join_url, stop_url),
                 idempotency_key=f"contact-invite:{row.id}",
+                headers={
+                    "List-Unsubscribe": f"<{stop_url}>",
+                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                },
             )
             sent = result.sent
         except Exception as exc:  # noqa: BLE001 - one failure must not keep other addresses
@@ -596,8 +600,15 @@ async def stop_invites_page(
 
 @router.post("/stop", response_class=HTMLResponse, summary="Stop invitations to this address")
 async def stop_invites(
-    h: str = Form(max_length=64), t: str = Form(max_length=64), db: AsyncSession = Depends(get_db)
+    h: str | None = Form(default=None, max_length=64),
+    t: str | None = Form(default=None, max_length=64),
+    qh: str | None = Query(default=None, alias="h", max_length=64),
+    qt: str | None = Query(default=None, alias="t", max_length=64),
+    db: AsyncSession = Depends(get_db),
 ) -> HTMLResponse:
+    # Mail clients' one-click unsubscribe (RFC 8058) posts to the link itself,
+    # so the values may come in the query string instead of the form.
+    h, t = h or qh or "", t or qt or ""
     _check_stop(h, t)
     if await db.get(InviteSuppression, h) is None:
         db.add(InviteSuppression(email_hash=h))

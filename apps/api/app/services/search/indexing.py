@@ -308,7 +308,8 @@ async def search_console_report(days: int = 28, offset_days: int = 0) -> dict:
                 "last_read": m.get("lastDownloaded"),
                 "errors": int(m.get("errors", 0)),
                 "submitted": sum(int(c.get("submitted", 0)) for c in m.get("contents", [])),
-                "indexed": sum(int(c.get("indexed", 0)) for c in m.get("contents", [])),
+                # No "indexed": Google retired that sitemap field (it reads 0 for most sites).
+                # The real count is in Search Console > Pages (F089).
             }
             for m in sitemaps
         ],

@@ -10,6 +10,7 @@ import {
   formatPostingDate,
   isIndexableInSnapshot,
   monthYear,
+  titleMonth,
   salaryCoverage,
   shortMonthYear,
 } from "./seoContent";
@@ -37,6 +38,11 @@ const job = (id: string, over: Partial<PublicJob> = {}): PublicJob => ({
 });
 
 describe("title and description builders", () => {
+  it("titles use the current month at render time, never a data date (F093)", () => {
+    expect(titleMonth(new Date("2027-01-01T00:30:00Z"))).toEqual({ short: "Jan 2027", long: "January 2027" });
+    expect(titleMonth(new Date("2026-12-31T23:59:59Z"))).toEqual({ short: "Dec 2026", long: "December 2026" });
+  });
+
   it("formats UTC month/year and dates deterministically", () => {
     expect(monthYear("2026-12-19T00:00:00Z")).toBe("December 2026");
     expect(shortMonthYear("2026-12-19T00:00:00Z")).toBe("Dec 2026");

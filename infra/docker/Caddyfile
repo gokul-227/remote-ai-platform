@@ -94,7 +94,15 @@
 # Browser error reports only (Sentry protocol) -> self-hosted GlitchTip.
 # The GlitchTip dashboard itself is never exposed; it stays on 127.0.0.1 (SSH tunnel).
 {$ERRORS_HOST:errors.remoteaiplatform.com} {
+	# Nothing on this host is for search engines (F005).
+	header >X-Robots-Tag "noindex, nofollow"
 	import common
+	handle /robots.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
 	@ingest path_regexp ingest ^/api/[0-9]+/(envelope|store)/?$
 	handle @ingest {
 		reverse_proxy glitchtip-web:8080

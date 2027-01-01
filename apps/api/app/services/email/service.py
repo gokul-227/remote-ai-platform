@@ -57,7 +57,12 @@ class EmailResult:
 
 class EmailProvider(Protocol):
     async def send_email(
-        self, to: str, subject: str, html: str, idempotency_key: str | None = None
+        self,
+        to: str,
+        subject: str,
+        html: str,
+        idempotency_key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> EmailResult: ...
 
 
@@ -67,7 +72,12 @@ class NoopEmailProvider:
     behavior prior to any email provider existing at all."""
 
     async def send_email(
-        self, to: str, subject: str, html: str, idempotency_key: str | None = None
+        self,
+        to: str,
+        subject: str,
+        html: str,
+        idempotency_key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> EmailResult:
         logger.info(
             "Email suppressed (EMAIL_PROVIDER=none)", recipient_domain=_recipient_domain(to)
@@ -81,25 +91,32 @@ class ResendEmailProvider:
             raise RuntimeError("RESEND_API_KEY must be set to use EMAIL_PROVIDER=resend")
 
     async def send_email(
-        self, to: str, subject: str, html: str, idempotency_key: str | None = None
+        self,
+        to: str,
+        subject: str,
+        html: str,
+        idempotency_key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> EmailResult:
-        headers = {"Authorization": f"Bearer {settings.RESEND_API_KEY}"}
+        request_headers = {"Authorization": f"Bearer {settings.RESEND_API_KEY}"}
         if idempotency_key:
             # Resend drops a repeat of the same key, so a retry after an
             # unacknowledged success does not deliver twice (MAIL-01).
-            headers["Idempotency-Key"] = idempotency_key[:256]
+            request_headers["Idempotency-Key"] = idempotency_key[:256]
+        payload: dict[str, object] = {
+            "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM_ADDRESS}>",
+            "to": [to],
+            "subject": subject,
+            "html": html,
+            "text": plain_text(html),
+        }
+        if headers:
+            # Email headers such as List-Unsubscribe (F067).
+            payload["headers"] = dict(headers)
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.post(
-                    RESEND_API_URL,
-                    headers=headers,
-                    json={
-                        "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM_ADDRESS}>",
-                        "to": [to],
-                        "subject": subject,
-                        "html": html,
-                        "text": plain_text(html),
-                    },
+                    RESEND_API_URL, headers=request_headers, json=payload
                 )
         except httpx.HTTPError as e:
             logger.error(
@@ -131,9 +148,14 @@ class BrevoEmailProvider:
             raise RuntimeError("BREVO_API_KEY must be set to use EMAIL_PROVIDER=brevo")
 
     async def send_email(
-        self, to: str, subject: str, html: str, idempotency_key: str | None = None
+        self,
+        to: str,
+        subject: str,
+        html: str,
+        idempotency_key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> EmailResult:
-        headers = {"api-key": settings.BREVO_API_KEY or "", "accept": "application/json"}
+        request_headers = {"api-key": settings.BREVO_API_KEY or "", "accept": "application/json"}
         body: dict[str, object] = {
             "sender": {"name": settings.EMAIL_FROM_NAME, "email": settings.EMAIL_FROM_ADDRESS},
             "to": [{"email": to}],
@@ -141,13 +163,16 @@ class BrevoEmailProvider:
             "htmlContent": html,
             "textContent": plain_text(html),
         }
+        email_headers = dict(headers or {})  # List-Unsubscribe and friends (F067)
         if idempotency_key:
             # Brevo has no idempotency header; the key travels as a custom header
             # so a duplicate can be traced, and the outbox prevents re-sends.
-            body["headers"] = {"X-Idempotency-Key": idempotency_key[:256]}
+            email_headers["X-Idempotency-Key"] = idempotency_key[:256]
+        if email_headers:
+            body["headers"] = email_headers
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.post(BREVO_API_URL, headers=headers, json=body)
+                response = await client.post(BREVO_API_URL, headers=request_headers, json=body)
         except httpx.HTTPError as e:
             logger.error(
                 "Brevo email send failed",

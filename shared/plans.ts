@@ -18,6 +18,20 @@ export const labels = {
 } satisfies Record<keyof LaunchPlan["limits"], string>;
 export const features = Object.keys(labels) as (keyof typeof labels)[];
 
+/** "A, B and C": plan names in running text. */
+export function listNames(names: readonly string[]) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Every plan's name, in price-list order (Free first). The one source for copy that names plans. */
+export const planNames = plans.map((p) => p.name);
+/** Plans with a list price, Free included (the pricing table's columns). */
+export const pricedPlanNames = plans.filter((p) => p.monthly_cents !== null).map((p) => p.name);
+/** Plans sold by subscription (a monthly price above zero). */
+export const paidPlanNames = plans.filter((p) => (p.monthly_cents ?? 0) > 0).map((p) => p.name);
+/** Plans agreed by contact (no list price), such as Business. */
+export const contactPlanNames = plans.filter((p) => p.monthly_cents === null).map((p) => p.name);
+
 export function amount(cents: number, yearly: boolean) {
   return ((cents * (yearly ? 10 : 1)) / 100).toFixed(2);
 }

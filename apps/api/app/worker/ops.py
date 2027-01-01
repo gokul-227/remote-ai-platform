@@ -37,7 +37,9 @@ async def check_liveness(db: AsyncSession) -> dict[str, Any]:
     from app.domains.tasks.service import TaskService
 
     liveness = await TaskService(db).liveness()
-    stale = [k for k, v in liveness.items() if v["count"] and v["fresh"] == 0]
+    # A kind appears once it has ever sent a heartbeat; none fresh means it is down (F088: also
+    # when every heartbeat is older than a day and no longer counts as a running process).
+    stale = [k for k, v in liveness.items() if v["fresh"] == 0]
     for kind in stale:
         await slack.post(
             "critical",
@@ -329,7 +331,6 @@ async def seo_weekly_report(db: AsyncSession | None = None) -> dict[str, Any]:
         return {"skipped": "no credentials"}
     sitemaps = cur.get("sitemaps", [])
     submitted = sum(m["submitted"] for m in sitemaps)
-    indexed = sum(m["indexed"] for m in sitemaps)
     errors = sum(m["errors"] for m in sitemaps)
 
     def top(rows: list[dict[str, Any]], n: int = 5) -> str:
@@ -352,17 +353,16 @@ async def seo_weekly_report(db: AsyncSession | None = None) -> dict[str, Any]:
         fields={
             "top queries": top(cur.get("top_queries", [])),
             "top pages": top(cur.get("top_pages", []), 3),
-            # Search Console no longer reports per-sitemap indexed counts for most
-            # properties; 0 indexed with many submitted is normal, see the Pages report.
-            "sitemaps": f"{len(sitemaps)} read, {submitted} URLs submitted, "
-            f"{indexed} reported indexed, {errors} errors",
+            # Google retired the per-sitemap indexed count (F089): the indexed figure is in
+            # Search Console > Pages, not here.
+            "sitemaps": f"{len(sitemaps)} read, {submitted} URLs submitted, {errors} errors "
+            "(indexed pages: Search Console > Pages)",
         },
     )
     return {
         "clicks": cur["clicks"],
         "impressions": cur["impressions"],
         "submitted": submitted,
-        "indexed": indexed,
     }
 
 

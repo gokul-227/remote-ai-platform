@@ -304,6 +304,30 @@ describe.each(CASES)("$name", ({ el, empty, full }) => {
   });
 });
 
+describe("#google sitemaps", () => {
+  it("shows pages in the sitemap without the retired indexed count (F089)", async () => {
+    serve({
+      "/admin/search-status": {
+        configured: true,
+        period_days: 28,
+        clicks: 1,
+        impressions: 2,
+        average_position: 3,
+        // An older API may still send the retired field: it is never shown.
+        sitemaps: [{ path: "/sitemap.xml", last_read: "", submitted: 1234, indexed: 0, errors: 0 }],
+        top_queries: [],
+        top_pages: [],
+      },
+    });
+    render(<GoogleSearch />);
+    expect(await screen.findByText("Pages in sitemap")).toBeTruthy();
+    expect(screen.getByText("1,234")).toBeTruthy();
+    expect(screen.queryByText(/Pages indexed/)).toBeNull();
+    expect(screen.queryByText(/0 \/ 1,234/)).toBeNull();
+    expect(screen.getByText(/How many are indexed: Search Console → Pages/)).toBeTruthy();
+  });
+});
+
 describe("#overview", () => {
   it("shows queues, service health and figures", async () => {
     serve({

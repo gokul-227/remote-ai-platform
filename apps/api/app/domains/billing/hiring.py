@@ -23,20 +23,44 @@ from app.core.config import settings
 from app.core.exceptions import PaymentRequired
 from app.domains.auth.models import User, UserRole
 from app.domains.billing import grants
+from app.domains.billing.catalog import LAUNCH_ITEMS
 
 HIRE = "applicant_pipeline"  # Max and Ultra (and the retired Pro Max, Hire and Hire Pro)
 HIRE_PRO = "candidate_search"  # Ultra (and the retired Hire Pro)
 JOB_LIMIT = "active_jobs_limit"  # Max 3, Ultra 25
 UPGRADE_PATH = "/pricing?feature=hiring"
 
+
+def _plans_with(key: str) -> list[str]:
+    """Names of the plans on sale that give `key`, in price order: derived from plans.json
+    (through the launch catalogue), never typed here (F070)."""
+    names: list[str] = []
+    for item in LAUNCH_ITEMS:
+        if item["billing_interval"] == "month" and item["grants"].get(key) and item["name"] not in names:
+            names.append(item["name"])
+    return names
+
+
+def _either(names: list[str]) -> str:
+    return names[0] if len(names) < 2 else f"{', '.join(names[:-1])} or {names[-1]}"
+
+
+_HIRING_PLANS = _either(_plans_with(HIRE))
+_SEARCH_PLAN = _either(_plans_with(HIRE_PRO))
+_MOST_JOBS, _MOST_JOBS_PLAN = max(
+    ((int(i["grants"].get(JOB_LIMIT) or 0), i["name"]) for i in LAUNCH_ITEMS), default=(0, "")
+)
+
 PLAN_REQUIRED = (
-    "Hiring on Remote AI Platform needs Max or Ultra for your organisation: posting jobs, "
+    f"Hiring on Remote AI Platform needs {_HIRING_PLANS} for your organisation: posting jobs, "
     "reviewing applicants and sending offers. Choose a plan on the Pricing page."
 )
-PRO_REQUIRED = "Searching all candidates is part of Ultra. Choose Ultra on the Pricing page."
+PRO_REQUIRED = (
+    f"Searching all candidates is part of {_SEARCH_PLAN}. Choose {_SEARCH_PLAN} on the Pricing page."
+)
 JOB_LIMIT_REACHED = (
-    "Your plan's active job limit is reached. Close a job, or choose Ultra for up to 25 active jobs "
-    "on the Pricing page."
+    f"Your plan's active job limit is reached. Close a job, or choose {_MOST_JOBS_PLAN} for up to "
+    f"{_MOST_JOBS} active jobs on the Pricing page."
 )
 NO_SEAT = (
     "Your organisation's plan has no free seat for you. Ask the owner to add seats or remove "

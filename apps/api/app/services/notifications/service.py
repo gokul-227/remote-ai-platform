@@ -67,4 +67,10 @@ async def notify_user(
     if decision.email == "digest":
         await queue_digest(db, user_id, kind, title, body, email_link)
         return
-    await enqueue_email(db, user_id, email_event_key, kind, title, render_email(title, body, email_link))
+    from app.domains.notifications.unsubscribe import scope_for_kind, unsubscribe_url
+
+    scope = scope_for_kind(kind)
+    unsub = unsubscribe_url(user_id, scope) if scope else None
+    await enqueue_email(
+        db, user_id, email_event_key, kind, title, render_email(title, body, email_link, unsub)
+    )

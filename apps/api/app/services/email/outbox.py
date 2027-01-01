@@ -44,7 +44,9 @@ _BLUE, _NAVY, _CHARCOAL, _MIST, _MUTED = "#0866FF", "#102A43", "#1F2937", "#F5F8
 _FONT = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
-def render_email(title: str, body: str, link_path: str | None = None) -> str:
+def render_email(
+    title: str, body: str, link_path: str | None = None, unsubscribe_url: str | None = None
+) -> str:
     """A branded, escaped HTML message (table layout for email clients). Titles and
     bodies contain other users' text (job titles, names), so everything is escaped."""
     site = (settings.FRONTEND_URL or "").rstrip("/")
@@ -79,7 +81,14 @@ def render_email(title: str, body: str, link_path: str | None = None) -> str:
             f'<tr><td style="padding:16px 4px;font-size:12px;color:{_MUTED}">You receive this because of '
             "activity on your Remote AI Platform account. Questions? Write to "
             f'<a href="mailto:{html_lib.escape(settings.SUPPORT_EMAIL)}" style="color:{_MUTED}">'
-            f"{html_lib.escape(settings.SUPPORT_EMAIL)}</a>.</td></tr>",
+            f"{html_lib.escape(settings.SUPPORT_EMAIL)}</a>."
+            + (
+                f' <a href="{html_lib.escape(unsubscribe_url)}" style="color:{_MUTED}">'
+                "Unsubscribe from these emails</a>."
+                if unsubscribe_url
+                else ""
+            )
+            + "</td></tr>",
             "</table></td></tr></table>",
         ]
     )
@@ -167,9 +176,18 @@ async def dispatch_due(db: AsyncSession, limit: int = 20) -> dict[str, int]:
             row.status, row.last_error = "CANCELLED", "no active recipient"
             counts["cancelled"] += 1
         else:
-            result = await provider.send_email(
-                email, row.subject, row.html, idempotency_key=row.event_key
-            )
+            from app.domains.notifications.unsubscribe import headers_for
+
+            extra = headers_for(row.user_id, row.kind)
+            if extra:
+                # One-click unsubscribe for optional email (F067).
+                result = await provider.send_email(
+                    email, row.subject, row.html, idempotency_key=row.event_key, headers=extra
+                )
+            else:
+                result = await provider.send_email(
+                    email, row.subject, row.html, idempotency_key=row.event_key
+                )
             if result.sent:
                 row.status, row.sent_at = "SENT", datetime.now(UTC)
                 row.provider_message_id = (result.provider_message_id or "")[:100] or None

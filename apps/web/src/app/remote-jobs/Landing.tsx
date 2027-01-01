@@ -11,9 +11,8 @@ import {
   buildTitle,
   enrichStats,
   filterRelatedGroups,
-  monthYear,
   salaryCoverage,
-  shortMonthYear,
+  titleMonth,
 } from "@/lib/seoContent";
 import {
   MIN_INDEXABLE_JOBS,
@@ -54,8 +53,7 @@ export async function landingMetadata(spec: LandingSpec | null, searchParams: Se
   if (!spec) return { title: "Not found | Remote AI Platform", robots: { index: false } };
   const page = parsePage((await searchParams).page);
   const { total, capped, stats } = await landingTotal(spec.filter);
-  const shortMonth = shortMonthYear(stats?.latest_posted_at);
-  const longMonth = monthYear(stats?.latest_posted_at);
+  const { short: shortMonth, long: longMonth } = titleMonth();
   const title = buildTitle({ heading: spec.heading, count: total, capped, month: shortMonth, page });
   const top = stats?.top_companies.slice(0, 2).map((c) => c.name) ?? [];
   const cov = salaryCoverage(stats);

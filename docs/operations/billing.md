@@ -21,7 +21,7 @@ Staff console: Billing & Revenue (`apps/admin/src/console/billing.tsx`).
 | `STRIPE_WEBHOOK_SECRET` | unset | Signing secret of the endpoint below. Without it the webhook answers 404. |
 | `STRIPE_PUBLISHABLE_KEY` | unset | Not needed by Checkout (hosted page); kept for later client-side use. |
 | `STRIPE_TAX_ENABLED` | `false` | Off: checkout requests no tax (no `automatic_tax`, no tax-id collection, no retry, no Slack warning); prices are final gross amounts and invoices carry no VAT line. On: Stripe Tax with the fallback described below. |
-| `HIRING_PAYWALL_ENABLED` | `false` | Takes effect only with `BILLING_ENABLED`: when both are true, employer-side hiring needs the organisation's Max or Ultra plan (or a retired Pro Max) (see "Paid hiring" below). Off until the billing go-live sets it (D-34). |
+| `HIRING_PAYWALL_ENABLED` | `false` | Takes effect only with `BILLING_ENABLED`: when both are true, employer-side hiring needs the organisation's Max or Ultra plan (or a retired Pro Max) (see "Paid hiring" below). Off until the billing go-live sets it (D-34). Billing on with this off is safe: hiring stays free, `/billing/catalog` reports `hiring_paywall: false`, and the pricing and compare pages drop hiring taglines and show hiring as free on every plan. |
 | `BILLING_FREE_TEAM_SEATS` | 3 | Organisation members (besides the owner) included free; Extra team seat adds one each. |
 | `BILLING_REFERRAL_MAX_ATTEMPTS` | 8 | Retries of a failed referral credit before it stops and alerts. |
 | `BILLING_FREE_PROPOSALS_MONTHLY` | 20 | Free proposals on freelance projects per month. |

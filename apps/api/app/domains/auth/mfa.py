@@ -264,11 +264,33 @@ async def mfa_verify(
     mfa = await _lock_mfa(db, user)
     if not user.mfa_enabled or mfa is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is off.")
-    if not await _check(db, mfa, body.code, allow_backup=True):
+    try:
+        ok = await _check(db, mfa, body.code, allow_backup=True)
+    except HTTPException:
+        await _two_step_failed(request, user, "locked")
+        raise
+    if not ok:
         await db.commit()
+        await _two_step_failed(request, user, "wrong_code")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That code didn't match.")
     await _mark_verified(db, user, _current_session_key(request, user))
     await db.commit()
+
+
+async def _two_step_failed(request: Request, user: User, reason: str) -> None:
+    """A failed sign-in (F086): the second step of signing in did not pass."""
+    from app.core.security_events import SIGN_IN_FAILED, record_security_event
+
+    await record_security_event(
+        SIGN_IN_FAILED,
+        actor_id=user.id,
+        actor_role=getattr(user.role, "value", None),
+        resource_id=str(user.id),
+        payload={"method": "two_step", "reason": reason},
+        request=request,
+        dedup_key=f"two_step:{user.id}:{reason}",
+        dedup_seconds=60,
+    )
 
 
 @router.post("/disable", status_code=status.HTTP_204_NO_CONTENT)

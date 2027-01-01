@@ -900,7 +900,8 @@ async def get_deploy_status(
         containers.append(
             {
                 "name": kind,
-                "status": "healthy" if fresh else ("unhealthy" if live.get("count") else "unknown"),
+                # Known kind (it has sent heartbeats) with none fresh: down. Never heard from: unknown.
+                "status": "healthy" if fresh else ("unhealthy" if live else "unknown"),
                 "detail": f"{fresh}/{live.get('count', 0)} fresh heartbeats",
             }
         )

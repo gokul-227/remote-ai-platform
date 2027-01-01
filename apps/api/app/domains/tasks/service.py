@@ -39,6 +39,8 @@ logger = get_logger(__name__)
 
 # Exponential-ish backoff between attempts (seconds). Attempt n waits BACKOFF[min(n-1, last)].
 BACKOFF_SECONDS = (60, 300, 900, 3600)
+# Heartbeats older than this belong to processes that are gone (restarts, redeploys): not counted.
+HEARTBEAT_RETIRED_AFTER = timedelta(hours=24)
 
 # Celery task names.
 TASK_IMPORT_SOURCE = "jobs.import_source"
@@ -478,7 +480,13 @@ class TaskService:
         await self.db.commit()
 
     async def liveness(self, stale_after: timedelta | None = None) -> dict[str, dict[str, Any]]:
-        """Per kind: freshest heartbeat and whether it is stale."""
+        """Per kind: freshest heartbeat and whether it is stale.
+
+        `count` is the processes heard from in the last HEARTBEAT_RETIRED_AFTER: every restart
+        starts a new process id, so older rows are processes that are gone, not missing workers
+        (F088). A kind whose rows are all older still appears (count 0, fresh 0), so a worker that
+        has been down for days is still reported as down; `newest_age_seconds` covers every row.
+        """
         stale_after = stale_after or timedelta(seconds=settings.WORKER_HEARTBEAT_STALE_SECONDS)
         now = _now()
         rows = (await self.db.execute(select(WorkerHeartbeat))).scalars().all()
@@ -487,9 +495,11 @@ class TaskService:
             seen = _aware(hb.last_seen_at) or now
             age = (now - seen).total_seconds()
             entry = out.setdefault(hb.kind, {"count": 0, "fresh": 0, "newest_age_seconds": None})
+            if entry["newest_age_seconds"] is None or age < entry["newest_age_seconds"]:
+                entry["newest_age_seconds"] = round(age, 1)
+            if age > HEARTBEAT_RETIRED_AFTER.total_seconds():
+                continue
             entry["count"] += 1
             if age <= stale_after.total_seconds():
                 entry["fresh"] += 1
-            if entry["newest_age_seconds"] is None or age < entry["newest_age_seconds"]:
-                entry["newest_age_seconds"] = round(age, 1)
         return out

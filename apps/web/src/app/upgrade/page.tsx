@@ -1,13 +1,13 @@
 import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
 import { PublicFrame } from "../PublicChrome";
-import { fetchCatalog } from "@/lib/billing";
+import { fetchCatalog, listNames, planNames } from "@/lib/billing";
 import { UpgradeView } from "./UpgradeView";
 
 export const metadata: Metadata = publicMetadata({
   title: "Compare plans | Remote AI Platform",
   description:
-    "Compare Free, Plus, Pro, Max, Ultra and Business. See monthly and yearly prices in euros and planned limits. Paid plans are free during launch.",
+    `Compare ${listNames(planNames)}. See monthly and yearly prices in euros and planned limits. Paid plans are free during launch.`,
   path: "/upgrade",
 });
 
