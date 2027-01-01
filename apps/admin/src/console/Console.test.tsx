@@ -164,3 +164,19 @@ it("expands the directory without leaving the dashboard and remembers dismissed 
   await screen.findByText("Explore everything");
   expect(screen.queryByText("Dismiss tips")).toBeNull();
 });
+
+it("can resend a staff code without submitting an old code", async () => {
+  const { sendCode, verifyCode } = await import("@/lib/session");
+  getSession.mockResolvedValue(null);
+  vi.mocked(sendCode).mockResolvedValue("");
+  render(<Console />);
+  fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "staff@example.test" } });
+  fireEvent.click(screen.getByText("Send code"));
+  const field = await screen.findByLabelText("Code from the email") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "123" } });
+  fireEvent.click(screen.getByText("Resend code"));
+  await waitFor(() => expect(field.value).toBe(""));
+  expect(sendCode).toHaveBeenCalledTimes(2);
+  expect(verifyCode).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(field);
+});

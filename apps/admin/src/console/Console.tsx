@@ -1062,15 +1062,27 @@ function SignIn({ ended }: { ended: boolean }) {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"send" | "verify" | null>(null);
+  const busy = pending !== null;
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (notice && !busy) codeInput.current?.focus();
+  }, [notice, busy]);
   const send = async () => {
+    setNotice("");
     setErr("");
     // Existing accounts only: the staff console never creates users.
     const error = await sendCode(email);
     if (error) setErr(error);
-    else setSent(true);
+    else {
+      setCode("");
+      setSent(true);
+      setNotice("Check your inbox and spam folder for the latest code.");
+    }
   };
   const verify = async () => {
+    setNotice("");
     setErr("");
     const error = await verifyCode(email, code);
     if (error) setErr(error);
@@ -1083,13 +1095,15 @@ function SignIn({ ended }: { ended: boolean }) {
         onSubmit={async (event) => {
           event.preventDefault();
           if (busy) return;
-          setBusy(true);
           try {
-            await (sent ? verify() : send());
+            const resend = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "resend";
+            const checking = sent && !resend;
+            setPending(checking ? "verify" : "send");
+            await (checking ? verify() : send());
           } catch {
             setErr("Sign-in failed. Please try again.");
           } finally {
-            setBusy(false);
+            setPending(null);
           }
         }}
       >
@@ -1099,7 +1113,8 @@ function SignIn({ ended }: { ended: boolean }) {
         </span>
         <h2>Staff sign in</h2>
         <p className="muted">{envLabel(CONSOLE_ENV)} console. Staff accounts only.</p>
-        {ended && !err && (
+        {notice && <p role="status">{notice}</p>}
+        {ended && !sent && !err && (
           <p className="notice-inline" role="status">
             Your session ended. Sign in again to continue.
           </p>
@@ -1120,6 +1135,7 @@ function SignIn({ ended }: { ended: boolean }) {
           <label>
             Code from the email
             <input
+              ref={codeInput}
               className="input"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -1138,7 +1154,7 @@ function SignIn({ ended }: { ended: boolean }) {
         <div>
           {sent ? (
             <button className="btn primary" type="submit" disabled={busy || !code.trim()}>
-              {busy ? "Verifying…" : "Verify"}
+              {pending === "verify" ? "Verifying…" : "Verify"}
             </button>
           ) : (
             <button className="btn primary" type="submit" disabled={busy || !email.trim()}>
@@ -1151,12 +1167,18 @@ function SignIn({ ended }: { ended: boolean }) {
               type="button"
               disabled={busy}
               onClick={() => {
+                setNotice("");
                 setSent(false);
                 setCode("");
                 setErr("");
               }}
             >
               Change email
+            </button>
+          )}
+          {sent && (
+            <button type="submit" name="resend" formNoValidate className="btn" disabled={busy}>
+              {pending === "send" ? "Sending…" : "Resend code"}
             </button>
           )}
         </div>
