@@ -1,3 +1,4 @@
+import { sure } from "./sure";
 import { type FormEvent, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -5,6 +6,7 @@ import { type Activity, COLUMNS, type Issue, type Limits, activityText, shortDat
 import { displayName, goRoute, useApi } from "./live";
 import { Av, Btn, Ic, Tag, inputCls } from "./rap_kit";
 import { ErrorState, LoadingState } from "./rap_workkit";
+import { PeoplePicker } from "./inbox/PeoplePicker";
 
 /** The Members, Activity and Settings tabs of a project. */
 
@@ -35,13 +37,52 @@ export function Nothing({ icon, title, children }: { icon: string; title: string
   );
 }
 
-export function MembersPanel({ ids, people, items }: { ids: string[]; people: People; items: Issue[] }) {
+/** Adds a person to a project (connections and contract parties only; the server checks). */
+export async function addProjectMember(projectId: string, userId: string) {
+  await api.post(`/projects/${projectId}/members`, { user_id: userId });
+}
+
+/** The one place to see, add, remove and leave the people on a project. */
+export function MembersPanel({
+  projectId,
+  ids,
+  people,
+  items,
+  ownerId,
+  canManage,
+  onChange,
+}: {
+  projectId: string;
+  ids: string[];
+  people: People;
+  items: Issue[];
+  ownerId?: string | null;
+  canManage: boolean;
+  onChange: () => void;
+}) {
   const { user } = useAuth();
   const [q, setQ] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [message, setMessage] = useState("");
   const name = (id: string) => displayName(people[id]);
   const shown = ids
     .filter((id) => `${name(id)} ${people[id]?.headline ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => name(a).localeCompare(name(b)));
+    .sort((a, b) => Number(b === ownerId) - Number(a === ownerId) || name(a).localeCompare(name(b)));
+  const remove = async (id: string) => {
+    const leaving = id === user?.id;
+    const ok = leaving
+      ? await sure("Leave this project?", "Leave project", "You lose access to its board.")
+      : await sure(`Remove ${name(id)}?`, "Remove", "They lose access to this board.");
+    if (!ok) return;
+    try {
+      await api.delete(`/projects/${projectId}/members/${id}`);
+      setMessage(leaving ? "You left the project" : `${name(id)} removed`);
+      if (leaving) goRoute("projects");
+      onChange();
+    } catch (e) {
+      setMessage(extractErrorMessage(e, "That didn't work. Please try again."));
+    }
+  };
   return (
     <section className="rap-pg-panel" aria-label="Members">
       <header>
@@ -49,21 +90,35 @@ export function MembersPanel({ ids, people, items }: { ids: string[]; people: Pe
           <h2>
             Members <span>{ids.length}</span>
           </h2>
-          <p>People join when the project is created or when they accept a task offer.</p>
+          <p>
+            {canManage
+              ? "Add people you are connected with. They see the board and can work on it."
+              : "Everyone here can see the board and work on it."}
+          </p>
         </div>
-        {ids.length > 0 && (
-          <label className="rap-bd-search">
-            <Ic n="search" s={16} />
-            <input
-              type="search"
-              aria-label="Search members"
-              placeholder="Search members"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
+        {canManage && (
+          <Btn icon="plus" onClick={() => setPicking(true)}>
+            Add people
+          </Btn>
         )}
       </header>
+      {ids.length > 6 && (
+        <label className="rap-bd-search">
+          <Ic n="search" s={16} />
+          <input
+            type="search"
+            aria-label="Search members"
+            placeholder="Search members"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+      )}
+      {message && (
+        <p role="status" className="rap-pj-note">
+          {message}
+        </p>
+      )}
       {shown.length > 0 ? (
         <ul className="rap-pg-people">
           {shown.map((id) => {
@@ -71,27 +126,53 @@ export function MembersPanel({ ids, people, items }: { ids: string[]; people: Pe
             const profile = people[id]?.engineer_profile_id;
             return (
               <li key={id}>
-                <Av name={name(id)} s={60} src={people[id]?.avatar_url} />
+                <Av name={name(id)} s={48} src={people[id]?.avatar_url} />
                 <div>
                   <p>
-                    <b>{name(id)}</b> {id === user?.id && <Tag>You</Tag>}
+                    <b>{name(id)}</b> {id === user?.id && <Tag>You</Tag>} {id === ownerId && <Tag>Owner</Tag>}
                   </p>
                   {people[id]?.headline && <p>{people[id].headline}</p>}
                   <p>{open ? `${open} open ${open === 1 ? "item" : "items"}` : "No open items"}</p>
                 </div>
-                {profile && (
-                  <Btn v="gray" onClick={() => goRoute(`engineer/${encodeURIComponent(profile)}`)}>
-                    View profile
-                  </Btn>
-                )}
+                <span className="rap-pj-member-actions">
+                  {profile && id !== user?.id && (
+                    <Btn v="gray" sm onClick={() => goRoute(`engineer/${encodeURIComponent(profile)}`)}>
+                      Profile
+                    </Btn>
+                  )}
+                  {id !== ownerId && (id === user?.id || canManage) && (
+                    <Btn v="gray" sm onClick={() => void remove(id)}>
+                      {id === user?.id ? "Leave" : "Remove"}
+                    </Btn>
+                  )}
+                </span>
               </li>
             );
           })}
         </ul>
       ) : (
         <Nothing icon="users" title={ids.length ? "Nobody matches that search" : "No members yet"}>
-          {ids.length ? "Try another name." : "Offer a task to a professional and they join when they accept."}
+          {ids.length ? "Try another name." : "Add people you are connected with."}
         </Nothing>
+      )}
+      {picking && (
+        <PeoplePicker
+          title="Add people to this project"
+          action="Add"
+          connectedOnly
+          exclude={ids}
+          onClose={() => setPicking(false)}
+          onPick={async (p) => {
+            try {
+              await addProjectMember(projectId, p.id);
+              setMessage(`${p.name} added. They have been told.`);
+              onChange();
+            } catch (e) {
+              setMessage(extractErrorMessage(e, "Could not add that person."));
+            }
+            setPicking(false);
+          }}
+        />
       )}
     </section>
   );
@@ -101,7 +182,7 @@ const KINDS: [label: string, test: RegExp][] = [
   ["All activity", /./],
   ["Work items", /^(TASK|WORK|AI_WORK)/],
   ["Sprints", /^SPRINT/],
-  ["Project", /^(PROJECT|MILESTONE|AI_PLAN|PAYMENT)/],
+  ["Project", /^(PROJECT|MILESTONE|AI_PLAN|PAYMENT|MEMBER)/],
 ];
 const day = (iso: string) => {
   const date = new Date(iso);

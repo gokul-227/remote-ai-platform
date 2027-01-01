@@ -285,6 +285,7 @@ class ProjectDetailOut(BaseModel):
     comments: list[TaskCommentOut]
     people: dict[str, MemberSummary]
     member_ids: list[uuid.UUID]
+    owner_id: uuid.UUID | None = None
     plan: dict[str, Any] | None = None
 
 
