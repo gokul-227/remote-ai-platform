@@ -1183,11 +1183,11 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
   const rows = q.data ?? [];
   return (
     <>
-      <p className="muted">
-        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). A
-        flag never acts on its own: open the item, decide with the usual tools, then close the flag. Job scam flags
-        decide the job: a high score hid it until you choose to show it or keep it hidden.
-      </p>
+      <p className="muted">A flag never acts on its own: open the item, decide, then close the flag.</p>
+      <MoreInfo summary="What raises a flag">
+        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). Job
+        scam flags decide the job: a high score hid it until you choose to show it or keep it hidden.
+      </MoreInfo>
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -1703,9 +1703,9 @@ export function AiUsage() {
             )}
           </div>
           <p className="muted">
-            Free-tier providers only; no paid fallback is configured.
+            Free-tier providers only, no paid fallback.
             {d.free_calls_per_week
-              ? ` The free allowance is ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} per member in any 7 days, under one platform cap per day. Staff are not limited.`
+              ? ` Members: ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} in any 7 days, one platform cap per day. Staff: no limit.`
               : " A weekly allowance per member and one platform cap per day apply."}
           </p>
           <div className="dash-cols">
@@ -1763,10 +1763,10 @@ export function MatchQuality() {
           <h3>Match quality</h3>
         </div>
       </div>
-      <p className="muted">
+      <MoreInfo>
         Percentages use all generated matches in each score band, including matches members may never have seen. Saves
         and applications can come from anywhere on the platform.
-      </p>
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
@@ -3093,10 +3093,11 @@ export function UsageLimits() {
         </button>
       }
     >
-      <p className="muted">
-        Live counts from the platform against the free-tier limits. Numbers only the provider sees (web requests, server
-        hours, Redis commands, sign-in emails) are on each provider&apos;s dashboard below.
-      </p>
+      <p className="muted">Live counts against the free-tier limits.</p>
+      <MoreInfo summary="What is counted elsewhere">
+        Numbers only the provider sees (web requests, server hours, Redis commands, sign-in emails) are on each
+        provider&apos;s dashboard below.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {u && (
         <>
@@ -3319,10 +3320,11 @@ export function GoogleSearch() {
       }
     >
       <p className="muted">
-        How remoteaiplatform.com appears in Google over the last {s?.period_days ?? 28} days, from Search Console.
-        Position 1–10 means the first page of results. Search “site:remoteaiplatform.com” on Google to see indexed
-        pages.
+        Google search, last {s?.period_days ?? 28} days. Position 1–10 is the first page.
       </p>
+      <MoreInfo summary="Where this comes from">
+        Figures come from Search Console. Search “site:remoteaiplatform.com” on Google to see indexed pages.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {s && !s.configured && (
         <State

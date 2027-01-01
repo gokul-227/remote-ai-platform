@@ -184,12 +184,13 @@ export function GrowthScreen() {
             ) : (
               <p className="muted">No sign-ups in the last 12 weeks.</p>
             )}
-            <p className="muted">
-              Share of each week&apos;s new members who came back in that window. “–” means the window has not ended yet.
+            <p className="muted">“–” means the window has not ended yet.</p>
+            <MoreInfo>
+              Share of each week&apos;s new members who came back in that window.
               {g.events_recorded_since
                 ? ` Return visits are recorded from ${shortDay(g.events_recorded_since)}.`
                 : " No return visits have been recorded yet."}
-            </p>
+            </MoreInfo>
           </Card>
 
           <div className="dash-cols">

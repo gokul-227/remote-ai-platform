@@ -378,8 +378,14 @@ a:is(.kpi, .queue):focus-visible {
 
 /* "How this is counted": a small link-like switch instead of a grey paragraph under every chart. */
 .more-info {
-  margin-top: 12px;
+  margin: 12px 0 16px;
   font-size: 13px;
+}
+p + .more-info {
+  margin-top: -6px;
+}
+.card > .more-info:last-child {
+  margin-bottom: 0;
 }
 .more-info summary {
   list-style: none;
